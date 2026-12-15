@@ -108,11 +108,11 @@ jobs:
                   "AssetReferenceManager","AssetLoader","GameConfig")
           out=[]
           for name in wanted:
-              matches=[i for i,line in enumerate(lines) if re.search(r"\bclass\s+"+re.escape(name)+r"\b",line)]
+              matches=[i for i,line in enumerate(lines) if re.search(r"\bclass\s+"+re.escape(name)+r"(?=\s*[:<{])",line)]
               if not matches:
                   out.append("===== "+name+" : NOT FOUND =====")
                   continue
-              for start in matches[:3]:
+              for start in matches:
                   brace=0; opened=False; end=start
                   for j in range(start,len(lines)):
                       brace += lines[j].count("{")-lines[j].count("}")
