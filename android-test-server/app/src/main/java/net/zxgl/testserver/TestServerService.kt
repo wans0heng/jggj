@@ -152,25 +152,99 @@ class TestServerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private class TestServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 8787) {
+        private val database = TestDatabase(appContext)
+
+        fun closeDatabase() { database.close() }
+
         override fun serve(session: IHTTPSession): Response {
             val startedAt = System.currentTimeMillis()
             val path = session.uri
-            val method = session.method.name
-            val body = when (path) {
-                "/health" -> JSONObject().put("ok", true).put("service", "zx-local-test-server").put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1)
-                "/version", "/api/version" -> JSONObject().put("ok", true).put("appVersion", BuildConfig.VERSION_NAME).put("latestVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1).put("updateAvailable", false).put("releaseNotes", "加入实时运行时长和手机时间显示。")
-                "/api/zones" -> JSONObject().put("ok", true).put("zones", JSONArray().put(JSONObject().put("id", 1).put("name", "本地测试区").put("status", "online")))
-                "/api/characters" -> JSONObject().put("ok", true).put("characters", JSONArray())
-                "/api/login" -> JSONObject().put("ok", false).put("code", "MOCK_ONLY").put("message", "模拟接口已收到请求；正式登录协议尚未实现。")
-                else -> JSONObject().put("ok", false).put("message", "接口不存在")
+            val result = try {
+                route(session)
+            } catch (e: IllegalArgumentException) {
+                json(Response.Status.BAD_REQUEST, JSONObject().put("ok", false).put("message", e.message ?: "参数错误"))
+            } catch (e: SQLiteConstraintException) {
+                json(Response.Status.CONFLICT, JSONObject().put("ok", false).put("message", "角色名称已存在或数据冲突"))
+            } catch (e: Exception) {
+                ServerLog.add(appContext, "接口处理异常：${e.javaClass.simpleName}")
+                json(Response.Status.INTERNAL_ERROR, JSONObject().put("ok", false).put("message", "服务器内部错误"))
             }
-            val known = path in listOf("/health", "/version", "/api/version", "/api/zones", "/api/characters", "/api/login")
-            val response = newFixedLengthResponse(if (known) Response.Status.OK else Response.Status.NOT_FOUND,
-                "application/json; charset=utf-8", body.toString())
             val elapsed = System.currentTimeMillis() - startedAt
-            // Do not log request bodies, passwords, tokens, or other submitted credentials.
-            ServerLog.add(appContext, "HTTP $method $path -> ${response.status.requestStatus} (${elapsed}ms)")
-            return response
+            // Never log request bodies, passwords, tokens, or submitted character data.
+            ServerLog.add(appContext, "HTTP ${session.method} $path -> ${result.status.requestStatus} (${elapsed}ms)")
+            return result
         }
+
+        private fun route(session: IHTTPSession): Response {
+            val path = session.uri
+            val method = session.method
+            if (method == Method.GET && path == "/health") {
+                return json(Response.Status.OK, JSONObject().put("ok", true).put("service", "zx-local-test-server")
+                    .put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1))
+            }
+            if (method == Method.GET && (path == "/version" || path == "/api/version")) {
+                return json(Response.Status.OK, JSONObject().put("ok", true).put("appVersion", BuildConfig.VERSION_NAME)
+                    .put("latestVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1)
+                    .put("updateAvailable", false).put("releaseNotes", "新增 SQLite 数据库和角色持久化接口。"))
+            }
+            if (method == Method.GET && path == "/api/zones") {
+                return json(Response.Status.OK, JSONObject().put("ok", true).put("zones", database.getZones()))
+            }
+            if (method == Method.GET && path == "/api/database/status") {
+                return json(Response.Status.OK, JSONObject().put("ok", true).put("database", "SQLite")
+                    .put("file", "zx-test-server.db").put("characters", database.getCharacters().length())
+                    .put("zones", database.getZones().length()))
+            }
+            if (path == "/api/characters" && method == Method.GET) {
+                val accountId = session.parameters["accountId"]?.firstOrNull()
+                return json(Response.Status.OK, JSONObject().put("ok", true).put("characters", database.getCharacters(accountId)))
+            }
+            if (path == "/api/characters" && method == Method.POST) {
+                val created = database.createCharacter(readJsonBody(session))
+                return json(Response.Status.CREATED, JSONObject().put("ok", true).put("character", created))
+            }
+            val prefix = "/api/characters/"
+            if (path.startsWith(prefix)) {
+                val id = path.removePrefix(prefix).trim()
+                if (id.isBlank() || id.contains("/")) {
+                    return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "角色不存在"))
+                }
+                return when (method) {
+                    Method.GET -> {
+                        val character = database.getCharacter(id)
+                        if (character == null) json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "角色不存在"))
+                        else json(Response.Status.OK, JSONObject().put("ok", true).put("character", character))
+                    }
+                    Method.PUT -> {
+                        val updated = database.updateCharacter(id, readJsonBody(session))
+                        if (updated == null) json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "角色不存在"))
+                        else json(Response.Status.OK, JSONObject().put("ok", true).put("character", updated))
+                    }
+                    Method.DELETE -> {
+                        if (database.deleteCharacter(id)) json(Response.Status.OK, JSONObject().put("ok", true).put("deleted", true))
+                        else json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "角色不存在"))
+                    }
+                    else -> json(Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("ok", false).put("message", "请求方法不支持"))
+                }
+            }
+            if (method == Method.POST && path == "/api/login") {
+                return json(Response.Status.OK, JSONObject().put("ok", false).put("code", "MOCK_ONLY")
+                    .put("message", "模拟接口已收到请求；正式登录协议尚未实现。"))
+            }
+            return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "接口不存在"))
+        }
+
+        private fun readJsonBody(session: IHTTPSession): JSONObject {
+            val files = HashMap<String, String>()
+            session.parseBody(files)
+            val raw = files["postData"] ?: "{}"
+            return try { JSONObject(raw) } catch (_: Exception) {
+                throw IllegalArgumentException("请求正文必须是有效 JSON")
+            }
+        }
+
+        private fun json(status: Response.IStatus, body: JSONObject): Response =
+            newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString())
     }
+}
 }
