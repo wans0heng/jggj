@@ -25,6 +25,7 @@ class ResourceManagerActivity : Activity() {
     private var currentDirectory = AppFileManager.sharedStorageRoot()
     private var clipboardFile: File? = null
     private var clipboardCut = false
+    private val pickDirectoryMode: Boolean get() = intent.getBooleanExtra(AppFileManager.EXTRA_PICK_DIRECTORY, false)
 
     private fun hasAccess(): Boolean = AppFileManager.hasStorageAccess()
 
@@ -56,7 +57,7 @@ class ResourceManagerActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 18, 16, 18)
         }
-        rootLayout.addView(TextView(this).apply { text = "手机文件管理器"; textSize = 23f; setPadding(0, 0, 0, 8) })
+        rootLayout.addView(TextView(this).apply { text = if (pickDirectoryMode) "选择文件夹" else "公共文件管理器"; textSize = 23f; setPadding(0, 0, 0, 8) })
         statusView = TextView(this).apply { textSize = 13f; setPadding(10, 10, 10, 10) }
         rootLayout.addView(statusView)
         rootLayout.addView(Button(this).apply { text = "授予所有文件访问权限"; setOnClickListener { requestAccess() } })
@@ -66,27 +67,32 @@ class ResourceManagerActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             addView(Button(this@ResourceManagerActivity).apply { text = "返回上级"; setOnClickListener { navigate(currentDirectory.parentFile) } }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(Button(this@ResourceManagerActivity).apply { text = "新建文件夹"; setOnClickListener { createFolder() } }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(Button(this@ResourceManagerActivity).apply { text = "设为资源目录"; setOnClickListener { setResourceDirectory() } }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Button(this@ResourceManagerActivity).apply {
+                text = if (pickDirectoryMode) "选择当前文件夹" else "设为资源目录"
+                setOnClickListener { if (pickDirectoryMode) returnSelectedDirectory() else setResourceDirectory() }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
         })
         rootLayout.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(Button(this@ResourceManagerActivity).apply { text = "粘贴"; setOnClickListener { paste() } }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(Button(this@ResourceManagerActivity).apply { text = "刷新"; setOnClickListener { refresh() } }, LinearLayout.LayoutParams(0, -2, 1f))
         })
-        versionInput = EditText(this).apply { setSingleLine(true); hint = "资源版本，例如 0.1.251"; setText(ResourceCatalog.version(this@ResourceManagerActivity)) }
-        rootLayout.addView(versionInput)
-        rootLayout.addView(Button(this).apply {
-            text = "保存资源版本号"
-            setOnClickListener {
-                runCatching { ResourceCatalog.setVersion(this@ResourceManagerActivity, versionInput.text.toString().trim()) }
-                    .onSuccess { Toast.makeText(this@ResourceManagerActivity, "版本号已保存", Toast.LENGTH_SHORT).show(); refresh() }
-                    .onFailure { Toast.makeText(this@ResourceManagerActivity, it.message ?: "保存失败", Toast.LENGTH_LONG).show() }
-            }
-        })
-        rootLayout.addView(Button(this).apply {
-            text = "扫描资源并生成 filelist.txt（计算 MD5）"
-            setOnClickListener { scanResources() }
-        })
+        if (!pickDirectoryMode) {
+            versionInput = EditText(this).apply { setSingleLine(true); hint = "资源版本，例如 0.1.251"; setText(ResourceCatalog.version(this@ResourceManagerActivity)) }
+            rootLayout.addView(versionInput)
+            rootLayout.addView(Button(this).apply {
+                text = "保存资源版本号"
+                setOnClickListener {
+                    runCatching { ResourceCatalog.setVersion(this@ResourceManagerActivity, versionInput.text.toString().trim()) }
+                        .onSuccess { Toast.makeText(this@ResourceManagerActivity, "版本号已保存", Toast.LENGTH_SHORT).show(); refresh() }
+                        .onFailure { Toast.makeText(this@ResourceManagerActivity, it.message ?: "保存失败", Toast.LENGTH_LONG).show() }
+                }
+            })
+            rootLayout.addView(Button(this).apply {
+                text = "扫描资源并生成 filelist.txt（计算 MD5）"
+                setOnClickListener { scanResources() }
+            })
+        }
         rootLayout.addView(TextView(this).apply {
             text = "点击文件夹进入；长按文件或文件夹可重命名、删除、复制、剪切。"
             textSize = 12f
@@ -219,6 +225,12 @@ class ResourceManagerActivity : Activity() {
             Toast.makeText(this, "操作失败：${e.message}", Toast.LENGTH_LONG).show()
         }
         refresh()
+    }
+
+    private fun returnSelectedDirectory() {
+        val selected = currentDirectory.canonicalPath
+        setResult(Activity.RESULT_OK, Intent().putExtra(AppFileManager.EXTRA_SELECTED_DIRECTORY, selected))
+        finish()
     }
 
     private fun setResourceDirectory() {
