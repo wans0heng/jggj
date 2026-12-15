@@ -2,6 +2,9 @@ name: Trace Client CDN Provider and Resource URL Construction
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-client-cdn-provider.yml"
 
 permissions:
   contents: read
