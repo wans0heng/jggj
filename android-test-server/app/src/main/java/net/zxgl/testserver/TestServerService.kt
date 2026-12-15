@@ -12,7 +12,6 @@ import android.os.IBinder
 import android.os.PowerManager
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
-import java.net.URLDecoder
 import android.database.sqlite.SQLiteConstraintException
 
 class TestServerService : Service() {
@@ -229,15 +228,10 @@ class TestServerService : Service() {
             val resourcePrefix = "/resource/files/"
             if (method == Method.GET && path.startsWith(resourcePrefix)) {
                 return try {
-                    val relativePath = URLDecoder.decode(path.removePrefix(resourcePrefix), "UTF-8")
+                    val relativePath = path.removePrefix(resourcePrefix)
                     val file = ResourceCatalog.findFile(appContext, relativePath)
                         ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "资源文件不存在"))
-                    val input = if (file.uri.scheme == "file") {
-                        java.io.File(file.uri.path!!).inputStream()
-                    } else {
-                        appContext.contentResolver.openInputStream(file.uri)
-                    } ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "无法读取资源文件"))
-                    newChunkedResponse(Response.Status.OK, "application/octet-stream", input)
+                    newChunkedResponse(Response.Status.OK, "application/octet-stream", file.inputStream().buffered())
                 } catch (e: Exception) {
                     json(Response.Status.INTERNAL_ERROR, JSONObject().put("ok", false).put("message", "资源读取失败"))
                 }
