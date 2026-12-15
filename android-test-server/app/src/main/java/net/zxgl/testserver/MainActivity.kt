@@ -651,11 +651,11 @@ class MainActivity : Activity() {
                     val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
                     if (path == "/resource/filelist.txt" && code in 200..299) manifestText = body
                     val elapsed = System.currentTimeMillis() - requestStartedAt
-                    results.add("\${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code  耗时 $elapsed ms\n响应内容：\${body.take(1200)}")
+                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code  耗时 $elapsed ms\n响应内容：${body.take(1200)}")
                     ServerLog.add(applicationContext, "接口测试 GET $path -> HTTP $code")
                 } catch (e: Exception) {
-                    results.add("失败  GET $path\n\${e.javaClass.simpleName}: \${e.message ?: "连接错误"}")
-                    ServerLog.add(applicationContext, "接口测试 GET $path 失败：\${e.javaClass.simpleName}")
+                    results.add("失败  GET $path\n${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
+                    ServerLog.add(applicationContext, "接口测试 GET $path 失败：${e.javaClass.simpleName}")
                 } finally {
                     connection?.disconnect()
                 }
@@ -681,7 +681,7 @@ class MainActivity : Activity() {
                         "清单文件路径不安全"
                     }
                     if (expectedSize > MAX_RESOURCE_TEST_BYTES) {
-                        results.add("资源文件下载测试：跳过（首个资源文件 \${expectedSize} 字节，超过 \${MAX_RESOURCE_TEST_BYTES} 字节测试上限）")
+                        results.add("资源文件下载测试：跳过（首个资源文件 ${expectedSize} 字节，超过 ${MAX_RESOURCE_TEST_BYTES} 字节测试上限）")
                     } else {
                         val encodedPath = relativePath.split('/').joinToString("/") {
                             URLEncoder.encode(it, "UTF-8").replace("+", "%20")
@@ -712,21 +712,21 @@ class MainActivity : Activity() {
                                 val sizeOk = actualSize == expectedSize
                                 val md5Ok = actualMd5 == expectedMd5
                                 results.add(
-                                    "资源文件下载测试：\${if (sizeOk && md5Ok) "成功" else "失败"}\n" +
+                                    "资源文件下载测试：${if (sizeOk && md5Ok) "成功" else "失败"}\n" +
                                         "文件：$relativePath\n" +
                                         "HTTP：$code\n" +
-                                        "大小：\${actualSize} / \${expectedSize} 字节（\${if (sizeOk) "一致" else "不一致"}）\n" +
-                                        "MD5：\${if (md5Ok) "一致" else "不一致"}"
+                                        "大小：${actualSize} / ${expectedSize} 字节（${if (sizeOk) "一致" else "不一致"}）\n" +
+                                        "MD5：${if (md5Ok) "一致" else "不一致"}"
                                 )
-                                ServerLog.add(applicationContext, "资源文件下载测试 $relativePath：\${if (sizeOk && md5Ok) "通过" else "校验失败"}")
+                                ServerLog.add(applicationContext, "资源文件下载测试 $relativePath：${if (sizeOk && md5Ok) "通过" else "校验失败"}")
                             }
                         } finally {
                             connection.disconnect()
                         }
                     }
                 } catch (e: Exception) {
-                    results.add("资源文件下载测试：失败\n\${e.javaClass.simpleName}: \${e.message ?: "未知错误"}")
-                    ServerLog.add(applicationContext, "资源文件下载测试失败：\${e.javaClass.simpleName}")
+                    results.add("资源文件下载测试：失败\n${e.javaClass.simpleName}: ${e.message ?: "未知错误"}")
+                    ServerLog.add(applicationContext, "资源文件下载测试失败：${e.javaClass.simpleName}")
                 }
             }
 
@@ -736,7 +736,7 @@ class MainActivity : Activity() {
                 testEndpointsButton.text = "测试接口"
                 testEndpointsButton.isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
                 val resultText = TextView(this).apply {
-                    text = "接口测试完成（共 \${results.size} 项）\n\n$output"
+                    text = "接口测试完成（共 ${results.size} 项）\n\n$output"
                     textSize = 14f
                     setPadding(18, 12, 18, 12)
                     setTextIsSelectable(true)
