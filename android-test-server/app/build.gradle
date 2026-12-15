@@ -11,12 +11,28 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
+
+    signingConfigs {
+        stable {
+            storeFile rootProject.file("signing/release.keystore")
+            storePassword System.getenv("ZX_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("ZX_KEY_ALIAS")
+            keyPassword System.getenv("ZX_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
+    }
+
     defaultConfig {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 28
-        versionCode 13
-        versionName '0.2.2'
+        versionCode 14
+        versionName '0.2.3'
     }
 }
 dependencies {
