@@ -68,6 +68,48 @@ jobs:
             done
           } | tee analysis-output/report.txt
 
+      - name: Extract update and network indicators
+        run: |
+          python3 - <<'PY'
+          import zipfile, re, pathlib
+          out = pathlib.Path("analysis-output/network-indicators.txt")
+          domains, candidates, files = set(), set(), set()
+          url_re = re.compile(rb'https?://([A-Za-z0-9.-]+)(?::[0-9]{1,5})?')
+          keyword_re = re.compile(rb'.{0,100}(?:update|version|manifest|patch|resource|cdn|login|server|gateway|realm|zone|config).{0,120}', re.I)
+          for apk in pathlib.Path("work").glob("*.apk"):
+              with zipfile.ZipFile(apk) as z:
+                  for info in z.infolist():
+                      if info.is_dir():
+                          continue
+                      name = info.filename
+                      if any(k in name.lower() for k in ("asset", "config", "unity", "data", "global-metadata")):
+                          files.add(name)
+                      if info.file_size > 80*1024*1024:
+                          continue
+                      try:
+                          data = z.read(info)
+                      except Exception:
+                          continue
+                      for host in url_re.findall(data):
+                          try: domains.add(host.decode("ascii").lower())
+                          except Exception: pass
+                      if name.lower().endswith((".dex", ".json", ".xml", ".txt", ".bytes", ".dat", ".ini", ".cfg")):
+                          for match in keyword_re.findall(data):
+                              s = re.sub(rb'[^\x20-\x7e]', b' ', match).decode("ascii", "ignore")
+                              s = re.sub(r'(?i)(password|token|secret|authorization|cookie)\s*[:=]\s*\S+', r'\1=[REDACTED]', s)
+                              if s.strip():
+                                  candidates.add(s.strip()[:240])
+          with out.open("w") as f:
+              f.write("APK network/update indicators (no credentials or URL query strings)\n")
+              f.write("\nHOSTNAMES\n")
+              f.writelines(x+"\n" for x in sorted(domains))
+              f.write("\nPOSSIBLE UPDATE/LOGIN CONFIG STRINGS\n")
+              f.writelines(x+"\n" for x in sorted(candidates)[:500])
+              f.write("\nRELEVANT APK PATHS\n")
+              f.writelines(x+"\n" for x in sorted(files)[:500])
+          print("Wrote", out, "domains:", len(domains), "strings:", len(candidates))
+          PY
+
       - name: Upload report
         uses: actions/upload-artifact@v4
         with:
