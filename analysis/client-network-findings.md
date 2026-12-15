@@ -1,0 +1,55 @@
+# Original Android client network findings
+
+Scope: static analysis of the private original APK in release asset 885431640. These are client-side findings, not a live packet capture.
+
+## Client identity
+- Package: `com.pwrd.zxback.laohu`
+- `versionName=0.1.40`, `versionCode=3`
+- Unity IL2CPP metadata version 27; native arm64 library successfully dumped and disassembled.
+
+## Login and server-list API
+The client contains these URL templates:
+- `{0}getVersion?serviceId={1}&version={2}`
+- `{0}login?serviceId={1}&uid={2}&version={3}`
+- `{0}login?serviceId={1}&uid={2}&version={3}&token={4}`
+- `{0}roleList?serviceId={1}&uid={2}&version={3}`
+- `{0}recommendServerList?serviceId={1}&uid={2}&version={3}`
+- `{0}getARecommendServer?serviceId={1}&uid={2}&version={3}`
+- `{0}selectServerList?serviceId={1}&offset={2}&pageSize={3}&uid={4}&version={5}`
+- `{0}serverMaintenanceInfo?serviceId={1}&serverId={2}&uid={3}&clientIp={4}`
+
+The base URL placeholder is supplied by `GameConfig.SERVER_LIST_HOST`. The client also has config fields including `SERVICE_ID`, `VERSION_PACKAGE`, `VERSION_CODE`, `SERVER_FOLDER`, `CDN_LIST`, `ZONE`, and `CHANNEL`. The exact runtime value of `SERVER_LIST_HOST` has not yet been recovered.
+
+## Server-list data and game gateway
+The IL2CPP `GOEGame.ServerData` type has fields:
+- `id`, `name`
+- `ip`, `port`
+- `recommend`, `status`, `platform`
+- `whiteliststatus`, `maintenanceNotice`, `type`, `isDebug`
+
+The client has `ServerDataMgr.ParseServerConfig`, `ParseRecommendConfig`, and `ParseMyServerConfig`. The game network module exposes `NetMod.Connect(string ip, int port)`; the custom `GOEGame.TcpClient.Connect(string ip, int port)` creates the game TCP connection. Thus the API/service layer supplies or selects a server record, then the game client connects to that record's IP and port. Actual returned IP/port values are not yet confirmed.
+
+## Game TCP framing
+The custom `GOEGame.TcpClient` defines:
+- `MSG_LEN_BIT_COUNT = 4`
+- `MSG_ID_BIT_COUNT = 4`
+- `MSG_HEAD_BIT_COUNT = 8`
+- `ENCRYPT = false`
+- receive buffer size 262144 bytes
+
+Native disassembly confirms that `getBufferInt` reads a 32-bit value in big-endian byte order and `setBufferInt` writes it in big-endian byte order. The receive path reads the first 4-byte field as a frame length, the next 4-byte field as the message ID, requires a length from 8 through 262144, then processes the payload after the 8-byte header. The send path writes the two 32-bit header values at offsets 0 and 4. The exact send-side length convention still needs one more check against the complete write routine.
+
+Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInputStream)`, with a `MessageBase.MessageID` and `MsgParser`. This is Protocol Buffers-style serialization. The client has an RC4 object, but its custom TCP class declares `ENCRYPT=false`; this does not rule out other security layers outside this class.
+
+## Not yet established
+- The actual API base hostname and the current `serviceId`.
+- Whether the packaged `Android_laohu_v4.7.31_1314.config` contains the active config; Base64 decoding yields opaque binary, not readable JSON.
+- The live server-list response and exact IP/port for the current zone.
+- The message ID catalogue, login handshake, and exact send-side frame-length convention.
+- No live network capture has been performed. Candidate hostnames found elsewhere in the APK must not be treated as confirmed game endpoints.
+
+## Next analysis steps
+1. Trace/decode the configuration-loading path to recover `SERVER_LIST_HOST`, `SERVICE_ID`, and the version values.
+2. Confirm the complete TCP send routine and frame-length convention.
+3. Recover message ID definitions and trace the login/role-selection handshake.
+4. Only then implement a compatible test server; the existing Android mock server is not yet compatible with this game protocol.
