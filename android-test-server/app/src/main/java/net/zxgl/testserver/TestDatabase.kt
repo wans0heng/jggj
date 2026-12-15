@@ -13,6 +13,7 @@ class TestDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_VERSION = 1
+        fun schemaVersion(): Int = DATABASE_VERSION
         private const val TABLE_CHARACTERS = "characters"
         private const val TABLE_ZONES = "zones"
         private const val DEFAULT_ACCOUNT = "local-test-account"
