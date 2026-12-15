@@ -1,0 +1,73 @@
+name: Analyze APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool unzip python3
+
+      - name: Download ZIP
+        run: |
+          mkdir -p work analysis-output
+          curl -fL --retry 4 -o work/input.zip "https://github.com/wans0heng/jggj/releases/download/v1/ZZ-Perf227-Dual-test-1.zip"
+          sha256sum work/input.zip | tee analysis-output/zip-sha256.txt
+
+      - name: Extract APK
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, sys
+          z = zipfile.ZipFile("work/input.zip")
+          files = [x for x in z.infolist() if not x.is_dir() and x.filename.lower().endswith(".apk")]
+          if not files:
+              sys.exit("No APK found in ZIP")
+          for i, item in enumerate(files):
+              name = pathlib.Path(item.filename).name
+              target = pathlib.Path("work") / (f"{i+1}_{name}" if len(files)>1 else name)
+              with z.open(item) as src, target.open("wb") as dst:
+                  while True:
+                      data = src.read(8*1024*1024)
+                      if not data:
+                          break
+                      dst.write(data)
+              print("Extracted:", target, item.file_size)
+          PY
+
+      - name: Inspect APK
+        run: |
+          {
+            echo "APK STATIC ANALYSIS"
+            date -u
+            for apk in work/*.apk; do
+              [ -f "$apk" ] || continue
+              echo "===== $apk ====="
+              ls -lh "$apk"
+              sha256sum "$apk"
+              echo "===== APK CONTENTS ====="
+              unzip -Z1 "$apk" | head -n 300 || true
+              echo "===== DEX FILES ====="
+              unzip -l "$apk" 'classes*.dex' || true
+              echo "===== APKTOOL DECODE ====="
+              base=$(basename "$apk" .apk)
+              apktool d -f -s "$apk" -o "analysis-output/$base-decoded" > "analysis-output/$base-apktool.log" 2>&1 || true
+              if [ -f "analysis-output/$base-decoded/AndroidManifest.xml" ]; then
+                cp "analysis-output/$base-decoded/AndroidManifest.xml" "analysis-output/$base-AndroidManifest.xml"
+              fi
+            done
+          } | tee analysis-output/report.txt
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-static-analysis
+          path: analysis-output/
+          retention-days: 7
