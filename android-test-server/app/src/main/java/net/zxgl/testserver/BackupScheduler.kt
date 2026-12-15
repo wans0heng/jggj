@@ -49,6 +49,14 @@ class DatabaseBackupReceiver : BroadcastReceiver() {
 
 class BackupBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        BackupScheduler.scheduleNext(context.applicationContext)
+        val app = context.applicationContext
+        BackupScheduler.scheduleNext(app)
+        val now = java.util.Calendar.getInstance()
+        if (now.get(java.util.Calendar.HOUR_OF_DAY) >= 3 && DatabaseBackup.getTreeUri(app) != null) {
+            Thread {
+                val result = DatabaseBackup.backupIfDue(app)
+                ServerLog.add(app, "开机补做数据库备份：$result")
+            }.start()
+        }
     }
 }
