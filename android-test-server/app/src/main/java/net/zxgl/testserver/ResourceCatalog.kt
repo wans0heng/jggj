@@ -143,18 +143,18 @@ object ResourceCatalog {
         fun copyDirectory(from: File, relative: String) {
             val canonicalFrom = from.canonicalFile
             require(canonicalFrom.toPath().startsWith(source.toPath())) {
-                "源文件夹包含指向外部的链接，已停止发布：\${from.name}"
+                "源文件夹包含指向外部的链接，已停止发布：${from.name}"
             }
             if (!visited.add(canonicalFrom.path)) return
             val children = canonicalFrom.listFiles()
-                ?: throw IllegalStateException("无法读取待更新文件夹：\${canonicalFrom.absolutePath}")
+                ?: throw IllegalStateException("无法读取待更新文件夹：${canonicalFrom.absolutePath}")
             children.sortedBy { it.name }.forEach { child ->
                 if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.")) return@forEach
                 val canonicalChild = child.canonicalFile
                 require(canonicalChild.toPath().startsWith(source.toPath())) {
-                    "源文件夹包含指向外部的链接，已停止发布：\${child.name}"
+                    "源文件夹包含指向外部的链接，已停止发布：${child.name}"
                 }
-                val childRelative = if (relative.isEmpty()) child.name else "$relative/\${child.name}"
+                val childRelative = if (relative.isEmpty()) child.name else "$relative/${child.name}"
                 require(!childRelative.contains('|') &&
                     !childRelative.contains('\n') && !childRelative.contains('\r') &&
                     !childRelative.startsWith("/") &&
@@ -173,17 +173,17 @@ object ResourceCatalog {
                     }
                     copyDirectory(canonicalChild, childRelative)
                 } else if (child.isFile) {
-                    if (!child.canRead()) throw IllegalStateException("无法读取文件：\${child.absolutePath}")
+                    if (!child.canRead()) throw IllegalStateException("无法读取文件：${child.absolutePath}")
                     if (destination.exists() && !destination.isFile) {
                         throw IllegalStateException("目标位置存在同名文件夹：$childRelative")
                     }
                     val parent = destination.parentFile
                         ?: throw IllegalStateException("目标目录无效：$childRelative")
                     if (!parent.exists() && !parent.mkdirs()) {
-                        throw IllegalStateException("无法创建目标目录：\${parent.absolutePath}")
+                        throw IllegalStateException("无法创建目标目录：${parent.absolutePath}")
                     }
-                    val temp = File(parent, ".\${destination.name}.publish.tmp")
-                    val backup = File(parent, ".\${destination.name}.publish.bak")
+                    val temp = File(parent, ".${destination.name}.publish.tmp")
+                    val backup = File(parent, ".${destination.name}.publish.bak")
                     temp.delete()
                     backup.delete()
                     child.inputStream().buffered().use { input ->
