@@ -528,7 +528,6 @@ class MainActivity : Activity() {
 
     private fun refreshLogs() {
         if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext)
-        refreshStoragePaths()
     }
 
     private fun testEndpoints() {
@@ -556,7 +555,7 @@ class MainActivity : Activity() {
                     val stream = if (code in 200..399) connection.inputStream else connection.errorStream
                     val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
                     val preview = body.replace("\\s+".toRegex(), " ").take(240)
-                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code\\n$preview")
+                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code\n$preview")
                     ServerLog.add(applicationContext, "接口测试 GET $path -> HTTP $code")
                 } catch (e: Exception) {
                     results.add("失败  GET $path  ${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
@@ -565,9 +564,9 @@ class MainActivity : Activity() {
                     connection?.disconnect()
                 }
             }
-            val output = results.joinToString("\\n\\n")
+            val output = results.joinToString("\n\n")
             runOnUiThread {
-                testResultView.text = "接口测试完成\\n\\n$output"
+                testResultView.text = "接口测试完成\n\n$output"
                 testEndpointsButton.isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
                 refreshLogs()
             }
