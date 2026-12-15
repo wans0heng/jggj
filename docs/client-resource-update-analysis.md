@@ -40,13 +40,13 @@ Repeated synchronization of one version may verify and fill missing files in tha
 ## Still unresolved — do not guess
 
 - Exact URL path returned by the Android SDK callback.
-- Whether the SDK returns one CDN domain or a list of mirrors, and the exact JSON/string format.
+- Exact JSON key-to-value mapping in the SDK callback.
+- Whether SDK-provided CDN domains are tried sequentially and the exact retry/fallback policy.
 - Exact mapping from the returned CDN base to `update.txt`, `filelist.txt`, `insidelist.txt`, and individual resource files.
 - Whether `SERVER_FOLDER` or another version/channel component is appended by the client.
 - Complete official remote file-list retrieval path.
 
-Do not start a bulk downloader until these path rules and the remote list format are confirmed. The earlier trace workflow's declaration report had escaped newline characters; its workflow source has now been corrected, but a fresh successful run is still needed to validate the corrected report.
-
+Do not start a bulk downloader until these path rules and the remote list format are confirmed.
 
 ## Additional verified CDN callback findings (2026-12-16)
 
@@ -60,6 +60,27 @@ The successful AArch64 trace of the original ARM64 IL2CPP library identifies the
 - `LTSDKImpl_Android.GetUpdateCDNPath()`
 - `LTSDKNative_Android.LT_GetUpdateCDNPath()`
 
-This confirms the game-side callback contract is a success boolean plus a domain-list string. It does **not yet** prove the exact JSON schema, whether the string is JSON or a delimited list after parsing, the order/fallback policy for multiple domains, or the resource URL suffixes. Those must be resolved from the corrected trace's class declarations and call-target index before implementing downloads.
+This confirms the game-side callback contract is a success boolean plus a domain-list string. The JSON parser compares object keys and reads values; the exact mapping of its compared keys is not yet fully proven.
 
-The trace also shows `Main.SendGetUpdateCDNPath` requests the SDK path before the main update manager proceeds. Do not hardcode the first CDN domain or infer the resource path from the `getVersion` response alone.
+### New finding: domain list delimiter
+
+The ARM64 disassembly of `UpdateManager.DownloadRemoteFileList` shows it calls `GOEGame.PlatformSDK.GetCDNPath()`, then calls `System.String.Split` with character `0x2c` (ASCII comma). Therefore, the string consumed by this update-manager path is comma-separated. This is a concrete code-level finding; it does not establish which domain is preferred or the complete failure/fallback policy.
+
+The trace also shows `UpdateManager.OnErrorCDN` calls `GOEGame.PlatformSDK.GetCDNPath()` again. This proves the SDK path is consulted during CDN error handling, but does not by itself prove that the client advances through mirrors in a particular order.
+
+### Resource-list observations
+
+- The client contains the literal paths `/update.txt`, `filelist.txt`, and `insidelist.txt`.
+- `SysConf` declares these names as update/resource list constants.
+- `UpdateManager.DownloadRemoteFileList` and `DownloadUpdateFileList` are separate methods.
+- The precise URL concatenation chain from the comma-separated CDN base to each list and resource file is still unresolved. No guessed URL template should be used for bulk synchronization.
+
+## Next reverse-engineering targets
+
+1. Resolve the four compared JSON keys in `GameSDKListener.OnSDKGetUpdateCDNPathFinish` to their exact literal values and semantics.
+2. Recover `GOEGame.PlatformSDK.GetCDNPath()`'s source configuration field and normalization behavior.
+3. Trace `UpdateManager.DownloadRemoteFileList` through its string concatenation and web-request calls to identify the exact `update.txt` URL.
+4. Trace `DownloadUpdateFileList` and the subsequent file-download code to identify the exact `filelist.txt`, `insidelist.txt`, and payload URL rules.
+5. Confirm the mirror retry order and termination conditions in `OnErrorCDN`.
+
+Only after these are proven should `scripts/sync_official_resources.py` be implemented. It must keep each official resource version separate and verify every downloaded file's size and MD5 before publishing.
