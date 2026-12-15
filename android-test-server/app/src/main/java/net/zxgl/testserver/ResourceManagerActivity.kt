@@ -4,9 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
@@ -16,7 +14,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
-import java.io.IOException
 
 class ResourceManagerActivity : Activity() {
     private lateinit var rootLayout: LinearLayout
@@ -24,11 +21,11 @@ class ResourceManagerActivity : Activity() {
     private lateinit var pathView: TextView
     private lateinit var statusView: TextView
     private lateinit var versionInput: EditText
-    private var currentDirectory = Environment.getExternalStorageDirectory().canonicalFile
+    private var currentDirectory = AppFileManager.sharedStorageRoot()
     private var clipboardFile: File? = null
     private var clipboardCut = false
 
-    private fun hasAccess(): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
+    private fun hasAccess(): Boolean = AppFileManager.hasStorageAccess()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,11 +113,19 @@ class ResourceManagerActivity : Activity() {
             fileList.addView(TextView(this).apply { text = "授权后即可浏览手机内部存储。"; textSize = 15f; setPadding(8, 24, 8, 24) })
             return
         }
-        val base = Environment.getExternalStorageDirectory().canonicalFile
-        val safe = runCatching { currentDirectory.canonicalFile }.getOrDefault(base)
+        val base = AppFileManager.sharedStorageRoot()
+        val safe = AppFileManager.canonicalDirectory(currentDirectory) ?: base
         if (!safe.toPath().startsWith(base.toPath()) || !safe.isDirectory) currentDirectory = base
-        val entries = currentDirectory.listFiles()?.sortedWith(compareBy<File>({ !it.isDirectory }, { it.name.lowercase() }))
-        if (entries.isNullOrEmpty()) {
+        val entries = try {
+            AppFileManager.listDirectory(currentDirectory)
+        } catch (e: Exception) {
+            fileList.addView(TextView(this).apply {
+                text = "目录读取失败：${e.message ?: "未知错误"}"
+                setPadding(8, 20, 8, 20)
+            })
+            return
+        }
+        if (entries.isEmpty()) {
             fileList.addView(TextView(this).apply { text = "此文件夹为空"; setPadding(8, 20, 8, 20) })
             return
         }
@@ -141,9 +146,8 @@ class ResourceManagerActivity : Activity() {
 
     private fun navigate(directory: File?) {
         if (directory == null) return
-        val base = Environment.getExternalStorageDirectory().canonicalFile
-        val target = runCatching { directory.canonicalFile }.getOrNull()
-        if (target == null || !target.toPath().startsWith(base.toPath()) || !target.isDirectory) {
+        val target = AppFileManager.canonicalDirectory(directory)
+        if (target == null) {
             Toast.makeText(this, "不能离开手机共享存储目录", Toast.LENGTH_SHORT).show()
             return
         }
@@ -157,7 +161,8 @@ class ResourceManagerActivity : Activity() {
             .setPositiveButton("创建") { _, _ ->
                 val name = input.text.toString().trim()
                 if (!validName(name)) return@setPositiveButton
-                if (!File(currentDirectory, name).mkdir()) Toast.makeText(this, "创建失败：名称已存在或没有权限", Toast.LENGTH_LONG).show()
+                val destination = runCatching { AppFileManager.resolveChild(currentDirectory, name) }.getOrNull()
+                if (destination == null || !destination.mkdir()) Toast.makeText(this, "创建失败：名称已存在或没有权限", Toast.LENGTH_LONG).show()
                 refresh()
             }.show()
     }
@@ -168,7 +173,8 @@ class ResourceManagerActivity : Activity() {
                 0 -> rename(file)
                 1 -> AlertDialog.Builder(this).setTitle("删除确认").setMessage("确定删除“${file.name}”吗？")
                     .setNegativeButton("取消", null).setPositiveButton("删除") { _, _ ->
-                        if (!file.deleteRecursively()) Toast.makeText(this, "删除失败，可能是系统保护目录", Toast.LENGTH_LONG).show()
+                        if (!runCatching { AppFileManager.deleteRecursively(file) }.getOrDefault(false))
+                            Toast.makeText(this, "删除失败，可能是系统保护目录", Toast.LENGTH_LONG).show()
                         refresh()
                     }.show()
                 2 -> { clipboardFile = file; clipboardCut = false; Toast.makeText(this, "已复制，进入目标目录后点击粘贴", Toast.LENGTH_SHORT).show() }
@@ -183,22 +189,24 @@ class ResourceManagerActivity : Activity() {
             .setPositiveButton("确定") { _, _ ->
                 val name = input.text.toString().trim()
                 if (!validName(name)) return@setPositiveButton
-                if (!file.renameTo(File(file.parentFile, name))) Toast.makeText(this, "重命名失败", Toast.LENGTH_LONG).show()
+                val destination = runCatching { AppFileManager.resolveChild(file.parentFile ?: currentDirectory, name) }.getOrNull()
+                if (destination == null || destination.exists() || !file.renameTo(destination))
+                    Toast.makeText(this, "重命名失败", Toast.LENGTH_LONG).show()
                 refresh()
             }.show()
     }
 
     private fun paste() {
         val source = clipboardFile ?: run { Toast.makeText(this, "请先长按文件选择复制或剪切", Toast.LENGTH_SHORT).show(); return }
-        val target = File(currentDirectory, source.name)
-        if (target.exists() || target.canonicalFile == source.canonicalFile || target.canonicalFile.toPath().startsWith(source.canonicalFile.toPath())) {
+        val target = runCatching { AppFileManager.resolveChild(currentDirectory, source.name) }.getOrNull()
+        if (target == null || target.exists() || target.canonicalFile == source.canonicalFile || target.canonicalFile.toPath().startsWith(source.canonicalFile.toPath())) {
             Toast.makeText(this, "目标位置已存在同名文件，或不能复制到自身目录", Toast.LENGTH_LONG).show()
             return
         }
         try {
             if (clipboardCut && source.renameTo(target)) clipboardFile = null
             else {
-                copyRecursively(source, target)
+                AppFileManager.copyRecursively(source, target)
                 if (clipboardCut) {
                     if (!source.deleteRecursively()) throw IOException("复制完成，但源文件删除失败")
                     clipboardFile = null
@@ -209,13 +217,6 @@ class ResourceManagerActivity : Activity() {
             Toast.makeText(this, "操作失败：${e.message}", Toast.LENGTH_LONG).show()
         }
         refresh()
-    }
-
-    private fun copyRecursively(source: File, target: File) {
-        if (source.isDirectory) {
-            if (!target.mkdirs()) throw IOException("无法创建目标文件夹")
-            source.listFiles()?.forEach { copyRecursively(it, File(target, it.name)) }
-        } else source.copyTo(target, overwrite = false)
     }
 
     private fun setResourceDirectory() {
@@ -251,7 +252,7 @@ class ResourceManagerActivity : Activity() {
     }
 
     private fun validName(name: String): Boolean {
-        if (name.isBlank() || name == "." || name == ".." || name.contains('/') || name.contains('\\')) {
+        if (!AppFileManager.validName(name)) {
             Toast.makeText(this, "名称不能为空，也不能包含路径分隔符", Toast.LENGTH_LONG).show()
             return false
         }
