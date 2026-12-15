@@ -74,7 +74,7 @@ jobs:
                       end=j; break
               out.append(f"===== source lines {start+1}-{end+1} =====")
               out.extend(src[start:end+1])
-          pathlib.Path("output/cdn-related-declarations.txt").write_text("\\n".join(out)+"\\n")
+          pathlib.Path("output/cdn-related-declarations.txt").write_text("\n".join(out)+"\n")
           # Keep a concise index of all method names containing CDN/update/version.
           data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
           methods=data.get("ScriptMethod",[])
