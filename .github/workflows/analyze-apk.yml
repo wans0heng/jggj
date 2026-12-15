@@ -30,14 +30,16 @@ jobs:
           echo "Using aapt: $AAPT"
           java -version
           curl -fL --retry 3 --connect-timeout 20 --max-time 180 -o /tmp/apktool.jar "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
-          printf '#!/bin/sh\\nexec java -jar /tmp/apktool.jar "$@"\\n' | sudo tee /usr/local/bin/apktool >/dev/null
+          printf '%s\n' '#!/bin/sh' 'exec java -jar /tmp/apktool.jar "$@"' | sudo tee /usr/local/bin/apktool >/dev/null
           sudo chmod +x /usr/local/bin/apktool
           apktool --version
 
       - name: Download ZIP
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p work analysis-output
-          curl -fL --retry 4 -o work/input.zip "https://github.com/wans0heng/jggj/releases/download/v1/ZZ-Perf227-Dual-test-1.zip"
+          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/input.zip "https://github.com/wans0heng/jggj/releases/download/v1/ZZ-Perf227-Dual-test-1.zip"
           sha256sum work/input.zip | tee analysis-output/zip-sha256.txt
 
       - name: Extract APK
