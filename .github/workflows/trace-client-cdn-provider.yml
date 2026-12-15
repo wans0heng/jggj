@@ -78,7 +78,7 @@ jobs:
                   class_hits+=1; out.append(f"===== {m.group(1)} lines {i+1}-{min(j+1,len(src))} ====="); out.extend(block); out.append("")
           pathlib.Path("output/cdn-related-declarations.txt").write_text("\n".join(out)+"\n")
           data=json.loads((root/"script.json").read_text(errors="replace")); methods=data.get("ScriptMethod",[])
-          pat=r"cdn|update.*path|resource.*version|version.*url|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList"
+          pat=r"cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList"
           selected=[m for m in methods if re.search(pat,m.get("Name",""),re.I)]
           pathlib.Path("output/cdn-method-index.json").write_text(json.dumps(selected,ensure_ascii=False,indent=2))
           all_methods=[{"Address":m.get("Address"),"Name":m.get("Name"),"Signature":m.get("Signature")} for m in methods if int(m.get("Address",0) or 0)>0]
@@ -94,7 +94,7 @@ jobs:
           python3 - <<'PY'
           import json,pathlib,re,subprocess
           methods=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace")).get("ScriptMethod",[])
-          pat=r"cdn|update.*path|resource.*version|version.*url|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile"
+          pat=r"cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile"
           chosen=[m for m in methods if re.search(pat,m.get("Name",""),re.I) and int(m.get("Address",0) or 0)>0]
           addrs=sorted({int(m["Address"]) for m in methods if int(m.get("Address",0) or 0)>0})
           out=pathlib.Path("output/cdn-method-asm"); out.mkdir(parents=True,exist_ok=True)
