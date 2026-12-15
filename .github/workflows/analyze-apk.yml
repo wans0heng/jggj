@@ -167,6 +167,29 @@ jobs:
           print("domains", len(domains), "candidate strings", len(candidates), "paths", len(paths))
           PY
 
+      - name: Print compact diagnostic report
+        if: always()
+        run: |
+          {
+            echo "# APK diagnostic summary"
+            echo "## Package and Android version"
+            for f in analysis-output/*-package-report.txt; do
+              [ -f "$f" ] || continue
+              awk '/===== FULL APK FILE LIST =====/{exit} {print}' "$f"
+            done
+            echo "## Unity and IL2CPP inventory"
+            cat analysis-output/unity-il2cpp-inventory.txt 2>/dev/null || true
+            echo "## Candidate hostnames (not confirmed endpoints)"
+            awk '/^HOSTNAMES/{p=1;next}/^POSSIBLE PROTOCOL/{p=0}p' analysis-output/network-indicators.txt 2>/dev/null | head -n 260
+            echo "## Candidate protocol, login, server and update strings (not confirmed protocol definitions)"
+            awk '/^POSSIBLE PROTOCOL/{p=1;next}/^RELEVANT APK PATHS/{p=0}p' analysis-output/network-indicators.txt 2>/dev/null | grep -Ei 'login|server|gateway|zone|realm|role|player|character|socket|http|https|protobuf|message|opcode|packet|heartbeat|version|update|protocol|host|port' | head -n 260
+            echo "## APK source archive checksum"
+            cat analysis-output/source-zip-sha256.txt 2>/dev/null || true
+          } | tee /tmp/apk-diagnostic-summary.md >> "$GITHUB_STEP_SUMMARY"
+          cp /tmp/apk-diagnostic-summary.md analysis-output/diagnostic-summary.md
+          echo "## Largest report files"
+          du -ah analysis-output | sort -rh | head -n 20
+
       - name: Upload deep analysis reports
         uses: actions/upload-artifact@v4
         with:
@@ -175,9 +198,9 @@ jobs:
             analysis-output/*-package-report.txt
             analysis-output/*-AndroidManifest.xml
             analysis-output/*-apktool.yml
-            analysis-output/*-apktool.log
             analysis-output/unity-il2cpp-inventory.txt
             analysis-output/network-indicators.txt
+            analysis-output/diagnostic-summary.md
             analysis-output/source-zip-sha256.txt
             analysis-output/native/*.relevant-strings.txt
           retention-days: 7
