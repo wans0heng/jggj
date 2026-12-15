@@ -97,7 +97,11 @@ class MainActivity : Activity() {
         }
         content.addView(testResultView)
         content.addView(TextView(this).apply { text = "数据与备份"; textSize = 18f; setPadding(0, 20, 0, 6) })
-        content.addView(TextView(this).apply { text = "选择手机文件夹后，自动备份文件会保存在该位置。"; textSize = 13f })
+        content.addView(TextView(this).apply { text = "首次使用请先选择文件夹；自动备份会保存到这里。"; textSize = 13f })
+        content.addView(Button(this).apply {
+            text = "选择备份文件夹（首次使用）"
+            setOnClickListener { openBackupFolderPicker() }
+        })
         content.addView(TextView(this).apply {
             text = "本地数据库"
             textSize = 18f
@@ -117,19 +121,8 @@ class MainActivity : Activity() {
         }
         content.addView(backupStatus)
         content.addView(Button(this).apply {
-            text = "设置 / 更改备份文件夹"
-            setOnClickListener {
-                try {
-                    val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                    ServerLog.add(applicationContext, "用户打开备份文件夹选择器")
-                    startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
-                } catch (e: Exception) {
-                    ServerLog.add(applicationContext, "无法打开备份文件夹选择器：${e.javaClass.simpleName}")
-                    Toast.makeText(this, "无法打开文件夹选择器", Toast.LENGTH_LONG).show()
-                    refreshLogs()
-                }
-            }
+            text = "更改备份文件夹"
+            setOnClickListener { openBackupFolderPicker() }
         })
         content.addView(Button(this).apply {
             text = "立即备份数据库"
@@ -276,6 +269,19 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "文件夹授权失败：${e.message}", Toast.LENGTH_LONG).show()
                 refreshLogs()
             }
+        }
+    }
+
+    private fun openBackupFolderPicker() {
+        try {
+            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            ServerLog.add(applicationContext, "用户打开备份文件夹选择器")
+            startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
+        } catch (e: Exception) {
+            ServerLog.add(applicationContext, "无法打开备份文件夹选择器：${e.javaClass.simpleName}")
+            Toast.makeText(this, "无法打开文件夹选择器", Toast.LENGTH_LONG).show()
+            refreshLogs()
         }
     }
 
