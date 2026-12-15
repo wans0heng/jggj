@@ -75,7 +75,7 @@ object DatabaseBackup {
             }
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val filename = "$AUTO_PREFIX$stamp.zip"
-            val document = DocumentsContract.createDocument(resolver, treeUri, MIME_ZIP, filename)
+            val document = DocumentsContract.createDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri)), MIME_ZIP, filename)
                 ?: error("无法在所选文件夹创建备份文件")
             resolver.openOutputStream(document, "w")?.use { output ->
                 tempZip.inputStream().buffered().use { input -> input.copyTo(output) }
