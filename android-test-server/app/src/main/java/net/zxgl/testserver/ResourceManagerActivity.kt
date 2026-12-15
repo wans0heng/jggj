@@ -117,6 +117,7 @@ class ResourceManagerActivity : Activity() {
         val base = AppFileManager.sharedStorageRoot()
         val safe = AppFileManager.canonicalDirectory(currentDirectory) ?: base
         if (!safe.toPath().startsWith(base.toPath()) || !safe.isDirectory) currentDirectory = base
+        else currentDirectory = safe
         val entries = try {
             AppFileManager.listDirectory(currentDirectory)
         } catch (e: Exception) {
