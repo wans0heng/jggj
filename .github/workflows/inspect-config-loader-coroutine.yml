@@ -1,0 +1,56 @@
+name: Inspect Config Loader Coroutine
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-config-loader-coroutine.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip zip python3 llvm
+      - name: Download original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              entries=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              with z.open(max(entries,key=lambda x:x.file_size)) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(name))
+          PY
+      - name: Disassemble config loader coroutines
+        run: |
+          set -e
+          llvm-objdump -d --demangle --start-address=0xee57c4 --stop-address=0xee5bd4 work/libil2cpp.so > output/assetutils-httpget-movenext.txt
+          llvm-objdump -d --demangle --start-address=0xee5cd8 --stop-address=0xee6090 work/libil2cpp.so > output/assetutils-loadfile-movenext.txt
+          llvm-objdump -d --demangle --start-address=0xee5bd4 --stop-address=0xee5cd8 work/libil2cpp.so > output/assetutils-loadfile-ctor.txt
+      - name: Upload private report
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-config-loader-coroutines
+          path: output/*
+          retention-days: 7
