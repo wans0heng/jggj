@@ -48,6 +48,7 @@ jobs:
                   while True:
                       b=src.read(8*1024*1024)
                       if not b: break
+                      dst.write(b)
           PY
           sha256sum work/client.apk work/libil2cpp.so > output/input-sha256.txt
       - name: Disassemble resource update, download and integrity methods
