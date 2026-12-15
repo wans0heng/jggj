@@ -84,3 +84,17 @@ The trace also shows `UpdateManager.OnErrorCDN` calls `GOEGame.PlatformSDK.GetCD
 5. Confirm the mirror retry order and termination conditions in `OnErrorCDN`.
 
 Only after these are proven should `scripts/sync_official_resources.py` be implemented. It must keep each official resource version separate and verify every downloaded file's size and MD5 before publishing.
+
+## Verified SDK CDN source field (2026-12-16)
+
+The corrected declaration extraction now exposes the complete `PlatformSDK` field list. Its instance field `CDNList` is at offset `0x150` (336 bytes). The ARM64 body of `GOEGame.PlatformSDK.GetCDNPath()` reads the singleton `PlatformSDK` instance and reads the string at offset 336, with an emptiness check. This ties the CDN value consumed by `UpdateManager.DownloadRemoteFileList` to `PlatformSDK.CDNList`, rather than leaving the source as an unknown SDK field.
+
+The same method has a fallback branch that reads a static string when the instance field is empty. The likely corresponding config field is `GameConfig.CDN_URL`, which is declared as a static field; the exact static-field mapping still needs a direct cross-reference before treating that fallback name as proven.
+
+The practical implication is that the update manager does not directly use `GameConfig.CDN_LIST` as its immediate runtime source. It asks `PlatformSDK.GetCDNPath()`; the SDK-populated `PlatformSDK.CDNList` is the primary value to trace. The next reverse-engineering target is the producer that writes `PlatformSDK.CDNList` (including `GetPathSuccess(JsonData)` / the SDK callback chain), then the exact URL construction in the two list-download methods.
+
+## Current server compatibility gap
+
+The current Android test server exposes a custom JSON `/resource/version`, a single-root `/resource/filelist.txt`, and `/resource/files/{path}`. Its manifest generator emits four pipe-separated fields (`path|md5|size|1`), but its resource root is currently one shared directory and the endpoint format is not yet proven to match the original client's update protocol. It must not be described as original-client compatible yet.
+
+Before changing the server routes to imitate the official protocol, the client URL construction and response expectations must be confirmed. Independently, resource storage must be made version-isolated so publishing a new version cannot overwrite the previous version.
