@@ -105,12 +105,14 @@ class MainActivity : Activity() {
         })
         databaseSummary = TextView(this).apply {
             textSize = 14f
-            setPadding(0, 4, 0, 8)
+            setPadding(12, 10, 12, 10)
+            background = roundedPanel()
         }
         content.addView(databaseSummary)
         backupStatus = TextView(this).apply {
             textSize = 13f
-            setPadding(0, 8, 0, 8)
+            setPadding(12, 10, 12, 10)
+            background = roundedPanel()
             text = "备份状态：${DatabaseBackup.getLastBackupText(applicationContext)}"
         }
         content.addView(backupStatus)
@@ -436,8 +438,10 @@ class MainActivity : Activity() {
             val database = TestDatabase(applicationContext)
             databaseSummary.text = database.getStatsText()
             database.close()
+            ServerLog.add(applicationContext, "数据库状态查询成功")
         } catch (e: Exception) {
             databaseSummary.text = "数据库读取失败：${e.javaClass.simpleName}"
+            ServerLog.add(applicationContext, "数据库状态查询失败：${e.javaClass.simpleName}")
         }
     }
 
@@ -455,9 +459,11 @@ class MainActivity : Activity() {
         val database = TestDatabase(applicationContext)
         try {
             database.createCharacter(JSONObject().put("name", name))
+            ServerLog.add(applicationContext, "创建测试角色成功")
             characterNameInput.text.clear()
             Toast.makeText(this, "测试角色已保存到本地数据库", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
+            ServerLog.add(applicationContext, "创建测试角色失败：${e.javaClass.simpleName}")
             Toast.makeText(this, e.message ?: "创建角色失败", Toast.LENGTH_LONG).show()
         } finally {
             database.close()
@@ -477,6 +483,7 @@ class MainActivity : Activity() {
         val database = TestDatabase(applicationContext)
         try {
             val characters = database.getCharacters()
+            ServerLog.add(applicationContext, "角色列表读取成功，角色数量：${characters.length()}")
             if (characters.length() == 0) {
                 characterList.addView(TextView(this).apply { text = "暂无角色；可以创建一个测试角色。" })
             } else {
@@ -520,6 +527,7 @@ class MainActivity : Activity() {
                 }
             }
         } catch (e: Exception) {
+            ServerLog.add(applicationContext, "读取角色列表失败：${e.javaClass.simpleName}")
             characterList.addView(TextView(this).apply { text = "读取角色失败：${e.javaClass.simpleName}" })
         } finally {
             database.close()
