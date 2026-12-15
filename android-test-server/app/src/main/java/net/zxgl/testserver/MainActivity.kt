@@ -24,6 +24,7 @@ class MainActivity : Activity() {
             setPadding(28, 36, 28, 28)
         }
         root.addView(TextView(this).apply { text = "诛仙归来 · 手机测试服务端"; textSize = 23f })
+        root.addView(TextView(this).apply { text = "APP 版本：${BuildConfig.VERSION_NAME}    协议版本：1"; textSize = 14f })
         status = TextView(this).apply { text = "状态：尚未启动"; textSize = 18f; setPadding(0, 28, 0, 12) }
         details = TextView(this).apply {
             textSize = 15f
@@ -59,7 +60,7 @@ class MainActivity : Activity() {
 
     private fun testEndpoints() {
         if (server == null) { details.text = "请先启动服务端，再测试接口。"; return }
-        details.text = "接口已就绪：\nGET /health\nGET /api/zones\nGET /api/characters\nPOST /api/login\n\n服务端运行在手机本机 8787 端口。"
+        details.text = "接口已就绪：\nGET /health\nGET /api/version\nGET /api/zones\nGET /api/characters\nPOST /api/login\n\n服务端运行在手机本机 8787 端口。"
     }
 
     private fun localIp(): String = try {
@@ -75,7 +76,8 @@ class MainActivity : Activity() {
         override fun serve(session: IHTTPSession): Response {
             val path = session.uri
             val body = when (path) {
-                "/health" -> JSONObject().put("ok", true).put("service", "zx-local-test-server").put("version", "0.1.0")
+                "/health" -> JSONObject().put("ok", true).put("service", "zx-local-test-server").put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1)
+                "/version", "/api/version" -> JSONObject().put("ok", true).put("appVersion", BuildConfig.VERSION_NAME).put("latestVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1).put("updateAvailable", false).put("releaseNotes", "首版加入版本信息与版本检查接口。")
                 "/api/zones" -> JSONObject().put("ok", true).put("zones", JSONArray().put(
                     JSONObject().put("id", 1).put("name", "本地测试区").put("status", "online")))
                 "/api/characters" -> JSONObject().put("ok", true).put("characters", JSONArray())
@@ -83,7 +85,7 @@ class MainActivity : Activity() {
                     .put("message", "模拟接口已收到请求；正式登录协议尚未实现。")
                 else -> JSONObject().put("ok", false).put("message", "接口不存在")
             }
-            val known = path in listOf("/health", "/api/zones", "/api/characters", "/api/login")
+            val known = path in listOf("/health", "/version", "/api/version", "/api/zones", "/api/characters", "/api/login")
             return newFixedLengthResponse(if (known) Response.Status.OK else Response.Status.NOT_FOUND,
                 "application/json; charset=utf-8", body.toString())
         }
