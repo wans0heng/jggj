@@ -198,7 +198,7 @@ class TestServerService : Service() {
             if (method == Method.GET && (path == "/version" || path == "/api/version")) {
                 return json(Response.Status.OK, JSONObject().put("ok", true).put("appVersion", BuildConfig.VERSION_NAME)
                     .put("latestVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1)
-                    .put("updateAvailable", false).put("releaseNotes", "新增 SQLite 数据库和角色持久化接口。"))
+                    .put("updateAvailable", false).put("releaseNotes", "区服名称统一为诛仙归来首区；数据库升级保留已有角色数据。"))
             }
             if (method == Method.GET && path == "/api/zones") {
                 return json(Response.Status.OK, JSONObject().put("ok", true).put("zones", database.getZones()))
