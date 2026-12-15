@@ -68,7 +68,7 @@ class TestDatabase(context: Context) :
     fun getCharacters(accountId: String? = null): JSONArray {
         val result = JSONArray()
         val selection = if (accountId.isNullOrBlank()) null else "account_id = ?"
-        val args = if (selection == null) null else arrayOf(accountId)
+        val args = accountId?.let { arrayOf(it) }
         readableDatabase.query(
             TABLE_CHARACTERS,
             arrayOf("id", "account_id", "name", "char_level", "class_id", "map_id", "created_at", "updated_at"),
