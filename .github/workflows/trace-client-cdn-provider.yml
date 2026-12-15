@@ -58,31 +58,39 @@ jobs:
           printf '\\n' | script -q -e -c "dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump" /dev/null
           python3 - <<'PY'
           import pathlib,re,json
-          src=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
-          keys=("GetUpdateCDNPath","CDN_URL","CDN_LIST","UpdateUrl","ResourceVersion","GetVersionUrl")
-          hits=[i for i,l in enumerate(src) if any(k in l for k in keys)]
+          p=pathlib.Path("work/dump/dump.cs")
+          src=p.read_text(errors="replace").splitlines()
+          keys=("GetUpdateCDNPath","OnSDKGetUpdateCDNPathFinish","OnSDKCDNResult","GetCDNPath","CDN_URL","CDN_LIST","UpdateUrl","ResourceVersion","filelist.txt","insidelist.txt","update.txt")
           out=[]
-          for i in hits:
-              start=i
-              while start>0 and not re.search(r'^(public|internal|private|protected).*\\b(class|struct|interface)\\b',src[start]): start-=1
-              end=i
-              depth=0; opened=False
-              for j in range(start,len(src)):
+          # Extract complete class blocks whose declarations or bodies contain relevant symbols.
+          decl=re.compile(r'^\\s*(?:(?:public|internal|private|protected|static|sealed|abstract|partial)\\s+)*?(?:class|struct|interface)\\s+([A-Za-z_][A-Za-z0-9_]*)')
+          i=0
+          while i<len(src):
+              m=decl.search(src[i])
+              if not m:
+                  i+=1; continue
+              start=i; depth=0; opened=False; j=i
+              while j<len(src):
                   depth+=src[j].count("{")-src[j].count("}")
                   opened=opened or "{" in src[j]
                   if opened and depth==0:
-                      end=j; break
-              out.append(f"===== source lines {start+1}-{end+1} =====")
-              out.extend(src[start:end+1])
-          pathlib.Path("output/cdn-related-declarations.txt").write_text("\n".join(out)+"\n")
-          # Keep a concise index of all method names containing CDN/update/version.
+                      break
+                  j+=1
+              block=src[start:min(j+1,len(src))]
+              if any(k in line for line in block for k in keys):
+                  out.append(f"===== {m.group(1)} lines {start+1}-{min(j+1,len(src))} =====")
+                  out.extend(block); out.append("")
+              i=max(j+1,i+1)
+          pathlib.Path("output/cdn-related-declarations.txt").write_text("\\n".join(out)+"\\n")
           data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
           methods=data.get("ScriptMethod",[])
-          selected=[m for m in methods if re.search(r'cdn|update.*path|resource.*version|version.*url',m.get("Name",""),re.I)]
+          selected=[m for m in methods if re.search(r'cdn|update.*path|resource.*version|version.*url|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult',m.get("Name",""),re.I)]
           pathlib.Path("output/cdn-method-index.json").write_text(json.dumps(selected,ensure_ascii=False,indent=2))
-          print("Relevant source hits:",len(hits),"method hits:",len(selected))
-          PY
-      - name: Disassemble concrete method candidates
+          # Complete method address index lets us resolve direct calls in the AArch64 trace.
+          all_methods=[{"Address":m.get("Address"),"Name":m.get("Name"),"Signature":m.get("Signature")} for m in methods if int(m.get("Address",0) or 0)>0]
+          pathlib.Path("output/all-method-address-index.json").write_text(json.dumps(all_methods,ensure_ascii=False))
+          print("Relevant classes:",len(out),"method hits:",len(selected),"all method addresses:",len(all_methods))
+          PY      - name: Disassemble concrete method candidates
         run: |
           set -euo pipefail
           python3 - <<'PY'
