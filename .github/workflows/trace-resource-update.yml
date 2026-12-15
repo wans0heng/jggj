@@ -1,0 +1,95 @@
+name: Trace Original Client Resource Update Pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-resource-update.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install analysis tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+      - name: Download original APK from private release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, sys
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: sys.exit("No APK found in release asset")
+              item=max(apks,key=lambda x:x.file_size)
+              with z.open(item) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              matches=[n for n in z.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")]
+              if not matches: sys.exit("arm64 libil2cpp.so missing")
+              with z.open(matches[0]) as src, open("work/libil2cpp.so","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+          PY
+          sha256sum work/client.apk work/libil2cpp.so > output/input-sha256.txt
+      - name: Disassemble resource update, download and integrity methods
+        run: |
+          set -e
+          # UpdateManager: version comparison, manifest retrieval, file-list parsing,
+          # local/package inventory, download selection, checksum and unzip handling.
+          llvm-objdump -d --demangle --start-address=0xeb86e4 --stop-address=0xec3500 work/libil2cpp.so > output/update-manager.txt
+          # StreamingAssets startup and version callback.
+          llvm-objdump -d --demangle --start-address=0x10cba00 --stop-address=0x10ccbf8 work/libil2cpp.so > output/main-version-startup.txt
+          # Background resource download queue.
+          llvm-objdump -d --demangle --start-address=0x10eec00 --stop-address=0x10f2600 work/libil2cpp.so > output/background-download-manager.txt
+          # Multi-threaded HTTP file downloader and file writer.
+          llvm-objdump -d --demangle --start-address=0x12bfe00 --stop-address=0x12c2480 work/libil2cpp.so > output/mt-web-client.txt
+      - name: Inventory packaged resources and update-related strings
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, re
+          apk=zipfile.ZipFile("work/client.apk")
+          out=pathlib.Path("output")
+          entries=[]
+          for x in apk.infolist():
+              if x.is_dir(): continue
+              low=x.filename.lower()
+              if low.startswith("assets/") and (low.endswith((".bundle",".bank",".bytes",".json",".txt",".xml",".dat",".db",".sqlite")) or "config" in low):
+                  entries.append((x.filename,x.file_size))
+          (out/"packaged-resource-inventory.txt").write_text(
+              "count="+str(len(entries))+"\n"+
+              "\n".join(f"{n}\t{s}" for n,s in sorted(entries))+"\n")
+          names=("config.txt","config.txt-e","config.bundle","config.bundle.bak")
+          with (out/"packaged-config-hashes.txt").open("w") as f:
+              for n in names:
+                  try: b=apk.read("assets/"+n)
+                  except KeyError: f.write(n+" MISSING\n"); continue
+                  f.write(f"{n} size={len(b)} sha256={hashlib.sha256(b).hexdigest()}\n")
+          PY
+          strings -a -n 4 work/libil2cpp.so | grep -Ei 'file.?list|manifest|update|download|cdn|md5|checksum|unzip|resource.?version|package.?version|repair|pre.?download' | sort -u > output/native-update-strings.txt || true
+      - name: Upload private resource update report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-resource-update-pipeline
+          path: output/*
+          retention-days: 7
