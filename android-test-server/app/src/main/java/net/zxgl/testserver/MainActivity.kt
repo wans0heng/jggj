@@ -45,6 +45,8 @@ class MainActivity : Activity() {
     private lateinit var startServerButton: Button
     private lateinit var stopServerButton: Button
     private var isTestingEndpoints = false
+    private var startRequestPending = false
+    private var startRequestAtMs = 0L
     private lateinit var databaseRefreshButton: Button
     private lateinit var createCharacterButton: Button
     private lateinit var refreshCharactersButton: Button
@@ -364,13 +366,14 @@ class MainActivity : Activity() {
 
     private fun startServer() {
         val state = TestServerService.serverState
-        if (state != "STOPPED" || TestServerService.isRunning) {
+        if (state != "STOPPED" || TestServerService.isRunning || startRequestPending) {
             refreshStatus()
             return
         }
+        startRequestPending = true
+        startRequestAtMs = System.currentTimeMillis()
         startServerButton.isEnabled = false
         startServerButton.text = "启动中…"
-        TestServerService.serverState = "STARTING"
         refreshStatus()
         try {
             val intent = Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_START)
@@ -378,14 +381,13 @@ class MainActivity : Activity() {
             ServerLog.add(applicationContext, "用户启动服务端，已锁定重复启动操作")
             details.text = "正在启动测试服务端，请稍候…"
         } catch (e: Exception) {
-            TestServerService.serverState = "STOPPED"
-            ServerLog.add(applicationContext, "启动服务端请求失败：${e.javaClass.simpleName}")
-            Toast.makeText(this, "启动失败：${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            startRequestPending = false
+            ServerLog.add(applicationContext, "启动服务端请求失败：" + e.javaClass.simpleName)
+            Toast.makeText(this, "启动失败：" + (e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
             refreshStatus()
         }
         refreshLogs()
     }
-
     private fun stopServer() {
         if (TestServerService.serverState == "STOPPED" || TestServerService.serverState == "STOPPING") {
             refreshStatus()
@@ -423,11 +425,12 @@ class MainActivity : Activity() {
             }
         }
         val currentState = TestServerService.serverState
+        if (currentState != "STOPPED" || (startRequestPending && System.currentTimeMillis() - startRequestAtMs > 5000L)) startRequestPending = false
         val stateChanged = currentState != lastRenderedServerState
         lastRenderedServerState = currentState
         val running = currentState == "RUNNING" && TestServerService.isRunning
         if (::startServerButton.isInitialized) {
-            startServerButton.isEnabled = currentState == "STOPPED" && !TestServerService.isRunning
+            startServerButton.isEnabled = currentState == "STOPPED" && !TestServerService.isRunning && !startRequestPending
             startServerButton.text = if (currentState == "STARTING") "启动中…" else "启动"
         }
         if (::stopServerButton.isInitialized) {
@@ -607,6 +610,7 @@ class MainActivity : Activity() {
             val results = mutableListOf<String>()
             for (path in paths) {
                 var connection: HttpURLConnection? = null
+                val requestStartedAt = System.currentTimeMillis()
                 try {
                     connection = (URL("http://127.0.0.1:8787$path").openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
@@ -616,8 +620,8 @@ class MainActivity : Activity() {
                     val code = connection.responseCode
                     val stream = if (code in 200..399) connection.inputStream else connection.errorStream
                     val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                    val elapsed = 0
-                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code\n响应内容：$body")
+                    val elapsed = System.currentTimeMillis() - requestStartedAt
+                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code  耗时 $elapsed ms\n响应内容：$body")
                     ServerLog.add(applicationContext, "接口测试 GET $path -> HTTP $code")
                 } catch (e: Exception) {
                     results.add("失败  GET $path\n${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
