@@ -171,5 +171,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: apk-deep-analysis
-          path: analysis-output/
+          path: |
+            analysis-output/*-package-report.txt
+            analysis-output/*-AndroidManifest.xml
+            analysis-output/*-apktool.yml
+            analysis-output/*-apktool.log
+            analysis-output/unity-il2cpp-inventory.txt
+            analysis-output/network-indicators.txt
+            analysis-output/source-zip-sha256.txt
+            analysis-output/native/*.relevant-strings.txt
           retention-days: 7
