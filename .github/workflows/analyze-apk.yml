@@ -160,6 +160,8 @@ jobs:
                                       s = re.sub(r"(?i)(password|token|secret|authorization|cookie)\\s*[:=]\\s*\\S+", r"\\1=[REDACTED]", s)
                                       if s.strip(): candidates.add(s.strip()[:240])
                                   tail = data[-256:]
+                      except Exception as exc:
+                          candidates.add("SCAN_ERROR: " + type(exc).__name__)
           out = pathlib.Path("analysis-output/network-indicators.txt")
           with out.open("w") as f:
               f.write("HOSTNAMES (candidate strings, not confirmed endpoints)\n")
