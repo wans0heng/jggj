@@ -214,6 +214,7 @@ class TestServerService : Service() {
             }
             if (path == "/api/characters" && method == Method.POST) {
                 val created = database.createCharacter(readJsonBody(session))
+                ServerLog.add(appContext, "API 创建角色成功")
                 return json(Response.Status.CREATED, JSONObject().put("ok", true).put("character", created))
             }
             val prefix = "/api/characters/"
@@ -230,17 +231,21 @@ class TestServerService : Service() {
                     }
                     Method.PUT -> {
                         val updated = database.updateCharacter(id, readJsonBody(session))
+                        ServerLog.add(appContext, if (updated == null) "API 修改角色失败：角色不存在" else "API 修改角色成功")
                         if (updated == null) json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "角色不存在"))
                         else json(Response.Status.OK, JSONObject().put("ok", true).put("character", updated))
                     }
                     Method.DELETE -> {
-                        if (database.deleteCharacter(id)) json(Response.Status.OK, JSONObject().put("ok", true).put("deleted", true))
+                        val deleted = database.deleteCharacter(id)
+                        ServerLog.add(appContext, if (deleted) "API 删除角色成功" else "API 删除角色失败：角色不存在")
+                        if (deleted) json(Response.Status.OK, JSONObject().put("ok", true).put("deleted", true))
                         else json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "角色不存在"))
                     }
                     else -> json(Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("ok", false).put("message", "请求方法不支持"))
                 }
             }
             if (method == Method.POST && path == "/api/login") {
+                ServerLog.add(appContext, "模拟登录接口被调用（未验证真实账号）")
                 return json(Response.Status.OK, JSONObject().put("ok", false).put("code", "MOCK_ONLY")
                     .put("message", "模拟接口已收到请求；正式登录协议尚未实现。"))
             }
