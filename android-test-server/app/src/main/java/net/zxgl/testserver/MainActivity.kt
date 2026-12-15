@@ -477,18 +477,19 @@ class MainActivity : Activity() {
                     val character = characters.getJSONObject(i)
                     val id = character.getString("id")
                     val row = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
+                        orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(0, 4, 0, 4)
+                        setPadding(14, 12, 14, 12)
+                        background = roundedPanel()
                     }
                     val summary = TextView(this).apply {
                         text = "${character.optString("name")}  ·  Lv.${character.optInt("level")}\n职业：${character.optString("classId")}  地图：${character.optString("mapId")}"
-                        textSize = 14f
-                        setPadding(4, 6, 4, 6)
+                        textSize = 15f
+                        setPadding(4, 4, 4, 8)
                     }
-                    row.addView(summary, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    row.addView(summary, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                     row.addView(Button(this).apply {
-                        text = "删除"
+                        text = "删除角色"
                         isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
                         setOnClickListener {
                             if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
@@ -502,9 +503,12 @@ class MainActivity : Activity() {
                             refreshDatabaseSummary()
                             refreshCharacterList()
                             Toast.makeText(this@MainActivity, "角色已删除", Toast.LENGTH_SHORT).show()
+                            refreshLogs()
                         }
                     })
-                    characterList.addView(row)
+                    characterList.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = (8 * resources.displayMetrics.density).toInt()
+                    })
                 }
             }
         } catch (e: Exception) {
