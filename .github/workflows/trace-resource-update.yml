@@ -148,10 +148,15 @@ jobs:
                   entries.append((x.filename,x.file_size))
           (out/"packaged-resource-inventory.txt").write_text(
               "count="+str(len(entries))+"\n"+"\n".join(f"{n}\t{s}" for n,s in sorted(entries))+"\n")
-          for n in ("filelist.txt","update.txt"):
+          for n in ("filelist.txt","insidelist.txt","update.txt"):
               try: b=apk.read("assets/"+n)
               except KeyError: continue
               (out/("packaged-"+n)).write_bytes(b)
+          # Export both generations of packaged resource index snapshots.
+          for n in apk.namelist():
+              if n.startswith("assets/resource_indexes_") and n.endswith("/filelist.txt"):
+                  target=out/("index-"+n.removeprefix("assets/").replace("/","__"))
+                  target.write_bytes(apk.read(n))
           for n in ("config.txt","config.txt-e","config.bundle","config.bundle.bak"):
               try: b=apk.read("assets/"+n)
               except KeyError: continue
