@@ -122,12 +122,24 @@ jobs:
           domains, candidates, paths = set(), set(), set()
           url_re = re.compile(rb'https?://([A-Za-z0-9.-]+)(?::[0-9]{1,5})?')
           key_re = re.compile(rb'.{0,100}(?:update|version|manifest|patch|resource|cdn|login|server|gateway|realm|zone|config|socket|protocol).{0,120}', re.I)
+          scan_ext = (".dex", ".json", ".xml", ".txt", ".bytes", ".ini", ".cfg", ".config", ".properties")
+          scan_names = ("manifest", "config", "version", "network", "server", "protocol", "update", "metadata")
+          max_entry_size = 128 * 1024 * 1024
+          scanned = 0
+          skipped = 0
           for apk in pathlib.Path("work").glob("*.apk"):
               with zipfile.ZipFile(apk) as z:
                   for info in z.infolist():
                       if info.is_dir(): continue
                       name = info.filename
-                      if any(k in name.lower() for k in ("asset", "config", "unity", "data", "global-metadata", "lib/")): paths.add(name)
+                      low = name.lower()
+                      if any(k in low for k in ("asset", "config", "unity", "data", "global-metadata", "lib/")): paths.add(name)
+                      # Avoid decompressing multi-gigabyte textures, audio, bundles and opaque game assets.
+                      eligible = low.endswith(scan_ext) or any(k in pathlib.Path(low).name for k in scan_names)
+                      if not eligible or info.file_size > max_entry_size:
+                          skipped += 1
+                          continue
+                      scanned += 1
                       try:
                           with z.open(info) as src:
                               tail = b""
@@ -138,11 +150,10 @@ jobs:
                                   for host in url_re.findall(data):
                                       try: domains.add(host.decode("ascii").lower())
                                       except Exception: pass
-                                  if name.lower().endswith((".dex", ".json", ".xml", ".txt", ".bytes", ".dat", ".ini", ".cfg", ".so")):
-                                      for m in key_re.findall(data):
-                                          s = re.sub(rb"[^\x20-\x7e]", b" ", m).decode("ascii", "ignore")
-                                          s = re.sub(r"(?i)(password|token|secret|authorization|cookie)\s*[:=]\s*\S+", r"\1=[REDACTED]", s)
-                                          if s.strip(): candidates.add(s.strip()[:240])
+                                  for m in key_re.findall(data):
+                                      s = re.sub(rb"[^\x20-\x7e]", b" ", m).decode("ascii", "ignore")
+                                      s = re.sub(r"(?i)(password|token|secret|authorization|cookie)\s*[:=]\s*\S+", r"\1=[REDACTED]", s)
+                                      if s.strip(): candidates.add(s.strip()[:240])
                                   tail = data[-256:]
                       except Exception: pass
           out = pathlib.Path("analysis-output/network-indicators.txt")
