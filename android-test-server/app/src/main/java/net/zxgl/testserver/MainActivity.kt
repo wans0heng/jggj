@@ -85,8 +85,13 @@ class MainActivity : Activity() {
         content.addView(status)
         content.addView(timeView)
         content.addView(details)
-        content.addView(Button(this).apply { text = "启动测试服务端"; setOnClickListener { startServer() } })
-        content.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@MainActivity).apply { text = "启动"; setOnClickListener { startServer() } },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 6 })
+            addView(Button(this@MainActivity).apply { text = "停止"; setOnClickListener { stopServer() } },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 6 })
+        })
         testEndpointsButton = Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } }
         content.addView(testEndpointsButton)
         testResultView = TextView(this).apply {
@@ -98,10 +103,7 @@ class MainActivity : Activity() {
         content.addView(testResultView)
         content.addView(TextView(this).apply { text = "数据与备份"; textSize = 18f; setPadding(0, 20, 0, 6) })
         content.addView(TextView(this).apply { text = "首次使用请先选择文件夹；自动备份会保存到这里。"; textSize = 13f })
-        content.addView(Button(this).apply {
-            text = "选择备份文件夹（首次使用）"
-            setOnClickListener { openBackupFolderPicker() }
-        })
+        // 首次使用也通过下方“目录”按钮选择备份文件夹。
         content.addView(TextView(this).apply {
             text = "本地数据库"
             textSize = 18f
@@ -120,36 +122,25 @@ class MainActivity : Activity() {
             text = "备份状态：${DatabaseBackup.getLastBackupText(applicationContext)}"
         }
         content.addView(backupStatus)
-        content.addView(Button(this).apply {
-            text = "更改备份文件夹"
-            setOnClickListener { openBackupFolderPicker() }
-        })
-        content.addView(Button(this).apply {
-            text = "立即备份数据库"
-            setOnClickListener { runManualBackup() }
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@MainActivity).apply { text = "备份"; setOnClickListener { runManualBackup() } },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 3 })
+            addView(Button(this@MainActivity).apply { text = "恢复"; setOnClickListener { openRestorePicker() } },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
+            addView(Button(this@MainActivity).apply { text = "刷新"; setOnClickListener {
+                refreshDatabaseSummary(); refreshBackupStatus()
+                ServerLog.add(applicationContext, "用户刷新数据库与备份状态"); refreshLogs()
+            } }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
+            addView(Button(this@MainActivity).apply { text = "目录"; setOnClickListener { openBackupFolderPicker() } },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3 })
         })
         storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
         content.addView(storagePathsView)
-        content.addView(Button(this).apply {
-            text = "从备份恢复数据库"
-            setOnClickListener {
-                if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
-                    Toast.makeText(this@MainActivity, "请先停止测试服务端，再恢复数据库", Toast.LENGTH_LONG).show()
-                } else {
-                    val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        type = "application/zip"
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                    }
-                    startActivityForResult(picker, REQUEST_RESTORE_FILE)
-                }
-            }
-        })
         databaseRefreshButton = Button(this).apply {
             text = "刷新数据库状态"
             setOnClickListener { refreshDatabaseSummary() }
         }
-        content.addView(databaseRefreshButton)
         content.addView(TextView(this).apply {
             text = "角色数据库管理"
             textSize = 18f
@@ -160,20 +151,20 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         content.addView(characterNameInput)
-        createCharacterButton = Button(this).apply {
-            text = "创建测试角色"
-            setOnClickListener { createTestCharacter() }
-        }
-        content.addView(createCharacterButton)
-        refreshCharactersButton = Button(this).apply {
-            text = "刷新角色列表"
-            setOnClickListener {
-                ServerLog.add(applicationContext, "用户手动刷新角色列表")
-                refreshCharacterList()
-                refreshLogs()
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            createCharacterButton = Button(this@MainActivity).apply {
+                text = "创建角色"; setOnClickListener { createTestCharacter() }
             }
-        }
-        content.addView(refreshCharactersButton)
+            refreshCharactersButton = Button(this@MainActivity).apply {
+                text = "刷新角色"; setOnClickListener {
+                    ServerLog.add(applicationContext, "用户手动刷新角色列表")
+                    refreshCharacterList(); refreshLogs()
+                }
+            }
+            addView(createCharacterButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 6 })
+            addView(refreshCharactersButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 6 })
+        })
         characterList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 4, 0, 8)
@@ -270,6 +261,20 @@ class MainActivity : Activity() {
                 refreshLogs()
             }
         }
+    }
+
+    private fun openRestorePicker() {
+        if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
+            Toast.makeText(this, "请先停止测试服务端，再恢复数据库", Toast.LENGTH_LONG).show()
+            return
+        }
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            type = "application/zip"
+            addCategory(Intent.CATEGORY_OPENABLE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        ServerLog.add(applicationContext, "用户打开数据库备份恢复文件选择器")
+        startActivityForResult(picker, REQUEST_RESTORE_FILE)
     }
 
     private fun openBackupFolderPicker() {
