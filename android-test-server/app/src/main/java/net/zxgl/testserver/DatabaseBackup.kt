@@ -31,6 +31,26 @@ object DatabaseBackup {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString("tree_uri", null)?.let { Uri.parse(it) }
 
+    fun getFolderPathText(context: Context): String {
+        val tree = getTreeUri(context) ?: return "未设置"
+        return try {
+            val documentId = DocumentsContract.getTreeDocumentId(tree)
+            val name = context.contentResolver.query(
+                DocumentsContract.buildDocumentUriUsingTree(tree, documentId),
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: "已授权文件夹"
+            val authority = tree.authority ?: "未知存储提供方"
+            if (authority == "com.android.externalstorage.documents") {
+                val parts = documentId.split(":", limit = 2)
+                val volume = parts.getOrNull(0) ?: "存储"
+                val subPath = parts.getOrNull(1).orEmpty()
+                val root = if (volume.equals("primary", true)) "内部存储" else volume
+                if (subPath.isBlank()) root else "$root/$subPath"
+            } else "$name（$authority）"
+        } catch (_: Exception) {
+            "已设置（无法读取文件夹名称，请重新选择）"
+        }
+    }
     fun getLastBackupText(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LAST_DATE, null) ?: "尚无成功备份"
@@ -51,6 +71,7 @@ object DatabaseBackup {
             val helper = TestDatabase(app)
             try {
                 val db = helper.writableDatabase
+                db.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { }
                 val source = app.getDatabasePath("zx-test-server.db")
                 check(source.exists()) { "数据库文件不存在" }
                 // Hold an exclusive SQLite transaction while copying for a consistent API 26+ snapshot.
