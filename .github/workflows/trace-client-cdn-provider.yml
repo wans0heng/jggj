@@ -1,0 +1,105 @@
+name: Trace Client CDN Provider and Resource URL Construction
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 binutils-aarch64-linux-gnu util-linux
+          mkdir -p work output
+      - name: Download original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile,sys
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: sys.exit("No APK found")
+              item=max(apks,key=lambda x:x.file_size)
+              with z.open(item) as src,open("work/client.apk","wb") as dst:
+                  while b:=src.read(8*1024*1024): dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              lib=next((n for n in z.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")),None)
+              meta=next((n for n in z.namelist() if n.endswith("global-metadata.dat")),None)
+              if not lib or not meta: sys.exit("IL2CPP inputs missing")
+              for n,p in ((lib,"work/libil2cpp.so"),(meta,"work/global-metadata.dat")):
+                  with z.open(n) as src,open(p,"wb") as dst:
+                      while b:=src.read(8*1024*1024): dst.write(b)
+          PY
+      - name: Dump metadata and locate concrete CDN overrides
+        run: |
+          set -euo pipefail
+          mkdir -p work/dumper work/dump
+          curl -fL --retry 3 -o work/Il2CppDumper.zip \
+            "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip"
+          unzip -q work/Il2CppDumper.zip -d work/dumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o work/dotnet-install.sh
+          bash work/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$HOME/.dotnet"
+          export PATH="$HOME/.dotnet:$PATH"
+          printf '\\n' | script -q -e -c "dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump" /dev/null
+          python3 - <<'PY'
+          import pathlib,re,json
+          src=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          keys=("GetUpdateCDNPath","CDN_URL","CDN_LIST","UpdateUrl","ResourceVersion","GetVersionUrl")
+          hits=[i for i,l in enumerate(src) if any(k in l for k in keys)]
+          out=[]
+          for i in hits:
+              start=i
+              while start>0 and not re.search(r'^(public|internal|private|protected).*\\b(class|struct|interface)\\b',src[start]): start-=1
+              end=i
+              depth=0; opened=False
+              for j in range(start,len(src)):
+                  depth+=src[j].count("{")-src[j].count("}")
+                  opened=opened or "{" in src[j]
+                  if opened and depth==0:
+                      end=j; break
+              out.append(f"===== source lines {start+1}-{end+1} =====")
+              out.extend(src[start:end+1])
+          pathlib.Path("output/cdn-related-declarations.txt").write_text("\\n".join(out)+"\\n")
+          # Keep a concise index of all method names containing CDN/update/version.
+          data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
+          methods=data.get("ScriptMethod",[])
+          selected=[m for m in methods if re.search(r'cdn|update.*path|resource.*version|version.*url',m.get("Name",""),re.I)]
+          pathlib.Path("output/cdn-method-index.json").write_text(json.dumps(selected,ensure_ascii=False,indent=2))
+          print("Relevant source hits:",len(hits),"method hits:",len(selected))
+          PY
+      - name: Disassemble concrete method candidates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,pathlib,re,subprocess
+          data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
+          methods=data.get("ScriptMethod",[])
+          chosen=[m for m in methods if re.search(r'cdn|update.*path|resource.*version|version.*url',m.get("Name",""),re.I) and int(m.get("Address",0))>0]
+          addrs=sorted({int(m["Address"]) for m in methods if int(m.get("Address",0))>0})
+          out=pathlib.Path("output/cdn-method-asm"); out.mkdir(parents=True,exist_ok=True)
+          for m in chosen:
+              start=int(m["Address"]); nxt=next((x for x in addrs if x>start),start+0x1800)
+              stop=min(nxt,start+0x1800)
+              name=re.sub(r"[^A-Za-z0-9_.-]+","_",m.get("Name","method"))
+              p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address={start:#x}",f"--stop-address={stop:#x}","work/libil2cpp.so"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+              (out/(name+".asm")).write_text(p.stdout)
+          PY
+      - name: Upload CDN implementation trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-cdn-provider-trace
+          path: output/*
+          retention-days: 7
