@@ -1,0 +1,106 @@
+name: Client Analysis Preflight - Check APK and Live Resources
+
+on:
+  workflow_call:
+    outputs:
+      resource_version:
+        description: Latest version reported by the game's version endpoint
+        value: ${{ jobs.preflight.outputs.resource_version }}
+      apk_sha256:
+        description: SHA256 of the APK selected from the private source release
+        value: ${{ jobs.preflight.outputs.apk_sha256 }}
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      resource_version: ${{ steps.version.outputs.resource_version }}
+      apk_sha256: ${{ steps.apk.outputs.apk_sha256 }}
+    steps:
+      - name: Check latest private GitHub release and source asset
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/wans0heng/jggj/releases/latest -o release.json
+          python3 - <<'PY'
+          import json, os, sys
+          d=json.load(open("release.json"))
+          assets=d.get("assets",[])
+          apk=[a for a in assets if a["name"].lower().endswith((".apk",".zip"))]
+          print("Latest private release:",d.get("tag_name"))
+          print("Published:",d.get("published_at"))
+          for a in apk: print("Source asset:",a["name"],"size:",a["size"],"id:",a["id"])
+          if not apk:
+              print("No APK/ZIP asset in latest release; pinned historical source asset will be checked separately.")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("latest_tag="+str(d.get("tag_name",""))+"\n")
+              f.write("latest_asset_ids="+",".join(str(a["id"]) for a in apk)+"\n")
+          PY
+      - name: Download and fully verify pinned original APK archive
+        id: apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p preflight
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+            -o preflight/source.zip \
+            https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640
+          unzip -t preflight/source.zip
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, sys, os
+          z=zipfile.ZipFile("preflight/source.zip")
+          z.testzip() and sys.exit("Source ZIP CRC failure")
+          apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+          if not apks: sys.exit("No APK in pinned source archive")
+          chosen=max(apks,key=lambda x:x.file_size)
+          h=hashlib.sha256()
+          with z.open(chosen) as src, open("preflight/client.apk","wb") as dst:
+              while True:
+                  b=src.read(8*1024*1024)
+                  if not b: break
+                  h.update(b); dst.write(b)
+          apk=zipfile.ZipFile("preflight/client.apk")
+          bad=apk.testzip()
+          if bad: sys.exit("APK internal CRC failure: "+bad)
+          names=apk.namelist()
+          if not any(n.endswith("lib/arm64-v8a/libil2cpp.so") for n in names):
+              sys.exit("Expected ARM64 IL2CPP library missing")
+          digest=h.hexdigest()
+          pathlib.Path("preflight/apk-sha256.txt").write_text(digest+"  client.apk\n")
+          print("APK entry:",chosen.filename,"size:",chosen.file_size,"SHA256:",digest)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("apk_sha256="+digest+"\n")
+          PY
+      - name: Check live game resource version endpoint
+        id: version
+        run: |
+          set -euo pipefail
+          URL='https://lb.zxgl.net/game/getVersion?serviceId=4001&version=0.1.251'
+          curl -fsSL --retry 4 --connect-timeout 20 --max-time 120 "$URL" -o preflight/live-version.json
+          python3 - <<'PY'
+          import json,sys,os
+          d=json.load(open("preflight/live-version.json"))
+          if d.get("ret") != 0: sys.exit("Version endpoint did not return ret=0")
+          if not d.get("version") or not d.get("updateUrl"): sys.exit("Missing resource version or CDN URL")
+          print("Live resource version:",d["version"])
+          print("Update CDN:",d["updateUrl"])
+          print("ts:",d.get("ts"))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("resource_version="+str(d["version"])+"\n")
+          PY
+      - name: Publish preflight snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-analysis-preflight-snapshot
+          path: preflight/*
+          retention-days: 14
