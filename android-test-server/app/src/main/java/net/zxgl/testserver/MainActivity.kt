@@ -520,14 +520,45 @@ class MainActivity : Activity() {
 
     private fun testEndpoints() {
         if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
-            details.text = "请先启动服务端，再测试接口。"
+            testResultView.text = "请先启动服务端，再测试接口。"
             ServerLog.add(applicationContext, "接口测试未执行：服务端尚未启动")
             refreshLogs()
             return
         }
-        details.text = "接口已就绪：\nGET /health\nGET /api/version\nGET /api/zones\nGET /api/characters\nPOST /api/characters\nPUT/DELETE /api/characters/{id}\nGET /api/database/status\nPOST /api/login\n\n服务端运行在手机本机 8787 端口。"
-        ServerLog.add(applicationContext, "接口列表检查完成（尚未发起真实 HTTP 请求）")
-        refreshLogs()
+        testEndpointsButton.isEnabled = false
+        testResultView.text = "正在测试接口，请稍候…"
+        ServerLog.add(applicationContext, "开始执行 HTTP 接口连通性测试")
+        Thread {
+            val paths = listOf("/health", "/api/version", "/api/zones", "/api/characters", "/api/database/status")
+            val results = mutableListOf<String>()
+            for (path in paths) {
+                var connection: HttpURLConnection? = null
+                try {
+                    connection = (URL("http://127.0.0.1:8787$path").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 3000
+                        readTimeout = 3000
+                    }
+                    val code = connection.responseCode
+                    val stream = if (code in 200..399) connection.inputStream else connection.errorStream
+                    val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    val preview = body.replace("\\s+".toRegex(), " ").take(240)
+                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code\\n$preview")
+                    ServerLog.add(applicationContext, "接口测试 GET $path -> HTTP $code")
+                } catch (e: Exception) {
+                    results.add("失败  GET $path  ${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
+                    ServerLog.add(applicationContext, "接口测试 GET $path 失败：${e.javaClass.simpleName}")
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+            val output = results.joinToString("\\n\\n")
+            runOnUiThread {
+                testResultView.text = "接口测试完成\\n\\n$output"
+                testEndpointsButton.isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
+                refreshLogs()
+            }
+        }.start()
     }
 
     private fun localIp(): String = try {
