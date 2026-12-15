@@ -63,7 +63,7 @@ jobs:
               seen.update(range(lo,hi)); ctx.append(f"===== dump.cs lines {lo+1}-{hi} =====")
               ctx.extend(f"{n+1}: {src[n]}" for n in range(lo,hi))
           pathlib.Path("output/cdn-dump-context.txt").write_text("\n".join(ctx)+"\n")
-          decl=re.compile(r'\\b(?:class|struct|interface)\\s+([A-Za-z_][A-Za-z0-9_]*)')
+          decl=re.compile(r'\b(?:class|struct|interface)\s+([A-Za-z_][A-Za-z0-9_]*)')
           out=[]; class_hits=0
           for i,line in enumerate(src):
               m=decl.search(line)
