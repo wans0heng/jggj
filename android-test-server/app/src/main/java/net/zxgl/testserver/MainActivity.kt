@@ -29,6 +29,7 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
+    private val REQUEST_PICK_DB_EXPORT_DIR = 39034
     private lateinit var status: TextView
     private lateinit var details: TextView
     private lateinit var timeView: TextView
@@ -132,7 +133,13 @@ class MainActivity : Activity() {
                 ServerLog.add(applicationContext, "用户刷新数据库与备份状态"); refreshLogs()
             } }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
             addView(Button(this@MainActivity).apply { text = "目录"; setOnClickListener { showBackupDirectoryInfo() } },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3 })
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
+            addView(Button(this@MainActivity).apply {
+                text = "导出"
+                setOnClickListener {
+                    startActivityForResult(AppFileManager.directoryPickerIntent(this@MainActivity), REQUEST_PICK_DB_EXPORT_DIR)
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3 })
         })
         storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
         content.addView(storagePathsView)
@@ -229,6 +236,26 @@ class MainActivity : Activity() {
                 runOnUiThread { refreshBackupStatus() }
             }.start()
         }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PICK_DB_EXPORT_DIR || resultCode != RESULT_OK) return
+        val directory = data?.getStringExtra(AppFileManager.EXTRA_SELECTED_DIRECTORY)
+        if (directory.isNullOrBlank()) {
+            Toast.makeText(this, "没有收到有效的导出目录", Toast.LENGTH_LONG).show()
+            return
+        }
+        backupStatus.text = "数据库备份：正在导出…"
+        Thread {
+            val result = DatabaseBackup.exportLatestBackup(applicationContext, directory)
+            ServerLog.add(applicationContext, result)
+            runOnUiThread {
+                refreshBackupStatus()
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                refreshLogs()
+            }
+        }.start()
     }
 
     private fun runManualBackup() {
