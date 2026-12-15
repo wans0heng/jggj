@@ -27,7 +27,7 @@ object ServerLog {
 
     fun add(context: Context, message: String) {
         init(context)
-        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", Locale.getDefault()).format(Date())
         val line = "[$stamp] $message".replace("\n", " ")
         synchronized(lock) {
             lines.addLast(line)
