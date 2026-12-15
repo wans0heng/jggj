@@ -42,6 +42,9 @@ class MainActivity : Activity() {
     private lateinit var characterNameInput: EditText
     private lateinit var characterList: LinearLayout
     private lateinit var testEndpointsButton: Button
+    private lateinit var startServerButton: Button
+    private lateinit var stopServerButton: Button
+    private var isTestingEndpoints = false
     private lateinit var databaseRefreshButton: Button
     private lateinit var createCharacterButton: Button
     private lateinit var refreshCharactersButton: Button
@@ -87,20 +90,13 @@ class MainActivity : Activity() {
         content.addView(details)
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(Button(this@MainActivity).apply { text = "启动"; setOnClickListener { startServer() } },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 6 })
-            addView(Button(this@MainActivity).apply { text = "停止"; setOnClickListener { stopServer() } },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 6 })
+            startServerButton = Button(this@MainActivity).apply { text = "启动"; setOnClickListener { startServer() } }
+            stopServerButton = Button(this@MainActivity).apply { text = "停止"; setOnClickListener { stopServer() } }
+            addView(startServerButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 6 })
+            addView(stopServerButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 6 })
         })
         testEndpointsButton = Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } }
         content.addView(testEndpointsButton)
-        testResultView = TextView(this).apply {
-            text = "接口测试结果将在这里显示。"
-            textSize = 13f
-            setPadding(14, 12, 14, 12)
-            background = roundedPanel()
-        }
-        content.addView(testResultView)
         content.addView(TextView(this).apply { text = "数据与备份"; textSize = 18f; setPadding(0, 20, 0, 6) })
         content.addView(TextView(this).apply { text = "首次使用请先选择文件夹；自动备份会保存到这里。"; textSize = 13f })
         // 首次使用也通过下方“目录”按钮选择备份文件夹。
@@ -248,10 +244,17 @@ class MainActivity : Activity() {
             val uri = data?.data ?: return
             val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             try {
+                require(flags != 0) { "系统没有返回文件夹读写授权，请重新选择" }
                 contentResolver.takePersistableUriPermission(uri, flags)
+                val persisted = contentResolver.persistedUriPermissions.any {
+                    it.uri == uri && it.isReadPermission && it.isWritePermission
+                }
+                require(persisted) { "文件夹长期读写授权未保存，请重新选择" }
+                val accessCheck = DatabaseBackup.verifyFolderAccess(applicationContext, uri)
+                require(accessCheck.startsWith("可读写")) { accessCheck }
                 DatabaseBackup.saveTreeUri(applicationContext, uri)
-                ServerLog.add(applicationContext, "已设置数据库自动备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}")
-                Toast.makeText(this, "自动备份文件夹设置成功", Toast.LENGTH_LONG).show()
+                ServerLog.add(applicationContext, "已设置数据库自动备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}；读写权限验证成功")
+                Toast.makeText(this, "文件夹设置成功，已验证可读写", Toast.LENGTH_LONG).show()
                 refreshBackupStatus()
                 refreshStoragePaths()
                 BackupScheduler.scheduleNext(applicationContext)
@@ -333,7 +336,9 @@ class MainActivity : Activity() {
 
     private fun refreshStoragePaths() {
         if (!::storagePathsView.isInitialized) return
-        storagePathsView.text = "备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
+        val tree = DatabaseBackup.getTreeUri(applicationContext)
+        val access = if (tree == null) "未授权" else if (contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }) "长期读写授权有效" else "授权可能失效，请重新选择"
+        storagePathsView.text = "备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}\n文件夹权限：$access\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
     }
 
     private fun roundedPanel(): GradientDrawable = GradientDrawable().apply {
@@ -358,21 +363,42 @@ class MainActivity : Activity() {
     }
 
     private fun startServer() {
-        val intent = Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_START)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-        ServerLog.add(applicationContext, "用户点击启动服务端")
+        val state = TestServerService.serverState
+        if (state != "STOPPED" || TestServerService.isRunning) {
+            refreshStatus()
+            return
+        }
+        startServerButton.isEnabled = false
+        startServerButton.text = "启动中…"
+        TestServerService.serverState = "STARTING"
         refreshStatus()
-        details.text = "正在启动测试服务端，请稍候…"
+        try {
+            val intent = Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_START)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+            ServerLog.add(applicationContext, "用户启动服务端，已锁定重复启动操作")
+            details.text = "正在启动测试服务端，请稍候…"
+        } catch (e: Exception) {
+            TestServerService.serverState = "STOPPED"
+            ServerLog.add(applicationContext, "启动服务端请求失败：${e.javaClass.simpleName}")
+            Toast.makeText(this, "启动失败：${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            refreshStatus()
+        }
         refreshLogs()
     }
 
     private fun stopServer() {
-        if (TestServerService.serverState == "STOPPED") {
+        if (TestServerService.serverState == "STOPPED" || TestServerService.serverState == "STOPPING") {
             refreshStatus()
             return
         }
-        startService(Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_STOP))
-        ServerLog.add(applicationContext, "用户点击停止服务端")
+        stopServerButton.isEnabled = false
+        stopServerButton.text = "停止中…"
+        try {
+            startService(Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_STOP))
+            ServerLog.add(applicationContext, "用户停止服务端，已锁定重复停止操作")
+        } catch (e: Exception) {
+            ServerLog.add(applicationContext, "停止服务端请求失败：${e.javaClass.simpleName}")
+        }
         refreshStatus()
         refreshLogs()
     }
@@ -400,7 +426,15 @@ class MainActivity : Activity() {
         val stateChanged = currentState != lastRenderedServerState
         lastRenderedServerState = currentState
         val running = currentState == "RUNNING" && TestServerService.isRunning
-        if (::testEndpointsButton.isInitialized) testEndpointsButton.isEnabled = running
+        if (::startServerButton.isInitialized) {
+            startServerButton.isEnabled = currentState == "STOPPED" && !TestServerService.isRunning
+            startServerButton.text = if (currentState == "STARTING") "启动中…" else "启动"
+        }
+        if (::stopServerButton.isInitialized) {
+            stopServerButton.isEnabled = currentState == "STARTING" || running
+            stopServerButton.text = if (currentState == "STOPPING") "停止中…" else "停止"
+        }
+        if (::testEndpointsButton.isInitialized) testEndpointsButton.isEnabled = running && !isTestingEndpoints
         if (::databaseRefreshButton.isInitialized) databaseRefreshButton.isEnabled = running
         if (::createCharacterButton.isInitialized) createCharacterButton.isEnabled = running
         if (::refreshCharactersButton.isInitialized) refreshCharactersButton.isEnabled = running
@@ -557,14 +591,16 @@ class MainActivity : Activity() {
     }
 
     private fun testEndpoints() {
+        if (isTestingEndpoints) return
         if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
-            testResultView.text = "请先启动服务端，再测试接口。"
             ServerLog.add(applicationContext, "接口测试未执行：服务端尚未启动")
+            Toast.makeText(this, "请先启动服务端，再测试接口。", Toast.LENGTH_SHORT).show()
             refreshLogs()
             return
         }
+        isTestingEndpoints = true
         testEndpointsButton.isEnabled = false
-        testResultView.text = "正在测试接口，请稍候…"
+        testEndpointsButton.text = "测试中…"
         ServerLog.add(applicationContext, "开始执行 HTTP 接口连通性测试")
         Thread {
             val paths = listOf("/health", "/api/version", "/api/zones", "/api/characters", "/api/database/status")
@@ -580,11 +616,11 @@ class MainActivity : Activity() {
                     val code = connection.responseCode
                     val stream = if (code in 200..399) connection.inputStream else connection.errorStream
                     val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                    val preview = body.replace("\\s+".toRegex(), " ").take(240)
-                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code\n$preview")
+                    val elapsed = 0
+                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code\n响应内容：$body")
                     ServerLog.add(applicationContext, "接口测试 GET $path -> HTTP $code")
                 } catch (e: Exception) {
-                    results.add("失败  GET $path  ${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
+                    results.add("失败  GET $path\n${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
                     ServerLog.add(applicationContext, "接口测试 GET $path 失败：${e.javaClass.simpleName}")
                 } finally {
                     connection?.disconnect()
@@ -592,8 +628,24 @@ class MainActivity : Activity() {
             }
             val output = results.joinToString("\n\n")
             runOnUiThread {
-                testResultView.text = "接口测试完成\n\n$output"
+                isTestingEndpoints = false
+                testEndpointsButton.text = "测试接口"
                 testEndpointsButton.isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
+                val resultText = TextView(this).apply {
+                    text = "接口测试完成（共 ${results.size} 项）\n\n$output"
+                    textSize = 14f
+                    setPadding(18, 12, 18, 12)
+                    setTextIsSelectable(true)
+                }
+                val resultScroll = ScrollView(this).apply {
+                    addView(resultText)
+                    isFillViewport = true
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("接口测试结果")
+                    .setView(resultScroll)
+                    .setPositiveButton("关闭", null)
+                    .show()
                 refreshLogs()
             }
         }.start()
