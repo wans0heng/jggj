@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var databaseRefreshButton: Button
     private lateinit var createCharacterButton: Button
     private lateinit var refreshCharactersButton: Button
+    private var lastRenderedServerState: String = ""
     private val handler = Handler(Looper.getMainLooper())
     private val logRefresh = object : Runnable {
         override fun run() {
@@ -214,7 +215,10 @@ class MainActivity : Activity() {
                 details.text = "测试服务端已停止。接口测试和角色数据库管理已锁定；启动服务端后才能使用。"
             }
         }
-        val running = TestServerService.serverState == "RUNNING" && TestServerService.isRunning
+        val currentState = TestServerService.serverState
+        val stateChanged = currentState != lastRenderedServerState
+        lastRenderedServerState = currentState
+        val running = currentState == "RUNNING" && TestServerService.isRunning
         if (::testEndpointsButton.isInitialized) testEndpointsButton.isEnabled = running
         if (::databaseRefreshButton.isInitialized) databaseRefreshButton.isEnabled = running
         if (::createCharacterButton.isInitialized) createCharacterButton.isEnabled = running
@@ -229,13 +233,13 @@ class MainActivity : Activity() {
                 }
             }
         }
-        if (!running) {
+        if (!running && currentState == "STOPPED") {
             if (::databaseSummary.isInitialized) databaseSummary.text = "服务器已停止，数据库管理已锁定。启动服务器后可查看和管理数据。"
-            if (::characterList.isInitialized) {
+            if (stateChanged && ::characterList.isInitialized) {
                 characterList.removeAllViews()
                 characterList.addView(TextView(this).apply { text = "服务器已停止，角色列表暂不可用。" })
             }
-        } else if (::databaseSummary.isInitialized && databaseSummary.text.startsWith("服务器已停止")) {
+        } else if (running && ::databaseSummary.isInitialized && databaseSummary.text.startsWith("服务器已停止")) {
             refreshDatabaseSummary()
             refreshCharacterList()
         }
