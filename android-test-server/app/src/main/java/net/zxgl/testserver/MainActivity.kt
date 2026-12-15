@@ -307,10 +307,17 @@ class MainActivity : Activity() {
 
     private fun openBackupFolderPicker() {
         try {
+            // Ask the Android DocumentsUI provider to open directly at the existing
+            // primary-storage Documents directory instead of its empty "Recent" view.
+            val documentsUri = android.provider.DocumentsContract.buildTreeDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:Documents"
+            )
             val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, documentsUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             }
-            ServerLog.add(applicationContext, "用户确认授权说明，正在打开 Android 系统备份文件夹选择器")
+            ServerLog.add(applicationContext, "正在打开系统备份文件夹选择器，初始位置设为手机内部存储/Documents")
             startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
         } catch (e: Exception) {
             ServerLog.add(applicationContext, "无法打开备份文件夹选择器：${e.javaClass.simpleName}：${e.message ?: "无详细信息"}")
