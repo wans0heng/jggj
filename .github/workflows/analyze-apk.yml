@@ -72,5 +72,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: apk-static-analysis
-          path: analysis-output/
+          path: |
+            analysis-output/*.txt
+            analysis-output/*AndroidManifest.xml
           retention-days: 7
