@@ -100,7 +100,7 @@ object DatabaseBackup {
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED
         )
-        val backups = mutableListOf<Triple<Uri, Long>>()
+        val backups = mutableListOf<Pair<Uri, Long>>()
         resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -109,10 +109,9 @@ object DatabaseBackup {
                 val name = cursor.getString(nameIndex) ?: continue
                 if (name.startsWith(AUTO_PREFIX) && name.endsWith(".zip")) {
                     val id = cursor.getString(idIndex)
-                    backups.add(Triple(
+                    backups.add(Pair(
                         DocumentsContract.buildDocumentUriUsingTree(treeUri, id),
-                        if (cursor.isNull(timeIndex)) 0L else cursor.getLong(timeIndex),
-                        0L
+                        if (cursor.isNull(timeIndex)) 0L else cursor.getLong(timeIndex)
                     ))
                 }
             }
