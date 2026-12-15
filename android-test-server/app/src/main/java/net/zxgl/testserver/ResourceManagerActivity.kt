@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
@@ -208,7 +209,7 @@ class ResourceManagerActivity : Activity() {
             else {
                 AppFileManager.copyRecursively(source, target)
                 if (clipboardCut) {
-                    if (!source.deleteRecursively()) throw IOException("复制完成，但源文件删除失败")
+                    if (!AppFileManager.deleteRecursively(source)) throw IllegalStateException("复制完成，但源文件删除失败")
                     clipboardFile = null
                 }
             }
