@@ -37,8 +37,6 @@ class MainActivity : Activity() {
     private lateinit var backupStatus: TextView
     private lateinit var testResultView: TextView
     private lateinit var storagePathsView: TextView
-    private val REQUEST_BACKUP_FOLDER = 39032
-    private val REQUEST_RESTORE_FILE = 39033
     private lateinit var characterNameInput: EditText
     private lateinit var characterList: LinearLayout
     private lateinit var testEndpointsButton: Button
@@ -233,106 +231,6 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_RESTORE_FILE && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            try {
-                val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-                contentResolver.takePersistableUriPermission(uri, flags)
-            } catch (_: Exception) { }
-            AlertDialog.Builder(this)
-                .setTitle("确认恢复数据库")
-                .setMessage("恢复会替换当前角色数据库。APP 会先自动备份当前数据库，校验备份文件后再恢复。确定继续吗？")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确认恢复") { _, _ -> runRestore(uri) }
-                .show()
-            return
-        }
-        if (requestCode == REQUEST_BACKUP_FOLDER && resultCode == RESULT_OK) {
-            val uri = data?.data
-            if (uri == null) {
-                ServerLog.add(applicationContext, "文件夹选择结束，但系统没有返回目录 URI")
-                Toast.makeText(this, "没有收到所选文件夹，请重新选择", Toast.LENGTH_LONG).show()
-                refreshLogs()
-                return
-            }
-            val requestedFlags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            try {
-                val hasRead = requestedFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
-                val hasWrite = requestedFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
-                require(hasRead && hasWrite) { "系统没有同时授予读取和写入权限。请在系统选择器中选中文件夹后，点击“使用此文件夹”并确认允许。" }
-                contentResolver.takePersistableUriPermission(uri, requestedFlags)
-                val persisted = contentResolver.persistedUriPermissions.any {
-                    it.uri == uri && it.isReadPermission && it.isWritePermission
-                }
-                require(persisted) { "系统未保存长期读写授权，请重新选择文件夹并确认授权" }
-                val accessCheck = DatabaseBackup.verifyFolderAccess(applicationContext, uri)
-                require(accessCheck.startsWith("可读写")) { accessCheck }
-                DatabaseBackup.saveTreeUri(applicationContext, uri)
-                ServerLog.add(applicationContext, "已设置数据库自动备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}；长期读写权限验证成功")
-                Toast.makeText(this, "备份目录设置成功，长期读写权限已验证", Toast.LENGTH_LONG).show()
-                refreshBackupStatus()
-                refreshStoragePaths()
-                BackupScheduler.scheduleNext(applicationContext)
-            } catch (e: Exception) {
-                ServerLog.add(applicationContext, "设置备份文件夹失败：${e.javaClass.simpleName}：${e.message ?: "无详细信息"}")
-                Toast.makeText(this, "目录授权失败：${e.message}", Toast.LENGTH_LONG).show()
-                refreshLogs()
-            }
-            return
-        }
-        if (requestCode == REQUEST_BACKUP_FOLDER && resultCode == RESULT_CANCELED) {
-            ServerLog.add(applicationContext, "用户取消选择备份目录，原有目录设置未更改")
-            Toast.makeText(this, "未选择备份目录，自动备份尚未启用", Toast.LENGTH_LONG).show()
-            refreshLogs()
-        }
-    }
-
-    private fun openRestorePicker() {
-        if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
-            Toast.makeText(this, "请先停止测试服务端，再恢复数据库", Toast.LENGTH_LONG).show()
-            return
-        }
-        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            type = "application/zip"
-            addCategory(Intent.CATEGORY_OPENABLE)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        }
-        ServerLog.add(applicationContext, "用户打开数据库备份恢复文件选择器")
-        startActivityForResult(picker, REQUEST_RESTORE_FILE)
-    }
-
-    private fun explainBackupFolderPermission() {
-        AlertDialog.Builder(this)
-            .setTitle("授权备份目录")
-            .setMessage("下一步将打开 Android 系统文件夹选择器。\n\n1. 选择一个你能访问的普通文件夹（建议“内部存储/ Documents/ZXBackup”）。\n2. 点击“使用此文件夹”。\n3. 在系统确认窗口中点击“允许”。\n\n完成后，APP 才能在该目录创建、读取和管理每日备份文件。这里不会申请整个手机存储权限。请勿选择 Android/data、Android/obb 等系统限制目录。")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("继续选择") { _, _ -> openBackupFolderPicker() }
-            .show()
-    }
-
-    private fun openBackupFolderPicker() {
-        try {
-            // Ask the Android DocumentsUI provider to open directly at the existing
-            // primary-storage Documents directory instead of its empty "Recent" view.
-            val documentsUri = android.provider.DocumentsContract.buildTreeDocumentUri(
-                "com.android.externalstorage.documents",
-                "primary:Documents"
-            )
-            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, documentsUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            }
-            ServerLog.add(applicationContext, "正在打开系统备份文件夹选择器，初始位置设为手机内部存储/Documents")
-            startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
-        } catch (e: Exception) {
-            ServerLog.add(applicationContext, "无法打开备份文件夹选择器：${e.javaClass.simpleName}：${e.message ?: "无详细信息"}")
-            Toast.makeText(this, "无法打开系统文件夹选择器：${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
-            refreshLogs()
-        }
-    }
-
     private fun runManualBackup() {
         ServerLog.add(applicationContext, "用户发起手动数据库备份")
         backupStatus.text = "备份状态：正在备份…"
@@ -402,26 +300,6 @@ class MainActivity : Activity() {
                 if (result.startsWith("数据库恢复成功")) {
                     databaseSummary.text = "数据库已恢复。启动测试服务端后可查看角色数据。"
                 }
-            }
-        }.start()
-    }
-
-    private fun runRestore(uri: android.net.Uri) {
-        ServerLog.add(applicationContext, "用户选择数据库备份恢复操作")
-        backupStatus.text = "恢复状态：正在校验备份并恢复…"
-        Thread {
-            val result = DatabaseBackup.restoreFrom(applicationContext, uri)
-            runOnUiThread {
-                refreshBackupStatus()
-                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
-                ServerLog.add(applicationContext, result)
-                refreshLogs()
-                if (result.startsWith("数据库恢复成功")) {
-                    databaseSummary.text = "数据库已恢复。启动测试服务端后可查看角色数据。"
-                }
-                try {
-                    contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                } catch (_: Exception) { }
             }
         }.start()
     }
