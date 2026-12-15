@@ -25,7 +25,7 @@ object BackupScheduler {
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
         } else {
             alarm.set(AlarmManager.RTC_WAKEUP, next, pending)
         }
