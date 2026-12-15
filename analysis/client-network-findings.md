@@ -108,3 +108,8 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 - Important distinction: `VERSION_PACKAGE` is a separate static field at offset `0x40`, initialized to string literal `"0"`; the config parser only has a `VERSION_CODE` key, and the supplied `config.txt` does not override `VERSION_PACKAGE`. Thus the server-list/version request parameter in this build is expected to be `version=0`, not `0.1.251`. This matches a successful live `getVersion?serviceId=4001&version=0` response.
 - The live `getVersion` endpoint returned the same response for `version=0` and `version=0.1.251`: `ret=0`, update version `0.1.269`, and update CDN `https://4007151206.cdn.123clouddisk.com/4007151206/ZZ`.
 - Live `selectServerList` and `recommendServerList` probes with empty UID returned HTTP 403 even when `version=0`. This confirms the empty-UID request is not sufficient; a valid UID/session or additional server-side condition is still needed. No actual gateway IP/port has been recovered yet.
+
+
+### Correction: VERSION_PACKAGE is populated by VERSION_CODE
+- Further inspection of the `GameConfig.ParseConfig` string-switch branch for `VERSION_CODE` shows that it writes the parsed value to static field offset `0x30` (`VERSION_CODE`) and then copies the same string into offset `0x40` (`VERSION_PACKAGE`).
+- Therefore the initial static default `VERSION_PACKAGE="0"` is overwritten when `assets/config.txt` is parsed. The actual runtime value in this APK is `0.1.251`, and the client's `getVersion` and `selectServerList` URL templates use `version=0.1.251`. The earlier inference that the runtime query stays at `version=0` was incorrect.
