@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             text = "默认使用 APP 内置备份目录，无需系统文件夹选择器；每天凌晨 03:00 自动备份。"
             textSize = 13f
         })
-        // 首次使用也通过下方“目录”按钮选择备份文件夹。
+        // 备份默认保存在 APP 内置目录，不依赖 Android 系统文件夹选择器。
         content.addView(TextView(this).apply {
             text = "本地数据库"
             textSize = 18f
