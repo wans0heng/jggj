@@ -11,6 +11,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
+import org.json.JSONObject
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -25,6 +28,8 @@ class MainActivity : Activity() {
     private lateinit var timeView: TextView
     private lateinit var logView: TextView
     private lateinit var databaseSummary: TextView
+    private lateinit var characterNameInput: EditText
+    private lateinit var characterList: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
     private val logRefresh = object : Runnable {
         override fun run() {
@@ -80,6 +85,29 @@ class MainActivity : Activity() {
             setOnClickListener { refreshDatabaseSummary() }
         })
         content.addView(TextView(this).apply {
+            text = "角色数据库管理"
+            textSize = 18f
+            setPadding(0, 18, 0, 6)
+        })
+        characterNameInput = EditText(this).apply {
+            hint = "输入测试角色名称（最多24个字符）"
+            singleLine = true
+        }
+        content.addView(characterNameInput)
+        content.addView(Button(this).apply {
+            text = "创建测试角色"
+            setOnClickListener { createTestCharacter() }
+        })
+        content.addView(Button(this).apply {
+            text = "刷新角色列表"
+            setOnClickListener { refreshCharacterList() }
+        })
+        characterList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 4, 0, 8)
+        }
+        content.addView(characterList)
+        content.addView(TextView(this).apply {
             text = "运行日志（保留最近 500 条）"
             textSize = 18f
             setPadding(0, 20, 0, 8)
@@ -118,6 +146,7 @@ class MainActivity : Activity() {
         refreshStatus()
         refreshClockAndUptime()
         refreshDatabaseSummary()
+        refreshCharacterList()
         refreshLogs()
     }
 
@@ -192,6 +221,70 @@ class MainActivity : Activity() {
             database.close()
         } catch (e: Exception) {
             databaseSummary.text = "数据库读取失败：${e.javaClass.simpleName}"
+        }
+    }
+
+    private fun createTestCharacter() {
+        val name = characterNameInput.text.toString().trim()
+        if (name.isEmpty()) {
+            Toast.makeText(this, "请先输入角色名称", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val database = TestDatabase(applicationContext)
+        try {
+            database.createCharacter(JSONObject().put("name", name))
+            characterNameInput.text.clear()
+            Toast.makeText(this, "测试角色已保存到本地数据库", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, e.message ?: "创建角色失败", Toast.LENGTH_LONG).show()
+        } finally {
+            database.close()
+        }
+        refreshDatabaseSummary()
+        refreshCharacterList()
+    }
+
+    private fun refreshCharacterList() {
+        if (!::characterList.isInitialized) return
+        characterList.removeAllViews()
+        val database = TestDatabase(applicationContext)
+        try {
+            val characters = database.getCharacters()
+            if (characters.length() == 0) {
+                characterList.addView(TextView(this).apply { text = "暂无角色；可以创建一个测试角色。" })
+            } else {
+                for (i in 0 until characters.length()) {
+                    val character = characters.getJSONObject(i)
+                    val id = character.getString("id")
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, 4, 0, 4)
+                    }
+                    val summary = TextView(this).apply {
+                        text = "${character.optString("name")}  ·  Lv.${character.optInt("level")}\n职业：${character.optString("classId")}  地图：${character.optString("mapId")}"
+                        textSize = 14f
+                        setPadding(4, 6, 4, 6)
+                    }
+                    row.addView(summary, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    row.addView(Button(this).apply {
+                        text = "删除"
+                        setOnClickListener {
+                            val db = TestDatabase(applicationContext)
+                            db.deleteCharacter(id)
+                            db.close()
+                            refreshDatabaseSummary()
+                            refreshCharacterList()
+                            Toast.makeText(this@MainActivity, "角色已删除", Toast.LENGTH_SHORT).show()
+                        }
+                    })
+                    characterList.addView(row)
+                }
+            }
+        } catch (e: Exception) {
+            characterList.addView(TextView(this).apply { text = "读取角色失败：${e.javaClass.simpleName}" })
+        } finally {
+            database.close()
         }
     }
 
