@@ -13,12 +13,14 @@ object AppFileManager {
     fun sharedStorageRoot(): File = Environment.getExternalStorageDirectory().canonicalFile
 
     fun canonicalDirectory(directory: File): File? {
+        if (!hasStorageAccess()) return null
         val root = runCatching { sharedStorageRoot() }.getOrNull() ?: return null
         val target = runCatching { directory.canonicalFile }.getOrNull() ?: return null
         return target.takeIf { it.isDirectory && it.toPath().startsWith(root.toPath()) }
     }
 
     fun isInsideSharedStorage(file: File): Boolean {
+        if (!hasStorageAccess()) return false
         val root = runCatching { sharedStorageRoot() }.getOrNull() ?: return false
         val target = runCatching { file.canonicalFile }.getOrNull() ?: return false
         return target.toPath().startsWith(root.toPath())
@@ -45,6 +47,7 @@ object AppFileManager {
             !name.contains('\n') && !name.contains('\r')
 
     fun copyRecursively(source: File, target: File) {
+        require(hasStorageAccess()) { "尚未获得所有文件访问权限" }
         val src = source.canonicalFile
         val dst = target.canonicalFile
         require(src.exists() && isInsideSharedStorage(src)) { "源文件不存在或不在共享存储范围内" }
@@ -65,6 +68,7 @@ object AppFileManager {
     }
 
     fun deleteRecursively(file: File): Boolean {
+        require(hasStorageAccess()) { "尚未获得所有文件访问权限" }
         val target = file.canonicalFile
         require(isInsideSharedStorage(target) && target != sharedStorageRoot()) {
             "不能删除共享存储根目录或范围外文件"
