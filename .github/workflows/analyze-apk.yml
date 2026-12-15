@@ -39,7 +39,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p work analysis-output
-          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/input.zip "https://github.com/wans0heng/jggj/releases/download/v1/ZZ-Perf227-Dual-test-1.zip"
+          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/input.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           sha256sum work/input.zip | tee analysis-output/zip-sha256.txt
 
       - name: Extract APK
