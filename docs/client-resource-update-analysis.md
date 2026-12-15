@@ -106,3 +106,15 @@ The corrected trace now includes `GameSDKListener.GetPathSuccess(JsonData)` and 
 The exact JSON property names used by those indexed lookups are not yet proven from the disassembly's static-string references. The string metadata contains the candidate keys `domainList`, `result`, `msg`, and `code`, and the SDK log format names those four values in that order, but the log format alone is not enough to assign each key to each lookup. Keep this mapping marked unconfirmed until the static-string references are resolved.
 
 The latest trace workflow completed successfully (run `49677272345`). Its artifact includes the missing `GetPathSuccess` and `GetPathFail` method bodies. The next trace should include `CheckRemoteVersion`, `CheckUpdate`, and `CheckLocalVersion` alongside the existing download methods, to connect the version response to the actual update-list URL construction.
+
+
+## URL-construction trace follow-up (2026-12-16)
+
+- UpdateManager.DownloadRemoteFileList calls GOEGame.PlatformSDK.GetCDNPath(), splits the returned string on comma (,), and iterates the resulting entries.
+- For each candidate entry, it assembles a URL from a six-element string array using System.String.Concat(string[]). It then passes that URL to UpdateManager.FastStrFileGetWWW(string Url) and stores the returned text in fileListText (field offset 0xC8).
+- The method stores the current CDN candidate index in cdnIdx (offset 0xF8) while processing the candidate list. This is consistent with candidate iteration, but the exact retry/fallback state transitions still need to be read from the error branches before describing mirror order.
+- UpdateManager.DownloadUpdateFileList is a later, separate stage. It parses the downloaded remote list with ParseRemoteFileList, parses the downloaded update description, then calls CalculationDownloadList to determine the files to fetch.
+
+The current artifact does not map the six concatenated string elements to their exact static-field names, so it is not yet safe to publish a literal URL template. The trace workflow has been extended to include FastStrFileGetWWW, OnDownloadStart, OnDownloadFinish, and OnDownloadCompleted, as well as the relevant DownloadFile / MtWebClient declarations. These additional method bodies are needed to connect the list URL to the actual request and payload download paths.
+
+No server endpoint or resource directory layout has been changed based on an unproven URL guess.
