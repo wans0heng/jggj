@@ -15,6 +15,7 @@ import java.util.zip.ZipInputStream
 object DatabaseBackup {
     private const val PREFS = "database_backup"
     private const val KEY_LAST_DATE = "last_backup_date"
+    private const val KEY_EXPORT_DIRECTORY = "export_directory"
     private const val AUTO_PREFIX = "zx-auto-backup-"
     private const val MIME_ZIP = "application/zip"
     private val lock = Any()
@@ -36,6 +37,17 @@ object DatabaseBackup {
 
     fun getInternalBackupPathText(context: Context): String =
         getInternalBackupDirectory(context).absolutePath
+
+    fun getExportDirectoryPath(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EXPORT_DIRECTORY, null)
+
+    fun setExportDirectory(context: Context, directory: File) {
+        val safe = AppFileManager.canonicalDirectory(directory)
+            ?: throw IllegalArgumentException("所选数据库导出目录不可用")
+        require(safe.canWrite()) { "所选数据库导出目录不可写" }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_EXPORT_DIRECTORY, safe.canonicalPath).apply()
+    }
 
     fun backupIfDue(context: Context, force: Boolean = false): String = synchronized(lock) {
         val app = context.applicationContext
@@ -107,6 +119,12 @@ object DatabaseBackup {
     }
 
 
+
+    fun exportLatestBackup(context: Context): String {
+        val directory = getExportDirectoryPath(context)
+            ?: return "尚未设置数据库导出目录，请先点击‘选择导出目录’"
+        return exportLatestBackup(context, directory)
+    }
 
     fun exportLatestBackup(context: Context, directoryPath: String): String {
         return try {
