@@ -1,10 +1,7 @@
 package net.zxgl.testserver
 
-import android.content.ContentResolver
 import android.database.sqlite.SQLiteDatabase
 import android.content.Context
-import android.net.Uri
-import android.provider.DocumentsContract
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -22,52 +19,6 @@ object DatabaseBackup {
     private const val MIME_ZIP = "application/zip"
     private val lock = Any()
 
-    fun saveTreeUri(context: Context, uri: Uri) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("tree_uri", uri.toString()).apply()
-    }
-
-    fun getTreeUri(context: Context): Uri? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString("tree_uri", null)?.let { Uri.parse(it) }
-
-    fun getFolderPathText(context: Context): String {
-        val tree = getTreeUri(context) ?: return "未设置"
-        return try {
-            val documentId = DocumentsContract.getTreeDocumentId(tree)
-            val name = context.contentResolver.query(
-                DocumentsContract.buildDocumentUriUsingTree(tree, documentId),
-                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null
-            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: "已授权文件夹"
-            val authority = tree.authority ?: "未知存储提供方"
-            if (authority == "com.android.externalstorage.documents") {
-                val parts = documentId.split(":", limit = 2)
-                val volume = parts.getOrNull(0) ?: "存储"
-                val subPath = parts.getOrNull(1).orEmpty()
-                val root = if (volume.equals("primary", true)) "内部存储" else volume
-                if (subPath.isBlank()) root else "$root/$subPath"
-            } else "$name（$authority）"
-        } catch (_: Exception) {
-            "已设置（无法读取文件夹名称，请重新选择）"
-        }
-    }
-    fun verifyFolderAccess(context: Context, treeUri: Uri): String {
-        val resolver = context.applicationContext.contentResolver
-        var probe: Uri? = null
-        return try {
-            val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-            val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
-            probe = DocumentsContract.createDocument(resolver, parent, "text/plain", ".zx-backup-permission-check.tmp")
-                ?: return "无法在所选文件夹创建文件，请检查文件夹权限或改选其他目录"
-            resolver.openOutputStream(probe, "w")?.use { it.write("ok".toByteArray(Charsets.UTF_8)) } ?: error("系统未授予文件写入权限")
-            resolver.openInputStream(probe)?.use { input -> require(input.read() >= 0) { "无法读取测试文件" } } ?: error("系统未授予文件读取权限")
-            "可读写：文件夹长期授权和读写测试均通过"
-        } catch (e: Exception) {
-            "文件夹读写验证失败：" + e.javaClass.simpleName
-        } finally {
-            try { probe?.let { DocumentsContract.deleteDocument(resolver, it) } } catch (_: Exception) { }
-        }
-    }
     fun getLastBackupText(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LAST_DATE, null) ?: "尚无成功备份"
@@ -156,8 +107,6 @@ object DatabaseBackup {
     }
 
 
-    fun restoreFrom(context: Context, backupUri: Uri): String =
-        restoreFromStream(context) { context.applicationContext.contentResolver.openInputStream(backupUri) }
 
     fun restoreFromFile(context: Context, backupFile: File): String =
         restoreFromStream(context) { backupFile.inputStream() }
@@ -267,36 +216,6 @@ object DatabaseBackup {
             ?.sortedByDescending { it.lastModified() }
             ?.drop(7)
             ?.forEach { try { it.delete() } catch (_: Exception) { } }
-    }
-
-    private fun pruneOldBackups(resolver: ContentResolver, treeUri: Uri) {
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
-            treeUri, DocumentsContract.getTreeDocumentId(treeUri)
-        )
-        val projection = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED
-        )
-        val backups = mutableListOf<Pair<Uri, Long>>()
-        resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
-            val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-            val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            val timeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-            while (cursor.moveToNext()) {
-                val name = cursor.getString(nameIndex) ?: continue
-                if (name.startsWith(AUTO_PREFIX) && name.endsWith(".zip")) {
-                    val id = cursor.getString(idIndex)
-                    backups.add(Pair(
-                        DocumentsContract.buildDocumentUriUsingTree(treeUri, id),
-                        if (cursor.isNull(timeIndex)) 0L else cursor.getLong(timeIndex)
-                    ))
-                }
-            }
-        }
-        backups.sortedByDescending { it.second }.drop(7).forEach {
-            try { DocumentsContract.deleteDocument(resolver, it.first) } catch (_: Exception) { }
-        }
     }
 
     private fun sha256(file: File): String {
