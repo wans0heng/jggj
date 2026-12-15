@@ -63,7 +63,7 @@ object ResourceCatalog {
             val children = canonicalDirectory.listFiles()
                 ?: throw IllegalStateException("无法读取资源目录：${canonicalDirectory.name}")
             children.sortedBy { it.name }.forEach { child ->
-                if (child.name == "filelist.txt" || child.name.startsWith(".")) return@forEach
+                if (child.name == "filelist.txt" || child.name == "filelist.txt.tmp" || child.name.startsWith(".")) return@forEach
                 val canonical = runCatching { child.canonicalFile }.getOrNull() ?: return@forEach
                 if (!canonical.toPath().startsWith(base.toPath())) return@forEach
                 if (child.isDirectory) {
@@ -97,14 +97,18 @@ object ResourceCatalog {
         val target = File(base, "filelist.txt")
         val temp = File(base, "filelist.txt.tmp")
         temp.writeText(manifest, Charsets.UTF_8)
-        if (target.exists() && !target.delete()) {
+        val previous = File(base, "filelist.txt.previous")
+        previous.delete()
+        if (target.exists() && !target.renameTo(previous)) {
             temp.delete()
-            throw IllegalStateException("无法替换旧 filelist.txt")
+            throw IllegalStateException("无法暂存旧 filelist.txt")
         }
         if (!temp.renameTo(target)) {
             temp.delete()
+            if (previous.exists()) previous.renameTo(target)
             throw IllegalStateException("无法保存 filelist.txt")
         }
+        previous.delete()
         return ResourceManifestSummary(entries.size, totalBytes, manifest.toByteArray(Charsets.UTF_8).size, base.name)
     }
 
