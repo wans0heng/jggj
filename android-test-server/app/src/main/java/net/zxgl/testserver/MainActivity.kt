@@ -15,16 +15,26 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import java.net.NetworkInterface
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var details: TextView
+    private lateinit var timeView: TextView
     private lateinit var logView: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val logRefresh = object : Runnable {
         override fun run() {
             refreshLogs()
             handler.postDelayed(this, 1500)
+        }
+    }
+    private val clockRefresh = object : Runnable {
+        override fun run() {
+            refreshClockAndUptime()
+            handler.postDelayed(this, 1000)
         }
     }
 
@@ -38,13 +48,18 @@ class MainActivity : Activity() {
         }
         content.addView(TextView(this).apply { text = "诛仙归来 · 手机测试服务端"; textSize = 23f })
         content.addView(TextView(this).apply { text = "APP 版本：${BuildConfig.VERSION_NAME}    协议版本：1"; textSize = 14f })
-        status = TextView(this).apply { textSize = 18f; setPadding(0, 22, 0, 10) }
+        status = TextView(this).apply { textSize = 18f; setPadding(0, 22, 0, 8) }
+        timeView = TextView(this).apply {
+            textSize = 15f
+            setPadding(0, 4, 0, 10)
+        }
         details = TextView(this).apply {
             textSize = 14f
             text = "启动后可测试本机接口。当前是模拟服务端，不会连接或修改官方服务器。"
             setPadding(0, 8, 0, 16)
         }
         content.addView(status)
+        content.addView(timeView)
         content.addView(details)
         content.addView(Button(this).apply { text = "启动测试服务端"; setOnClickListener { startServer() } })
         content.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
@@ -86,6 +101,7 @@ class MainActivity : Activity() {
         })
         setContentView(ScrollView(this).apply { addView(content) })
         refreshStatus()
+        refreshClockAndUptime()
         refreshLogs()
     }
 
@@ -93,11 +109,14 @@ class MainActivity : Activity() {
         super.onResume()
         refreshStatus()
         handler.removeCallbacks(logRefresh)
+        handler.removeCallbacks(clockRefresh)
         handler.post(logRefresh)
+        handler.post(clockRefresh)
     }
 
     override fun onPause() {
         handler.removeCallbacks(logRefresh)
+        handler.removeCallbacks(clockRefresh)
         super.onPause()
     }
 
@@ -108,7 +127,7 @@ class MainActivity : Activity() {
         status.text = "状态：正在启动后台服务…"
         details.text = "服务启动后会在通知栏显示常驻通知。"
         refreshLogs()
-        status.postDelayed({ refreshStatus() }, 700)
+        status.postDelayed({ refreshStatus(); refreshClockAndUptime() }, 700)
     }
 
     private fun stopServer() {
@@ -117,7 +136,7 @@ class MainActivity : Activity() {
         status.text = "状态：正在停止…"
         details.text = "正在停止测试服务端。"
         refreshLogs()
-        status.postDelayed({ refreshStatus() }, 300)
+        status.postDelayed({ refreshStatus(); refreshClockAndUptime() }, 300)
     }
 
     private fun refreshStatus() {
@@ -127,6 +146,26 @@ class MainActivity : Activity() {
         } else {
             status.text = "状态：尚未启动"
         }
+    }
+
+    private fun refreshClockAndUptime() {
+        val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+        val uptime = if (TestServerService.isRunning && TestServerService.startedAtEpochMs > 0L) {
+            formatDuration(System.currentTimeMillis() - TestServerService.startedAtEpochMs)
+        } else "未运行"
+        if (::timeView.isInitialized) {
+            timeView.text = "手机当前时间：$now\n本次运行时长：$uptime"
+        }
+    }
+
+    private fun formatDuration(durationMs: Long): String {
+        val total = (durationMs.coerceAtLeast(0L) / 1000L)
+        val days = total / 86400
+        val hours = (total % 86400) / 3600
+        val minutes = (total % 3600) / 60
+        val seconds = total % 60
+        return if (days > 0) "${days}天 ${hours}小时 ${minutes}分 ${seconds}秒"
+        else String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
     private fun refreshLogs() {
