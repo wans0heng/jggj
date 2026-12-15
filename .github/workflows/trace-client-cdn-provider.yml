@@ -54,7 +54,7 @@ jobs:
           python3 - <<'PY'
           import pathlib,re,json
           root=pathlib.Path("work/dump"); src=(root/"dump.cs").read_text(errors="replace").splitlines()
-          keys=("GetUpdateCDNPath","OnSDKGetUpdateCDNPathFinish","OnSDKCDNResult","GetCDNPath","CDN_URL","CDN_LIST","UpdateUrl","ResourceVersion","filelist.txt","insidelist.txt","update.txt","OnErrorCDN","DownloadRemoteFileList","DownloadUpdateFileList","ParseRemoteFileList","ParseFileList","CalculationDownloadList")
+          keys=("GetUpdateCDNPath","OnSDKGetUpdateCDNPathFinish","OnSDKCDNResult","GetCDNPath","CDN_URL","CDN_LIST","UpdateUrl","ResourceVersion","filelist.txt","insidelist.txt","update.txt","OnErrorCDN","DownloadRemoteFileList","DownloadUpdateFileList","FastStrFileGetWWW","OnDownloadStart","OnDownloadFinish","OnDownloadCompleted","MtWebClient","DownloadFile","ServerDataMgr","ParseRemoteFileList","ParseFileList","CalculationDownloadList")
           hits=[i for i,line in enumerate(src) if any(k.lower() in line.lower() for k in keys)]
           ctx=[]; seen=set()
           for i in hits:
@@ -94,7 +94,7 @@ jobs:
           python3 - <<'PY'
           import json,pathlib,re,subprocess
           methods=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace")).get("ScriptMethod",[])
-          pat=r"cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile"
+          pat=r"cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|FastStrFileGetWWW|OnDownloadStart|OnDownloadFinish|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile"
           chosen=[m for m in methods if re.search(pat,m.get("Name",""),re.I) and int(m.get("Address",0) or 0)>0]
           addrs=sorted({int(m["Address"]) for m in methods if int(m.get("Address",0) or 0)>0})
           out=pathlib.Path("output/cdn-method-asm"); out.mkdir(parents=True,exist_ok=True)
