@@ -10,6 +10,9 @@ on:
         description: SHA256 of the APK selected from the private source release
         value: ${{ jobs.preflight.outputs.apk_sha256 }}
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/client-analysis-preflight.yml"
 
 permissions:
   contents: read
