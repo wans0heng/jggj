@@ -114,13 +114,11 @@ class ResourceManagerActivity : Activity() {
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         )
         val hasRead = flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
-        val hasWrite = flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
 
         try {
             // 不再预先要求 canWrite() 或强制读写标记都齐全：
             // 部分手机的 SAF Provider 会错误报告能力，最终以真实创建/写入测试为准。
             require(hasRead) { "系统没有授予读取权限，请重新选择文件夹并确认授权。" }
-            require(hasWrite) { "系统没有授予写入权限。请在系统文件选择器中重新选择普通文件夹并点击“使用此文件夹”。" }
 
             contentResolver.takePersistableUriPermission(uri, flags)
             val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(this, uri)
