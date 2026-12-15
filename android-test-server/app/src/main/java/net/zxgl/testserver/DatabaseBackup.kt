@@ -14,7 +14,6 @@ import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipInputStream
-import android.database.sqlite.SQLiteDatabase
 
 object DatabaseBackup {
     private const val PREFS = "database_backup"
