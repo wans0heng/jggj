@@ -1,179 +1,267 @@
 package net.zxgl.testserver
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
+import android.os.Environment
+import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.io.File
+import java.io.IOException
 
 class ResourceManagerActivity : Activity() {
-    private val requestChooseFolder = 39101
-    private lateinit var versionInput: EditText
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var fileList: LinearLayout
+    private lateinit var pathView: TextView
     private lateinit var statusView: TextView
-    private lateinit var scanButton: Button
+    private lateinit var versionInput: EditText
+    private var currentDirectory = Environment.getExternalStorageDirectory().canonicalFile
+    private var clipboardFile: File? = null
+    private var clipboardCut = false
+
+    private fun hasAccess(): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        content.addView(TextView(this).apply { text = "资源更新管理"; textSize = 23f })
-        content.addView(TextView(this).apply {
-            text = "选择一个存放测试资源的文件夹。服务端会扫描文件、计算 MD5，并生成四列资源清单。"
-            textSize = 14f
-            setPadding(0, 12, 0, 16)
-        })
-        statusView = TextView(this).apply {
-            textSize = 14f
-            setPadding(14, 14, 14, 14)
-            setTextIsSelectable(true)
-        }
-        content.addView(statusView)
-        content.addView(Button(this).apply {
-            text = "选择资源文件夹"
-            setOnClickListener { chooseFolder() }
-        })
-        content.addView(TextView(this).apply {
-            text = "资源版本号"; textSize = 16f; setPadding(0, 20, 0, 4)
-        })
-        versionInput = EditText(this).apply {
-            setSingleLine(true)
-            hint = "例如 0.1.0"
-            setText(ResourceCatalog.version(this@ResourceManagerActivity))
-        }
-        content.addView(versionInput)
-        content.addView(Button(this).apply {
-            text = "保存版本号"
-            setOnClickListener {
-                try {
-                    ResourceCatalog.setVersion(this@ResourceManagerActivity, versionInput.text.toString().trim())
-                    ServerLog.add(applicationContext, "资源版本号已设置为 ${ResourceCatalog.version(applicationContext)}")
-                    refreshStatus()
-                    Toast.makeText(this@ResourceManagerActivity, "资源版本号已保存", Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
-                    Toast.makeText(this@ResourceManagerActivity, e.message ?: "版本号保存失败", Toast.LENGTH_LONG).show()
-                }
-            }
-        })
-        scanButton = Button(this).apply {
-            text = "扫描资源并生成 filelist.txt"
-            setOnClickListener { scanResources() }
-        }
-        content.addView(scanButton)
-        content.addView(TextView(this).apply {
-            text = "服务端接口（启动服务后可访问）\nGET /resource/version\nGET /resource/filelist.txt\nGET /resource/files/文件相对路径"
-            textSize = 13f
-            setPadding(0, 20, 0, 8)
-            setTextIsSelectable(true)
-        })
-        content.addView(Button(this).apply { text = "返回"; setOnClickListener { finish() } })
-        setContentView(ScrollView(this).apply { addView(content) })
-        refreshStatus()
+        buildUi()
+        refresh()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::statusView.isInitialized) refreshStatus()
+        if (::rootLayout.isInitialized) refresh()
     }
 
-    private fun chooseFolder() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-            )
-        }
-        try {
-            startActivityForResult(intent, requestChooseFolder)
-        } catch (e: Exception) {
-            ServerLog.add(applicationContext, "无法打开系统文件夹选择器：${e.javaClass.simpleName}: ${e.message}")
-            Toast.makeText(this, "无法打开系统文件夹选择器：${e.message}", Toast.LENGTH_LONG).show()
+    private fun requestAccess() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
+        } else {
+            Toast.makeText(this, "请在系统设置中允许文件访问权限", Toast.LENGTH_LONG).show()
         }
     }
 
-    @Deprecated("Deprecated for compatibility with this app's Activity flow")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != requestChooseFolder || resultCode != RESULT_OK) return
-        val uri = data?.data
-        if (uri == null) {
-            Toast.makeText(this, "没有收到文件夹地址，请重新选择。", Toast.LENGTH_LONG).show()
+    private fun buildUi() {
+        rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 18, 16, 18)
+        }
+        rootLayout.addView(TextView(this).apply { text = "手机文件管理器"; textSize = 23f; setPadding(0, 0, 0, 8) })
+        statusView = TextView(this).apply { textSize = 13f; setPadding(10, 10, 10, 10) }
+        rootLayout.addView(statusView)
+        rootLayout.addView(Button(this).apply { text = "授予所有文件访问权限"; setOnClickListener { requestAccess() } })
+        pathView = TextView(this).apply { textSize = 12f; setTextIsSelectable(true); setPadding(6, 10, 6, 10) }
+        rootLayout.addView(pathView)
+        rootLayout.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@ResourceManagerActivity).apply { text = "返回上级"; setOnClickListener { navigate(currentDirectory.parentFile) } }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Button(this@ResourceManagerActivity).apply { text = "新建文件夹"; setOnClickListener { createFolder() } }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Button(this@ResourceManagerActivity).apply { text = "设为资源目录"; setOnClickListener { setResourceDirectory() } }, LinearLayout.LayoutParams(0, -2, 1f))
+        })
+        rootLayout.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@ResourceManagerActivity).apply { text = "粘贴"; setOnClickListener { paste() } }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Button(this@ResourceManagerActivity).apply { text = "刷新"; setOnClickListener { refresh() } }, LinearLayout.LayoutParams(0, -2, 1f))
+        })
+        versionInput = EditText(this).apply { setSingleLine(true); hint = "资源版本，例如 0.1.251"; setText(ResourceCatalog.version(this@ResourceManagerActivity)) }
+        rootLayout.addView(versionInput)
+        rootLayout.addView(Button(this).apply {
+            text = "保存资源版本号"
+            setOnClickListener {
+                runCatching { ResourceCatalog.setVersion(this@ResourceManagerActivity, versionInput.text.toString().trim()) }
+                    .onSuccess { Toast.makeText(this@ResourceManagerActivity, "版本号已保存", Toast.LENGTH_SHORT).show(); refresh() }
+                    .onFailure { Toast.makeText(this@ResourceManagerActivity, it.message ?: "保存失败", Toast.LENGTH_LONG).show() }
+            }
+        })
+        rootLayout.addView(Button(this).apply {
+            text = "扫描资源并生成 filelist.txt（计算 MD5）"
+            setOnClickListener { scanResources() }
+        })
+        rootLayout.addView(TextView(this).apply {
+            text = "点击文件夹进入；长按文件或文件夹可重命名、删除、复制、剪切。"
+            textSize = 12f
+            setPadding(0, 8, 0, 8)
+        })
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        fileList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(fileList)
+        rootLayout.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        rootLayout.addView(Button(this).apply { text = "返回服务端主页"; setOnClickListener { finish() } })
+        setContentView(rootLayout)
+    }
+
+    private fun refresh() {
+        if (!::statusView.isInitialized) return
+        val granted = hasAccess()
+        statusView.text = if (granted) {
+            "所有文件访问：已授权\n资源目录：${ResourceCatalog.rootName(this)}\n资源版本：${ResourceCatalog.version(this)}"
+        } else {
+            "所有文件访问：未授权。点击上方按钮，在系统设置中允许“访问所有文件”。"
+        }
+        pathView.text = "当前位置：${currentDirectory.absolutePath}"
+        fileList.removeAllViews()
+        if (!granted) {
+            fileList.addView(TextView(this).apply { text = "授权后即可浏览手机内部存储。"; textSize = 15f; setPadding(8, 24, 8, 24) })
             return
         }
-
-        val flags = data.flags and (
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        )
-        val hasRead = flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
-
-        try {
-            // 不再预先要求 canWrite() 或强制读写标记都齐全：
-            // 部分手机的 SAF Provider 会错误报告能力，最终以真实创建/写入测试为准。
-            require(hasRead) { "系统没有授予读取权限，请重新选择文件夹并确认授权。" }
-
-            contentResolver.takePersistableUriPermission(uri, flags)
-            val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(this, uri)
-                ?: throw IllegalStateException("系统返回的文件夹地址无法打开，请换一个普通文件夹。")
-            require(root.exists() && root.isDirectory && root.canRead()) {
-                "所选位置不是可读取的文件夹，请选择手机内部存储中的普通子文件夹。"
+        val base = Environment.getExternalStorageDirectory().canonicalFile
+        val safe = runCatching { currentDirectory.canonicalFile }.getOrDefault(base)
+        if (!safe.toPath().startsWith(base.toPath()) || !safe.isDirectory) currentDirectory = base
+        val entries = currentDirectory.listFiles()?.sortedWith(compareBy<File>({ !it.isDirectory }, { it.name.lowercase() }))
+        if (entries.isNullOrEmpty()) {
+            fileList.addView(TextView(this).apply { text = "此文件夹为空"; setPadding(8, 20, 8, 20) })
+            return
+        }
+        entries.forEach { file ->
+            val row = TextView(this).apply {
+                val symbol = if (file.isDirectory) "📁" else "📄"
+                val size = if (file.isFile) " · ${formatSize(file.length())}" else ""
+                text = "$symbol  ${file.name}$size"
+                textSize = 15f
+                setPadding(10, 13, 10, 13)
+                setOnClickListener { if (file.isDirectory) navigate(file) else showInfo(file) }
+                setOnLongClickListener { showActions(file); true }
             }
+            fileList.addView(row)
+            fileList.addView(View(this).apply { setBackgroundColor(0x22000000); layoutParams = LinearLayout.LayoutParams(-1, 1) })
+        }
+    }
 
-            val probe = root.createFile("text/plain", ".zx_resource_permission_test")
-                ?: throw IllegalStateException("系统拒绝在该文件夹创建文件。请不要选择磁盘根目录、最近项目或云盘位置，改选 Documents 下的普通文件夹。")
-            try {
-                contentResolver.openOutputStream(probe.uri, "wt")?.use {
-                    it.write("zx-resource-permission-ok".toByteArray(Charsets.UTF_8))
-                    it.flush()
-                } ?: throw IllegalStateException("文件夹已选中，但系统不允许写入。请换一个普通文件夹。")
-            } finally {
-                // 删除测试文件失败不代表没有写权限；保留真实授权结果并记录清理情况。
-                if (probe.exists() && !probe.delete()) {
-                    ServerLog.add(applicationContext, "提醒：权限测试文件未能自动删除：${probe.uri}")
+    private fun navigate(directory: File?) {
+        if (directory == null) return
+        val base = Environment.getExternalStorageDirectory().canonicalFile
+        val target = runCatching { directory.canonicalFile }.getOrNull()
+        if (target == null || !target.toPath().startsWith(base.toPath()) || !target.isDirectory) {
+            Toast.makeText(this, "不能离开手机共享存储目录", Toast.LENGTH_SHORT).show()
+            return
+        }
+        currentDirectory = target
+        refresh()
+    }
+
+    private fun createFolder() {
+        val input = EditText(this).apply { hint = "文件夹名称" }
+        AlertDialog.Builder(this).setTitle("新建文件夹").setView(input).setNegativeButton("取消", null)
+            .setPositiveButton("创建") { _, _ ->
+                val name = input.text.toString().trim()
+                if (!validName(name)) return@setPositiveButton
+                if (!File(currentDirectory, name).mkdir()) Toast.makeText(this, "创建失败：名称已存在或没有权限", Toast.LENGTH_LONG).show()
+                refresh()
+            }.show()
+    }
+
+    private fun showActions(file: File) {
+        AlertDialog.Builder(this).setTitle(file.name).setItems(arrayOf("重命名", "删除", "复制", "剪切")) { _, which ->
+            when (which) {
+                0 -> rename(file)
+                1 -> AlertDialog.Builder(this).setTitle("删除确认").setMessage("确定删除“${file.name}”吗？")
+                    .setNegativeButton("取消", null).setPositiveButton("删除") { _, _ ->
+                        if (!file.deleteRecursively()) Toast.makeText(this, "删除失败，可能是系统保护目录", Toast.LENGTH_LONG).show()
+                        refresh()
+                    }.show()
+                2 -> { clipboardFile = file; clipboardCut = false; Toast.makeText(this, "已复制，进入目标目录后点击粘贴", Toast.LENGTH_SHORT).show() }
+                3 -> { clipboardFile = file; clipboardCut = true; Toast.makeText(this, "已剪切，进入目标目录后点击粘贴", Toast.LENGTH_SHORT).show() }
+            }
+        }.show()
+    }
+
+    private fun rename(file: File) {
+        val input = EditText(this).apply { setText(file.name) }
+        AlertDialog.Builder(this).setTitle("重命名").setView(input).setNegativeButton("取消", null)
+            .setPositiveButton("确定") { _, _ ->
+                val name = input.text.toString().trim()
+                if (!validName(name)) return@setPositiveButton
+                if (!file.renameTo(File(file.parentFile, name))) Toast.makeText(this, "重命名失败", Toast.LENGTH_LONG).show()
+                refresh()
+            }.show()
+    }
+
+    private fun paste() {
+        val source = clipboardFile ?: run { Toast.makeText(this, "请先长按文件选择复制或剪切", Toast.LENGTH_SHORT).show(); return }
+        val target = File(currentDirectory, source.name)
+        if (target.exists() || target.canonicalFile == source.canonicalFile || target.canonicalFile.toPath().startsWith(source.canonicalFile.toPath())) {
+            Toast.makeText(this, "目标位置已存在同名文件，或不能复制到自身目录", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            if (clipboardCut && source.renameTo(target)) clipboardFile = null
+            else {
+                copyRecursively(source, target)
+                if (clipboardCut) {
+                    if (!source.deleteRecursively()) throw IOException("复制完成，但源文件删除失败")
+                    clipboardFile = null
                 }
             }
-
-            ResourceCatalog.saveTreeUri(this, uri)
-            ServerLog.add(applicationContext, "资源目录授权成功：${root.name ?: uri}；read=true；write=true")
-            Toast.makeText(this, "资源目录授权成功：${root.name ?: "已选择文件夹"}", Toast.LENGTH_LONG).show()
-            refreshStatus()
+            Toast.makeText(this, "文件操作完成", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            ServerLog.add(applicationContext, "资源目录授权失败：${e.javaClass.simpleName}: ${e.message}")
-            Toast.makeText(this, "目录授权失败：${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "操作失败：${e.message}", Toast.LENGTH_LONG).show()
+        }
+        refresh()
+    }
+
+    private fun copyRecursively(source: File, target: File) {
+        if (source.isDirectory) {
+            if (!target.mkdirs()) throw IOException("无法创建目标文件夹")
+            source.listFiles()?.forEach { copyRecursively(it, File(target, it.name)) }
+        } else source.copyTo(target, overwrite = false)
+    }
+
+    private fun setResourceDirectory() {
+        try {
+            ResourceCatalog.saveRootPath(this, currentDirectory)
+            ServerLog.add(applicationContext, "资源目录已设置：${currentDirectory.absolutePath}")
+            Toast.makeText(this, "当前文件夹已设为资源目录", Toast.LENGTH_LONG).show()
+            refresh()
+        } catch (e: Exception) {
+            Toast.makeText(this, e.message ?: "设置资源目录失败", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun scanResources() {
-        scanButton.isEnabled = false
-        scanButton.text = "正在扫描并计算 MD5…"
-        statusView.text = "正在扫描资源，请稍候。"
         Thread {
             val result = runCatching { ResourceCatalog.generateManifest(applicationContext) }
             runOnUiThread {
-                scanButton.isEnabled = true
-                scanButton.text = "扫描资源并生成 filelist.txt"
                 result.onSuccess {
                     ServerLog.add(applicationContext, "资源清单生成成功：${it.fileCount} 个文件，${it.totalBytes} 字节")
-                    statusView.text = "生成成功\n资源目录：${it.rootName}\n资源版本：${ResourceCatalog.version(applicationContext)}\n文件数量：${it.fileCount}\n资源总大小：${it.totalBytes} 字节\n清单大小：${it.manifestBytes} 字节\n清单位置：资源目录/filelist.txt"
-                    Toast.makeText(this, "资源清单生成成功：${it.fileCount} 个文件", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "清单生成成功：${it.fileCount} 个文件", Toast.LENGTH_LONG).show()
                 }.onFailure {
-                    ServerLog.add(applicationContext, "资源清单生成失败：${it.javaClass.simpleName}: ${it.message}")
-                    statusView.text = "生成失败：${it.message}"
+                    ServerLog.add(applicationContext, "资源清单生成失败：${it.message}")
                     Toast.makeText(this, "生成失败：${it.message}", Toast.LENGTH_LONG).show()
                 }
+                refresh()
             }
         }.start()
     }
 
-    private fun refreshStatus() {
-        statusView.text = "当前资源目录：${ResourceCatalog.rootName(this)}\n当前资源版本：${ResourceCatalog.version(this)}\n清单文件：${if (ResourceCatalog.root(this)?.findFile("filelist.txt") != null) "已生成" else "尚未生成"}"
+    private fun showInfo(file: File) {
+        val detail = if (file.isFile) "文件大小：${formatSize(file.length())}\n修改时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(file.lastModified()))}" else "文件夹"
+        AlertDialog.Builder(this).setTitle(file.name).setMessage(detail).setPositiveButton("确定", null).show()
+    }
+
+    private fun validName(name: String): Boolean {
+        if (name.isBlank() || name == "." || name == ".." || name.contains('/') || name.contains('\\')) {
+            Toast.makeText(this, "名称不能为空，也不能包含路径分隔符", Toast.LENGTH_LONG).show()
+            return false
+        }
+        return true
+    }
+
+    private fun formatSize(bytes: Long): String = when {
+        bytes < 1024 -> "$bytes B"
+        bytes < 1024L * 1024 -> "${bytes / 1024} KB"
+        bytes < 1024L * 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
+        else -> "${bytes / (1024L * 1024 * 1024)} GB"
     }
 }
