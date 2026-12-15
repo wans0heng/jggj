@@ -5,6 +5,7 @@ on:
       - 'android-test-server/app/**'
       - 'android-test-server/build.gradle'
       - 'android-test-server/settings.gradle'
+      - 'android-test-server/gradle.properties'
       - '.github/workflows/build-test-server-app.yml'
   workflow_dispatch:
 permissions:
