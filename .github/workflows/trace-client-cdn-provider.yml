@@ -50,7 +50,7 @@ jobs:
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o work/dotnet-install.sh
           bash work/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$HOME/.dotnet"
           export PATH="$HOME/.dotnet:$PATH"
-          printf '\\n' | script -q -e -c "dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump" /dev/null
+          printf '\n' | script -q -e -c "dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump" /dev/null
           python3 - <<'PY'
           import pathlib,re,json
           root=pathlib.Path("work/dump"); src=(root/"dump.cs").read_text(errors="replace").splitlines()
@@ -62,7 +62,7 @@ jobs:
               if any(n in seen for n in range(lo,hi)): continue
               seen.update(range(lo,hi)); ctx.append(f"===== dump.cs lines {lo+1}-{hi} =====")
               ctx.extend(f"{n+1}: {src[n]}" for n in range(lo,hi))
-          pathlib.Path("output/cdn-dump-context.txt").write_text("\\n".join(ctx)+"\\n")
+          pathlib.Path("output/cdn-dump-context.txt").write_text("\n".join(ctx)+"\n")
           decl=re.compile(r'\\b(?:class|struct|interface)\\s+([A-Za-z_][A-Za-z0-9_]*)')
           out=[]; class_hits=0
           for i,line in enumerate(src):
@@ -76,7 +76,7 @@ jobs:
               block=src[i:min(j+1,len(src))]
               if any(k.lower() in x.lower() for x in block for k in keys):
                   class_hits+=1; out.append(f"===== {m.group(1)} lines {i+1}-{min(j+1,len(src))} ====="); out.extend(block); out.append("")
-          pathlib.Path("output/cdn-related-declarations.txt").write_text("\\n".join(out)+"\\n")
+          pathlib.Path("output/cdn-related-declarations.txt").write_text("\n".join(out)+"\n")
           data=json.loads((root/"script.json").read_text(errors="replace")); methods=data.get("ScriptMethod",[])
           pat=r"cdn|update.*path|resource.*version|version.*url|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList"
           selected=[m for m in methods if re.search(pat,m.get("Name",""),re.I)]
