@@ -46,10 +46,11 @@ jobs:
       - name: Find direct callers of config and network methods
         run: |
           set -e
-          llvm-objdump -d --no-show-raw-insn work/libil2cpp.so | python3 - <<'PY'
-          import sys,re
+          llvm-objdump -d --no-show-raw-insn work/libil2cpp.so > work/disassembly.txt
+          python3 - <<'PY'
+          import re,pathlib
           targets={"0xf49b74":"GameConfig.ParseConfig","0xf3d83c":"FileUtil.DecryptTxt","0xf3d734":"FileUtil.EncryptTxt","0x1215130":"Base64Util.Decode","0xf4b220":"GameConfig.GetVersionUrl","0xf4b310":"GameConfig.GetLoginUrl","0xf4bf40":"GameConfig.GetServerUrl"}
-          lines=sys.stdin.read().splitlines()
+          lines=pathlib.Path("work/disassembly.txt").read_text(errors="ignore").splitlines()
           hits=[]
           for i,line in enumerate(lines):
             m=re.search(r'\bbl\s+(0x[0-9a-fA-F]+)',line)
@@ -59,7 +60,7 @@ jobs:
           for i,name in hits:
             out.append("\n===== CALLER OF "+name+" =====")
             out.extend(lines[max(0,i-12):min(len(lines),i+5)])
-          open("output/config-callers.txt","w").write("\n".join(out)+"\n")
+          pathlib.Path("output/config-callers.txt").write_text("\n".join(out)+"\n")
           print("Direct call references found:",len(hits))
           PY
       - name: Upload private report
