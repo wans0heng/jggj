@@ -37,13 +37,14 @@ object ServerLog {
         synchronized(lock) {
             if (initialized) return
             logDirectory = context.applicationContext.filesDir
+            currentDay = dayStamp()
+            logFile = fileForDay(currentDay)
+            migrateLegacyLogLocked()
             cleanupOldFilesLocked()
             val files = logFiles()
             files.flatMap { file ->
                 try { file.readLines() } catch (_: Exception) { emptyList() }
             }.takeLast(MAX_LINES).forEach { lines.addLast(it) }
-            currentDay = dayStamp()
-            logFile = fileForDay(currentDay)
             initialized = true
         }
     }
@@ -69,6 +70,20 @@ object ServerLog {
                 if (lastCleanupDay != day) cleanupOldFilesLocked()
             } catch (_: Exception) { }
         }
+    }
+
+    private fun migrateLegacyLogLocked() {
+        val legacyFile = File(logDirectory, "server-runtime.log")
+        if (!legacyFile.exists()) return
+        try {
+            if (legacyFile.length() > 0L) {
+                logFile.appendText(legacyFile.readText().trimEnd() + "\n")
+                if (logFile.length() > MAX_FILE_BYTES) {
+                    logFile.writeText(logFile.readLines().takeLast(MAX_LINES).joinToString("\n", postfix = "\n"))
+                }
+            }
+            legacyFile.delete()
+        } catch (_: Exception) { }
     }
 
     private fun cleanupOldFilesLocked() {
