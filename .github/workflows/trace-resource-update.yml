@@ -12,7 +12,7 @@ permissions:
 jobs:
   trace:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Install analysis tools
         run: |
@@ -42,35 +42,61 @@ jobs:
                       if not b: break
                       dst.write(b)
           with zipfile.ZipFile("work/client.apk") as z:
-              matches=[n for n in z.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")]
-              if not matches: sys.exit("arm64 libil2cpp.so missing")
-              with z.open(matches[0]) as src, open("work/libil2cpp.so","wb") as dst:
-                  while True:
-                      b=src.read(8*1024*1024)
-                      if not b: break
-                      dst.write(b)
+              libs=[n for n in z.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")]
+              metas=[n for n in z.namelist() if n.endswith("global-metadata.dat")]
+              if not libs: sys.exit("arm64 libil2cpp.so missing")
+              if not metas: sys.exit("global-metadata.dat missing")
+              for name,out in ((libs[0],"work/libil2cpp.so"),(metas[0],"work/global-metadata.dat")):
+                  with z.open(name) as src, open(out,"wb") as dst:
+                      while True:
+                          b=src.read(8*1024*1024)
+                          if not b: break
+                          dst.write(b)
+              print("Metadata source:",metas[0])
           PY
-          sha256sum work/client.apk work/libil2cpp.so > output/input-sha256.txt
-      - name: Disassemble resource update, download and integrity methods
+          sha256sum work/client.apk work/libil2cpp.so work/global-metadata.dat > output/input-sha256.txt
+      - name: Recover IL2CPP method names and RVAs
         run: |
           set -e
-          # Confirm the extracted native library is an AArch64 ELF before disassembly.
+          mkdir -p work/dumper work/dump
+          curl -fL --retry 3 -o work/Il2CppDumper.zip \
+            "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip"
+          unzip -q work/Il2CppDumper.zip -d work/dumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o work/dotnet-install.sh
+          bash work/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$HOME/.dotnet"
+          export PATH="$HOME/.dotnet:$PATH"
+          dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump
+          test -s work/dump/dump.cs
+          python3 - <<'PY'
+          import pathlib,re
+          src=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          targets=("UpdateManager","CheckLocalVersion","CheckRemoteVersion","DownloadUpdateFileList",
+                   "ParseRemoteFileList","CalculationDownloadList","OnDownloadStart",
+                   "OnDownloadFileFailed","UnZipFile","SaveLocalVersion","DownloadFile",
+                   "GetVersion","version.json","recommend.json")
+          out=[]
+          for i,line in enumerate(src):
+              if any(t.lower() in line.lower() for t in targets):
+                  out.append(f"--- dump.cs line {i+1} ---")
+                  out.extend(src[max(0,i-3):min(len(src),i+8)])
+          pathlib.Path("output/il2cpp-target-methods.txt").write_text("\n".join(out)+"\n")
+          print("dump.cs lines:",len(src),"target matches:",len(out))
+          PY
+      - name: Disassemble resource update and download code
+        run: |
+          set -e
           file work/libil2cpp.so | tee output/native-library-file.txt
           aarch64-linux-gnu-readelf -h work/libil2cpp.so | tee output/native-library-elf-header.txt
-          # UpdateManager: version comparison, manifest retrieval, file-list parsing,
-          # local/package inventory, download selection, checksum and unzip handling.
-          aarch64-linux-gnu-objdump -d -C --start-address=0xeb86e4 --stop-address=0xec3500 work/libil2cpp.so > output/update-manager.txt
-          # StreamingAssets startup and version callback.
-          aarch64-linux-gnu-objdump -d -C --start-address=0x10cba00 --stop-address=0x10ccbf8 work/libil2cpp.so > output/main-version-startup.txt
-          # Background resource download queue.
-          aarch64-linux-gnu-objdump -d -C --start-address=0x10eec00 --stop-address=0x10f2600 work/libil2cpp.so > output/background-download-manager.txt
-          # Multi-threaded HTTP file downloader and file writer.
-          aarch64-linux-gnu-objdump -d -C --start-address=0x12bfe00 --stop-address=0x12c2480 work/libil2cpp.so > output/mt-web-client.txt
-      - name: Inventory packaged resources and update-related strings
+          # Retain the previous exploratory ranges; method-to-RVA mapping is now provided by dump.cs.
+          aarch64-linux-gnu-objdump -d -C --start-address=0xeb86e4 --stop-address=0xec3500 work/libil2cpp.so > output/update-manager-exploratory.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0x10cba00 --stop-address=0x10ccbf8 work/libil2cpp.so > output/main-version-startup-exploratory.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0x10eec00 --stop-address=0x10f2600 work/libil2cpp.so > output/background-download-manager-exploratory.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0x12bfe00 --stop-address=0x12c2480 work/libil2cpp.so > output/mt-web-client-exploratory.txt
+      - name: Inventory packaged resources and startup config
         run: |
           set -e
           python3 - <<'PY'
-          import zipfile, pathlib, hashlib, re
+          import zipfile, pathlib, hashlib
           apk=zipfile.ZipFile("work/client.apk")
           out=pathlib.Path("output")
           entries=[]
@@ -80,16 +106,15 @@ jobs:
               if low.startswith("assets/") and (low.endswith((".bundle",".bank",".bytes",".json",".txt",".xml",".dat",".db",".sqlite")) or "config" in low):
                   entries.append((x.filename,x.file_size))
           (out/"packaged-resource-inventory.txt").write_text(
-              "count="+str(len(entries))+"\n"+
-              "\n".join(f"{n}\t{s}" for n,s in sorted(entries))+"\n")
-          names=("config.txt","config.txt-e","config.bundle","config.bundle.bak")
-          with (out/"packaged-config-hashes.txt").open("w") as f:
-              for n in names:
-                  try: b=apk.read("assets/"+n)
-                  except KeyError: f.write(n+" MISSING\n"); continue
+              "count="+str(len(entries))+"\n"+"\n".join(f"{n}\t{s}" for n,s in sorted(entries))+"\n")
+          for n in ("config.txt","config.txt-e","config.bundle","config.bundle.bak"):
+              try: b=apk.read("assets/"+n)
+              except KeyError: continue
+              (out/(n.replace("/","_")+".bin")).write_bytes(b) if n=="config.txt" else None
+              with (out/"packaged-config-hashes.txt").open("a") as f:
                   f.write(f"{n} size={len(b)} sha256={hashlib.sha256(b).hexdigest()}\n")
           PY
-          strings -a -n 4 work/libil2cpp.so | grep -Ei 'file.?list|manifest|update|download|cdn|md5|checksum|unzip|resource.?version|package.?version|repair|pre.?download' | sort -u > output/native-update-strings.txt || true
+          strings -a -n 4 work/libil2cpp.so | grep -Ei 'file.?list|manifest|update|download|cdn|md5|checksum|unzip|resource.?version|package.?version|repair|pre.?download|version\.json|recommend\.json' | sort -u > output/native-update-strings.txt || true
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
