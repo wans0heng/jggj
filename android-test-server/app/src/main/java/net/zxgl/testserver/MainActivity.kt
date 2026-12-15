@@ -132,13 +132,15 @@ class MainActivity : Activity() {
                 refreshDatabaseSummary(); refreshBackupStatus()
                 ServerLog.add(applicationContext, "用户刷新数据库与备份状态"); refreshLogs()
             } }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
-            addView(Button(this@MainActivity).apply { text = "目录"; setOnClickListener { showBackupDirectoryInfo() } },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
             addView(Button(this@MainActivity).apply {
-                text = "导出"
+                text = "选择导出目录"
                 setOnClickListener {
                     startActivityForResult(AppFileManager.directoryPickerIntent(this@MainActivity), REQUEST_PICK_DB_EXPORT_DIR)
                 }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
+            addView(Button(this@MainActivity).apply {
+                text = "导出"
+                setOnClickListener { runExportBackup() }
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3 })
         })
         storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
@@ -246,16 +248,16 @@ class MainActivity : Activity() {
             Toast.makeText(this, "没有收到有效的导出目录", Toast.LENGTH_LONG).show()
             return
         }
-        backupStatus.text = "数据库备份：正在导出…"
-        Thread {
-            val result = DatabaseBackup.exportLatestBackup(applicationContext, directory)
-            ServerLog.add(applicationContext, result)
-            runOnUiThread {
-                refreshBackupStatus()
-                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
-                refreshLogs()
-            }
-        }.start()
+        try {
+            DatabaseBackup.setExportDirectory(applicationContext, java.io.File(directory))
+            val message = "数据库导出目录已设置：${DatabaseBackup.getExportDirectoryPath(applicationContext)}"
+            ServerLog.add(applicationContext, message)
+            Toast.makeText(this, "导出目录设置成功", Toast.LENGTH_LONG).show()
+            refreshStoragePaths()
+            refreshLogs()
+        } catch (e: Exception) {
+            Toast.makeText(this, "设置导出目录失败：${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun runManualBackup() {
@@ -264,6 +266,23 @@ class MainActivity : Activity() {
         Thread {
             val result = DatabaseBackup.backupIfDue(applicationContext, force = true)
             ServerLog.add(applicationContext, "手动数据库备份：$result")
+            runOnUiThread {
+                refreshBackupStatus()
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                refreshLogs()
+            }
+        }.start()
+    }
+
+    private fun runExportBackup() {
+        if (DatabaseBackup.getExportDirectoryPath(applicationContext).isNullOrBlank()) {
+            Toast.makeText(this, "请先点击“选择导出目录”", Toast.LENGTH_LONG).show()
+            return
+        }
+        backupStatus.text = "数据库备份：正在导出…"
+        Thread {
+            val result = DatabaseBackup.exportLatestBackup(applicationContext)
+            ServerLog.add(applicationContext, result)
             runOnUiThread {
                 refreshBackupStatus()
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
@@ -334,13 +353,16 @@ class MainActivity : Activity() {
     private fun refreshBackupStatus() {
         if (!::backupStatus.isInitialized) return
         val count = DatabaseBackup.listInternalBackups(applicationContext).size
-        backupStatus.text = "自动备份：APP 内置目录（无需授权）\n现有备份：$count 个（最多保留 7 个）\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00"
+        val exportPath = DatabaseBackup.getExportDirectoryPath(applicationContext) ?: "尚未设置"
+        backupStatus.text = "自动备份：APP 内置目录（无需授权）\n现有备份：$count 个（最多保留 7 个）\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00\n外部导出目录：$exportPath"
         refreshStoragePaths()
     }
 
     private fun refreshStoragePaths() {
         if (!::storagePathsView.isInitialized) return
-        storagePathsView.text = "内置备份目录：${DatabaseBackup.getInternalBackupPathText(applicationContext)}\n备份目录无需额外授权；卸载 APP 或清除数据会删除备份。\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
+        val exportPath = DatabaseBackup.getExportDirectoryPath(applicationContext) ?: "尚未设置"
+        val resourcePath = ResourceCatalog.rootPath(applicationContext)?.absolutePath ?: "尚未设置"
+        storagePathsView.text = "内置备份目录：${DatabaseBackup.getInternalBackupPathText(applicationContext)}\n数据库导出目录：$exportPath\n资源目录：$resourcePath\n备份目录无需额外授权；卸载 APP 或清除数据会删除内置备份。\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
     }
 
     private fun roundedPanel(): GradientDrawable = GradientDrawable().apply {
