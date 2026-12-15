@@ -101,6 +101,31 @@ jobs:
               hits=[x for x in strings if re.search(r'update|download|file.?list|manifest|cdn|md5|version|zip|预下载|资源列表|资源更新|沙箱|解压',x.get("Value",""),re.I)]
               pathlib.Path("output/update-string-literals.txt").write_text(
                   "\\n".join(f'{x.get("Address",0):#x}\\t{x.get("Value","")}' for x in hits)+"\\n")
+          # Export complete declarations for the updater's data and state classes.
+          python3 - <<'PY'
+          import pathlib,re
+          lines=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          wanted=("UpdateManager","DownloadFile","BackDownLoadMgr","DownLoadInfo",
+                  "AssetReferenceManager","AssetLoader","GameConfig")
+          out=[]
+          for name in wanted:
+              matches=[i for i,line in enumerate(lines) if re.search(r"\\bclass\\s+"+re.escape(name)+r"\\b",line)]
+              if not matches:
+                  out.append("===== "+name+" : NOT FOUND =====")
+                  continue
+              for start in matches[:3]:
+                  brace=0; opened=False; end=start
+                  for j in range(start,len(lines)):
+                      # dump.cs declarations are C#; brace counting is sufficient for these blocks.
+                      brace += lines[j].count("{")-lines[j].count("}")
+                      if "{" in lines[j]: opened=True
+                      if opened and brace==0:
+                          end=j
+                          break
+                  out.append("===== "+name+" lines "+str(start+1)+"-"+str(end+1)+" =====")
+                  out.extend(lines[start:end+1])
+          pathlib.Path("output/update-class-declarations.txt").write_text("\\n".join(out)+"\\n")
+          PY
           PY
       - name: Disassemble resource update and download code
         run: |
