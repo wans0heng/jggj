@@ -51,6 +51,23 @@ object DatabaseBackup {
             "已设置（无法读取文件夹名称，请重新选择）"
         }
     }
+    fun verifyFolderAccess(context: Context, treeUri: Uri): String {
+        val resolver = context.applicationContext.contentResolver
+        var probe: Uri? = null
+        return try {
+            val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+            val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+            probe = DocumentsContract.createDocument(resolver, parent, "text/plain", ".zx-backup-permission-check.tmp")
+                ?: return "无法在所选文件夹创建文件，请检查文件夹权限或改选其他目录"
+            resolver.openOutputStream(probe, "w")?.use { it.write("ok".toByteArray(Charsets.UTF_8)) } ?: error("系统未授予文件写入权限")
+            resolver.openInputStream(probe)?.use { input -> require(input.read() >= 0) { "无法读取测试文件" } } ?: error("系统未授予文件读取权限")
+            "可读写：文件夹长期授权和读写测试均通过"
+        } catch (e: Exception) {
+            "文件夹读写验证失败：" + e.javaClass.simpleName
+        } finally {
+            try { probe?.let { DocumentsContract.deleteDocument(resolver, it) } } catch (_: Exception) { }
+        }
+    }
     fun getLastBackupText(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LAST_DATE, null) ?: "尚无成功备份"
