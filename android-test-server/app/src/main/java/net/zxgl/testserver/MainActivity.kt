@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         })
         characterNameInput = EditText(this).apply {
             hint = "输入测试角色名称（最多24个字符）"
-            singleLine = true
+            setSingleLine(true)
         }
         content.addView(characterNameInput)
         content.addView(Button(this).apply {
