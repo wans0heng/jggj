@@ -92,3 +92,11 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 - Also extracted `assets/config.txt-e` (332 bytes, SHA256 `9375bde7a739547b47de26943abc6ec685e360de48b71035ad2df50ea92986ed`); it is also readable plain text and has the same endpoint, service ID, zone, channel, and CDN values, but `VERSION_CODE = 0.1.40` and no `GM` line. The current call chain explicitly constructs `/config.txt`; whether another code path chooses `config.txt-e` is not yet confirmed.
 - The separate 640-byte `assets/Android_laohu_v4.7.31_1314.config` is not the file selected by the confirmed `GameConfig.CONFIG_FILE` startup path. Do not treat it as the primary runtime config.
 - This confirms the configured server-list base host and service ID. The client string templates include `getVersion`, `login`, `roleList`, `recommendServerList`, `getARecommendServer`, `selectServerList`, and `serverMaintenanceInfo`; these are constructed from `SERVER_LIST_HOST` and `SERVICE_ID`. It still does not reveal a confirmed live game-gateway IP/port or the current live responses.
+
+
+## Live endpoint probe (2026-12-16)
+- A credential-free GET to `https://lb.zxgl.net/game/getVersion?serviceId=4001&version=0.1.251` succeeded and returned:
+  `{"ret":0,"ts":false,"updateUrl":"https://4007151206.cdn.123clouddisk.com/4007151206/ZZ","version":"0.1.269"}`
+- This proves the configured server-list host is currently reachable for the version endpoint and that its live response reports version `0.1.269` (distinct from the APK's package version `0.1.40` and bundled config value `0.1.251`).
+- Credential-free requests to `selectServerList` and `recommendServerList` with an empty `uid` returned HTTP 403; `getARecommendServer` returned HTTP 404 in the same probe. No server/gateway IP or port was returned. Do not infer these endpoints are permanently unavailable; they may require a valid account UID/session or additional client request context.
+- The server-list host and service ID are confirmed; the actual per-zone gateway data remains unconfirmed pending an authorized client request/response or a valid non-sensitive server-list response.
