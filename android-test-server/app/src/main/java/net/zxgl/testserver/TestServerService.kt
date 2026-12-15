@@ -20,6 +20,8 @@ class TestServerService : Service() {
         const val ACTION_STOP = "net.zxgl.testserver.STOP"
         @Volatile var isRunning: Boolean = false
             private set
+        @Volatile var serverState: String = "STOPPED"
+            private set
         @Volatile var startedAtEpochMs: Long = 0L
             private set
         private const val CHANNEL_ID = "zx_test_server"
@@ -38,6 +40,7 @@ class TestServerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            serverState = "STOPPING"
             ServerLog.add(this, "收到停止命令")
             stopServer()
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -45,12 +48,14 @@ class TestServerService : Service() {
             return START_NOT_STICKY
         }
 
+        serverState = "STARTING"
         startForeground(NOTIFICATION_ID, buildNotification())
         if (server == null) {
             try {
                 ServerLog.add(this, "正在启动 HTTP 服务，监听 0.0.0.0:8787")
                 server = TestServer(applicationContext).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
                 isRunning = true
+                serverState = "RUNNING"
                 startedAtEpochMs = System.currentTimeMillis()
                 ServerLog.add(this, "服务启动时间：$startedAtEpochMs")
                 acquireWakeLock()
@@ -58,6 +63,8 @@ class TestServerService : Service() {
                 ServerLog.add(this, "HTTP 服务启动成功，端口 8787")
             } catch (e: Exception) {
                 isRunning = false
+                serverState = "STOPPED"
+                startedAtEpochMs = 0L
                 server?.closeDatabase()
                 server = null
                 ServerLog.add(this, "启动失败：${e.javaClass.simpleName}: ${e.message ?: "未知错误"}")
@@ -93,6 +100,7 @@ class TestServerService : Service() {
         server?.closeDatabase()
         server = null
         isRunning = false
+        serverState = "STOPPED"
         startedAtEpochMs = 0L
         try {
             if (wakeLock?.isHeld == true) wakeLock?.release()
@@ -146,6 +154,7 @@ class TestServerService : Service() {
     }
 
     override fun onDestroy() {
+        serverState = "STOPPING"
         stopServer()
         ServerLog.add(this, "服务组件已销毁")
         super.onDestroy()
