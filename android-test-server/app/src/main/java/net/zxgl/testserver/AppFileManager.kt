@@ -26,9 +26,9 @@ object AppFileManager {
 
     fun listDirectory(directory: File): List<File> {
         val safe = canonicalDirectory(directory) ?: throw IOException("目录不存在或不在共享存储范围内")
-        if (!safe.canRead()) throw IOException("没有权限读取目录：\${safe.absolutePath}")
+        if (!safe.canRead()) throw IOException("没有权限读取目录：${safe.absolutePath}")
         return safe.listFiles()?.sortedWith(compareBy<File>({ !it.isDirectory }, { it.name.lowercase() }))
-            ?: throw IOException("系统无法读取目录：\${safe.absolutePath}")
+            ?: throw IOException("系统无法读取目录：${safe.absolutePath}")
     }
 
     fun resolveChild(directory: File, name: String): File {
