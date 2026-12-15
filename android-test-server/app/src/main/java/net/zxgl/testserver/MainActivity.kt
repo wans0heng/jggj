@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var details: TextView
     private lateinit var timeView: TextView
     private lateinit var logView: TextView
+    private lateinit var databaseSummary: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val logRefresh = object : Runnable {
         override fun run() {
@@ -65,6 +66,20 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
         content.addView(Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } })
         content.addView(TextView(this).apply {
+            text = "本地数据库"
+            textSize = 18f
+            setPadding(0, 20, 0, 6)
+        })
+        databaseSummary = TextView(this).apply {
+            textSize = 14f
+            setPadding(0, 4, 0, 8)
+        }
+        content.addView(databaseSummary)
+        content.addView(Button(this).apply {
+            text = "刷新数据库状态"
+            setOnClickListener { refreshDatabaseSummary() }
+        })
+        content.addView(TextView(this).apply {
             text = "运行日志（保留最近 500 条）"
             textSize = 18f
             setPadding(0, 20, 0, 8)
@@ -102,6 +117,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(content) })
         refreshStatus()
         refreshClockAndUptime()
+        refreshDatabaseSummary()
         refreshLogs()
     }
 
@@ -168,6 +184,17 @@ class MainActivity : Activity() {
         else String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
+    private fun refreshDatabaseSummary() {
+        if (!::databaseSummary.isInitialized) return
+        try {
+            val database = TestDatabase(applicationContext)
+            databaseSummary.text = database.getStatsText()
+            database.close()
+        } catch (e: Exception) {
+            databaseSummary.text = "数据库读取失败：${e.javaClass.simpleName}"
+        }
+    }
+
     private fun refreshLogs() {
         if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext)
     }
@@ -179,7 +206,7 @@ class MainActivity : Activity() {
             refreshLogs()
             return
         }
-        details.text = "接口已就绪：\nGET /health\nGET /api/version\nGET /api/zones\nGET /api/characters\nPOST /api/login\n\n服务端运行在手机本机 8787 端口。"
+        details.text = "接口已就绪：\nGET /health\nGET /api/version\nGET /api/zones\nGET /api/characters\nPOST /api/characters\nPUT/DELETE /api/characters/{id}\nGET /api/database/status\nPOST /api/login\n\n服务端运行在手机本机 8787 端口。"
         ServerLog.add(applicationContext, "接口列表检查完成（尚未发起真实 HTTP 请求）")
         refreshLogs()
     }
