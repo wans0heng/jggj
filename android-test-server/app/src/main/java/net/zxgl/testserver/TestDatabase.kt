@@ -12,11 +12,12 @@ class TestDatabase(context: Context) :
     SQLiteOpenHelper(context.applicationContext, "zx-test-server.db", null, DATABASE_VERSION) {
 
     companion object {
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
         fun schemaVersion(): Int = DATABASE_VERSION
         private const val TABLE_CHARACTERS = "characters"
         private const val TABLE_ZONES = "zones"
         private const val DEFAULT_ACCOUNT = "local-test-account"
+        private const val DEFAULT_ZONE_NAME = "诛仙归来首区"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -43,13 +44,16 @@ class TestDatabase(context: Context) :
         )
         db.insertOrThrow(TABLE_ZONES, null, ContentValues().apply {
             put("id", 1)
-            put("name", "本地测试区")
+            put("name", DEFAULT_ZONE_NAME)
             put("status", "online")
         })
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future schema changes must use explicit migrations to preserve test data.
+        if (oldVersion < 2) {
+            // Rename the existing default zone in place; preserve characters and all other data.
+            db.execSQL("UPDATE $TABLE_ZONES SET name = ? WHERE id = 1", arrayOf(DEFAULT_ZONE_NAME))
+        }
     }
 
     fun getZones(): JSONArray {
