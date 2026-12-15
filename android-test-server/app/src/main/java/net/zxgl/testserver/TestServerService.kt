@@ -232,8 +232,11 @@ class TestServerService : Service() {
                     val relativePath = URLDecoder.decode(path.removePrefix(resourcePrefix), "UTF-8")
                     val file = ResourceCatalog.findFile(appContext, relativePath)
                         ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "资源文件不存在"))
-                    val input = appContext.contentResolver.openInputStream(file.uri)
-                        ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "无法读取资源文件"))
+                    val input = if (file.uri.scheme == "file") {
+                        java.io.File(file.uri.path!!).inputStream()
+                    } else {
+                        appContext.contentResolver.openInputStream(file.uri)
+                    } ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "无法读取资源文件"))
                     newChunkedResponse(Response.Status.OK, "application/octet-stream", input)
                 } catch (e: Exception) {
                     json(Response.Status.INTERNAL_ERROR, JSONObject().put("ok", false).put("message", "资源读取失败"))
