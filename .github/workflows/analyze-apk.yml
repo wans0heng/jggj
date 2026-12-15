@@ -27,7 +27,6 @@ jobs:
             AAPT="$(command -v aapt)"
           fi
           echo "$AAPT" > /tmp/aapt-path
-          chmod +x "$AAPT"
           echo "Using aapt: $AAPT"
           java -version
           curl -fL --retry 3 --connect-timeout 20 --max-time 180 -o /tmp/apktool.jar "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
