@@ -108,6 +108,22 @@ object DatabaseBackup {
 
 
 
+    fun exportLatestBackup(context: Context, directoryPath: String): String {
+        return try {
+            val directory = AppFileManager.canonicalDirectory(File(directoryPath))
+                ?: throw IllegalArgumentException("所选导出目录不可用")
+            require(directory.canWrite()) { "所选导出目录不可写" }
+            val latest = listInternalBackups(context).firstOrNull()
+                ?: throw IllegalStateException("没有可导出的数据库备份，请先执行备份")
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            val destination = File(directory, "zx-database-export-$stamp.zip")
+            latest.copyTo(destination, overwrite = false)
+            "数据库备份导出成功：${destination.absolutePath}"
+        } catch (e: Exception) {
+            "数据库备份导出失败：${e.message ?: e.javaClass.simpleName}"
+        }
+    }
+
     fun restoreFromFile(context: Context, backupFile: File): String =
         restoreFromStream(context) { backupFile.inputStream() }
 
