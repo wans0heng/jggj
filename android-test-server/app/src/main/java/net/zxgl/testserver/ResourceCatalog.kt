@@ -63,7 +63,7 @@ object ResourceCatalog {
             val children = canonicalDirectory.listFiles()
                 ?: throw IllegalStateException("无法读取资源目录：${canonicalDirectory.name}")
             children.sortedBy { it.name }.forEach { child ->
-                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.") || child.name.startsWith(".")) return@forEach
+                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.")) return@forEach
                 val canonical = runCatching { child.canonicalFile }.getOrNull() ?: return@forEach
                 if (!canonical.toPath().startsWith(base.toPath())) return@forEach
                 if (child.isDirectory) {
