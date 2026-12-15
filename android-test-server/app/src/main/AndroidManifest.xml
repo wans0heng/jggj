@@ -19,5 +19,6 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+            <activity android:name=".ResourceManagerActivity" android:exported="false" />
     </application>
 </manifest>

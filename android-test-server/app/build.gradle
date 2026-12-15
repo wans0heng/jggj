@@ -31,10 +31,11 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 28
-        versionCode 16
-        versionName '0.2.5'
+        versionCode 17
+        versionName '0.2.6'
     }
 }
 dependencies {
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
 }

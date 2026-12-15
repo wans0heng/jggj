@@ -138,6 +138,10 @@ class MainActivity : Activity() {
         })
         storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
         content.addView(storagePathsView)
+        content.addView(Button(this).apply {
+            text = "资源更新管理"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ResourceManagerActivity::class.java)) }
+        })
         databaseRefreshButton = Button(this).apply {
             text = "刷新数据库状态"
             setOnClickListener { refreshDatabaseSummary() }

@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
+import java.net.URLDecoder
 import android.database.sqlite.SQLiteConstraintException
 
 class TestServerService : Service() {
@@ -207,6 +208,36 @@ class TestServerService : Service() {
                 return json(Response.Status.OK, JSONObject().put("ok", true).put("database", "SQLite")
                     .put("file", "zx-test-server.db").put("characters", database.getCharacters().length())
                     .put("zones", database.getZones().length()))
+            }
+            if (method == Method.GET && path == "/resource/version") {
+                if (ResourceCatalog.root(appContext) == null) {
+                    return json(Response.Status.SERVICE_UNAVAILABLE, JSONObject().put("ok", false).put("message", "资源目录尚未配置"))
+                }
+                return json(Response.Status.OK, JSONObject().put("ok", true)
+                    .put("resourceVersion", ResourceCatalog.version(appContext))
+                    .put("manifestUrl", "/resource/filelist.txt")
+                    .put("downloadBase", "/resource/files/"))
+            }
+            if (method == Method.GET && path == "/resource/filelist.txt") {
+                return try {
+                    val manifestText = ResourceCatalog.manifestText(appContext)
+                    newFixedLengthResponse(Response.Status.OK, "text/plain; charset=utf-8", manifestText)
+                } catch (e: Exception) {
+                    json(Response.Status.SERVICE_UNAVAILABLE, JSONObject().put("ok", false).put("message", e.message ?: "资源清单不可用"))
+                }
+            }
+            val resourcePrefix = "/resource/files/"
+            if (method == Method.GET && path.startsWith(resourcePrefix)) {
+                return try {
+                    val relativePath = URLDecoder.decode(path.removePrefix(resourcePrefix), "UTF-8")
+                    val file = ResourceCatalog.findFile(appContext, relativePath)
+                        ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "资源文件不存在"))
+                    val input = appContext.contentResolver.openInputStream(file.uri)
+                        ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "无法读取资源文件"))
+                    newChunkedResponse(Response.Status.OK, "application/octet-stream", input)
+                } catch (e: Exception) {
+                    json(Response.Status.INTERNAL_ERROR, JSONObject().put("ok", false).put("message", "资源读取失败"))
+                }
             }
             if (path == "/api/characters" && method == Method.GET) {
                 val accountId = session.parameters["accountId"]?.firstOrNull()
