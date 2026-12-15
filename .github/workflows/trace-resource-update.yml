@@ -18,7 +18,7 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y unzip python3 llvm
+          sudo apt-get install -y unzip python3 binutils-aarch64-linux-gnu file
       - name: Download original APK from private release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,15 +53,18 @@ jobs:
       - name: Disassemble resource update, download and integrity methods
         run: |
           set -e
+          # Confirm the extracted native library is an AArch64 ELF before disassembly.
+          file work/libil2cpp.so | tee output/native-library-file.txt
+          aarch64-linux-gnu-readelf -h work/libil2cpp.so | tee output/native-library-elf-header.txt
           # UpdateManager: version comparison, manifest retrieval, file-list parsing,
           # local/package inventory, download selection, checksum and unzip handling.
-          llvm-objdump -d --demangle --start-address=0xeb86e4 --stop-address=0xec3500 work/libil2cpp.so > output/update-manager.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0xeb86e4 --stop-address=0xec3500 work/libil2cpp.so > output/update-manager.txt
           # StreamingAssets startup and version callback.
-          llvm-objdump -d --demangle --start-address=0x10cba00 --stop-address=0x10ccbf8 work/libil2cpp.so > output/main-version-startup.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0x10cba00 --stop-address=0x10ccbf8 work/libil2cpp.so > output/main-version-startup.txt
           # Background resource download queue.
-          llvm-objdump -d --demangle --start-address=0x10eec00 --stop-address=0x10f2600 work/libil2cpp.so > output/background-download-manager.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0x10eec00 --stop-address=0x10f2600 work/libil2cpp.so > output/background-download-manager.txt
           # Multi-threaded HTTP file downloader and file writer.
-          llvm-objdump -d --demangle --start-address=0x12bfe00 --stop-address=0x12c2480 work/libil2cpp.so > output/mt-web-client.txt
+          aarch64-linux-gnu-objdump -d -C --start-address=0x12bfe00 --stop-address=0x12c2480 work/libil2cpp.so > output/mt-web-client.txt
       - name: Inventory packaged resources and update-related strings
         run: |
           set -e
