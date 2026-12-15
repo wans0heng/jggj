@@ -100,7 +100,10 @@ class MainActivity : Activity() {
         testEndpointsButton = Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } }
         content.addView(testEndpointsButton)
         content.addView(TextView(this).apply { text = "数据与备份"; textSize = 18f; setPadding(0, 20, 0, 6) })
-        content.addView(TextView(this).apply { text = "首次使用请先选择文件夹；自动备份会保存到这里。"; textSize = 13f })
+        content.addView(TextView(this).apply {
+            text = "默认使用 APP 内置备份目录，无需系统文件夹选择器；每天凌晨 03:00 自动备份。"
+            textSize = 13f
+        })
         // 首次使用也通过下方“目录”按钮选择备份文件夹。
         content.addView(TextView(this).apply {
             text = "本地数据库"
@@ -124,13 +127,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             addView(Button(this@MainActivity).apply { text = "备份"; setOnClickListener { runManualBackup() } },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 3 })
-            addView(Button(this@MainActivity).apply { text = "恢复"; setOnClickListener { openRestorePicker() } },
+            addView(Button(this@MainActivity).apply { text = "恢复"; setOnClickListener { showInternalBackupPicker() } },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
             addView(Button(this@MainActivity).apply { text = "刷新"; setOnClickListener {
                 refreshDatabaseSummary(); refreshBackupStatus()
                 ServerLog.add(applicationContext, "用户刷新数据库与备份状态"); refreshLogs()
             } }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
-            addView(Button(this@MainActivity).apply { text = "选择备份目录"; setOnClickListener { explainBackupFolderPermission() } },
+            addView(Button(this@MainActivity).apply { text = "备份目录"; setOnClickListener { showBackupDirectoryInfo() } },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3 })
         })
         storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
@@ -217,7 +220,7 @@ class MainActivity : Activity() {
         refreshStoragePaths()
         ServerLog.add(applicationContext, "APP 页面已打开，版本 ${BuildConfig.VERSION_NAME}")
         val now = java.util.Calendar.getInstance()
-        if (now.get(java.util.Calendar.HOUR_OF_DAY) >= 3 && DatabaseBackup.getTreeUri(applicationContext) != null) {
+        if (now.get(java.util.Calendar.HOUR_OF_DAY) >= 3) {
             Thread {
                 val result = DatabaseBackup.backupIfDue(applicationContext)
                 ServerLog.add(applicationContext, "启动补做数据库备份：$result")
@@ -340,6 +343,65 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun showInternalBackupPicker() {
+        if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
+            Toast.makeText(this, "请先停止测试服务端，再恢复数据库", Toast.LENGTH_LONG).show()
+            return
+        }
+        val backups = DatabaseBackup.listInternalBackups(applicationContext)
+        if (backups.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("没有可恢复的备份")
+                .setMessage("内置备份目录中暂时没有备份文件。请先点击“备份”。\n\n目录：${DatabaseBackup.getInternalBackupPathText(applicationContext)}")
+                .setPositiveButton("知道了", null)
+                .show()
+            return
+        }
+        val labels = backups.map { file ->
+            val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(file.lastModified()))
+            "$time  (${file.length() / 1024} KB)"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("选择要恢复的备份")
+            .setItems(labels) { _, which ->
+                val selected = backups[which]
+                AlertDialog.Builder(this)
+                    .setTitle("确认恢复数据库")
+                    .setMessage("将从以下备份恢复，并替换当前角色数据库：\n${selected.name}\n\n恢复前会先在内置目录创建当前数据库保护备份。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("确认恢复") { _, _ -> runRestoreFile(selected) }
+                    .show()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showBackupDirectoryInfo() {
+        val path = DatabaseBackup.getInternalBackupPathText(applicationContext)
+        AlertDialog.Builder(this)
+            .setTitle("APP 内置备份目录")
+            .setMessage("$path\n\n备份保存在 APP 专属目录中，不需要额外存储权限。卸载 APP 或清除 APP 数据会删除该目录，请定期另行复制重要备份。")
+            .setPositiveButton("知道了", null)
+            .show()
+    }
+
+    private fun runRestoreFile(file: java.io.File) {
+        ServerLog.add(applicationContext, "用户选择内置数据库备份：${file.name}")
+        backupStatus.text = "恢复状态：正在校验备份并恢复…"
+        Thread {
+            val result = DatabaseBackup.restoreFromFile(applicationContext, file)
+            runOnUiThread {
+                refreshBackupStatus()
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                ServerLog.add(applicationContext, result)
+                refreshLogs()
+                if (result.startsWith("数据库恢复成功")) {
+                    databaseSummary.text = "数据库已恢复。启动测试服务端后可查看角色数据。"
+                }
+            }
+        }.start()
+    }
+
     private fun runRestore(uri: android.net.Uri) {
         ServerLog.add(applicationContext, "用户选择数据库备份恢复操作")
         backupStatus.text = "恢复状态：正在校验备份并恢复…"
@@ -362,16 +424,14 @@ class MainActivity : Activity() {
 
     private fun refreshBackupStatus() {
         if (!::backupStatus.isInitialized) return
-        val folder = if (DatabaseBackup.getTreeUri(applicationContext) == null) "未设置" else "已设置"
-        backupStatus.text = "自动备份文件夹：$folder\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00"
+        val count = DatabaseBackup.listInternalBackups(applicationContext).size
+        backupStatus.text = "自动备份：APP 内置目录（无需授权）\n现有备份：$count 个（最多保留 7 个）\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00"
         refreshStoragePaths()
     }
 
     private fun refreshStoragePaths() {
         if (!::storagePathsView.isInitialized) return
-        val tree = DatabaseBackup.getTreeUri(applicationContext)
-        val access = if (tree == null) "未授权" else if (contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }) "长期读写授权有效" else "授权可能失效，请重新选择"
-        storagePathsView.text = "备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}\n文件夹权限：$access\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
+        storagePathsView.text = "内置备份目录：${DatabaseBackup.getInternalBackupPathText(applicationContext)}\n备份目录无需额外授权；卸载 APP 或清除数据会删除备份。\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
     }
 
     private fun roundedPanel(): GradientDrawable = GradientDrawable().apply {
