@@ -73,3 +73,22 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 - The generated callback `Main.<startInit>b__63_0(string data)` begins at RVA `0x10CD29C`; a direct call to `GameConfig.ParseConfig(data)` at RVA `0xF49B74` appears in this callback.
 - This establishes the startup callback-to-parser relationship, but not the origin/transform of the callback string. The current direct-call scan did not find a direct call to `FileUtil.DecryptTxt` or `Base64Util.Decode`; this may mean the transform occurs in a different loader, is invoked indirectly, or this config path uses another method.
 - A follow-up private workflow is disassembling `Main.startInit`, its callback, the full GameConfig parser, and FileUtil methods to identify the source of the callback string.
+
+
+## Confirmed runtime config asset and endpoint base (2026-12-16)
+- `GameConfig.CONFIG_FILE` is initialized as `Application.streamingAssetsPath + "/config.txt"`. The pointer loaded at IL2CPP address `0x3260CC8` resolves to the string literal `/config.txt`; the static field offset is `0x18`.
+- `Main.startInit()` passes `GameConfig.CONFIG_FILE` to `AssetUtils.LoadText(url, callback)`; the callback `Main.<startInit>b__63_0` passes returned text to `GameConfig.ParseConfig`.
+- `AssetUtils.LoadText` starts the `LoadFile` coroutine. `AssetUtils.<LoadFile>d__3.MoveNext` calls `UnityWebRequest.Get(url)`, `SendWebRequest()`, and reads `DownloadHandler.text`, then invokes the supplied callback. For this config path the URL is the local Unity StreamingAssets path, not the game login API.
+- Extracted from the original APK: `assets/config.txt` (342 bytes, SHA256 `6e3035e07529e26a6126cff2b9476f118529409520e7b9c207605cc84624fe6d`) is readable plain text:
+  - `SERVER_LIST_HOST = https://lb.zxgl.net/game/`
+  - `SERVER_FOLDER = test`
+  - `VERSION_CODE = 0.1.251`
+  - `ZONE = 1`
+  - `CHANNEL = intl`
+  - `PlatformPath = android`
+  - `CDN_LIST = https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ`
+  - `SERVICE_ID = 4001`
+  - `GM = true`
+- Also extracted `assets/config.txt-e` (332 bytes, SHA256 `9375bde7a739547b47de26943abc6ec685e360de48b71035ad2df50ea92986ed`); it is also readable plain text and has the same endpoint, service ID, zone, channel, and CDN values, but `VERSION_CODE = 0.1.40` and no `GM` line. The current call chain explicitly constructs `/config.txt`; whether another code path chooses `config.txt-e` is not yet confirmed.
+- The separate 640-byte `assets/Android_laohu_v4.7.31_1314.config` is not the file selected by the confirmed `GameConfig.CONFIG_FILE` startup path. Do not treat it as the primary runtime config.
+- This confirms the configured server-list base host and service ID. The client string templates include `getVersion`, `login`, `roleList`, `recommendServerList`, `getARecommendServer`, `selectServerList`, and `serverMaintenanceInfo`; these are constructed from `SERVER_LIST_HOST` and `SERVICE_ID`. It still does not reveal a confirmed live game-gateway IP/port or the current live responses.
