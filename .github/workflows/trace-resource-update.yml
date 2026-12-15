@@ -108,7 +108,7 @@ jobs:
                   "AssetReferenceManager","AssetLoader","GameConfig")
           out=[]
           for name in wanted:
-              matches=[i for i,line in enumerate(lines) if re.search(r"\\bclass\\s+"+re.escape(name)+r"\\b",line)]
+              matches=[i for i,line in enumerate(lines) if re.search(r"\bclass\s+"+re.escape(name)+r"\b",line)]
               if not matches:
                   out.append("===== "+name+" : NOT FOUND =====")
                   continue
@@ -122,7 +122,7 @@ jobs:
                           break
                   out.append("===== "+name+" lines "+str(start+1)+"-"+str(end+1)+" =====")
                   out.extend(lines[start:end+1])
-          pathlib.Path("output/update-class-declarations.txt").write_text("\\n".join(out)+"\\n")
+          pathlib.Path("output/update-class-declarations.txt").write_text("\n".join(out)+"\n")
           PY
       - name: Disassemble resource update and download code
         run: |
