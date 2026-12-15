@@ -85,39 +85,71 @@ class ResourceManagerActivity : Activity() {
 
     private fun chooseFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
         }
-        startActivityForResult(intent, requestChooseFolder)
+        try {
+            startActivityForResult(intent, requestChooseFolder)
+        } catch (e: Exception) {
+            ServerLog.add(applicationContext, "无法打开系统文件夹选择器：${e.javaClass.simpleName}: ${e.message}")
+            Toast.makeText(this, "无法打开系统文件夹选择器：${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     @Deprecated("Deprecated for compatibility with this app's Activity flow")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != requestChooseFolder || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
-        val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val uri = data?.data
+        if (uri == null) {
+            Toast.makeText(this, "没有收到文件夹地址，请重新选择。", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val flags = data.flags and (
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+        val hasRead = flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
+        val hasWrite = flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
+
         try {
-            require(flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0 && flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) {
-                "系统没有同时授予读取和写入权限，请重新选择并确认允许。"
-            }
+            // 不再预先要求 canWrite() 或强制读写标记都齐全：
+            // 部分手机的 SAF Provider 会错误报告能力，最终以真实创建/写入测试为准。
+            require(hasRead) { "系统没有授予读取权限，请重新选择文件夹并确认授权。" }
+            require(hasWrite) { "系统没有授予写入权限。请在系统文件选择器中重新选择普通文件夹并点击“使用此文件夹”。" }
+
             contentResolver.takePersistableUriPermission(uri, flags)
             val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(this, uri)
-                ?: throw IllegalStateException("无法打开所选文件夹")
-            require(root.exists() && root.isDirectory && root.canRead() && root.canWrite()) {
-                "所选文件夹不可读写，请选择普通文件夹，例如 Documents/ZXResources。"
+                ?: throw IllegalStateException("系统返回的文件夹地址无法打开，请换一个普通文件夹。")
+            require(root.exists() && root.isDirectory && root.canRead()) {
+                "所选位置不是可读取的文件夹，请选择手机内部存储中的普通子文件夹。"
             }
+
             val probe = root.createFile("text/plain", ".zx_resource_permission_test")
-                ?: throw IllegalStateException("无法在所选文件夹创建测试文件")
-            contentResolver.openOutputStream(probe.uri, "wt")?.use { it.write("ok".toByteArray()) }
-                ?: throw IllegalStateException("无法写入所选文件夹")
-            require(probe.delete()) { "无法删除目录权限测试文件" }
+                ?: throw IllegalStateException("系统拒绝在该文件夹创建文件。请不要选择磁盘根目录、最近项目或云盘位置，改选 Documents 下的普通文件夹。")
+            try {
+                contentResolver.openOutputStream(probe.uri, "wt")?.use {
+                    it.write("zx-resource-permission-ok".toByteArray(Charsets.UTF_8))
+                    it.flush()
+                } ?: throw IllegalStateException("文件夹已选中，但系统不允许写入。请换一个普通文件夹。")
+            } finally {
+                // 删除测试文件失败不代表没有写权限；保留真实授权结果并记录清理情况。
+                if (probe.exists() && !probe.delete()) {
+                    ServerLog.add(applicationContext, "提醒：权限测试文件未能自动删除：${probe.uri}")
+                }
+            }
+
             ResourceCatalog.saveTreeUri(this, uri)
-            ServerLog.add(applicationContext, "资源目录授权成功：${root.name ?: uri}")
-            Toast.makeText(this, "资源目录授权成功", Toast.LENGTH_LONG).show()
+            ServerLog.add(applicationContext, "资源目录授权成功：${root.name ?: uri}；read=true；write=true")
+            Toast.makeText(this, "资源目录授权成功：${root.name ?: "已选择文件夹"}", Toast.LENGTH_LONG).show()
             refreshStatus()
         } catch (e: Exception) {
             ServerLog.add(applicationContext, "资源目录授权失败：${e.javaClass.simpleName}: ${e.message}")
-            Toast.makeText(this, "目录授权失败：${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "目录授权失败：${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
