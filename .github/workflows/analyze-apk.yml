@@ -15,9 +15,25 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Install tools
+        timeout-minutes: 10
         run: |
-          sudo apt-get update
-          sudo apt-get install -y apktool aapt unzip python3
+          set -e
+          echo "Checking Android SDK build-tools for aapt"
+          AAPT="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name aapt 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$AAPT" ]; then
+            echo "aapt not found in Android SDK; installing package with bounded apt timeouts"
+            sudo timeout 300 apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+            sudo timeout 180 apt-get install -y aapt unzip python3
+            AAPT="$(command -v aapt)"
+          fi
+          echo "$AAPT" > /tmp/aapt-path
+          chmod +x "$AAPT"
+          echo "Using aapt: $AAPT"
+          java -version
+          curl -fL --retry 3 --connect-timeout 20 --max-time 180 -o /tmp/apktool.jar "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
+          printf '#!/bin/sh\\nexec java -jar /tmp/apktool.jar "$@"\\n' | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+          apktool --version
 
       - name: Download ZIP
         run: |
