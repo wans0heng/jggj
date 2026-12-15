@@ -19,6 +19,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
+import java.security.MessageDigest
 import org.json.JSONObject
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -29,6 +31,7 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
+    companion object { private const val MAX_RESOURCE_TEST_BYTES = 64L * 1024L * 1024L }
     private val REQUEST_PICK_DB_EXPORT_DIR = 39034
     private lateinit var status: TextView
     private lateinit var details: TextView
@@ -628,8 +631,12 @@ class MainActivity : Activity() {
         testEndpointsButton.text = "测试中…"
         ServerLog.add(applicationContext, "开始执行 HTTP 接口连通性测试")
         Thread {
-            val paths = listOf("/health", "/api/version", "/api/zones", "/api/characters", "/api/database/status")
+            val paths = listOf(
+                "/health", "/api/version", "/api/zones", "/api/characters",
+                "/api/database/status", "/resource/version", "/resource/filelist.txt"
+            )
             val results = mutableListOf<String>()
+            var manifestText: String? = null
             for (path in paths) {
                 var connection: HttpURLConnection? = null
                 val requestStartedAt = System.currentTimeMillis()
@@ -637,28 +644,99 @@ class MainActivity : Activity() {
                     connection = (URL("http://127.0.0.1:8787$path").openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 3000
-                        readTimeout = 3000
+                        readTimeout = 10000
                     }
                     val code = connection.responseCode
                     val stream = if (code in 200..399) connection.inputStream else connection.errorStream
                     val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    if (path == "/resource/filelist.txt" && code in 200..299) manifestText = body
                     val elapsed = System.currentTimeMillis() - requestStartedAt
-                    results.add("${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code  耗时 $elapsed ms\n响应内容：$body")
+                    results.add("\${if (code in 200..299) "成功" else "失败"}  GET $path  HTTP $code  耗时 $elapsed ms\n响应内容：\${body.take(1200)}")
                     ServerLog.add(applicationContext, "接口测试 GET $path -> HTTP $code")
                 } catch (e: Exception) {
-                    results.add("失败  GET $path\n${e.javaClass.simpleName}: ${e.message ?: "连接错误"}")
-                    ServerLog.add(applicationContext, "接口测试 GET $path 失败：${e.javaClass.simpleName}")
+                    results.add("失败  GET $path\n\${e.javaClass.simpleName}: \${e.message ?: "连接错误"}")
+                    ServerLog.add(applicationContext, "接口测试 GET $path 失败：\${e.javaClass.simpleName}")
                 } finally {
                     connection?.disconnect()
                 }
             }
+
+            val firstEntry = manifestText?.lineSequence()?.map { it.trim() }
+                ?.firstOrNull { it.isNotEmpty() }
+            if (manifestText == null) {
+                results.add("资源文件下载测试：跳过（资源清单接口不可用）")
+            } else if (firstEntry == null) {
+                results.add("资源文件下载测试：跳过（资源清单为空，尚无可下载资源）")
+            } else {
+                try {
+                    val fields = firstEntry.split('|')
+                    require(fields.size == 4) { "清单第一条记录不是四字段格式" }
+                    val relativePath = fields[0]
+                    val expectedMd5 = fields[1].lowercase()
+                    val expectedSize = fields[2].toLong()
+                    require(expectedMd5.matches(Regex("[0-9a-f]{32}"))) { "清单 MD5 格式无效" }
+                    require(expectedSize >= 0L) { "清单文件大小无效" }
+                    require(!relativePath.startsWith("/") && !relativePath.contains('\\') &&
+                        relativePath.split('/').none { it.isBlank() || it == "." || it == ".." }) {
+                        "清单文件路径不安全"
+                    }
+                    if (expectedSize > MAX_RESOURCE_TEST_BYTES) {
+                        results.add("资源文件下载测试：跳过（首个资源文件 \${expectedSize} 字节，超过 \${MAX_RESOURCE_TEST_BYTES} 字节测试上限）")
+                    } else {
+                        val encodedPath = relativePath.split('/').joinToString("/") {
+                            URLEncoder.encode(it, "UTF-8").replace("+", "%20")
+                        }
+                        val url = URL("http://127.0.0.1:8787/resource/files/$encodedPath")
+                        val connection = (url.openConnection() as HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 5000
+                            readTimeout = 15000
+                        }
+                        try {
+                            val code = connection.responseCode
+                            if (code != 200) {
+                                results.add("资源文件下载测试：失败 HTTP $code\n路径：$relativePath")
+                            } else {
+                                val digest = MessageDigest.getInstance("MD5")
+                                var actualSize = 0L
+                                connection.inputStream.buffered().use { input ->
+                                    val buffer = ByteArray(64 * 1024)
+                                    while (true) {
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        actualSize += count
+                                        digest.update(buffer, 0, count)
+                                    }
+                                }
+                                val actualMd5 = digest.digest().joinToString("") { "%02x".format(it) }
+                                val sizeOk = actualSize == expectedSize
+                                val md5Ok = actualMd5 == expectedMd5
+                                results.add(
+                                    "资源文件下载测试：\${if (sizeOk && md5Ok) "成功" else "失败"}\n" +
+                                        "文件：$relativePath\n" +
+                                        "HTTP：$code\n" +
+                                        "大小：\${actualSize} / \${expectedSize} 字节（\${if (sizeOk) "一致" else "不一致"}）\n" +
+                                        "MD5：\${if (md5Ok) "一致" else "不一致"}"
+                                )
+                                ServerLog.add(applicationContext, "资源文件下载测试 $relativePath：\${if (sizeOk && md5Ok) "通过" else "校验失败"}")
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                    }
+                } catch (e: Exception) {
+                    results.add("资源文件下载测试：失败\n\${e.javaClass.simpleName}: \${e.message ?: "未知错误"}")
+                    ServerLog.add(applicationContext, "资源文件下载测试失败：\${e.javaClass.simpleName}")
+                }
+            }
+
             val output = results.joinToString("\n\n")
             runOnUiThread {
                 isTestingEndpoints = false
                 testEndpointsButton.text = "测试接口"
                 testEndpointsButton.isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
                 val resultText = TextView(this).apply {
-                    text = "接口测试完成（共 ${results.size} 项）\n\n$output"
+                    text = "接口测试完成（共 \${results.size} 项）\n\n$output"
                     textSize = 14f
                     setPadding(18, 12, 18, 12)
                     setTextIsSelectable(true)
