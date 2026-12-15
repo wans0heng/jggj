@@ -72,6 +72,8 @@ class TestServerService : Service() {
                 stopSelf()
             }
         } else {
+            isRunning = true
+            serverState = "RUNNING"
             ServerLog.add(this, "收到启动命令：服务已在运行")
         }
         return START_STICKY
