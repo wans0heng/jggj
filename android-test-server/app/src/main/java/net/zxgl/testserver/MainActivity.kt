@@ -119,9 +119,16 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "设置 / 更改备份文件夹"
             setOnClickListener {
-                val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
+                try {
+                    val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                    ServerLog.add(applicationContext, "用户打开备份文件夹选择器")
+                    startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
+                } catch (e: Exception) {
+                    ServerLog.add(applicationContext, "无法打开备份文件夹选择器：${e.javaClass.simpleName}")
+                    Toast.makeText(this, "无法打开文件夹选择器", Toast.LENGTH_LONG).show()
+                    refreshLogs()
+                }
             }
         })
         content.addView(Button(this).apply {
