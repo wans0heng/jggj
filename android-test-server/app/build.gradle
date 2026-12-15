@@ -30,9 +30,9 @@ android {
     defaultConfig {
         applicationId 'net.zxgl.testserver'
         minSdk 26
-        targetSdk 28
-        versionCode 18
-        versionName '0.2.7'
+        targetSdk 30
+        versionCode 19
+        versionName '0.2.8'
     }
 }
 dependencies {
