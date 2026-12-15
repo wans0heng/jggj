@@ -11,8 +11,8 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import fi.iki.elonen.NanoHTTPD
-import org.json.JSONArray
 import org.json.JSONObject
+import android.database.sqlite.SQLiteConstraintException
 
 class TestServerService : Service() {
     companion object {
