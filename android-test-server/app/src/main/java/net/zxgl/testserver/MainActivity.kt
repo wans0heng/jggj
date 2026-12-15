@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -31,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var databaseSummary: TextView
     private lateinit var backupStatus: TextView
     private val REQUEST_BACKUP_FOLDER = 39032
+    private val REQUEST_RESTORE_FILE = 39033
     private lateinit var characterNameInput: EditText
     private lateinit var characterList: LinearLayout
     private lateinit var testEndpointsButton: Button
@@ -108,6 +110,21 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "立即备份数据库"
             setOnClickListener { runManualBackup() }
+        })
+        content.addView(Button(this).apply {
+            text = "从备份恢复数据库"
+            setOnClickListener {
+                if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
+                    Toast.makeText(this@MainActivity, "请先停止测试服务端，再恢复数据库", Toast.LENGTH_LONG).show()
+                } else {
+                    val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        type = "application/zip"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                    }
+                    startActivityForResult(picker, REQUEST_RESTORE_FILE)
+                }
+            }
         })
         databaseRefreshButton = Button(this).apply {
             text = "刷新数据库状态"
@@ -193,6 +210,20 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_RESTORE_FILE && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                contentResolver.takePersistableUriPermission(uri, flags)
+            } catch (_: Exception) { }
+            AlertDialog.Builder(this)
+                .setTitle("确认恢复数据库")
+                .setMessage("恢复会替换当前角色数据库。APP 会先自动备份当前数据库，校验备份文件后再恢复。确定继续吗？")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("确认恢复") { _, _ -> runRestore(uri) }
+                .show()
+            return
+        }
         if (requestCode == REQUEST_BACKUP_FOLDER && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -218,6 +249,25 @@ class MainActivity : Activity() {
                 refreshBackupStatus()
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
                 refreshLogs()
+            }
+        }.start()
+    }
+
+    private fun runRestore(uri: android.net.Uri) {
+        backupStatus.text = "恢复状态：正在校验备份并恢复…"
+        Thread {
+            val result = DatabaseBackup.restoreFrom(applicationContext, uri)
+            runOnUiThread {
+                refreshBackupStatus()
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                ServerLog.add(applicationContext, result)
+                refreshLogs()
+                if (result.startsWith("数据库恢复成功")) {
+                    databaseSummary.text = "数据库已恢复。启动测试服务端后可查看角色数据。"
+                }
+                try {
+                    contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: Exception) { }
             }
         }.start()
     }
