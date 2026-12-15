@@ -1,72 +1,148 @@
 package net.zxgl.testserver
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.net.NetworkInterface
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var details: TextView
+    private lateinit var logView: TextView
+    private val handler = Handler(Looper.getMainLooper())
+    private val logRefresh = object : Runnable {
+        override fun run() {
+            refreshLogs()
+            handler.postDelayed(this, 1500)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
+        ServerLog.init(applicationContext)
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(28, 36, 28, 28)
+            setPadding(24, 28, 24, 24)
         }
-        root.addView(TextView(this).apply { text = "诛仙归来 · 手机测试服务端"; textSize = 23f })
-        root.addView(TextView(this).apply { text = "APP 版本：${BuildConfig.VERSION_NAME}    协议版本：1"; textSize = 14f })
-        status = TextView(this).apply { textSize = 18f; setPadding(0, 28, 0, 12) }
+        content.addView(TextView(this).apply { text = "诛仙归来 · 手机测试服务端"; textSize = 23f })
+        content.addView(TextView(this).apply { text = "APP 版本：${BuildConfig.VERSION_NAME}    协议版本：1"; textSize = 14f })
+        status = TextView(this).apply { textSize = 18f; setPadding(0, 22, 0, 10) }
         details = TextView(this).apply {
-            textSize = 15f
+            textSize = 14f
             text = "启动后可测试本机接口。当前是模拟服务端，不会连接或修改官方服务器。"
-            setPadding(0, 8, 0, 20)
+            setPadding(0, 8, 0, 16)
         }
-        root.addView(status)
-        root.addView(details)
-        root.addView(Button(this).apply { text = "启动测试服务端"; setOnClickListener { startServer() } })
-        root.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
-        root.addView(Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } })
-        setContentView(root)
+        content.addView(status)
+        content.addView(details)
+        content.addView(Button(this).apply { text = "启动测试服务端"; setOnClickListener { startServer() } })
+        content.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
+        content.addView(Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } })
+        content.addView(TextView(this).apply {
+            text = "运行日志（保留最近 500 条）"
+            textSize = 18f
+            setPadding(0, 20, 0, 8)
+        })
+        val logScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(TextView(this@MainActivity).also {
+                logView = it
+                it.textSize = 12f
+                it.typeface = android.graphics.Typeface.MONOSPACE
+                it.setTextIsSelectable(true)
+                it.setPadding(10, 10, 10, 10)
+            })
+        }
+        content.addView(logScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, (220 * resources.displayMetrics.density).toInt()
+        ))
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@MainActivity).apply {
+                text = "清空日志"
+                setOnClickListener {
+                    ServerLog.clear(applicationContext)
+                    refreshLogs()
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(Button(this@MainActivity).apply {
+                text = "复制日志"
+                setOnClickListener {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("运行日志", ServerLog.getText(applicationContext)))
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        setContentView(ScrollView(this).apply { addView(content) })
         refreshStatus()
+        refreshLogs()
     }
 
-    override fun onResume() { super.onResume(); refreshStatus() }
+    override fun onResume() {
+        super.onResume()
+        refreshStatus()
+        handler.removeCallbacks(logRefresh)
+        handler.post(logRefresh)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(logRefresh)
+        super.onPause()
+    }
 
     private fun startServer() {
         val intent = Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_START)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+        ServerLog.add(applicationContext, "已发送启动服务请求")
         status.text = "状态：正在启动后台服务…"
-        details.text = "服务启动后会在通知栏显示常驻通知。锁屏或切换应用后仍会尽量保持运行。"
+        details.text = "服务启动后会在通知栏显示常驻通知。"
+        refreshLogs()
         status.postDelayed({ refreshStatus() }, 700)
     }
 
     private fun stopServer() {
         startService(Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_STOP))
+        ServerLog.add(applicationContext, "已发送停止服务请求")
         status.text = "状态：正在停止…"
-        details.text = "测试服务端已请求停止。"
+        details.text = "正在停止测试服务端。"
+        refreshLogs()
         status.postDelayed({ refreshStatus() }, 300)
     }
 
     private fun refreshStatus() {
         if (TestServerService.isRunning) {
             status.text = "状态：后台运行中"
-            details.text = "本机地址：http://127.0.0.1:8787\n局域网地址：http://${localIp()}:8787\n可切换应用或锁屏；请勿在系统设置中强行停止本 APP。"
+            details.text = "本机地址：http://127.0.0.1:8787\n局域网地址：http://${localIp()}:8787\n锁屏后仍会尽量保持运行。"
         } else {
             status.text = "状态：尚未启动"
         }
     }
 
+    private fun refreshLogs() {
+        if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext)
+    }
+
     private fun testEndpoints() {
-        if (!TestServerService.isRunning) { details.text = "请先启动服务端，再测试接口。"; return }
+        if (!TestServerService.isRunning) {
+            details.text = "请先启动服务端，再测试接口。"
+            ServerLog.add(applicationContext, "接口测试未执行：服务端尚未启动")
+            refreshLogs()
+            return
+        }
         details.text = "接口已就绪：\nGET /health\nGET /api/version\nGET /api/zones\nGET /api/characters\nPOST /api/login\n\n服务端运行在手机本机 8787 端口。"
+        ServerLog.add(applicationContext, "接口列表检查完成（尚未发起真实 HTTP 请求）")
+        refreshLogs()
     }
 
     private fun localIp(): String = try {
