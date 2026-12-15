@@ -133,7 +133,7 @@ class MainActivity : Activity() {
                 refreshDatabaseSummary(); refreshBackupStatus()
                 ServerLog.add(applicationContext, "用户刷新数据库与备份状态"); refreshLogs()
             } }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3; marginEnd = 3 })
-            addView(Button(this@MainActivity).apply { text = "更改备份文件夹"; setOnClickListener { showBackupDirectoryInfo() } },
+            addView(Button(this@MainActivity).apply { text = "目录"; setOnClickListener { showBackupDirectoryInfo() } },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 3 })
         })
         storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
