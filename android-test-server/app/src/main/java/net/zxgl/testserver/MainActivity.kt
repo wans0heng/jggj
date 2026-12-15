@@ -29,6 +29,8 @@ class MainActivity : Activity() {
     private lateinit var timeView: TextView
     private lateinit var logView: TextView
     private lateinit var databaseSummary: TextView
+    private lateinit var backupStatus: TextView
+    private val REQUEST_BACKUP_FOLDER = 39032
     private lateinit var characterNameInput: EditText
     private lateinit var characterList: LinearLayout
     private lateinit var testEndpointsButton: Button
@@ -54,6 +56,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ServerLog.init(applicationContext)
+        BackupScheduler.scheduleNext(applicationContext)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -88,6 +91,24 @@ class MainActivity : Activity() {
             setPadding(0, 4, 0, 8)
         }
         content.addView(databaseSummary)
+        backupStatus = TextView(this).apply {
+            textSize = 13f
+            setPadding(0, 8, 0, 8)
+            text = "备份状态：${DatabaseBackup.getLastBackupText(applicationContext)}"
+        }
+        content.addView(backupStatus)
+        content.addView(Button(this).apply {
+            text = "选择自动备份文件夹"
+            setOnClickListener {
+                val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                startActivityForResult(picker, REQUEST_BACKUP_FOLDER)
+            }
+        })
+        content.addView(Button(this).apply {
+            text = "立即备份数据库"
+            setOnClickListener { runManualBackup() }
+        })
         databaseRefreshButton = Button(this).apply {
             text = "刷新数据库状态"
             setOnClickListener { refreshDatabaseSummary() }
@@ -159,6 +180,52 @@ class MainActivity : Activity() {
         refreshDatabaseSummary()
         refreshCharacterList()
         refreshLogs()
+        refreshBackupStatus()
+        val now = java.util.Calendar.getInstance()
+        if (now.get(java.util.Calendar.HOUR_OF_DAY) >= 3 && DatabaseBackup.getTreeUri(applicationContext) != null) {
+            Thread {
+                val result = DatabaseBackup.backupIfDue(applicationContext)
+                ServerLog.add(applicationContext, "启动补做数据库备份：$result")
+                runOnUiThread { refreshBackupStatus() }
+            }.start()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_BACKUP_FOLDER && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            try {
+                contentResolver.takePersistableUriPermission(uri, flags)
+                DatabaseBackup.saveTreeUri(applicationContext, uri)
+                ServerLog.add(applicationContext, "已设置数据库自动备份文件夹")
+                Toast.makeText(this, "自动备份文件夹设置成功", Toast.LENGTH_LONG).show()
+                refreshBackupStatus()
+                BackupScheduler.scheduleNext(applicationContext)
+            } catch (e: Exception) {
+                Toast.makeText(this, "文件夹授权失败：${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun runManualBackup() {
+        backupStatus.text = "备份状态：正在备份…"
+        Thread {
+            val result = DatabaseBackup.backupIfDue(applicationContext, force = true)
+            ServerLog.add(applicationContext, "手动数据库备份：$result")
+            runOnUiThread {
+                refreshBackupStatus()
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                refreshLogs()
+            }
+        }.start()
+    }
+
+    private fun refreshBackupStatus() {
+        if (!::backupStatus.isInitialized) return
+        val folder = if (DatabaseBackup.getTreeUri(applicationContext) == null) "未设置" else "已设置"
+        backupStatus.text = "自动备份文件夹：$folder\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00"
     }
 
     override fun onResume() {
