@@ -23,8 +23,16 @@ jobs:
       - name: Build debug APK
         working-directory: android-test-server
         run: gradle assembleDebug
+      - name: Add version to APK filename
+        id: apk
+        run: |
+          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android-test-server/app/build.gradle | head -n 1)
+          test -n "$VERSION_NAME"
+          APK_NAME="zx-test-server-app-${VERSION_NAME}.apk"
+          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk "android-test-server/app/build/outputs/apk/debug/${APK_NAME}"
+          echo "version=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: zx-test-server-app
-          path: android-test-server/app/build/outputs/apk/debug/app-debug.apk
+          name: zx-test-server-app-${{ steps.apk.outputs.version }}
+          path: android-test-server/app/build/outputs/apk/debug/zx-test-server-app-${{ steps.apk.outputs.version }}.apk
           retention-days: 14
