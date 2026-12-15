@@ -66,3 +66,10 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 - `GOEGame.Base64Table` uses the standard Base64 alphabet `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`; the custom decoder is not a nonstandard alphabet.
 - The packaged config asset is 640 Base64 characters and decodes to 480 bytes of high-entropy binary data. Direct application of the FileUtil repeating-XOR helper does not yield readable text, so the exact config decryption/loading chain remains unresolved.
 - Do not assume the FileUtil XOR helper is the transform used by this particular config asset. The next target is the code path that loads the named asset and calls `GameConfig.ParseConfig`.
+
+
+## Startup configuration call-chain follow-up (2026-12-16)
+- The IL2CPP method map identifies `Main.startInit()` at RVA `0x10CBA00`.
+- The generated callback `Main.<startInit>b__63_0(string data)` begins at RVA `0x10CD29C`; a direct call to `GameConfig.ParseConfig(data)` at RVA `0xF49B74` appears in this callback.
+- This establishes the startup callback-to-parser relationship, but not the origin/transform of the callback string. The current direct-call scan did not find a direct call to `FileUtil.DecryptTxt` or `Base64Util.Decode`; this may mean the transform occurs in a different loader, is invoked indirectly, or this config path uses another method.
+- A follow-up private workflow is disassembling `Main.startInit`, its callback, the full GameConfig parser, and FileUtil methods to identify the source of the callback string.
