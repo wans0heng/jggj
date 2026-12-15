@@ -46,3 +46,20 @@ Repeated synchronization of one version may verify and fill missing files in tha
 - Complete official remote file-list retrieval path.
 
 Do not start a bulk downloader until these path rules and the remote list format are confirmed. The earlier trace workflow's declaration report had escaped newline characters; its workflow source has now been corrected, but a fresh successful run is still needed to validate the corrected report.
+
+
+## Additional verified CDN callback findings (2026-12-16)
+
+The successful AArch64 trace of the original ARM64 IL2CPP library identifies these method signatures:
+
+- `Main.SendGetUpdateCDNPath()`
+- `GameSDK.GetUpdateCDNPath()`
+- `GameSDKListener.OnSDKGetUpdateCDNPathFinish(string json)`
+- `GameSDKListener.OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)`
+- `Main.OnSDKCDNResult(bool result, string domainlist)`
+- `LTSDKImpl_Android.GetUpdateCDNPath()`
+- `LTSDKNative_Android.LT_GetUpdateCDNPath()`
+
+This confirms the game-side callback contract is a success boolean plus a domain-list string. It does **not yet** prove the exact JSON schema, whether the string is JSON or a delimited list after parsing, the order/fallback policy for multiple domains, or the resource URL suffixes. Those must be resolved from the corrected trace's class declarations and call-target index before implementing downloads.
+
+The trace also shows `Main.SendGetUpdateCDNPath` requests the SDK path before the main update manager proceeds. Do not hardcode the first CDN domain or infer the resource path from the `getVersion` response alone.
