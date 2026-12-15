@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
@@ -30,6 +31,10 @@ class MainActivity : Activity() {
     private lateinit var databaseSummary: TextView
     private lateinit var characterNameInput: EditText
     private lateinit var characterList: LinearLayout
+    private lateinit var testEndpointsButton: Button
+    private lateinit var databaseRefreshButton: Button
+    private lateinit var createCharacterButton: Button
+    private lateinit var refreshCharactersButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private val logRefresh = object : Runnable {
         override fun run() {
@@ -39,8 +44,9 @@ class MainActivity : Activity() {
     }
     private val clockRefresh = object : Runnable {
         override fun run() {
+            refreshStatus()
             refreshClockAndUptime()
-            handler.postDelayed(this, 1000)
+            handler.postDelayed(this, 500)
         }
     }
 
@@ -69,7 +75,8 @@ class MainActivity : Activity() {
         content.addView(details)
         content.addView(Button(this).apply { text = "启动测试服务端"; setOnClickListener { startServer() } })
         content.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
-        content.addView(Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } })
+        testEndpointsButton = Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } }
+        content.addView(testEndpointsButton)
         content.addView(TextView(this).apply {
             text = "本地数据库"
             textSize = 18f
@@ -80,10 +87,11 @@ class MainActivity : Activity() {
             setPadding(0, 4, 0, 8)
         }
         content.addView(databaseSummary)
-        content.addView(Button(this).apply {
+        databaseRefreshButton = Button(this).apply {
             text = "刷新数据库状态"
             setOnClickListener { refreshDatabaseSummary() }
-        })
+        }
+        content.addView(databaseRefreshButton)
         content.addView(TextView(this).apply {
             text = "角色数据库管理"
             textSize = 18f
@@ -94,14 +102,16 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         content.addView(characterNameInput)
-        content.addView(Button(this).apply {
+        createCharacterButton = Button(this).apply {
             text = "创建测试角色"
             setOnClickListener { createTestCharacter() }
-        })
-        content.addView(Button(this).apply {
+        }
+        content.addView(createCharacterButton)
+        refreshCharactersButton = Button(this).apply {
             text = "刷新角色列表"
             setOnClickListener { refreshCharacterList() }
-        })
+        }
+        content.addView(refreshCharactersButton)
         characterList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 4, 0, 8)
@@ -169,27 +179,65 @@ class MainActivity : Activity() {
         val intent = Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_START)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
         ServerLog.add(applicationContext, "已发送启动服务请求")
-        status.text = "状态：正在启动后台服务…"
-        details.text = "服务启动后会在通知栏显示常驻通知。"
+        refreshStatus()
+        details.text = "正在启动测试服务端，请稍候…"
         refreshLogs()
-        status.postDelayed({ refreshStatus(); refreshClockAndUptime() }, 700)
     }
 
     private fun stopServer() {
+        if (TestServerService.serverState == "STOPPED") {
+            refreshStatus()
+            return
+        }
         startService(Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_STOP))
         ServerLog.add(applicationContext, "已发送停止服务请求")
-        status.text = "状态：正在停止…"
-        details.text = "正在停止测试服务端。"
+        refreshStatus()
         refreshLogs()
-        status.postDelayed({ refreshStatus(); refreshClockAndUptime() }, 300)
     }
 
     private fun refreshStatus() {
-        if (TestServerService.isRunning) {
-            status.text = "状态：后台运行中"
-            details.text = "本机地址：http://127.0.0.1:8787\n局域网地址：http://${localIp()}:8787\n锁屏后仍会尽量保持运行。"
-        } else {
-            status.text = "状态：尚未启动"
+        when (TestServerService.serverState) {
+            "STARTING" -> {
+                status.text = "状态：正在启动…"
+                details.text = "正在启动测试服务端，请稍候。"
+            }
+            "RUNNING" -> {
+                status.text = "状态：后台运行中"
+                details.text = "本机地址：http://127.0.0.1:8787\n局域网地址：http://${localIp()}:8787\n锁屏后仍会尽量保持运行。"
+            }
+            "STOPPING" -> {
+                status.text = "状态：正在停止…"
+                details.text = "正在关闭服务端，完成后将锁定接口和角色管理功能。"
+            }
+            else -> {
+                status.text = "状态：已停止"
+                details.text = "测试服务端已停止。接口测试和角色数据库管理已锁定；启动服务端后才能使用。"
+            }
+        }
+        val running = TestServerService.serverState == "RUNNING" && TestServerService.isRunning
+        if (::testEndpointsButton.isInitialized) testEndpointsButton.isEnabled = running
+        if (::databaseRefreshButton.isInitialized) databaseRefreshButton.isEnabled = running
+        if (::createCharacterButton.isInitialized) createCharacterButton.isEnabled = running
+        if (::refreshCharactersButton.isInitialized) refreshCharactersButton.isEnabled = running
+        if (::characterNameInput.isInitialized) characterNameInput.isEnabled = running
+        if (::characterList.isInitialized) {
+            for (i in 0 until characterList.childCount) {
+                val row = characterList.getChildAt(i) as? LinearLayout ?: continue
+                for (j in 0 until row.childCount) {
+                    val child = row.getChildAt(j)
+                    if (child is Button) child.isEnabled = running
+                }
+            }
+        }
+        if (!running) {
+            if (::databaseSummary.isInitialized) databaseSummary.text = "服务器已停止，数据库管理已锁定。启动服务器后可查看和管理数据。"
+            if (::characterList.isInitialized) {
+                characterList.removeAllViews()
+                characterList.addView(TextView(this).apply { text = "服务器已停止，角色列表暂不可用。" })
+            }
+        } else if (::databaseSummary.isInitialized && databaseSummary.text.startsWith("服务器已停止")) {
+            refreshDatabaseSummary()
+            refreshCharacterList()
         }
     }
 
@@ -215,6 +263,10 @@ class MainActivity : Activity() {
 
     private fun refreshDatabaseSummary() {
         if (!::databaseSummary.isInitialized) return
+        if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
+            databaseSummary.text = "服务器已停止，数据库管理已锁定。"
+            return
+        }
         try {
             val database = TestDatabase(applicationContext)
             databaseSummary.text = database.getStatsText()
@@ -225,6 +277,11 @@ class MainActivity : Activity() {
     }
 
     private fun createTestCharacter() {
+        if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
+            refreshStatus()
+            Toast.makeText(this, "请先启动测试服务端", Toast.LENGTH_SHORT).show()
+            return
+        }
         val name = characterNameInput.text.toString().trim()
         if (name.isEmpty()) {
             Toast.makeText(this, "请先输入角色名称", Toast.LENGTH_SHORT).show()
@@ -246,6 +303,11 @@ class MainActivity : Activity() {
 
     private fun refreshCharacterList() {
         if (!::characterList.isInitialized) return
+        if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
+            characterList.removeAllViews()
+            characterList.addView(TextView(this).apply { text = "服务器已停止，角色列表暂不可用。" })
+            return
+        }
         characterList.removeAllViews()
         val database = TestDatabase(applicationContext)
         try {
@@ -269,7 +331,13 @@ class MainActivity : Activity() {
                     row.addView(summary, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                     row.addView(Button(this).apply {
                         text = "删除"
+                        isEnabled = TestServerService.isRunning && TestServerService.serverState == "RUNNING"
                         setOnClickListener {
+                            if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
+                                refreshStatus()
+                                Toast.makeText(this@MainActivity, "请先启动测试服务端", Toast.LENGTH_SHORT).show()
+                                return@setOnClickListener
+                            }
                             val db = TestDatabase(applicationContext)
                             db.deleteCharacter(id)
                             db.close()
@@ -293,7 +361,7 @@ class MainActivity : Activity() {
     }
 
     private fun testEndpoints() {
-        if (!TestServerService.isRunning) {
+        if (!TestServerService.isRunning || TestServerService.serverState != "RUNNING") {
             details.text = "请先启动服务端，再测试接口。"
             ServerLog.add(applicationContext, "接口测试未执行：服务端尚未启动")
             refreshLogs()
