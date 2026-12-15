@@ -106,6 +106,16 @@ object ServerLog {
         lastCleanupDay = dayStamp()
     }
 
+    fun getDirectoryPath(context: Context): String {
+        init(context)
+        synchronized(lock) { return logDirectory.absolutePath }
+    }
+
+    fun getCurrentFilePath(context: Context): String {
+        init(context)
+        synchronized(lock) { return logFile.absolutePath }
+    }
+
     fun getText(context: Context): String {
         init(context)
         synchronized(lock) {
