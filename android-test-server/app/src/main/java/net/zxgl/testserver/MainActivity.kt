@@ -15,6 +15,10 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import java.net.HttpURLConnection
+import java.net.URL
 import org.json.JSONObject
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -31,6 +35,8 @@ class MainActivity : Activity() {
     private lateinit var logView: TextView
     private lateinit var databaseSummary: TextView
     private lateinit var backupStatus: TextView
+    private lateinit var testResultView: TextView
+    private lateinit var storagePathsView: TextView
     private val REQUEST_BACKUP_FOLDER = 39032
     private val REQUEST_RESTORE_FILE = 39033
     private lateinit var characterNameInput: EditText
@@ -83,6 +89,15 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply { text = "停止测试服务端"; setOnClickListener { stopServer() } })
         testEndpointsButton = Button(this).apply { text = "测试接口"; setOnClickListener { testEndpoints() } }
         content.addView(testEndpointsButton)
+        testResultView = TextView(this).apply {
+            text = "接口测试结果将在这里显示。"
+            textSize = 13f
+            setPadding(14, 12, 14, 12)
+            background = roundedPanel()
+        }
+        content.addView(testResultView)
+        content.addView(TextView(this).apply { text = "数据与备份"; textSize = 18f; setPadding(0, 20, 0, 6) })
+        content.addView(TextView(this).apply { text = "选择手机文件夹后，自动备份文件会保存在该位置。"; textSize = 13f })
         content.addView(TextView(this).apply {
             text = "本地数据库"
             textSize = 18f
@@ -100,7 +115,7 @@ class MainActivity : Activity() {
         }
         content.addView(backupStatus)
         content.addView(Button(this).apply {
-            text = "选择自动备份文件夹"
+            text = "设置 / 更改备份文件夹"
             setOnClickListener {
                 val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
                 picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
@@ -111,6 +126,8 @@ class MainActivity : Activity() {
             text = "立即备份数据库"
             setOnClickListener { runManualBackup() }
         })
+        storagePathsView = TextView(this).apply { textSize = 12f; setPadding(14, 12, 14, 12); background = roundedPanel() }
+        content.addView(storagePathsView)
         content.addView(Button(this).apply {
             text = "从备份恢复数据库"
             setOnClickListener {
@@ -148,7 +165,11 @@ class MainActivity : Activity() {
         content.addView(createCharacterButton)
         refreshCharactersButton = Button(this).apply {
             text = "刷新角色列表"
-            setOnClickListener { refreshCharacterList() }
+            setOnClickListener {
+                ServerLog.add(applicationContext, "用户手动刷新角色列表")
+                refreshCharacterList()
+                refreshLogs()
+            }
         }
         content.addView(refreshCharactersButton)
         characterList = LinearLayout(this).apply {
