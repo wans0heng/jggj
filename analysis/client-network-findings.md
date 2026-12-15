@@ -53,3 +53,10 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 2. Confirm the complete TCP send routine and frame-length convention.
 3. Recover message ID definitions and trace the login/role-selection handshake.
 4. Only then implement a compatible test server; the existing Android mock server is not yet compatible with this game protocol.
+
+
+## Configuration encryption investigation (2026-12-15)
+- `Utils.FileUtil.EncryptTxt` XORs each UTF-16 character with a repeating character array; `DecryptTxt` delegates to the same routine.
+- `FileUtil.pw` is initialized by converting the static string literal `Npc1536742893452` to a char array.
+- Applying this XOR directly to the packaged `Android_laohu_v4.7.31_1314.config` did not produce readable JSON. Therefore this asset's load path may apply another transform, or the file may not use this helper directly. The config is not yet decrypted and `SERVER_LIST_HOST` / `SERVICE_ID` remain unknown.
+- A focused workflow is inspecting the client's custom `GOEGame.Base64Util` and alphabet table to verify whether this asset uses a nonstandard Base64 transform.
