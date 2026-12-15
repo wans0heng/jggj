@@ -60,3 +60,9 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 - `FileUtil.pw` is initialized by converting the static string literal `Npc1536742893452` to a char array.
 - Applying this XOR directly to the packaged `Android_laohu_v4.7.31_1314.config` did not produce readable JSON. Therefore this asset's load path may apply another transform, or the file may not use this helper directly. The config is not yet decrypted and `SERVER_LIST_HOST` / `SERVICE_ID` remain unknown.
 - A focused workflow is inspecting the client's custom `GOEGame.Base64Util` and alphabet table to verify whether this asset uses a nonstandard Base64 transform.
+
+
+## Base64/config asset follow-up (2026-12-15)
+- `GOEGame.Base64Table` uses the standard Base64 alphabet `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`; the custom decoder is not a nonstandard alphabet.
+- The packaged config asset is 640 Base64 characters and decodes to 480 bytes of high-entropy binary data. Direct application of the FileUtil repeating-XOR helper does not yield readable text, so the exact config decryption/loading chain remains unresolved.
+- Do not assume the FileUtil XOR helper is the transform used by this particular config asset. The next target is the code path that loads the named asset and calls `GameConfig.ParseConfig`.
