@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.content.ContentResolver
+import android.database.sqlite.SQLiteDatabase
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -49,9 +50,18 @@ object DatabaseBackup {
             val helper = TestDatabase(app)
             try {
                 val db = helper.writableDatabase
-                db.execSQL("PRAGMA wal_checkpoint(FULL)")
-                val safePath = tempDb.absolutePath.replace("'", "''")
-                db.execSQL("VACUUM INTO '$safePath'")
+                val source = app.getDatabasePath("zx-test-server.db")
+                check(source.exists()) { "数据库文件不存在" }
+                // Hold an exclusive SQLite transaction while copying for a consistent API 26+ snapshot.
+                db.beginTransaction()
+                try {
+                    source.inputStream().buffered().use { input ->
+                        tempDb.outputStream().buffered().use { output -> input.copyTo(output) }
+                    }
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
             } finally {
                 helper.close()
             }
