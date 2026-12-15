@@ -13,6 +13,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import java.util.zip.ZipInputStream
+import android.database.sqlite.SQLiteDatabase
 
 object DatabaseBackup {
     private const val PREFS = "database_backup"
@@ -99,6 +101,107 @@ object DatabaseBackup {
             tempDb.delete()
             tempZip.delete()
         }
+    }
+
+
+    fun restoreFrom(context: Context, backupUri: Uri): String = synchronized(lock) {
+        val app = context.applicationContext
+        if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
+            return "请先停止测试服务端，再恢复数据库"
+        }
+        val tempDb = File(app.cacheDir, "zx-restore-import.db")
+        val currentDb = app.getDatabasePath("zx-test-server.db")
+        val stagedDb = File(currentDb.parentFile, "zx-test-server.restore.tmp")
+        val previousDb = File(currentDb.parentFile, "zx-test-server.pre-restore")
+        try {
+            tempDb.delete()
+            stagedDb.delete()
+            var manifest: JSONObject? = null
+            var databaseFound = false
+            app.contentResolver.openInputStream(backupUri)?.use { raw ->
+                ZipInputStream(raw.buffered()).use { zip ->
+                    var entry = zip.nextEntry
+                    while (entry != null) {
+                        when (entry.name) {
+                            "manifest.json" -> manifest = JSONObject(String(readLimited(zip, 64 * 1024), Charsets.UTF_8))
+                            "database.sqlite" -> {
+                                var total = 0L
+                                tempDb.outputStream().buffered().use { output ->
+                                    val buffer = ByteArray(8192)
+                                    while (true) {
+                                        val count = zip.read(buffer)
+                                        if (count < 0) break
+                                        total += count
+                                        require(total <= 256L * 1024L * 1024L) { "备份数据库超过 256MB 限制" }
+                                        output.write(buffer, 0, count)
+                                    }
+                                }
+                                databaseFound = true
+                            }
+                        }
+                        zip.closeEntry()
+                        entry = zip.nextEntry
+                    }
+                }
+            } ?: error("无法读取备份文件")
+            val info = manifest ?: error("备份缺少 manifest.json")
+            require(info.optString("format") == "zx-test-server-database-backup") { "不是本 APP 的数据库备份" }
+            require(info.optInt("formatVersion", -1) == 1) { "不支持的备份格式版本" }
+            require(databaseFound && tempDb.exists() && tempDb.length() > 0L) { "备份中缺少数据库文件" }
+            val backupSchema = info.optInt("databaseSchemaVersion", -1)
+            require(backupSchema in 1..TestDatabase.schemaVersion()) { "备份数据库版本高于当前 APP，不能安全降级恢复" }
+            require(info.optString("sha256") == sha256(tempDb)) { "备份校验失败，文件可能损坏" }
+            val checkDb = SQLiteDatabase.openDatabase(tempDb.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+            try {
+                checkDb.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    require(cursor.moveToFirst() && cursor.getString(0) == "ok") { "数据库完整性检查失败" }
+                }
+                checkDb.rawQuery("PRAGMA user_version", null).use { cursor ->
+                    require(cursor.moveToFirst() && cursor.getInt(0) == backupSchema) { "数据库结构版本与备份清单不一致" }
+                }
+            } finally {
+                checkDb.close()
+            }
+            if (currentDb.exists()) {
+                require(getTreeUri(app) != null) { "恢复前需要先选择备份文件夹，以保护当前数据库" }
+                val safety = backupIfDue(app, force = true)
+                require(safety.startsWith("备份成功")) { "恢复前保护备份失败：$safety" }
+            }
+            TestDatabase(app).close()
+            stagedDb.parentFile?.mkdirs()
+            tempDb.inputStream().buffered().use { input ->
+                stagedDb.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            previousDb.delete()
+            if (currentDb.exists()) require(currentDb.renameTo(previousDb)) { "无法暂存当前数据库" }
+            try {
+                require(stagedDb.renameTo(currentDb)) { "无法安装恢复后的数据库" }
+                previousDb.delete()
+            } catch (e: Exception) {
+                if (previousDb.exists()) previousDb.renameTo(currentDb)
+                throw e
+            }
+            "数据库恢复成功。启动服务端后即可查看恢复的数据。"
+        } catch (e: Exception) {
+            "恢复失败：${e.message ?: e.javaClass.simpleName}"
+        } finally {
+            tempDb.delete()
+            stagedDb.delete()
+        }
+    }
+
+    private fun readLimited(input: java.io.InputStream, maxBytes: Int): ByteArray {
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(4096)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= maxBytes) { "备份清单过大" }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
     }
 
     private fun pruneOldBackups(resolver: ContentResolver, treeUri: Uri) {
