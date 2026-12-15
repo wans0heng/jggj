@@ -200,7 +200,9 @@ class MainActivity : Activity() {
             addView(Button(this@MainActivity).apply {
                 text = "清空日志"
                 setOnClickListener {
+                    ServerLog.add(applicationContext, "用户清空运行日志")
                     ServerLog.clear(applicationContext)
+                    ServerLog.add(applicationContext, "运行日志已清空")
                     refreshLogs()
                 }
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -209,6 +211,8 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("运行日志", ServerLog.getText(applicationContext)))
+                    ServerLog.add(applicationContext, "用户复制运行日志到剪贴板")
+                    refreshLogs()
                 }
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         })
@@ -267,6 +271,7 @@ class MainActivity : Activity() {
     }
 
     private fun runManualBackup() {
+        ServerLog.add(applicationContext, "用户发起手动数据库备份")
         backupStatus.text = "备份状态：正在备份…"
         Thread {
             val result = DatabaseBackup.backupIfDue(applicationContext, force = true)
@@ -280,6 +285,7 @@ class MainActivity : Activity() {
     }
 
     private fun runRestore(uri: android.net.Uri) {
+        ServerLog.add(applicationContext, "用户选择数据库备份恢复操作")
         backupStatus.text = "恢复状态：正在校验备份并恢复…"
         Thread {
             val result = DatabaseBackup.restoreFrom(applicationContext, uri)
@@ -302,6 +308,7 @@ class MainActivity : Activity() {
         if (!::backupStatus.isInitialized) return
         val folder = if (DatabaseBackup.getTreeUri(applicationContext) == null) "未设置" else "已设置"
         backupStatus.text = "自动备份文件夹：$folder\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00"
+        refreshStoragePaths()
     }
 
     private fun refreshStoragePaths() {
@@ -498,8 +505,9 @@ class MainActivity : Activity() {
                                 return@setOnClickListener
                             }
                             val db = TestDatabase(applicationContext)
-                            db.deleteCharacter(id)
+                            val deleted = db.deleteCharacter(id)
                             db.close()
+                            ServerLog.add(applicationContext, if (deleted) "删除测试角色成功" else "删除测试角色失败：角色不存在")
                             refreshDatabaseSummary()
                             refreshCharacterList()
                             Toast.makeText(this@MainActivity, "角色已删除", Toast.LENGTH_SHORT).show()
@@ -520,6 +528,7 @@ class MainActivity : Activity() {
 
     private fun refreshLogs() {
         if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext)
+        refreshStoragePaths()
     }
 
     private fun testEndpoints() {
