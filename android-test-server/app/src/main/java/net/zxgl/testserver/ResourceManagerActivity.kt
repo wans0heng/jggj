@@ -25,6 +25,8 @@ class ResourceManagerActivity : Activity() {
     private var currentDirectory = AppFileManager.sharedStorageRoot()
     private var clipboardFile: File? = null
     private var clipboardCut = false
+    private var selectedStagingDirectory: File? = null
+    private lateinit var publishButton: Button
     private val pickDirectoryMode: Boolean get() = intent.getBooleanExtra(AppFileManager.EXTRA_PICK_DIRECTORY, false)
 
     private fun hasAccess(): Boolean = AppFileManager.hasStorageAccess()
@@ -38,6 +40,21 @@ class ResourceManagerActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::rootLayout.isInitialized) refresh()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK_STAGING_DIRECTORY && resultCode == Activity.RESULT_OK) {
+            val path = data?.getStringExtra(AppFileManager.EXTRA_SELECTED_DIRECTORY)
+            val directory = path?.let { runCatching { AppFileManager.canonicalDirectory(File(it)) }.getOrNull() }
+            if (directory == null) {
+                Toast.makeText(this, "所选待更新文件夹不可用", Toast.LENGTH_LONG).show()
+            } else {
+                selectedStagingDirectory = directory
+                Toast.makeText(this, "已选择待更新文件夹：\${directory.absolutePath}", Toast.LENGTH_LONG).show()
+            }
+            refresh()
+        }
     }
 
     private fun requestAccess() {
@@ -92,6 +109,16 @@ class ResourceManagerActivity : Activity() {
                 text = "扫描资源并生成 filelist.txt（计算 MD5）"
                 setOnClickListener { scanResources() }
             })
+            rootLayout.addView(Button(this).apply {
+                text = "选择待更新文件夹"
+                setOnClickListener { chooseStagingDirectory() }
+            })
+            publishButton = Button(this).apply {
+                text = "发布待更新文件夹并生成 filelist.txt"
+                isEnabled = false
+                setOnClickListener { confirmPublishStagingDirectory() }
+            }
+            rootLayout.addView(publishButton)
         }
         rootLayout.addView(TextView(this).apply {
             text = "点击文件夹进入；长按文件或文件夹可重命名、删除、复制、剪切。"
@@ -115,6 +142,7 @@ class ResourceManagerActivity : Activity() {
             "所有文件访问：未授权。点击上方按钮，在系统设置中允许“访问所有文件”。"
         }
         pathView.text = "当前位置：${currentDirectory.absolutePath}"
+        if (::publishButton.isInitialized) publishButton.isEnabled = selectedStagingDirectory != null && ResourceCatalog.rootPath(this) != null
         fileList.removeAllViews()
         if (!granted) {
             fileList.addView(TextView(this).apply { text = "授权后即可浏览手机内部存储。"; textSize = 15f; setPadding(8, 24, 8, 24) })
@@ -244,6 +272,58 @@ class ResourceManagerActivity : Activity() {
         }
     }
 
+
+    private fun chooseStagingDirectory() {
+        if (!hasAccess()) {
+            requestAccess()
+            return
+        }
+        startActivityForResult(AppFileManager.directoryPickerIntent(this), REQUEST_PICK_STAGING_DIRECTORY)
+    }
+
+    private fun confirmPublishStagingDirectory() {
+        val source = selectedStagingDirectory ?: run {
+            Toast.makeText(this, "请先选择待更新文件夹", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val resourceRoot = ResourceCatalog.rootPath(this) ?: run {
+            Toast.makeText(this, "请先设置服务器资源目录", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("发布待更新资源")
+            .setMessage(
+                "来源文件夹：\n\${source.absolutePath}\n\n服务器资源目录：\n\${resourceRoot.absolutePath}\n\n程序会保留子文件夹结构；遇到同名文件时会覆盖服务器资源目录中的旧文件，然后重新生成完整 filelist.txt。是否继续？"
+            )
+            .setNegativeButton("取消", null)
+            .setPositiveButton("开始发布") { _, _ -> publishStagingDirectory(source) }
+            .show()
+    }
+
+    private fun publishStagingDirectory(source: File) {
+        publishButton.isEnabled = false
+        Thread {
+            val result = runCatching { ResourceCatalog.publishFromDirectory(applicationContext, source) }
+            runOnUiThread {
+                result.onSuccess {
+                    ServerLog.add(
+                        applicationContext,
+                        "待更新资源发布成功：来源=\${source.absolutePath}，复制\${it.fileCount}个文件，\${it.totalBytes}字节；清单=\${it.resourceRoot}/filelist.txt"
+                    )
+                    Toast.makeText(
+                        this,
+                        "发布完成：复制\${it.fileCount}个文件，\${formatSize(it.totalBytes)}\n清单：\${it.resourceRoot}/filelist.txt",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }.onFailure {
+                    ServerLog.add(applicationContext, "待更新资源发布失败：\${it.message}")
+                    Toast.makeText(this, "发布失败：\${it.message}", Toast.LENGTH_LONG).show()
+                }
+                refresh()
+            }
+        }.start()
+    }
+
     private fun scanResources() {
         Thread {
             val result = runCatching { ResourceCatalog.generateManifest(applicationContext) }
@@ -271,6 +351,10 @@ class ResourceManagerActivity : Activity() {
             return false
         }
         return true
+    }
+
+    companion object {
+        private const val REQUEST_PICK_STAGING_DIRECTORY = 7301
     }
 
     private fun formatSize(bytes: Long): String = when {
