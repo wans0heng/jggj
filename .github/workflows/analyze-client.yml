@@ -1,0 +1,203 @@
+name: Analyze Original Android Client
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/analyze-client.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip zip python3 curl
+          mkdir -p tools analysis-output/extracted analysis-output/il2cpp
+          curl -fL --retry 3 -o /tmp/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
+          unzip -q /tmp/jadx.zip -d tools/jadx
+          chmod +x tools/jadx/bin/jadx
+          curl -fL --retry 3 -o /tmp/il2cppdumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          unzip -q /tmp/il2cppdumper.zip -d tools/il2cppdumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+
+      - name: Download original APK from private release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, pathlib, sys
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: sys.exit("No APK in release archive")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK entry:",chosen.filename,"bytes:",chosen.file_size)
+          PY
+          sha256sum work/client.apk | tee analysis-output/client-apk-sha256.txt
+
+      - name: Extract client configuration and Unity metadata
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib
+          wanted = [
+            "assets/Android_laohu_v4.7.31_1314.config",
+            "assets/laohu_game_sdk_opt.properties",
+            "assets/bin/Data/boot.config",
+            "assets/bin/Data/Managed/Metadata/global-metadata.dat",
+            "res/xml/laohu_network_security_config.xml",
+          ]
+          with zipfile.ZipFile("work/client.apk") as z:
+            names=set(z.namelist())
+            pathlib.Path("analysis-output/apk-file-index.txt").write_text(
+              "\n".join(n for n in z.namelist() if any(k in n.lower() for k in ("config","manifest","metadata","network","server","version","protocol")))+"\n"
+            )
+            for name in wanted:
+              if name in names:
+                target=pathlib.Path("analysis-output/extracted")/pathlib.Path(name).name
+                target.write_bytes(z.read(name))
+                print("Extracted",name,target.stat().st_size)
+              else:
+                print("Missing",name)
+            for name in z.namelist():
+              if name.endswith("lib/arm64-v8a/libil2cpp.so"):
+                pathlib.Path("work/libil2cpp.so").write_bytes(z.read(name))
+                print("Extracted arm64 libil2cpp.so")
+                break
+          PY
+          aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
+
+      - name: Decompile Android DEX code with JADX
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          mkdir -p analysis-output/jadx
+          tools/jadx/bin/jadx --no-res --threads-count 2 -d analysis-output/jadx work/client.apk > analysis-output/jadx-run.log 2>&1 || true
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path("analysis-output/jadx")
+          out=[]
+          pat=re.compile(r'https?://|login|logout|server(list)?|zone|gateway|roleList|selectServerList|recommendServerList|serviceId|socket|websocket|protocol|tcp|udp|version|update',re.I)
+          files=list(root.rglob("*.java"))
+          out.append("JADX java files: "+str(len(files)))
+          count=0
+          for p in files:
+            s=str(p).lower()
+            if not any(k in s for k in ("pwrd","laohu","longtu","wanmei","function")):
+              continue
+            try: lines=p.read_text(errors="ignore").splitlines()
+            except Exception: continue
+            hits=[(i,line) for i,line in enumerate(lines) if pat.search(line)]
+            if not hits: continue
+            out.append("\n===== "+str(p)+" =====")
+            for i,line in hits[:80]:
+              lo=max(0,i-1); hi=min(len(lines),i+2)
+              out.extend(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi))
+              count+=1
+              if count>=1600: break
+            if count>=1600: break
+          pathlib.Path("analysis-output/jadx-relevant.txt").write_text("\n".join(out))
+          print("Relevant Java files scanned:",len(files),"matches:",count)
+          PY
+
+      - name: Dump IL2CPP metadata
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          set +e
+          META="analysis-output/extracted/global-metadata.dat"
+          DUMPER="$(find tools/il2cppdumper -maxdepth 2 -type f -name 'Il2CppDumper.dll' | head -n 1)"
+          if [ -f "$META" ] && [ -f work/libil2cpp.so ] && [ -n "$DUMPER" ]; then
+            CFG="$(dirname "$DUMPER")/config.json"
+            if [ -f "$CFG" ]; then
+              python3 - "$CFG" <<'PY'
+          import json,sys
+          p=sys.argv[1]
+          try:
+            d=json.load(open(p))
+            d["RequireAnyKey"]=False
+            json.dump(d,open(p,"w"),indent=2)
+          except Exception as e: print("config update skipped:",e)
+          PY
+            fi
+            dotnet "$DUMPER" work/libil2cpp.so "$META" analysis-output/il2cpp > analysis-output/il2cpp-dumper.log 2>&1
+            echo "Il2CppDumper exit code: $?"
+          else
+            echo "Required IL2CPP input or dumper missing" > analysis-output/il2cpp-dumper.log
+          fi
+          find analysis-output/il2cpp -maxdepth 2 -type f -printf '%p %s bytes\n' > analysis-output/il2cpp-file-list.txt 2>/dev/null || true
+          if [ -f analysis-output/il2cpp/dump.cs ]; then
+            grep -Ein 'login|logout|server|gateway|zone|realm|role|player|character|socket|protocol|packet|heartbeat|version|update|serviceId|selectServerList|recommendServerList' analysis-output/il2cpp/dump.cs | head -n 2500 > analysis-output/il2cpp-relevant-symbols.txt || true
+          fi
+          exit 0
+
+      - name: Create compact client analysis report
+        if: always()
+        run: |
+          {
+            echo "# Original client analysis"
+            echo
+            echo "## Package version"
+            cat analysis-output/package-version.txt 2>/dev/null || true
+            echo
+            echo "## APK SHA256"
+            cat analysis-output/client-apk-sha256.txt 2>/dev/null || true
+            echo
+            echo "## Extracted configuration files"
+            find analysis-output/extracted -maxdepth 1 -type f -printf '%f %s bytes\n' 2>/dev/null || true
+            echo
+            echo "## IL2CPP dump status"
+            tail -n 80 analysis-output/il2cpp-dumper.log 2>/dev/null || true
+            echo
+            echo "## Relevant symbols"
+            head -n 500 analysis-output/il2cpp-relevant-symbols.txt 2>/dev/null || true
+            echo
+            echo "## JADX status"
+            tail -n 50 analysis-output/jadx-run.log 2>/dev/null || true
+          } > analysis-output/client-analysis-summary.md
+          find analysis-output -maxdepth 2 -type f -printf '%p %s bytes\n' | sort > analysis-output/report-file-list.txt
+
+      - name: Upload private client analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-analysis
+          path: |
+            analysis-output/client-analysis-summary.md
+            analysis-output/client-apk-sha256.txt
+            analysis-output/package-version.txt
+            analysis-output/apk-file-index.txt
+            analysis-output/extracted/*
+            analysis-output/jadx-relevant.txt
+            analysis-output/jadx-run.log
+            analysis-output/il2cpp-dumper.log
+            analysis-output/il2cpp-file-list.txt
+            analysis-output/il2cpp-relevant-symbols.txt
+            analysis-output/il2cpp/dump.cs
+            analysis-output/il2cpp/stringliteral.json
+            analysis-output/il2cpp/script.json
+            analysis-output/il2cpp/il2cpp.h
+            analysis-output/report-file-list.txt
+          retention-days: 7
