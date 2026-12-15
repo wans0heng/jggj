@@ -110,7 +110,7 @@ class ResourceManagerActivity : Activity() {
         if (!::statusView.isInitialized) return
         val granted = hasAccess()
         statusView.text = if (granted) {
-            "所有文件访问：已授权\n资源目录：${ResourceCatalog.rootName(this)}\n资源版本：${ResourceCatalog.version(this)}"
+            "所有文件访问：已授权\n资源目录完整路径：${ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未选择"}\n扫描范围：资源目录及其全部子文件夹\n资源版本：${ResourceCatalog.version(this)}"
         } else {
             "所有文件访问：未授权。点击上方按钮，在系统设置中允许“访问所有文件”。"
         }
@@ -250,7 +250,7 @@ class ResourceManagerActivity : Activity() {
             runOnUiThread {
                 result.onSuccess {
                     ServerLog.add(applicationContext, "资源清单生成成功：${it.fileCount} 个文件，${it.totalBytes} 字节")
-                    Toast.makeText(this, "清单生成成功：${it.fileCount} 个文件", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "递归扫描完成：${it.fileCount} 个文件，${formatSize(it.totalBytes)}\n清单：${ResourceCatalog.rootPath(this)?.absolutePath}/filelist.txt", Toast.LENGTH_LONG).show()
                 }.onFailure {
                     ServerLog.add(applicationContext, "资源清单生成失败：${it.message}")
                     Toast.makeText(this, "生成失败：${it.message}", Toast.LENGTH_LONG).show()
