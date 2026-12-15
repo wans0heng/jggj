@@ -58,6 +58,7 @@ class TestServerService : Service() {
                 ServerLog.add(this, "HTTP 服务启动成功，端口 8787")
             } catch (e: Exception) {
                 isRunning = false
+                server?.closeDatabase()
                 server = null
                 ServerLog.add(this, "启动失败：${e.javaClass.simpleName}: ${e.message ?: "未知错误"}")
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -89,6 +90,7 @@ class TestServerService : Service() {
         } catch (e: Exception) {
             ServerLog.add(this, "停止服务时发生错误：${e.message ?: "未知错误"}")
         }
+        server?.closeDatabase()
         server = null
         isRunning = false
         startedAtEpochMs = 0L
@@ -246,5 +248,4 @@ class TestServerService : Service() {
         private fun json(status: Response.IStatus, body: JSONObject): Response =
             newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString())
     }
-}
 }
