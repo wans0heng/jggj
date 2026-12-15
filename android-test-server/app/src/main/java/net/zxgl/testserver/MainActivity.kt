@@ -219,6 +219,8 @@ class MainActivity : Activity() {
         refreshCharacterList()
         refreshLogs()
         refreshBackupStatus()
+        refreshStoragePaths()
+        ServerLog.add(applicationContext, "APP 页面已打开，版本 ${BuildConfig.VERSION_NAME}")
         val now = java.util.Calendar.getInstance()
         if (now.get(java.util.Calendar.HOUR_OF_DAY) >= 3 && DatabaseBackup.getTreeUri(applicationContext) != null) {
             Thread {
@@ -251,12 +253,15 @@ class MainActivity : Activity() {
             try {
                 contentResolver.takePersistableUriPermission(uri, flags)
                 DatabaseBackup.saveTreeUri(applicationContext, uri)
-                ServerLog.add(applicationContext, "已设置数据库自动备份文件夹")
+                ServerLog.add(applicationContext, "已设置数据库自动备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}")
                 Toast.makeText(this, "自动备份文件夹设置成功", Toast.LENGTH_LONG).show()
                 refreshBackupStatus()
+                refreshStoragePaths()
                 BackupScheduler.scheduleNext(applicationContext)
             } catch (e: Exception) {
+                ServerLog.add(applicationContext, "设置备份文件夹失败：${e.javaClass.simpleName}")
                 Toast.makeText(this, "文件夹授权失败：${e.message}", Toast.LENGTH_LONG).show()
+                refreshLogs()
             }
         }
     }
@@ -299,6 +304,17 @@ class MainActivity : Activity() {
         backupStatus.text = "自动备份文件夹：$folder\n最近成功备份：${DatabaseBackup.getLastBackupText(applicationContext)}\n自动备份时间：每天凌晨 03:00"
     }
 
+    private fun refreshStoragePaths() {
+        if (!::storagePathsView.isInitialized) return
+        storagePathsView.text = "备份文件夹：${DatabaseBackup.getFolderPathText(applicationContext)}\n数据库文件：${getDatabasePath("zx-test-server.db").absolutePath}\n日志目录：${ServerLog.getDirectoryPath(applicationContext)}\n当前日志文件：${ServerLog.getCurrentFilePath(applicationContext)}"
+    }
+
+    private fun roundedPanel(): GradientDrawable = GradientDrawable().apply {
+        setColor(Color.rgb(245, 247, 250))
+        cornerRadius = 14f * resources.displayMetrics.density
+        setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.rgb(220, 225, 232))
+    }
+
     override fun onResume() {
         super.onResume()
         refreshStatus()
@@ -317,7 +333,7 @@ class MainActivity : Activity() {
     private fun startServer() {
         val intent = Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_START)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-        ServerLog.add(applicationContext, "已发送启动服务请求")
+        ServerLog.add(applicationContext, "用户点击启动服务端")
         refreshStatus()
         details.text = "正在启动测试服务端，请稍候…"
         refreshLogs()
@@ -329,7 +345,7 @@ class MainActivity : Activity() {
             return
         }
         startService(Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_STOP))
-        ServerLog.add(applicationContext, "已发送停止服务请求")
+        ServerLog.add(applicationContext, "用户点击停止服务端")
         refreshStatus()
         refreshLogs()
     }
