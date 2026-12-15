@@ -93,7 +93,7 @@ object DatabaseBackup {
                 tempZip.inputStream().buffered().use { input -> input.copyTo(output) }
             } ?: error("无法写入备份文件")
             prefs.edit().putString(KEY_LAST_DATE, today).apply()
-            pruneOldBackups(resolver, treeUri)
+            try { pruneOldBackups(resolver, treeUri) } catch (_: Exception) { }
             "备份成功：$filename"
         } catch (e: Exception) {
             "备份失败：${e.message ?: e.javaClass.simpleName}"
