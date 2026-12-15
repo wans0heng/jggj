@@ -98,3 +98,11 @@ The practical implication is that the update manager does not directly use `Game
 The current Android test server exposes a custom JSON `/resource/version`, a single-root `/resource/filelist.txt`, and `/resource/files/{path}`. Its manifest generator emits four pipe-separated fields (`path|md5|size|1`), but its resource root is currently one shared directory and the endpoint format is not yet proven to match the original client's update protocol. It must not be described as original-client compatible yet.
 
 Before changing the server routes to imitate the official protocol, the client URL construction and response expectations must be confirmed. Independently, resource storage must be made version-isolated so publishing a new version cannot overwrite the previous version.
+
+## SDK CDN response parser follow-up (2026-12-16)
+
+The corrected trace now includes `GameSDKListener.GetPathSuccess(JsonData)` and `GetPathFail(int)` (ARM64 RVAs `0x18A7FB4` and `0x18A8340`). `GetPathSuccess` receives parsed `JsonData`, performs indexed property lookups, and forwards the resulting value through the SDK callback/delegate path. This confirms the native SDK response is transformed into the callback consumed by the game's SDK listener; it is not simply a raw URL string passed directly into `UpdateManager`.
+
+The exact JSON property names used by those indexed lookups are not yet proven from the disassembly's static-string references. The string metadata contains the candidate keys `domainList`, `result`, `msg`, and `code`, and the SDK log format names those four values in that order, but the log format alone is not enough to assign each key to each lookup. Keep this mapping marked unconfirmed until the static-string references are resolved.
+
+The latest trace workflow completed successfully (run `49677272345`). Its artifact includes the missing `GetPathSuccess` and `GetPathFail` method bodies. The next trace should include `CheckRemoteVersion`, `CheckUpdate`, and `CheckLocalVersion` alongside the existing download methods, to connect the version response to the actual update-list URL construction.
