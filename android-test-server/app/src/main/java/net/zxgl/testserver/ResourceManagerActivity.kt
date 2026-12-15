@@ -51,7 +51,7 @@ class ResourceManagerActivity : Activity() {
                 Toast.makeText(this, "所选待更新文件夹不可用", Toast.LENGTH_LONG).show()
             } else {
                 selectedStagingDirectory = directory
-                Toast.makeText(this, "已选择待更新文件夹：\${directory.absolutePath}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "已选择待更新文件夹：${directory.absolutePath}", Toast.LENGTH_LONG).show()
             }
             refresh()
         }
@@ -137,7 +137,7 @@ class ResourceManagerActivity : Activity() {
         if (!::statusView.isInitialized) return
         val granted = hasAccess()
         statusView.text = if (granted) {
-            "所有文件访问：已授权\n资源目录完整路径：${ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未选择"}\n扫描范围：资源目录及其全部子文件夹\n资源版本：${ResourceCatalog.version(this)}"
+            "所有文件访问：已授权\n资源目录完整路径：${ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未选择"}\n待发布文件夹：${selectedStagingDirectory?.absolutePath ?: "尚未选择"}\n扫描范围：资源目录及其全部子文件夹\n资源版本：${ResourceCatalog.version(this)}"
         } else {
             "所有文件访问：未授权。点击上方按钮，在系统设置中允许“访问所有文件”。"
         }
@@ -293,7 +293,7 @@ class ResourceManagerActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("发布待更新资源")
             .setMessage(
-                "来源文件夹：\n\${source.absolutePath}\n\n服务器资源目录：\n\${resourceRoot.absolutePath}\n\n程序会保留子文件夹结构；遇到同名文件时会覆盖服务器资源目录中的旧文件，然后重新生成完整 filelist.txt。是否继续？"
+                "来源文件夹：\n${source.absolutePath}\n\n服务器资源目录：\n${resourceRoot.absolutePath}\n\n程序会保留子文件夹结构；遇到同名文件时会覆盖服务器资源目录中的旧文件，然后重新生成完整 filelist.txt。是否继续？"
             )
             .setNegativeButton("取消", null)
             .setPositiveButton("开始发布") { _, _ -> publishStagingDirectory(source) }
@@ -308,16 +308,16 @@ class ResourceManagerActivity : Activity() {
                 result.onSuccess {
                     ServerLog.add(
                         applicationContext,
-                        "待更新资源发布成功：来源=\${source.absolutePath}，复制\${it.fileCount}个文件，\${it.totalBytes}字节；清单=\${it.resourceRoot}/filelist.txt"
+                        "待更新资源发布成功：来源=${source.absolutePath}，复制${it.fileCount}个文件，${it.totalBytes}字节；清单=${it.resourceRoot}/filelist.txt"
                     )
                     Toast.makeText(
                         this,
-                        "发布完成：复制\${it.fileCount}个文件，\${formatSize(it.totalBytes)}\n清单：\${it.resourceRoot}/filelist.txt",
+                        "发布完成：复制${it.fileCount}个文件，${formatSize(it.totalBytes)}\n清单：${it.resourceRoot}/filelist.txt",
                         Toast.LENGTH_LONG
                     ).show()
                 }.onFailure {
-                    ServerLog.add(applicationContext, "待更新资源发布失败：\${it.message}")
-                    Toast.makeText(this, "发布失败：\${it.message}", Toast.LENGTH_LONG).show()
+                    ServerLog.add(applicationContext, "待更新资源发布失败：${it.message}")
+                    Toast.makeText(this, "发布失败：${it.message}", Toast.LENGTH_LONG).show()
                 }
                 refresh()
             }
