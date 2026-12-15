@@ -1,5 +1,7 @@
 package net.zxgl.testserver
 
+import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import java.io.File
@@ -7,6 +9,13 @@ import java.io.IOException
 
 /** Shared storage primitives for every server feature. */
 object AppFileManager {
+    const val EXTRA_PICK_DIRECTORY = "net.zxgl.testserver.extra.PICK_DIRECTORY"
+    const val EXTRA_SELECTED_DIRECTORY = "net.zxgl.testserver.extra.SELECTED_DIRECTORY"
+
+    /** Launch the shared file browser in directory-selection mode. */
+    fun directoryPickerIntent(context: Context): Intent =
+        Intent(context, ResourceManagerActivity::class.java).putExtra(EXTRA_PICK_DIRECTORY, true)
+
     fun hasStorageAccess(): Boolean =
         Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
 
