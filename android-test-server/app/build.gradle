@@ -3,6 +3,7 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 android {
+    buildFeatures { buildConfig true }
     namespace 'net.zxgl.testserver'
     compileSdk 35
     compileOptions {
