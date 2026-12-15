@@ -4,6 +4,15 @@ import android.content.Context
 import java.io.File
 import java.security.MessageDigest
 
+
+data class ResourcePublishSummary(
+    val fileCount: Int,
+    val totalBytes: Long,
+    val manifestBytes: Int,
+    val sourceName: String,
+    val resourceRoot: String
+)
+
 data class ResourceManifestSummary(
     val fileCount: Int,
     val totalBytes: Long,
@@ -110,6 +119,101 @@ object ResourceCatalog {
         }
         previous.delete()
         return ResourceManifestSummary(entries.size, totalBytes, manifest.toByteArray(Charsets.UTF_8).size, base.name)
+    }
+
+
+    fun publishFromDirectory(context: Context, sourceDirectory: File): ResourcePublishSummary {
+        val source = AppFileManager.canonicalDirectory(sourceDirectory)
+            ?: throw IllegalArgumentException("待更新文件夹不可用或不在手机共享存储范围内")
+        val base = rootPath(context)
+            ?: throw IllegalStateException("请先设置服务器资源目录")
+        require(source != base &&
+            !source.toPath().startsWith(base.toPath()) &&
+            !base.toPath().startsWith(source.toPath())) {
+            "待更新文件夹不能与资源目录相同，也不能互相包含"
+        }
+        require(source.canRead() && base.canRead() && base.canWrite()) {
+            "待更新文件夹或资源目录没有读写权限"
+        }
+
+        var copiedCount = 0
+        var copiedBytes = 0L
+        val visited = HashSet<String>()
+
+        fun copyDirectory(from: File, relative: String) {
+            val canonicalFrom = from.canonicalFile
+            require(canonicalFrom.toPath().startsWith(source.toPath())) {
+                "源文件夹包含指向外部的链接，已停止发布：\${from.name}"
+            }
+            if (!visited.add(canonicalFrom.path)) return
+            val children = canonicalFrom.listFiles()
+                ?: throw IllegalStateException("无法读取待更新文件夹：\${canonicalFrom.absolutePath}")
+            children.sortedBy { it.name }.forEach { child ->
+                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.")) return@forEach
+                val canonicalChild = child.canonicalFile
+                require(canonicalChild.toPath().startsWith(source.toPath())) {
+                    "源文件夹包含指向外部的链接，已停止发布：\${child.name}"
+                }
+                val childRelative = if (relative.isEmpty()) child.name else "$relative/\${child.name}"
+                require(!childRelative.contains('|') &&
+                    !childRelative.contains('\n') && !childRelative.contains('\r') &&
+                    !childRelative.startsWith("/") &&
+                    childRelative.split("/").none { it.isBlank() || it == "." || it == ".." }) {
+                    "文件路径不符合资源清单格式：$childRelative"
+                }
+                val destination = File(base, childRelative).canonicalFile
+                require(destination.toPath().startsWith(base.toPath())) { "目标路径越界：$childRelative" }
+
+                if (child.isDirectory) {
+                    if (destination.exists() && !destination.isDirectory) {
+                        throw IllegalStateException("目标位置存在同名文件，无法创建文件夹：$childRelative")
+                    }
+                    if (!destination.exists() && !destination.mkdirs()) {
+                        throw IllegalStateException("无法创建资源文件夹：$childRelative")
+                    }
+                    copyDirectory(canonicalChild, childRelative)
+                } else if (child.isFile) {
+                    if (!child.canRead()) throw IllegalStateException("无法读取文件：\${child.absolutePath}")
+                    if (destination.exists() && !destination.isFile) {
+                        throw IllegalStateException("目标位置存在同名文件夹：$childRelative")
+                    }
+                    val parent = destination.parentFile
+                        ?: throw IllegalStateException("目标目录无效：$childRelative")
+                    if (!parent.exists() && !parent.mkdirs()) {
+                        throw IllegalStateException("无法创建目标目录：\${parent.absolutePath}")
+                    }
+                    val temp = File(parent, ".\${destination.name}.publish.tmp")
+                    val backup = File(parent, ".\${destination.name}.publish.bak")
+                    temp.delete()
+                    backup.delete()
+                    child.inputStream().buffered().use { input ->
+                        temp.outputStream().buffered().use { output -> input.copyTo(output) }
+                    }
+                    if (destination.exists() && !destination.renameTo(backup)) {
+                        temp.delete()
+                        throw IllegalStateException("无法暂存旧资源文件：$childRelative")
+                    }
+                    if (!temp.renameTo(destination)) {
+                        temp.delete()
+                        if (backup.exists()) backup.renameTo(destination)
+                        throw IllegalStateException("无法发布资源文件：$childRelative")
+                    }
+                    backup.delete()
+                    copiedCount++
+                    copiedBytes += destination.length()
+                }
+            }
+        }
+
+        copyDirectory(source, "")
+        val manifest = generateManifest(context)
+        return ResourcePublishSummary(
+            copiedCount,
+            copiedBytes,
+            manifest.manifestBytes,
+            source.name,
+            base.absolutePath
+        )
     }
 
     fun manifestText(context: Context): String {
