@@ -72,9 +72,22 @@ object DatabaseBackup {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LAST_DATE, null) ?: "尚无成功备份"
 
+    fun getInternalBackupDirectory(context: Context): File {
+        val app = context.applicationContext
+        val base = app.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS) ?: app.filesDir
+        return File(base, "ZXBackups").apply { if (!exists()) mkdirs() }
+    }
+
+    fun listInternalBackups(context: Context): List<File> =
+        getInternalBackupDirectory(context).listFiles()
+            ?.filter { it.isFile && it.name.startsWith(AUTO_PREFIX) && it.name.endsWith(".zip") }
+            ?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+    fun getInternalBackupPathText(context: Context): String =
+        getInternalBackupDirectory(context).absolutePath
+
     fun backupIfDue(context: Context, force: Boolean = false): String = synchronized(lock) {
         val app = context.applicationContext
-        val treeUri = getTreeUri(app) ?: return "未设置备份文件夹，已跳过自动备份"
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         if (!force && prefs.getString(KEY_LAST_DATE, null) == today) return "今天已经备份过，无需重复备份"
@@ -124,14 +137,16 @@ object DatabaseBackup {
             }
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val filename = "$AUTO_PREFIX$stamp.zip"
-            val document = DocumentsContract.createDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri)), MIME_ZIP, filename)
-                ?: error("无法在所选文件夹创建备份文件")
-            resolver.openOutputStream(document, "w")?.use { output ->
-                tempZip.inputStream().buffered().use { input -> input.copyTo(output) }
-            } ?: error("无法写入备份文件")
+            val directory = getInternalBackupDirectory(app)
+            check(directory.exists() || directory.mkdirs()) { "无法创建 APP 内置备份目录" }
+            val destination = File(directory, filename)
+            tempZip.inputStream().buffered().use { input ->
+                destination.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(destination.exists() && destination.length() > 0L) { "备份文件写入后为空" }
             prefs.edit().putString(KEY_LAST_DATE, today).apply()
-            try { pruneOldBackups(resolver, treeUri) } catch (_: Exception) { }
-            "备份成功：$filename"
+            pruneInternalBackups(directory)
+            "备份成功：$filename（APP 内置目录）"
         } catch (e: Exception) {
             "备份失败：${e.message ?: e.javaClass.simpleName}"
         } finally {
@@ -141,7 +156,13 @@ object DatabaseBackup {
     }
 
 
-    fun restoreFrom(context: Context, backupUri: Uri): String = synchronized(lock) {
+    fun restoreFrom(context: Context, backupUri: Uri): String =
+        restoreFromStream(context) { context.applicationContext.contentResolver.openInputStream(backupUri) }
+
+    fun restoreFromFile(context: Context, backupFile: File): String =
+        restoreFromStream(context) { backupFile.inputStream() }
+
+    private fun restoreFromStream(context: Context, openBackup: () -> java.io.InputStream?): String = synchronized(lock) {
         val app = context.applicationContext
         if (TestServerService.isRunning || TestServerService.serverState != "STOPPED") {
             return "请先停止测试服务端，再恢复数据库"
@@ -155,7 +176,7 @@ object DatabaseBackup {
             stagedDb.delete()
             var manifest: JSONObject? = null
             var databaseFound = false
-            app.contentResolver.openInputStream(backupUri)?.use { raw ->
+            openBackup()?.use { raw ->
                 ZipInputStream(raw.buffered()).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
@@ -200,7 +221,6 @@ object DatabaseBackup {
                 checkDb.close()
             }
             if (currentDb.exists()) {
-                require(getTreeUri(app) != null) { "恢复前需要先选择备份文件夹，以保护当前数据库" }
                 val safety = backupIfDue(app, force = true)
                 require(safety.startsWith("备份成功")) { "恢复前保护备份失败：$safety" }
             }
@@ -239,6 +259,14 @@ object DatabaseBackup {
             output.write(buffer, 0, count)
         }
         return output.toByteArray()
+    }
+
+    private fun pruneInternalBackups(directory: File) {
+        directory.listFiles()
+            ?.filter { it.isFile && it.name.startsWith(AUTO_PREFIX) && it.name.endsWith(".zip") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.drop(7)
+            ?.forEach { try { it.delete() } catch (_: Exception) { } }
     }
 
     private fun pruneOldBackups(resolver: ContentResolver, treeUri: Uri) {
