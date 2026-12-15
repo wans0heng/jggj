@@ -20,6 +20,8 @@ class TestServerService : Service() {
         const val ACTION_STOP = "net.zxgl.testserver.STOP"
         @Volatile var isRunning: Boolean = false
             private set
+        @Volatile var startedAtEpochMs: Long = 0L
+            private set
         private const val CHANNEL_ID = "zx_test_server"
         private const val NOTIFICATION_ID = 8787
     }
@@ -49,6 +51,8 @@ class TestServerService : Service() {
                 ServerLog.add(this, "正在启动 HTTP 服务，监听 0.0.0.0:8787")
                 server = TestServer(applicationContext).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
                 isRunning = true
+                startedAtEpochMs = System.currentTimeMillis()
+                ServerLog.add(this, "服务启动时间：$startedAtEpochMs")
                 acquireWakeLock()
                 updateNotification("服务端正在运行 · 端口 8787")
                 ServerLog.add(this, "HTTP 服务启动成功，端口 8787")
@@ -87,6 +91,7 @@ class TestServerService : Service() {
         }
         server = null
         isRunning = false
+        startedAtEpochMs = 0L
         try {
             if (wakeLock?.isHeld == true) wakeLock?.release()
         } catch (_: Exception) { }
@@ -153,7 +158,7 @@ class TestServerService : Service() {
             val method = session.method.name
             val body = when (path) {
                 "/health" -> JSONObject().put("ok", true).put("service", "zx-local-test-server").put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1)
-                "/version", "/api/version" -> JSONObject().put("ok", true).put("appVersion", BuildConfig.VERSION_NAME).put("latestVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1).put("updateAvailable", false).put("releaseNotes", "加入运行日志功能。")
+                "/version", "/api/version" -> JSONObject().put("ok", true).put("appVersion", BuildConfig.VERSION_NAME).put("latestVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1).put("updateAvailable", false).put("releaseNotes", "加入实时运行时长和手机时间显示。")
                 "/api/zones" -> JSONObject().put("ok", true).put("zones", JSONArray().put(JSONObject().put("id", 1).put("name", "本地测试区").put("status", "online")))
                 "/api/characters" -> JSONObject().put("ok", true).put("characters", JSONArray())
                 "/api/login" -> JSONObject().put("ok", false).put("code", "MOCK_ONLY").put("message", "模拟接口已收到请求；正式登录协议尚未实现。")
