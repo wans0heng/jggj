@@ -1,4 +1,4 @@
-name: Analyze APK
+name: Analyze APK Deeply
 
 on:
   workflow_dispatch:
@@ -14,72 +14,60 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Install tools
-        timeout-minutes: 10
+      - name: Install analysis tools
+        timeout-minutes: 15
         run: |
           set -e
-          echo "Checking Android SDK build-tools for aapt"
+          sudo apt-get update
+          sudo apt-get install -y aapt unzip python3
           AAPT="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name aapt 2>/dev/null | sort -V | tail -n 1 || true)"
-          if [ -z "$AAPT" ]; then
-            echo "aapt not found in Android SDK; installing package with bounded apt timeouts"
-            sudo timeout 300 apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
-            sudo timeout 180 apt-get install -y aapt unzip python3
-            AAPT="$(command -v aapt)"
-          fi
-          echo "$AAPT" > /tmp/aapt-path
-          echo "Using aapt: $AAPT"
+          if [ -z "$AAPT" ]; then AAPT="$(command -v aapt)"; fi
+          echo "$(dirname "$AAPT")" >> "$GITHUB_PATH"
+          echo "AAPT=$AAPT" >> "$GITHUB_ENV"
           java -version
           curl -fL --retry 3 --connect-timeout 20 --max-time 180 -o /tmp/apktool.jar "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
           printf '%s\n' '#!/bin/sh' 'exec java -jar /tmp/apktool.jar "$@"' | sudo tee /usr/local/bin/apktool >/dev/null
           sudo chmod +x /usr/local/bin/apktool
           apktool --version
 
-      - name: Download ZIP
+      - name: Download and extract original APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p work analysis-output
-          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/input.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
-          sha256sum work/input.zip | tee analysis-output/zip-sha256.txt
-
-      - name: Extract APK
-        run: |
+          set -e
+          mkdir -p work analysis-output/native
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/input.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          sha256sum work/input.zip | tee analysis-output/source-zip-sha256.txt
           python3 - <<'PY'
           import zipfile, pathlib, sys
           z = zipfile.ZipFile("work/input.zip")
           files = [x for x in z.infolist() if not x.is_dir() and x.filename.lower().endswith(".apk")]
-          if not files:
-              sys.exit("No APK found in ZIP")
+          if not files: sys.exit("No APK found in source ZIP")
           for i, item in enumerate(files):
-              name = pathlib.Path(item.filename).name
-              target = pathlib.Path("work") / (f"{i+1}_{name}" if len(files)>1 else name)
+              target = pathlib.Path("work") / (f"{i+1}_{pathlib.Path(item.filename).name}" if len(files)>1 else pathlib.Path(item.filename).name)
               with z.open(item) as src, target.open("wb") as dst:
                   while True:
-                      data = src.read(8*1024*1024)
-                      if not data:
-                          break
-                      dst.write(data)
-              print("Extracted:", target, item.file_size)
+                      chunk = src.read(8*1024*1024)
+                      if not chunk: break
+                      dst.write(chunk)
+              print("Extracted", target, item.file_size)
           PY
 
-      - name: Inspect APK
+      - name: Inspect package, manifest and complete file layout
         run: |
-          {
-            echo "APK STATIC ANALYSIS"
-            date -u
-            for apk in work/*.apk; do
-              [ -f "$apk" ] || continue
-              echo "===== $apk ====="
-              ls -lh "$apk"
-              sha256sum "$apk"
-              echo "===== AAPT BADGING (APK VERSION) ====="
-              aapt dump badging "$apk" 2>&1 || true
-              echo "===== APK CONTENTS ====="
-              unzip -Z1 "$apk" | head -n 300 || true
-              echo "===== DEX FILES ====="
+          set -e
+          for apk in work/*.apk; do
+            base="$(basename "$apk" .apk)"
+            {
+              echo "===== PACKAGE BADGING ====="
+              "$AAPT" dump badging "$apk" || true
+              echo "===== FULL APK FILE LIST ====="
+              unzip -Z1 "$apk"
+              echo "===== DEX SUMMARY ====="
               unzip -l "$apk" 'classes*.dex' || true
+              echo "===== NATIVE LIBRARY AND UNITY FILES ====="
+              unzip -Z1 "$apk" | grep -Ei '(^|/)(lib[^/]*\.so|global-metadata\.dat|data\.unity3d|resources\.assets|boot\.config|il2cpp_data)(/|$)|libil2cpp\.so|global-metadata\.dat' || true
               echo "===== APKTOOL DECODE ====="
-              base=$(basename "$apk" .apk)
               apktool d -f -s "$apk" -o "analysis-output/$base-decoded" > "analysis-output/$base-apktool.log" 2>&1 || true
               if [ -f "analysis-output/$base-decoded/AndroidManifest.xml" ]; then
                 cp "analysis-output/$base-decoded/AndroidManifest.xml" "analysis-output/$base-AndroidManifest.xml"
@@ -87,56 +75,90 @@ jobs:
               if [ -f "analysis-output/$base-decoded/apktool.yml" ]; then
                 cp "analysis-output/$base-decoded/apktool.yml" "analysis-output/$base-apktool.yml"
               fi
-            done
-          } | tee analysis-output/report.txt
+            } > "analysis-output/$base-package-report.txt"
+          done
 
-      - name: Extract update and network indicators
+      - name: Extract IL2CPP and Unity indicators
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, re
+          out = pathlib.Path("analysis-output")
+          native = out / "native"
+          native.mkdir(exist_ok=True)
+          report = []
+          for apk in pathlib.Path("work").glob("*.apk"):
+              with zipfile.ZipFile(apk) as z:
+                  names = z.namelist()
+                  report.append(f"APK: {apk.name}")
+                  report.append(f"Entries: {len(names)}")
+                  for name in names:
+                      low = name.lower()
+                      if any(k in low for k in ("libil2cpp.so", "global-metadata.dat", "unityplayer.so", "boot.config", "data.unity3d", "resources.assets")):
+                          info = z.getinfo(name)
+                          report.append(f"UNITY_FILE {name} size={info.file_size}")
+                          if low.endswith(("libil2cpp.so", "global-metadata.dat")):
+                              target = native / (pathlib.Path(name).parent.name + "_" + pathlib.Path(name).name)
+                              with z.open(name) as src, target.open("wb") as dst:
+                                  while True:
+                                      b = src.read(8*1024*1024)
+                                      if not b: break
+                                      dst.write(b)
+                              digest = hashlib.sha256(target.read_bytes()).hexdigest()
+                              report.append(f"EXTRACTED {target} sha256={digest}")
+                  report.append("DEX_FILES " + ", ".join(n for n in names if re.fullmatch(r"classes(\d*)\.dex", pathlib.Path(n).name)))
+          (out / "unity-il2cpp-inventory.txt").write_text("\n".join(report) + "\n")
+          PY
+          for f in analysis-output/native/*; do
+            [ -f "$f" ] || continue
+            strings -a -n 6 "$f" > "$f.strings.txt" || true
+            grep -Ei 'login|logout|server|gateway|zone|realm|role|player|character|battle|combat|socket|http|https|protobuf|message|opcode|packet|heartbeat|version|update|scene|map' "$f.strings.txt" | head -n 300 > "$f.relevant-strings.txt" || true
+          done
+
+      - name: Scan network and update indicators
         run: |
           python3 - <<'PY'
           import zipfile, re, pathlib
-          out = pathlib.Path("analysis-output/network-indicators.txt")
-          domains, candidates, files = set(), set(), set()
+          domains, candidates, paths = set(), set(), set()
           url_re = re.compile(rb'https?://([A-Za-z0-9.-]+)(?::[0-9]{1,5})?')
-          keyword_re = re.compile(rb'.{0,100}(?:update|version|manifest|patch|resource|cdn|login|server|gateway|realm|zone|config).{0,120}', re.I)
+          key_re = re.compile(rb'.{0,100}(?:update|version|manifest|patch|resource|cdn|login|server|gateway|realm|zone|config|socket|protocol).{0,120}', re.I)
           for apk in pathlib.Path("work").glob("*.apk"):
               with zipfile.ZipFile(apk) as z:
                   for info in z.infolist():
-                      if info.is_dir():
-                          continue
+                      if info.is_dir(): continue
                       name = info.filename
-                      if any(k in name.lower() for k in ("asset", "config", "unity", "data", "global-metadata")):
-                          files.add(name)
-                      if info.file_size > 80*1024*1024:
-                          continue
+                      if any(k in name.lower() for k in ("asset", "config", "unity", "data", "global-metadata", "lib/")): paths.add(name)
                       try:
-                          data = z.read(info)
-                      except Exception:
-                          continue
-                      for host in url_re.findall(data):
-                          try: domains.add(host.decode("ascii").lower())
-                          except Exception: pass
-                      if name.lower().endswith((".dex", ".json", ".xml", ".txt", ".bytes", ".dat", ".ini", ".cfg")):
-                          for match in keyword_re.findall(data):
-                              s = re.sub(rb'[^\x20-\x7e]', b' ', match).decode("ascii", "ignore")
-                              s = re.sub(r'(?i)(password|token|secret|authorization|cookie)\s*[:=]\s*\S+', r'\1=[REDACTED]', s)
-                              if s.strip():
-                                  candidates.add(s.strip()[:240])
+                          with z.open(info) as src:
+                              tail = b""
+                              while True:
+                                  chunk = src.read(4*1024*1024)
+                                  if not chunk: break
+                                  data = tail + chunk
+                                  for host in url_re.findall(data):
+                                      try: domains.add(host.decode("ascii").lower())
+                                      except Exception: pass
+                                  if name.lower().endswith((".dex", ".json", ".xml", ".txt", ".bytes", ".dat", ".ini", ".cfg", ".so")):
+                                      for m in key_re.findall(data):
+                                          s = re.sub(rb"[^\x20-\x7e]", b" ", m).decode("ascii", "ignore")
+                                          s = re.sub(r"(?i)(password|token|secret|authorization|cookie)\s*[:=]\s*\S+", r"\1=[REDACTED]", s)
+                                          if s.strip(): candidates.add(s.strip()[:240])
+                                  tail = data[-256:]
+                      except Exception: pass
+          out = pathlib.Path("analysis-output/network-indicators.txt")
           with out.open("w") as f:
-              f.write("APK network/update indicators (no credentials or URL query strings)\n")
-              f.write("\nHOSTNAMES\n")
+              f.write("HOSTNAMES (candidate strings, not confirmed endpoints)\n")
               f.writelines(x+"\n" for x in sorted(domains))
-              f.write("\nPOSSIBLE UPDATE/LOGIN CONFIG STRINGS\n")
-              f.writelines(x+"\n" for x in sorted(candidates)[:500])
+              f.write("\nPOSSIBLE PROTOCOL/UPDATE STRINGS\n")
+              f.writelines(x+"\n" for x in sorted(candidates)[:1500])
               f.write("\nRELEVANT APK PATHS\n")
-              f.writelines(x+"\n" for x in sorted(files)[:500])
-          print("Wrote", out, "domains:", len(domains), "strings:", len(candidates))
+              f.writelines(x+"\n" for x in sorted(paths))
+          print("domains", len(domains), "candidate strings", len(candidates), "paths", len(paths))
           PY
 
-      - name: Upload report
+      - name: Upload deep analysis reports
         uses: actions/upload-artifact@v4
         with:
-          name: apk-static-analysis
-          path: |
-            analysis-output/*.txt
-            analysis-output/*AndroidManifest.xml
+          name: apk-deep-analysis
+          path: analysis-output/
           retention-days: 7
