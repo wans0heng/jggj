@@ -135,3 +135,9 @@ The big-endian writer at `0xFAD4E4` emits four bytes from most-significant to le
 - receive-side accepted frame-length range: 8 through 262144 bytes
 
 Confidence: high for header layout, byte order, and payload offset; high for the message-ID source based on the virtual call's position in the message serialization path and agreement with receive dispatch. The exact symbolic managed method names for the two vtable slots have not yet been recovered from metadata, so the slot mapping remains documented as call-context identification rather than a fully symbolized vtable map.
+
+
+### TCP send vtable symbol mapping (2026-12-17)
+- Direct metadata v27 parsing identifies `GOEGame.Message.MessageBase.get_MessageID()` as method index `80167`, token `0x06002B2E`, vtable slot 7, and `WriteTo(...)` as method index `80168`, token `0x06002B2F`, vtable slot 8.
+- The generated vtable layout places slot 7 at byte offset `0x1A8` and slot 8 at `0x1B8`, exactly matching the send routine's virtual calls. Therefore `0xFAD154..0xFAD15C` is `MessageBase.WriteTo`, and `0xFAD178..0xFAD180` is `MessageBase.get_MessageID`.
+- The metadata also identifies `GOEGame.TcpClient.InitAllMsgType` (method index `79552`, token `0x060028C7`) and `GOEGame.Message.MsgParser.Parse` (method index `80175`, token `0x06002B36`). `InitAllMsgType` is the next target for recovering the message-ID registry.
