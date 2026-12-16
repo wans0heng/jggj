@@ -218,3 +218,10 @@ This confirms the client's resume design end-to-end: determine the existing file
 The output directory and filename are passed separately into the writer, and the writer concatenates them directly. The exact upstream construction of the output-directory string (including whether it ends with a path separator and which Unity storage root it uses) is still unresolved. Do not assume a particular Android storage directory until the caller that supplies `OutPathName` is traced.
 
 No server endpoint or URL template has been changed based on this finding.
+
+
+### Output-directory caller identified (workflow run 13)
+
+The `UpdateManager.OnDownloadStart` body passes the result of `GOEGame.FolderMod.GetFolder(5)` as the `OutPathName` argument to `MtWebClient.DownloadFileAsync`. This narrows the destination-path investigation: the output root is selected by the game's `FolderMod` helper using folder-type value `5`, rather than being assembled directly in `MtWebClient`.
+
+The meaning of folder type `5` and the concrete Android path returned by `FolderMod.GetFolder` are not yet established. A follow-up trace must inspect that helper and its enum/constants before naming a storage location.
