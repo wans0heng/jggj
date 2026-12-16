@@ -1844,7 +1844,7 @@ These spellings must not be treated as interchangeable without tracing the produ
 
 - Reconciled the `DownloadFileAsync()` argument registers with the queued item layout:
   - At `0x12BFE70–0x12BFE80`, the method saves `x1` (Url) in `x23`, `x2` (FileName) in `x22`, and `x3` (OutPathName) in `x20`.
-  - At `0x12BFEF8–0x12BFF04`, it stores Url and FileName together at the newly allocated work-item offsets `+0x16?`; the actual paired stores are `stp x23,x22,[item,#16]`, therefore `item+0x16` is not a field boundary: the two pointer fields are `item+0x10` = Url and `item+0x18` = FileName. `OutPathName` is stored at `item+0x20`.
+  - At `0x12BFEF8–0x12BFF04`, the paired store `stp x23,x22,[item,#16]` writes the two pointer fields: `item+0x10` = Url and `item+0x18` = FileName. `OutPathName` is stored separately at `item+0x20`.
 - In `LoadW3File()` / per-item routine `0x12C11AC`:
   - `0x12C12A4` loads the two string references from the queued item: `x20 = item+0x10 (Url)` and `x22 = item+0x18 (FileName)`.
   - `0x12C12C0–0x12C12D8` passes FileName through helper `0x120FD80`, then calls the confirmed two-string `String.Concat` implementation at `0x1EB391C` with Url as the first operand and the helper result as the second operand.
