@@ -122,8 +122,7 @@ class MainActivity : Activity() {
     }
 
     private fun requestStorageAccess() {
-        if (Build.VERSION.SDK_INT >= 30 && !Settings.canDrawOverlays(this) &&
-            !android.os.Environment.isExternalStorageManager()) {
+        if (Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
             try {
                 startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:$packageName")))
