@@ -572,6 +572,18 @@ jobs:
           for f in output/sdk-dispatch/methods-near-generic-dispatch.tsv output/sdk-dispatch/java-callback-xrefs.txt; do
             echo "===== $f ====="; head -c 30000 "$f" || true; echo
           done
+      - name: Resolve LTSDK Java class initializer and exact CDN callback dispatch
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p output/sdk-dispatch
+          aarch64-linux-gnu-objdump -d -C --start-address=0xdf8848 --stop-address=0xdf8b80 work/libil2cpp.so > output/sdk-dispatch/LTSDKNative_Android_cctor_df8848.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xdeab68 --stop-address=0xdeac94 work/libil2cpp.so > output/sdk-dispatch/LTSDKNative_Android_LT_GetUpdateCDNPath_deab68.asm
+          grep -n -E '0x3389598|LT_GetUpdateCDNPath|AndroidJavaClass|BaseSDK|rjsdk' output/update-string-literals.txt output/sdk-dispatch/java-callback-xrefs.txt || true
+          echo "===== Java class initializer ====="
+          cat output/sdk-dispatch/LTSDKNative_Android_cctor_df8848.asm
+          echo "===== static call wrapper ====="
+          cat output/sdk-dispatch/LTSDKNative_Android_LT_GetUpdateCDNPath_deab68.asm
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
