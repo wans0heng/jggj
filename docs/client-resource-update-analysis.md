@@ -1733,3 +1733,11 @@ These spellings must not be treated as interchangeable without tracing the produ
 - This confirms only that the packaged baseline/update sample uses type 1 throughout. It does not establish the meaning or behavior of other possible `tpe` values.
 - The literal `temp_back_down_load_file_list.u3d` is present at `0x3399330`, and its static relocation slot `0x32967C8` points to that literal. The current extracted updater call-site traces do not yet identify a reliable reference/use site for it. Its name alone is insufficient to claim that it is a backup, restore, or rollback file.
 - The downloader-side separator remains unresolved. The static slot at `0x32472C8` relocates to `0x337E298`, but the available data-section dump at that address is not a decoded managed-string value. No literal character is asserted from this evidence.
+
+
+### Run17: downloader separator slot is a metadata-usage indirection, not a directly readable string object
+
+- Re-examined `LoadW3File()` at `0x12C0EE8–0x12C0F04`. The code loads the slot at `0x32472C8`, then passes its value through the runtime metadata/string resolver at `0xB5FEE0` before using the returned object as the middle argument to the three-part concat helper at `0x1EB3B4C`.
+- The relocation target `0x337E298` contains values shaped like `0xA0000035`, `0xA0000037`, etc., matching an encoded metadata-usage table region rather than an IL2CPP string object's UTF-16 payload. Therefore reading those bytes as a string or inferring a separator character from them would be incorrect.
+- This narrows the remaining task: decode the metadata-usage entry at `0x337E298` through the runtime metadata-usage resolver and map its encoded token/index to the corresponding string literal. Until that mapping is completed, the downloader-side separator remains explicitly unknown.
+- No new reliable call-site reference to `temp_back_down_load_file_list.u3d` was found in the current updater disassembly. Its exact read/write semantics remain unproven.
