@@ -39,14 +39,12 @@ class TestServerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            getSharedPreferences("server_runtime", MODE_PRIVATE).edit().putBoolean("auto_start", false).apply()
             serverState = "STOPPING"
             stopServer()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        getSharedPreferences("server_runtime", MODE_PRIVATE).edit().putBoolean("auto_start", true).apply()
         serverState = "STARTING"
         startForeground(NOTIFICATION_ID, buildNotification("正在启动资源服务…"))
         if (server == null) {
