@@ -1648,3 +1648,11 @@ These spellings must not be treated as interchangeable without tracing the produ
 - The configured `CDN_LIST` field and SDK-returned candidate CDN list are distinct values. Remote manifest URL construction is confirmed, but the final ordinary resource URL's exact concatenation still needs a call-site-to-runtime-value trace.
 - The meaning of all `tpe` values is not recovered; only the observed ordinary-download queue gate `tpe == 1` is established for the examined branches.
 - No server endpoints, routes, or response schemas have been changed. Implementation must wait for the remaining URL, persisted-index, and deletion-policy questions to be resolved or explicitly designed as compatibility assumptions.
+
+
+### Run15 artifact recheck: raw manifest column order clarified
+
+- Rechecked the actual packaged files in the Run15 artifact. Both `packaged-filelist.txt` and `packaged-update.txt` use raw row order `filename|MD5|size|type`; `update.txt` additionally begins with a `#version ...` header. The extracted resource-index snapshots also use this same row order.
+- Important clarification to the earlier parser description: `ParseFileList()` reads the MD5 as a string from raw field 2 and parses raw field 3 as the integer size, then passes the values to the typed `DownloadFile` constructor in its constructor-argument order (name, size, MD5, type). Thus the raw manifest order is not `name|size|MD5|type`; do not implement the server output in that mistaken order.
+- The packaged baseline sample contains 2,293 resource rows (excluding header/blank-line accounting); the additional extracted `resource_indexes` snapshots contain 1,890 rows each. The two snapshots labelled original indexes are byte-identical, while one apply snapshot differs; these are analysis-side extracted index datasets, not proof of the live Android app's persisted local-index filename or path.
+- The Run15 recheck still does not prove the exact persistent local-index filename. The literal `filelist.txt` exists and is used as an asset/list name, but a string literal's presence alone does not prove it is the runtime file written by `SaveLocalVersion()`.
