@@ -1101,3 +1101,15 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 这是一个明确的SDK预下载回调触发 `StartUnZip=2` 状态的证据，也表明该回调参与预下载文件/缓存处理与解压阶段衔接。
 - 该函数没有写入 `Finish=12`。因此当前已追踪到的预下载回调也不能解释最终Finish状态。
 - 注意：`status==2` 是SDK回调自己的status参数，不等于 `EResourceUpdateStatus.StartUnZip=2`；二者只是数值相同，语义不同，不能混为一谈。
+
+
+### 19) 预下载上游检查入口（新增）
+- `CheckPreDownload()` RVA `0xEB8B98`，由 `dump.cs` 方法声明和反汇编入口确认。
+- 函数开始阶段将 `UpdateManager.unZipTotalSize`（`this+0xD0`）清零，并将 `unzipWaitTimer`（`this+0xE8`）清零。
+- 随后调用 `LT_BasegetPreDownloadlsSupport()` RVA `0x1895500`。dump.cs中该API声明为 `public static bool`，因此这里是在询问SDK是否支持预下载。
+- 该函数存在多个条件分支，并在不同分支将 `updateStatus`（`this+0x60`）写为 `StartUnZip=2` 或 `LocalVersion=4`；当前不把这些分支简化为“支持即预下载/不支持即跳过”，具体条件仍需逐条追踪。
+- SDK接口层还存在以下预下载相关API（`dump.cs`确认声明）：
+  - `LT_BasegetPreDownloadQueryList(string fileName,string fileMD5)`，RVA `0x18955F8`；
+  - `LT_BaseOpenPreDownloadInputStream_begin(string json)`，RVA `0x1895578`；
+  - `LT_BasesubmitPreDownloadUpdateResult(int status,string fileName)`，RVA `0x1895688`。
+- 这些API证明SDK接口层提供“查询预下载列表、打开预下载输入流、提交更新结果”三类能力；但仅凭接口声明不能确定实际调用顺序、JSON格式、文件内容读取方式或文件保存路径。下一步要沿SDK虚调用/回调链确认这些API何时被调用，并还原传入参数。
