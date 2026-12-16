@@ -83,6 +83,40 @@ jobs:
           print("Found files:", found)
           print("Reference hits:", len(references))
           PY
+
+      - name: Extract IL2CPP metadata and focused login traces
+        run: |
+          python3 - <<'PY'
+          import zipfile, tempfile, os, shutil, struct, re
+          outer='input/ZZ-Perf227-Dual-test-1.zip'
+          fd, apk_path=tempfile.mkstemp(suffix='.apk'); os.close(fd)
+          with zipfile.ZipFile(outer) as z:
+              apk_name=next(n for n in z.namelist() if n.lower().endswith('.apk'))
+              with z.open(apk_name) as src, open(apk_path,'wb') as dst: shutil.copyfileobj(src,dst,4*1024*1024)
+          report=[]
+          try:
+              with zipfile.ZipFile(apk_path) as apk:
+                  names=apk.namelist()
+                  targets=[n for n in names if n.endswith('global-metadata.dat') or (n.endswith('.so') and ('arm64' in n or 'armeabi' in n))]
+                  for name in targets:
+                      data=apk.read(name)
+                      out='output/'+name.rsplit('/',1)[-1]
+                      with open(out,'wb') as f: f.write(data)
+                      report.append(f'FILE {name} size={len(data)}')
+                      if name.endswith('global-metadata.dat') and len(data)>=64:
+                          words=struct.unpack('<16I',data[:64])
+                          report.append('METADATA_HEADER '+ ' '.join(hex(x) for x in words))
+                          # Metadata version is the second 32-bit word; offsets/lengths follow.
+                          report.append(f'METADATA_VERSION {words[1]}')
+                      # Extract URLs, API-like paths and login/SDK-related printable strings.
+                      strings=re.findall(rb'[ -~]{5,}',data)
+                      rx=re.compile(rb'(https?://|/api/|/login|/register|passport|account|token|openid|unionid|sdk|auth|role|heartbeat|verify|captcha)',re.I)
+                      hits=[s.decode('utf-8','replace') for s in strings if rx.search(s)]
+                      report.extend('HIT '+h[:500] for h in hits[:1200])
+              with open('output/IL2CPP_LOGIN_TRACE.txt','w') as f: f.write('\n'.join(report))
+              print('\n'.join(report[:150]))
+          finally: os.remove(apk_path)
+          PY
       - name: Fetch recommendation JSON from URLs embedded in client
         continue-on-error: true
         run: |
