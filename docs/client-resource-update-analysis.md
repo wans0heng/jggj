@@ -606,3 +606,19 @@ This closes the JSON key-to-field mapping: JSON `version` -> `GameConfig.VERSION
 ### Folder suffix mapping remains unresolved
 
 The relocation table confirms pointers to the directory-related literals `/Log/` (`0x3380708`), `/Image/` (`0x33806F0`), `/Res/Config/` (`0x3380738`), and `/resources/` (`0x33807C0`). The current `FolderMod.CreateFolder()` method body does not directly load these literal pointers in its visible instruction sequence; it delegates path handling through helper calls and a runtime type-based lookup. Consequently, these strings cannot yet be assigned to `FolderType` values from this method alone. The next trace must follow the helper methods and the path-map insertion call chain, rather than assuming enum-to-name correspondence.
+
+
+### FolderMod.CreateFolder: recovered type-to-path dispatch mechanism (run 19 re-analysis)
+
+A fresh disassembly of the original ARM64 body at RVA `0xF41610` clarifies how the folder suffix is selected:
+
+1. The incoming `FolderType` integer is saved at stack offset `[sp,#0x0C]`.
+2. The method obtains Unity's `Application.persistentDataPath` at `0xF41684`.
+3. It loads a global configuration/object reference and passes the saved enum integer by address to helper `0xB5FF9C`. The helper returns an object; this object is retained in `x20`.
+4. The method performs an indirect virtual call through that object's vtable at byte offset `0x168` (decimal 360; virtual slot index 45). The returned string is retained in `x21`. This is the per-type path-string result used by the next stage.
+5. It calls helper `0x1EBB41C` with the path-map object, persistent-data root, returned path string, and a null fourth argument. This helper builds the path-related value and passes it to the downstream dictionary helper at `0x1EC7ABC`.
+6. The method then checks/updates the relevant path-map state and invokes the follow-on helper paths for directory handling.
+
+This proves that the enum-to-suffix decision is indirect: a type-based lookup returns a configuration object, and that object's virtual method supplies the string. The literal suffixes are not selected by direct string comparisons inside `CreateFolder()`. The exact class name and concrete virtual-method implementations behind slot 45 are still unresolved, so no enum-to-suffix table is asserted yet.
+
+The generic helpers `0x1AF C06C` and `0x1AFB6C0` are called after the path-map helper and participate in the subsequent object/state checks; their names and high-level semantics are not inferred from their addresses alone. Continue by identifying the concrete object class returned from `0xB5FF9C`, then resolve its vtable slot 45 target(s) and match those implementations to the four confirmed directory literals.
