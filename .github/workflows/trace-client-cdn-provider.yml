@@ -165,9 +165,13 @@ jobs:
           mem={}
           for p in pathlib.Path("output").glob("got-*.txt"):
               for line in p.read_text(errors="replace").splitlines():
-                  m=re.match(r"\\s*([0-9a-fA-F]{7,8})\\s+((?:[0-9a-fA-F]{8}\\s*)+)",line)
-                  if m:
-                      base=int(m.group(1),16); raw=bytes.fromhex(m.group(2).replace(" ",""))
+                  parts=line.split()
+                  if len(parts)>=2 and re.fullmatch(r"[0-9a-fA-F]{7,8}",parts[0]):
+                      base=int(parts[0],16)
+                      raw=bytearray()
+                      for token in parts[1:]:
+                          if not re.fullmatch(r"[0-9a-fA-F]{8}",token): break
+                          raw.extend(bytes.fromhex(token))
                       for i,b in enumerate(raw): mem[base+i]=b
           slots=[0x325e740,0x326d078,0x325bb98,0x3270af0,0x3298d98,0x3252850,0x32ac330]
           out=[]
