@@ -203,6 +203,32 @@ jobs:
             start=${spec%%:*}; end=${spec##*:}
             aarch64-linux-gnu-objdump -s -j il2cpp --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/url-string-data-il2cpp.txt
           done
+      - name: Decode static URL string pointer arrays
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objcopy --dump-section .data=work/data.bin work/libil2cpp.so
+          aarch64-linux-gnu-objcopy --dump-section il2cpp=work/il2cpp.bin work/libil2cpp.so
+          python3 - <<'PY'
+          import pathlib,struct
+          data=pathlib.Path("work/data.bin").read_bytes(); code=pathlib.Path("work/il2cpp.bin").read_bytes()
+          data_vma=0x32ae318; code_vma=0xbc2c28
+          arrays=[0x333cfa8,0x333cb80,0x3341c00,0x33428c8,0x33402b0]
+          out=[]
+          for arr in arrays:
+              out.append(f"===== pointer array 0x{arr:x} =====")
+              off=arr-data_vma
+              for i in range(16):
+                  p=struct.unpack_from("<Q",data,off+i*8)[0]
+                  q=p-code_vma
+                  if 0<=q<len(code):
+                      raw=code[q:q+100]
+                      decoded=raw.split(b"\\x00",1)[0]
+                      try: s=decoded.decode("utf-8")
+                      except: s=repr(raw[:40])
+                      out.append(f"[{i}] 0x{p:x}: {s!r} | {raw[:40].hex()}")
+                  else: out.append(f"[{i}] 0x{p:x}: outside il2cpp section")
+          pathlib.Path("output/url-static-string-decoded.txt").write_text("\\n".join(out))
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
