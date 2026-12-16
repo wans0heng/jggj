@@ -1,0 +1,44 @@
+# ARM64 SDK login callback — source-binary verification
+
+## Source and build identity
+- Source: the newly attached `sjkwj.zip`.
+- Binary: `sjkwj/lib/arm64-v8a/libil2cpp.so`.
+- Size: 55,188,186 bytes.
+- ELF: 64-bit, little-endian, AArch64 (machine 183), Android NDK r19.
+- GNU Build ID: `bae1389691c47de697b63f1f1108ba7e33892ecc`.
+- This report uses only the ARM64 binary. The sibling `armeabi-v7a/libil2cpp.so` is ELF32 ARM and is excluded.
+
+## Function verification
+The function entry for `GameSDKListener.OnSDKLoginFinish` is at disassembly address `0x1897464`. The current ZIP's ARM64 binary was disassembled directly with LLVM objdump.
+
+The instruction words in the current binary's range `0x1897464..0x1898494` match the earlier `original-client-sdk-login-flow` ARM64 disassembly for every address present in both extracts (1,036 matching instructions). This verifies that the earlier callback analysis applies to this uploaded ARM64 binary; the new ELF Build ID is recorded above as the primary source identity.
+
+## Confirmed callback behavior
+1. The callback receives the SDK result as a string/object argument and enters JSON/object-processing logic.
+2. It accesses properties through the JSON object's internal property/dictionary structures and calls property accessors. The complete mapping from each accessor to the literal JSON key is not yet resolved.
+3. At `0x1897F54`, the callback derives a one-bit result with `and w20, w23, #0x1`.
+4. At `0x1897F58`, it stores that bit at `[x24, #0x19]`.
+5. The IL2CPP class layout identifies `GameSDKListener.<LoginSuccess>k__BackingField` at instance offset `0x19`; therefore this store is the `LoginSuccess` field.
+6. At `0x1898374`, it reloads the field and at `0x1898378` branches on zero/nonzero. This is the explicit success/failure fork.
+7. At `0x189845C`, it masks the callback result again and passes it as argument `w1` to the downstream call at `0x16B6EC8`, consistent with propagating the login-success boolean to later event handling.
+
+## SDK result field evidence
+The metadata contains these exact diagnostic format strings:
+- `OnSDKLoginFinish:result = {0},code = {1},MSG = {2},UID = {3},token = {4},userName = {5}`
+- `OnSDKLoginFinish:service_Id =`
+
+This confirms that the callback's diagnostic/result contract names `result`, `code`, `MSG`, `UID`, `token`, and `userName`. It does **not**, by itself, prove which JSON lookup instruction reads each key or where each value is stored.
+
+## Not yet proven
+- The exact JSON property lookup instruction/key mapping for `UID`, `token`, and `userName`.
+- The destination fields/properties receiving those three values.
+- The exact successful callback-to-`GameConfig.GetLoginUrl(uid, serviceId, token)` dataflow.
+- The server-side acceptance rules for the platform token.
+
+Do not infer UID/token extraction solely from the diagnostic format string. Next analysis should resolve the JSON property-name objects and follow the resulting string references into the game-login URL construction.
+
+## Reproduction
+```sh
+llvm-objdump -d --start-address=0x1897464 --stop-address=0x1898494 sjkwj/lib/arm64-v8a/libil2cpp.so
+readelf -n sjkwj/lib/arm64-v8a/libil2cpp.so
+```
