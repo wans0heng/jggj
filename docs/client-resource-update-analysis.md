@@ -929,3 +929,18 @@ A focused review of the complete `GetFileLength(string wwwPath)` body (`0x12C1D3
 - After reading `ContentLength`, this method does not call `GetResponseStream`, nor does it read response-body bytes. It disposes/releases request and response resources through its cleanup path.
 
 Best-supported compatibility conclusion: this is a separate default-GET WebRequest used to obtain the response `ContentLength`, not an explicitly configured HEAD request. It does not consume the response body in the analyzed method. Because it uses GET rather than HEAD, the server/CDN may still begin handling a normal GET response; the client simply does not read the body here. Verify actual wire behavior against the original CDN if exact HTTP semantics are needed, since runtime handlers/proxies can affect transport details.
+
+
+### Relationship between the length probe and the actual file-transfer request
+
+The `LoadW3File` data flow confirms that the length probe and the transfer request use the same URL string:
+
+- The URL is obtained from the download-info object and retained in `x20` (`0x12C12C0–0x12C12E0`).
+- `GetFileLength(x20)` is called at `0x12C12E4`.
+- After the length comparison and request setup, the actual transfer `WebRequest.Create(x20, ...)` call occurs at `0x12C13A4–0x12C13AC`. Thus the probe and transfer are separate requests to the same URL, not two different manifest/resource paths.
+- The actual transfer request then sets its range start using the saved resume offset at `0x12C1474–0x12C1480` (the `AddRange(int)` call previously identified). The length-probe method does not add a Range header.
+- The transfer response accepts status 200 or 206 (`0x12C14E8–0x12C14F8`), while the separate length probe accepts only status 200 before reading `ContentLength`.
+
+Compatibility implication: the server should expect two requests to the same resource URL during this client path: first a length-probe request (default WebRequest method; no Range call in `GetFileLength`), then a transfer request that may carry `Range: bytes=<local-offset>-`. The first method reads response `ContentLength` and does not consume the response stream. The second method reads the body and supports 200/206. Do not implement the first request as HEAD based on this evidence.
+
+Caveat: although the IL path proves two distinct WebRequest operations and the same URL argument, exact wire-level headers (User-Agent, Accept, connection reuse, redirects, compression) are not fully enumerated here and should not be invented in the server implementation.
