@@ -19,33 +19,65 @@ jobs:
         run: |
           mkdir -p input output
           gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "ZZ-Perf227-Dual-test-1.zip" --dir input
-      - name: Extract matching files
+      - name: Inspect outer and nested archives
         run: |
           python3 - <<'PY'
-          import os, zipfile
+          import os, zipfile, tempfile, shutil
           wanted = {"recommend.json", "insidelist.txt", "bundlemap.map.txt"}
-          os.makedirs("output", exist_ok=True)
+          interesting = ("recommend", "inside", "bundle", "manifest", "filelist", "version")
+          output = "output"
+          os.makedirs(output, exist_ok=True)
           found = {}
-          with zipfile.ZipFile("input/ZZ-Perf227-Dual-test-1.zip") as archive:
-              for item in archive.infolist():
-                  name = item.filename.rsplit("/", 1)[-1].lower()
-                  if name in wanted and name not in found and not item.is_dir():
-                      with archive.open(item) as src, open("output/" + name, "wb") as dst:
-                          while True:
-                              chunk = src.read(1024 * 1024)
-                              if not chunk:
-                                  break
-                              dst.write(chunk)
-                      found[name] = item.filename
-          with open("output/EXTRACTION_REPORT.txt", "w") as report:
-              for name in sorted(wanted):
-                  report.write(name + ": " + found.get(name, "NOT FOUND") + "\n")
-          print(found)
+          report = []
+          outer_path = "input/ZZ-Perf227-Dual-test-1.zip"
+
+          def inspect_zip(zf, label):
+              infos = zf.infolist()
+              report.append(f"\\nARCHIVE: {label} ({len(infos)} entries)")
+              nested_candidates = []
+              for item in infos:
+                  base = item.filename.rsplit("/", 1)[-1].lower()
+                  if any(k in base for k in interesting) or base.endswith((".apk", ".obb", ".zip", ".7z", ".rar", ".pak", ".bundle", ".unity3d")):
+                      report.append(f"{item.file_size}\\t{item.filename}")
+                  if base in wanted and base not in found and not item.is_dir():
+                      target = os.path.join(output, base)
+                      with zf.open(item) as src, open(target, "wb") as dst:
+                          shutil.copyfileobj(src, dst, 1024 * 1024)
+                      found[base] = label + " :: " + item.filename
+                  if not item.is_dir() and base.endswith((".apk", ".zip", ".obb")):
+                      nested_candidates.append(item)
+              return nested_candidates
+
+          with zipfile.ZipFile(outer_path) as outer:
+              nested = inspect_zip(outer, "release ZIP")
+              for item in nested:
+                  temp_path = None
+                  try:
+                      suffix = os.path.splitext(item.filename)[1]
+                      fd, temp_path = tempfile.mkstemp(suffix=suffix)
+                      os.close(fd)
+                      with outer.open(item) as src, open(temp_path, "wb") as dst:
+                          shutil.copyfileobj(src, dst, 1024 * 1024)
+                      if zipfile.is_zipfile(temp_path):
+                          with zipfile.ZipFile(temp_path) as inner:
+                              inspect_zip(inner, item.filename)
+                  except Exception as exc:
+                      report.append(f"NESTED SCAN ERROR: {item.filename}: {exc}")
+                  finally:
+                      if temp_path and os.path.exists(temp_path):
+                          os.remove(temp_path)
+
+          report.append("\\nEXTRACTION RESULTS:")
+          for name in sorted(wanted):
+              report.append(name + ": " + found.get(name, "NOT FOUND"))
+          with open(os.path.join(output, "INSPECTION_REPORT.txt"), "w") as f:
+              f.write("\\n".join(report))
+          print("\\n".join(report[-10:]))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: original-game-control-files
+          name: original-game-control-files-and-report
           path: output/
           if-no-files-found: warn
           retention-days: 14
