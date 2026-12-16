@@ -2294,3 +2294,19 @@ Unity C# 侧实际调用可明确写为：
 `com.longtugame.rjsdk.BaseSDK.LT_GetUpdateCDNPath()`
 
 这确认了 Java 桥接目标，但尚未确认该 Java 方法内部的 HTTP URL、HTTP method、请求参数或签名逻辑。下一步应在 APK DEX 中查找类 `com.longtugame.rjsdk.BaseSDK` 及静态方法 `LT_GetUpdateCDNPath`，或检查 SDK AAR/JAR / 对应 Java 源码。当前 artifact 不含 DEX，因此不虚构网络请求细节。
+
+
+## Run53：新增 DEX / LTGame 配置提取流程
+
+当前已确认 Java 桥接调用为 `com.longtugame.rjsdk.BaseSDK.LT_GetUpdateCDNPath()`，但现有 artifacts 没有 APK DEX。为取得下一段证据，本轮修改了 `.github/workflows/analyze-apk.yml`：
+
+- APK 解包从仅解资源模式改为完整 smali 解码（移除 apktool 的 `-s` 参数）。
+- 新增提取所有 `classes*.dex` 的步骤。
+- 新增提取 `assets/ltgame.cfg` 与 `assets/config.txt` 的步骤。
+- 新增收集 `com/longtugame/rjsdk/` 相关 smali，以及包含 `LT_GetUpdateCDNPath` 的 smali 文件。
+- 新增 DEX/配置/smali 文件清单，随 artifact 一并上传。
+
+修改已提交：`2c8c4396d1132d448b1f45edde5d8d32d2be56ba`。
+GitHub Actions 已自动触发新的 `Analyze APK Deeply` 运行：run `49732755403`，本次记录时状态为 `queued`，尚未完成。必须等运行成功并检查 artifact 后，才能确认是否提取到目标类和配置内容。
+
+本轮没有修改游戏服务端，也没有推断 CDN API URL。下一步检查 run `49732755403` 的执行结果及 artifact；如果 smali 中存在目标 Java 类，直接追踪其静态方法实现。
