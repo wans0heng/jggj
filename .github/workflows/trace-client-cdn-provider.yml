@@ -51,6 +51,10 @@ jobs:
           set -euo pipefail
           aarch64-linux-gnu-objdump -d -C --start-address=0xebe800 --stop-address=0xebec00 work/libil2cpp.so > output/DownloadRemoteFileList.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xf41400 --stop-address=0xf41880 work/libil2cpp.so > output/FolderMod_CreateFolder.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf49b74 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseConfig.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf4abd8 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseVersionConfig.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41528 --stop-address=0xf41610 work/libil2cpp.so > output/FolderMod_Init.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41a88 --stop-address=0xf41b38 work/libil2cpp.so > output/FolderMod_GetFolder.asm
           aarch64-linux-gnu-readelf -SW work/libil2cpp.so > output/elf-sections.txt
           aarch64-linux-gnu-readelf -rW work/libil2cpp.so > output/elf-relocations.txt
           aarch64-linux-gnu-objdump -s -j .data work/libil2cpp.so > output/data-section.txt
