@@ -94,7 +94,7 @@ jobs:
           python3 - <<'PY'
           import json,pathlib,re,subprocess
           methods=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace")).get("ScriptMethod",[])
-          pat=r"cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|FastStrFileGetWWW|OnDownloadStart|OnDownloadFinish|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile"
+          pat=r"cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|OnDownloadFileFailed|OnDownloadFileListFailed|DownloadFileAsync|LoadW3File|OnLoadedFile|CreateFile|GetFileLength|IsErrorCode|md5FileStream|md5file|GetMD5Str|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|FastStrFileGetWWW|OnDownloadStart|OnDownloadFinish|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile"
           chosen=[m for m in methods if re.search(pat,m.get("Name",""),re.I) and int(m.get("Address",0) or 0)>0]
           addrs=sorted({int(m["Address"]) for m in methods if int(m.get("Address",0) or 0)>0})
           out=pathlib.Path("output/cdn-method-asm"); out.mkdir(parents=True,exist_ok=True)
