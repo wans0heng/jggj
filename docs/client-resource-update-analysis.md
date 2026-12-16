@@ -835,3 +835,14 @@ The exact body of `MtWebClient.IsErrorCode` (RVA `0x12C223C`) is only four AArch
 - Every other status value returns `true` (error).
 
 `LoadW3File` calls the response-processing path that accepts the normal and partial-content cases, while the helper provides the exact status classification above. This independently confirms that a compatible HTTP resource server must return `200` for a fresh full response and `206` for a valid resumed-range response. A `403`, `404`, `416`, redirect status, or any other status is classified as an error by this helper; do not assume the client treats such responses as successful transfers. The helper alone does not prove whether each such status enters the `TheadFunc` exception counter or a separate callback path.
+
+
+### Non-200/206 HTTP response enters the transport error path (LoadW3File)
+
+The `LoadW3File` trace provides a more precise bridge between HTTP status handling and the worker error logic:
+
+- After obtaining the HTTP response, the client reads the response status code and branches directly to the normal body-stream path only for `200` or `206` (`0x12C14E8–0x12C14F4`).
+- Any other status branches to `0x12C1840`. That block reads the status code again, formats it into an error string, and constructs the transport exception/error object before control reaches the method's exception-handling tail (`0x12C1840–0x12C18C4`).
+- This is not the `NotifyConstState.NotExist` branch by itself. The status is first handled as a transport error inside `LoadW3File`; the worker's exception/retry machinery and eventual callback state are separate stages.
+
+Consequently, do not model HTTP `403`/`404` as an immediate `NotExist` CDN-switch signal solely from the status code. The confirmed `NotExist`-driven mirror rotation is a higher-level callback state; this HTTP branch first constructs a transport error. The exact mapping from each HTTP status/exception subtype to the eventual callback state remains unproven and needs a complete trace through the worker's catch/error routing. This distinction prevents conflating an HTTP 404 response with a missing-file callback state without evidence.
