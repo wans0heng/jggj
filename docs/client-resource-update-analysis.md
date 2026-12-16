@@ -1023,3 +1023,15 @@ A direct cross-check of the call target at the end of `OnDownloadCompleted` foun
 `UpdateManager` does declare public callbacks `updateCallBack` (`this + 0x18`) and `errorCallBack` (`this + 0x20`), plus `descCallBack` (`this + 0x28`) and `m_updateFiniahCallback` (`this + 0x38`). The inspected `OnDownloadCompleted` body also contains indirect generic/helper calls and collection updates, but the final `LogPointBySDK` call alone does not establish which callback is invoked, nor does it establish requeue/retry/termination behavior for an integrity mismatch. The exact consumer of the download completion callback still requires tracing the `MtWebClient.DownloadFileCompleted` event subscription and its delegate target.
 
 This correction does not change the confirmed integrity actions: MD5/size mismatch deletes the downloaded file; only incoming `NotExist` state 2 explicitly sets `isCDNChange` in this method. It narrows the remaining unknown to the callback/event wiring and subsequent update-queue state transitions.
+
+
+### MtWebClient.OnLoadedFile callback dispatch: concrete delegate field and captured payload
+
+The `OnLoadedFile(string fileName, NotifyConstState state, string err)` body at RVA `0x12C1A04` now identifies the callback mechanism more precisely:
+
+- It allocates the compiler-generated closure `MtWebClient.<>c__DisplayClass39_0` (constructor RVA `0x10B8964`).
+- It stores the `MtWebClient` instance, `fileName`, integer `state`, and `err` into closure fields at offsets `0x10`, `0x18`, `0x20`, and `0x28` respectively (`0x12C1A98–0x12C1AA0`).
+- It reads the instance field at `MtWebClient + 0x40`, which `dump.cs` declares as `Action<string, NotifyConstState, string> DownloadFileCompleted` (`0x12C1AA4–0x12C1ABC`).
+- It then schedules/invokes the generated closure method `<OnLoadedFile>b__0` (RVA `0x10B896C`) through the runtime callback helper path (`0x12C1B14–0x12C1B50`). The closure method is the place where the stored callback delegate and the captured arguments are consumed.
+
+This proves that `OnLoadedFile` dispatches the completion result through the `DownloadFileCompleted` delegate field, with the exact filename/state/error payload, using a generated closure. It does not yet identify which `UpdateManager` method is assigned to that delegate; that assignment must be found in the `UpdateManager.OnDownloadStart` setup path or its initialization/callback wiring. This is the next trace target. It also means the earlier `LogPointBySDK` call at the end of `UpdateManager.OnDownloadCompleted` is unrelated to this `MtWebClient` delegate dispatch mechanism.
