@@ -723,3 +723,18 @@ The static method `UpdateManager.ParseFileList(string, ref Dictionary<string,Dow
 The download pipeline uses `DownloadFile.name` as the downloader's filename argument and supplies `FolderMod.GetFolder(FolderType.Resources)` as the output directory. The previously inspected `BinFile.WriteApp` path construction combines the output directory and filename, then opens the resulting file for create/append. No parent-directory creation call has been established in this write path.
 
 Practical implication: a manifest name containing a relative subpath would be treated as part of the filename/path under the Resources root, not reduced to its basename. However, the current evidence does not prove that arbitrary nested paths are supported: the required parent directories must already exist or be created elsewhere. Before implementing nested-path support server-side, verify actual manifest examples and check whether another update stage creates those directories. The currently recovered asset-list sample was not available in the active analysis workspace for a fresh row-by-row path audit.
+
+
+### ZIP extraction versus ordinary asset download: confirmed distinction
+
+The original `UpdateManager.UnZipFile(string zipFile, string dir, string password, bool overWrite)` method is at RVA `0xEC2BB0`. Its disassembly shows:
+
+- It opens a ZIP stream and iterates entries using `ZipInputStream.GetNextEntry()` (RVA `0x2540F20`).
+- It obtains the current entry name through the entry-name getter (call at `0xEC2D48`, target RVA `0x207978C`).
+- In the extraction loop it concatenates path strings (calls to `System.String.Concat(string,string)`, RVA `0x1EB391C`, and `Concat(string,string,string)`, RVA `0x1EB3B4C`).
+- It calls `System.IO.Directory.CreateDirectory(string)` at `0xEC2D6C` on the path produced immediately before the call.
+- It then queries the ZIP entry's `IsDirectory` property and follows separate directory-entry versus file-entry handling.
+
+This proves that ZIP extraction has an explicit directory-creation step associated with the current ZIP entry path. It is distinct from the ordinary resource downloader's `BinFile.WriteApp` path, for which the inspected implementation only concatenates output directory + filename and opens the resulting file; no parent-directory creation call has been established there.
+
+Important limit: the current disassembly slice does not yet establish whether the ZIP extraction's CreateDirectory argument is always the entry's parent directory or the full entry path in every branch. Do not use this finding to claim that ordinary manifest downloads support nested folders. A definitive statement requires tracing the exact values in registers `x21/x23/x24` around `0xEC2D48–0xEC2D90` and the subsequent file-open path.
