@@ -1821,3 +1821,20 @@ These spellings must not be treated as interchangeable without tracing the produ
 - `0x14AF810` and `0x14AF8AC` are paired with a one-byte state output in several worker-like routines; their exact managed names are still not mapped. They should be treated as state/cancellation helper wrappers rather than HTTP calls until their metadata identity is recovered.
 - Consequence: the calls at `0x12C0C84` and `0x12C0CC8` do not create the HTTP request. The first participates in state checking; the second removes the processed queue head. The actual per-item processing path is reached through the current work-item data and the branches around `0x12C0CF4–0x12C0D20` / `0x12C0FDC`. Continue tracing those branches and the work-item type to identify the request construction site.
 - No final file URL pattern is added by this run; the filename-joining point remains unconfirmed.
+
+
+### Run26: correct worker-loop interpretation; lock object and queue item
+
+- Further inspection of `LoadW3File()` around `0x12C0C68–0x12C0D30` shows that the two helper calls previously described generically as state/cancellation checks are lock operations:
+  - `0x14AF810` is called with `x0 = this+0x50`, `x1 = &stack_bool`, `x2 = null`. This calling pattern matches `System.Threading.Monitor.Enter(object, ref bool lockTaken)`.
+  - `0x14AF8AC` is called with the same object and a null second argument after the protected operation; this matches `Monitor.Exit(object)`.
+  - The lock is acquired before accessing the collection and released after the queue-head removal. This interpretation is supported by the method's exact argument shape and the protected critical section; managed method metadata naming is still not independently recovered.
+- Correct field/collection mapping from the loop:
+  - `this+0x50` is the synchronization object (`lock` target), not the current work item.
+  - `this+0x58` is the pending-work `List<T>`; its `size` is read at +0x18, backing array at +0x10, and first element at array data offset +0x20.
+  - `x25` receives the first queued element (the work item) from that backing array.
+  - `0x24B1CE0` removes index 0 from the list while the lock is held.
+- This corrects the earlier Run25 description: the worker is not merely removing a generic “current collection item”; it explicitly locks `this+0x50`, reads the first item from the pending list at `this+0x58`, and removes that head element under the lock.
+- After leaving the critical section, branch `0x12C0CF4–0x12C0D20` decides whether to process the dequeued work item. The non-null work item is passed as `x1` to `0x12C11AC` at `0x12C0FF0`. This is the strongest current lead for the per-item download operation.
+- `0x12C11AC` is a substantial per-item routine. Its early path calls `0x12C1B6C`, then calls `0x12C1D38` to obtain a remote length, compares that result with the stored expected/known length, and proceeds through request/response operations. Later it explicitly accepts HTTP status `200` and `206` before reading the response stream. This confirms that `0x12C11AC` is the core per-item HTTP download routine; it is the next target for exact request URL and filename argument mapping.
+- The normal-loop URL is still not reconstructed by this run. Do not infer a final filename separator from the catch-path LF literal. The independently confirmed base URL remains `cdnDownloadURL + "/" + verStr + "/"`.
