@@ -1919,3 +1919,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 本轮尚未证明 descriptor `+0x88` 的首次写入指令，也没有恢复两个 kind8 token 的最终字符串。虽然 `0xB0E810` 会从该字段读取缓冲区基址，但不能据此把 `0xB075E4` 的 reader 指针直接等同于 descriptor `+0x88`。
 
 下一步需沿 `0xB075E4` 建立的子区段/记录引用，定位把解析结果写入 descriptor `+0x88` 的具体赋值点，并继续解析两个 token 对应的 kind8 引用链。实际 CDN URL path 仍未确认。
+
+
+## Run32：复核 descriptor +0x88 与 reader 输入结构的关系
+
+本轮直接核对了原始反汇编中的 `0xB07DDC`、`0xB0821C`、`0xB075E4` 和 `0xB08254`：
+
+1. `0xB07DDC` 分配 `0xD48` 字节对象，并显式初始化 `+0xA50`、`+0xA58)、`+0xA60) 及多个较高偏移的内部区域；这段构造代码没有显式写入 descriptor `+0x88`。
+2. 首次调用 `0xB0821C` 时，代码将 descriptor 的 `+0x8` 地址传给 `0xB075E4`，并把原始输入指针和长度传入。因而 `0xB075E4` 的 reader base 是 descriptor 内嵌区域，而不是 descriptor 本身。
+3. `0xB075E4` 将输入 buffer、长度和结束地址保存到 reader 状态，检查输入头部标记 `SBJB`，再通过头部描述的偏移/宽度读取多个子区段。它属于格式化二进制容器的 reader/parser。
+4. `0xB08254` 生成引用记录时，从 descriptor `+0x88` 读取基址，再加上 reader 解析得到的偏移，写入引用记录的 `+0x28`。这证实 `+0x88` 是后续 token/引用解析使用的一个独立数据区基址。
+5. 本轮仍未找到对 descriptor `+0x88` 的首次写入。由于构造函数未显式初始化它，赋值应发生在构造后续解析阶段或由被调用的通用子区段解析函数间接完成；目前不能把 reader 原始输入指针直接等同于该数据区基址。
+
+下一步应继续检查 `0xB075E4` 解析头部时调用的通用读取函数，以及 reader 后续阶段对 descriptor 字段的写回路径。两个目标 kind8 token 的最终字符串和完整 CDN URL path 仍未确认。
