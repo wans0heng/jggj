@@ -105,11 +105,33 @@ Payload message types use `WriteTo(ICodedOutputStream)` and `MergeFrom(ICodedInp
 ## Server API request-path and version parameter follow-up (2026-12-16)
 - `Main.LoadWebFile(url, callback, errorCallback)` creates/initializes `GOEGame.WebTask`; `WebTask.nextRequest()` calls `AssetUtils.Get(url, callback)`; `AssetUtils.Get` runs the `HttpGet` coroutine, which uses `UnityWebRequest.Get(url)`, sends the request, and returns `DownloadHandler.text`. No custom authorization/header setup was found in this request path.
 - `GameConfig.GetServerListUrl(offset,pageSize,uid,serviceId)` formats the `selectServerList` template using the configured `SERVER_LIST_HOST`, service ID, offset, page size, UID, and `VERSION_PACKAGE`.
-- Important distinction: `VERSION_PACKAGE` is a separate static field at offset `0x40`, initialized to string literal `"0"`; the config parser only has a `VERSION_CODE` key, and the supplied `config.txt` does not override `VERSION_PACKAGE`. Thus the server-list/version request parameter in this build is expected to be `version=0`, not `0.1.251`. This matches a successful live `getVersion?serviceId=4001&version=0` response.
-- The live `getVersion` endpoint returned the same response for `version=0` and `version=0.1.251`: `ret=0`, update version `0.1.269`, and update CDN `https://4007151206.cdn.123clouddisk.com/4007151206/ZZ`.
-- Live `selectServerList` and `recommendServerList` probes with empty UID returned HTTP 403 even when `version=0`. This confirms the empty-UID request is not sufficient; a valid UID/session or additional server-side condition is still needed. No actual gateway IP/port has been recovered yet.
+- `VERSION_PACKAGE` is a separate static field at offset `0x40`, initially set to `"0"`; however, the `VERSION_CODE` branch in `GameConfig.ParseConfig` copies the parsed config value into both `VERSION_CODE` (offset `0x30`) and `VERSION_PACKAGE` (offset `0x40`). The active `assets/config.txt` therefore makes the runtime request parameter `version=0.1.251`.
+- Credential-free diagnostic probes to `getVersion` with both `version=0` and `version=0.1.251` returned the same response: `ret=0`, update version `0.1.269`, and update CDN `https://4007151206.cdn.123clouddisk.com/4007151206/ZZ`. The `version=0` probe is not evidence of the client's active parameter.
+- Live `selectServerList` and `recommendServerList` probes with empty UID returned HTTP 403 in the tested variants. This confirms an empty UID is insufficient; a valid UID/session or additional server-side condition is still needed. No actual gateway IP/port has been recovered yet.
 
 
-### Correction: VERSION_PACKAGE is populated by VERSION_CODE
-- Further inspection of the `GameConfig.ParseConfig` string-switch branch for `VERSION_CODE` shows that it writes the parsed value to static field offset `0x30` (`VERSION_CODE`) and then copies the same string into offset `0x40` (`VERSION_PACKAGE`).
-- Therefore the initial static default `VERSION_PACKAGE="0"` is overwritten when `assets/config.txt` is parsed. The actual runtime value in this APK is `0.1.251`, and the client's `getVersion` and `selectServerList` URL templates use `version=0.1.251`. The earlier inference that the runtime query stays at `version=0` was incorrect.
+
+
+## ARM64 TCP send-frame construction — confirmed from source binary (2026-12-17)
+Source: `sjkwj/lib/arm64-v8a/libil2cpp.so`, ELF64 AArch64, GNU Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`.
+
+The outgoing frame construction is now resolved at the call-site level:
+
+1. In the send routine around `0xFAD0F0..0xFAD244`, the message object is held in `x21`; the backing output stream is `x20), and the stream-view object is stored at `[x19+0xB0]`.
+2. At `0xFAD130`, the routine reads the backing stream's length from `[x20+0x18]), subtracts the 8-byte header, and calls `0x1E006C8` with offset `8` and body length `streamLength-8`.
+3. `0x1E006C8` initializes the stream-view layout: backing stream pointer at `+0x10`, total length at `+0x18` (body length + 8), and slice offset at `+0x1C` (8).
+4. At `0xFAD154..0xFAD15C`, a virtual method on the message object is called through vtable slot `0x1B8`, with the stream view as its argument. This is the message serialization call corresponding to the client's `WriteTo` pattern.
+5. At `0xFAD168..0xFAD16C`, helper `0x1E00914` obtains the underlying stream's current Position and adds the view offset. Since the payload has just been written after the 8-byte reservation, this yields the final frame position/length.
+6. At `0xFAD178..0xFAD180`, a second virtual method is called on the same message object through vtable slot `0x1A8`; in this call context it supplies the message identifier, consistent with `MessageBase.MessageID` and the receive parser's ID dispatch.
+7. At `0xFAD220..0xFAD23C`, the routine writes the final stream position at frame offset 0 and the message ID at offset 4, using the big-endian 32-bit writer at `0xFAD4E4`.
+8. At `0xFAD244`, the assembled buffer and frame length are passed into the network send path.
+
+The big-endian writer at `0xFAD4E4` emits four bytes from most-significant to least-significant. The receive path independently reads the same two big-endian fields at `0xFAE65C` and `0xFAE66C`, validates frame length 8..`0x40000`, then dispatches message ID and payload to `0x12BEE54`.
+
+**Resulting wire format (confirmed):**
+- bytes 0–3: total frame length, unsigned 32-bit big-endian (includes the 8-byte header)
+- bytes 4–7: message ID, unsigned 32-bit big-endian
+- bytes 8 onward: serialized message payload
+- receive-side accepted frame-length range: 8 through 262144 bytes
+
+Confidence: high for header layout, byte order, and payload offset; high for the message-ID source based on the virtual call's position in the message serialization path and agreement with receive dispatch. The exact symbolic managed method names for the two vtable slots have not yet been recovered from metadata, so the slot mapping remains documented as call-context identification rather than a fully symbolized vtable map.
