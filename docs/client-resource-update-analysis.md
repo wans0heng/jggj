@@ -1712,3 +1712,13 @@ These spellings must not be treated as interchangeable without tracing the produ
 ### Evidence precedence note
 
 - Some earlier exploratory paragraphs in this document explicitly marked the persistent index path and payload deletion policy as unresolved. Those statements predate the later relocation/read-write callsite proof for `Resources/filelist.txt` and the later `DeleteLocalFileList()` payload-removal branch analysis. The later, specifically evidenced sections in this document supersede those earlier provisional statements.
+
+
+### Run15: caller-side resource URL separators resolved as forward slashes
+
+- Rechecked `OnDownloadStart()` (RVA `0xEBA9DC`) at `0xEBB1CC–0xEBB1E4`.
+- The separator argument is loaded from GOT slot `0x325BB98`; the ELF relocation/string map resolves that slot to the literal `/` at `0x3380670`.
+- The same resolved string is passed twice to the four-string URL helper. Therefore the caller-side base URL is now confirmed exactly as:
+  `cdnDownloadURL + "/" + DownloadFile.verStr + "/"`.
+- This confirms only the two separators used by `OnDownloadStart()`. The downloader-side separator used when combining this base URL with the file name is loaded through a different static slot (`0x32472C8`) and has not yet been decoded to a literal in the available trace. Do not silently assume it is also `/`, even though that is a plausible convention.
+- The final request URL structure is therefore `cdnDownloadURL + "/" + verStr + "/" + downloaderSeparator + fileName`; the remaining unresolved value is specifically `downloaderSeparator`.
