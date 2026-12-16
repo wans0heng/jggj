@@ -1332,3 +1332,14 @@ Reinspection of `0xAA17D0` confirms the call sequence:
 - `0xAA17F8`: calls `0xB07C44` afterwards.
 
 Thus clearing the 512-byte dispatch table is confirmed. This routine is in the `DllCanUnloadNow`-labelled region of the disassembly, so its placement alone does not establish that it is the one-time startup initializer; it may be a reset/teardown path. Separately, `0xB0D9F8` performs a locked registration and stores `x19` into `table[*(uint32_t *)(x19 + 0xA60)]`. Its registration caller/lifecycle is still unresolved. The two operations are now confirmed, but their order and startup relationship are not.
+
+
+### Run59: trace of the clear-and-rebuild routine
+
+The call chain around `0xAA17D0` is now more precise:
+
+- `0xAA17D0` calls `0xB12D2C`, clears the 4-byte state at `0x34B8B70`, then clears `0x34B8B78..0x34B8B77F` (`0x200` bytes) with `memset`.
+- It immediately calls `0xB07C44`.
+- `0xB07C44` reads a global linked/list-like source rooted at `0x3492268` (head at `+0x268`, iteration pointer at `+0x270`). It walks entries, allocates 88-byte and 72-byte records, builds associated string/record nodes, and appends them through the global vector-like structure at `0x34B8B58`/`0x34B8B60`.
+
+This is a confirmed clear-then-rebuild sequence for a registry-related structure. However, `0xB07C44` itself does not visibly write directly to the dispatch table at `0x34B8B78`; its direct work is rebuilding the companion registry/list structures. The direct dispatch-table store remains at `0xB0D9B4`, where a descriptor object is stored at `table[object->0xA60]`. A separate object-construction path at `0xB07DDC` allocates a `0xD48`-byte object, initializes its `+0xA60` field from a computed index, and calls `0xB0D8F8`; this is a strong candidate path feeding the registration routine, but the full call/lifecycle relationship still needs xref confirmation. Do not equate the `0xB07C44` rebuild with direct table population until that link is established.
