@@ -54,3 +54,24 @@ Source: the same v27 metadata paired with ARM64 Build ID `bae1389691c47de697b63f
 - Separate OneSDK model: `WMOnePlugin.WMOneLoginSuccessResult` (TypeDef `8202`) contains `userId`, `token`, `isNewUser`, and `prevLoginTime`; it is not the same schema as `GameSDKListener.OnSDKLoginFinish`'s logged `UID`/`token`/`userName` JSON. Keep these two representations distinct until the callback bridge is traced.
 
 Status: the JSON-key field catalogue and destination storage properties are confirmed from metadata. The exact callback instructions that assign `UID` and `token` into `PlatformSDK` setters are not yet proven; the method bodies/RVAs must be mapped next.
+
+### Exact SDKConfig JSON-key constant values recovered from field defaults
+The `SDKConfig` constants are literal string fields; their values were read from the metadata field-default table (not inferred from the log format):
+
+| Constant | Exact value |
+|---|---|
+| `JSON_KEY_RESULT` | `Result` |
+| `JSON_KEY_CODE` | `Code` |
+| `JSON_KEY_MSG` | `MSG` |
+| `JSON_KEY_UID` | `UID` |
+| `JSON_KEY_CHANNEL_ID` | `ChannelID` |
+| `JSON_KEY_TOKEN` | `Token` |
+| `JSON_KEY_SERVICE_ID` | `ServiceID` |
+| `JSON_KEY_USERNAME` | `UserName` |
+| `JSON_KEY_SERVICE_CODE` | `ServiceCode` |
+| `JSON_KEY_SNID` | `SNID` |
+| `JSON_KEY_DEVICE_ID` | `DeviceGroupID` |
+
+Important distinction: the callback's diagnostic format prints labels such as `token` and `userName`, but the actual `SDKConfig` constant values are case-sensitive `Token` and `UserName`. Do not normalize these names or substitute the diagnostic labels for the JSON key constants.
+
+This confirms the exact key strings available to the callback path. It still does not, by itself, prove which of these constants are read at each instruction in `OnSDKLoginFinish`; that use-site mapping remains the next disassembly task.
