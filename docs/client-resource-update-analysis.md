@@ -2576,3 +2576,35 @@ Java `BaseSDK.LT_GetUpdateCDNPath()` 仍是已检查 APK 中的空实现，因�
 5. 当前最稳妥结论：原版客户端存在完整的 managed/native 调用和回调处理骨架，且 Java bridge 的可见实现是空壳。仅凭静态 APK 无法证明外部运行时注入、反射替换或其他 SDK 初始化机制是否会补足该实现；也没有发现足够证据证明此路径在普通 Android 运行时能产出有效 domainList。
 
 本轮未更改 APK、服务器配置或路由。下一步将检查 `LTSDKImpl_Android.GetUpdateCDNPath` 与 `LTSDKNative_Android.LT_GetUpdateCDNPath` 的调用指令和 JNI method registration/映射，确认其究竟直接调用 Java 静态方法、通过 UnityPlayer/AndroidJavaObject 反射，还是存在另一层 native bridge；同时检查 GameSDKListener 的 JSON 回调如何解析 `CDNList`。
+
+
+## Run61 补充：JSON 回调入口与真实 CDN 子目录探测
+
+人工检查 Run61 artifact（Actions run `49750789984`，artifact `16975823546`）中的方法反汇编和网络探测报告，新增如下证据：
+
+### 1. SDK 回调实际有两种格式
+
+- `GameSDKListener.OnSDKGetUpdateCDNPathFinish(string json)`（RVA `0x18A1300`）是 JSON 入口；其后进入 JSON 解析和成功/失败处理分支。
+- `GameSDKListener.OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)`（RVA `0x1891BE0`）是直接参数入口，继续分发到事件/委托链。
+- APK Java SDK 常量将回调名定义为 `OnSDKGetUpdateCDNPathFinish`，JSON key 定义为 `CDNList`。这些是命名约定；尚无证据表明空的 Java `BaseSDK.LT_GetUpdateCDNPath()` 会实际触发该回调。
+- `LTSDKImpl_Android.GetUpdateCDNPath()` 的 ARM64 尾部将对象/方法信息和参数传给 IL2CPP 通用调用分发器（跳转目标 RVA `0x2520584`）。这不是可直接读出 Java 方法名的静态 JNI 符号；仍需结合该地址的 IL2CPP 方法元数据和注册表，确定实际被动态调用的 managed/native 目标。
+
+### 2. 按 version API 返回的完整 updateUrl 子目录探测
+
+Run61 对以下两个根地址分别探测 `filelist.txt`、`insidelist.txt`、`update.txt`、`version.json`、`recommend.json`：
+
+- `https://4007151206.cdn.123clouddisk.com/4007151206/ZZ`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ`
+
+结果在两个域名上一致：
+- `version.json`：HTTP 200，返回版本 `0.1.270`，`updateUrl` 指向对应的 `.cn` 或 `.com` 子目录。
+- `recommend.json`：HTTP 200，返回一个服务器列表，当前响应中的服务器 IP 为 `127.0.0.1`、端口 `18086`。
+- `filelist.txt`、`insidelist.txt`、`update.txt`：均 HTTP 403，响应体明确为 `{"code":1023,"message":"文件不存在"}`。
+
+解释边界：这确认 CDN 子目录和版本/推荐配置文件可访问，但这三个资源清单在被探测的确切路径下不存在。它不证明 CDN host 无效，也不证明清单永远不存在；文件可能由另一个 CDN 域名、SDK 回传的 domainList、不同资源子路径或另一套清单名提供。版本接口本身当时返回 `.com`，而 CDN 的 `version.json` 在 `.com` 和 `.cn` 各自返回对应域名；不能把这两者混为一谈。
+
+### 3. 当前判断与后续
+
+现阶段已经能确认：version API → updateUrl 子目录 → version/recommend JSON 这部分是可实际访问的；但真正的资源清单入口仍未命中。下一步应优先解析通用调用分发器 RVA `0x2520584` 的方法元数据/注册信息，及 JSON 回调 `OnSDKGetUpdateCDNPathFinish` 中的字段提取逻辑；同时在不猜测路径的前提下，从客户端配置/清单下载器的字符串和调用参数中继续还原真实清单 URL 模板。
+
+本轮没有修改远端服务、客户端配置或 APK。
