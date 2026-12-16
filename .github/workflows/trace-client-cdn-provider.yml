@@ -38,9 +38,11 @@ jobs:
           LIB="$(find work/artifact -type f -name libil2cpp.so -print -quit)"
           DUMP="$(find work/artifact -type f -name dump.cs -print -quit)"
           STRINGS="$(find work/artifact -type f \( -name metadata-stringliteral.json -o -name stringliteral.json \) -print -quit)"
-          test -n "$LIB" && test -n "$DUMP"
+          META="$(find work/artifact -type f -name global-metadata.dat -print -quit)"
+          test -n "$LIB" && test -n "$DUMP" && test -n "$META"
           cp "$LIB" work/libil2cpp.so
           cp "$DUMP" work/dump.cs
+          cp "$META" work/global-metadata.dat
           if [ -n "$STRINGS" ]; then cp "$STRINGS" work/metadata-stringliteral.json; fi
 
       - name: Disassemble URL, folder, and static initialization methods
