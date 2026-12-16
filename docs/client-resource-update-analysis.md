@@ -1062,3 +1062,15 @@ The `OnDownloadFinish` body (`0xEBB798`) confirms a distinct post-download stage
 - At its tail (`0xEBBA30–0xEBBA38`), it writes status value `11` to `this + 0x60`, which the enum identifies as `DynamicDownload`.
 
 Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which persists the local version state and transitions to `DynamicDownload = 11`. It does not directly set the final `Finish = 12` state. The remaining work is to trace `OnDynamicDownload` (`0xEBBA50`) and identify the exact condition that advances from DynamicDownload to Finish, including whether dynamic/pre-download resources or callbacks are involved.
+
+
+### 15) 主状态机与 DynamicDownload 阶段（新增）
+- `UpdateManager.Update()` RVA `0xEB88A4`，由 dump.cs 方法声明和反汇编入口确认。
+- Update每帧读取实例字段 `updateStatus`（`this+0x60`），通过跳转表分派状态；状态值范围检查为1..18（`0xEB88E0–0xEB88FC`）。
+- 状态 `DownloadFinish=10` 分支跳转至 `OnDownloadFinish()` RVA `0xEBB798`。
+- 状态 `DynamicDownload=11` 分支跳转至 `OnDynamicDownload()` RVA `0xEBBA50`。因此该阶段由Update持续调度，不是仅在进入时执行一次。
+- `OnDynamicDownload()`开头进行若干静态类型/单例初始化；随后检查 `this+0x70`（`localFileList`）。为空时调用 `ReadLocalFileList()` RVA `0xEBDBD4`。这是本地资源清单在动态下载阶段按需初始化的直接证据。
+- 函数还调用 `GameSDK.ShowRepairActive(true)` RVA `0xE97270`，并包含更新/SDK日志及状态清理逻辑；末尾检查另一个SDK对象的回调字段并将其布尔字段置为true。该回调字段的具体业务语义仍待进一步映射。
+- 目前没有从 `OnDynamicDownload()`确认其直接将 `updateStatus`设置为 `Finish=12`；不能把DynamicDownload等同于最终Finish。
+- 反汇编中出现立即数 `0xC`（12）的若干位置，有些作为传给SDK/文本辅助函数的参数，并非写入 `this+0x60`。因此不能仅凭立即数搜索认定最终Finish的设置点。
+- 下一步需继续追踪 `DynamicDownload`阶段涉及的SDK回调/资源列表处理，以及所有对 `this+0x60`写入12的实际数据流，确认最终Finish条件。
