@@ -2461,3 +2461,32 @@ Next proof required: locate all writes to PlatformSDK instance offset 0x150, ide
 2. **资源 CDN / 静态启动资源**：APK 字符串池包含 `.cn/4007151206/ZZ/version.json`、`recommend.json`、`servers-` 等路径线索；另有 `filelist.txt`、`/update.txt` 常量。它们属于不同的资源访问线索，不能据此认定清单就在 CDN 根目录，也不能与版本接口返回的 `.com` updateUrl 合并成一个固定地址。
 
 下一步需要追 `ParseVersionConfig` 对 JSON 字段 `updateUrl` 的具体赋值目标，以及 `UpdateManager.DownloadRemoteFileList/DownloadUpdateFileList/OnDownloadStart` 如何消费该字段并构造清单与文件 URL；同时查明 `CheckRemoteVersion` 是从哪里被调用。没有修改任何服务端路由或 APK 配置。
+
+
+## Run58 复核补充：清单下载器确实读取运行时 CDNList（2026-12-16）
+
+本轮直接检查 `UpdateManager_ebe704.asm`（`DownloadRemoteFileList(object)`, RVA `0xEBE704`），确认此前关键疑问中的一段：
+
+- 方法在 RVA `0xEBE830` 调用 `PlatformSDK.GetCDNPath()`。
+- 返回值保存在寄存器 `x24`，随后作为字符串处理。
+- 方法入口附近将字符常量 `0x2c`（逗号）载入 `w23`，后续通过字符串/数组处理路径把域名列表拆成候选项。
+- 生成的候选 URL 列表保存到 UpdateManager 实例偏移 `0xF0`，与 dump.cs 中 `cdnURLList` 字段一致；当前 CDN 索引保存在偏移 `0xF8`（`cdnIdx`）。
+- 这说明 `PlatformSDK.CDNList` 不只是一个闲置 getter：资源清单下载器确实读取它，并把它用于候选 CDN 列表准备。
+
+这条证据把两个先前分开的静态事实连接起来：`Main.OnSDKCDNResult` 成功时写入 `PlatformSDK.CDNList`，而 `UpdateManager.DownloadRemoteFileList` 随后从 `PlatformSDK.GetCDNPath()` 读取它。**但这仍不能消除 Java `BaseSDK.LT_GetUpdateCDNPath()` 空 stub 带来的运行时疑点**：当前静态分析证明了“如果字段被填充，清单下载器会消费它”，还没有证明 Android 运行时成功填充了该字段。
+
+### 资源更新器的关键字段与职责
+
+- `UpdateManager.cdnDownloadURL`：实例偏移 `0x88`。
+- `UpdateManager.fileListText`：实例偏移 `0xC8`。
+- `UpdateManager.cdnURLList`：实例偏移 `0xF0`。
+- `UpdateManager.cdnIdx`：实例偏移 `0xF8`。
+- `UpdateManager.isCDNChange`：实例偏移 `0xFC`。
+
+### 尚未确认的内容
+
+- `GameConfig.ParseVersionConfig(string)` 会解析版本 JSON，但目前尚未可靠确认 JSON 的 `updateUrl` 字段是否赋值给 `GameConfig.UpdateUrl`、`GameConfig.CDN_URL` 或其他字段；不把字段名相似当作证明。
+- `DownloadRemoteFileList` 已证实读取 `PlatformSDK.CDNList` 并准备逗号分隔的 CDN 候选列表，但每个候选的清单文件名、目录前缀和完整 URL 格式仍需从后续调用及回调参数中逐项还原。
+- `GameConfig.CDN_LIST`（静态配置）、`GameConfig.CDN_URL`、`GameConfig.UpdateUrl` 和 `PlatformSDK.CDNList`（运行时字段）是四个不同字段，不应互相替代。
+
+本轮没有发起新的猜测性 CDN URL 探测，也没有修改服务器路由或客户端配置。
