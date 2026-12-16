@@ -469,3 +469,21 @@ candidateCDN
 ```
 
 The `GameConfig` field-offset matches suggest slots 2 and 5 may be `CDN_LIST` and `VERSION_SHOW`, respectively, but they are not promoted to confirmed field identities until the class static-data owner is cross-referenced. No complete URL template is asserted yet.
+
+
+### GameConfig static-field offsets matched to manifest URL slots
+
+The saved `dump.cs` declaration for `GameConfig` provides the exact static-field layout:
+
+- `VERSION_SHOW` at static offset `0x38`
+- `CDN_LIST` at static offset `0x58`
+
+In `UpdateManager.DownloadRemoteFileList`, the value stored in URL-array slot 2 is loaded from a class static-data block at offset `0x58`, and slot 5 is loaded from that same class static-data block at offset `0x38`. Both offsets match the `GameConfig` declaration exactly. This strongly identifies slot 2 as `GameConfig.CDN_LIST` and slot 5 as `GameConfig.VERSION_SHOW`; the class metadata identity at the static-field access site is still being cross-checked, so retain this as a high-confidence field-layout match rather than a final owner-class proof.
+
+The resulting high-confidence URL-array expression is:
+
+```text
+candidateCDN + A + GameConfig.CDN_LIST + A + C + GameConfig.VERSION_SHOW
+```
+
+where A is the same static string at both slots 1 and 3, and C is read from the static field address `0x32AC330`. Exact values for A and C remain unresolved. Note that `GameConfig.CDN_LIST` here is the config value in the manifest URL builder; it is distinct from the parsed candidate list held in `UpdateManager.cdnURLList`.
