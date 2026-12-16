@@ -1874,3 +1874,22 @@ These spellings must not be treated as interchangeable without tracing the produ
 - Checked all 2,293 entries in `docs/analysis-results/run15/packaged-filelist.txt`.
 - None of the 2,293 manifest filename fields contains `/`; the filenames are flat names, not directory paths. Therefore URL-encoding the entire filename does not collapse an intended directory hierarchy in this packaged manifest.
 - 834 of the 2,293 names contain characters outside the encoder's safe ASCII set, primarily Chinese characters. Those names are encoded as UTF-8 bytes followed by uppercase `%HH` escapes. No manifest filename contains a space or plus sign in this list, so the encoder's space-to-`+` behavior does not affect these 2,293 packaged names.
+
+
+## Run29：IL2CPP kind8 数据解析阶段的进一步确认
+
+本轮从恢复的原始 `libil2cpp.so` 直接反汇编以下地址：
+- `0xB0D9DC`：解析器阶段入口/调度代码
+- `0xB0DAF8`：主记录初始化与解析调度
+- `0xB0E810`：kind8 记录辅助索引准备
+- `0xB0F034`：另一组记录索引准备
+- `0xB0F110`：kind8 行记录解析器
+
+可确认的事实：
+1. `0xB0D9DC` 先调用 `0xB0DAF8`，随后按顺序调用多个准备/解析阶段，其中包括 `0xB0E810`、`0xB0F034` 和 `0xB0F110`。这些阶段属于同一个 descriptor 对象的构建流程，而不是三个互不相关的字符串函数。
+2. `0xB0E810` 从 descriptor 的 `+0x88` 缓冲区读取 kind8 数据。它调用 `0xB0BF58` 解码压缩整数，并以解码器返回的 consumed-byte count 推进源缓冲区位置；随后把解析结果与 `+0xB80` lookup array、`+0xB68` 的 0x30-byte kind8 records 关联。
+3. `0xB0E810` 为 kind8 records 建立辅助索引/引用记录；它本身不把两个目标 token 直接转换成 URL 字符串。
+4. `0xB0F034` 读取 descriptor 的 `+0x324` 条目，并调用 `0xB11944` 取得带标记的解析结果，再更新 `+0xD18`（0x38-byte records）及 `+0xD30`（0x20-byte records）中的索引字段。它是索引准备阶段，不是 CDN URL 字符串解码器。
+5. 因此，`0x2000A4A5` 与 `0x200093A1` 必须沿 descriptor 的记录引用/嵌套解析关系继续追踪；不能把 token 低位当成 `global-metadata.dat` 文件偏移，也不能把 `0xB0E810` 的 lookup index 直接当作字符串索引。
+
+当前未确认：descriptor `+0x88` 原始缓冲区的装载来源、两个 kind8 token 最终指向的字符串对象，以及它们在 `DownloadRemoteFileList` 中对应的实际 URL path。故本轮不修改服务端路由或猜测 CDN 地址。
