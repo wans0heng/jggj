@@ -19,10 +19,10 @@ jobs:
         run: |
           mkdir -p input output
           gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "ZZ-Perf227-Dual-test-1.zip" --dir input
-      - name: Extract controls and inspect client references
+      - name: Extract controls, inspect client references, and fetch referenced recommendation data
         run: |
           python3 - <<'PY'
-          import os, zipfile, tempfile, shutil, re
+          import os, zipfile, tempfile, shutil
           wanted = {"recommend.json", "insidelist.txt", "bundlemap.map.txt"}
           output = "output"
           os.makedirs(output, exist_ok=True)
@@ -61,8 +61,7 @@ jobs:
                               found[base] = item.filename
                           if base.endswith((".so", ".dll", ".dat", ".json", ".txt", ".xml")) or "metadata" in base:
                               try:
-                                  with apk.open(item) as f:
-                                      scan_bytes(item.filename, f.read())
+                                  with apk.open(item) as f: scan_bytes(item.filename, f.read())
                               except Exception as e:
                                   references.append(f"READ ERROR {item.filename}: {e}")
               finally:
@@ -76,12 +75,30 @@ jobs:
                   f.write(name + ": " + found.get(name, "NOT FOUND") + "\\n")
           print("Found files:", found)
           print("Reference hits:", len(references))
-          for line in references[:30]: print(line[:500])
           PY
+      - name: Fetch recommendation JSON from URLs embedded in client
+        continue-on-error: true
+        run: |
+          set +e
+          curl -fL --retry 2 --connect-timeout 20 --max-time 120 \
+            'https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json' \
+            -o output/recommend.json
+          echo "CDN_RECOMMEND_HTTP_EXIT=$?" >> output/REMOTE_FETCH_REPORT.txt
+          curl -fL --retry 1 --connect-timeout 20 --max-time 120 \
+            'https://vip.123yx.com/4007151206/ZZ/recommend.json' \
+            -o output/recommend-vip.json
+          echo "VIP_RECOMMEND_HTTP_EXIT=$?" >> output/REMOTE_FETCH_REPORT.txt
+          for f in output/recommend.json output/recommend-vip.json; do
+            if [ -f "$f" ]; then
+              echo "$f size=$(wc -c < "$f")" >> output/REMOTE_FETCH_REPORT.txt
+              head -c 300 "$f" >> output/REMOTE_FETCH_REPORT.txt
+              echo >> output/REMOTE_FETCH_REPORT.txt
+            fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: original-game-controls-and-client-reference-search
+          name: original-game-controls-and-recommend-json
           path: output/
           if-no-files-found: warn
           retention-days: 14
