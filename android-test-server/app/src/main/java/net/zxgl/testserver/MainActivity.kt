@@ -2,6 +2,9 @@ package net.zxgl.testserver
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -20,6 +24,8 @@ import java.net.URL
 class MainActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var logView: TextView
+    private lateinit var startButton: Button
+    private lateinit var stopButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private val refreshTask = object : Runnable {
         override fun run() {
@@ -29,69 +35,120 @@ class MainActivity : Activity() {
         }
     }
 
+    private val ink = Color.rgb(35, 42, 54)
+    private val muted = Color.rgb(112, 120, 132)
+    private val page = Color.rgb(246, 247, 250)
+    private val panel = Color.WHITE
+    private val accent = Color.rgb(42, 145, 132)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ServerLog.init(applicationContext)
+        window.statusBarColor = page
+        window.navigationBarColor = page
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(24, 28, 24, 24)
+            setPadding(dp(22), dp(28), dp(22), dp(26))
+            setBackgroundColor(page)
         }
+
         content.addView(TextView(this).apply {
-            text = "诛仙归来 · 原版资源服务端"
-            textSize = 23f
+            text = "本地资源服务端"
+            textSize = 26f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
         })
         content.addView(TextView(this).apply {
-            text = "纯资源更新服务｜HTTP 端口 8787｜无数据库、无角色系统"
+            text = "诛仙归来 · 原版资源更新服务"
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(0, dp(5), 0, dp(20))
+        })
+
+        val statusCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = rounded(panel, 16)
+        }
+        statusCard.addView(TextView(this).apply {
+            text = "服务状态"
             textSize = 13f
-            setPadding(0, 8, 0, 18)
+            setTextColor(muted)
         })
         statusView = TextView(this).apply {
-            textSize = 16f
-            setPadding(12, 14, 12, 14)
+            textSize = 15f
+            setTextColor(ink)
+            setPadding(0, dp(8), 0, 0)
         }
-        content.addView(statusView)
-        content.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(Button(this@MainActivity).apply {
-                text = "启动服务"
-                setOnClickListener { startServer() }
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Button(this@MainActivity).apply {
-                text = "停止服务"
-                setOnClickListener { stopServer() }
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        })
-        content.addView(Button(this).apply {
-            text = "设置资源目录 / 管理资源文件"
-            setOnClickListener { startActivity(Intent(this@MainActivity, ResourceManagerActivity::class.java)) }
-        })
-        content.addView(Button(this).apply {
-            text = "授予手机文件访问权限"
-            setOnClickListener { requestStorageAccess() }
-        })
-        content.addView(Button(this).apply {
-            text = "测试本机更新接口"
-            setOnClickListener { testEndpoints() }
-        })
-        content.addView(TextView(this).apply {
-            text = "运行日志"
-            textSize = 18f
-            setPadding(0, 20, 0, 8)
-        })
-        logView = TextView(this).apply {
+        statusCard.addView(statusView)
+        content.addView(statusCard, matchWrap())
+        addGap(content, 16)
+
+        startButton = actionButton("启动服务", accent, Color.WHITE) { startServer() }
+        stopButton = actionButton("停止服务", Color.rgb(232, 235, 239), muted) { stopServer() }
+        content.addView(startButton, matchWrap())
+        addGap(content, 10)
+        content.addView(stopButton, matchWrap())
+        addGap(content, 18)
+
+        sectionLabel(content, "资源与连接")
+        content.addView(actionButton("资源文件管理", Color.rgb(220, 224, 223), ink) {
+            startActivity(Intent(this, ResourceManagerActivity::class.java))
+        }, matchWrap())
+        addGap(content, 10)
+        content.addView(actionButton("手机文件访问权限", Color.rgb(220, 224, 223), ink) {
+            requestStorageAccess()
+        }, matchWrap())
+        addGap(content, 10)
+        content.addView(actionButton("测试本机更新接口", Color.rgb(220, 224, 223), ink) {
+            testEndpoints()
+        }, matchWrap())
+        addGap(content, 14)
+
+        val note = TextView(this).apply {
+            text = "服务地址  http://127.0.0.1:8787\n手机重启后需手动打开本应用并启动服务。"
             textSize = 12f
-            typeface = android.graphics.Typeface.MONOSPACE
-            setTextIsSelectable(true)
-            setPadding(10, 10, 10, 10)
+            setTextColor(muted)
+            setPadding(dp(4), dp(4), dp(4), dp(8))
         }
-        content.addView(ScrollView(this).apply { addView(logView) },
-            LinearLayout.LayoutParams(-1, (260 * resources.displayMetrics.density).toInt()))
-        content.addView(Button(this).apply {
-            text = "清空日志"
+        content.addView(note)
+
+        val logHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        logHeader.addView(TextView(this).apply {
+            text = "运行日志"
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        logHeader.addView(TextView(this).apply {
+            text = "清空"
+            textSize = 13f
+            setTextColor(accent)
+            setPadding(dp(12), dp(8), dp(4), dp(8))
             setOnClickListener { ServerLog.clear(applicationContext); refreshLog() }
         })
-        setContentView(ScrollView(this).apply { addView(content) })
+        content.addView(logHeader)
+        logView = TextView(this).apply {
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.rgb(66, 74, 86))
+            setTextIsSelectable(true)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = rounded(panel, 12)
+            minHeight = dp(110)
+        }
+        content.addView(logView, matchWrap())
+
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(page)
+            addView(content)
+        })
         refreshStatus()
         refreshLog()
     }
@@ -119,13 +176,13 @@ class MainActivity : Activity() {
 
     private fun stopServer() {
         startService(Intent(this, TestServerService::class.java).setAction(TestServerService.ACTION_STOP))
+        Toast.makeText(this, "已发送停止命令", Toast.LENGTH_SHORT).show()
     }
 
     private fun requestStorageAccess() {
         if (Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
             try {
-                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:$packageName")))
+                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
             } catch (_: Exception) {
                 startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
             }
@@ -139,7 +196,7 @@ class MainActivity : Activity() {
             val paths = listOf("/", "/health", "/game/getVersion")
             val results = paths.map { path ->
                 try {
-                    val connection = (URL("http://127.0.0.1:8787$path").openConnection() as HttpURLConnection)
+                    val connection = URL("http://127.0.0.1:8787$path").openConnection() as HttpURLConnection
                     connection.connectTimeout = 3000
                     connection.readTimeout = 3000
                     val code = connection.responseCode
@@ -161,14 +218,56 @@ class MainActivity : Activity() {
 
     private fun refreshStatus() {
         val running = TestServerService.isRunning
+        val root = ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未设置"
         statusView.text = if (running) {
-            "状态：运行中\n地址：http://127.0.0.1:8787/\n资源目录：${ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未设置"}"
+            "● 运行中\nhttp://127.0.0.1:8787/\n资源目录：$root"
         } else {
-            "状态：未运行\n请先设置资源目录，再启动服务。\n资源目录：${ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未设置"}"
+            "○ 未启动\n设置好资源目录后，点击下方“启动服务”。\n资源目录：$root"
         }
+        statusView.setTextColor(if (running) accent else ink)
+        startButton.isEnabled = !running
+        startButton.alpha = if (running) 0.55f else 1f
+        stopButton.isEnabled = running
+        stopButton.alpha = if (running) 1f else 0.65f
     }
 
     private fun refreshLog() {
-        if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext)
+        if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext).ifBlank { "暂无日志" }
     }
+
+    private fun sectionLabel(parent: LinearLayout, label: String) {
+        parent.addView(TextView(this).apply {
+            text = label
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+            setPadding(dp(2), 0, 0, dp(10))
+        })
+    }
+
+    private fun actionButton(label: String, color: Int, textColor: Int, action: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            textSize = 16f
+            isAllCaps = false
+            setTextColor(textColor)
+            background = rounded(color, 10)
+            minHeight = dp(58)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            stateListAnimator = null
+            elevation = dp(1).toFloat()
+            setOnClickListener { action() }
+        }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun addGap(parent: LinearLayout, height: Int) {
+        parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height)))
+    }
+
+    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
