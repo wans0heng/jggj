@@ -1838,3 +1838,17 @@ These spellings must not be treated as interchangeable without tracing the produ
 - After leaving the critical section, branch `0x12C0CF4–0x12C0D20` decides whether to process the dequeued work item. The non-null work item is passed as `x1` to `0x12C11AC` at `0x12C0FF0`. This is the strongest current lead for the per-item download operation.
 - `0x12C11AC` is a substantial per-item routine. Its early path calls `0x12C1B6C`, then calls `0x12C1D38` to obtain a remote length, compares that result with the stored expected/known length, and proceeds through request/response operations. Later it explicitly accepts HTTP status `200` and `206` before reading the response stream. This confirms that `0x12C11AC` is the core per-item HTTP download routine; it is the next target for exact request URL and filename argument mapping.
 - The normal-loop URL is still not reconstructed by this run. Do not infer a final filename separator from the catch-path LF literal. The independently confirmed base URL remains `cdnDownloadURL + "/" + verStr + "/"`.
+
+
+### Run27: prove the URL operand order in the per-file worker
+
+- Reconciled the `DownloadFileAsync()` argument registers with the queued item layout:
+  - At `0x12BFE70–0x12BFE80`, the method saves `x1` (Url) in `x23`, `x2` (FileName) in `x22`, and `x3` (OutPathName) in `x20`.
+  - At `0x12BFEF8–0x12BFF04`, it stores Url and FileName together at the newly allocated work-item offsets `+0x16?`; the actual paired stores are `stp x23,x22,[item,#16]`, therefore `item+0x16` is not a field boundary: the two pointer fields are `item+0x10` = Url and `item+0x18` = FileName. `OutPathName` is stored at `item+0x20`.
+- In `LoadW3File()` / per-item routine `0x12C11AC`:
+  - `0x12C12A4` loads the two string references from the queued item: `x20 = item+0x10 (Url)` and `x22 = item+0x18 (FileName)`.
+  - `0x12C12C0–0x12C12D8` passes FileName through helper `0x120FD80`, then calls the confirmed two-string `String.Concat` implementation at `0x1EB391C` with Url as the first operand and the helper result as the second operand.
+  - `0x12C12DC–0x12C12E4` passes the concatenated string to `GetFileLength()` (`0x12C1D38`). That method creates a `WebRequest` from its string argument, applies a 5000 ms timeout, and calls `GetResponse()`. Thus this concat is positively on the normal remote-length/request path, unlike the LF concat in the catch handler.
+- This proves the operand order and the effective pattern `Url + Transform(FileName)` for the URL used by the remote-length request. The `String.Concat` call itself inserts no slash or other separator. The helper `0x120FD80` performs a nontrivial platform/service-mediated transformation of the filename; its exact managed identity and output rules are not yet established. Therefore do not yet reduce the expression to a literal `baseUrl + filename` or claim how special characters are escaped.
+- `OutPathName` is a separate work-item field at `+0x20`. It is not included in the URL concat. The local output path is assembled later by the file-write path and remains a separate analysis item.
+- Practical implication for the already-confirmed caller: `OnDownloadStart()` supplies a base URL ending in `/` (`cdnDownloadURL + "/" + verStr + "/"`) and passes the manifest filename as the separate `FileName` argument. The worker then concatenates that base URL with the transformed filename. This strongly supports a base-path-plus-file-name URL, while the exact transformation performed by `0x120FD80` remains open.
