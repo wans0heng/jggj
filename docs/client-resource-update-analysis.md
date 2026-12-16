@@ -318,3 +318,10 @@ Application.persistentDataPath + Resources-folder + DownloadFile.name
 ```
 
 Whether an individual manifest filename contains nested relative path components must be determined from the actual manifest records; do not assume all names are flat filenames. The exact static path-format string (including trailing separator) also remains to be resolved.
+
+
+### What is passed as the downloaded filename
+
+The download call-site disassembly confirms that the second argument to `MtWebClient.DownloadFileAsync` is loaded directly from the current `DownloadFile` object's `name` field at offset `0x10`. No filename transformation is visible between loading that field and the call. The third argument is the `FolderMod.GetFolder(5)` result.
+
+This establishes the call-site relationship, but does not yet prove that `DownloadFile.name` is identical to the first column of the original `filelist.txt` in every update path. The parser-to-object field assignment and actual manifest examples still need to be checked before specifying the server's exact filename normalization rules.
