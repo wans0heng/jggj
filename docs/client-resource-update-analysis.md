@@ -1537,3 +1537,8 @@ The same JADX report contains other methods with names such as `preDownloadHtmlR
 These names are not evidence that this subsystem implements the `com.longtugame.rjsdk.BaseSDK.LT_Base*` resource-update interfaces. No call chain linking WPSDK's HTML/offline downloader to the Unity `LTPreDownloadCallBack` or `unzipfileList` queue was found in the Run15 targeted report. Do not reuse its file path or downloader behavior as the game resource ZIP path.
 
 Combined with the unconditional `false` from `LT_BasegetPreDownloadlsSupport()`, the current evidence indicates the game's LT predownload route is disabled/inactive in this Android Java build unless a separate native or dynamically loaded implementation overrides/bypasses these Java stubs. The normal Unity manifest/CDN download path remains the supported, directly traced resource update route.
+
+A further key-name distinction from the same report:
+- `BaseSDK.LT_BaseOpenPreDownloadInputStream_begin` reads the JSON-array property `fileUri` (camelCase).
+- `SDKJsonDefine.KEY_FILEURL` is the separate constant `file_uri` (snake_case), alongside `file_name`, `file_length`, `current_length`, `MD5`, and `state`.
+These spellings must not be treated as interchangeable without tracing the producer/consumer path. The Java stub's `fileUri` parser is not proof that the Unity callback JSON uses that key.
