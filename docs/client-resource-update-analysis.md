@@ -812,3 +812,15 @@ A cross-trace of `UpdateManager.OnDownloadCompleted` (RVA `0xEC1940`) and `Updat
 This proves that the specific CDN-rotation flag is set by callback state `NotExist`, not indiscriminately by every `Error` callback. It also proves that the candidate index wraps modulo the candidate-array length; it does not establish a bounded number of total attempts or a terminal stop condition. Do not translate this into “tries every CDN exactly once and then stops”: the observed index arithmetic is cyclic. Whether another scheduler/callback prevents endless repeated attempts must be determined from the surrounding update-state machine.
 
 The exact retry/requeue semantics for a failed individual file remain unresolved. The current evidence establishes the NotExist-triggered CDN URL rotation, not a guaranteed immediate re-download or a fixed per-file retry count.
+
+
+### MtWebClient worker-level exception retry threshold (TheadFunc trace)
+
+A direct read of `MtWebClient.TheadFunc` (RVA `0x12C0BA8`) resolves the previously unknown `m_ErrorCnt` behavior:
+
+- The worker increments `m_ErrorCnt` (field offset `0x64`) after the exception/error path at `0x12C0FA4–0x12C0FB8`.
+- It compares the incremented value with `3`. Values below 3 follow the worker's cleanup/retry loop; the path includes a 100 ms wait (`0x12C1004–0x12C100C`) before retrying while the exception flag remains set.
+- When the incremented count is 3 or greater, the worker resets `m_ErrorCnt` to zero and clears the exception flag, then invokes `OnLoadedFile` with callback state value `3` (`0x12C103C–0x12C1068`). This value matches `NotifyConstState.Error`.
+- The counter is initialized/reset to zero in the worker setup/reset paths (including `0x12C0318` and `0x12C06A8`).
+
+This establishes a three-error threshold in this specific `TheadFunc` exception-handling loop, with a 100 ms retry wait before the terminal callback. Do not overgeneralize it to every HTTP response failure or every resource-level retry: `LoadW3File` has separate HTTP-status branches, and the higher-level `UpdateManager` has its own `NotExist`-triggered CDN rotation state. The threshold is specifically evidenced for this worker exception path; whether all transport failures enter it must be checked at their respective branches.
