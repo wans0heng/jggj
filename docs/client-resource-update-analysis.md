@@ -665,3 +665,21 @@ The saved `FolderMod_CreateFolder_full.asm` confirms the type-specific path comp
 Thus the per-type path string is produced by virtual slot 45 on the object returned by the type lookup helper. The exact concrete class and target method are not present as a statically named call at this site. Do not infer the slot implementation or map directory literals to enum values until the returned object's runtime class/vtable is resolved.
 
 The helper at `0xB5FF9C` is intentionally left unnamed in this analysis: the current evidence establishes its arguments and return use at this call site, but does not establish a safe semantic name for it.
+
+
+### Correction: exact CreateFolder instruction offsets and helper identification boundary
+
+A fresh read of the saved `FolderMod_CreateFolder_full.asm` corrects the instruction offsets in the preceding virtual-dispatch note:
+
+- `0xF41694`: computes the address of the saved `FolderType` argument (`sp + 0x0C`).
+- `0xF416A0`: calls helper/thunk `0xB5FF9C` with the type-configuration object and argument address.
+- `0xF416A4`: checks whether the returned object is null.
+- `0xF416A8`: loads the returned object's vtable pointer.
+- `0xF416AC`: saves the returned object in `x20`.
+- `0xF416B0`: loads the virtual function pointer from vtable byte offset `0x168` (360).
+- `0xF416B4`: invokes that virtual function.
+- `0xF416B8`: saves the returned string in `x21`.
+
+The call-site evidence therefore establishes a type-selected object and a virtual call at vtable byte offset 360. It does not identify the concrete class or virtual implementation.
+
+Also, do not assign semantic names to helper RVAs solely from their call position. The original method-index artifact explicitly identifies `0x1AFB6C0` as `System.IO.Directory.CreateDirectory(string)`, and identifies `0x21F7760` / `0x21F74EC` as `Dictionary<FolderType,string>.ContainsKey` / `Add`. The current method-index file does not contain direct named entries for `0x1EBB41C` or `0x1AFC06C`; their semantic labels require an independent signature/xref confirmation. Treat any earlier labels for those two addresses as provisional, not established facts.
