@@ -421,6 +421,14 @@ jobs:
                   v=struct.unpack_from("<I",b,off)[0]
                   print(f"{off:#06x}: {v:#010x}")
           PY
+      - name: Find all code references to CDN metadata token arrays
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C work/libil2cpp.so > output/full-disassembly-for-cdn-xrefs.asm
+          grep -n -E '3341c00|33402b0|3341c0|33402b' output/full-disassembly-for-cdn-xrefs.asm > output/cdn-url-token-array-xrefs.txt || true
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb128e0 --stop-address=0xb12b20 work/libil2cpp.so > output/cdn-url-kind8-cache-miss-path.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61edc --stop-address=0xa62380 work/libil2cpp.so > output/cdn-url-metadata-index-resolution.asm
+          grep -n -E 'A4A5|93A1|a4a5|93a1' output/*.txt output/*.asm > output/cdn-url-token-literal-xrefs.txt || true
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
