@@ -19,7 +19,7 @@ Build ID: `bae1389691c47de697b63f1f1108ba7e33892ecc`
 
 ## Unresolved key/object mapping
 
-Static key references used in this path are loaded through GOT slots `0x32A9D78`, `0x3267DC8`, `0x32AAE60`, `0x3276020`, `0x32709D8`, `0x3247E78`, `0x3253738`, and `0x3284490`. Their exact string values and the runtime class represented by the object returned from `0x16CCB94` are not yet mapped. Therefore no destination offset is labeled UID or token yet.
+The seven JSON property-key references used in this path are loaded through GOT slots `0x32A9D78`, `0x3267DC8`, `0x32AAE60`, `0x32709D8`, `0x3247E78`, `0x3253738`, and `0x3284490`. `0x3276020` is not a JSON key: it supplies the singleton/manager receiver passed to helper `0x16CCB94`. The exact seven key strings and the runtime class represented by the object returned from `0x16CCB94` are not yet mapped. Therefore no destination offset is labeled UID or token yet.
 
 ## Important distinction
 
