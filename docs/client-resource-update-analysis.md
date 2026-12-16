@@ -1695,3 +1695,20 @@ These spellings must not be treated as interchangeable without tracing the produ
   - `x4 = null`
 - The helper result is passed as the `Url` argument to `DownloadFileAsync(Url, FileName, OutPathName, SpeedLimite)`; the resource `name` is passed separately as `FileName`, and the Resources folder as `OutPathName`.
 - This confirms the base-URL construction order is `cdnDownloadURL + separator + verStr + separator` at the callsite. The separator's actual literal value and the later HTTP request's exact URL composition still require confirmation. Do not yet claim the final request URL is exactly this base plus a slash plus filename until the downloader's request method is traced.
+
+
+### Run15: downloader combines the supplied base URL and file name into the request URL
+
+- Traced the full `MtWebClient.DownloadFileAsync()` setup and its worker-side `LoadW3File()` path in `mt-web-client-exploratory.txt`.
+- `DownloadFileAsync(Url, FileName, OutPathName, SpeedLimite)` stores the supplied `Url` and `FileName` as separate fields in a `MtDownFileInfo` queue item; the output directory is stored separately as well.
+- In the worker's `LoadW3File()` routine (RVA `0x12C0BA8`), the queued item is read back. Two string-valued properties are obtained from that item, and a three-string concat helper at `0x1EB3B4C` is called with:
+  1. the queued base-URL string,
+  2. a static separator string,
+  3. the queued file-name string.
+- The concatenated result is passed to the subsequent request/length-check path. This closes the previously open architectural question: the final request URL is constructed inside the downloader from the supplied base URL, a separator, and the filename; the filename is not merely a local-only output name.
+- The exact bytes/value of the separator literal are not yet decoded in this report, so retain the structural template `baseUrl + separator + fileName` rather than asserting a specific slash or path-normalization behavior. The caller's base URL is already confirmed as `cdnDownloadURL + separator + verStr + separator`.
+- The output path remains independent and is used for local file creation/append. This distinction matters when reproducing the protocol: remote URL assembly and local output path assembly are separate operations.
+
+### Evidence precedence note
+
+- Some earlier exploratory paragraphs in this document explicitly marked the persistent index path and payload deletion policy as unresolved. Those statements predate the later relocation/read-write callsite proof for `Resources/filelist.txt` and the later `DeleteLocalFileList()` payload-removal branch analysis. The later, specifically evidenced sections in this document supersede those earlier provisional statements.
