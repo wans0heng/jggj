@@ -1271,3 +1271,10 @@ The `a62054` record-field mapping is also directly verified from instructions:
 - record `+0x08` is resolved as a 16-byte value and copied into object `+0x20` and `+0x30`; consequently its second 64-bit member occupies object `+0x38` (`0xA6222C–0xA62298`).
 
 This validates the CDN URL field mapping: index `0xA4A5` -> record `+0x10` -> object `+0x58`; index `0x93A1` -> record `+0x08` -> object's `+0x38` (second 64-bit member). The remaining gap is now narrower: decode the kind-8 descriptor's `+0xA80` base and its companion `+0xA68` base back to the actual source ranges in `global-metadata.dat`. No literal URL path has been recovered yet.
+
+
+### Run52: refine what is and is not mapped to the metadata file
+
+A local disassembly cross-check refines the loader description. `a60f50` calls `a61144` with the literal `global-metadata.dat`; the returned top-level metadata object is stored in runtime globals at `0x34B8000+0x70` and `+0x78`. The nested descriptor at top-level `+0x88` supplies an entry count at `+0x30` and a pointer array at `+0x38`. `a60f50` walks that pointer array, examines tagged entries, and resolves them into runtime pointers. This is a runtime pointer array, not evidence that the raw `global-metadata.dat` section at file offset `+0x38` contains the CDN records.
+
+The kind-8 descriptor is separately selected from dispatch table `0x326F5D8`; its `+0xA80` and `+0xA68` members are runtime table bases used by `a62054`. The 88-byte and 80-byte record offsets previously calculated are valid relative offsets within those runtime tables, but they cannot be treated as file offsets. The file's metadata header is version 27 and its header section pairs are ordinary offset/byte-count descriptors; none of the current evidence yet identifies which header section backs the kind-8 runtime table. The exact source-section mapping and plaintext CDN segments therefore remain unresolved. This corrects any interpretation that the table base or its record offsets have already been mapped directly into the metadata file.
