@@ -1667,3 +1667,18 @@ These spellings must not be treated as interchangeable without tracing the produ
 - This resolves the local-index filename. It does not by itself establish the exact serialization bytes/newline convention or prove that every save branch atomically replaces the file.
 - The `temp_down_load_file_list.u3d` literal is also referenced in `OnDownloadFinish()` (RVA `0xEBB798`): the code constructs a path under `FolderType.Resources=5` using that filename at `0xEBB944–0xEBB960`, then performs an existence/cleanup-style branch before calling `SaveLocalVersion()`. This confirms its Resources-folder association and finish-stage role, but its full contents/semantic role remain unresolved.
 - The separate `temp_back_down_load_file_list.u3d` literal is present in the ELF relocation table, but this pass has not established a trustworthy updater call site for it. Keep its exact role unresolved.
+
+
+### Run15: ordinary resource URL construction narrowed to base directory + filename argument
+
+- In `OnDownloadStart()` (RVA `0xEBA9DC`), the updater loads `cdnDownloadURL` from object offset `0x88`, loads the current `DownloadFile.verStr` from record offset `0x38`, and passes both plus the same static separator string twice to a four-string construction helper at `0xEBB1E4` (helper target `0x1EB3FB8`).
+- The resulting string is then passed as the remote/base URL argument to `MtWebClient.DownloadFileAsync` at `0x12BFE54`; the resource's `DownloadFile.name` is passed as a separate filename argument. Thus the updater constructs a version-scoped remote base from `cdnDownloadURL` and `verStr`, while the filename is supplied separately to the downloader. This is more precise than claiming the complete final URL is directly concatenated in `OnDownloadStart()`.
+- The static separator's literal bytes have not yet been decoded in the current trace artifact, and the downloader's internal URL+filename composition still needs to be resolved. Therefore record the confirmed structure as `base(cdnDownloadURL, verStr, separator)` plus a separate filename argument; do not yet hardcode a complete URL template in the server.
+- `OnDownloadStart()` passes `FolderMod.GetFolder(Resources=5)` as the local output directory to the download call. The name and output directory are independent arguments.
+
+### Run15: DeleteLocalFileList payload-file deletion branch narrowed
+
+- `DeleteLocalFileList()` (RVA `0xEC15EC`) iterates records from the package-side list (`this+0x68`) and looks up same-name entries in the local list (`this+0x70`).
+- For a same-name local entry, it compares size (`+0x18`) and then MD5 (`+0x20`). If the local and package-side records match, the loop continues without entering the file-removal branch. If a same-name entry is found but its size or MD5 differs, control reaches a branch that builds a path under `FolderMod.GetFolder(Resources=5)` using the record name and invokes file-existence/removal helpers before continuing.
+- This is direct evidence that this method can remove a resource payload file from the Resources directory when a same-name local record conflicts with the package-side record. It is not evidence that every resource absent from the remote manifest is deleted, nor that all obsolete resources are purged. Keep the broader stale-resource cleanup policy unresolved.
+- The method finishes by calling `ReadInsideFileList()`; this refreshes the inside/package-side list after the reconciliation/deletion loop.
