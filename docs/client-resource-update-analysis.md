@@ -1205,3 +1205,8 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 ### CDN URL object-field metadata (run44)
 
 The two object-derived URL segments are not plain string pointers in the static backing arrays. The arrays at `0x3341C00` (GOT `0x3270AF0`) and `0x33402B0` (GOT `0x3252850`) contain tagged runtime metadata values, e.g. `0x2000A4A5` and `0x200093A1`, rather than managed-string addresses. These tags have kind 1 and route through resolver `0xA61C78`; the corresponding extracted indices are `0x5252` and `0x49D0`. Run43's attempt to interpret these values as pointers was invalid and did not reveal either path. The exact resolved field/class and runtime string values remain unknown. Next work must trace kind-1 resolution and the associated field initialization/assignment. Do not infer URL path names from these tokens.
+
+
+### Correction from run45: object-field token dispatch
+
+Run45 disassembled the resolver used by the object-derived URL fields. The values `0x2000A4A5` and `0x200093A1` are passed to `a61c78`, which extracts the top six bits (`value >> 26`) as dispatch value 8 and the low 26 bits as indices `0xA4A5` and `0x93A1`. They are not kind-1 tokens with indices `0x5252`/`0x49D0`; that earlier interpretation in the run44 note was incorrect and is withdrawn. Dispatch value 8 enters `b128e0`, which resolves an entry from a metadata/runtime table and caches the resulting object. The exact resolved managed object and its string field have not yet been identified. The two path values therefore remain unknown; continue by tracing the table entry for indices `0xA4A5` and `0x93A1` and the object initialization that populates the fields.
