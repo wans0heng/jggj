@@ -1,0 +1,51 @@
+name: Extract Original Game Control Files
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/extract-game-control-files.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p input output
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "ZZ-Perf227-Dual-test-1.zip" --dir input
+      - name: Extract matching files
+        run: |
+          python3 - <<'PY'
+          import os, zipfile
+          wanted = {"recommend.json", "insidelist.txt", "bundlemap.map.txt"}
+          os.makedirs("output", exist_ok=True)
+          found = {}
+          with zipfile.ZipFile("input/ZZ-Perf227-Dual-test-1.zip") as archive:
+              for item in archive.infolist():
+                  name = item.filename.rsplit("/", 1)[-1].lower()
+                  if name in wanted and name not in found and not item.is_dir():
+                      with archive.open(item) as src, open("output/" + name, "wb") as dst:
+                          while True:
+                              chunk = src.read(1024 * 1024)
+                              if not chunk:
+                                  break
+                              dst.write(chunk)
+                      found[name] = item.filename
+          with open("output/EXTRACTION_REPORT.txt", "w") as report:
+              for name in sorted(wanted):
+                  report.write(name + ": " + found.get(name, "NOT FOUND") + "\n")
+          print(found)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-game-control-files
+          path: output/
+          if-no-files-found: warn
+          retention-days: 14
