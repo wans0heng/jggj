@@ -916,3 +916,16 @@ The method at RVA `0x12C1D38` is identified by `dump.cs` as `MtWebClient.GetFile
 Combined with `LoadW3File` (`0x12C12E4`), this establishes that the value stored in `MtDownFileInfo + 0x10` is the result of a separate HTTP response-length query. In this method, any response status other than exactly 200 is treated as length zero; this can consequently feed the `NotExist` state calculation in the caller. This is distinct from the actual file-transfer request, which separately accepts both 200 and 206. The method's 5-second timeout is also distinct from the worker's later retry logic.
 
 Caution: this proves the client-side classification behavior, not that every non-200 response necessarily means the resource is absent on the server. In particular, a server that answers the length query with 206, 3xx, 403, 404, or 5xx will not supply its ContentLength through this method's success branch; the client records zero for this query path. The exact server behavior must be measured against the original CDN before implementing compatibility behavior.
+
+
+### GetFileLength request method and response-body behavior
+
+A focused review of the complete `GetFileLength(string wwwPath)` body (`0x12C1D38–0x12C1F4C`) clarifies what can and cannot be proven about the request:
+
+- The method creates a `WebRequest` from `wwwPath` through the `WebRequest.Create` path at `0x12C1DBC–0x12C1DC4` (helper RVA `0x120A7B8`).
+- It sets `Timeout = 5000` ms (`0x12C1E28–0x12C1E38`).
+- There is no `set_Method` call or assignment to the request's HTTP method in this method body. Therefore it does not explicitly configure `HEAD`; with the standard `HttpWebRequest` default, the request method is `GET` unless altered by behavior outside this method.
+- It calls `GetResponse` (`0x12C1E40–0x12C1E4C`), reads the response status code, and for status 200 calls the response's `ContentLength` getter (virtual slot at `0x228/0x230`, `0x12C1EA8–0x12C1EBC`). For non-200 it sets the returned length to zero.
+- After reading `ContentLength`, this method does not call `GetResponseStream`, nor does it read response-body bytes. It disposes/releases request and response resources through its cleanup path.
+
+Best-supported compatibility conclusion: this is a separate default-GET WebRequest used to obtain the response `ContentLength`, not an explicitly configured HEAD request. It does not consume the response body in the analyzed method. Because it uses GET rather than HEAD, the server/CDN may still begin handling a normal GET response; the client simply does not read the body here. Verify actual wire behavior against the original CDN if exact HTTP semantics are needed, since runtime handlers/proxies can affect transport details.
