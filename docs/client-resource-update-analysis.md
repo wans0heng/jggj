@@ -2752,3 +2752,26 @@ Run63 在 2026-12-16 再次请求版本 API 和两个已知 CDN 根目录，结�
 ### 结论
 - 2.zip 确实比 1.zip 多提供了完整的 `libil2cpp.so` 和 dex 文件，可用于继续比较原生代码与 Android SDK；但其 metadata 与配置值都与此前样本一致。因此目前不能确认它是协议不同的独立私服客户端，更不能说它提供了新的可用 CDN。
 - 未修改 APK、远端服务或 CDN。
+
+
+## 2.zip 二进制字符串簇复核（2026-12-16，直接检查上传原件）
+
+对 `2/libil2cpp.so` 重新检查后，发现这些字符串不是孤立出现，而是在同一段只读数据中连续排列：
+
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json`
+- `false`, `sid`, `selectServerList?`, `serverLists`, `ip`, `null`, `serviceId=`, `&uid=`, `ret`, `updateUrl`, `true`, `recommendServerList?`, `version`, `port`, `&pageSize=10`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/servers-`
+- `https://lb.zxgl.net/game/`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/version.json`
+- `name`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/`
+- `&version=`, `&offset=`, `offset`, `getVersion?`
+
+在 ELF 文件偏移中，相关字符串起始位置分别为 recommend URL `0x2DD1AC1`、servers 前缀 `0x2DD1B53`、version URL `0x2DD1BE0`。这些偏移是文件偏移，不是函数 RVA。
+
+这组相邻字符串强烈表明该二进制包含服务器列表/推荐服务器列表与版本查询相关的请求参数和响应字段；但仅凭字符串邻接仍不能证明具体函数、参数拼接顺序、`servers-` 的动态后缀或实际运行时调用顺序。后续应以对这些字符串的代码交叉引用和调用点反汇编确认，不能把猜测的请求 URL 作为已验证地址。
+
+### 两份上传包之间的精确比较
+- 2.zip 的 `global-metadata.dat` SHA-256 与 1.zip 的副本相同：`4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`。
+- 2.zip 的 `config.txt` 与此前记录的配置一致：同一 `SERVER_LIST_HOST`、`VERSION_CODE=0.1.251`、`CDN_LIST` 和 `SERVICE_ID=4001`。
+- 2.zip 的两个 dex 的普通 ASCII 字符串扫描未命中 `BaseSDK`、`LT_GetUpdateCDNPath`、`OnSDKGetUpdateCDNPathFinish`；这不是完整 dex 类/方法反编译结果。
