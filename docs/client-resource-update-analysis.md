@@ -2126,3 +2126,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 3. 成功分支在 `0x10CC690` 取得 `PlatformSDK` 单例对象，`0x10CC698` 执行 `str x19, [x0, #0x150]`。这与字段偏移完全吻合，直接证明 SDK 回调的 domainlist 被写入 `PlatformSDK.CDNList`。
 4. 因此 `GetCDNPath()` 后续读取的候选 CDN 列表，来自 SDK 成功回调参数，而不是已证实直接读取 `GameConfig.CDN_URL`。若 SDK 回调失败，该分支不会更新该字段；失败时字段是否保留旧值或为空，取决于更早初始化状态，尚未确认。
 5. `Main.SendGetUpdateCDNPath()` RVA `0x10CC418` 与回调处理位于同一主流程附近；下一步需要继续核实它发起的 SDK 请求、Android bridge 的实际方法，以及 SDK 返回 JSON 中 `CDNList/domainList` 的上游生成来源。还要继续追两个清单路径段的对象字段初始化。
+
+
+## Run45：补全 SDK 请求发起与回调返回链
+
+本轮结合 `dump.cs` 方法名与原生 AArch64 调用点，确认了从游戏更新流程到平台 SDK 的请求路径：
+
+1. `Main.SendGetUpdateCDNPath()`（RVA `0x10CC418`）在 `0x10CC528` 调用 `GameSDK.GetUpdateCDNPath()`（RVA `0x1891B74`），该调用不传入 CDN URL 或路径参数。
+2. `GameSDK.GetUpdateCDNPath()` 通过平台 SDK 实例的虚方法分发进入具体平台实现；本 APK 的 Android 实现为 `LTSDK.GetUpdateCDNPath()`（RVA `0xDEAB10`），它再转入 `LTSDK.LT_GetUpdateCDNPath()`（RVA `0xDEAB68`）的静态平台桥接逻辑。
+3. 因此，游戏本体在此处发起的是一个“向 LT 平台 SDK 请求更新 CDN 列表”的动作；本次反汇编没有发现游戏本体在该方法中直接拼接或请求一个 HTTP CDN 接口。具体网络请求由平台 SDK/桥接实现负责，当前 APK 的这段 Unity IL2CPP 代码尚未暴露服务端 URL。
+4. 返回侧：`GameSDKListener.OnSDKGetUpdateCDNPathFinish(string json)`（RVA `0x18A1300`）负责解析平台 SDK 返回的 JSON；此前已确认其读取外层 `Result`、`CDNList` 等字段，并从内层对象提取 `domainList`。
+5. `OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)`（RVA `0x1891BE0`）把解析后的 bool 和 domainList 交给注册回调；`Main.OnSDKCDNResult`（RVA `0x10CC57C`）在 result 为 true 时，将 domainList 写入 `PlatformSDK.CDNList`（字段偏移 `0x150`）。
+6. 这意味着 CDN 列表的实际提供者是平台 SDK 返回值。若要找其上游网络 URL，需要继续分析 APK 内 Android Java SDK/DEX 或 SDK 自带 native 库，而不能只在 Unity 的 `libil2cpp.so` 中寻找一个并不存在于该调用路径的 HTTP URL。
+7. 当前还未获得 Android SDK 内部请求 URL、响应原始样例或服务端接口参数；也未解出清单 URL 的两个动态路径段。不得将官方版本接口 `getVersion` 与 SDK 的 CDN 列表请求混为一谈。
