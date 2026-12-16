@@ -1290,3 +1290,13 @@ This narrows the remaining problem: identify the initializer that populates the 
 ### Run54: correct interpretation of `a60f50` and the dispatch table
 
 A direct instruction-level review of `a60f50` shows that it does not initialize/populate the dispatch array at `0x34B8B78`. It loads the pointer from GOT slot `0x326F5D8` (`adrp x10, 0x326f000; ldr x10, [x10,#0x5d8]`) and then reads entries from that array while resolving metadata tokens. It writes resolved record pointers into the metadata entry slots (`str x14,[x13]`), not into the dispatch array. Therefore, the earlier proposed next step “find the initializer that populates `0x34B8B78`” remains valid, but `a60f50` itself is a consumer, not that initializer. The BSS table's population path must be found elsewhere, likely in runtime metadata/registration setup. No new CDN string or URL path has been recovered in this pass.
+
+
+### Run55: adjacent BSS relocation target found; relationship not yet proven
+
+The `.rela.dyn` entries around the relevant GOT page show two nearby runtime BSS addends:
+
+- GOT slot `0x326F5D8` has `R_AARCH64_RELATIVE` addend `0x34B8B78`; this is the dispatch-array pointer consumed by `a60f50` and `a62054`.
+- GOT slot `0x32701F8` has `R_AARCH64_RELATIVE` addend `0x34B8750`.
+
+The second target is `0x428` bytes before the first and lies in the same BSS region. This is a new structural lead, but proximity alone does not prove that the two globals belong to the same object or that `0x34B8750` initializes the dispatch table. The next step is to trace code references to GOT slot `0x32701F8` and inspect writes/reads around its target, then compare that initializer with the kind-8 descriptor layout. No CDN string has been recovered from this observation.
