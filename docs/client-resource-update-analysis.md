@@ -2393,3 +2393,18 @@ A focused re-read of the preserved dump.cs and disassembly resolves an important
 - GameConfig.CDN_LIST and GameConfig.CDN_URL remain separate static config fields (offsets 0x58 and 0x88); do not conflate either with the PlatformSDK.CDNList instance field.
 
 Next proof required: locate all writes to PlatformSDK instance offset 0x150, identify the setter/JSON decode path and its caller, and establish whether this field is populated in the target build despite the Java bridge stub. Until then, no CDN domain list or URL template is considered confirmed.
+
+## Run58：确认 PlatformSDK.CDNList 的直接写入点（2026-12-16）
+
+复核 Run48 保留的原始 dump.cs 与 libil2cpp.so 后，已找到此前缺失的直接写入指令：
+
+- Main.OnSDKCDNResult(bool result, string domainlist)，RVA 0x10CC57C。
+- 当参数 result 为 true 时，函数取得 PlatformSDK 单例；若实例非空，在 RVA 0x10CC698 执行 str x19, [x0, #0x150]。
+- 函数入口把第二个参数 domainlist 保存到 x19，所以这条写指令将回调传入的 domainlist 写入 PlatformSDK.CDNList（实例偏移 0x150）。
+- 因此，PlatformSDK.CDNList 的直接写入者已确认是 Main.OnSDKCDNResult，不是 GameConfig.CDN_LIST 的配置解析器，也不是 GetCDNPath() getter。
+
+调用侧也已确认：Main.SendGetUpdateCDNPath()（RVA 0x10CC418）调用 GameSDK.GetUpdateCDNPath()（RVA 0x1891B74）。GameSDKListener.OnSDKGetUpdateCDNPathFinish2(bool,string) 的方法 RVA 为 0x1891BE0，属于 SDK CDN 回调路径。还需要继续闭合 listener 到 SDKEvents.OnSDKCDNResult / Main handler 的事件订阅和分发关系，并确认回调是否能在目标 APK 的实际运行环境触发。
+
+**关键限制仍然存在：** Java com.longtugame.rjsdk.BaseSDK.LT_GetUpdateCDNPath() 在当前 APK DEX 中仍是只打印日志后返回的空实现。因此，静态 IL2CPP 中存在“请求—回调—写入”代码链，不等于 Android 运行时一定会产生成功回调。不能把这条静态链误写成已验证的实际 CDN 请求，也不能据此推断 domainList 的具体内容或 HTTP 接口。
+
+本轮仅确认字段写入者和参数来源，没有更改服务器路由、资源路径或客户端配置。下一步追踪 SDKEvents.OnSDKCDNResult 的注册/触发点，并检查 Android 运行时是否有另一条 SDK 实现提供回调。
