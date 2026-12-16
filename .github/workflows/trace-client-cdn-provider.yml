@@ -429,6 +429,14 @@ jobs:
           aarch64-linux-gnu-objdump -d -C --start-address=0xb128e0 --stop-address=0xb12b20 work/libil2cpp.so > output/cdn-url-kind8-cache-miss-path.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xa61edc --stop-address=0xa62380 work/libil2cpp.so > output/cdn-url-metadata-index-resolution.asm
           grep -n -E 'A4A5|93A1|a4a5|93a1' output/*.txt output/*.asm > output/cdn-url-token-literal-xrefs.txt || true
+      - name: Trace kind-8 metadata object construction
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa62054 --stop-address=0xa62680 work/libil2cpp.so > output/cdn-url-kind8-object-construction.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb11fc8 --stop-address=0xb12380 work/libil2cpp.so > output/cdn-url-kind8-cache-and-miss.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb603f0 --stop-address=0xb60800 work/libil2cpp.so > output/cdn-url-metadata-object-helper.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61edc --stop-address=0xa62054 work/libil2cpp.so > output/cdn-url-kind-dispatch-entry.asm
+          grep -n -E 'b11fc8|a62054|b603f0|a61c78' output/*.asm > output/cdn-url-kind8-call-crossrefs.txt || true
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
