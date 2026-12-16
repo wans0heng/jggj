@@ -2554,3 +2554,12 @@ Run59 的完整工作流成功结束，生成 artifact `original-client-resource
 Java `BaseSDK.LT_GetUpdateCDNPath()` 仍是已检查 APK 中的空实现，因此“SDK 成功回调是否实际触发”仍未证实；但这不再意味着运行时 CDNList 必然为空。即使没有 SDK 回调，PlatformSDK 构造函数也会从一个配置/单例源字段初始化 CDNList。下一步应优先解析该构造函数源字段的确切 owner 和其上游赋值，再继续检查 SDK listener 的事件分发路径。
 
 本轮没有更改服务器路由、客户端配置或 APK，也没有将构造函数源字段猜测成某个 GameConfig 字段。
+
+
+### Run60 人工复核更正：构造函数写入不是已证实的 CDN 配置来源
+
+进一步对 `PlatformSDK..ctor()` 的完整指令上下文进行复核：RVA `0x125B660` 的写入确实覆盖 `CDNList`（0x150），但同一源值也被连续写入相邻的 `clientIP`、`Deliver_URL`、`Extension` 字段（0x158、0x160、0x168）。因此，这组写入更像是多个字符串成员的共同默认初始化，而不是已经证明的 CDN 域名配置加载。
+
+当前不能把构造函数写入解释为 CDNList 获得了有效 CDN 地址；源值的确切静态字段/运行时值仍需符号和静态字段交叉引用确认。结合 `GetCDNPath()` 对空值的检查，构造函数写入很可能只是空字符串初始化，但在完成精确映射前只标记为“共同默认字符串值”，不把 `String.Empty` 当作已证实事实。
+
+因此，**当前唯一已确认会把回调参数 domainlist 写入 CDNList 的有效赋值路径，仍是 Main.OnSDKCDNResult(result=true)**。这也意味着 Android Java bridge 空 stub 的运行时问题依然关键；不能因为构造函数存在一条写入指令，就认为已找到了可用 CDN 地址来源。
