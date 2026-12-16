@@ -1419,3 +1419,12 @@ A targeted scan of every `#0xAB0` access in the full disassembly found the relev
 This confirms `+0xAB0/+0xAB8/+0xAC0` are the begin/end/capacity pointers of a dynamically grown vector of 16-byte records, not a single pointer field. The `0xB0FD00` routine is therefore the direct append path used to populate the nested 16-byte table consumed by the kind-token resolver (`0xB074CC`).
 
 The resolver's token `0x200093A1` and `0x2000A4A5` select entries at vector base plus `index*0x10`; the next task is to identify the caller(s) of `0xB0FD00` and recover the 16-byte values passed in `x22`, then decode their string/pair references. The separate `0xDCF21C–0xDCF274` cache is a global trampoline cache at `0x34A6AB0`, not the kind descriptor's `+0xAB0`; this distinction is now explicit. No CDN string is claimed yet.
+
+
+### Run66: callers of the 16-byte registry insertion helper identified; kind-8 parser path narrowed
+
+The earlier `0xB0FD00` observation is refined: `0xB0FD00` is an internal branch inside the larger helper `0xB0FCC4`, not a standalone function entry. `0xB0FCC4` is a generic registry/hash-map insertion routine. It stores a 16-byte key/metadata pair in the descriptor's vector at `+0xAB0/+0xAB8/+0xAC0`, then updates the associated hash-bucket structure at `+0xAD0` and count at `+0xAE0`.
+
+Nine direct call sites were found: `0xB0DC20`, `0xB0E278`, `0xB0E380`, `0xB0E7B4`, `0xB0E9A4`, `0xB0F1A0`, `0xB0FA18`, `0xB11460`, and `0xB114B0`. The call at `0xB0F1A0` is particularly relevant: its caller subsequently branches on parsed metadata kind values `4` and `8` (`0xB0F1AC–0xB0F1B8`), and the kind-8 path consults descriptor-side parsed tables. This makes the `0xB0F1xx` parser the highest-priority caller to inspect for the entries that later resolve tokens `0x200093A1` and `0x2000A4A5`.
+
+The resolver `0xB10254` independently confirms how the vector is consumed: it extracts the low 26-bit index from the nested token, loads the vector base from descriptor `+0xAB0`, and accesses the selected 16-byte entry (`base + index*0x10`), then examines the entry's metadata word. Thus the `+0xAB0` structure is a vector of parsed metadata records with an associated hash index, not simply a flat pointer array of URL strings. The exact 16-byte entries for indices `0x93A1` and `0xA4A5` have not yet been recovered; no CDN URL segment is claimed.
