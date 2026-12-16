@@ -388,3 +388,10 @@ GameSDKListener.OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)
 The downstream callback at RVA `0x1891BE0` forwards those two values to the game's callback delegate. Separately, `GetPathSuccess(JsonData)` and `GetPathFail(int)` are the SDK's success/failure handler methods.
 
 This confirms the callback architecture and types at the final game-facing boundary: boolean result + string domain list. It does not yet prove the exact JSON key-to-value mapping, whether the raw JSON uses `result` as a boolean or numeric/string value, or which conditions select the success/failure handler. Do not implement those details based only on the log-field names.
+
+
+### Important correction: manifest URL assembly uses the string-array overload
+
+The call at RVA `0xEBEAA0` in `UpdateManager.DownloadRemoteFileList` targets `System.String.Concat(string[] values)` (RVA `0x1EC86E0`), not a six-argument `String.Concat` overload. The method first builds/populates a string array, then passes that array to the one-argument array overload to produce the URL string. It subsequently passes the resulting string to the remote-list download helper.
+
+This narrows the mechanism but does not yet identify every array slot's exact value. In particular, the current evidence is insufficient to publish a literal manifest URL template or claim the array has exactly six entries. The previous shorthand description of a "six-part concatenation" should be treated as unverified; the confirmed fact is array-based concatenation.
