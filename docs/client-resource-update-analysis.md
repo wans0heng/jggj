@@ -342,3 +342,16 @@ filename | MD5 | size | type
 ```
 
 Combining this with the `OnDownloadStart` call-site trace, the first manifest column becomes `DownloadFile.name`, and that exact field is passed as the `FileName` argument to `MtWebClient.DownloadFileAsync`. The effective local target therefore uses the manifest's first column without a separate version-directory prefix added by the download call site. Nested relative path behavior still depends on whether the first-column value itself contains path separators.
+
+
+### CDN SDK callback payload field names confirmed from original client diagnostics
+
+The original APK's string-literal table contains the exact diagnostic format emitted by the CDN callback path:
+
+```text
+获取资源更新CDN地址功能 domainList = {0},result = {1},msg = {2},code = {3}
+```
+
+This confirms that the SDK callback diagnostics expose four named values: `domainList`, `result`, `msg`, and `code`. The callback method signature is `OnSDKGetUpdateCDNPathFinish(bool result, string domainList)`; the JSON success parser receives a `JsonData` object and accesses its fields before forwarding the domain list to the game callback.
+
+Important distinction: the diagnostic format alone does not prove which JSON key supplies each callback argument, nor whether `msg` and `code` are mandatory. Keep the exact JSON key-to-field mapping open until the individual JsonData indexer string arguments are resolved.
