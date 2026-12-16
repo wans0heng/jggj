@@ -784,3 +784,17 @@ The `UpdateManager.OnDownloadCompleted(string fileName, NotifyConstState state, 
 The method also performs file metadata/hash-related processing and branches on the callback state, but the current static trace does not yet establish a universal retry count, retry delay, or that every MD5/size mismatch follows exactly the same deletion branch. Do not implement a fixed retry policy from this evidence alone. The separate `OnDownloadFileFailed()` callback is at RVA `0xEBC090`; it contains a CDN-list index update/modulo operation and selects another candidate when available, but the precise stop condition and relationship to per-file retry attempts still require tracing its callers and state fields.
 
 The safe compatibility conclusions are: preserve the three callback state values; support file deletion/restart after certain failures; and do not assume Range resume is used after every failure. Range support is independently confirmed in `MtWebClient.LoadW3File`, but the decision to retain or delete a partial file is controlled by the higher-level completion/error path.
+
+
+### MD5 and expected-size mismatch converge on the same cleanup branch
+
+A direct disassembly trace of `UpdateManager.OnDownloadCompleted` (RVA `0xEC1940`) confirms the validation order for the success callback path:
+
+- At `0xEC1E2C–0xEC1E34`, it calls `Utils.FileUtil.md5FileStream(filePath)` (RVA `0xF3C824`).
+- At `0xEC1E3C–0xEC1E4C`, it compares the computed hash with the expected hash using `String.Equals(string)` (RVA `0x1EC1F30`). A mismatch branches to `0xEC22DC`.
+- If the hash matches, at `0xEC1E74–0xEC1E84` it calls `Utils.FileUtil.GetFileLength(filePath)` (RVA `0xF3CC58`) and compares the result with the expected length stored in the parsed download record. A mismatch also branches to `0xEC22DC`.
+- The shared branch at `0xEC22DC` calls `System.IO.File.Delete(filePath)` (RVA `0x13202B8`) before proceeding into the error/recovery handling path.
+
+Thus both MD5 mismatch and length mismatch are treated as validation failures, and the target file is deleted rather than accepted. This establishes cleanup on these two validation-failure paths. The remaining recovery path performs additional state/map lookups and queue-related work, but a fixed retry count or guaranteed immediate retry has not yet been established from this method alone. Do not state that every validation failure necessarily retries a specific number of times.
+
+The successful validation path continues into local update bookkeeping; the MD5 check precedes the length check. Range resume remains a lower-level transport capability, but these integrity-failure branches delete the file and therefore do not resume from the corrupted bytes.
