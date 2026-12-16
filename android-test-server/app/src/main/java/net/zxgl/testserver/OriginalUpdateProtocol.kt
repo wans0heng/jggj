@@ -19,8 +19,12 @@ object OriginalUpdateProtocol {
         "filelist.txt", "insidelist.txt", "bundlemap.map.txt"
     )
 
-    private fun normalizedPath(path: String): String =
-        if (path.startsWith("/test/")) path.removePrefix("/test") else path
+    private fun normalizedPath(path: String): String {
+        // Accept both the legacy /test/ resource prefix and the client-facing /game/ alias.
+        if (path.startsWith("/test/")) return path.removePrefix("/test")
+        if (path.startsWith("/game/") && path != "/game/getVersion") return path.removePrefix("/game")
+        return path
+    }
 
     fun handles(path: String): Boolean = normalizedPath(path) in setOf(
         "/version.json", "/recommend.json", "/update.txt",
