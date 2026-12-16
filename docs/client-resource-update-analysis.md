@@ -2436,3 +2436,28 @@ Next proof required: locate all writes to PlatformSDK instance offset 0x150, ide
 用户描述的主流程可作为当前工作模型：启动后先读取版本/启动配置，再获取更新地址，随后下载清单、比较本地资源并下载缺失或变化的文件。现有静态证据支持“版本查询”和“资源清单更新”是不同阶段，但仍需通过 Main.Start / GameStart 的完整调用图、ParseVersionConfig 字段赋值、UpdateManager.CheckUpdate 的调用者，以及资源清单 URL 拼接点，最终确认严格先后顺序和每一步的真实 URL。
 
 没有修改服务端路由、资源路径或 APK 配置；未将字符串池中的候选路径冒充成已验证的网络请求。
+
+
+## Run58 深化：启动回调进入资源更新管理器（2026-12-16）
+
+继续对 Run58 的 Main / UpdateManager ARM64 反汇编逐条核对，得到更明确的启动阶段衔接：
+
+- `Main.Start()` RVA `0x10C8E18` 后续进入初始化流程；`Main.startInit()` RVA `0x10CBA00` 是初始化阶段的方法之一。
+- `Main.LoadRemoteVersion(bool)` RVA `0x10CBC64` 构造版本查询 URL：调用 `GameConfig.GetVersionUrl()` RVA `0xF4B220`，随后把 URL 和回调交给网络请求路径。
+- `Main.OnLoadVersionCallback(string)` RVA `0x10CBE98` 调用 `GameConfig.ParseVersionConfig(string)` RVA `0xF4ABD8`。解析返回成功后，反汇编在 `0x10CC080` 跳转到 `UpdateManager.StartUpdate(Action)` RVA `0xEBD74C`；解析失败则走失败处理分支。
+- `UpdateManager.CheckRemoteVersion()` RVA `0xEB9AE0` 内部存在版本比较，检测到远端版本高于本地版本时调用 `CheckUpdate()` RVA `0xEBE204`。
+- `CheckUpdate()` 与 `DownloadRemoteFileList(object)` RVA `0xEBE704`、`DownloadUpdateFileList()` RVA `0xEBA138` 构成清单更新路径。随后由 `OnDownloadStart()` RVA `0xEBA9DC` 启动具体资源下载。
+- 清单解析方法分别为 `ParseRemoteFileList(string,...)` RVA `0xEBF5D4` 和 `ParseFileList(string,...)` RVA `0xEC124C`。
+
+因此，当前最有证据支持的主链是：
+
+`App启动/初始化 → LoadRemoteVersion → getVersion 请求 → OnLoadVersionCallback → ParseVersionConfig → UpdateManager.StartUpdate → CheckRemoteVersion/CheckUpdate → 下载远端资源清单 → 比较资源记录 → 下载需要更新的文件`
+
+这里的“主链”来自静态调用和分支反汇编，不等于我们已经用运行时抓包验证每一步实际发生；具体清单 URL 的完整拼接式仍未闭合。尤其 SDK 的 `GetUpdateCDNPath` 回调链在 Java 层仍有空 stub 问题，不应把 SDK domainList 当作已经成功获取。
+
+### 两组 URL 目前应分开处理
+
+1. **业务版本接口**：由 `GameConfig.GetVersionUrl()` 的格式串确认，基础 host 来自 `GameConfig.SERVER_LIST_HOST`，接口路径为 `getVersion?serviceId={1}&version={2}`。此前实测官方接口返回过 JSON 字段 `updateUrl` 与 `version`。
+2. **资源 CDN / 静态启动资源**：APK 字符串池包含 `.cn/4007151206/ZZ/version.json`、`recommend.json`、`servers-` 等路径线索；另有 `filelist.txt`、`/update.txt` 常量。它们属于不同的资源访问线索，不能据此认定清单就在 CDN 根目录，也不能与版本接口返回的 `.com` updateUrl 合并成一个固定地址。
+
+下一步需要追 `ParseVersionConfig` 对 JSON 字段 `updateUrl` 的具体赋值目标，以及 `UpdateManager.DownloadRemoteFileList/DownloadUpdateFileList/OnDownloadStart` 如何消费该字段并构造清单与文件 URL；同时查明 `CheckRemoteVersion` 是从哪里被调用。没有修改任何服务端路由或 APK 配置。
