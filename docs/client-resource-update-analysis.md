@@ -1258,3 +1258,16 @@ The `a62054` disassembly establishes the exact runtime descriptor layout used fo
 For the two CDN tokens, the record offsets are therefore deterministic: index `0xA4A5` selects the 88-byte record at `base + 0x3898B8`; index `0x93A1` selects the record at `base + 0x32BF58`. Their 80-byte companion offsets are `base + 0x337390` and `base + 0x2E2250` respectively (the function applies its documented `+0x10` adjustment to the companion pointer).
 
 Important distinction: these are offsets within the runtime kind-8 table, not offsets in `global-metadata.dat` or the ELF file. The descriptor's runtime base pointers have not yet been mapped back to their source section/file offsets, so no plaintext CDN path is claimed. The next step is to trace how the kind-8 descriptor is allocated/populated and identify those two runtime base pointers' backing data.
+
+
+### Run51: runtime metadata loader and record-field verification
+
+A fresh line-by-line check of local `full-disasm-local.asm` confirms that `a60f50` first calls `a61144` with the literal `global-metadata.dat` (ELF string address `0x291DAF3`). The returned metadata descriptor is retained in runtime globals. Its nested descriptor exposes an entry count at `+0x30` and an entry/token pointer array at `+0x38`; `a60f50` iterates this array and resolves each tagged token. For kind-8 entries, it selects the kind-8 resolver descriptor from dispatch table `0x326F5D8`, obtains the 88-byte record base from descriptor `+0xA80`, and stores the selected record pointer back into the entry slot.
+
+The `a62054` record-field mapping is also directly verified from instructions:
+
+- record `+0x10` is resolved and the result stored at constructed object `+0x58` (instructions around `0xA62480–0xA624D4`).
+- record `+0x0C` is resolved separately and stored at object `+0x50` (`0xA624D8–0xA6252C`).
+- record `+0x08` is resolved as a 16-byte value and copied into object `+0x20` and `+0x30`; consequently its second 64-bit member occupies object `+0x38` (`0xA6222C–0xA62298`).
+
+This validates the CDN URL field mapping: index `0xA4A5` -> record `+0x10` -> object `+0x58`; index `0x93A1` -> record `+0x08` -> object's `+0x38` (second 64-bit member). The remaining gap is now narrower: decode the kind-8 descriptor's `+0xA80` base and its companion `+0xA68` base back to the actual source ranges in `global-metadata.dat`. No literal URL path has been recovered yet.
