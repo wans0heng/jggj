@@ -1,24 +1,41 @@
 # Original ARM64 client: protocol symbols and TCP dispatch
 
-Target build is the original APK's ARM64 `libil2cpp.so`, Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`, paired only with its own `Metadata/global-metadata.dat` (metadata v27). Do not mix addresses or symbol mappings from the newer Build ID `2dcf30505fbe6a451a9abe1a580797f535fd9d2b`.
+Target build is the original APK's ARM64 `libil2cpp.so`, Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`, paired with metadata v27. The metadata SHA-256 is `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`. The same metadata file is present beside the newer ARM64 binary, but native addresses from that newer Build ID `2dcf30505fbe6a451a9abe1a580797f535fd9d2b` must not be mixed into this target's native analysis.
 
-## Newly recovered from the original metadata
+## Correction: protocol labels are fields, not methods
 
-The original `global-metadata.dat` contains the following exact method-name strings adjacent in the metadata string heap:
+A direct scan of the metadata MethodDefinition table found **no method definitions** named `CSLogin`, `CSAccountReconnect`, `CSPing`, or `CSClientWakeUp`. The prior report's wording calling these method names was too strong and is corrected here.
 
-- `OnSendMsg`
-- `CSLogin`
-- `CSAccountReconnect`
-- `CSPing`
-- `CSClientWakeUp`
-- `OnConnectWebFailed`
-- `OnNetworkReconnect`
+They are entries in the metadata FieldDefinition table, adjacent to the following field names:
 
-The names occur in the `GOEGame.Functions`-adjacent symbol region, not in the SDK callback symbol region. This is strong evidence that the original client has explicit game-side handlers or message-related methods for login, account reconnect, ping, and client wake-up. The string heap alone does **not** establish their method signatures, message IDs, payload schema, or exact call order. In particular, do not equate these names with protobuf class names or assign numeric IDs without resolving the metadata method definitions and registration code.
+- field index 45647: `OnSendMsg`
+- field index 45648: `CSLogin`
+- field index 45649: `CSAccountReconnect`
+- field index 45650: `CSPing`
+- field index 45651: `CSClientWakeUp`
+- field index 45652: `OnConnectWebFailed`
+- field index 45653: `OnNetworkReconnect`
 
-The same original metadata string heap contains `MsgDef` and `MsgParser` in the GOEGame message namespace region. The original metadata also contains `TcpClient`. This confirms these are symbols in the target build; it does not by itself resolve the `InitAllMsgType` native RVA.
+The field table records for `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp` share the same metadata type index (23479). This supports treating them as related fields in a common data structure, not as proven method names or protobuf message class names. Their declaring TypeDef and the semantic meaning of the shared field type still require resolution.
 
-## Existing native TCP framing findings (same original build)
+## TcpClient method metadata recovered
+
+The metadata MethodDefinition table identifies `GOEGame.TcpClient` as declaring type index 10690. It contains 36 methods in one contiguous MethodDefinition range, including:
+
+| Method | Metadata method index | Token |
+|---|---:|---|
+| `InitAllMsgType` | 79552 | `0x060028C7` |
+| `Connect` | 79562 | `0x060028D1` |
+| `WriteBuffer` | 79563 | `0x060028D2` |
+| `Send` | 79564 | `0x060028D3` |
+| `Reconnect` | 79566 | `0x060028D5` |
+| `ReceivePayload` | 79580 | `0x060028E3` |
+| `setBufferInt` | 79583 | `0x060028E6` |
+| `getBufferInt` | 79584 | `0x060028E7` |
+
+`InitAllMsgType` has two declared parameters, named `fields` and `ignoreOutputType`, in the metadata ParameterDefinition table. Its native RVA in the original Build ID is not yet established; the metadata index/token alone is not a native address.
+
+## Existing native TCP framing findings
 
 The client sends a frame with:
 - bytes 0–3: total frame length, big-endian 32-bit;
@@ -29,22 +46,19 @@ The send path serializes the message body through the `MessageBase.WriteTo` virt
 
 The receive path reads the same big-endian header, rejects lengths below 8 and above `0x40000` (262144), extracts the body at offset 8, and dispatches message ID plus body to the message parser.
 
-The parser dispatch routine at RVA `0x12BF144` performs registry/dictionary lookup and invokes the registered parser/constructor for the message ID. The complete registry and numeric message IDs remain unresolved.
-
-## What this narrows down
-
-The original client exposes four especially relevant game-side message names: `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp`. These provide concrete targets for the next metadata/native cross-reference pass. The likely next steps are to resolve each method's metadata token and native method pointer, then inspect the registry population path and the call sites that construct/send these messages.
+The parser dispatch routine previously mapped at RVA `0x12BF144` performs registry/dictionary lookup and invokes the registered parser/constructor for the message ID. The complete registry and numeric message IDs remain unresolved.
 
 ## Evidence boundaries
 
 Confirmed:
-- Exact symbol strings above exist in the original build's metadata.
-- Original build TCP frame layout, byte order, size checks, serializer/ID virtual slots, and parser dispatch are established by the original ARM64 disassembly and metadata mapping.
+- The seven protocol-related labels above are FieldDefinition entries, not MethodDefinition entries.
+- `GOEGame.TcpClient.InitAllMsgType` metadata index, token, owner, and parameter names.
+- Original build TCP frame layout, byte order, size checks, serializer/ID virtual slots, and parser dispatch as documented in the native analysis.
 
 Not yet confirmed:
-- Numeric message IDs for any of the four message names.
-- Whether these names are protobuf message types, handlers, or helper methods (the string neighborhood points to GOEGame.Functions; signatures are required).
+- Declaring TypeDef and runtime meaning of the seven protocol-related fields.
+- Numeric message IDs for login, account reconnect, ping, or wake-up.
+- Native RVA for `TcpClient.InitAllMsgType` in Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`.
 - Exact login handshake order, ping interval, reconnect policy, and payload fields.
-- Native RVA for `TcpClient.InitAllMsgType`.
 
-Newer-build strings such as `C2SHeartbeatRequest` and `HandleHeartbeatResponse` were deliberately excluded because their source artifact has a different Build ID.
+Newer-build strings such as `C2SHeartbeatRequest` and `HandleHeartbeatResponse` are deliberately excluded from native conclusions because their source artifact has a different Build ID.
