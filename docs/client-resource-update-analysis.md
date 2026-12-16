@@ -1074,3 +1074,11 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 目前没有从 `OnDynamicDownload()`确认其直接将 `updateStatus`设置为 `Finish=12`；不能把DynamicDownload等同于最终Finish。
 - 反汇编中出现立即数 `0xC`（12）的若干位置，有些作为传给SDK/文本辅助函数的参数，并非写入 `this+0x60`。因此不能仅凭立即数搜索认定最终Finish的设置点。
 - 下一步需继续追踪 `DynamicDownload`阶段涉及的SDK回调/资源列表处理，以及所有对 `this+0x60`写入12的实际数据流，确认最终Finish条件。
+
+
+### 16) DynamicDownload 的实际职责与 Finish 状态追踪（补充）
+- 重新核对 `OnDynamicDownload()` RVA `0xEBBA50` 的完整函数体（结束于 `0xEBBBA8`返回）。
+- 函数确认执行：一次性初始化若干静态类型/单例；检查 `localFileList`（`this+0x70`），为空则调用 `ReadLocalFileList()`；调用 `GameSDK.ShowRepairActive(true)`；随后执行SDK对象状态检查/调用，并在其回调对象存在时将该对象 `+0x1C` 的bool字段置true。
+- 此函数没有直接写入 `this+0x60` 为 `Finish=12`。函数中可见的状态字段清理是写入0（None），不是12。
+- 对 `UpdateManager` 主要方法代码范围内所有可识别的 `str wN,[x19,#0x60]` 状态写入点进行扫描，确认可见写入值包括1、3、4、5、7、8、9、10、11、13、16、19及0等；没有发现明确写入12的指令。部分状态由其他变量加载，不能将所有写入都仅按立即数归类。
+- 因此当前只能确认 `Finish=12` 是枚举定义中的状态值，尚未找到该状态的实际赋值点或触发条件。可能涉及其他对象/回调/间接状态更新，需继续追踪，不应声称动态下载结束必然设置Finish。
