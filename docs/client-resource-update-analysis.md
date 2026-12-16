@@ -824,3 +824,14 @@ A direct read of `MtWebClient.TheadFunc` (RVA `0x12C0BA8`) resolves the previous
 - The counter is initialized/reset to zero in the worker setup/reset paths (including `0x12C0318` and `0x12C06A8`).
 
 This establishes a three-error threshold in this specific `TheadFunc` exception-handling loop, with a 100 ms retry wait before the terminal callback. Do not overgeneralize it to every HTTP response failure or every resource-level retry: `LoadW3File` has separate HTTP-status branches, and the higher-level `UpdateManager` has its own `NotExist`-triggered CDN rotation state. The threshold is specifically evidenced for this worker exception path; whether all transport failures enter it must be checked at their respective branches.
+
+
+### HTTP response-status classification (MtWebClient.IsErrorCode)
+
+The exact body of `MtWebClient.IsErrorCode` (RVA `0x12C223C`) is only four AArch64 instructions:
+
+- HTTP status `200` (`0xC8`) returns `false` (not an error).
+- HTTP status `206` (`0xCE`) also returns `false`.
+- Every other status value returns `true` (error).
+
+`LoadW3File` calls the response-processing path that accepts the normal and partial-content cases, while the helper provides the exact status classification above. This independently confirms that a compatible HTTP resource server must return `200` for a fresh full response and `206` for a valid resumed-range response. A `403`, `404`, `416`, redirect status, or any other status is classified as an error by this helper; do not assume the client treats such responses as successful transfers. The helper alone does not prove whether each such status enters the `TheadFunc` exception counter or a separate callback path.
