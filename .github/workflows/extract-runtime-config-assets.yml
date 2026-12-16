@@ -37,7 +37,7 @@ jobs:
                       if not b: break
                       dst.write(b)
           with zipfile.ZipFile("work/client.apk") as apk:
-              names=["assets/config.txt","assets/config.txt-e","assets/config.bundle","assets/config.bundle.bak","assets/Android_laohu_v4.7.31_1314.config"]
+              names=["assets/config.txt","assets/config.txt-e","assets/config.bundle","assets/config.bundle.bak","assets/Android_laohu_v4.7.31_1314.config","assets/zlsioh.dat"]
               report=[]
               for name in names:
                   try: data=apk.read(name)
