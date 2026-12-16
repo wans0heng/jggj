@@ -437,6 +437,14 @@ jobs:
           aarch64-linux-gnu-objdump -d -C --start-address=0xb603f0 --stop-address=0xb60800 work/libil2cpp.so > output/cdn-url-metadata-object-helper.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xa61edc --stop-address=0xa62054 work/libil2cpp.so > output/cdn-url-kind-dispatch-entry.asm
           grep -n -E 'b11fc8|a62054|b603f0|a61c78' output/*.asm > output/cdn-url-kind8-call-crossrefs.txt || true
+      - name: Trace allocator and metadata field conversion helpers
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb508bc --stop-address=0xb50a20 work/libil2cpp.so > output/cdn-url-object-allocator.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa60b60 --stop-address=0xa60f20 work/libil2cpp.so > output/cdn-url-object-field-conversion.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa58c6c --stop-address=0xa58e20 work/libil2cpp.so > output/cdn-url-object-reference-conversion.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb120f4 --stop-address=0xb12160 work/libil2cpp.so > output/cdn-url-kind8-record-indexing.asm
+          grep -n -E '0xA4A5|0x93A1|a4a5|93a1|b508bc|a60b60' output/*.txt output/*.asm > output/cdn-url-object-conversion-crossrefs.txt || true
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
