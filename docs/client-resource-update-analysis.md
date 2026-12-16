@@ -1682,3 +1682,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 - For a same-name local entry, it compares size (`+0x18`) and then MD5 (`+0x20`). If the local and package-side records match, the loop continues without entering the file-removal branch. If a same-name entry is found but its size or MD5 differs, control reaches a branch that builds a path under `FolderMod.GetFolder(Resources=5)` using the record name and invokes file-existence/removal helpers before continuing.
 - This is direct evidence that this method can remove a resource payload file from the Resources directory when a same-name local record conflicts with the package-side record. It is not evidence that every resource absent from the remote manifest is deleted, nor that all obsolete resources are purged. Keep the broader stale-resource cleanup policy unresolved.
 - The method finishes by calling `ReadInsideFileList()`; this refreshes the inside/package-side list after the reconciliation/deletion loop.
+
+
+### Run15 follow-up: exact argument order at ordinary resource URL callsite
+
+- Rechecked the `OnDownloadStart()` callsite around `0xEBB1CC–0xEBB204`.
+- Immediately before helper call `0x1EB3FB8` at `0xEBB1E4`, registers are prepared as:
+  - `x0 = UpdateManager.cdnDownloadURL` (field offset `0x88`)
+  - `x1 = separator string`
+  - `x2 = current DownloadFile.verStr` (record offset `0x38`)
+  - `x3 = the same separator string`
+  - `x4 = null`
+- The helper result is passed as the `Url` argument to `DownloadFileAsync(Url, FileName, OutPathName, SpeedLimite)`; the resource `name` is passed separately as `FileName`, and the Resources folder as `OutPathName`.
+- This confirms the base-URL construction order is `cdnDownloadURL + separator + verStr + separator` at the callsite. The separator's actual literal value and the later HTTP request's exact URL composition still require confirmation. Do not yet claim the final request URL is exactly this base plus a slash plus filename until the downloader's request method is traced.
