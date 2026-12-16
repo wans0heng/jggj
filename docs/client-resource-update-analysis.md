@@ -225,3 +225,20 @@ No server endpoint or URL template has been changed based on this finding.
 The `UpdateManager.OnDownloadStart` body passes the result of `GOEGame.FolderMod.GetFolder(5)` as the `OutPathName` argument to `MtWebClient.DownloadFileAsync`. This narrows the destination-path investigation: the output root is selected by the game's `FolderMod` helper using folder-type value `5`, rather than being assembled directly in `MtWebClient`.
 
 The meaning of folder type `5` and the concrete Android path returned by `FolderMod.GetFolder` are not yet established. A follow-up trace must inspect that helper and its enum/constants before naming a storage location.
+
+
+## Resource folder type identification (workflow run 15, 2026-12-16)
+
+The latest successful trace includes the complete `FolderType` enum and the ARM64 bodies for `FolderMod.GetFolder`, `FolderMod.Init`, and `FolderMod.CreateFolder`.
+
+- `FolderType.Resources` is explicitly declared as numeric value `5`.
+- `FolderMod.GetFolder(int)` forwards the integer value into the enum-typed `GetFolder(FolderType)` overload.
+- The existing `UpdateManager.OnDownloadStart` call passes `FolderMod.GetFolder(5)` as the output directory to `MtWebClient.DownloadFileAsync`.
+
+Therefore the resource payload destination is definitively the game's `FolderType.Resources` directory. This resolves the meaning of the value `5`; it does **not yet** establish the literal directory name or the final absolute Android path returned by `FolderMod`.
+
+The new artifact also preserves `libil2cpp.so`, `global-metadata.dat`, and `dump.cs` under `analysis-inputs/`, so subsequent targeted disassembly can reuse these extracted inputs rather than downloading and unpacking the original 2GB APK again. Artifact retention is configured for 30 days.
+
+### Next storage-path trace
+
+Resolve the `FolderMod.Init/CreateFolder` path-map values and their string literals, then confirm whether the resource root is based on Unity's `Application.persistentDataPath`, another Android path, or a configurable root. Do not publish an absolute path until the string/path construction is mapped.
