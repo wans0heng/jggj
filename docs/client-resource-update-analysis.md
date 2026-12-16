@@ -1722,3 +1722,14 @@ These spellings must not be treated as interchangeable without tracing the produ
   `cdnDownloadURL + "/" + DownloadFile.verStr + "/"`.
 - This confirms only the two separators used by `OnDownloadStart()`. The downloader-side separator used when combining this base URL with the file name is loaded through a different static slot (`0x32472C8`) and has not yet been decoded to a literal in the available trace. Do not silently assume it is also `/`, even though that is a plausible convention.
 - The final request URL structure is therefore `cdnDownloadURL + "/" + verStr + "/" + downloaderSeparator + fileName`; the remaining unresolved value is specifically `downloaderSeparator`.
+
+
+### Run16: current packaged manifests do not reveal additional tpe values; backup-list filename remains unresolved
+
+- Counted the fourth pipe-delimited field in all three packaged snapshots available in the analysis artifacts:
+  - `assets/filelist.txt`: 2,293 records, all `tpe=1`.
+  - `assets/insidelist.txt`: 2,294 records, all `tpe=1`.
+  - `assets/update.txt`: 24 resource records, all `tpe=1` (excluding the version header).
+- This confirms only that the packaged baseline/update sample uses type 1 throughout. It does not establish the meaning or behavior of other possible `tpe` values.
+- The literal `temp_back_down_load_file_list.u3d` is present at `0x3399330`, and its static relocation slot `0x32967C8` points to that literal. The current extracted updater call-site traces do not yet identify a reliable reference/use site for it. Its name alone is insufficient to claim that it is a backup, restore, or rollback file.
+- The downloader-side separator remains unresolved. The static slot at `0x32472C8` relocates to `0x337E298`, but the available data-section dump at that address is not a decoded managed-string value. No literal character is asserted from this evidence.
