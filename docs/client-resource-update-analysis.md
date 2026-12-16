@@ -2156,3 +2156,27 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 自动扫描文本出现 `GET UPDATE CDN PATH` 字样，但当前 artifact 未提供 DEX 的 smali/反编译源码，也没有方法调用上下文，因此该字符串不能单独证明具体请求 URL、HTTP 方法或参数。
 
 本轮结论：已经确认下一阶段可用的静态检查对象和优先级：先解出 `assets/ltgame.cfg`，再从 13 个 DEX 中定位 LT SDK 的 Java 类/桥接方法，最后检查相关 JNI 库。现有 artifact 不包含 DEX 原始文件或 smali，因此尚未获得真实请求地址、请求方法、参数或原始响应样例。不得把候选域名直接配置到自有服务端。
+
+
+## Run47：复核最新运行时配置提取产物
+
+本轮从成功运行的 `Extract Original Client Runtime Config Assets` 工作流（run `49722422434`）恢复 artifact `16964832861`（约 9.1 MB），并实际检查压缩包内容。
+
+确认包含：
+- `assets/config.txt`（342 bytes）
+- `assets/config.txt-e`（332 bytes）
+- `assets/config.bundle`（7,116,099 bytes）及 `.bak`（5,078,236 bytes）
+- `assets/Android_laohu_v4.7.31_1314.config`（640 bytes）
+- `assets/zlsioh.dat`（56,524 bytes）
+
+其中 `config.txt` 明确包含：
+- `SERVER_LIST_HOST = https://lb.zxgl.net/game/`
+- `VERSION_CODE = 0.1.251`
+- `CDN_LIST = https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ`
+- `SERVICE_ID = 4001`
+- `CHANNEL = intl`
+- `PlatformPath = android`
+
+`Android_laohu_v4.7.31_1314.config` 内容为 640 字节的非明文编码数据；本轮没有识别其加密/编码算法，不能将其内容解释为接口参数。
+
+边界说明：该 artifact 是运行时配置资源提取包，不包含 APK 的 DEX 原始文件，也不包含上一轮报告提到的 `assets/ltgame.cfg` 原始字节。因此它可以确认静态配置值，但不能解出 `LT_GetUpdateCDNPath` 的 Java 实现或实际网络请求。下一步仍需取得 APK 原始文件或一个包含 DEX/smali 的分析 artifact，优先分析 `classes3.dex`、`classes11.dex` 和 `assets/ltgame.cfg`。
