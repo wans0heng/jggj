@@ -487,3 +487,35 @@ candidateCDN + A + GameConfig.CDN_LIST + A + C + GameConfig.VERSION_SHOW
 ```
 
 where A is the same static string at both slots 1 and 3, and C is read from the static field address `0x32AC330`. Exact values for A and C remain unresolved. Note that `GameConfig.CDN_LIST` here is the config value in the manifest URL builder; it is distinct from the parsed candidate list held in `UpdateManager.cdnURLList`.
+
+
+### Correction: exact static-field slot positions rechecked against complete method body
+
+A direct re-read of the saved `UpdateManager_DownloadRemoteFileList.asm` corrects the previous slot-identity assignment. The six array slots are stored at array-object offsets `0x20, 0x28, 0x30, 0x38, 0x40, 0x48`:
+
+| Index | Store instruction | Actual data source |
+|---|---|---|
+| 0 | `0xEBE960: str x25, [x24,#32]` | Current candidate from `cdnURLList` |
+| 1 | `0xEBE98C: str x8, [x24,#40]` | Static string pointer loaded from `[0x325BBA8]` |
+| 2 | `0xEBE9D8: str x25, [x24,#48]` | `GameConfig` static field offset `0x58`, i.e. `CDN_LIST` |
+| 3 | `0xEBEA04: str x8, [x24,#56]` | Same static string pointer as index 1 |
+| 4 | `0xEBEA60: str x25, [x24,#64]` | `GameConfig` static field offset `0x38`, i.e. `VERSION_SHOW` |
+| 5 | `0xEBEA9C: str x8, [x24,#72]` | Static string pointer loaded from `[0x32AC330]` |
+
+The relevant evidence is explicit in the instructions:
+- Slot 2 loads the static-data pointer from the object reached through the class static field at `0x3270AF8`, then reads offset `0x58`.
+- Slot 4 loads the static-data pointer from the object reached through `0x3252840`, then reads offset `0x38`.
+- The `GameConfig` declaration in `dump.cs` lists `CDN_LIST` at `0x58` and `VERSION_SHOW` at `0x38`.
+
+Therefore the corrected high-confidence expression is:
+
+```text
+candidateCDN
++ A
++ GameConfig.CDN_LIST
++ A
++ GameConfig.VERSION_SHOW
++ D
+```
+
+A is the same static string at indices 1 and 3. D is the separate static string at index 5. Their literal values are not yet decoded. This correction supersedes the earlier note that assigned `VERSION_SHOW` to slot 5 and treated slot 4 as an unidentified static string.
