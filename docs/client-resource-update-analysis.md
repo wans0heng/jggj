@@ -755,3 +755,18 @@ The full instruction dataflow for `UpdateManager.UnZipFile` (RVA `0xEC2BB0`) res
 This confirms that ZIP extraction explicitly creates the parent directory for an entry with a non-empty directory component, then extracts using the leaf filename. Entries without a parent component skip this parent-directory creation step. This is stronger than the earlier conclusion and resolves the exact argument passed to `CreateDirectory`.
 
 It remains a separate behavior from ordinary manifest downloads: the ordinary downloader still has no confirmed equivalent parent-directory creation call in its `BinFile.WriteApp` path.
+
+
+### BinFile.WriteApp: exact filename handling and append/create behavior
+
+The full `BinFile.WriteApp(string OutPath, string Filename, byte[] bts, int N)` disassembly at RVA `0x121B75C` confirms:
+
+- It constructs the target path using `System.String.Concat(OutPath, Filename)` at `0x121B7CC–0x121B7D4`. There is no path separator inserted by this method; the caller must provide an `OutPath` that already ends in the appropriate separator.
+- It checks the resulting path with `System.IO.File.Exists(string)` (RVA `0x1320560`) at `0x121B7DC–0x121B7E0`.
+- If the file exists, it opens the stream using FileMode value `6` (`Append`) at `0x121B800–0x121B810`.
+- If the file does not exist, it uses FileMode value `1` (`CreateNew`) at `0x121B814–0x121B828`.
+- It then writes the supplied byte buffer to the stream. This is consistent with the downloader's Range-resume mechanism: an existing partial file is appended to rather than overwritten.
+
+No call to `Path.GetFileName`, `Path.GetFullPath`, `Directory.CreateDirectory`, or an explicit slash/backslash sanitization routine appears in this method. The filename is concatenated as supplied. This establishes that `WriteApp` itself does not sanitize path components or create parent directories; it does not prove that no earlier caller/parser validation exists elsewhere.
+
+Implementation constraint: do not treat arbitrary manifest filenames as safe. The server-side manifest generator should emit only expected relative asset paths, reject absolute paths and traversal components such as `..`, and ensure parent directories exist if nested ordinary downloads are intended. These are defensive compatibility constraints, not claims that the original client performs those checks.
