@@ -593,3 +593,16 @@ The subsequent code reads the value at offset `0x38` and passes it to a comparis
 The full saved method body shows `Application.get_persistentDataPath()` at RVA `0xF41684`. It then calls helper methods to obtain/transform path strings and uses the passed integer directory type in subsequent lookup/helper calls. The method's control flow confirms runtime path construction and dictionary update, but the exact directory suffix mapping is not recoverable from the method's visible literal references alone. In particular, do not assign `/Image/`, `/Log/`, `/Res/Config/`, or `/resources/` to enum values until their actual xrefs or helper return values are identified.
 
 This section intentionally records the evidence boundary rather than presenting an unverified path table.
+
+
+### Exact JSON key-to-field mapping confirmed by ELF relocation and ARM64 data flow
+
+The original ELF relocation table and `metadata-stringliteral.json` resolve the JSON key pointers used by `GameConfig.ParseVersionConfig()`:
+- Global pointer slot `0x32ACF20` relocates to string literal `0x3399D38`, whose exact value is `version`. In the parser, the value retrieved using this key is held in `x19` and stored at RVA `0xF4AED8` to GameConfig static-data offset `0x38`. The `dump.cs` declaration identifies offset `0x38` as `VERSION_SHOW`.
+- Global pointer slot `0x3253B08` relocates to string literal `0x3399A28`, whose exact value is `updateUrl`. In the parser, the value retrieved using this key is held in `x19` and stored at RVA `0xF4AFA8` to GameConfig static-data offset `0x48`. The `dump.cs` declaration identifies offset `0x48` as `UpdateUrl`.
+
+This closes the JSON key-to-field mapping: JSON `version` -> `GameConfig.VERSION_SHOW`; JSON `updateUrl` -> `GameConfig.UpdateUrl`. This conclusion is based on the actual key string relocations, lookup data flow, destination stores, and field declarations, not on instruction order alone.
+
+### Folder suffix mapping remains unresolved
+
+The relocation table confirms pointers to the directory-related literals `/Log/` (`0x3380708`), `/Image/` (`0x33806F0`), `/Res/Config/` (`0x3380738`), and `/resources/` (`0x33807C0`). The current `FolderMod.CreateFolder()` method body does not directly load these literal pointers in its visible instruction sequence; it delegates path handling through helper calls and a runtime type-based lookup. Consequently, these strings cannot yet be assigned to `FolderType` values from this method alone. The next trace must follow the helper methods and the path-map insertion call chain, rather than assuming enum-to-name correspondence.
