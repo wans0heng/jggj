@@ -944,3 +944,14 @@ The `LoadW3File` data flow confirms that the length probe and the transfer reque
 Compatibility implication: the server should expect two requests to the same resource URL during this client path: first a length-probe request (default WebRequest method; no Range call in `GetFileLength`), then a transfer request that may carry `Range: bytes=<local-offset>-`. The first method reads response `ContentLength` and does not consume the response stream. The second method reads the body and supports 200/206. Do not implement the first request as HEAD based on this evidence.
 
 Caveat: although the IL path proves two distinct WebRequest operations and the same URL argument, exact wire-level headers (User-Agent, Accept, connection reuse, redirects, compression) are not fully enumerated here and should not be invented in the server implementation.
+
+
+### HTTP 200 versus 206 during actual transfer: shared receive/write path
+
+In `LoadW3File`, the response status is checked at `0x12C14E8–0x12C14F4`: status 200 branches to the accepted path, status 206 also branches to the same address (`0x12C14F8`), and every other status goes to the error path (`0x12C1840`). There is no separate 200-specific versus 206-specific receive branch after this check. Both accepted statuses obtain the response stream and enter the same chunk-read loop (`0x12C1518–0x12C1630`).
+
+The chunk writer call at `0x12C236C` passes each received buffer/count into `BinFile.WriteApp` (RVA `0x121B75C`). The previously traced `WriteApp` implementation concatenates output directory and filename, checks whether the destination file exists, opens an existing file in append mode (`FileMode.Append`), and creates a missing file with `FileMode.CreateNew`. No truncate/replace operation is visible in that writer.
+
+Consequently, when a nonzero local resume offset caused `AddRange(offset)` to be sent, but the server ignores Range and replies 200 with the full file, the accepted response follows the same chunk path and the existing partial destination is append-written rather than explicitly truncated at the identified write site. The likely result is an oversized/corrupt file, later rejected by the already-confirmed size/MD5 validation and deleted. This is a static-code implication, not a live-device reproduction. A server should honor valid Range requests and return 206 with the requested suffix; if it cannot honor Range, returning a full 200 response may not be safely handled by this client when a partial file already exists.
+
+The analysis does not establish whether some earlier setup path can remove/reset the partial file in every scenario; no such reset is present in the accepted-response/chunk-write path examined here. Therefore describe the append behavior as the observed writer behavior and the ignored-Range consequence as the strongly indicated path, not as a tested universal outcome.
