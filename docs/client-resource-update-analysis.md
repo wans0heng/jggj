@@ -1468,3 +1468,17 @@ A direct audit of `0xB0F1BC–0xB0F35C` now establishes the fields written to th
 Therefore the 12-byte records are not raw string bytes. They are `(source-record value, descriptor-tagged byte offset)` pairs. The first word points to/identifies the corresponding 56-byte record's `+0x28` value; the second word identifies a location in the descriptor's original metadata buffer. This gives a concrete route to reconstruct the source metadata bytes for the two target tokens: resolve their 56-byte record index through the `+0xB80` mapping, read `record+0x28`, then use the paired tagged offset to locate the encoded source item in the buffer at `+0x88`.
 
 The exact 56-byte record indices and raw buffer bytes for tokens `0x200093A1` and `0x2000A4A5` have not yet been extracted. No CDN path is claimed in this run.
+
+
+### Run70: correct the `0xB0BF58` interpretation — it decodes a compact integer, not a string length
+
+Instruction-level inspection of `0xB0BF58` shows it is a variable-width integer decoder over the descriptor's raw byte stream:
+
+- If the first byte has bit 7 clear, it returns that byte as the value and reports 1 byte consumed through `[x1]`.
+- If the first byte is in `0x80..0xBF`, it reads a second byte and combines the low 6 bits of the first byte with that byte, reporting 2 bytes consumed.
+- If the first byte is in `0xC0..0xDF`, it reads three more bytes and assembles a 32-bit value, reporting 4 bytes consumed.
+- Prefixes above `0xDF` enter the error path.
+
+Therefore, the earlier descriptions of `0xB0BF58` as measuring a string or resolving a string length are incorrect. In the kind-8 parser at `0xB0F270/0xB0F2A4`, the helper decodes a compact integer from the raw source stream and returns both the decoded value and encoded-byte count. The parser then computes a source-buffer-relative position from that decoded value. This makes the `+0xBA0` second 32-bit word a tagged source-stream offset/value derived from compact integer decoding, not a proven string pointer or direct character offset.
+
+The `0xB103E0` helper was also rechecked: it reads three independent encoded columns from the descriptor's stream metadata at `+0x610`, using per-column element widths (byte/halfword/word) and per-row stride, and returns a packed 64-bit value plus a third 32-bit value. This is the source of the compact fields consumed by `0xB0F110`. The exact decoded rows corresponding to `0x93A1` and `0xA4A5` still require the runtime stream buffers and their row mappings; no CDN string has been recovered.
