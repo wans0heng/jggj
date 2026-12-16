@@ -649,3 +649,19 @@ persistentDataPath + "/" + typeSpecificPathString + "/"
 The resulting path is checked with `Directory.Exists`; if absent, `Directory.CreateDirectory` is called. The path is then registered in the static `Dictionary<FolderType, string>` path map if that type is not already present.
 
 This closes the path-format and directory-creation behavior, but not the actual type-specific string values. The object lookup and virtual slot 45 implementation still need to be resolved before assigning the observed literals (`/Log/`, `/Image/`, `/Res/Config/`, `/resources/`) to specific `FolderType` enum values. Also note that the format string itself adds its own leading/trailing slash around the returned component; do not append another slash when reconstructing the final path.
+
+
+### FolderMod virtual dispatch instruction-level evidence (run 19, exact call-site offsets)
+
+The saved `FolderMod_CreateFolder_full.asm` confirms the type-specific path component is obtained through an indirect virtual call:
+
+- `0xF41694`: passes the address of the saved `FolderType` integer to the lookup/helper call.
+- `0xF416A0`: calls helper RVA `0xB5FF9C`; its returned object is checked for null at `0xF416A4`.
+- `0xF416A8`: loads the returned object's class/vtable pointer.
+- `0xF416B0`: loads the function pointer pair from vtable byte offset `0x168` (360 decimal).
+- `0xF416B4`: invokes the function pointer indirectly.
+- `0xF416B8`: retains the returned string as the type-specific path component.
+
+Thus the per-type path string is produced by virtual slot 45 on the object returned by the type lookup helper. The exact concrete class and target method are not present as a statically named call at this site. Do not infer the slot implementation or map directory literals to enum values until the returned object's runtime class/vtable is resolved.
+
+The helper at `0xB5FF9C` is intentionally left unnamed in this analysis: the current evidence establishes its arguments and return use at this call site, but does not establish a safe semantic name for it.
