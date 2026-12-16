@@ -349,6 +349,13 @@ jobs:
           aarch64-linux-gnu-objdump -d -C --start-address=0xa61584 --stop-address=0xa6197c work/libil2cpp.so > output/metadata-usage-kind-dispatch.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xa694e8 --stop-address=0xa69510 work/libil2cpp.so > output/runtime-metadata-init-thunk.asm
           grep -n -B 3 -A 8 -E '0xC0011715|0x8B8A|325BBA8|3270AF0|3252850' output/*.txt > output/cdn-metadata-token-crossrefs.txt || true
+      - name: Dump the actually referenced CDN URL static slot
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -s --start-address=0x3380650 --stop-address=0x33806d0 work/libil2cpp.so > output/cdn-url-actual-static-storage.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x335b6e0 --stop-address=0x335b710 work/libil2cpp.so > output/cdn-url-adjacent-unused-storage.txt
+          grep -i -E '^000000000325bb98|^000000000325bba8' output/elf-relocations.txt > output/cdn-url-actual-vs-adjacent-relocations.txt || true
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe7e0 --stop-address=0xebea70 work/libil2cpp.so > output/cdn-url-six-segment-exact-loads.asm
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
