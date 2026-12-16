@@ -424,3 +424,25 @@ Observed slot assignments in the ARM64 body:
 The six array entries are concatenated without an automatic separator. Therefore any slash, version component, or manifest filename must already be present in the relevant static string entries or candidate URL. The method passes the concatenated result to the remote-list request helper.
 
 This supersedes the earlier statement that even the array length was unknown: the six positions and their data-flow roles are visible in the loop body. The literal contents of slots 0, 1, 4, and 5 still need static-field initialization/xref resolution; do not yet publish a complete URL template.
+
+
+### Correction to six-slot manifest URL array index mapping (verified against saved ARM64)
+
+A re-check of the actual `UpdateManager.DownloadRemoteFileList` instruction sequence corrects the earlier slot table. The six-element string array is populated in this order (array data begins at object offset `0x20)):
+
+| Array index | Assignment in ARM64 | Value |
+|---|---|---|
+| 0 | `str x25, [x24, #32]` at `0xEBE960` | Current CDN candidate, loaded from `cdnURLList[index]` |
+| 1 | `str x8, [x24, #40]` at `0xEBE98C` | Static string field value A |
+| 2 | `str x25, [x24, #48]` at `0xEBE9D8` | Static string field value B |
+| 3 | `str x8, [x24, #56]` at `0xEBEA04` | Same static string field value A as index 1 |
+| 4 | `str x25, [x24, #64]` at `0xEBEA60` | Static string field value C |
+| 5 | `str x8, [x24, #72]` at `0xEBEA9C` | Static string field value D |
+
+The array is then passed to `System.String.Concat(string[])` at `0xEBEAA0`. Thus the confirmed expression is:
+
+```text
+candidateCDN + A + B + A + C + D
+```
+
+This supersedes the immediately preceding six-slot table, which incorrectly placed the CDN candidate at index 2. The exact literal contents of A, B, C, and D remain unresolved; the duplicated A at indices 1 and 3 is confirmed by both slots loading the same static-field value. No URL template should be published until those static fields are traced to their initialization values.
