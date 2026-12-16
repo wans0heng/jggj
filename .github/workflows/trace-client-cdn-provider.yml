@@ -76,28 +76,30 @@ jobs:
               pathlib.Path("output/relevant-string-literals.json").write_text(json.dumps(hits,ensure_ascii=False,indent=2))
           PY
 
-      - name: Trace CDN callback and provider methods
+      - name: Trace CDN callback and provider methods (correct method RVAs)
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import pathlib,re,subprocess
           lines=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
-          targets=("GetCDNPath(","GetUpdateCDNPath(","OnSDKGetUpdateCDNPathFinish(","OnSDKCDNResult(","SendGetUpdateCDNPath(","DownloadRemoteFileList(")
+          targets=("GetCDNPath(","GetUpdateCDNPath(","OnSDKGetUpdateCDNPathFinish(","OnSDKGetUpdateCDNPathFinish2(","OnSDKCDNResult(","SendGetUpdateCDNPath(","DownloadRemoteFileList(")
           out=[]; seen=set()
           for i,line in enumerate(lines):
-              if any(t in line for t in targets):
-                  lo=max(0,i-5); hi=min(len(lines),i+8)
-                  block="\\n".join(lines[lo:hi])
-                  if block not in seen:
-                      seen.add(block); out.append(f"===== dump.cs lines {lo+1}-{hi} =====\\n{block}")
-                  for j in range(max(0,i-8),i+1):
-                      m=re.search(r"RVA: 0x([0-9a-fA-F]+)",lines[j])
-                      if m:
-                          rva=int(m.group(1),16)
-                          name=re.sub(r"[^A-Za-z0-9_]+","_",line.strip())[:70]
-                          path=f"output/{name}_{rva:x}.asm"
-                          subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x500:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
-                          break
+              if not any(t in line for t in targets): continue
+              lo=max(0,i-5); hi=min(len(lines),i+8)
+              block="\\n".join(lines[lo:hi])
+              if block not in seen:
+                  seen.add(block); out.append(f"===== dump.cs lines {lo+1}-{hi} =====\\n{block}")
+              # The RVA belongs to the method signature immediately above it; do not grab a prior method's RVA.
+              rva=None
+              for j in range(i-1,max(-1,i-5),-1):
+                  m=re.search(r"RVA: 0x([0-9a-fA-F]+)",lines[j])
+                  if m:
+                      rva=int(m.group(1),16); break
+              if rva is None: continue
+              name=re.sub(r"[^A-Za-z0-9_]+","_",line.strip())[:70]
+              path=f"output/{name}_{rva:x}.asm"
+              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x500:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
           pathlib.Path("output/cdn-callback-methods.txt").write_text("\\n\\n".join(out))
           PY
 
