@@ -92,3 +92,33 @@ Not yet confirmed:
 - Exact login handshake order, ping interval, reconnect policy, and payload fields.
 
 Newer-build native addresses and symbols are deliberately excluded from conclusions for this target.
+
+
+## Newly recovered: InitAllMsgType native body
+
+The method body is now located in the original ARM64 image at RVA `0xFAAA9C` (metadata method index 79552, token `0x060028C7`). This address was cross-checked against the original-build IL2CPP dump and the full ARM64 disassembly; it is not borrowed from the newer 32-bit build.
+
+The original dump resolves the two registry fields to concrete generic types and object offsets:
+
+| Field | Runtime type | Object offset |
+|---|---|---:|
+| `msgTypeMap` | `Dictionary<int, string>` | `0x10` |
+| `ignoreMsgId` | `HashSet<int>` | `0x18` |
+
+The method body confirms the following control flow:
+1. It clears the existing `ignoreMsgId` HashSet before rebuilding registration state.
+2. It iterates the supplied `FieldInfo[] fields` array (array length at offset `+0x18`, element storage beginning at `+0x20`).
+3. For each non-null FieldInfo it invokes reflection accessors against the static field (null target), obtains/inspects the field value and its integer message identifier, and consults `msgTypeMap.ContainsKey(id)`.
+4. It uses the reflected field metadata/name while populating the integer-keyed string registry, and calls the `HashSet<int>.Add` path for identifiers routed to the ignore set. The second argument `ignoreOutputType` is passed through a string-list membership check in this registration path.
+5. The native body therefore proves this is reflection-driven registration from a caller-supplied field list; it is not a hard-coded numeric switch table.
+
+Important boundary: this function body establishes how the registry is built, but this pass has not yet extracted the caller's exact `FieldInfo[]` contents or enumerated the resulting ID-to-name map. Numeric IDs for `CSLogin`, reconnect, ping, and wake-up remain unresolved. Do not treat the callback field names as message IDs.
+
+Additional corroboration from the same original-build dump: `TcpClient.ENCRYPT` is a compile-time constant `False`. The presence of `mRC4` and `bRC4KeyReaded` fields alone does not mean this build encrypts the TCP stream; the constant says the transport encryption switch is disabled in this build.
+
+Evidence pointers:
+- `TcpClient.InitAllMsgType`: RVA `0xFAAA9C`, disassembly range `0xFAAA9C–0xFAACB0`.
+- `HashSet<int>.Clear`: RVA `0x22B4584`.
+- `Dictionary<int,string>.Add`: RVA `0x229A120`.
+- `Dictionary<int,string>.ContainsKey`: RVA `0x229A394`.
+- `HashSet<int>.Add`: RVA `0x22B50E4`.
