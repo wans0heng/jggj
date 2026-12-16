@@ -133,6 +133,46 @@ jobs:
           aarch64-linux-gnu-objdump -d -C --start-address=0x10cba00 --stop-address=0x10ccbf8 work/libil2cpp.so > output/main-version-startup-exploratory.txt
           aarch64-linux-gnu-objdump -d -C --start-address=0x10eec00 --stop-address=0x10f2600 work/libil2cpp.so > output/background-download-manager-exploratory.txt
           aarch64-linux-gnu-objdump -d -C --start-address=0x12bfe00 --stop-address=0x12c2480 work/libil2cpp.so > output/mt-web-client-exploratory.txt
+
+      - name: Decompile Android SDK bridge and trace predownload file writing
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          set -e
+          mkdir -p work/jadx output/jadx-matches
+          curl -fL --retry 3 -o work/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
+          unzip -q work/jadx.zip -d work/jadx-tool
+          chmod +x work/jadx-tool/bin/jadx
+          work/jadx-tool/bin/jadx --no-res --threads-count 2 -d work/jadx work/client.apk > output/jadx-run.log 2>&1 || true
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path("work/jadx")
+          out=pathlib.Path("output/jadx-matches")
+          terms=re.compile(r'predownload|pre.?download|openPreDownload|InputStream|file_uri|fileUri|file_name|file_length|current_length|submitPreDownload|FileOutputStream|BufferedOutputStream|getFilesDir|getCacheDir|openFileOutput',re.I)
+          files=list(root.rglob("*.java"))
+          report=[]
+          copied=0
+          for p in files:
+              try: lines=p.read_text(errors="ignore").splitlines()
+              except Exception: continue
+              hits=[i for i,line in enumerate(lines) if terms.search(line)]
+              if not hits: continue
+              report.append("\n===== "+str(p.relative_to(root))+" =====")
+              chosen=set()
+              for i in hits:
+                  chosen.update(range(max(0,i-5),min(len(lines),i+7)))
+              for i in sorted(chosen):
+                  report.append(f"{i+1}: {lines[i][:1000]}")
+              if copied < 80:
+                  target=out/(str(copied).zfill(3)+"-"+p.name)
+                  target.write_text("\n".join(lines),errors="ignore")
+                  copied+=1
+          pathlib.Path("output/jadx-predownload-bridge-report.txt").write_text(
+              "JADX Java files scanned: "+str(len(files))+"\nMatched Java files copied: "+str(copied)+"\n"+"\n".join(report)
+          )
+          print("JADX Java files:",len(files),"matched:",copied)
+          PY
+
       - name: Inventory packaged resources and startup config
         run: |
           set -e
