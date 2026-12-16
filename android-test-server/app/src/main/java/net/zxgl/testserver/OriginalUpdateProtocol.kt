@@ -5,6 +5,7 @@ import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
+import java.io.ByteArrayInputStream
 
 /**
  * Compatibility endpoints for the original game's resource updater.
@@ -48,7 +49,7 @@ object OriginalUpdateProtocol {
         }
 
         if (path == "/update.txt") {
-            val manifest = runCatching { ResourceCatalog.manifestText(context) }.getOrElse {
+            val manifest = runCatching { ResourceCatalog.updateManifestText(context) }.getOrElse {
                 return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, it.message ?: "manifest unavailable")
             }
             val body = "#version ${ResourceCatalog.version(context)}\\n$manifest"
@@ -79,7 +80,7 @@ object OriginalUpdateProtocol {
             response = NanoHTTPD.newFixedLengthResponse(
                 NanoHTTPD.Response.Status.OK,
                 "application/octet-stream",
-                if (session.method == NanoHTTPD.Method.HEAD) InputStream.nullInputStream() else file.inputStream().buffered(),
+                if (session.method == NanoHTTPD.Method.HEAD) ByteArrayInputStream(ByteArray(0)) else file.inputStream().buffered(),
                 if (session.method == NanoHTTPD.Method.HEAD) 0L else length
             )
             response.addHeader("Content-Length", length.toString())
