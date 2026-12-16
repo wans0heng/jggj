@@ -2104,3 +2104,14 @@ These spellings must not be treated as interchangeable without tracing the produ
 6. SQLite 配置库包含游戏业务表（例如 `conf_Surver`、`conf_ServerGroup`），但当前检查的 `conf_Surver.url` 是问卷 URL，不是 CDN 更新配置。实际更新 CDN 仍由 `assets/config.txt` 中的 `CDN_LIST` 提供；远程清单 URL 拼接的两个动态字段仍未解出。
 
 下一步应回到真正的资源更新路径：查明 `DownloadRemoteFileList` 中两个 kind8 静态字段的运行时初始化来源，并且在确认它们所属的 AOT metadata image 后再解释其内容。不要继续把所有 HybridCLR parser 内部结构自动等同于 CDN 协议字段。
+
+
+## Run43：确认 CDN 候选列表的运行时字段归属，并区分两种配置来源
+
+本轮复核了原生实现与 dump.cs 字段声明，得到以下可复核结论：
+
+1. `GOEGame.PlatformSDK.GetCDNPath()`（RVA `0x1257094`）最终从 `PlatformSDK` 单例对象的实例字段偏移 `0x150` 读取字符串并返回；dump.cs 将该字段明确声明为 `public string CDNList`。
+2. `UpdateManager.DownloadRemoteFileList()`（RVA `0xEBE704`）调用该 getter，随后将返回字符串按逗号拆分，作为候选 CDN 地址集合，再逐个尝试远程清单请求。因此，这个字段是“CDN 候选列表”的直接运行时来源，不是清单路径的两个后缀字段。
+3. `GameConfig.CDN_URL` 是另一处静态配置字段（dump.cs offset `0x88`）；原 APK 的 `assets/config.txt` 中确实包含 `CDN_LIST`。目前只能确认两套配置字段并存，不能据此断言 `PlatformSDK.CDNList` 一定直接复制自 `GameConfig.CDN_URL`；两者赋值/回退关系仍需继续追踪。
+4. 远程清单 URL 的两个动态路径段仍来自不同对象链，和上面的 `CDNList` 字段是不同数据。当前没有可靠证据恢复它们的具体字符串，因此不写入猜测值。
+5. 这次分析把后续追踪重点缩小为：找到 `PlatformSDK.CDNList` 的所有写入点，以及这两个路径段所对应的对象字段在哪些初始化/SDK配置回调中赋值。应优先检查 `PlatformSDK` 的 SDK 初始化/回调流程及 `GameConfig.ParseConfig` 的赋值链，而不是继续追 HybridCLR SBJB parser。
