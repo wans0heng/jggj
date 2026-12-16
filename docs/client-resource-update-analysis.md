@@ -1082,3 +1082,13 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 此函数没有直接写入 `this+0x60` 为 `Finish=12`。函数中可见的状态字段清理是写入0（None），不是12。
 - 对 `UpdateManager` 主要方法代码范围内所有可识别的 `str wN,[x19,#0x60]` 状态写入点进行扫描，确认可见写入值包括1、3、4、5、7、8、9、10、11、13、16、19及0等；没有发现明确写入12的指令。部分状态由其他变量加载，不能将所有写入都仅按立即数归类。
 - 因此当前只能确认 `Finish=12` 是枚举定义中的状态值，尚未找到该状态的实际赋值点或触发条件。可能涉及其他对象/回调/间接状态更新，需继续追踪，不应声称动态下载结束必然设置Finish。
+
+
+### 17) 对 DynamicDownload 尾部调用的进一步核实（修正）
+- 重新按完整函数逐条核对 `OnDynamicDownload()`（`0xEBBA50–0xEBBBA8`），修正此前把尾部 `+0x1C` bool字段描述为“SDK回调标记”的说法：目前没有足够类型证据确认该对象是SDK回调。
+- 函数明确调用 `LoadingScreen.ShowRepairActive(true)`（`0xE97270`），其作用是显示/激活修复界面控件；这属于客户端UI行为。
+- 函数还调用 `GameSDKLogger.LogPoint_ActInfo_BeforeEnterGame(string actId,string actName,string detail)`（`0x1893AE4`），这是进入游戏前的活动信息埋点，不是更新完成回调。
+- `localFileList`（`this+0x70`）为空时仍会调用 `ReadLocalFileList()`（`0xEBDBD4`）。
+- 函数末尾从某个静态单例对象读取偏移 `0xB8` 的引用，再将该引用对象偏移 `0x1C` 的bool置true。当前尚未可靠识别这个静态单例的具体类型及字段语义，因此不把它解释成SDK完成回调。
+- 本次核对没有发现 `OnDynamicDownload()` 设置 `UpdateManager.updateStatus=12` 的代码；其对 `updateStatus` 的处理是在非Destroy状态下清零为None。
+- 当前结论：DynamicDownload阶段包括本地清单准备、修复UI激活、进入游戏前埋点和一个尚待识别的对象标记；它本身不是已证实的Finish状态触发点。
