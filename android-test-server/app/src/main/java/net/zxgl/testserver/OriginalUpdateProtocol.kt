@@ -39,8 +39,6 @@ object OriginalUpdateProtocol {
         }
         val root = ResourceCatalog.root(context)
             ?: return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, "resource directory not configured")
-        val controlRoot = ResourceCatalog.controlRootPath(context)
-            ?: return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, "control directory not configured")
 
         if (path == "/version.json" || path == "/game/getVersion") {
             val host = session.headers["host"].orEmpty().ifBlank { "127.0.0.1:8787" }
@@ -69,7 +67,7 @@ object OriginalUpdateProtocol {
 
         val name = path.removePrefix("/")
         if (name in controlFiles) {
-            val file = if (name == "filelist.txt") File(root, name) else File(controlRoot, name)
+            val file = File(root, name)
             if (!file.isFile || !file.canRead()) {
                 return text(NanoHTTPD.Response.Status.NOT_FOUND, "$name not uploaded")
             }

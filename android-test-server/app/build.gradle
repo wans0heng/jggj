@@ -38,5 +38,3 @@ android {
 dependencies {
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
 }
-
-// Build verification for version 0.5.1.

@@ -11,16 +11,10 @@ import java.io.IOException
 object AppFileManager {
     const val EXTRA_PICK_DIRECTORY = "net.zxgl.testserver.extra.PICK_DIRECTORY"
     const val EXTRA_SELECTED_DIRECTORY = "net.zxgl.testserver.extra.SELECTED_DIRECTORY"
-    const val EXTRA_PICK_KIND = "net.zxgl.testserver.extra.PICK_KIND"
-    const val EXTRA_PICK_KIND = "net.zxgl.testserver.extra.PICK_KIND"
-    const val PICK_RESOURCE = "resource"
-    const val PICK_CONTROL = "control"
 
     /** Launch the shared file browser in directory-selection mode. */
-    fun directoryPickerIntent(context: Context, kind: String): Intent =
-        Intent(context, ResourceManagerActivity::class.java)
-            .putExtra(EXTRA_PICK_DIRECTORY, true)
-            .putExtra(EXTRA_PICK_KIND, kind)
+    fun directoryPickerIntent(context: Context): Intent =
+        Intent(context, ResourceManagerActivity::class.java).putExtra(EXTRA_PICK_DIRECTORY, true)
 
     fun hasStorageAccess(): Boolean =
         Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
