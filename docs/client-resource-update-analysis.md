@@ -2538,3 +2538,19 @@ Run59 的完整工作流成功结束，生成 artifact `original-client-resource
 - `GameConfig.UpdateUrl` 的全部读取点仍未闭合；Run59 的 xref 扫描没有解决这个问题。下一轮应从 Il2CppClass 对象的静态字段数据指针（而非类元数据槽）出发，先在已知写入点反推实际 storage 地址/寄存器来源，再扫描精确的 backing-storage load/store 指令，并逐个反汇编命中函数。
 
 因此本轮不改变此前判断：版本接口可下发 UpdateUrl，但不能据此认定它控制主资源清单 CDN；主清单下载器明确读取 PlatformSDK.CDNList。没有修改 APK、客户端配置或服务端路由。
+
+
+## Run60：PlatformSDK.CDNList 双写入路径校正（2026-12-16）
+
+本轮对 Run60 artifact `original-client-resource-update-pipeline`（artifact ID `16972080976`）的 ARM64 反汇编做了人工复核，补充并修正 Run58 的结论：
+
+- **运行时回调写入**仍然成立：`Main.OnSDKCDNResult(bool result, string domainlist)`（RVA `0x10CC57C`）在 `result == true` 分支取得 PlatformSDK 单例，并于 RVA `0x10CC698` 执行 `str x19, [x0, #336]`。函数入口把第二参数保存到 x19，因此该指令将 domainlist 写入 `PlatformSDK.CDNList`。
+- **新增：构造函数初始化写入**：`PlatformSDK..ctor()`（RVA `0x125B50C`）在初始化实例时也执行 `str x9, [x19, #336]`（RVA `0x125B660`）。其源值来自构造函数读取的另一配置/单例字符串字段（反汇编链为从全局类/实例引用取对象，再从对象偏移 0xB8 取引用并解引用）。这说明 CDNList 并非只能由 SDK 成功回调填充；实例构造时存在预置/默认值路径。当前还没有把该源字段可靠映射到 GameConfig.CDN_LIST 或 CDN_URL，故不命名为其中任一字段。
+- 反汇编中另外若干 `[xN,#336]` 写入来自 Main 或其他对象的方法，不能仅因偏移相同就算作 PlatformSDK.CDNList 写入；只有结合对象类型与字段布局后才纳入结论。
+- `PlatformSDK.GetCDNPath()` 的 getter 读取实例偏移 0x150（336），而 `UpdateManager.DownloadRemoteFileList()` 消费该 getter 的返回值并按逗号分割。因而构造函数预置值与成功回调覆盖值，都会成为清单下载器的输入来源。
+
+### 对 Android 空 bridge 疑点的影响
+
+Java `BaseSDK.LT_GetUpdateCDNPath()` 仍是已检查 APK 中的空实现，因此“SDK 成功回调是否实际触发”仍未证实；但这不再意味着运行时 CDNList 必然为空。即使没有 SDK 回调，PlatformSDK 构造函数也会从一个配置/单例源字段初始化 CDNList。下一步应优先解析该构造函数源字段的确切 owner 和其上游赋值，再继续检查 SDK listener 的事件分发路径。
+
+本轮没有更改服务器路由、客户端配置或 APK，也没有将构造函数源字段猜测成某个 GameConfig 字段。
