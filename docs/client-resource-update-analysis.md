@@ -2257,3 +2257,40 @@ These spellings must not be treated as interchangeable without tracing the produ
 **重要限制：** `0x33946D8` 当前呈现为一组指针项，而其首项指向的地址在 ELF 文件映射中落在代码区；本轮尚未证明该项如何转换为托管字符串对象，也未能从中恢复出类名。因此上一轮提到的 `com.longtugame.rjsdk.BaseSDK` 仍然只是 metadata 字符串池候选，不是已确认的构造参数。方法名同样未解出。
 
 下一步应把上述 tagged token 与 metadata literal 表、运行时字符串对象注册表对应起来；在完成映射前不推断 Java 类名/方法名，也不声称已找到 HTTP 接口。
+
+
+## Run52：成功解出 Java 类名与静态方法名（直接地址映射）
+
+本轮使用 Run48 artifact 中的 `libil2cpp.so`、`metadata-stringliteral.json` 和 ELF relocation 表，完成了前两轮尚未闭合的字符串映射：
+
+### Java 类名
+
+`LTSDKNative_Android..cctor`（RVA `0xDF8848`）从 GOT slot `0x3295068` 取字符串对象指针。ELF relocation 明确记录：
+- relocation slot：`0x3295068`
+- relocation type：`R_AARCH64_RELATIVE`
+- addend / target：`0x33946D8`
+
+`metadata-stringliteral.json` 中地址 `0x33946D8` 对应的字符串精确为：
+- `com.longtugame.rjsdk.BaseSDK`
+
+因此该 Java 类名已由“候选”提升为**已确认**。
+
+### Java 静态方法名
+
+`LTSDKNative_Android.LT_GetUpdateCDNPath`（RVA `0xDEAB68`）从 GOT slot `0x327E630` 取方法名字符串对象指针。ELF relocation 明确记录：
+- relocation slot：`0x327E630`
+- relocation type：`R_AARCH64_RELATIVE`
+- addend / target：`0x3389598`
+
+`metadata-stringliteral.json` 中地址 `0x3389598` 对应字符串精确为：
+- `LT_GetUpdateCDNPath`
+
+因此传入 `AndroidJavaObject.CallStatic(methodName, args)` 的 Java 静态方法名也已**确认**。
+
+### 已闭合的调用
+
+Unity C# 侧实际调用可明确写为：
+
+`com.longtugame.rjsdk.BaseSDK.LT_GetUpdateCDNPath()`
+
+这确认了 Java 桥接目标，但尚未确认该 Java 方法内部的 HTTP URL、HTTP method、请求参数或签名逻辑。下一步应在 APK DEX 中查找类 `com.longtugame.rjsdk.BaseSDK` 及静态方法 `LT_GetUpdateCDNPath`，或检查 SDK AAR/JAR / 对应 Java 源码。当前 artifact 不含 DEX，因此不虚构网络请求细节。
