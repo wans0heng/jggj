@@ -1971,3 +1971,32 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 重要边界：`0xB075E4` 本身没有直接写入 reader/context `+0x80/+0x88) 的指令。它解析的是 stream 目录并把匹配项放进多个 reader descriptor 槽位；因此，不能仅凭函数名或 `0xB1458C` 对 `+0x80/+0x88) 的读取，就认定 `+0x80) 一定是字符串 stream。必须先确认对应 stream 名称与槽位映射。
 
 本轮尚未锁定 descriptor `+0x88/+0x90) 的写入者，也未确认目标 kind8 token 对应的具体 stream 名称/字符串内容。完整 CDN URL path 仍未确认。
+
+
+## Run36：确认 SBJB 容器 stream 名称与 reader 槽位映射
+
+本轮根据 `0xB075E4` 的逐条比较指令及 ELF 中对应常量，恢复了六个实际比较的 stream 名称。比较常量位于 `0x29292AF` 起始处，原始字节依次为标准元数据 stream 名称：
+
+- `#~`
+- `#Strings`
+- `#US`
+- `#GUID`
+- `#Blob`
+- `#Pdb`
+
+函数对每条目录记录比较固定的 16 字节名称，并将匹配记录写入不同 reader 槽位。根据比较分支及其目标地址，槽位对应关系为：
+
+| Stream 名称 | reader/context 槽位（相对 context） |
+|---|---:|
+| `#~` | `+0xA8` |
+| `#Strings` | `+0x48` |
+| `#US` | `+0x60` |
+| `#GUID` | `+0x90` |
+| `#Blob` | `+0x78` |
+| `#Pdb` | `+0x20` |
+
+每个槽位保存一个 0x18-byte stream descriptor（名称指针、数据区指针、长度/标志等字段）。因此 `0xB1458C` 读取 context `+0x80)（即 `#Blob` 槽位的 data pointer）和 context `+0x88)（即该 stream 的长度）这一点可以解释：kind8 的压缩数据读取路径实际落在元数据容器的 `#Blob` heap，而不是普通 `#Strings` heap。
+
+这也解释了之前的字段偏移：reader/context 是 descriptor `+0x8)，所以 context `+0x78) 对应 descriptor `+0x80) 的 `#Blob` stream descriptor，context `+0x80) 对应 descriptor `+0x88) 的 blob data pointer，context `+0x88) 对应 descriptor `+0x90) 的 blob length。
+
+当前新确认的是 stream 类型/槽位映射；尚未从实际容器中解出两个 token 对应的 blob 内容，也尚未把它们转换成最终 CDN URL 字符串。后续应以 `#Blob` heap 的实际数据及 kind8 引用偏移继续解析，不能把 blob heap offset 当作 UTF-8 字符串偏移而跳过 blob 项目的长度前缀。
