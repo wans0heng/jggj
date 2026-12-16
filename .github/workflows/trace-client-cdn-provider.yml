@@ -188,6 +188,14 @@ jobs:
             end=$(printf '%x' $((0x$addr+0x80)))
             aarch64-linux-gnu-objdump -s --start-address=0x$addr --stop-address=0x$end work/libil2cpp.so > output/string-object-$addr.txt
           done
+      - name: Resolve string table targets used by CDN URL builder
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -s --start-address=0x20006b70 --stop-address=0x20006bd0 work/libil2cpp.so > output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x20006b90 --stop-address=0x20006bf0 work/libil2cpp.so >> output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x2000a490 --stop-address=0x2000a510 work/libil2cpp.so >> output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x20009390 --stop-address=0x20009410 work/libil2cpp.so >> output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x2000ae80 --stop-address=0x2000af00 work/libil2cpp.so >> output/url-string-targets-sample.txt
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
