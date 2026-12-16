@@ -2775,3 +2775,41 @@ Run63 在 2026-12-16 再次请求版本 API 和两个已知 CDN 根目录，结�
 - 2.zip 的 `global-metadata.dat` SHA-256 与 1.zip 的副本相同：`4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`。
 - 2.zip 的 `config.txt` 与此前记录的配置一致：同一 `SERVER_LIST_HOST`、`VERSION_CODE=0.1.251`、`CDN_LIST` 和 `SERVICE_ID=4001`。
 - 2.zip 的两个 dex 的普通 ASCII 字符串扫描未命中 `BaseSDK`、`LT_GetUpdateCDNPath`、`OnSDKGetUpdateCDNPathFinish`；这不是完整 dex 类/方法反编译结果。
+
+
+## 2.zip 配置文件逐项复核（2026-12-16）
+
+### config.txt（确认为客户端配置）
+
+SERVER_LIST_HOST = https://lb.zxgl.net/game/
+SERVER_FOLDER = test
+PHOTOURL = https://lb.zxgl.net/game/uploadFile?
+VERSION_CODE = 0.1.251
+DEF_LOG = true
+LOW = false
+SERVER_LIST_FROM_LOCAL = false
+ZONE = 1
+CHANNEL = intl
+PlatformPath = android
+CDN_LIST = https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ
+SERVICE_ID = 4001
+GM = true
+
+- 这与此前样本的服务器/CDN 主配置一致；新增可见字段是 PHOTOURL、DEF_LOG、LOW、SERVER_LIST_FROM_LOCAL、ZONE、CHANNEL、PlatformPath、GM。
+- SERVER_LIST_FROM_LOCAL=false 表明配置值选择非本地服务器列表来源；但尚未从对应代码确认其读取点和实际请求行为。
+- SERVER_FOLDER=test 是配置字段，不应与 CDN 根目录下的 servers- 文件名后缀直接等同。
+
+### config.xml 的性质
+- 文件根元素为 mconfig，内容是 Mono mconfig 配置模板，列出 AJAX、DynamicData、SettingsMapProtection 等 .NET/Mono 配置 feature/block。
+- 它不是游戏服务器或 CDN 配置文件；在该文件中没有找到可用于替换服务器的业务配置证据。
+
+### ELF 与 DEX 核验
+- libil2cpp.so 是 ELF32 / ARM（32-bit ARM EABI5，Android 19），文件大小 48,045,134 bytes，已剥离符号。
+- 字符串地址所在 .rodata 的文件偏移与虚拟地址区间可对应；此前记录的字符串偏移为 ELF 文件偏移，不能当作函数 RVA。
+- classes.dex（1,793,908 bytes）和 classes2.dex（2,327,532 bytes）中直接字节检索未命中 BaseSDK、LT_GetUpdateCDNPath、OnSDKGetUpdateCDNPathFinish、CDNList、recommendServerList、selectServerList；getVersion 有命中。普通字符串检索不等同于完整 DEX 反编译，不能据此断言 Java 层没有对应逻辑。
+- ver_laohusdk.txt 标注老虎 SDK 4.350.0，ver_wp_BaseFramework.txt 标注 BaseFramework 1.5.2。
+
+### 当前判断
+- 2.zip 提供了可供后续反汇编的 ARM32 IL2CPP 二进制，但其 global-metadata.dat 与先前样本完全相同，且 config.txt 仍指向原有 lb.zxgl.net 与 123clouddisk.cn 主机。
+- 目前证据支持“同一元数据/同一服务器配置体系的另一份 ARM32 构建或切片”，不足以认定为独立私服协议或新的 CDN 配置。
+- 尚未从 servers- 字符串得到函数交叉引用；后续需对 ARM32/Thumb 指令中的 metadata/string literal 加载路径做专门分析，当前不推断其后缀。
