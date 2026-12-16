@@ -1241,3 +1241,8 @@ The URL object's `+0x38` field is populated as part of a 16-byte pair copied fro
 - URL segment sourced from object `+0x38` -> resolve the kind-8 88-byte record's tagged field at `+0x08`, then take the second 64-bit member of the returned 16-byte pair.
 
 The builder also copies a separate 80-byte companion record into later object fields; this is not the direct source of the two URL string fields above. The indices `0xA4A5` and `0x93A1` still need to be matched to the two actual kind-8 records and their resolved field values. No plaintext path has been recovered yet.
+
+
+### Exact token-to-URL-segment mapping
+
+Cross-checking the two static token arrays against the six-slot URL builder closes which index feeds which URL segment. The first object-derived segment (URL array slot 2) comes from GOT `0x3270AF0`, backing token array `0x3341C00`, whose first token is `0x2000A4A5`: index `0xA4A5` -> constructed object field `+0x58` -> kind-8 record field `+0x10` (resolved reference). The second object-derived segment (URL array slot 4) comes from GOT `0x3252850`, backing token array `0x33402B0`, whose first token is `0x200093A1`: index `0x93A1` -> constructed object field `+0x38` -> kind-8 record field `+0x08`, resolved to a 16-byte pair and using its second 64-bit member. This establishes the exact source-field chain for both URL segments, but not their plaintext string values. The next remaining work is to locate the runtime kind-8 record tables in the loaded metadata blob and decode these two referenced values.
