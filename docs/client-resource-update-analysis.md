@@ -1092,3 +1092,12 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 函数末尾从某个静态单例对象读取偏移 `0xB8` 的引用，再将该引用对象偏移 `0x1C` 的bool置true。当前尚未可靠识别这个静态单例的具体类型及字段语义，因此不把它解释成SDK完成回调。
 - 本次核对没有发现 `OnDynamicDownload()` 设置 `UpdateManager.updateStatus=12` 的代码；其对 `updateStatus` 的处理是在非Destroy状态下清零为None。
 - 当前结论：DynamicDownload阶段包括本地清单准备、修复UI激活、进入游戏前埋点和一个尚待识别的对象标记；它本身不是已证实的Finish状态触发点。
+
+
+### 18) SDK预下载回调与解压状态（新增）
+- `UpdateManager.OnSDKPreDownLoadResult(string fileName,string md5,long fileLength,int status,long curLength,string fileUri)` RVA `0xEC2810`，参数由反汇编入口寄存器保存关系确认：`x1=fileName`、`x2=md5`、`x3=fileLength`、`w4=status`、`x5=curLength`、`x6=fileUri`（此处以函数内部保存寄存器/后续使用为准，尚未对每个参数做全路径语义验证）。
+- 当传入的 `status` 等于2时，函数进入专门分支，处理本地文件名/MD5相关对象并更新对应下载/缓存记录；当不等于2时，走另一组记录/回调处理路径。
+- 函数末尾检查 `UpdateManager.unZipTotalSize`（`this+0xD0`）。当该字段当前为0时，且对象未处于Destroy状态（`updateStatus != 19`），直接将 `updateStatus`（`this+0x60`）写为2，即 `EResourceUpdateStatus.StartUnZip`；随后将本次 `fileLength`（保存于`x20`）累加到 `unZipTotalSize`。
+- 这是一个明确的SDK预下载回调触发 `StartUnZip=2` 状态的证据，也表明该回调参与预下载文件/缓存处理与解压阶段衔接。
+- 该函数没有写入 `Finish=12`。因此当前已追踪到的预下载回调也不能解释最终Finish状态。
+- 注意：`status==2` 是SDK回调自己的status参数，不等于 `EResourceUpdateStatus.StartUnZip=2`；二者只是数值相同，语义不同，不能混为一谈。
