@@ -1002,3 +1002,15 @@ The CDN-rotation behavior has a separately proven trigger: `OnDownloadCompleted`
 - It is not proven that an MD5/size mismatch automatically switches CDN. Do not implement that assumption in the server or claim it as original-client behavior.
 
 The exact retry count/termination behavior after integrity mismatch remains unresolved and requires tracing the remaining `OnDownloadCompleted` delegate and `OnDownloadFileFailed` callers. In particular, the worker's three-exception retry counter is a separate transport-exception mechanism and must not be generalized to integrity failures.
+
+
+### Integrity mismatch recovery: confirmed deletion and error notification, retry not proven
+
+A closer pass over `OnDownloadCompleted` and `OnDownloadFileFailed` separates the observable actions from assumptions about retries:
+
+- On MD5 mismatch or manifest-size mismatch, `OnDownloadCompleted` branches to `0xEC22DC`, calls `File.Delete(downloadedPath)` at `0xEC22E4`, then constructs an error/notification payload and reaches a delegate/event invocation at `0xEC22B0` via the common tail (`0xEC22B0–0xEC22D8`). The file is therefore deleted before the completion/error notification is dispatched.
+- The integrity-failure path does not set `isCDNChange` at the identified branch. The only explicit `isCDNChange = true` assignment in this method remains the incoming state == `NotExist` (2) branch at `0xEC1B6C–0xEC1B78`.
+- `OnDownloadFileFailed` (`0xEBC090`) checks `isCDNChange` at `0xEBC300`. If false, it skips the CDN index update and proceeds to its ordinary failure-state handling. If true, it clears the flag, increments/wraps `cdnIdx`, selects the next CDN entry and updates `cdnDownloadURL` (`0xEBC308–0xEBC384`). It then updates its failure state field at `this + 0x60` to value `8` on the ordinary tail (`0xEBC388–0xEBC3A0`), except when the existing state equals `0x13`.
+- The inspected `OnDownloadCompleted` integrity-mismatch branch does not directly call `OnDownloadFileFailed`; it dispatches through the completion/error delegate path. The available disassembly and call-site evidence here do not establish that the delegate necessarily requeues the same file, retries it, switches CDN, or terminates the whole update.
+
+Supported conclusion: on manifest MD5/size mismatch, the client deletes the bad file and emits an error/completion notification. Automatic retry count, requeue behavior, CDN switch behavior, and whole-update termination remain unproven until the delegate target and its consumers are identified. Do not implement an assumed retry loop based solely on this method. The `OnDownloadFileFailed` CDN rotation remains gated by the separate `isCDNChange` flag, not by the mere fact of an integrity mismatch.
