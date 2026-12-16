@@ -404,3 +404,23 @@ The `UpdateManager.DownloadRemoteFileList` disassembly constructs a one-characte
 The method then iterates that array, so the provider response is a comma-separated list of CDN candidates, not necessarily one URL. This is consistent with the previously confirmed candidate rotation state (`cdnIdx`) and CDN-change retry path.
 
 The subsequent manifest-URL builder uses an array-based concatenation call. Its assembly includes dynamically populated entries derived from the candidate list; the exact complete array layout and all fixed prefix/suffix values remain unresolved. Do not treat the manifest URL as a fixed six-component template.
+
+
+### Six-slot manifest URL array layout recovered from loop body
+
+A closer register/stack trace through `UpdateManager.DownloadRemoteFileList` resolves the array layout that was not established in the earlier pass. The method allocates a six-element string array and, for each candidate in `cdnURLList`, populates all six positions before calling `String.Concat(string[])`.
+
+Observed slot assignments in the ARM64 body:
+
+| Array index | Value source established by data flow | Status |
+|---|---|---|
+| 0 | Static string field loaded through the class static-field table | Exact literal unresolved |
+| 1 | Static string field; same value is also used at index 3 | Exact literal unresolved |
+| 2 | Current candidate URL from the CDN candidate loop | Confirmed |
+| 3 | Same static string value as index 1 | Exact literal unresolved |
+| 4 | Another static string field | Exact literal unresolved |
+| 5 | Another static string field | Exact literal unresolved |
+
+The six array entries are concatenated without an automatic separator. Therefore any slash, version component, or manifest filename must already be present in the relevant static string entries or candidate URL. The method passes the concatenated result to the remote-list request helper.
+
+This supersedes the earlier statement that even the array length was unknown: the six positions and their data-flow roles are visible in the loop body. The literal contents of slots 0, 1, 4, and 5 still need static-field initialization/xref resolution; do not yet publish a complete URL template.
