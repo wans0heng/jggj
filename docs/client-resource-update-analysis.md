@@ -2229,3 +2229,17 @@ These spellings must not be treated as interchangeable without tracing the produ
 ### 下一步
 
 优先恢复 `LTSDKNative_Android` 静态构造函数中传给 `AndroidJavaClass(string className)` 的类名字符串，以及 `LT_GetUpdateCDNPath` 传给 `CallStatic` 的方法名字符串；拿到类名后，再从 APK DEX 中定位该 Java 类的实现和网络请求。接口 URL、参数、签名仍未确认。
+
+
+## Run50：检查 AndroidJavaClass 初始化函数
+
+本轮重新对照 `LTSDKNative_Android` 的静态构造函数反汇编（RVA `0xDF8848`）与 `dump.cs`：
+
+- 构造函数先从 GOT 取出一个静态字符串对象，再调用 RVA `0x25164F4`。
+- `dump.cs` 将 `0x25164F4` 明确标记为 `UnityEngine.AndroidJavaClass..ctor(string className)`。
+- 随后把构造出的对象写入 `LTSDKNative_Android.s_JavaClass` 静态字段。
+- `LT_GetUpdateCDNPath` 尾部调用 RVA `0x2520584`，而 `dump.cs` 将其标记为 `UnityEngine.AndroidJavaObject.CallStatic(string methodName, object[] args)`。
+
+因此，初始化参数确实是 Java 类名字符串，而调用参数确实是 Java 静态方法名字符串。当前已从 metadata 的字符串池中找到候选类名 `com.longtugame.rjsdk.BaseSDK`，但尚未将它与构造函数所取的特定字符串 literal index 完成一一映射，所以暂列为候选，不能作为已确认类名。类似地，C# 包装方法名 `LT_GetUpdateCDNPath` 也不能直接等同于传入 Java `CallStatic` 的方法名。
+
+本轮没有 DEX/Java 源码，故尚不能确认 Java 静态方法名、类实现和 HTTP 请求。下一步需解开该构造函数使用的 metadata string literal index（对应 GOT/relocation 指针表），并把 `CallStatic` 的 methodName literal 独立解析出来；之后再从 APK DEX 找到实际 Java 类。没有证据前不改写接口 URL。
