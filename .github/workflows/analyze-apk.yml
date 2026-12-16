@@ -110,10 +110,23 @@ jobs:
             base="$(basename "$apk" .apk)"
             decoded="analysis-output/$base-decoded"
             if [ -d "$decoded" ]; then
-              find "$decoded" -type f -path '*/smali*/com/longtugame/rjsdk/*' -print -exec cp --parents '{}' analysis-output/sdk-smali/ \\; || true
-              grep -RIl --include='*.smali' 'LT_GetUpdateCDNPath' "$decoded" 2>/dev/null | while read -r f; do
-                cp --parents "$f" analysis-output/sdk-smali/ || true
-              done
+              python3 - "$decoded" <<'PY'
+          import pathlib, shutil, sys
+          root=pathlib.Path(sys.argv[1])
+          out=pathlib.Path("analysis-output/sdk-smali")
+          for f in root.glob("smali*/com/longtugame/rjsdk/**/*.smali"):
+              dest=out/f.relative_to(root)
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(f,dest)
+          for f in root.glob("smali*/**/*.smali"):
+              try:
+                  if "LT_GetUpdateCDNPath" in f.read_text(errors="ignore"):
+                      dest=out/f.relative_to(root)
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copy2(f,dest)
+              except OSError:
+                  pass
+          PY
             fi
           done
           find analysis-output/dex analysis-output/sdk-config analysis-output/sdk-smali -type f -printf '%p %s bytes\\n' | tee analysis-output/dex-and-sdk-inventory.txt
@@ -237,6 +250,7 @@ jobs:
           du -ah analysis-output | sort -rh | head -n 20
 
       - name: Upload deep analysis reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: apk-deep-analysis
@@ -249,4 +263,10 @@ jobs:
             analysis-output/diagnostic-summary.md
             analysis-output/source-zip-sha256.txt
             analysis-output/native/*.relevant-strings.txt
+            analysis-output/dex/**
+            analysis-output/sdk-config/**
+            analysis-output/sdk-smali/**
+            analysis-output/dex-and-sdk-inventory.txt
+            analysis-output/*-decoded/**
+          compression-level: 1
           retention-days: 7
