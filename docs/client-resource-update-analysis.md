@@ -167,3 +167,8 @@ This establishes that the original client validates both MD5 and byte length aft
 - Exact relationship between the four-field remote manifest entry and the additional DownloadFile fields such as version/index flags.
 
 No server endpoint, URL template, or resource layout has been changed based on these findings. Continue tracing the request setup, write completion, and failure branches before implementing compatibility changes.
+### Payload failure and CDN candidate rotation (same trace)
+
+The body of UpdateManager.OnDownloadFileFailed reads the isCDNChange flag at UpdateManager offset 0xFC. When that flag is set and a CDN list exists at offset 0xF0, it advances cdnIdx at offset 0xF8 by one modulo the CDN-list count, selects the corresponding candidate, and schedules the affected file again. This is direct evidence of a CDN-candidate rotation branch for payload-download failures.
+
+Limits of this finding: it proves the conditional rotation path and modulo indexing, but not that every failure always rotates mirrors. The branch is gated by isCDNChange, and the exact code that sets/clears that flag plus the final retry termination policy still need to be traced. Do not describe an unconditional retry count or fixed mirror order yet.
