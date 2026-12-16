@@ -900,3 +900,19 @@ A closer register/data-flow audit of the full `MtWebClient.LoadW3File` body refi
 Therefore, the strongest direct statement is: in this `LoadW3File` completion path, the final `NotExist` callback state is emitted when the remote length value stored in `pInfo + 0x10` is zero. The earlier `remoteLength <= resumeOffset` condition selects the surrounding special handling path, but must not be described alone as the final callback-state condition. This also means a nonzero remote length that is less than or equal to the resume offset is not proven to produce final state `NotExist` by the callback argument calculation; it computes state `Success` (1) at the identified final call site.
 
 This resolves the key state mapping for this path: a zero remote-length result can produce `NotifyConstState.NotExist` (2), which is the state already proven to set `UpdateManager.isCDNChange` and rotate the CDN candidate. It still does not prove why the remote-length query returned zero (missing object, server response semantics, or another condition); that depends on the `GetFileLength` request/response behavior.
+
+
+### MtWebClient.GetFileLength: separate HTTP request and response-length read
+
+The method at RVA `0x12C1D38` is identified by `dump.cs` as `MtWebClient.GetFileLength(string wwwPath)`, returning `long`. Its control/data flow shows:
+
+- It creates a request from the supplied URL (`wwwPath`) using the WebRequest creation path (`0x12C1DBC–0x12C1E20`).
+- It sets the request timeout to `5000` milliseconds (`0x12C1E28–0x12C1E38`).
+- It invokes the request's response method (`0x12C1E40–0x12C1E4C`).
+- It reads the HTTP status code from the response and compares it with `200` (`0x12C1E8C–0x12C1EA4`). If it is not 200, the local response-length result register is set to zero (`0x12C1EC4`).
+- For status 200, it invokes the response object's virtual getter at vtable offsets `0x228/0x230` (`0x12C1EA8–0x12C1EBC`) and retains the returned `long`. This is the response-length property path; the surrounding `dump.cs` metadata exposes `WebResponse.ContentLength` / `get_ContentLength()` as the corresponding virtual property.
+- It then releases/disposes the response/request resources and returns the retained length (or zero on the non-200 branch).
+
+Combined with `LoadW3File` (`0x12C12E4`), this establishes that the value stored in `MtDownFileInfo + 0x10` is the result of a separate HTTP response-length query. In this method, any response status other than exactly 200 is treated as length zero; this can consequently feed the `NotExist` state calculation in the caller. This is distinct from the actual file-transfer request, which separately accepts both 200 and 206. The method's 5-second timeout is also distinct from the worker's later retry logic.
+
+Caution: this proves the client-side classification behavior, not that every non-200 response necessarily means the resource is absent on the server. In particular, a server that answers the length query with 206, 3xx, 403, 404, or 5xx will not supply its ContentLength through this method's success branch; the client records zero for this query path. The exact server behavior must be measured against the original CDN before implementing compatibility behavior.
