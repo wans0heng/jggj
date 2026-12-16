@@ -1049,3 +1049,16 @@ The `UpdateManager.OnDownloadStart` body at RVA `0xEBA9DC` contains the concrete
 - After event wiring, `OnDownloadStart` sets up the resource output folder and progress bookkeeping, iterates `downloadList`, and calls `MtWebClient.DownloadFileAsync` for each pending file (`0xEBB16C–0xEBB210`, call at `0xEBB204`). Its arguments include the current CDN download URL, manifest filename, output directory, and speed-limit value.
 
 This closes the callback registration chain: `MtWebClient.LoadW3File` -> `OnLoadedFile` -> `DownloadFileCompleted` -> `UpdateManager.OnDownloadCompleted`. The final `LogPointBySDK` call inside `OnDownloadCompleted` remains a logging call and is separate from this event dispatch.
+
+
+### UpdateManager status-machine dispatch and post-download phase
+
+The `EResourceUpdateStatus` enum in `dump.cs` defines `DownloadFinish = 10`, `DynamicDownload = 11`, and `Finish = 12`. The UpdateManager status-dispatch routine has a branch at `0xEB89E0–0xEB89F0` that transfers control to `OnDownloadFinish` (`0xEBB798`) for the DownloadFinish state. This is a state-machine dispatch, not a direct call from the `OnDownloadCompleted` method body.
+
+The `OnDownloadFinish` body (`0xEBB798`) confirms a distinct post-download stage:
+
+- It resets the current update status field at `this + 0x60` to `None` (0), except when the existing state is `Destory` (19).
+- It performs its finish-stage bookkeeping/logging and invokes `SaveLocalVersion()` at `0xEC0BA8` (`0xEBB980`).
+- At its tail (`0xEBBA30–0xEBBA38`), it writes status value `11` to `this + 0x60`, which the enum identifies as `DynamicDownload`.
+
+Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which persists the local version state and transitions to `DynamicDownload = 11`. It does not directly set the final `Finish = 12` state. The remaining work is to trace `OnDynamicDownload` (`0xEBBA50`) and identify the exact condition that advances from DynamicDownload to Finish, including whether dynamic/pre-download resources or callbacks are involved.
