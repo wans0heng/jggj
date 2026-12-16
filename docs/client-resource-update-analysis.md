@@ -1382,3 +1382,15 @@ A fresh line-by-line pass over `a62054` shows an additional indirection that was
 - In particular, the token `0x200093A1` at the selected record's `+0x08` does not directly encode the 16-byte pair. It selects the pair through `kind-8 descriptor +0xAB0 + 0x93A1*0x10`. The `0xA4A5` token at `+0x10` uses the same nested-table mechanism, with index `0xA4A5`.
 
 This is a concrete new structural result: in addition to the already identified 88-byte and 80-byte record arrays (`+0xA80` / `+0xA68`), the kind descriptor has a separate 16-byte-entry table at `+0xAB0` used by nested token resolution. The actual runtime pointer stored at `descriptor +0xAB0` is still not recovered from static ELF data, because the descriptor is a runtime-registered object. The two target entries therefore remain undecoded, and no CDN URL segment is claimed yet.
+
+
+### Run63: constructor/virtual-call recheck narrows the `+0xAB0` initialization question
+
+A direct disassembly recheck of `0xB07DDC` establishes these exact operations:
+
+- `0xB07EC0–0xB07EDC`: zeroes the 0x80-byte inline region at object `+0xA68` and stores the runtime registration index at `+0xA60`.
+- `0xB07EE4–0xB07EF4`: zeroes 0x158 bytes at object `+0xAF0`.
+- `0xB07F58–0xB08058`: completes construction, registers the descriptor, creates/links its 88-byte and 72-byte companion records, then invokes the object's vtable slot `+0x40`.
+- The vtable for this class at `0x323FBF8` has slot `+0x40` = `0xB0D9DC`. That target performs cleanup/destruction work (including calls into `0xB0DAF8`), not population of the nested table. Therefore the earlier idea that the constructor's virtual callback fills `+0xAB0` is not supported and is withdrawn.
+
+The resolver's `[descriptor +0xAB0]` access is still real. Since `+0xAB0` lies inside the zero-initialized inline region `[+0xA68,+0xAE8)`, the pointer/value consumed there must be established by a later registration/population path, or the field interpretation needs further validation. The teardown routine `0xB0DAF8` passes `descriptor +0xA80` and `descriptor +0xA68` to vector-like cleanup helpers; the latter walks 80-byte entries. This supports treating `+0xA68` as a container/record structure rather than assuming it is a raw static table pointer. The exact writer of the `+0xAB0` slot remains unidentified; no CDN string has been recovered.
