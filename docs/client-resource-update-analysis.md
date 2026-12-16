@@ -2310,3 +2310,53 @@ Unity C# 侧实际调用可明确写为：
 GitHub Actions 已自动触发新的 `Analyze APK Deeply` 运行：run `49732755403`，本次记录时状态为 `queued`，尚未完成。必须等运行成功并检查 artifact 后，才能确认是否提取到目标类和配置内容。
 
 本轮没有修改游戏服务端，也没有推断 CDN API URL。下一步检查 run `49732755403` 的执行结果及 artifact；如果 smali 中存在目标 Java 类，直接追踪其静态方法实现。
+
+
+## Run57：官方版本响应与 Android SDK Java stub 复核（2026-12-16）
+
+Run `49736672847` completed successfully; artifact `16969883335` (`apk-deep-analysis`, 11,405,497 bytes) was downloaded and inspected.
+
+### Official version endpoint
+
+The request `https://lb.zxgl.net/game/getVersion?serviceId=4001&version=0.1.251` returned HTTP 200 and JSON:
+
+```json
+{
+  "ret": 0,
+  "ts": false,
+  "updateUrl": "https://4007151206.cdn.123clouddisk.com/4007151206/ZZ",
+  "version": "0.1.270"
+}
+```
+
+This is direct evidence that the official version endpoint currently returns the `.com` update root and resource version `0.1.270` for the queried embedded version `0.1.251`. It is distinct from the APK's static `CDN_LIST` value, which uses the `.cn` host.
+
+### Manifest probes
+
+The workflow tested `filelist.txt`, `insidelist.txt`, and `update.txt` at the root of both the `.com` and `.cn` bases (six requests). All six returned HTTP 403 with JSON body `{"code":1023,"message":"文件不存在"}`. This is evidence that these exact root-level paths were not served by those requests; it does not prove that the CDN is globally inaccessible or that the files do not exist under a different client-constructed subpath.
+
+### DEX/smali finding: Java bridge method is a stub
+
+The Run57 artifact contains all 13 DEX files and extracted smali for `com.longtugame.rjsdk.BaseSDK`. The exact method:
+
+```smali
+.method public static LT_GetUpdateCDNPath()V
+    .locals 2
+    const-string v0, "BaseSDK"
+    const-string v1, "LT_GetUpdateCDNPath"
+    invoke-static {v0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+    return-void
+.end method
+```
+
+It only writes a debug log and returns. It does not invoke `LTBaseSDK`, perform HTTP, or call a callback. `LTBaseSDK.smali` also contains no CDN/update-path implementation references. In the extracted DEX set, the `GetUpdateCDNPath` / `OnSDKGetUpdateCDNPathFinish` strings are confined to the expected SDK bridge/constants in `classes3.dex`; no second implementation was found by this string scan. Therefore the earlier hypothesis that this Java method performs the CDN-list request is disproven for this APK build. The IL2CPP-to-Java bridge target is real, but its Java implementation is inert.
+
+The `ltgame.cfg` still contains `cdnDomains=http://cdn1-20000052.longtugame.cn,http://cdn2-20000052.longtugame.cn`; these remain configuration candidates only. No evidence ties them to an active request in this APK.
+
+### Next steps and limits
+
+1. Trace the IL2CPP `GameSDKListener` callback registration and all call sites to determine whether any other provider can populate `PlatformSDK.CDNList`.
+2. Resolve the two dynamic string fields in `DownloadRemoteFileList` and the exact root/subpath construction before probing more manifest URLs.
+3. Inspect the remaining native SDK libraries / runtime behavior only if the static call graph identifies an active path; do not assume a library is responsible based on its name.
+
+No server routes or resource paths were changed. The official update root is confirmed, but manifest paths and the active CDN-list producer remain unresolved.
