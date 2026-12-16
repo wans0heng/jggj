@@ -20,6 +20,9 @@ import android.widget.TextView
 import android.widget.Toast
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 // Home screen refreshed for the manual-start, resource-only server.\nclass MainActivity : Activity() {
     private lateinit var statusView: TextView
@@ -219,10 +222,13 @@ import java.net.URL
     private fun refreshStatus() {
         val running = TestServerService.isRunning
         val root = ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未设置"
+        val systemTime = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+        val startedAt = TestServerService.startedAtEpochMs
+        val runningFor = if (running && startedAt > 0L) formatDuration(System.currentTimeMillis() - startedAt) else "--"
         statusView.text = if (running) {
-            "● 运行中\nhttp://127.0.0.1:8787/\n资源目录：$root"
+            "● 运行中\n运行时间：" + runningFor + "\n系统时间：" + systemTime + "\nhttp://127.0.0.1:8787/\n资源目录：" + root
         } else {
-            "○ 未启动\n设置好资源目录后，点击下方“启动服务”。\n资源目录：$root"
+            "○ 未启动\n运行时间：--\n系统时间：" + systemTime + "\n设置好资源目录后，点击下方“启动服务”。\n资源目录：" + root
         }
         statusView.setTextColor(if (running) accent else ink)
         startButton.isEnabled = !running
@@ -233,6 +239,17 @@ import java.net.URL
 
     private fun refreshLog() {
         if (::logView.isInitialized) logView.text = ServerLog.getText(applicationContext).ifBlank { "暂无日志" }
+    }
+
+    private fun formatDuration(durationMs: Long): String {
+        val totalSeconds = durationMs.coerceAtLeast(0L) / 1000L
+        val days = totalSeconds / 86400
+        val hours = (totalSeconds % 86400) / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val seconds = totalSeconds % 60
+        return if (days > 0) days.toString() + "天 " + hours + "小时 " + minutes + "分 " + seconds + "秒"
+        else if (hours > 0) hours.toString() + "小时 " + minutes + "分 " + seconds + "秒"
+        else minutes.toString() + "分 " + seconds + "秒"
     }
 
     private fun sectionLabel(parent: LinearLayout, label: String) {
