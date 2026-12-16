@@ -267,6 +267,29 @@ jobs:
               hdr.append(f"header+0x{pos:x}: offset=0x{o:x} size=0x{n:x}")
           pathlib.Path("output/metadata-header-map.txt").write_text("\n".join(hdr))
           PY
+      - name: Trace IL2CPP runtime metadata initializer and token lookup
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb5fe80 --stop-address=0xb60040 work/libil2cpp.so > output/runtime-metadata-initializer.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe704 --stop-address=0xebee90 work/libil2cpp.so > output/DownloadRemoteFileList-full.asm
+          python3 - <<'PY'
+          import pathlib,json,struct
+          meta=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+          out=[]
+          for idx in [0x1715,0x1717,0x1719,0x171b,0x171d,0x171f]:
+              if idx < len(meta):
+                  out.append(f"index 0x{idx:x} ({idx}): {meta[idx].get('value')!r} @ {meta[idx].get('address')}")
+          pathlib.Path("output/runtime-token-index-check.txt").write_text("\n".join(out))
+          # Extract all metadata header pairs to permit mapping usage tables.
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          hdr=[]
+          for pos in range(8,0x100,8):
+              off,size=struct.unpack_from("<II",b,pos)
+              if off <= len(b) and size <= len(b)-off:
+                  hdr.append((pos,off,size))
+          pathlib.Path("output/metadata-sections.tsv").write_text("\n".join(f"0x{p:x}\t0x{o:x}\t0x{s:x}" for p,o,s in hdr))
+          PY
+          grep -n -B 3 -A 8 -E '0x325BBA8|0x3270AF0|0x3252850|0x335B6F0' output/static-field-declarations.txt > output/url-static-owner-candidates.txt || true
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
