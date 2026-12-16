@@ -356,6 +356,33 @@ jobs:
           aarch64-linux-gnu-objdump -s --start-address=0x335b6e0 --stop-address=0x335b710 work/libil2cpp.so > output/cdn-url-adjacent-unused-storage.txt
           grep -i -E '^000000000325bb98|^000000000325bba8' output/elf-relocations.txt > output/cdn-url-actual-vs-adjacent-relocations.txt || true
           aarch64-linux-gnu-objdump -d -C --start-address=0xebe7e0 --stop-address=0xebea70 work/libil2cpp.so > output/cdn-url-six-segment-exact-loads.asm
+      - name: Decode actual URL builder object string pointer arrays
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objcopy --dump-section .data=work/data.bin work/libil2cpp.so
+          aarch64-linux-gnu-objcopy --dump-section il2cpp=work/il2cpp.bin work/libil2cpp.so
+          python3 - <<'PY'
+          import pathlib,struct
+          data=pathlib.Path("work/data.bin").read_bytes()
+          code=pathlib.Path("work/il2cpp.bin").read_bytes()
+          data_vma=0x32ae318
+          code_vma=0xbc2c28
+          out=[]
+          for base in [0x3341c00,0x33402b0]:
+              out.append(f"===== pointer array 0x{base:x} =====")
+              off=base-data_vma
+              for i in range(24):
+                  p=struct.unpack_from("<Q",data,off+i*8)[0]
+                  q=p-code_vma
+                  if 0<=q<len(code):
+                      raw=code[q:q+256].split(b"\\x00",1)[0]
+                      try: val=raw.decode("utf-8")
+                      except UnicodeDecodeError: val=raw.decode("utf-8","replace")
+                      out.append(f"[{i}] ptr=0x{p:x} value={val!r}")
+                  else:
+                      out.append(f"[{i}] ptr=0x{p:x} outside il2cpp VMA")
+          pathlib.Path("output/cdn-url-object-string-values.txt").write_text("\\n".join(out))
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
