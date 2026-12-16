@@ -277,3 +277,26 @@ The exact selected format literal and the device-specific absolute value of `App
 A closer read of the saved ARM64 disassembly for `FolderMod.CreateFolder(FolderType)` confirms that it obtains the enum object's virtual string representation (the enum name) and passes that value together with `Application.persistentDataPath` to a string-formatting call. Therefore, for `FolderType.Resources = 5`, the directory-name component is the exact enum name `Resources` (case-sensitive).
 
 The format string is held through a static field and its exact initialization/reference has not yet been resolved. The metadata string table contains both `{0}/{1}` and `{0}/{1}/`; do not claim which one is selected until the static-field initialization is traced. The expected directory is consequently rooted under `persistentDataPath` with a `Resources` component, while the exact trailing-separator format remains open.
+
+
+### Android persistent-data base path (Unity platform documentation)
+
+The original APK package identifier is `com.pwrd.zxback.laohu`. Unity's Android documentation states that `Application.persistentDataPath` normally resolves through `Context.getExternalFilesDir` to:
+
+```text
+/storage/emulated/<userid>/Android/data/<packagename>/files
+```
+
+Applying the APK's package identifier gives this device-dependent base-path pattern:
+
+```text
+/storage/emulated/<userid>/Android/data/com.pwrd.zxback.laohu/files
+```
+
+This is the documented Unity Android base path, not a path measured on a running device. Combining it with the reverse-engineered `FolderType.Resources` component yields the expected resource-directory pattern:
+
+```text
+/storage/emulated/<userid>/Android/data/com.pwrd.zxback.laohu/files/Resources[separator]
+```
+
+The exact final separator remains subject to resolving the static format-string field in `FolderMod.CreateFolder`. Unity documentation: https://docs.unity.cn/2023.2/Documentation/ScriptReference/Application-persistentDataPath.html
