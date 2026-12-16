@@ -683,3 +683,13 @@ A fresh read of the saved `FolderMod_CreateFolder_full.asm` corrects the instruc
 The call-site evidence therefore establishes a type-selected object and a virtual call at vtable byte offset 360. It does not identify the concrete class or virtual implementation.
 
 Also, do not assign semantic names to helper RVAs solely from their call position. The original method-index artifact explicitly identifies `0x1AFB6C0` as `System.IO.Directory.CreateDirectory(string)`, and identifies `0x21F7760` / `0x21F74EC` as `Dictionary<FolderType,string>.ContainsKey` / `Add`. The current method-index file does not contain direct named entries for `0x1EBB41C` or `0x1AFC06C`; their semantic labels require an independent signature/xref confirmation. Treat any earlier labels for those two addresses as provisional, not established facts.
+
+
+### String-reference audit: /Log/ and /Res/Config/ are not FolderType mappings
+
+A follow-up cross-check against `dump.cs` identifies the owning methods for two previously noted string references:
+
+- The `/Log/` pointer slot `0x3259728` is referenced inside `ReportCurrentLog()`, whose method RVA is `0xDF91D8`. The surrounding code constructs a path and checks whether the directory exists as part of log reporting. This is log-reporting logic, not evidence for the `FolderMod.CreateFolder(FolderType)` switch.
+- The `/Res/Config/` pointer slot `0x3273B00` is referenced inside `LoadSQLiteEditor(string dataPath)`, whose method RVA is `0xFA5BD8`. This is SQLite editor/database path logic, not evidence for the `FolderType` directory mapping.
+
+Therefore neither string can currently be assigned to a `FolderType` enum value. These references are now classified as unrelated consumers and must not be used to infer the eight resource-folder suffixes. The concrete implementation behind the virtual call in `FolderMod.CreateFolder` remains unresolved.
