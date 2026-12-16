@@ -1,4 +1,4 @@
-name: Trace Client CDN Provider and Resource URL Construction
+name: Reuse IL2CPP Inputs for Static Field Trace
 
 on:
   workflow_dispatch:
@@ -8,112 +8,78 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   trace:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
-      - name: Install tools
+      - name: Install analysis tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip python3 binutils-aarch64-linux-gnu util-linux
+          sudo apt-get install -y unzip binutils-aarch64-linux-gnu python3
           mkdir -p work output
-      - name: Download original APK
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reuse saved IL2CPP artifact (no APK download)
+        uses: actions/download-artifact@v4
+        with:
+          name: client-cdn-provider-trace
+          run-id: 49681922264
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: work/artifact
+
+      - name: Locate preserved inputs
         run: |
           set -euo pipefail
-          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
-          python3 - <<'PY'
-          import zipfile,sys
-          with zipfile.ZipFile("work/source.zip") as z:
-              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
-              if not apks: sys.exit("No APK found")
-              item=max(apks,key=lambda x:x.file_size)
-              with z.open(item) as src,open("work/client.apk","wb") as dst:
-                  while b:=src.read(8*1024*1024): dst.write(b)
-          with zipfile.ZipFile("work/client.apk") as z:
-              lib=next((n for n in z.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")),None)
-              meta=next((n for n in z.namelist() if n.endswith("global-metadata.dat")),None)
-              if not lib or not meta: sys.exit("IL2CPP inputs missing")
-              for n,p in ((lib,"work/libil2cpp.so"),(meta,"work/global-metadata.dat")):
-                  with z.open(n) as src,open(p,"wb") as dst:
-                      while b:=src.read(8*1024*1024): dst.write(b)
-          PY
-      - name: Dump metadata and extract declarations and string contexts
+          find work/artifact -maxdepth 4 -type f | sort | head -200
+          LIB="$(find work/artifact -type f -name libil2cpp.so -print -quit)"
+          DUMP="$(find work/artifact -type f -name dump.cs -print -quit)"
+          STRINGS="$(find work/artifact -type f -name metadata-stringliteral.json -print -quit)"
+          test -n "$LIB" && test -n "$DUMP"
+          cp "$LIB" work/libil2cpp.so
+          cp "$DUMP" work/dump.cs
+          if [ -n "$STRINGS" ]; then cp "$STRINGS" work/metadata-stringliteral.json; fi
+          echo "LIB=$LIB"
+          echo "DUMP=$DUMP"
+          echo "STRINGS=$STRINGS"
+
+      - name: Disassemble exact URL and folder methods and inspect ELF data
         run: |
           set -euo pipefail
-          mkdir -p work/dumper work/dump
-          curl -fL --retry 3 -o work/Il2CppDumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip"
-          unzip -q work/Il2CppDumper.zip -d work/dumper
-          curl -fsSL https://dot.net/v1/dotnet-install.sh -o work/dotnet-install.sh
-          bash work/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$HOME/.dotnet"
-          export PATH="$HOME/.dotnet:$PATH"
-          printf '\n' | script -q -e -c "dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump" /dev/null
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe800 --stop-address=0xebec00 work/libil2cpp.so > output/DownloadRemoteFileList.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41400 --stop-address=0xf41880 work/libil2cpp.so > output/FolderMod_CreateFolder.asm
+          aarch64-linux-gnu-readelf -SW work/libil2cpp.so > output/elf-sections.txt
+          aarch64-linux-gnu-readelf -rW work/libil2cpp.so > output/elf-relocations.txt
+          aarch64-linux-gnu-objdump -s -j .data work/libil2cpp.so > output/data-section.txt
+          aarch64-linux-gnu-objdump -s -j .rodata work/libil2cpp.so > output/rodata-section.txt || true
           python3 - <<'PY'
-          import pathlib,re,json
-          root=pathlib.Path("work/dump"); src=(root/"dump.cs").read_text(errors="replace").splitlines()
-          keys=("GetUpdateCDNPath","FolderMod","GetFolder","FolderType","StoragePath","persistentDataPath","temporaryCachePath","dataPath","OnSDKGetUpdateCDNPathFinish","OnSDKCDNResult","GetCDNPath","CDN_URL","CDN_LIST","UpdateUrl","ResourceVersion","filelist.txt","insidelist.txt","update.txt","OnErrorCDN","DownloadRemoteFileList","DownloadUpdateFileList","FastStrFileGetWWW","OnDownloadStart","OnDownloadFinish","OnDownloadCompleted","MtWebClient","DownloadFile","DownloadFileAsync","LoadW3File","OnLoadedFile","CreateFile","GetFileLength","IsErrorCode","md5FileStream","md5file","GetMD5Str","OnDownloadFileFailed","OnDownloadFileListFailed","ServerDataMgr","ParseRemoteFileList","ParseFileList","CalculationDownloadList")
-          hits=[i for i,line in enumerate(src) if any(k.lower() in line.lower() for k in keys)]
-          ctx=[]; seen=set()
-          for i in hits:
-              lo=max(0,i-35); hi=min(len(src),i+45)
-              if any(n in seen for n in range(lo,hi)): continue
-              seen.update(range(lo,hi)); ctx.append(f"===== dump.cs lines {lo+1}-{hi} =====")
-              ctx.extend(f"{n+1}: {src[n]}" for n in range(lo,hi))
-          pathlib.Path("output/cdn-dump-context.txt").write_text("\n".join(ctx)+"\n")
-          decl=re.compile(r'\b(?:class|struct|interface)\s+([A-Za-z_][A-Za-z0-9_]*)')
-          out=[]; class_hits=0
-          for i,line in enumerate(src):
-              m=decl.search(line)
-              if not m: continue
-              depth=0; opened=False; j=i
-              while j<len(src):
-                  depth+=src[j].count("{")-src[j].count("}"); opened|="{" in src[j]
-                  if opened and depth==0: break
-                  j+=1
-              block=src[i:min(j+1,len(src))]
-              if any(k.lower() in x.lower() for x in block for k in keys):
-                  class_hits+=1; out.append(f"===== {m.group(1)} lines {i+1}-{min(j+1,len(src))} ====="); out.extend(block); out.append("")
-          pathlib.Path("output/cdn-related-declarations.txt").write_text("\n".join(out)+"\n")
-          data=json.loads((root/"script.json").read_text(errors="replace")); methods=data.get("ScriptMethod",[])
-          pat=r"cdn|FolderMod|GetFolder|FolderType|StoragePath|persistentDataPath|temporaryCachePath|dataPath|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|CheckLocalVersion|CheckRemoteVersion|CheckUpdate|SaveLocalVersion|OnDownloadCompleted|OnDownloadFileFailed|OnDownloadFileListFailed|DownloadFileAsync|LoadW3File|OnLoadedFile|CreateFile|GetFileLength|IsErrorCode|md5FileStream|md5file|GetMD5Str|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|FindLoadCnt|WriteApp|BinFile|GetPersistentDataPath|GetTemporaryCachePath|GetDataPath|PathCombine|CombinePath|CreateDirectory|DirectoryInfo|FileStream|OpenWrite|SetLength|HttpWebRequest|AddRange|GetFileName|GetDirectoryName|GetFullPath"
-          selected=[m for m in methods if re.search(pat,m.get("Name",""),re.I)]
-          pathlib.Path("output/cdn-method-index.json").write_text(json.dumps(selected,ensure_ascii=False,indent=2))
-          all_methods=[{"Address":m.get("Address"),"Name":m.get("Name"),"Signature":m.get("Signature")} for m in methods if int(m.get("Address",0) or 0)>0]
-          pathlib.Path("output/all-method-address-index.json").write_text(json.dumps(all_methods,ensure_ascii=False))
-          for name in ("il2cpp.h","stringliteral.json","stringliteral.cs"):
-              p=root/name
-              if p.exists(): (pathlib.Path("output")/("metadata-"+name)).write_bytes(p.read_bytes())
-          print("dump.cs lines:",len(src),"symbol hits:",len(hits),"relevant classes:",class_hits,"selected methods:",len(selected),"all method addresses:",len(all_methods))
+          import pathlib,re
+          dump=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
+          keys=("class GameConfig","class UpdateManager","class FolderMod","class PlatformSDK","VERSION_SHOW","CDN_LIST","CDN_URL","FolderType")
+          out=[]
+          for i,line in enumerate(dump):
+              if any(k in line for k in keys):
+                  lo=max(0,i-8); hi=min(len(dump),i+100)
+                  out.append(f"===== dump.cs {lo+1}-{hi} =====")
+                  out.extend(f"{j+1}: {dump[j]}" for j in range(lo,hi))
+          pathlib.Path("output/static-field-declarations.txt").write_text("\n".join(out))
+          if pathlib.Path("work/metadata-stringliteral.json").exists():
+              import json
+              obj=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+              hits=[]
+              for item in obj if isinstance(obj,list) else []:
+                  value=str(item.get("value",""))
+                  if any(x in value.lower() for x in ("update","filelist","inside","resource","cdn","version","{0}/{1}")):
+                      hits.append(item)
+              pathlib.Path("output/relevant-string-literals.json").write_text(json.dumps(hits,ensure_ascii=False,indent=2))
           PY
-      - name: Disassemble resource update and CDN methods
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json,pathlib,re,subprocess
-          methods=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace")).get("ScriptMethod",[])
-          pat=r"FolderMod|GetFolder|FolderType|persistentDataPath|temporaryCachePath|UnityEngine.Application|cdn|update.*path|resource.*version|version.*url|GetPathSuccess|GetPathFail|GetVersionUrl|ParseVersionConfig|ParseConfig|OnSDKGetUpdateCDNPathFinish|OnSDKCDNResult|OnErrorCDN|OnDownloadFileFailed|OnDownloadFileListFailed|DownloadFileAsync|LoadW3File|OnLoadedFile|CreateFile|GetFileLength|IsErrorCode|md5FileStream|md5file|GetMD5Str|DownloadRemoteFileList|DownloadUpdateFileList|ParseRemoteFileList|ParseFileList|CalculationDownloadList|ReadPackageFileList|FindLoadCnt|WriteApp|BinFile|GetPersistentDataPath|GetTemporaryCachePath|GetDataPath|PathCombine|CombinePath|CreateDirectory|DirectoryInfo|FileStream|OpenWrite|SetLength|HttpWebRequest|AddRange|GetFileName|GetDirectoryName|GetFullPath|ReadLocalFileList|ReadInsideFileList|SaveLocalVersion|FastStrFileGetWWW|OnDownloadStart|OnDownloadFinish|OnDownloadCompleted|CheckRemoteVersion|CheckUpdate|UnZipFile|FindLoadCnt|WriteApp|BinFile|GetPersistentDataPath|GetTemporaryCachePath|GetDataPath|PathCombine|CombinePath|CreateDirectory|DirectoryInfo|FileStream|OpenWrite|SetLength|HttpWebRequest|AddRange|GetFileName|GetDirectoryName|GetFullPath"
-          chosen=[m for m in methods if re.search(pat,m.get("Name",""),re.I) and int(m.get("Address",0) or 0)>0]
-          addrs=sorted({int(m["Address"]) for m in methods if int(m.get("Address",0) or 0)>0})
-          out=pathlib.Path("output/cdn-method-asm"); out.mkdir(parents=True,exist_ok=True)
-          for m in chosen:
-              start=int(m["Address"]); nxt=next((x for x in addrs if x>start),start+0x2400); stop=min(nxt,start+0x2400)
-              name=re.sub(r"[^A-Za-z0-9_.-]+","_",m.get("Name","method"))
-              p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address={start:#x}",f"--stop-address={stop:#x}","work/libil2cpp.so"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-              (out/(name+".asm")).write_text(p.stdout)
-          print("Disassembled methods:",len(chosen))
-          PY
-      - name: Preserve extracted IL2CPP inputs for follow-up analysis
-        run: |
-          mkdir -p output/analysis-inputs
-          cp work/libil2cpp.so work/global-metadata.dat output/analysis-inputs/
-          cp work/dump/dump.cs output/analysis-inputs/
-      - name: Upload CDN implementation trace
+
+      - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: client-cdn-provider-trace
+          name: client-static-field-trace
           path: output/*
           retention-days: 30
