@@ -2526,3 +2526,15 @@ Next proof required: locate all writes to PlatformSDK instance offset 0x150, ide
 4. 另一个可能被误称为“更新服务器地址”的字段是 GameConfig.SERVER_LIST_HOST：它是 getVersion 等业务 API 的基础 host。修改它改变的是版本/业务 API 请求入口，不等于自动改变 CDN 资源文件下载主机。
 
 因此，当前最稳妥判断：服务端响应确实可动态下发 UpdateUrl，但主资源清单下载器已证实读取 PlatformSDK.CDNList。下一步要枚举 UpdateUrl 的所有 native 交叉引用（包括静态字段 backing storage 的 GOT 引用），并核对 GameConfig.CDN_URL / CDN_LIST 的消费点，再决定原版究竟通过哪个字段控制资源服务器。未找到消费点前不修改服务器地址、不改路由，也不构造猜测 URL。
+
+## Run59：GameConfig xref 扫描结果校验（2026-12-16）
+
+Run59 的完整工作流成功结束，生成 artifact `original-client-resource-update-pipeline`（3,364,510 bytes）。本轮新增了 GameConfig 静态字段交叉引用扫描，但对输出做人工校验后，**该扫描不能作为 UpdateUrl 消费点证据**：脚本扫描的地址 `0x3252850`（`ADRP 0x3252000 + LDR #2128`）是 GameConfig 的 Il2CppClass 元数据槽，不是已确认的静态字段 backing-storage 地址。输出中大量命中只是访问/初始化 GameConfig 类型元数据，例如类初始化和静态方法调用；不能据此声称这些方法读取了 UpdateUrl。另一个 `platformsdk-cdnlist-field-xrefs.txt` 为空，也不能解读为 CDNList 没有消费者，因为当前扫描没有正确定位其字段存储地址。
+
+本轮可复核的直接指令证据仍是：
+
+- `GameConfig.ParseVersionConfig`（RVA `0xF4ABD8`）在 `0xF4AFA8` 执行 `str x19, [x9, #72]`；结合 dump.cs 静态字段布局（UpdateUrl 偏移 `0x48`）及 JSON key `updateUrl`，支持该值写入 UpdateUrl。
+- `UpdateManager.DownloadRemoteFileList`（RVA `0xEBE704`）调用 `PlatformSDK.GetCDNPath()` 并拆分逗号分隔字符串，之后保存候选列表。这仍是主清单下载器消费 PlatformSDK.CDNList 的直接证据。
+- `GameConfig.UpdateUrl` 的全部读取点仍未闭合；Run59 的 xref 扫描没有解决这个问题。下一轮应从 Il2CppClass 对象的静态字段数据指针（而非类元数据槽）出发，先在已知写入点反推实际 storage 地址/寄存器来源，再扫描精确的 backing-storage load/store 指令，并逐个反汇编命中函数。
+
+因此本轮不改变此前判断：版本接口可下发 UpdateUrl，但不能据此认定它控制主资源清单 CDN；主清单下载器明确读取 PlatformSDK.CDNList。没有修改 APK、客户端配置或服务端路由。
