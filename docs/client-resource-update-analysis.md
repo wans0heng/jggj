@@ -1180,3 +1180,14 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - `0x23339C0` 已由 `dump.cs` GenericInstMethod映射确认是 `Queue<T>.Enqueue(T)` 的多个泛型实例共享实现；在预下载处理路径中它是队列入队操作，不是打开文件或发起网络请求的函数。
 - 因此此前把 `0xF3C824`称作“预下载辅助函数”的说法已更正；真正可确认的职责是计算 `fileUri` 指向内容的MD5，并与SDK回调提供的MD5核对。
 - 下一步应追踪该本地文件路径由谁创建/填充，以及 `LT_BaseOpenPreDownloadInputStream_begin(json)` 的结果如何落地为该路径，再确认文件大小校验和解压入口。
+
+
+### 26) fileUri 已确认是预下载ZIP文件路径，并进入Resources解压队列（新增）
+- `UpdateManager`字段声明确认 `unzipfileList` 位于 `this+0xE0`，类型为 `Queue<string>`。
+- 在 `OnSDKPreDownLoadResult()`（`0xEC2810`）的 `status==2` 分支中，先调用 `Utils.FileUtil.md5FileStream(fileUri)`，并将结果与SDK返回的 `md5` 比较。
+- MD5比较成功后，代码检查/初始化 `unzipfileList`（`this+0xE0`），并调用 `Queue<string>.Enqueue(fileUri)`（泛型共享实现地址 `0x23339C0`）。因此 `fileUri`不仅是被当作本地文件路径读取，还会作为待解压文件名进入解压队列。
+- `UpdateManager.<StartPreDownloadUnZip>b__37_0(object state)`（`0xEC324C`）是该队列的后台处理函数：读取 `this+0xE0` 队列，循环检查队列计数，调用 `Queue<string>.Dequeue()`（`0x2333BCC`）取得一个文件路径。
+- 随后后台函数调用 `FolderMod.GetFolder(FolderType.Resources)`（`FolderType.Resources=5`，RVA `0xF41A88`），并将取出的队列字符串作为 `UnZipFile()`的第一个参数、Resources目录作为第二个参数、`overWrite=true` 传入 `UpdateManager.UnZipFile()`（`0xEC2BB0`）。
+- 因此完整数据流已确认：SDK回调 `fileUri` → 本地文件MD5校验 → `unzipfileList`入队 → 后台线程出队 → `UnZipFile(fileUri, Resources目录, ..., true)`。在这条路径中，`fileUri`是本地待解压ZIP文件路径，而不是普通资源下载URL。
+- `StartPreDownloadUnZip()`（`0xEB8EC0`）负责启动/调度该解压处理流程；其对队列和后台任务进行检查，并将预下载解压进度状态推进到 `UnZipProgress=3` 的相关路径。
+- 仍待确认：ZIP文件最初由Android SDK哪一个Java方法/输入流写入、具体落盘目录、何时调用 `LT_BaseOpenPreDownloadInputStream_begin(json)`，以及解压完成后如何调用 `LT_BasesubmitPreDownloadUpdateResult`反馈结果。
