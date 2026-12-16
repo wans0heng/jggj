@@ -19,14 +19,17 @@ object OriginalUpdateProtocol {
         "filelist.txt", "insidelist.txt", "bundlemap.map.txt"
     )
 
-    fun handles(path: String): Boolean = path in setOf(
+    private fun normalizedPath(path: String): String =
+        if (path.startsWith("/test/")) path.removePrefix("/test") else path
+
+    fun handles(path: String): Boolean = normalizedPath(path) in setOf(
         "/version.json", "/recommend.json", "/update.txt",
         "/filelist.txt", "/insidelist.txt", "/bundlemap.map.txt",
         "/game/getVersion"
     )
 
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-        val path = session.uri
+        val path = normalizedPath(session.uri)
         if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) {
             return text(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, "method not allowed")
         }
