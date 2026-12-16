@@ -158,3 +158,14 @@ Evidence:
 - Native `NetMod.Send`: `0x12CE380–0x12CE708`; normal send call at `0x12CE45C` to `0xFAD044`.
 
 Remaining unknown: which bootstrap path supplies the `FieldInfo[]` and ignore-name list to `InitAllMsgType`, and which event subscribers instantiate/send the concrete login/reconnect/ping/wake-up messages. The callback names must not be substituted for protocol message IDs.
+
+
+## Connect/reconnect delegation
+
+Instruction-level review of the adjacent `NetMod` methods adds the following concrete call behavior:
+
+- `NetMod.Connect(ip, port)` at `0x12CE18C` loads `_client` from `this+0x18`, checks it for null, and tail-branches to `TcpClient.Connect` at `0xFACC74`, forwarding the supplied IP and port.
+- `NetMod.Reconnect()` at `0x12CE1A8` reads the underlying client's status at `client+0xAC`. When the status is 5 it takes a special reconnect-related path through the network-state object; otherwise it delegates to `TcpClient.Reconnect` at `0xFAD864`.
+- This confirms that the IP/port selected by the HTTP server-selection stage is passed directly into the same `TcpClient` instance owned by `NetMod`; no separate gateway transport object is created at this call boundary.
+
+Evidence: `0x12CE18C–0x12CE1A4` and `0x12CE1A8–0x12CE22C`; matching dump method signatures in TypeDef 10657.
