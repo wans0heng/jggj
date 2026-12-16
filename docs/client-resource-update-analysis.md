@@ -1162,3 +1162,11 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 重要限制：目前确认的是二进制中存在这些精确字符串，不代表已逐个证明JSON解析器把哪一个键绑定到六参数中的哪一个槽位。尤其 `state` 与 `status` 同时存在，必须通过对应比较分支的数据流才能决定哪个进入回调的status参数；本节不将其猜定。
 - 还找到预下载相关日志文字：`AddPreDownloadUnZip`、`StartPreDownloadUnZip`、`FinishPreDownloadUnZip`，以及“开始解压预下载资源”“完成预下载资源解压”。这些表明代码中有独立的预下载资源解压流程，但具体调用条件和文件输入来源仍需从对应函数调用点确认。
 - 下一步重点：对 `file_uri` 对应值追踪到 `LT_BaseOpenPreDownloadInputStream_begin(json)` 的调用参数，并区分“URI作为SDK输入流句柄/本地缓存标识”与“可直接HTTP GET的URL”。目前没有证据可以把 `file_uri` 直接当作普通CDN下载URL。
+
+
+### 24) fileUri 在预下载结果处理器中的数据流（新增）
+- 重新核对 `UpdateManager.OnSDKPreDownLoadResult(...)` RVA `0xEC2810` 的完整反汇编，入口参数中第六个参数 `fileUri` 保存到 `x19`。
+- 在 `status==2` 分支中，`fileUri`先被传给辅助调用 `0xF3C824`；随后相关处理对象和文件名/MD5信息被组合并传给辅助处理调用 `0x23339C0`。从当前可见调用点只能确认它参与SDK预下载资源处理对象的构建/处理，尚不能仅凭调用点断言该辅助函数执行HTTP请求或打开文件。
+- 在另一条处理路径中，`fileUri`也被作为参数传给 `GameSDKLogger.LogPoint_ActInfo_BeforeEnterGame`（`0x1893AE4`），用于相关日志/埋点。
+- 本次核查未发现 `fileUri`直接传给普通资源下载器 `MtWebClient.DownloadFileAsync`。因此不能将 `fileUri`直接等同于 `cdnDownloadURL + filename` 的普通资源下载URL。
+- 当前结论：`fileUri`在SDK预下载结果回调中作为独立参数流入预下载资源处理辅助函数；其究竟是SDK流标识、本地缓存路径、URI还是可访问URL，仍需反汇编 `0xF3C824` 与 `0x23339C0` 的被调函数，并追踪 `LT_BaseOpenPreDownloadInputStream_begin(json)` 的调用方才能确定。
