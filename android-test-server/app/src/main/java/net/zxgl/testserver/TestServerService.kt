@@ -191,6 +191,9 @@ class TestServerService : Service() {
         private fun route(session: IHTTPSession): Response {
             val path = session.uri
             val method = session.method
+            if (OriginalUpdateProtocol.handles(path)) {
+                return OriginalUpdateProtocol.serve(appContext, session)
+            }
             if (method == Method.GET && path == "/health") {
                 return json(Response.Status.OK, JSONObject().put("ok", true).put("service", "zx-local-test-server")
                     .put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1))
@@ -231,7 +234,7 @@ class TestServerService : Service() {
                     val relativePath = path.removePrefix(resourcePrefix)
                     val file = ResourceCatalog.findFile(appContext, relativePath)
                         ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "资源文件不存在"))
-                    newChunkedResponse(Response.Status.OK, "application/octet-stream", file.inputStream().buffered())
+                    OriginalUpdateProtocol.serveResourceFile(file, session)
                 } catch (e: Exception) {
                     json(Response.Status.INTERNAL_ERROR, JSONObject().put("ok", false).put("message", "资源读取失败"))
                 }
@@ -276,6 +279,11 @@ class TestServerService : Service() {
                 ServerLog.add(appContext, "模拟登录接口被调用（未验证真实账号）")
                 return json(Response.Status.OK, JSONObject().put("ok", false).put("code", "MOCK_ONLY")
                     .put("message", "模拟接口已收到请求；正式登录协议尚未实现。"))
+            }
+            if (method == Method.GET && !path.startsWith("/api/") && !path.startsWith("/resource/")) {
+                val relativePath = path.removePrefix("/")
+                val file = ResourceCatalog.findFile(appContext, relativePath)
+                if (file != null) return OriginalUpdateProtocol.serveResourceFile(file, session)
             }
             return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "接口不存在"))
         }
