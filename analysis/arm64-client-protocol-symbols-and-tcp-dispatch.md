@@ -138,3 +138,23 @@ A second pass over the exact function range `0xFAAA9C–0xFAACB0` refines the ea
 This makes the registry semantics materially clearer: **the map's string values are reflected static field names, not protobuf type names obtained from the message object**. The ignore list is likewise matched against those field names. The supplied `FieldInfo[]` and `ignoreOutputType` contents are still the missing inputs; without them the numeric IDs and exact registration set cannot yet be enumerated.
 
 Evidence: instruction sequence at `0xFAAB20–0xFAAC80`; boxed Int32 type check at `0xFAAB90–0xFAABA4`; dictionary lookup at `0xFAABC4`; field-name retrieval and dictionary insertion at `0xFAABE8–0xFAAC18`; ignore-name membership and HashSet insertion at `0xFAAC44–0xFAAC70`.
+
+
+## New caller-side tracing: NetMod and TcpClient lifecycle
+
+The original ARM64 disassembly and matching IL2CPP dump expose the network module lifecycle:
+
+- `NetMod` is TypeDef 10657. Its instance field `_client` is at offset `0x18`; `reconnectTimes`, `recordReconnectTimes`, `RECONNECT_STEP`, and `DELAY_TIME` occupy `0x20` through `0x30`.
+- `NetMod..ctor` is RVA `0x12CD7A8`. It creates a `TcpClient` by calling `TcpClient..ctor` at `0xFABAC8`, then stores the instance at `NetMod+0x18`. It initializes reconnect defaults, including a retry-step value of 10.
+- `NetMod.Init` is RVA `0x12CD8C8`; `NetMod.Start` is RVA `0x12CD954`; `NetMod.Connect(ip,port)` is `0x12CE18C`; `NetMod.Reconnect` is `0x12CE1A8`; `NetMod.Send(MessageBase)` is `0x12CE380`; `onTcpClientConnected` is `0x12CE70C`; `onTcpClientConnectFailed` is `0x12CE798`.
+- The `TcpClient` constructor allocates the message-name dictionary and ignore-ID set, plus send/receive log dictionaries, buffers and queues. Its body at `0xFABAC8–0xFABD30` contains no direct branch-and-link to `InitAllMsgType`; registration is a separate initialization step, not a side effect of constructing the socket client.
+- In `NetMod.Send`, the code obtains the client from `NetMod+0x18`, reads its network status at client offset `0xAC`, and only enters the ordinary send path when the status equals 4. It then invokes `TcpClient.Send` at `0xFAD044`. There is an additional offline-server check on the status-4 path before the send.
+- `GOEGame.Events.Net` is TypeDef 10782. Its `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp` members are static `SafeAction` delegate fields at offsets `0x18`, `0x20`, `0x28`, and `0x30`; these are lifecycle/event hooks, not message-ID constants.
+
+Evidence:
+- IL2CPP dump: `NetMod` TypeDef 10657 and `TcpClient` TypeDef 10690.
+- Native `NetMod..ctor`: `0x12CD7A8–0x12CD858`; `NetMod.Init`: `0x12CD8C8–0x12CD950`; `NetMod.Start`: `0x12CD954–0x12CE154`.
+- Native `TcpClient..ctor`: `0xFABAC8–0xFABD30`.
+- Native `NetMod.Send`: `0x12CE380–0x12CE708`; normal send call at `0x12CE45C` to `0xFAD044`.
+
+Remaining unknown: which bootstrap path supplies the `FieldInfo[]` and ignore-name list to `InitAllMsgType`, and which event subscribers instantiate/send the concrete login/reconnect/ping/wake-up messages. The callback names must not be substituted for protocol message IDs.
