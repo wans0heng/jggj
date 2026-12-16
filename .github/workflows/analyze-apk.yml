@@ -68,7 +68,7 @@ jobs:
               echo "===== NATIVE LIBRARY AND UNITY FILES ====="
               unzip -Z1 "$apk" | grep -Ei '(^|/)(lib[^/]*\.so|global-metadata\.dat|data\.unity3d|resources\.assets|boot\.config|il2cpp_data)(/|$)|libil2cpp\.so|global-metadata\.dat' || true
               echo "===== APKTOOL DECODE ====="
-              apktool d -f -s "$apk" -o "analysis-output/$base-decoded" > "analysis-output/$base-apktool.log" 2>&1 || true
+              apktool d -f "$apk" -o "analysis-output/$base-decoded" > "analysis-output/$base-apktool.log" 2>&1 || true
               if [ -f "analysis-output/$base-decoded/AndroidManifest.xml" ]; then
                 cp "analysis-output/$base-decoded/AndroidManifest.xml" "analysis-output/$base-AndroidManifest.xml"
               fi
@@ -77,6 +77,46 @@ jobs:
               fi
             } > "analysis-output/$base-package-report.txt"
           done
+
+      - name: Extract DEX and LTGame SDK configuration
+        run: |
+          set -e
+          mkdir -p analysis-output/dex analysis-output/sdk-config analysis-output/sdk-smali
+          for apk in work/*.apk; do
+            python3 - "$apk" <<'PY'
+          import sys, zipfile, pathlib
+          apk=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(apk) as z:
+              for info in z.infolist():
+                  p=pathlib.Path(info.filename)
+                  if info.is_dir(): continue
+                  if p.name == "classes.dex" or (p.name.startswith("classes") and p.suffix == ".dex" and p.stem[7:].isdigit()):
+                      out=pathlib.Path("analysis-output/dex")/(apk.stem+"-"+p.name)
+                      with z.open(info) as src, out.open("wb") as dst:
+                          while True:
+                              b=src.read(4*1024*1024)
+                              if not b: break
+                              dst.write(b)
+                      print("DEX_EXTRACTED",out,out.stat().st_size)
+                  if p.name.lower() == "ltgame.cfg" or (p.name.lower() == "config.txt" and "assets/" in info.filename.lower()):
+                      out=pathlib.Path("analysis-output/sdk-config")/(apk.stem+"-"+p.name)
+                      with z.open(info) as src, out.open("wb") as dst:
+                          while True:
+                              b=src.read(1024*1024)
+                              if not b: break
+                              dst.write(b)
+                      print("CONFIG_EXTRACTED",out,out.stat().st_size)
+          PY
+            base="$(basename "$apk" .apk)"
+            decoded="analysis-output/$base-decoded"
+            if [ -d "$decoded" ]; then
+              find "$decoded" -type f -path '*/smali*/com/longtugame/rjsdk/*' -print -exec cp --parents '{}' analysis-output/sdk-smali/ \\; || true
+              grep -RIl --include='*.smali' 'LT_GetUpdateCDNPath' "$decoded" 2>/dev/null | while read -r f; do
+                cp --parents "$f" analysis-output/sdk-smali/ || true
+              done
+            fi
+          done
+          find analysis-output/dex analysis-output/sdk-config analysis-output/sdk-smali -type f -printf '%p %s bytes\\n' | tee analysis-output/dex-and-sdk-inventory.txt
 
       - name: Extract IL2CPP and Unity indicators
         run: |
