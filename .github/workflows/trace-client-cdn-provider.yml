@@ -383,6 +383,26 @@ jobs:
                       out.append(f"[{i}] ptr=0x{p:x} outside il2cpp VMA")
           pathlib.Path("output/cdn-url-object-string-values.txt").write_text("\\n".join(out))
           PY
+      - name: Trace object-field metadata tokens for CDN URL segments
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61c78 --stop-address=0xa62100 work/libil2cpp.so > output/cdn-url-object-token-resolver.asm
+          aarch64-linux-gnu-objdump -s --start-address=0x3341c00 --stop-address=0x3341d00 work/libil2cpp.so > output/cdn-url-object-token-array-a.asm
+          aarch64-linux-gnu-objdump -s --start-address=0x33402b0 --stop-address=0x33403b0 work/libil2cpp.so > output/cdn-url-object-token-array-b.asm
+          python3 - <<'PY'
+          import pathlib,struct
+          p=pathlib.Path("work/data.bin")
+          if not p.exists():
+              raise SystemExit("missing extracted data section")
+          b=p.read_bytes(); base=0x32ae318
+          for name,addr in [("A",0x3341c00),("B",0x33402b0)]:
+              off=addr-base
+              print(name)
+              for i in range(8):
+                  v=struct.unpack_from("<Q",b,off+i*8)[0]
+                  kind=(v>>29)&7; idx=(v>>1)&0x0fffffff
+                  print(f"{i}: token=0x{v:08x} kind={kind} index=0x{idx:x}")
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
