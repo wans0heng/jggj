@@ -446,3 +446,26 @@ candidateCDN + A + B + A + C + D
 ```
 
 This supersedes the immediately preceding six-slot table, which incorrectly placed the CDN candidate at index 2. The exact literal contents of A, B, C, and D remain unresolved; the duplicated A at indices 1 and 3 is confirmed by both slots loading the same static-field value. No URL template should be published until those static fields are traced to their initialization values.
+
+
+### Further static-field data-flow resolution for the six URL slots
+
+Re-reading the actual saved instructions (rather than the earlier summary table) narrows the four non-candidate values:
+
+- Slot 1 and slot 3 both load the same static string field value through the pointer held in `x20`. The method initializes `x20` from the static-field address at RVA/data address `0x325BBA8`; both slots read `[x20]`.
+- Slot 2 is loaded from a class static-data block at field offset `0x58` (decimal 88): the code loads the class static-data pointer and then reads `[staticData + 0x58]`. In the dumped `GameConfig` declaration, offset `0x58` is `CDN_LIST`. This is a strong layout match, but the owning class pointer at this use site still needs an explicit cross-reference before assigning the value definitively to `GameConfig.CDN_LIST`.
+- Slot 4 is loaded through a separate static-field address at `0x32AC330`; the string value itself is read from that location. Its declaring field is not yet identified.
+- Slot 5 is read from a class static-data block at offset `0x38` (decimal 56). In the dumped `GameConfig` declaration, offset `0x38` is `VERSION_SHOW`. As with slot 2, the owning class identity still needs explicit confirmation.
+
+The current best data-flow representation is therefore:
+
+```text
+candidateCDN
++ staticString(0x325BBA8)
++ staticField(classStaticData + 0x58)
++ staticString(0x325BBA8)
++ staticString(0x32AC330)
++ staticField(classStaticData + 0x38)
+```
+
+The `GameConfig` field-offset matches suggest slots 2 and 5 may be `CDN_LIST` and `VERSION_SHOW`, respectively, but they are not promoted to confirmed field identities until the class static-data owner is cross-referenced. No complete URL template is asserted yet.
