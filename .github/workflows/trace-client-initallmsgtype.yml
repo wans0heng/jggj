@@ -1,0 +1,105 @@
+name: Trace Original ARM64 TcpClient InitAllMsgType
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-client-initallmsgtype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+          mkdir -p tools work output
+          curl -fL --retry 3 -o /tmp/il2cppdumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          unzip -q /tmp/il2cppdumper.zip -d tools/il2cppdumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+      - name: Download and extract original ARM64 client
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, pathlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found in release archive")
+              with z.open(max(apks,key=lambda x:x.file_size)) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              so=next(n for n in z.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+              meta=next(n for n in z.namelist() if n.endswith("global-metadata.dat"))
+              pathlib.Path("work/libil2cpp.so").write_bytes(z.read(so))
+              pathlib.Path("work/global-metadata.dat").write_bytes(z.read(meta))
+              print("SO:",so,"META:",meta)
+          PY
+          llvm-readelf -n work/libil2cpp.so > output/build-id.txt
+          sha256sum work/global-metadata.dat > output/metadata-sha256.txt
+      - name: Dump metadata and locate exact method RVA
+        run: |
+          set -e
+          DUMPER="$(find tools/il2cppdumper -type f -name 'Il2CppDumper.dll' | head -n 1)"
+          CFG="$(dirname "$DUMPER")/config.json"
+          python3 - "$CFG" <<'PY'
+          import json,sys
+          p=sys.argv[1]
+          try:
+              d=json.load(open(p)); d["RequireAnyKey"]=False; json.dump(d,open(p,"w"),indent=2)
+          except Exception as e: print(e)
+          PY
+          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/il2cpp > output/dumper.log 2>&1
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("output/il2cpp/dump.cs")
+          s=p.read_text(errors="ignore")
+          lines=s.splitlines()
+          hits=[i for i,x in enumerate(lines) if "InitAllMsgType" in x and "TcpClient" not in x]
+          out=[]
+          for i in hits:
+              lo=max(0,i-12); hi=min(len(lines),i+10)
+              out.append("\n".join(f"{j+1}: {lines[j]}" for j in range(lo,hi)))
+          pathlib.Path("output/initallmsgtype-context.txt").write_text("\n\n".join(out) if out else "InitAllMsgType not found in dump.cs")
+          rv=[]
+          for i in hits:
+              for j in range(max(0,i-4),i):
+                  m=re.search(r"RVA:\\s*0x([0-9A-Fa-f]+)",lines[j])
+                  if m: rv.append(int(m.group(1),16)); break
+          pathlib.Path("output/method-rva.txt").write_text("\n".join(hex(x) for x in rv) if rv else "RVA_NOT_FOUND")
+          print("method hits",len(hits),"RVAs",[hex(x) for x in rv])
+          PY
+          RVA="$(head -n 1 output/method-rva.txt)"
+          if [[ "$RVA" =~ ^0x[0-9a-fA-F]+$ ]]; then
+            START=$((RVA))
+            STOP=$((RVA+4096))
+            llvm-objdump -d --demangle --start-address=$START --stop-address=$STOP work/libil2cpp.so > output/initallmsgtype-disassembly.txt
+          else
+            echo "Could not resolve method RVA; inspect dump.cs and dumper.log" > output/initallmsgtype-disassembly.txt
+          fi
+          grep -n -E "InitAllMsgType|TcpClient|MessageBase|CSLogin|msgTypeMap" output/il2cpp/dump.cs | head -n 500 > output/network-symbols.txt || true
+      - name: Upload trace artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-arm64-initallmsgtype-trace
+          path: output/*
+          retention-days: 14
