@@ -2115,3 +2115,14 @@ These spellings must not be treated as interchangeable without tracing the produ
 3. `GameConfig.CDN_URL` 是另一处静态配置字段（dump.cs offset `0x88`）；原 APK 的 `assets/config.txt` 中确实包含 `CDN_LIST`。目前只能确认两套配置字段并存，不能据此断言 `PlatformSDK.CDNList` 一定直接复制自 `GameConfig.CDN_URL`；两者赋值/回退关系仍需继续追踪。
 4. 远程清单 URL 的两个动态路径段仍来自不同对象链，和上面的 `CDNList` 字段是不同数据。当前没有可靠证据恢复它们的具体字符串，因此不写入猜测值。
 5. 这次分析把后续追踪重点缩小为：找到 `PlatformSDK.CDNList` 的所有写入点，以及这两个路径段所对应的对象字段在哪些初始化/SDK配置回调中赋值。应优先检查 `PlatformSDK` 的 SDK 初始化/回调流程及 `GameConfig.ParseConfig` 的赋值链，而不是继续追 HybridCLR SBJB parser。
+
+
+## Run44：确认 PlatformSDK.CDNList 的真实赋值点
+
+本轮对照 dump.cs 方法 RVA 与 libil2cpp.so 原生指令，找到直接写入点：
+
+1. `dump.cs` 将 `PlatformSDK.CDNList` 声明为实例字段，偏移 `0x150`；`Main.OnSDKCDNResult(bool result, string domainlist)` 的 RVA 为 `0x10CC57C`。
+2. 在 `Main.OnSDKCDNResult` 原生代码中，`w21` 保存 bool result，`x19` 保存 domainlist 字符串。指令 `0x10CC680` 检查 result；只有 result 为 true 才进入成功分支。
+3. 成功分支在 `0x10CC690` 取得 `PlatformSDK` 单例对象，`0x10CC698` 执行 `str x19, [x0, #0x150]`。这与字段偏移完全吻合，直接证明 SDK 回调的 domainlist 被写入 `PlatformSDK.CDNList`。
+4. 因此 `GetCDNPath()` 后续读取的候选 CDN 列表，来自 SDK 成功回调参数，而不是已证实直接读取 `GameConfig.CDN_URL`。若 SDK 回调失败，该分支不会更新该字段；失败时字段是否保留旧值或为空，取决于更早初始化状态，尚未确认。
+5. `Main.SendGetUpdateCDNPath()` RVA `0x10CC418` 与回调处理位于同一主流程附近；下一步需要继续核实它发起的 SDK 请求、Android bridge 的实际方法，以及 SDK 返回 JSON 中 `CDNList/domainList` 的上游生成来源。还要继续追两个清单路径段的对象字段初始化。
