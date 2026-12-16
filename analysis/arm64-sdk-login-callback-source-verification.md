@@ -75,3 +75,20 @@ The `SDKConfig` constants are literal string fields; their values were read from
 Important distinction: the callback's diagnostic format prints labels such as `token` and `userName`, but the actual `SDKConfig` constant values are case-sensitive `Token` and `UserName`. Do not normalize these names or substitute the diagnostic labels for the JSON key constants.
 
 This confirms the exact key strings available to the callback path. It still does not, by itself, prove which of these constants are read at each instruction in `OnSDKLoginFinish`; that use-site mapping remains the next disassembly task.
+
+## Separate `onLoginSuccess(string msg)` bridge path — direct ARM64 trace (2026-12-17)
+The original ARM64 binary was re-disassembled at RVA `0x18A774C`. The method is listed in the same `GameSDKListener` class declaration as `onLoginSuccess(string msg)` (metadata method body address agrees with the class method map). It is distinct from `OnSDKLoginFinish(string json)` at `0x1897464`; these two callback entry points must not be conflated.
+
+Observed control/data flow in `onLoginSuccess`:
+
+- The input string (`x1`) is parsed through the JSON conversion path beginning at `0x1EB391C` and `0x18910F8`.
+- At `0x18A78B8`, it writes byte value `1` to `[x22+0x19]`, which is `GameSDKListener.LoginSuccess`. In this bridge method, that flag is set once the callback's JSON has been parsed, before the later per-key extraction loop. This differs from `OnSDKLoginFinish`, which derives the flag from the parsed SDK result and branches on it.
+- The method repeatedly checks JSON key presence via helper `0x1EC22A4`, retrieves the value through `0x23E7578`, and calls a virtual conversion method at object vtable offset `0x168`.
+- Extracted string-like values are written into the object returned by helper `0x16CCB94` at offsets `+0x90`, `+0x80`, `+0x98`, and `+0x170` (stores at `0x18A7AB0`, `0x18A7AFC`, `0x18A7B48`, and `0x18A7B9C`).
+- A further JSON value is converted to a 32-bit integer by helper `0x15B25A0` and stored at object offset `+0xF8` (`0x18A7C4C`). Subsequent code reads that field and passes it into helper `0x1185CEC`.
+- The property-key references are loaded from static/GOT slots at `0x32A9D78`, `0x3267DC8`, `0x32AAE60`, `0x3276020`, `0x32709D8`, `0x3247E78`, `0x3253738`, and `0x3284490`. The exact key-to-slot mapping for this separate bridge payload has not yet been symbolized, so the four string fields and integer field are intentionally documented by destination offset rather than guessed as UID/token.
+
+Interpretation and confidence:
+- Confirmed: this is a second login-success callback path, it sets the listener's `LoginSuccess` flag, performs JSON property lookups, and stores several parsed values into a user/account object.
+- Not yet confirmed: which exact JSON keys map to offsets `+0x90`, `+0x80`, `+0x98`, `+0x170`, and `+0xF8`; whether any of these offsets correspond to `PlatformSDK.Uid` or `PlatformSDK.Token`.
+- Do not treat the method name alone as proof that the `+0x90` or `+0x80` field is UID or token. The next step is to resolve the static key slots and the runtime class layout for the object returned by `0x16CCB94`.
