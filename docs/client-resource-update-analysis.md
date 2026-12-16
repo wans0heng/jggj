@@ -177,3 +177,15 @@ Limits of this finding: it proves the conditional rotation path and modulo index
 UpdateManager.OnDownloadStart is now confirmed as the caller of MtWebClient.DownloadFileAsync. In the loop over pending DownloadFile records, it builds the payload URL with a four-string System.String.Concat overload, then passes that URL together with the DownloadFile name and the output-path argument into DownloadFileAsync. This narrows the remaining URL question: the payload URL is assembled immediately before the transfer call, from four string components.
 
 The four components have not yet all been mapped to literal config/static fields, so this is not a usable URL template. The DownloadFile record layout is confirmed: name at offset 0x10, size at 0x18, md5 at 0x20, tpe at 0x28, ver at 0x2C, index at 0x30, verStr at 0x38, and isDownload at 0x40.
+### Payload URL prefix and filename handoff (workflow run 12, deeper call-site trace)
+
+The OnDownloadStart disassembly now resolves the four-argument concatenation at the payload queue call site:
+
+- The first component is UpdateManager.cdnDownloadURL (instance field offset 0x88).
+- The second and fourth components are loaded from the same static string reference, so the same separator is placed on both sides of DownloadFile.verStr (field offset 0x38). The exact literal value of that separator still needs a direct literal-address mapping; do not hardcode it solely from this trace.
+- The resulting string is passed as the Url argument to MtWebClient.DownloadFileAsync.
+- DownloadFile.name (field offset 0x10) is passed separately as the FileName argument, and the output-path argument is also passed separately.
+
+Inside DownloadFileAsync, Url, FileName, and OutPathName are stored as separate values in the download-info record. LoadW3File later reads the URL and filename fields and combines/normalizes them before querying the remote file length and performing the HTTP request. This establishes that the payload filename is not embedded in the OnDownloadStart prefix at the call site; the final request URL is formed downstream in MtWebClient.
+
+Still not proven from this call-site trace: the exact separator literal, any filename escaping/normalization, and the final on-disk path composition. These need to be read from the relevant static-string mapping and the complete LoadW3File / CreateFile path before implementing a server route.
