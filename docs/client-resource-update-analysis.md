@@ -2381,3 +2381,15 @@ Four embedded `resource_indexes_*` snapshots were compared. The two `original_in
 These files are local APK-bundled samples, not successful HTTP responses from the official CDN. They should be used to validate the IL2CPP `ParseFileList` / `ParseRemoteFileList` field mapping and version handling, not to invent the remote URL. The six root-level CDN manifest probes from Run57 still returned the CDN JSON 403 response indicating the exact requested file path was not found.
 
 The next trace should focus on the exact parser field assignment and the two unresolved dynamic URL-builder object fields, while checking whether `PlatformSDK.CDNList` is populated anywhere other than the inert Java bridge method. No server route or resource URL template was changed.
+
+## Run48 IL2CPP field-owner correction (2026-12-16)
+
+A focused re-read of the preserved dump.cs and disassembly resolves an important ownership detail:
+
+- PlatformSDK is GOEGame.PlatformSDK : Singleton<PlatformSDK> (TypeDefIndex 10696).
+- PlatformSDK.CDNList is an instance field at object offset 0x150, not a static GameConfig field.
+- PlatformSDK.GetCDNPath() is at RVA 0x1257094. Its disassembly obtains the singleton instance, reads the string pointer at instance + 0x150, and returns it. This confirms the getter is only a field accessor; it does not construct a CDN URL or make a request.
+- Main.SendGetUpdateCDNPath() (RVA 0x10CC418) and Main.OnSDKCDNResult(bool,string) (RVA 0x10CC57C) are separate methods. GameSDKListener also exposes both JSON and (bool,string) callback variants. The Java BaseSDK.LT_GetUpdateCDNPath() remains a stub in the inspected APK, so the managed callback chain alone does not prove a runtime CDN value is delivered.
+- GameConfig.CDN_LIST and GameConfig.CDN_URL remain separate static config fields (offsets 0x58 and 0x88); do not conflate either with the PlatformSDK.CDNList instance field.
+
+Next proof required: locate all writes to PlatformSDK instance offset 0x150, identify the setter/JSON decode path and its caller, and establish whether this field is populated in the target build despite the Java bridge stub. Until then, no CDN domain list or URL template is considered confirmed.
