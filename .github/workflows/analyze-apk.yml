@@ -267,6 +267,5 @@ jobs:
             analysis-output/sdk-config/**
             analysis-output/sdk-smali/**
             analysis-output/dex-and-sdk-inventory.txt
-            analysis-output/*-decoded/**
           compression-level: 1
           retention-days: 7
