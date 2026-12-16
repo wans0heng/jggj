@@ -1786,3 +1786,12 @@ These spellings must not be treated as interchangeable without tracing the produ
 - Therefore the earlier metadata-resolution result is now textually decoded, but it does **not** produce a slash separator. This contradicts the prior assumption that the `LoadW3File()` concat at `0x12C0F04` was necessarily the final URL assembly.
 - The callsite proves a three-string concat of values returned by virtual calls (x27, metadata literal 26, x26). Since literal 26 is LF, the concatenation may be an internal record/key/diagnostic string or another non-URL value. Its result is later passed to helper `0x1E0D06C`, whose exact managed signature and semantics are not yet established. Do not describe this as the final HTTP request URL until the receiver types and downstream helper are resolved.
 - The caller-side URL construction in `UpdateManager.OnDownloadStart()` remains independently proven as `cdnDownloadURL + "/" + verStr + "/"`. The downloader's final filename-joining behavior remains unresolved; this is a correction to the earlier interpretation, not evidence that the final URL contains a newline.
+
+
+### Run23: LoadW3File newline concat located in exception-handling path
+
+- Re-examined the full `MtWebClient.LoadW3File()` disassembly around `0x12C0D54–0x12C0FA0`, rather than interpreting the isolated concat call.
+- Control flow at `0x12C0D54` compares the native exception landing-pad state, enters `__cxa_begin_catch@plt` at `0x12C0D58`, obtains the caught exception object, and runs catch-specific processing. The later block beginning at `0x12C0D7C` continues handling that caught exception.
+- The concat at `0x12C0EE8–0x12C0F04` is reached inside this exception-handling sequence. Its middle operand is metadata literal index 26, whose exact payload is LF (`0x0A`). Thus this concat is not evidence of ordinary URL/path joining and must not be used to infer the HTTP download URL.
+- The result is passed to helper `0x1E0D06C` at `0x12C0FA0`, but this does not establish that the helper builds or sends a request. Its managed identity/semantics remain unconfirmed.
+- Correction to Run22 wording: the concat does occur within `LoadW3File()`, but its control-flow context is an exception/catch path, not the normal request-construction path. The final URL filename-joining behavior remains unresolved. The caller-side base URL in `UpdateManager.OnDownloadStart()` remains independently confirmed as `cdnDownloadURL + "/" + verStr + "/"`.
