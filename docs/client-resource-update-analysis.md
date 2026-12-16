@@ -1482,3 +1482,17 @@ Instruction-level inspection of `0xB0BF58` shows it is a variable-width integer 
 Therefore, the earlier descriptions of `0xB0BF58` as measuring a string or resolving a string length are incorrect. In the kind-8 parser at `0xB0F270/0xB0F2A4`, the helper decodes a compact integer from the raw source stream and returns both the decoded value and encoded-byte count. The parser then computes a source-buffer-relative position from that decoded value. This makes the `+0xBA0` second 32-bit word a tagged source-stream offset/value derived from compact integer decoding, not a proven string pointer or direct character offset.
 
 The `0xB103E0` helper was also rechecked: it reads three independent encoded columns from the descriptor's stream metadata at `+0x610`, using per-column element widths (byte/halfword/word) and per-row stride, and returns a packed 64-bit value plus a third 32-bit value. This is the source of the compact fields consumed by `0xB0F110`. The exact decoded rows corresponding to `0x93A1` and `0xA4A5` still require the runtime stream buffers and their row mappings; no CDN string has been recovered.
+
+
+### Run71: exact stream-column decoder and kind-8 record selection verified against local full disassembly
+
+The local full disassembly (`/mnt/data/cdn48/full-disasm-local.asm`) was re-read at `0xB103E0` and `0xB0F110`; this replaces the earlier loose description of the stream decoder:
+
+- `0xB103E0` reads a stream-column descriptor pointer from object `+0x610`, a row stride from `+0x1E0`, and the stream data base from `+0x1D8`. It computes `row = (argument - 1) * stride`.
+- The descriptor at `+0x610` contains three column specifications at offsets `0x00`, `0x08`, and `0x10`. Each specification has a width/type at `+0x00` and a byte offset within the row at `+0x04`.
+- For the first column, width `2` reads a 16-bit value; otherwise it reads an 8-bit value. For the second and third columns, width `2` reads a 16-bit value; otherwise it reads a 32-bit value.
+- Return values are exact: `x0 = column1 | (column2 << 32)` and `w1 = column3`. The caller `0xB0F110` extracts a 2-bit class from `x0[33:32]`, retains `x0 >> 34` as the low payload, and uses `w1` as the source-stream byte offset.
+
+The kind-8 branch in `0xB0F110` then uses `payload - 1` to index the signed 32-bit mapping table at descriptor `+0xB80`; that mapped index selects a 56-byte record at `descriptor +0xB68 + mapped_index*0x38`? **Correction from the machine code:** the scale register is `0x30` (48 bytes), not `0x38`; the exact expression is `descriptor +0xB68 + mapped_index*0x30`. The branch reads that record's `+0x28` field and stores it as the first 64-bit word of the derived 12-byte pair. It then uses `w1` as an offset into the raw source buffer at `descriptor +0x88`, decodes the compact integer at that position with `0xB0BF58`, and stores the computed relative position tagged with `descriptor +0xA60` in the second 32-bit word.
+
+This is a stronger, instruction-backed map from the three stream columns to the kind-8 mapping table and source-buffer reference. It still does not provide the runtime values of the stream data base (`+0x1D8`), row stride (`+0x1E0`), column specifications (`+0x610`), or raw source buffer (`+0x88`) for the particular registered kind-8 descriptor. Consequently, the two target records `0x93A1` and `0xA4A5` are not yet decoded to actual byte strings, and no CDN URL segment is claimed.
