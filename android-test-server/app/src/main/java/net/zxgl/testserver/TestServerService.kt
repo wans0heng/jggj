@@ -197,6 +197,11 @@ class TestServerService : Service() {
             if (OriginalUpdateProtocol.handles(path)) {
                 return OriginalUpdateProtocol.serve(appContext, session)
             }
+            if (method == Method.GET && (path == "/" || path == "/game")) {
+                return json(Response.Status.OK, JSONObject().put("ok", true)
+                    .put("service", "zx-local-test-server").put("appVersion", BuildConfig.VERSION_NAME)
+                    .put("resourceBase", "/test/").put("gameBase", "/game/"))
+            }
             if (method == Method.GET && path == "/health") {
                 return json(Response.Status.OK, JSONObject().put("ok", true).put("service", "zx-local-test-server")
                     .put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1))
@@ -284,8 +289,11 @@ class TestServerService : Service() {
                     .put("message", "模拟接口已收到请求；正式登录协议尚未实现。"))
             }
             if (method == Method.GET && !path.startsWith("/api/") && !path.startsWith("/resource/")) {
-                val relativePath = if (path.startsWith("/test/")) path.removePrefix("/test/")
-                    else path.removePrefix("/")
+                val relativePath = when {
+                    path.startsWith("/test/") -> path.removePrefix("/test/")
+                    path.startsWith("/game/") -> path.removePrefix("/game/")
+                    else -> path.removePrefix("/")
+                }
                 val file = ResourceCatalog.findFile(appContext, relativePath)
                 if (file != null) return OriginalUpdateProtocol.serveResourceFile(file, session)
             }
