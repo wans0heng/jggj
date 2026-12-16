@@ -270,3 +270,10 @@ Application.persistentDataPath + "/Resources/"
 ```
 
 The exact selected format literal and the device-specific absolute value of `Application.persistentDataPath` have not yet been directly resolved. Treat the directory shape as a code-supported inference, not a measured absolute path.
+
+
+### FolderMod enum-to-path behavior clarified
+
+A closer read of the saved ARM64 disassembly for `FolderMod.CreateFolder(FolderType)` confirms that it obtains the enum object's virtual string representation (the enum name) and passes that value together with `Application.persistentDataPath` to a string-formatting call. Therefore, for `FolderType.Resources = 5`, the directory-name component is the exact enum name `Resources` (case-sensitive).
+
+The format string is held through a static field and its exact initialization/reference has not yet been resolved. The metadata string table contains both `{0}/{1}` and `{0}/{1}/`; do not claim which one is selected until the static-field initialization is traced. The expected directory is consequently rooted under `persistentDataPath` with a `Resources` component, while the exact trailing-separator format remains open.
