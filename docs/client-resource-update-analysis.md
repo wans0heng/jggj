@@ -870,3 +870,18 @@ A fresh instruction-level re-read of `MtWebClient.TheadFunc` (RVA `0x12C0BA8`) r
 - `LoadW3File` routes every HTTP status other than 200/206 to its error/exception branch (`0x12C1840–0x12C18C4`). That branch constructs an error object and throws into the worker's catch path.
 
 Taken together, a non-200/206 HTTP response handled through this `LoadW3File` exception route reaches the worker's three-error threshold and, if it reaches the terminal callback, is reported as `NotifyConstState.Error` (3), not `NotExist` (2). Therefore this specific HTTP-status error route does not set the `isCDNChange` flag through the previously identified `NotExist` branch. This does not rule out a separate CDN retry mechanism elsewhere, nor does it establish how DNS/connectivity exceptions or other non-HTTP failures are classified if they take a different path.
+
+
+### Direct `NotExist` callback-state emission found in LoadW3File (resume-length branch)
+
+The full `MtWebClient.LoadW3File` disassembly identifies an explicit producer of callback state `2` (`NotifyConstState.NotExist`), separate from the HTTP-status exception branch:
+
+- `FindLoadCnt(pInfo)` is called at `0x12C128C`; its result is stored as the resume offset `m_LoadCnt` at `0x12C1294` (field offset `0x18`).
+- The response/file-length query is performed at `0x12C12E4` through `MtWebClient.GetFileLength`; the returned length is stored in the download-info object at offset `0x10`.
+- The code compares the returned length with the resume offset at `0x12C12F0–0x12C12F4`. If the returned length is greater than the offset, normal transfer processing continues. If it is less than or equal to the offset, control branches to `0x12C1634`.
+- In that branch, when the resume offset is at least 1 (`0x12C1634–0x12C1638`), the method explicitly loads integer state `2` into argument `w1` at `0x12C1644` and passes it to the subsequent download-result/error-object handling path.
+- When the resume offset is zero, this particular branch follows a different path at `0x12C16FC`; it does not emit state 2 at the shown instruction.
+
+This is the first direct code-level source found for `NotExist` within `LoadW3File`: it is associated with the response/file-length comparison when an existing resume offset is non-zero and the reported remote length is not greater than that offset. It is not emitted by the non-200/206 HTTP-status branch, which constructs a transport exception and is ultimately reported as `Error` (3) by the worker exception path.
+
+Interpretation limit: the instructions prove the condition and the literal state value passed into the subsequent result-handling path. They do not yet prove whether the underlying cause is a missing remote object, a stale/oversized local partial file, an unexpected zero/short response length, or another server/content-length inconsistency. Trace the helper/delegate path around `0x12C1640–0x12C1728` and the corresponding `UpdateManager` callback before assigning a more specific user-facing meaning.
