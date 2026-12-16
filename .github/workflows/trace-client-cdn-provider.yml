@@ -133,6 +133,19 @@ jobs:
           # Keep an exact, expanded trace of the string-array construction site.
           aarch64-linux-gnu-objdump -d -C --start-address=0xebe820 --stop-address=0xebeb30 work/libil2cpp.so > output/cdn-url-array-construction.asm
 
+      - name: Resolve all SDK callback JSON keys
+        run: |
+          set -euo pipefail
+          for spec in 3254000:3254400 3265000:3265500 3267000:3267100 3285000:3285200 3287000:3287800 3289000:3289700 328b000:328b0d00; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -s --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/sdk-json-key-slots.txt
+          done
+          python3 - <<'PY'
+          import json,pathlib
+          a=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+          keys={"domainList","result","msg","code"}
+          pathlib.Path("output/sdk-json-key-string-addresses.txt").write_text("\\n".join(f"{x['value']} {x['address']}" for x in a if x.get("value") in keys))
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
