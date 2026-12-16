@@ -1893,3 +1893,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 因此，`0x2000A4A5` 与 `0x200093A1` 必须沿 descriptor 的记录引用/嵌套解析关系继续追踪；不能把 token 低位当成 `global-metadata.dat` 文件偏移，也不能把 `0xB0E810` 的 lookup index 直接当作字符串索引。
 
 当前未确认：descriptor `+0x88` 原始缓冲区的装载来源、两个 kind8 token 最终指向的字符串对象，以及它们在 `DownloadRemoteFileList` 中对应的实际 URL path。故本轮不修改服务端路由或猜测 CDN 地址。
+
+
+## Run30：确认 descriptor 缓冲区由前置阶段提供
+
+本轮重新反汇编并核对了 `0xB0D9DC`、`0xB0DAF8`、`0xB0E810`、`0xB0F034` 和 `0xB0F110` 的实际控制流，补充并澄清：
+
+1. `0xB0D9DC` 是 descriptor 后处理/解析流程的编排入口。它先调用 `0xB0DAF8`，随后依次调用多个阶段，包括 `0xB0E810`、`0xB0F034`、`0xB0F110` 等。
+2. `0xB0DAF8` 主要根据 descriptor 已存在的计数和记录数组分配/初始化后续结构，并调用上述阶段；它不是把原始 `+0x88` 数据缓冲区读入内存的入口。
+3. `0xB0E810` 明确从 descriptor `+0x88` 取数据基址；对每个 kind8 记录，它调用 `0xB09830` 取得记录 token/源位置，再调用 `0xB0BF58` 解码源缓冲区中的紧凑整数，并把解码后的源位置与引用记录关联。
+4. `0xB0F034` 对 descriptor `+0x324` 项目调用 `0xB11944`，按返回标志更新 `+0xD18`（0x38-byte）和 `+0xD30`（0x20-byte）记录的关联索引。
+5. 这确认了 `+0x88` 缓冲区在进入 `0xB0E810` 前已经由更早的输入/构造阶段准备好。本轮尚未锁定该字段的写入者，因此不把任何候选函数认定为其加载入口。
+
+下一步应从 descriptor 的创建者和传入原始 buffer 的调用链入手，定位 `+0x88` 的首次赋值，再还原两条 kind8 引用最终关联的字符串对象。实际 CDN path 仍未确认。
