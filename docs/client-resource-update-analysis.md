@@ -1932,3 +1932,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 本轮仍未找到对 descriptor `+0x88` 的首次写入。由于构造函数未显式初始化它，赋值应发生在构造后续解析阶段或由被调用的通用子区段解析函数间接完成；目前不能把 reader 原始输入指针直接等同于该数据区基址。
 
 下一步应继续检查 `0xB075E4` 解析头部时调用的通用读取函数，以及 reader 后续阶段对 descriptor 字段的写回路径。两个目标 kind8 token 的最终字符串和完整 CDN URL path 仍未确认。
+
+
+## Run33：直接确认 kind8 引用记录如何使用 descriptor +0x88
+
+本轮重新核对 `0xB0821C`、`0xB075E4`、`0xB08254` 的连续指令，得到更精确的引用关系：
+
+1. `0xB0821C` 检查 descriptor `+0xA50`。首次进入时置位该标志，并将 `descriptor+0x8` 作为 reader/context 参数传给 `0xB075E4`，随后返回；这确认首次解析只发生一次。
+2. `0xB08254` 的参数为 descriptor（`x0`）和新建引用记录（`x1`）。它先在引用记录中写入类型标志 `0x20000001)，并把 descriptor 的注册编号写入高 6 位。
+3. `0xB08254` 调用 `0xB07934` 从 descriptor 的解析记录中取出若干字段。该 helper 返回的 stack 字段中，`[sp+0x10]` 被符号扩展为 64 位偏移。
+4. 最关键的两条指令是 `0xB082C0`–`0xB082C8)：从 `[descriptor+0x88]` 读取基址，将上一步的偏移加到基址上，并把结果写入引用记录 `+0x28)。因此，引用记录 `+0x28` 是指向 descriptor `+0x88` 数据区内部的指针，而不是直接保存 token 字符串或 global-metadata 文件偏移。
+5. 同一函数还从 descriptor `+0x58` 取另一基址，分别加上另外两个解析偏移，写入引用记录 `+0x18` 和 `+0x20`。这说明一个引用记录同时保存多个不同数据区的定位结果。
+
+本轮只确认了引用记录的地址计算方式，尚未确认 descriptor `+0x88` 的首次赋值函数、该数据区内容格式，以及两个目标 token 对应的最终字符串。不能据此构造 CDN URL。
