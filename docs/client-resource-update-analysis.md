@@ -1014,3 +1014,12 @@ A closer pass over `OnDownloadCompleted` and `OnDownloadFileFailed` separates th
 - The inspected `OnDownloadCompleted` integrity-mismatch branch does not directly call `OnDownloadFileFailed`; it dispatches through the completion/error delegate path. The available disassembly and call-site evidence here do not establish that the delegate necessarily requeues the same file, retries it, switches CDN, or terminates the whole update.
 
 Supported conclusion: on manifest MD5/size mismatch, the client deletes the bad file and emits an error/completion notification. Automatic retry count, requeue behavior, CDN switch behavior, and whole-update termination remain unproven until the delegate target and its consumers are identified. Do not implement an assumed retry loop based solely on this method. The `OnDownloadFileFailed` CDN rotation remains gated by the separate `isCDNChange` flag, not by the mere fact of an integrity mismatch.
+
+
+### Correction: OnDownloadCompleted common tail ends in SDK logging, not a proven completion delegate
+
+A direct cross-check of the call target at the end of `OnDownloadCompleted` found that RVA `0x18A9168` is `GameSDKLogger.LogPointBySDK(string logId, string LogKey, Dictionary<string,string> data)` in `dump.cs`, not a delegate Invoke method. The common tail at `0xEC22AC–0xEC22BC` calls this SDK logging method, then returns. Therefore the earlier wording that described this exact tail as a completion/delegate notification was too strong and is corrected here.
+
+`UpdateManager` does declare public callbacks `updateCallBack` (`this + 0x18`) and `errorCallBack` (`this + 0x20`), plus `descCallBack` (`this + 0x28`) and `m_updateFiniahCallback` (`this + 0x38`). The inspected `OnDownloadCompleted` body also contains indirect generic/helper calls and collection updates, but the final `LogPointBySDK` call alone does not establish which callback is invoked, nor does it establish requeue/retry/termination behavior for an integrity mismatch. The exact consumer of the download completion callback still requires tracing the `MtWebClient.DownloadFileCompleted` event subscription and its delegate target.
+
+This correction does not change the confirmed integrity actions: MD5/size mismatch deletes the downloaded file; only incoming `NotExist` state 2 explicitly sets `isCDNChange` in this method. It narrows the remaining unknown to the callback/event wiring and subsequent update-queue state transitions.
