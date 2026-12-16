@@ -40,7 +40,7 @@ object OriginalUpdateProtocol {
         val root = ResourceCatalog.root(context)
             ?: return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, "resource directory not configured")
 
-        if (path == "/version.json" || path == "/game/getVersion") {
+        if (path == "/game/getVersion") {
             val host = session.headers["host"].orEmpty().ifBlank { "127.0.0.1:8787" }
             val scheme = session.headers["x-forwarded-proto"]?.substringBefore(',')?.trim()
                 ?.takeIf { it == "http" || it == "https" } ?: "http"
@@ -67,7 +67,21 @@ object OriginalUpdateProtocol {
 
         val name = path.removePrefix("/")
         if (name in controlFiles) {
-            val file = File(root, name)
+            val sourceRoot = when (name) {
+                "filelist.txt" -> root
+                "update.txt" -> return text(NanoHTTPD.Response.Status.NOT_FOUND, "not found")
+                else -> ResourceCatalog.controlRootPath(context)
+                    ?: return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, "control directory not configured")
+            }
+            if (name == "version.json") {
+                val host = session.headers["host"].orEmpty().ifBlank { "127.0.0.1:8787" }
+                val scheme = session.headers["x-forwarded-proto"]?.substringBefore(',')?.trim()
+                    ?.takeIf { it == "http" || it == "https" } ?: "http"
+                val body = JSONObject().put("ret", 0).put("ts", false)
+                    .put("updateUrl", "$" + "scheme://$" + "host").put("version", ResourceCatalog.version(context))
+                return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "application/json; charset=utf-8", body.toString())
+            }
+            val file = File(sourceRoot, name)
             if (!file.isFile || !file.canRead()) {
                 return text(NanoHTTPD.Response.Status.NOT_FOUND, "$name not uploaded")
             }
