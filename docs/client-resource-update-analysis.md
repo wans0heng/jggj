@@ -2360,3 +2360,24 @@ The `ltgame.cfg` still contains `cdnDomains=http://cdn1-20000052.longtugame.cn,h
 3. Inspect the remaining native SDK libraries / runtime behavior only if the static call graph identifies an active path; do not assume a library is responsible based on its name.
 
 No server routes or resource paths were changed. The official update root is confirmed, but manifest paths and the active CDN-list producer remain unresolved.
+
+## Run 49711431684：恢复安装包内置资源清单样本（2026-12-16）
+
+Artifact `original-client-resource-update-pipeline` (ID `16960496508`, 1,112,710 bytes) was downloaded and inspected. This artifact includes the packaged `filelist.txt`, `insidelist.txt`, `update.txt`, and resource-index snapshots extracted from the original APK.
+
+### Packaged manifest samples
+
+- `packaged-filelist.txt`: 2,293 records; every record has four pipe-separated fields.
+- `packaged-insidelist.txt`: 2,294 records; every record has four pipe-separated fields.
+- `packaged-update.txt`: begins with `#version 0.1.251`, followed by resource records; the resource records have the same four-field pipe-separated shape.
+- The packaged update description contains entries such as `config.bundle` and `bundlemap.map.txt`, each with an MD5-looking field, a byte-size field, and a final numeric field. This corroborates the four-column local manifest shape; it does not alone prove that remote responses are byte-for-byte identical or establish every column's semantic enum.
+
+### Resource-index snapshot comparison
+
+Four embedded `resource_indexes_*` snapshots were compared. The two `original_indexes` snapshots are byte-identical (1,890 records; SHA-256 `a6bad63417c224afabc92b401e68b982e243accd873b4104d8b47a53f5852dce`). Comparing the later `apply` snapshot with its `original_indexes` counterpart shows only two changed records: `config.bundle` (MD5 and size) and `bundlemap.map.txt` (MD5). This is useful evidence that the packaged index tracks resource-content changes, but it is not evidence of a remote CDN path.
+
+### Limits and next use
+
+These files are local APK-bundled samples, not successful HTTP responses from the official CDN. They should be used to validate the IL2CPP `ParseFileList` / `ParseRemoteFileList` field mapping and version handling, not to invent the remote URL. The six root-level CDN manifest probes from Run57 still returned the CDN JSON 403 response indicating the exact requested file path was not found.
+
+The next trace should focus on the exact parser field assignment and the two unresolved dynamic URL-builder object fields, while checking whether `PlatformSDK.CDNList` is populated anywhere other than the inert Java bridge method. No server route or resource URL template was changed.
