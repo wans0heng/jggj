@@ -333,6 +333,15 @@ jobs:
                       out.append(f"{off:08x}: {a:08x} {z:08x}")
           pathlib.Path("output/metadata-usage-table-samples.txt").write_text("\n".join(out))
           PY
+      - name: Trace metadata usage switch cases and string literal resolver
+        run: |
+          set -euo pipefail
+          for spec in a6197c:a61b00 a61c78:a61e00 b49978:b49b00; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -d -C --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/metadata-usage-resolver-cases.asm
+          done
+          aarch64-linux-gnu-objdump -s --start-address=0x291d0f0 --stop-address=0x291d130 work/libil2cpp.so > output/metadata-usage-switch-table.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x325bba0 --stop-address=0x325bbd0 work/libil2cpp.so > output/cdn-static-got-neighbor.txt
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
