@@ -114,10 +114,11 @@ jobs:
           import pathlib, shutil, sys
           root=pathlib.Path(sys.argv[1])
           out=pathlib.Path("analysis-output/sdk-smali")
-          for f in root.glob("smali*/com/longtugame/rjsdk/**/*.smali"):
-              dest=out/f.relative_to(root)
-              dest.parent.mkdir(parents=True,exist_ok=True)
-              shutil.copy2(f,dest)
+          for pattern in ("smali*/com/longtugame/rjsdk/**/*.smali", "smali*/com/bh/sdk/Interface/LTBaseSDK*.smali", "smali*/com/longtu/sdk/base/**/*.smali"):
+              for f in root.glob(pattern):
+                  dest=out/f.relative_to(root)
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copy2(f,dest)
           for f in root.glob("smali*/**/*.smali"):
               try:
                   if "LT_GetUpdateCDNPath" in f.read_text(errors="ignore"):
