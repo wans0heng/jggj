@@ -885,3 +885,18 @@ The full `MtWebClient.LoadW3File` disassembly identifies an explicit producer of
 This is the first direct code-level source found for `NotExist` within `LoadW3File`: it is associated with the response/file-length comparison when an existing resume offset is non-zero and the reported remote length is not greater than that offset. It is not emitted by the non-200/206 HTTP-status branch, which constructs a transport exception and is ultimately reported as `Error` (3) by the worker exception path.
 
 Interpretation limit: the instructions prove the condition and the literal state value passed into the subsequent result-handling path. They do not yet prove whether the underlying cause is a missing remote object, a stale/oversized local partial file, an unexpected zero/short response length, or another server/content-length inconsistency. Trace the helper/delegate path around `0x12C1640–0x12C1728` and the corresponding `UpdateManager` callback before assigning a more specific user-facing meaning.
+
+
+### Correction: final NotExist callback condition is zero remote length
+
+A closer register/data-flow audit of the full `MtWebClient.LoadW3File` body refines the earlier resume-length finding:
+
+- `pInfo` is held in `x19`. `FindLoadCnt(pInfo)` returns the local resume offset, stored at `pInfo + 0x18` (`0x12C1290–0x12C1294`).
+- `GetFileLength(...)` returns the server-reported remote length, stored at `pInfo + 0x10` (`0x12C12E4–0x12C12EC`).
+- The comparison at `0x12C12F0–0x12C12F4` branches when remote length is less than or equal to the resume offset. In the nonzero-resume sub-branch, the code passes literal state value `2` to an intermediate result/error helper at `0x12C1644`; this is an intermediate handling step, not by itself proof of the final `OnLoadedFile` callback argument.
+- The final `OnLoadedFile` call in this path is at `0x12C1728`. Immediately before it, the code loads `pInfo + 0x10` (the remote length), compares it with zero, and computes callback state `w2` as `2` when remote length is zero, otherwise `1` (`0x12C1708–0x12C1728`).
+- A separate branch at `0x12C175C–0x12C1764` calls `OnLoadedFile` with state `1`.
+
+Therefore, the strongest direct statement is: in this `LoadW3File` completion path, the final `NotExist` callback state is emitted when the remote length value stored in `pInfo + 0x10` is zero. The earlier `remoteLength <= resumeOffset` condition selects the surrounding special handling path, but must not be described alone as the final callback-state condition. This also means a nonzero remote length that is less than or equal to the resume offset is not proven to produce final state `NotExist` by the callback argument calculation; it computes state `Success` (1) at the identified final call site.
+
+This resolves the key state mapping for this path: a zero remote-length result can produce `NotifyConstState.NotExist` (2), which is the state already proven to set `UpdateManager.isCDNChange` and rotate the CDN candidate. It still does not prove why the remote-length query returned zero (missing object, server response semantics, or another condition); that depends on the `GetFileLength` request/response behavior.
