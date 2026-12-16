@@ -251,3 +251,22 @@ The ARM64 body of `GOEGame.FolderMod.CreateFolder(FolderType)` calls `UnityEngin
 This proves that the folder manager's base storage root is Unity's `Application.persistentDataPath`, not the APK's read-only assets directory. Combined with the previously confirmed `FolderType.Resources = 5`, the downloaded resources are placed under a directory constructed by `FolderMod` beneath that persistent-data root.
 
 The exact subdirectory string and final separator/path format have not yet been resolved. Do not assume a literal `Resources` directory name or publish an absolute Android path until the path-map/string construction is confirmed.
+
+
+### Resource directory construction narrowed further (workflow run 15)
+
+The `FolderMod.CreateFolder(FolderType)` ARM64 body shows this sequence:
+
+1. Calls Unity `Application.get_persistentDataPath()`.
+2. Boxes the supplied `FolderType` value and invokes its virtual string conversion (the enum name).
+3. Calls `System.String.Format` with the persistent-data root and that enum-name string.
+4. Creates the resulting directory and stores the resulting path in `FolderMod.pathMap`.
+5. `FolderMod.GetFolder(FolderType)` retrieves that stored path.
+
+The string-literal table contains the matching path-format candidates `{0}/{1}` and `{0}/{1}/`. The downstream `BinFile.WriteApp` directly concatenates `OutPath + Filename`, so the folder value used for resource downloads must provide a trailing separator for ordinary filenames to be written correctly. This strongly supports the resource directory shape:
+
+```text
+Application.persistentDataPath + "/Resources/"
+```
+
+The exact selected format literal and the device-specific absolute value of `Application.persistentDataPath` have not yet been directly resolved. Treat the directory shape as a code-supported inference, not a measured absolute path.
