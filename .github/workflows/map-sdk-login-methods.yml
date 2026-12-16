@@ -83,3 +83,5 @@ jobs:
           name: original-client-sdk-login-symbol-map
           path: output/*
           retention-days: 7
+
+# Trigger a fresh metadata-to-symbol mapping run for the verified ARM64 client binary.
