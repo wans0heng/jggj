@@ -1441,3 +1441,15 @@ The full body of `0xB0F110` was inspected around the `0xB0F1A0` insertion call. 
 - `0xB0F2D4–0xB0F35C` appends a pair consisting of a 64-bit source/derived value and a 32-bit encoded index/tag to descriptor-side vectors at `+0xBA0` or `+0xC18`, advancing each end pointer by 12 bytes; on capacity exhaustion it calls growth helpers `0xB327A4` or `0xB323F8`.
 
 This is useful because it shows the kind-8 parser is not simply copying URL strings into the `+0xAB0` vector. It builds multiple correlated tables: the generic 16-byte key/value registry inserted by `0xB0FCC4`, 56-byte kind-specific records, and 12-byte derived-value/tag pairs. The resolver's 16-byte nested-vector entries must therefore be interpreted together with the associated hash/index metadata rather than as plain character buffers. The source bytes are selected from the descriptor's raw input buffer, but the two exact target records (`0x93A1`, `0xA4A5`) have not yet been reconstructed. No CDN URL segment is claimed.
+
+
+### Run68: correction — `0xB0FCC4` insertion from `0xB0F110` records a compact type key, not a URL/string payload
+
+A fresh instruction-level audit of `0xB0F110` and the complete `0xB0FCC4` body refines the interpretation of the `+0xAB0` vector:
+
+- In the loop at `0xB0F168–0xB0F1A0`, `0xB103E0` decodes the current metadata item. The caller constructs a 16-byte stack key at `sp+0x18`: `stp xzr,xzr` zeroes it, then `ubfiz w8,w0,#16,#8` writes only the low byte of the decoded `w0` into bits 16–23 of the second 64-bit word.
+- That compact pair is passed to `0xB0FCC4`. The callee appends the 16-byte pair to the descriptor vector at `+0xAB0/+0xAB8/+0xAC0`, but it also hashes the pair, searches the bucket table at `+0xAC8/+0xAD0`, and creates a 0x28-byte hash node containing the pair and descriptor-local encoded index. It returns that encoded index.
+- Therefore, this particular call from `0xB0F110` is registering/deduplicating a compact metadata type/signature key; it is not copying a URL string or the 16-byte source/pointer pair that the earlier notes tentatively associated with the CDN string fields. The vector is a generic indexed registry whose entries must be interpreted by the consumer and by the exact call path that inserted them.
+- In the kind-8 branch (`0xB0F1B4–0xB0F1E4`), the parser separately consults arrays at `+0xB68`, `+0xB80`, `+0xB98`, and `+0xBA0`, then derives a source-buffer location from `object +0x88` and the decoded offset. It subsequently appends 12-byte `(64-bit derived value, 32-bit tagged index)` pairs to `+0xBA0` (or the class-4 vector at `+0xC18`). These 12-byte pairs are a more relevant lead for reconstructing the actual source references than treating the `+0xAB0` registry row as a string.
+
+This correction does not invalidate the resolver's structural access to `descriptor +0xAB0 + index*0x10`; it narrows what the rows inserted by this specific call site represent. The exact source records for tokens `0x200093A1` and `0x2000A4A5` still need to be traced through their actual producer and the parallel 12-byte/56-byte tables. No CDN string has been recovered in this run.
