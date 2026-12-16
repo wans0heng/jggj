@@ -1138,3 +1138,12 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 另外发现 `LTSDKImpl` 抽象回调接口声明 `LTPreDownloadCallBack(string json)`；Android实现中存在对应Unity侧接收入口，RVA `0x18A6A40`。这提供了SDK把预下载结果以JSON字符串回传Unity的明确入口。
 - `UpdateManager.OnSDKPreDownLoadResult(...)` 接收结构化参数，而 `LTPreDownloadCallBack(string json)` 接收JSON；二者之间是否由该入口解析并触发SafeAction，还需要完整追踪JSON解析末端和delegate调用点才能最终确认。
 - 当前最重要的新结论：预下载的Unity→Android方向由 `LTSDKImpl_Android` 的虚方法桥接；Android→Unity方向存在 `LTPreDownloadCallBack(json)` 接口。真实协议细节仍需恢复Java端方法名和JSON schema。
+
+
+### 22) LTPreDownloadCallBack JSON解析与六参数回调（新增）
+- `LTPreDownloadCallBack(string json)` RVA `0x18A6A40` 的函数体已完整追踪到返回点 `0x18A7490`。
+- 函数先将传入的JSON字符串交给JSON反序列化/对象构造路径（`0x23F300C`，随后经 `0x23E58E0` 取得解析后的对象）。之后遍历解析对象中的键，并将匹配到的值分别保存到多个局部槽位。
+- 解析完成后，代码构造/填充一个六字段的参数对象；最后从SDK管理单例取得偏移 `0xE8` 的 `SafeAction<string,string,long,int,long,string>` 回调，并以六个参数调用其delegate invoke入口 `0x16BDB7C`。
+- 六个值的最终传递顺序与 `UpdateManager.OnSDKPreDownLoadResult(string fileName,string md5,long fileLength,int status,long curLength,string fileUri)` 签名一致：fileName、md5、fileLength、status、curLength、fileUri。结合此前 `OnSDKPreDownLoadResult` 绑定/消费逻辑，已确认JSON回调会把六个字段转交给Unity侧预下载结果处理器。
+- 反汇编中对JSON对象键进行字符串比较，确实存在字段名驱动的映射；但本次尚未完成所有比较目标的literal地址解析，因此不在文档中猜写JSON key的拼写，也不推断这些值来自HTTP响应还是SDK本地缓存。
+- 关键进展：Android/SDK回传的JSON不是直接传给更新器当作整段文件内容；它先被解析成六个有类型的值，再通过 `SafeAction` 分发到 `OnSDKPreDownLoadResult`。这闭合了SDK JSON回调到Unity更新器的参数传递链。
