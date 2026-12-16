@@ -955,3 +955,17 @@ The chunk writer call at `0x12C236C` passes each received buffer/count into `Bin
 Consequently, when a nonzero local resume offset caused `AddRange(offset)` to be sent, but the server ignores Range and replies 200 with the full file, the accepted response follows the same chunk path and the existing partial destination is append-written rather than explicitly truncated at the identified write site. The likely result is an oversized/corrupt file, later rejected by the already-confirmed size/MD5 validation and deleted. This is a static-code implication, not a live-device reproduction. A server should honor valid Range requests and return 206 with the requested suffix; if it cannot honor Range, returning a full 200 response may not be safely handled by this client when a partial file already exists.
 
 The analysis does not establish whether some earlier setup path can remove/reset the partial file in every scenario; no such reset is present in the accepted-response/chunk-write path examined here. Therefore describe the append behavior as the observed writer behavior and the ignored-Range consequence as the strongly indicated path, not as a tested universal outcome.
+
+
+### Transfer response headers and received-byte accounting: verified limits
+
+A further pass over the full `LoadW3File` body and its `MtDownFileInfo` layout establishes the following:
+
+- The actual transfer request calls the `AddRange(int)` path with `pInfo + 0x18` (`0x12C1474–0x12C1480`). This is the local resume offset.
+- The response status getter is called at `0x12C14D4–0x12C14E4`; only 200 and 206 continue. Both converge at `0x12C14F8`.
+- The response stream getter is called at `0x12C14F8–0x12C1508`. The subsequent loop reads chunks from that stream and passes each buffer and byte count to the writer (`0x12C1554–0x12C1580`, then `0x12C15D4–0x12C15E4`).
+- The loop maintains received-byte/progress counters in the download-info object (fields at `+0x28` and `+0x48` are updated in this loop), and compares accumulated bytes against the expected transfer amount at `0x12C15B0–0x12C15C8`.
+- No call to a `Content-Range` getter, no parsing of a `Content-Range` header, and no explicit validation of the returned range start/end/total is visible in the analyzed `LoadW3File` path. The code's visible response validation is status-code based (200/206), followed by stream reads and byte/progress accounting.
+- The actual response `Content-Length` is not visibly used as a separate range-validation check in this method. The separate `GetFileLength` request reads `WebResponse.ContentLength`, but that is a different request and is used to populate the expected remote length before transfer.
+
+Compatibility implication: implement standards-compliant `Content-Range` and `Content-Length` anyway. The disassembly proves the client sends a range offset and accepts 206, but does not prove it verifies the returned `Content-Range` header. The client also counts bytes as it reads and has later manifest size/MD5 validation. Do not claim the client explicitly validates `Content-Range` unless another code path is found.
