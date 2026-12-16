@@ -92,3 +92,16 @@ Interpretation and confidence:
 - Confirmed: this is a second login-success callback path, it sets the listener's `LoginSuccess` flag, performs JSON property lookups, and stores several parsed values into a user/account object.
 - Not yet confirmed: which exact JSON keys map to offsets `+0x90`, `+0x80`, `+0x98`, `+0x170`, and `+0xF8`; whether any of these offsets correspond to `PlatformSDK.Uid` or `PlatformSDK.Token`.
 - Do not treat the method name alone as proof that the `+0x90` or `+0x80` field is UID or token. The next step is to resolve the static key slots and the runtime class layout for the object returned by `0x16CCB94`.
+
+
+## Follow-up: `onLoginSuccess` destination fields resolved against PlatformSDK layout
+
+The separate `GameSDKListener.onLoginSuccess(string msg)` callback at RVA `0x18A774C` writes into the singleton returned by helper `0x16CCB94`. Cross-checking the same-build `PlatformSDK : Singleton<PlatformSDK>` declaration (TypeDefIndex `10696`) resolves these stores:
+
+- `[object+0x90]` = `PlatformSDK.Uid`
+- `[object+0x80]` = `PlatformSDK.UserName`
+- `[object+0x98]` = `PlatformSDK.Token`
+- `[object+0xF8]` = `PlatformSDK.qkChannelType` (32-bit integer)
+- `[object+0x170]` = string field not yet identified
+
+This confirms the callback populates the actual UID, username, and token fields used by the game. The JSON key literals and exact key-to-field pairing remain unresolved; the destination fields are confirmed from their offsets. Do not confuse this second bridge callback with `OnSDKLoginFinish(string json)` at RVA `0x1897464`.
