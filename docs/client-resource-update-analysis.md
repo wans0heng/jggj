@@ -2516,3 +2516,13 @@ Next proof required: locate all writes to PlatformSDK instance offset 0x150, ide
 仍未确认 GameConfig.UpdateUrl 如何参与资源更新流程（例如是否作为某个回退/静态资源入口），以及清单下载实际使用的路径前缀/文件名如何拼接。尤其当前 APK Java SDK bridge 的空实现问题仍在，尚不能声称 SDK CDNList 在实际运行时一定获得了有效值。
 
 没有对任何 CDN 地址做猜测性补全，也没有修改服务端路由、客户端配置或 APK。
+## Run58 补充：核对“直接修改更新服务器地址”这一假设（2026-12-16）
+
+用户提出可能是直接修改更新服务器地址，导致一直追 SDK CDN 回调走偏。对该假设进行字段赋值与消费端交叉核对后，结论需要更精确地区分：
+
+1. ParseVersionConfig 确实将 JSON 的 updateUrl 写入 GameConfig.UpdateUrl（静态字段偏移 0x48）。因此版本服务器可以通过响应下发一个更新根地址；这条机制是真实存在的。
+2. 但当前已导出的 UpdateManager.DownloadRemoteFileList（RVA 0xEBE704）机器码在 0xEBE830 明确调用 PlatformSDK.GetCDNPath()，把返回字符串按逗号分割，并将拆分数组写入 UpdateManager.cdnURLList（偏移 0xF0）。这条清单下载入口直接消费的是 PlatformSDK.CDNList，而不是在该方法内直接读取 GameConfig.UpdateUrl。
+3. 所以“服务端改 updateUrl 就能控制资源清单下载”目前尚无直接证据；同样，也不能排除 updateUrl 被其他更新/补丁/预下载路径使用。当前样本中尚未完成 GameConfig.UpdateUrl 全部 native xref 和其他消费点的闭合。
+4. 另一个可能被误称为“更新服务器地址”的字段是 GameConfig.SERVER_LIST_HOST：它是 getVersion 等业务 API 的基础 host。修改它改变的是版本/业务 API 请求入口，不等于自动改变 CDN 资源文件下载主机。
+
+因此，当前最稳妥判断：服务端响应确实可动态下发 UpdateUrl，但主资源清单下载器已证实读取 PlatformSDK.CDNList。下一步要枚举 UpdateUrl 的所有 native 交叉引用（包括静态字段 backing storage 的 GOT 引用），并核对 GameConfig.CDN_URL / CDN_LIST 的消费点，再决定原版究竟通过哪个字段控制资源服务器。未找到消费点前不修改服务器地址、不改路由，也不构造猜测 URL。
