@@ -1,21 +1,57 @@
 # Original ARM64 client: protocol symbols and TCP dispatch
 
-Target build is the original APK's ARM64 `libil2cpp.so`, Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`, paired with metadata v27. The metadata SHA-256 is `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`. The same metadata file is present beside the newer ARM64 binary, but native addresses from that newer Build ID `2dcf30505fbe6a451a9abe1a580797f535fd9d2b` must not be mixed into this target's native analysis.
+Target build is the original APK's ARM64 `libil2cpp.so`, Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`, paired with metadata v27. The metadata SHA-256 is `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`. Native addresses from the newer Build ID `2dcf30505fbe6a451a9abe1a580797f535fd9d2b` are not mixed into this target's native analysis.
 
-## Correction and resolution: protocol labels are callback fields
+## TcpClient metadata: registry and method signatures
 
-A direct scan of the metadata MethodDefinition table found **no method definitions** named `CSLogin`, `CSAccountReconnect`, `CSPing`, or `CSClientWakeUp`. They are FieldDefinition entries, and their declaring type is now resolved as `GOEGame.Events.Net` (TypeDef index 10782).
+The original metadata identifies `GOEGame.TcpClient` as TypeDef index 10690. Its instance/static field list contains the following network-registry and transport state:
 
-Evidence:
-- TypeDef 10782 is named `Net` in namespace `GOEGame.Events`.
-- Its field range begins at FieldDefinition index 45645.
-- The next TypeDef, index 10783 (`GOEGame.Events.UI`), begins its field range at index 45656.
-- Therefore the 11 fields 45645–45655 belong to `GOEGame.Events.Net`.
+| Field | Metadata type index | Interpretation supported by name |
+|---|---:|---|
+| `msgTypeMap` | 5037 | Message-type registry/map |
+| `ignoreMsgId` | 6825 | Ignored message-ID collection |
+| `sendLogList` | 5063 | Send log collection |
+| `recvLogList` | 5063 | Receive log collection |
+| `mSocket` | 24806 | Socket state |
+| `MSG_LEN_BIT_COUNT` | 20169 | Frame-length header width constant |
+| `MSG_ID_BIT_COUNT` | 20169 | Message-ID header width constant |
+| `MSG_HEAD_BIT_COUNT` | 20169 | Header width constant |
+| `mSocketRecvBuffer` | 13373 | Receive buffer |
+| `mRecvStream` | 30781 | Receive stream |
+| `ENCRYPT` | 15518 | Encryption switch/state |
+| `bRC4KeyReaded` | 15496 | RC4 key-read state |
+| `mRC4` | 22712 | RC4 state |
+| `mObjectsQueue` | 11645 | Object queue |
+| `mSocketSendBufferQueue` | 11643 | Send-buffer queue |
+| `mReceivePackageIL` | 11641 | Receive-package list |
+| `SessionIndex` | 20150 | Session index |
+| `mIP` | 24417 | Remote IP |
+| `mPort` | 20146 | Remote port |
 
-Relevant fields in that range:
+The method parameter table (12-byte ParameterDefinition records) resolves these signatures/names:
+
+| Method | Metadata index | Token | Parameters |
+|---|---:|---|---|
+| `InitAllMsgType` | 79552 | `0x060028C7` | `fields`, `ignoreOutputType` |
+| `Connect` | 79562 | `0x060028D1` | `ip`, `port` |
+| `WriteBuffer` | 79563 | `0x060028D2` | `msg` |
+| `Send` | 79564 | `0x060028D3` | `msg` |
+| `Reconnect` | 79566 | `0x060028D5` | none |
+| `BeginWrite` | 79576 | `0x060028DF` | `buf`, `start`, `end` |
+| `DealMessage` | 79578 | `0x060028E1` | none |
+| `PushPackage` | 79579 | `0x060028E2` | `msgid`, `msg` |
+| `ReceivePayload` | 79580 | `0x060028E3` | `data`, `length` |
+
+This establishes the registry's data-structure names and the method-level interface, but not the contents of the registry. In particular, the exact message ID → message type entries still require native method-body recovery. `InitAllMsgType(fields, ignoreOutputType)` strongly indicates that registration is driven by a supplied reflection field collection and a filter/ignore type parameter; the exact filtering and insertion logic must be confirmed from its body.
+
+## Protocol callback fields
+
+The fields are declared by `GOEGame.Events.Net` (TypeDef index 10782), whose FieldDefinition range is 45645–45655:
 
 | Field index | Field name | Metadata type index |
 |---:|---|---:|
+| 45645 | `OnStopHttp` | 14605 |
+| 45646 | `OnConnectFailed` | 23479 |
 | 45647 | `OnSendMsg` | 11099 |
 | 45648 | `CSLogin` | 23479 |
 | 45649 | `CSAccountReconnect` | 23479 |
@@ -23,25 +59,10 @@ Relevant fields in that range:
 | 45651 | `CSClientWakeUp` | 23479 |
 | 45652 | `OnConnectWebFailed` | 11087 |
 | 45653 | `OnNetworkReconnect` | 11097 |
+| 45654 | `ShowLoading` | 11124 |
+| 45655 | `HideLoading` | 23479 |
 
-These are event/callback fields grouped in `GOEGame.Events.Net`, not proven message classes or methods. The shared type index 23479 for the four `CS*` fields is consistent with a shared callback/delegate type, but the delegate signature and invocation sites still need to be resolved. This is a more precise interpretation than the earlier provisional classification.
-
-## TcpClient method metadata recovered
-
-The metadata MethodDefinition table identifies `GOEGame.TcpClient` as declaring type index 10690. Its 36 methods include:
-
-| Method | Metadata method index | Token |
-|---|---:|---|
-| `InitAllMsgType` | 79552 | `0x060028C7` |
-| `Connect` | 79562 | `0x060028D1` |
-| `WriteBuffer` | 79563 | `0x060028D2` |
-| `Send` | 79564 | `0x060028D3` |
-| `Reconnect` | 79566 | `0x060028D5` |
-| `ReceivePayload` | 79580 | `0x060028E3` |
-| `setBufferInt` | 79583 | `0x060028E6` |
-| `getBufferInt` | 79584 | `0x060028E7` |
-
-`InitAllMsgType` has two declared parameters, named `fields` and `ignoreOutputType`, in the metadata ParameterDefinition table. Its native RVA in the original Build ID is not yet established; the metadata index/token alone is not a native address.
+These are event/callback fields, not MethodDefinition entries. The four `CS*` fields share metadata type index 23479, consistent with a shared callback/delegate type. Its full signature and invocation sites remain unresolved.
 
 ## Existing native TCP framing findings
 
@@ -59,14 +80,15 @@ The parser dispatch routine previously mapped at RVA `0x12BF144` performs regist
 ## Evidence boundaries
 
 Confirmed:
-- The `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp` labels are fields on `GOEGame.Events.Net`, not MethodDefinition entries.
-- `GOEGame.TcpClient.InitAllMsgType` metadata index, token, owner, and parameter names.
-- Original build TCP frame layout, byte order, size checks, serializer/ID virtual slots, and parser dispatch as documented in the native analysis.
+- Exact original-build `TcpClient` registry, socket, buffer, RC4, and logging field names.
+- Exact metadata parameter names for `InitAllMsgType`, `Connect`, `WriteBuffer`, `Send`, `Reconnect`, `BeginWrite`, `DealMessage`, `PushPackage`, and `ReceivePayload`.
+- `GOEGame.Events.Net` callback field ownership and names.
+- Original build TCP frame layout, byte order, size checks, serializer/ID virtual slots, and parser dispatch.
 
 Not yet confirmed:
-- Delegate signature and call sites for the `GOEGame.Events.Net` callback fields.
-- Numeric message IDs for login, account reconnect, ping, or wake-up.
-- Native RVA for `TcpClient.InitAllMsgType` in Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`.
+- Native RVA/body of `InitAllMsgType` in Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`.
+- Actual `msgTypeMap` contents and numeric IDs for login, reconnect, ping, or wake-up.
+- Delegate signature and call sites for `GOEGame.Events.Net` callback fields.
 - Exact login handshake order, ping interval, reconnect policy, and payload fields.
 
-Newer-build strings such as `C2SHeartbeatRequest` and `HandleHeartbeatResponse` are deliberately excluded from native conclusions because their source artifact has a different Build ID.
+Newer-build native addresses and symbols are deliberately excluded from conclusions for this target.
