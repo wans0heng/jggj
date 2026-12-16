@@ -622,3 +622,30 @@ A fresh disassembly of the original ARM64 body at RVA `0xF41610` clarifies how t
 This proves that the enum-to-suffix decision is indirect: a type-based lookup returns a configuration object, and that object's virtual method supplies the string. The literal suffixes are not selected by direct string comparisons inside `CreateFolder()`. The exact class name and concrete virtual-method implementations behind slot 45 are still unresolved, so no enum-to-suffix table is asserted yet.
 
 The generic helpers `0x1AFC06C` and `0x1AFB6C0` are called after the path-map helper and participate in the subsequent object/state checks; their names and high-level semantics are not inferred from their addresses alone. Continue by identifying the concrete object class returned from `0xB5FF9C`, then resolve its vtable slot 45 target(s) and match those implementations to the four confirmed directory literals.
+
+
+### Folder path format literal and directory API calls resolved from method index (run 19 re-analysis)
+
+The indirect helper calls in `FolderMod.CreateFolder()` have now been identified by matching their RVAs against the original IL2CPP method index:
+
+- `0x1EBB41C` is `System.String.Format(string, object, object)`.
+- `0x1AFC06C` is `System.IO.Directory.Exists(string)`.
+- `0x1AFB6C0` is `System.IO.Directory.CreateDirectory(string)`.
+- `0x21F7760` is `Dictionary<FolderType, string>.ContainsKey(FolderType)`.
+- `0x21F74EC` is `Dictionary<FolderType, string>.Add(FolderType, string)`.
+
+The format string used by the `String.Format` call is resolved through global pointer slot `0x329A638`, which relocates to string literal `0x339A960`. The exact literal is `{0}/{1}/`.
+
+The register data flow at the call site supplies:
+- `{0}`: Unity `Application.persistentDataPath` result.
+- `{1}`: the string returned by virtual method slot byte offset `0x168` (360) on the object selected for the requested `FolderType`.
+
+Therefore the constructed directory path has the exact format:
+
+```text
+persistentDataPath + "/" + typeSpecificPathString + "/"
+```
+
+The resulting path is checked with `Directory.Exists`; if absent, `Directory.CreateDirectory` is called. The path is then registered in the static `Dictionary<FolderType, string>` path map if that type is not already present.
+
+This closes the path-format and directory-creation behavior, but not the actual type-specific string values. The object lookup and virtual slot 45 implementation still need to be resolved before assigning the observed literals (`/Log/`, `/Image/`, `/Res/Config/`, `/resources/`) to specific `FolderType` enum values. Also note that the format string itself adds its own leading/trailing slash around the returned component; do not append another slash when reconstructing the final path.
