@@ -151,6 +151,32 @@ jobs:
           set -euo pipefail
           aarch64-linux-gnu-objdump -s --start-address=0x32a9d00 --stop-address=0x32a9e00 work/libil2cpp.so > output/sdk-json-key-slots-extra.txt
           aarch64-linux-gnu-objdump -s --start-address=0x3267d00 --stop-address=0x3267e00 work/libil2cpp.so >> output/sdk-json-key-slots-extra.txt
+      - name: Resolve CDN URL static string sources and JSON branch keys
+        run: |
+          set -euo pipefail
+          for page in 3252000 325b000 325e000 326d000 3270000 3298000 32ac000; do
+            end=$(printf '%x' $((0x$page+0x1000)))
+            aarch64-linux-gnu-objdump -s --start-address=0x$page --stop-address=0x$end work/libil2cpp.so > output/got-$page.txt
+          done
+          python3 - <<'PY'
+          import json,re,pathlib
+          meta=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+          strings={int(x["address"],16):x["value"] for x in meta}
+          mem={}
+          for p in pathlib.Path("output").glob("got-*.txt"):
+              for line in p.read_text(errors="replace").splitlines():
+                  m=re.match(r"\\s*([0-9a-fA-F]{7,8})\\s+((?:[0-9a-fA-F]{8}\\s*)+)",line)
+                  if m:
+                      base=int(m.group(1),16); raw=bytes.fromhex(m.group(2).replace(" ",""))
+                      for i,b in enumerate(raw): mem[base+i]=b
+          slots=[0x325e740,0x326d078,0x325bb98,0x3270af0,0x3298d98,0x3252850,0x32ac330]
+          out=[]
+          for slot in slots:
+              ptr=int.from_bytes(bytes(mem.get(slot+i,0) for i in range(8)),"little")
+              out.append(f"GOT 0x{slot:x} -> 0x{ptr:x} -> {strings.get(ptr, '<not a metadata string literal>')!r}")
+          pathlib.Path("output/cdn-url-static-string-map.txt").write_text("\\n".join(out))
+          PY
+          aarch64-linux-gnu-objdump -d -C --start-address=0x18a1420 --stop-address=0x18a1710 work/libil2cpp.so > output/OnSDKGetUpdateCDNPathFinish_json-branch.asm
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
