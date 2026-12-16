@@ -2675,3 +2675,42 @@ Run62 在 2026-12-16 对 version API 和两个已知 CDN 根目录重复探测�
 2. 从 `UpdateManager.DownloadRemoteFileList`、`ParseRemoteFileList` 和 URL 拼接汇编继续追查清单路径的动态前缀/文件名来源；只按二进制已证明的路径探测，不枚举猜测路径。
 
 本轮没有修改远端服务、客户端配置或 APK。
+
+
+## Run63 最终产物：SDK 类初始化器与清单探测复核
+
+Run63（Actions run `49776045891`，artifact `16987268047`）全部分析步骤成功。产物已下载检查。
+
+### 1. `LTSDKNative_Android..cctor` 的新发现与边界
+
+- RVA `0xDF8848` 的初始化代码先初始化若干运行时元数据，再通过 Android Java 类构造路径创建 Java 类对象，并把返回对象写入对应静态字段（与此前追踪到的 `s_JavaClass` 使用点相吻合）。
+- `LT_GetUpdateCDNPath`（RVA `0xDEAB68`）从该静态字段取出 Java 类对象，调用 Unity `AndroidJavaObject.CallStatic`，方法名为字符串池中的 `LT_GetUpdateCDNPath`（literal RVA `0x3389598`）。
+- 初始化器用于构造 Java 类对象的类名来自运行时元数据槽（GOT/metadata pointer `0x3295068`）。本轮导出的反汇编没有把该槽最终指向的字符串值解码出来，因此**Java 类全名仍未得到二进制级确认**。不能把它直接写成 `com.longtugame.rjsdk.BaseSDK`，尽管 APK 中 JADX 找到的同名 Java 方法确实位于 BaseSDK。
+
+### 2. Java 方法与回调链核验
+
+APK 的 JADX 源码仍显示：
+```java
+public static void LT_GetUpdateCDNPath() {
+    Log.d(LOG_TAG, "LT_GetUpdateCDNPath");
+}
+```
+其方法体没有可见网络请求、CDNList 生成或 `UnitySendMessage`。回调常量 `OnSDKGetUpdateCDNPathFinish` 和 JSON key `CDNList` 虽然存在，IL2CPP 侧也存在 JSON 回调解析、成功/失败分支及 `Main.OnSDKCDNResult` 写入 `PlatformSDK.CDNList` 的实现，但没有证据表明上述空 Java 方法会触发回调。
+
+### 3. 更新资源探测复核
+
+Run63 在 2026-12-16 再次请求版本 API 和两个已知 CDN 根目录，结果与 Run62 一致：
+- 版本 API HTTP 200，当前响应版本为 `0.1.270`，updateUrl 指向 `https://4007151206.cdn.123clouddisk.com/4007151206/ZZ`。
+- 两个根目录的 `version.json`、`recommend.json` 均 HTTP 200。
+- `filelist.txt`、`insidelist.txt`、`update.txt` 在两个根目录均 HTTP 403，响应体为 `{"message":"文件不存在","code":1023}`。
+- `recommend.json` 返回首区 IP `127.0.0.1`、端口 `18086`，不可作为公网可用游戏服地址。
+
+这些结果仅证明列出的具体路径不存在；不能据此认定 CDN 主机整体失效，也不能据此猜测其它清单文件名或路径。
+
+### 4. 当前结论与下一步
+
+已确认 SDK bridge 通过 Unity AndroidJavaClass/CallStatic 路径调用 `LT_GetUpdateCDNPath`；已知 APK Java 方法实现只有日志。尚缺两项关键证据：
+1. 解码初始化器使用的运行时元数据槽 `0x3295068`，拿到真正的 Java 类全名，并核对该类中静态方法实现。
+2. 根据 `UpdateManager` 对 CDNList、版本 JSON 和文件清单的真实数据流，确定远端清单的实际完整路径/命名来源。
+
+因此方案 B 暂不进入 APK 改包阶段。本轮未修改 APK、服务器配置或 CDN 文件。
