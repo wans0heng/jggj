@@ -118,3 +118,20 @@ The latest trace workflow completed successfully (run `49677272345`). Its artifa
 The current artifact does not map the six concatenated string elements to their exact static-field names, so it is not yet safe to publish a literal URL template. The trace workflow has been extended to include FastStrFileGetWWW, OnDownloadStart, OnDownloadFinish, and OnDownloadCompleted, as well as the relevant DownloadFile / MtWebClient declarations. These additional method bodies are needed to connect the list URL to the actual request and payload download paths.
 
 No server endpoint or resource directory layout has been changed based on an unproven URL guess.
+
+
+## File verification and download-path trace follow-up (2026-12-16)
+
+The latest successful trace run is `49678847520` (job `trace` succeeded; artifact `client-cdn-provider-trace`, ID `16944392994`). The artifact confirms:
+
+- `DownloadFile` records each resource's `name`, `size`, `md5`, `tpe`, `ver`, `index`, `verStr`, and `isDownload`.
+- The metadata contains the explicit client error text: `The Md5 of the downloaded file {0} does not match the expected. Expected:{1}, actual:{2}`. The client therefore has an expected-versus-actual MD5 mismatch path; a compatible resource publisher must calculate MD5 from the exact bytes it serves.
+- The same metadata also contains a CRC64 mismatch error string. Its exact use in the original resource-update path has not yet been established, so do not treat CRC64 as a required resource-list field.
+- `MtWebClient.DownloadFileAsync(url, fileName, outPathName, speedLimit)` is the actual file-transfer entry point identified in the method index. The previous artifact included its declarations and method address, but not its body.
+- `UpdateManager.DownloadUpdateFileList` parses the remote resource list and update description before calling `CalculationDownloadList`; the file payload transfer is a later stage.
+
+The exact six-part URL assembly in `DownloadRemoteFileList` is still not mapped to literal static-field names. The URL for individual payload files, local output-path rules, retry handling, and the precise MD5-check call chain also remain unresolved. Do not change server routes or publish a guessed URL template yet.
+
+### Next trace targets
+
+The next workflow run is being expanded to disassemble `MtWebClient.DownloadFileAsync`, `LoadW3File`, `OnLoadedFile`, `CreateFile`, `GetFileLength`, `IsErrorCode`, `UpdateManager.OnDownloadFileFailed`, `OnDownloadFileListFailed`, and the file MD5 helper methods. This should establish the real payload URL, disk-write behavior, and integrity-check sequence.
