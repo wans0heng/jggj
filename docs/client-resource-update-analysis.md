@@ -857,3 +857,16 @@ The `MtWebClient.OnLoadedFile` body (RVA `0x12C1A04`) and its generated closure 
 - There is no state translation or HTTP-status-to-`NotExist` conversion in this `OnLoadedFile` handoff. The integer state supplied by the caller is forwarded unchanged to the registered callback.
 
 This narrows the remaining question: the decisive mapping is upstream, at the caller(s) of `OnLoadedFile` in `MtWebClient`'s worker/error paths. The HTTP non-200/206 branch in `LoadW3File` constructs a transport error, but this handoff alone does not show whether its caller supplies `NotifyConstState.Error` (3), `NotExist` (2), or another state. Therefore the current evidence still does not justify saying that HTTP 404 triggers CDN rotation. Resolve the `TheadFunc` call site that invokes `OnLoadedFile` to close that mapping.
+
+
+### HTTP status error to worker callback: exception-path mapping narrowed
+
+A fresh instruction-level re-read of `MtWebClient.TheadFunc` (RVA `0x12C0BA8`) resolves the callback state for the worker's caught-exception path:
+
+- The worker invokes the transfer operation from its loop. When the operation throws into the worker's exception handler, the handler increments `m_ErrorCnt` at `0x12C0FA4–0x12C0FB8` and sets the exception flag (`m_isException`, offset `0x60`).
+- While the count is below 3, the worker clears/reinitializes the per-attempt request object and re-enters the transfer loop after its 100 ms wait.
+- At count 3 or above, it resets the counter and exception flag, obtains the exception message, loads literal integer state `3` into callback argument `w2` at `0x12C105C`, and calls `OnLoadedFile` at `0x12C1068`.
+- `OnLoadedFile` forwards that integer unchanged to the registered completion delegate (as documented above).
+- `LoadW3File` routes every HTTP status other than 200/206 to its error/exception branch (`0x12C1840–0x12C18C4`). That branch constructs an error object and throws into the worker's catch path.
+
+Taken together, a non-200/206 HTTP response handled through this `LoadW3File` exception route reaches the worker's three-error threshold and, if it reaches the terminal callback, is reported as `NotifyConstState.Error` (3), not `NotExist` (2). Therefore this specific HTTP-status error route does not set the `isCDNChange` flag through the previously identified `NotExist` branch. This does not rule out a separate CDN retry mechanism elsewhere, nor does it establish how DNS/connectivity exceptions or other non-HTTP failures are classified if they take a different path.
