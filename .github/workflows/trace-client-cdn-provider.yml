@@ -342,6 +342,13 @@ jobs:
           done
           aarch64-linux-gnu-objdump -s --start-address=0x291d0f0 --stop-address=0x291d130 work/libil2cpp.so > output/metadata-usage-switch-table.txt
           aarch64-linux-gnu-objdump -s --start-address=0x325bba0 --stop-address=0x325bbd0 work/libil2cpp.so > output/cdn-static-got-neighbor.txt
+      - name: Trace metadata usage pair resolver
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa640e0 --stop-address=0xa64480 work/libil2cpp.so > output/metadata-usage-pair-resolver.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61584 --stop-address=0xa6197c work/libil2cpp.so > output/metadata-usage-kind-dispatch.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa694e8 --stop-address=0xa69510 work/libil2cpp.so > output/runtime-metadata-init-thunk.asm
+          grep -n -B 3 -A 8 -E '0xC0011715|0x8B8A|325BBA8|3270AF0|3252850' output/*.txt > output/cdn-metadata-token-crossrefs.txt || true
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
