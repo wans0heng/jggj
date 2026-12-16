@@ -169,3 +169,23 @@ Instruction-level review of the adjacent `NetMod` methods adds the following con
 - This confirms that the IP/port selected by the HTTP server-selection stage is passed directly into the same `TcpClient` instance owned by `NetMod`; no separate gateway transport object is created at this call boundary.
 
 Evidence: `0x12CE18C–0x12CE1A4` and `0x12CE1A8–0x12CE22C`; matching dump method signatures in TypeDef 10657.
+
+
+## AOT message-type inventory: concrete protocol classes are not in the recovered dump
+
+A focused inventory of the original-build IL2CPP dump changes the direction of the message-ID investigation:
+
+- In namespace `GOEGame.Message`, the recovered AOT type list contains helper/data messages such as `DVector2`, `DVector3`, `DIntKeyIntValue`, `DExterior`, and `DMonthCard`, all implementing `IMessage`. It contains the abstract `MessageBase`, an empty `MsgDef` static class, and `MsgParser`.
+- A full dump scan finds no concrete AOT class deriving from `GOEGame.Message.MessageBase`. The only textual `MessageBase` subclasses elsewhere in the dump are the unrelated Mono NTLM `Type1Message`, `Type2Message`, and `Type3Message`.
+- The native body for `GOEGame.Message.MessageBase.get_MessageID` at RVA `0x10D6B0C` is exactly `mov w0, wzr; ret`: the base implementation returns zero. A usable network message must therefore supply a concrete override or another runtime implementation; the base method cannot provide the protocol ID.
+- `MsgParser.Parse` has a short stub at `0x12BF13C` that returns null; the actual parser implementation begins at `0x12BF144`. The implementation performs a dictionary lookup using the incoming integer message ID and then continues through the registered parser/constructor path.
+- The AOT API bridge `GOEGame.Functions.Net` (TypeDef 10761) exposes static delegates `Connect(string,int)`, `ReConnect`, `ReturnToLogin`, `ReturnToServerList`, `CloseConnect`, `RemoveConnect`, `Send(MessageBase)`, and `CheckSendOfflineServer(MessageBase)`. These are the boundary through which higher-level game logic calls the native `NetMod` transport.
+
+Interpretation and boundary:
+The protocol message implementations and their ID-bearing static fields are not present as ordinary concrete AOT subclasses in this dump. This is consistent with message definitions being supplied by a separately loaded/runtime component, but this pass does not yet prove which loader or asset contains them. Consequently, searching only AOT `GOEGame.Message` class declarations will not recover `CSLogin` IDs. The next trace needs to follow the registration caller's reflection inputs and the runtime component that populates `GOEGame.Functions.Net.Send` / `GOEGame.Events.Net` delegates.
+
+Evidence:
+- Dump TypeDefs 10742–10757: `GOEGame.Message` helper types, abstract `MessageBase`, empty `MsgDef`, and `MsgParser`.
+- Dump TypeDef 10761: `GOEGame.Functions.Net` delegate bridge.
+- Native `MessageBase.get_MessageID`: RVA `0x10D6B0C–0x10D6B10`.
+- Native `MsgParser.Parse`: actual body begins RVA `0x12BF144`; preceding stub at `0x12BF13C–0x12BF140`.
