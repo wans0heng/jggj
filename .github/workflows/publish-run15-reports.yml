@@ -1,0 +1,62 @@
+name: Publish Run 15 Analysis Reports
+
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-run15-reports.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download completed Run 15 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: original-client-resource-update-pipeline
+          run-id: 49711431684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: work/run15
+
+      - name: Publish readable analysis reports
+        run: |
+          set -e
+          dest="docs/analysis-results/run15"
+          mkdir -p "$dest"
+          for f in \
+            jadx-predownload-bridge-report.txt \
+            jadx-run.log \
+            packaged-resource-inventory.txt \
+            packaged-filelist.txt \
+            packaged-insidelist.txt \
+            packaged-update.txt \
+            packaged-config-hashes.txt \
+            update-method-map.txt \
+            update-method-map.json \
+            update-string-literals.txt \
+            update-class-declarations.txt \
+            il2cpp-target-methods.txt \
+            input-sha256.txt
+          do
+            if [ -f "work/run15/$f" ]; then
+              cp "work/run15/$f" "$dest/"
+            fi
+          done
+          test -s "$dest/jadx-predownload-bridge-report.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$dest"
+          if git diff --cached --quiet; then
+            echo "No report changes to publish."
+          else
+            git commit -m "Publish Run 15 original client analysis reports"
+            git push
+          fi
