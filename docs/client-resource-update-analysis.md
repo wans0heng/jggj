@@ -560,3 +560,21 @@ candidateCDN + "/" + field_0x58 + "/" + field_0x38 + "/update.txt"
 ```
 
 Do not substitute guessed values for either static field until the owning class and runtime field values are confirmed.
+
+
+### GameConfig.GetVersionUrl() return value and FolderMod path construction (run 19)
+
+The saved ARM64 disassembly in `GameConfig_GetVersionUrl.asm` confirms that the parameterless `GameConfig.GetVersionUrl()` returns the string reference loaded from the GameConfig static-data block at offset `0x50` (decimal 80). The `dump.cs` declaration identifies offset `0x50` as `SERVICE_ID`. This is a direct offset-to-field match; the method does not construct the URL itself.
+
+The overload `GetVersionUrl(string serviceId)` passes the supplied argument together with other GameConfig static values to a downstream formatting/helper routine. The call site alone does not establish the final URL text; use the separately observed format literal `{0}getVersion?serviceId={1}&version={2}` as evidence of the endpoint template, while continuing to trace the caller's arguments.
+
+The saved `FolderMod_Init.asm` confirms the initialization sequence:
+- Create and assign the first static dictionary at object offset `0`.
+- Create and assign the second static dictionary at object offset `8`.
+- Loop an integer directory type from `1` through `8`, inclusive, calling `FolderMod.CreateFolder(type)` for each value.
+
+The saved `FolderMod_CreateFolder_full.asm` confirms a call to Unity's `Application.get_persistentDataPath()` at RVA `0xF41684`. The returned string is then passed through path/directory helper calls, and the method updates the static directory-map data. This establishes that the folder mapping is built from the runtime persistent-data root, rather than a hard-coded absolute Android path. The exact suffix associated with each enum value is not yet mapped; string-table presence alone is insufficient to assign `/Image/`, `/Log/`, `/Res/Config/`, or `/resources/` to a particular enum value.
+
+### ParseVersionConfig field-write boundaries (run 19)
+
+The saved `GameConfig_ParseVersionConfig.asm` contains a write to GameConfig static-data offset `0x38` at RVA `0xF4AED8`, and a separate write to offset `0x48` at RVA `0xF4AFA8`. The `dump.cs` declaration maps these offsets to `VERSION_SHOW` and `UpdateUrl`, respectively. These writes establish the destination fields, but the JSON key-to-field mapping still requires tracing the corresponding JSON key arguments; do not infer it solely from source order.
