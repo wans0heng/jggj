@@ -51,6 +51,34 @@ jobs:
           llvm-objdump -d --demangle --start-address=0xF4B220 --stop-address=0xF4C0D8 work/libil2cpp.so > output/gameconfig-api-url-builders.txt
           llvm-objdump -d --demangle --start-address=0x12BF13C --stop-address=0x12BF700 work/libil2cpp.so > output/protobuf-message-parser.txt
           llvm-objdump -d --demangle --start-address=0xFAD4E4 --stop-address=0xFAE994 work/libil2cpp.so > output/tcp-frame-integer-codec.txt
+      - name: Inventory runtime code and protocol-bearing APK assets
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib, re
+          z=zipfile.ZipFile("work/client.apk")
+          names=z.namelist()
+          pathlib.Path("output/apk-runtime-entry-inventory.txt").write_text("\\n".join(
+              f"{i.filename}\\t{i.file_size}" for i in z.infolist()
+              if re.search(r"(managed|assembl|\\.dll$|\\.dat$|\\.bytes$|proto|message|hot.?fix|hybrid|metadata|\\.bundle$)",i.filename,re.I)
+          ))
+          pats=re.compile(rb"InitAllMsgType|MessageBase|CSLogin|CSAccountReconnect|CSPing|CSClientWakeUp|msgTypeMap|GOEGame\\.Message|protobuf|ProtoBuf|Assembly\\.Load|GetTypes|GetFields",re.I)
+          hits=[]
+          for info in z.infolist():
+              if info.is_dir() or info.file_size>80*1024*1024: continue
+              if not re.search(r"(assets/|lib/arm64-v8a/)",info.filename,re.I): continue
+              try: data=z.read(info)
+              except Exception: continue
+              found=[m.start() for m in pats.finditer(data)]
+              if found:
+                  hits.append(f"\\n===== {info.filename} ({info.file_size} bytes) =====")
+                  for off in found[:80]:
+                      lo=max(0,off-100); hi=min(len(data),off+220)
+                      chunk=data[lo:hi].replace(b"\\x00",b" ")
+                      hits.append(f"offset=0x{off:x}: "+chunk.decode("utf-8","replace"))
+          pathlib.Path("output/runtime-protocol-string-hits.txt").write_text("\\n".join(hits) if hits else "No raw byte-string matches in packaged APK entries.")
+          print("entries",len(names),"string-bearing files",sum(1 for x in hits if x.startswith("===== ")))
+          PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
