@@ -113,6 +113,26 @@ jobs:
           aarch64-linux-gnu-objdump -d -C --start-address=0x1eb391c --stop-address=0x1eb3a1c work/libil2cpp.so > output/String_Concat_two.asm
           grep -n -B 3 -A 3 -E 'JsonData|get_Item|Split\\(char\\[\\] separator\\)|Concat\\(string\\[\\] values\\)' work/dump.cs > output/helper-method-signatures.txt || true
 
+      - name: Resolve SDK JSON key field and URL array inputs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re
+          lines=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
+          out=[]
+          needles=("GetPathSuccess(JsonData cdnpath)","OnSDKGetUpdateCDNPathFinish(string json)","class GameSDKListener","class GameSDKListenerImpl")
+          for i,line in enumerate(lines):
+              if any(n in line for n in needles):
+                  lo=max(0,i-100); hi=min(len(lines),i+45)
+                  out.append(f"===== dump.cs {lo+1}-{hi} =====")
+                  out.extend(f"{j+1}: {lines[j]}" for j in range(lo,hi))
+          pathlib.Path("output/sdk-json-class-context.txt").write_text("\\n".join(out))
+          PY
+          # Capture static-data bytes containing the pointer slots referenced by GetPathSuccess.
+          aarch64-linux-gnu-objdump -s --start-address=0x3278000 --stop-address=0x3278900 work/libil2cpp.so > output/sdk-json-static-slots.txt
+          # Keep an exact, expanded trace of the string-array construction site.
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe820 --stop-address=0xebeb30 work/libil2cpp.so > output/cdn-url-array-construction.asm
+
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
