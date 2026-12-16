@@ -355,3 +355,17 @@ The original APK's string-literal table contains the exact diagnostic format emi
 This confirms that the SDK callback diagnostics expose four named values: `domainList`, `result`, `msg`, and `code`. The callback method signature is `OnSDKGetUpdateCDNPathFinish(bool result, string domainList)`; the JSON success parser receives a `JsonData` object and accesses its fields before forwarding the domain list to the game callback.
 
 Important distinction: the diagnostic format alone does not prove which JSON key supplies each callback argument, nor whether `msg` and `code` are mandatory. Keep the exact JSON key-to-field mapping open until the individual JsonData indexer string arguments are resolved.
+
+
+### CDN JSON key vocabulary identified in original IL2CPP string table
+
+The saved `metadata-stringliteral.json` contains the exact, case-sensitive string literals used by the SDK integration:
+
+- `domainList` at string-literal address `0x3395260`
+- `msg` at `0x3397530`
+- `result` at `0x3398488`
+- `code` at `0x3394650`
+
+These are not merely words inferred from a log: they are distinct string literals in the original binary, and the `GameSDKListener.GetPathSuccess(JsonData)` implementation performs multiple `JsonData` key lookups before forwarding the parsed result to the game callback. The associated diagnostic format lists the same four fields in the order `domainList, result, msg, code`.
+
+The exact lookup-to-local-variable mapping and success-condition logic are still not fully established from the current extracted evidence. For implementation purposes, treat these four exact JSON key spellings as confirmed vocabulary, but do not yet assume optionality, types, default values, or failure semantics for each field.
