@@ -1113,3 +1113,14 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
   - `LT_BaseOpenPreDownloadInputStream_begin(string json)`，RVA `0x1895578`；
   - `LT_BasesubmitPreDownloadUpdateResult(int status,string fileName)`，RVA `0x1895688`。
 - 这些API证明SDK接口层提供“查询预下载列表、打开预下载输入流、提交更新结果”三类能力；但仅凭接口声明不能确定实际调用顺序、JSON格式、文件内容读取方式或文件保存路径。下一步要沿SDK虚调用/回调链确认这些API何时被调用，并还原传入参数。
+
+
+### 20) 预下载SDK接口的实际调用关系（新增）
+- 在完整 `libil2cpp.so` 反汇编中检索三个接口的直接调用点：
+  - `LT_BasegetPreDownloadlsSupport()` RVA `0x1895500`：在 `CheckPreDownload()`（`0xEB8B98`）中有直接调用，返回bool用于分支判断。
+  - `LT_BasesubmitPreDownloadUpdateResult(int,string)` RVA `0x1895688`：在 `CheckPreDownload()` 中找到直接调用点 `0xEB9480`；该调用前 `w0=0`，`x1`取自一个静态字符串对象。可确认此处提交参数的第一个值为0；字符串具体内容需结合对应静态字段/字符串literal进一步确认。
+  - `LT_BasegetPreDownloadQueryList(string,string)` RVA `0x18955F8`：未在 `libil2cpp.so` 中找到直接 `bl` 调用点。
+  - `LT_BaseOpenPreDownloadInputStream_begin(string)` RVA `0x1895578`：未在 `libil2cpp.so` 中找到直接 `bl` 调用点。
+- `LT_BasegetPreDownloadQueryList` 和 `LT_BaseOpenPreDownloadInputStream_begin` 仍有SDK基类虚方法及Android override实现（`dump.cs` RVA分别为 `0xDF2CE0` 和 `0xDF2B80`）。因此“主游戏程序集没有直接调用点”不等于接口未使用：它们可能由SDK/native层通过虚表/Java桥接触发。当前没有证据证明实际调用顺序或参数。
+- 目前可确认的主流程范围：游戏侧检查SDK预下载支持；在特定分支提交一次 status=0 的结果；SDK回调 `OnSDKPreDownLoadResult` 接收文件名、MD5、长度、status、当前长度和URI；但查询列表和打开输入流的实际发起者仍未定位。
+- 不能据此推断预下载文件URL规则或JSON格式。下一步应分析 Android override 的 `0xDF2B80/0xDF2CE0/0xDF2E7C` 方法体及其 JNI/native 调用，寻找真正的桥接入口。
