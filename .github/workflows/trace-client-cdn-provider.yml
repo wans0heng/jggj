@@ -181,6 +181,13 @@ jobs:
           pathlib.Path("output/cdn-url-static-string-map.txt").write_text("\\n".join(out))
           PY
           aarch64-linux-gnu-objdump -d -C --start-address=0x18a1420 --stop-address=0x18a1710 work/libil2cpp.so > output/OnSDKGetUpdateCDNPathFinish_json-branch.asm
+      - name: Dump managed static string objects used by CDN URL builder
+        run: |
+          set -euo pipefail
+          for addr in 333cfa8 333cb80 3341c00 33428c8 33402b0; do
+            end=$(printf '%x' $((0x$addr+0x80)))
+            aarch64-linux-gnu-objdump -s --start-address=0x$addr --stop-address=0x$end work/libil2cpp.so > output/string-object-$addr.txt
+          done
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
