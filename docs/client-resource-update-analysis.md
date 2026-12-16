@@ -1795,3 +1795,18 @@ These spellings must not be treated as interchangeable without tracing the produ
 - The concat at `0x12C0EE8–0x12C0F04` is reached inside this exception-handling sequence. Its middle operand is metadata literal index 26, whose exact payload is LF (`0x0A`). Thus this concat is not evidence of ordinary URL/path joining and must not be used to infer the HTTP download URL.
 - The result is passed to helper `0x1E0D06C` at `0x12C0FA0`, but this does not establish that the helper builds or sends a request. Its managed identity/semantics remain unconfirmed.
 - Correction to Run22 wording: the concat does occur within `LoadW3File()`, but its control-flow context is an exception/catch path, not the normal request-construction path. The final URL filename-joining behavior remains unresolved. The caller-side base URL in `UpdateManager.OnDownloadStart()` remains independently confirmed as `cdnDownloadURL + "/" + verStr + "/"`.
+
+
+### Run24: precise exception-handler boundary in LoadW3File
+
+- Re-read the complete native control flow from `0x12C0BA8`, including the landing pads and normal loop.
+- Normal worker loop starts around `0x12C0C68`. It iterates while the work collection at `this+0x58` remains nonempty; the current item is obtained from `this+0x50` and processed before control returns to the loop at `0x12C1030 -> 0x12C0C5C`.
+- The block containing the newline concat is reached only through the C++ exception landing-pad/catch sequence:
+  - `0x12C0D74` enters the catch path with `__cxa_begin_catch`.
+  - `0x12C0D7C–0x12C0DDC` extracts exception-related object/string data and builds a diagnostic string.
+  - `0x12C0E0C–0x12C0E68` performs exception/object state checks.
+  - `0x12C0E68–0x12C0F04` invokes two virtual methods, resolves metadata literal 26 (LF), and concatenates the returned strings with LF.
+  - `0x12C0F08–0x12C0FA0` processes the resulting diagnostic/error object; then increments the worker error counter at `this+0x64`, marks the error flag at `this+0x60`, and applies the retry/termination branch around `0x12C0FBC–0x12C1030`.
+- This makes the interpretation decisive: the LF concat is part of exception reporting/recovery, not normal HTTP URL construction. It must be excluded from URL reconstruction.
+- The normal worker path at `0x12C0C68–0x12C0D30` remains the next target for identifying request creation/response handling. The fields at `this+0x50` and `this+0x58` and the calls at `0x12C0C84` / `0x12C0CC8` still need managed-type/signature mapping before assigning them HTTP semantics.
+- The existing positive findings remain unchanged: `DownloadFileAsync()` stores the supplied URL and filename in a queued work item; `FindLoadCnt()` / `GetFileLength()` handle remote length and resume offset; and `OnDownloadStart()` constructs the base URL `cdnDownloadURL + "/" + verStr + "/"`. The final filename append point is still not proven.
