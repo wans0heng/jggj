@@ -267,6 +267,54 @@ jobs:
               out.append(f"{name}: lines={len(lines)} record_field_counts={dict(counts)} sha256={hashlib.sha256(p.read_bytes()).hexdigest()}")
           Path("output/packaged-manifest-shape.txt").write_text("\\n".join(out)+"\\n")
           PY
+      - name: Trace CDN producer classes and field writes (namespace-safe)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re,subprocess
+          lines=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          wanted=("PlatformSDK","GameSDKListener","Main","GameSDK","LTSDKNative_Android","UpdateManager","GameConfig")
+          selected=[]; layouts=[]
+          for name in wanted:
+              starts=[i for i,line in enumerate(lines) if re.search(r"\\bclass\\s+.*\\b"+re.escape(name)+r"(?=\\s*(?::|\\{|<|//))",line)]
+              if not starts:
+                  layouts.append("===== "+name+" NOT FOUND ====="); continue
+              for start in starts:
+                  depth=0; opened=False; end=start
+                  for j in range(start,len(lines)):
+                      depth += lines[j].count("{")-lines[j].count("}")
+                      opened = opened or "{" in lines[j]
+                      if opened and depth==0:
+                          end=j; break
+                  layouts.append("===== "+name+" lines "+str(start+1)+"-"+str(end+1)+" =====")
+                  layouts.extend(lines[start:end+1])
+                  current=None
+                  for k in range(start,end+1):
+                      m=re.search(r"//\\s*RVA:\\s*0x([0-9a-fA-F]+)",lines[k])
+                      if m:
+                          rva=int(m.group(1),16)
+                          # Method declaration follows the RVA comment, generally within 1-3 lines.
+                          decl=" ".join(x.strip() for x in lines[k+1:min(end+1,k+5)])
+                          if "(" in decl:
+                              selected.append((rva,name,decl[:240]))
+          pathlib.Path("output/cdn-producer-class-layouts.txt").write_text("\\n".join(layouts)+"\\n")
+          out=pathlib.Path("output/cdn-producer-asm"); out.mkdir(exist_ok=True)
+          index=[]
+          seen=set()
+          for rva,cls,decl in selected:
+              if rva in seen: continue
+              seen.add(rva)
+              dest=out/(f"{cls}_{rva:x}.asm")
+              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",
+                              f"--start-address=0x{rva:x}",
+                              f"--stop-address=0x{rva+0x500:x}",
+                              "work/libil2cpp.so"],stdout=dest.open("w"),check=True)
+              index.append(f"{rva:#x}\\t{cls}\\t{decl}\\t{dest.name}")
+          pathlib.Path("output/cdn-producer-method-index.tsv").write_text("\\n".join(index)+"\\n")
+          print("CDN producer classes:",len(wanted),"methods disassembled:",len(index))
+          PY
+          grep -RniE 'add x[0-9]+, x[0-9]+, #0x150|str x[0-9]+, \\[x[0-9]+, #0x150\\]|stur x[0-9]+, \\[x[0-9]+, #0x150\\]' output/cdn-producer-asm > output/platformsdk-cdnlist-field-xrefs.txt || true
+          test -s output/cdn-producer-method-index.tsv
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
