@@ -2813,3 +2813,29 @@ GM = true
 - 2.zip 提供了可供后续反汇编的 ARM32 IL2CPP 二进制，但其 global-metadata.dat 与先前样本完全相同，且 config.txt 仍指向原有 lb.zxgl.net 与 123clouddisk.cn 主机。
 - 目前证据支持“同一元数据/同一服务器配置体系的另一份 ARM32 构建或切片”，不足以认定为独立私服协议或新的 CDN 配置。
 - 尚未从 servers- 字符串得到函数交叉引用；后续需对 ARM32/Thumb 指令中的 metadata/string literal 加载路径做专门分析，当前不推断其后缀。
+
+
+## 用户补充的 64-bit libil2cpp.so（libil2cpp.zip，2026-12-16）
+
+### 文件核验
+- ZIP 仅含一个文件 `libil2cpp.so`，大小 55,188,186 bytes。
+- ELF magic 与 header 确认 ELF64、little-endian、`e_machine=183`（AArch64/ARM64），类型 `ET_DYN`。
+- SHA-256：`49890e50e57c22108d0ef760dbd02832af9d11e6e6833fd4aaf08225f6d3c954`。
+- ELF 内嵌构建路径字符串含 `.../android/cbt/client/Release/Client/Android/0.1.29D0/...`。
+
+### 与 ARM32 样本的协议字符串对照
+- 64-bit 文件同样含有以下完整字符串：
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json`（文件偏移 `0x34A1918`）
+  - `selectServerList?`（`0x34A1966`）
+  - `updateUrl`（`0x34A19A1`）
+  - `recommendServerList?`（`0x34A19B0`）
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/servers-`（`0x34A19DF`）
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/version.json`（`0x34A1A37`）
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/`（`0x34A1A7E`）
+  - `getVersion?`（`0x34A1ACE`）
+- 这些偏移是该 ELF 文件偏移，不是函数 RVA。字符串簇与此前 ARM32 `libil2cpp.so` 内容一致，说明两种架构构建都包含同一组服务器列表/版本查询协议常量。
+- 当前 ZIP 没有附带对应 `global-metadata.dat`、APK 或 DEX；因此本轮只能确认架构与字符串，不可据此解析字符串的精确方法交叉引用、`servers-` 后缀规则或运行时调用。
+
+### 结论
+- 这是一份真正的 ARM64/AArch64 `libil2cpp.so`，补齐了此前 ARM32 样本的 64-bit 对照。
+- ARM32 与 ARM64 都包含相同 CDN 根、recommend/version 路径、服务器列表请求键及 `servers-` 前缀；尚无证据表明 ARM64 使用了不同 CDN 或不同更新协议。
