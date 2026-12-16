@@ -72,7 +72,7 @@ object ResourceCatalog {
             val children = canonicalDirectory.listFiles()
                 ?: throw IllegalStateException("无法读取资源目录：${canonicalDirectory.name}")
             children.sortedBy { it.name }.forEach { child ->
-                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.")) return@forEach
+                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.") || child.name == "update.txt" || child.name == "version.json" || child.name == "recommend.json") return@forEach
                 val canonical = runCatching { child.canonicalFile }.getOrNull() ?: return@forEach
                 if (!canonical.toPath().startsWith(base.toPath())) return@forEach
                 if (child.isDirectory) {
@@ -223,6 +223,30 @@ object ResourceCatalog {
         return manifest.readText(Charsets.UTF_8)
     }
 
+    /**
+     * Original updater format: #version header followed by filename|MD5|size|type.
+     * filelist.txt is included as a downloadable payload; it does not list itself.
+     */
+    fun updateManifestText(context: Context): String {
+        val base = rootPath(context) ?: throw IllegalStateException("尚未配置资源目录")
+        val entries = manifestText(context).lineSequence().filter { it.isNotBlank() }.toMutableList()
+        val fileList = File(base, "filelist.txt")
+        if (fileList.isFile) {
+            val digest = MessageDigest.getInstance("MD5")
+            fileList.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val md5 = digest.digest().joinToString("") { "%02x".format(it) }
+            entries.add("filelist.txt|$md5|${fileList.length()}|1")
+        }
+        val body = entries.distinct().sorted().joinToString(separator = "\n", postfix = if (entries.isEmpty()) "" else "\n")
+        return "#version ${version(context)}\n$body"
+    }
     fun findFile(context: Context, relativePath: String): File? {
         if (relativePath.isBlank() || relativePath.startsWith("/") ||
             relativePath.contains('\\') || relativePath.contains('\n') || relativePath.contains('\r')) return null
