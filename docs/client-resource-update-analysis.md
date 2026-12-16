@@ -2243,3 +2243,17 @@ These spellings must not be treated as interchangeable without tracing the produ
 因此，初始化参数确实是 Java 类名字符串，而调用参数确实是 Java 静态方法名字符串。当前已从 metadata 的字符串池中找到候选类名 `com.longtugame.rjsdk.BaseSDK`，但尚未将它与构造函数所取的特定字符串 literal index 完成一一映射，所以暂列为候选，不能作为已确认类名。类似地，C# 包装方法名 `LT_GetUpdateCDNPath` 也不能直接等同于传入 Java `CallStatic` 的方法名。
 
 本轮没有 DEX/Java 源码，故尚不能确认 Java 静态方法名、类实现和 HTTP 请求。下一步需解开该构造函数使用的 metadata string literal index（对应 GOT/relocation 指针表），并把 `CallStatic` 的 methodName literal 独立解析出来；之后再从 APK DEX 找到实际 Java 类。没有证据前不改写接口 URL。
+
+
+## Run51：静态构造函数参数指针复核（尚未解出类名）
+
+本轮用 LLVM ARM64 反汇编重新检查了 `LTSDKNative_Android..cctor`（RVA `0xDF8848`）。确认指令序列：
+- 从 GOT slot `0x3295068` 取出指针；该 slot 的 `R_AARCH64_RELATIVE` relocation 指向 `0x33946D8`。
+- 随后从该指针指向的位置取第一个 64 位值，作为参数传给 RVA `0x25164F4`（`AndroidJavaClass..ctor(string className)`）。
+- 构造完成后写入 `LTSDKNative_Android.s_JavaClass`。
+
+同时，`LT_GetUpdateCDNPath` 使用 GOT slot `0x327E630`，其 relocation 指向 `0x3389598`；该位置的首个 32 位值为 tagged token `0xA0006D61`。这表明方法名参数也需要按 IL2CPP metadata literal/token 规则继续解码，不能把 C# 包装函数名直接当成 Java 方法名。
+
+**重要限制：** `0x33946D8` 当前呈现为一组指针项，而其首项指向的地址在 ELF 文件映射中落在代码区；本轮尚未证明该项如何转换为托管字符串对象，也未能从中恢复出类名。因此上一轮提到的 `com.longtugame.rjsdk.BaseSDK` 仍然只是 metadata 字符串池候选，不是已确认的构造参数。方法名同样未解出。
+
+下一步应把上述 tagged token 与 metadata literal 表、运行时字符串对象注册表对应起来；在完成映射前不推断 Java 类名/方法名，也不声称已找到 HTTP 接口。
