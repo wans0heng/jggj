@@ -205,6 +205,68 @@ jobs:
                   f.write(f"{n} size={len(b)} sha256={hashlib.sha256(b).hexdigest()}\n")
           PY
           strings -a -n 4 work/libil2cpp.so | grep -Ei 'file.?list|manifest|update|download|cdn|md5|checksum|unzip|resource.?version|package.?version|repair|pre.?download|version\.json|recommend\.json' | sort -u > output/native-update-strings.txt || true
+      - name: Trace CDN callback, list parser, and URL construction methods
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re,subprocess
+          dump=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          targets=("GetCDNPath(","SendGetUpdateCDNPath(","OnSDKCDNResult(",
+                   "OnSDKGetUpdateCDNPathFinish(","OnSDKGetUpdateCDNPathFinish2(",
+                   "GetPathSuccess(","GetPathFail(","ParseFileList(",
+                   "ParseRemoteFileList(","DownloadRemoteFileList(","OnErrorCDN(",
+                   "CheckRemoteVersion(","ParseVersionConfig(")
+          found=[]; seen=set()
+          for i,line in enumerate(dump):
+              if not any(t in line for t in targets):
+                  continue
+              rva=None
+              for j in range(i-1,max(-1,i-8),-1):
+                  m=re.search(r"RVA:\\s*0x([0-9a-fA-F]+)",dump[j])
+                  if m:
+                      rva=int(m.group(1),16); break
+              if rva is None or rva in seen:
+                  continue
+              seen.add(rva)
+              name=re.sub(r"[^A-Za-z0-9_]+","_",line.strip())[:90]
+              out=pathlib.Path("output")/(f"focused_{name}_{rva:x}.asm")
+              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",
+                              f"--start-address=0x{rva:x}",
+                              f"--stop-address=0x{rva+0x1800:x}",
+                              "work/libil2cpp.so"],stdout=out.open("w"),check=True)
+              found.append(f"{rva:#x}\\t{line.strip()}\\t{out.name}")
+          pathlib.Path("output/focused-method-index.tsv").write_text("\\n".join(found)+"\\n")
+          # Preserve complete class layouts for the callback producer and manifest parser.
+          names=("PlatformSDK","GameSDKListener","Main","GameSDK","UpdateManager","GameConfig","DownloadFile")
+          out=[]
+          for name in names:
+              hits=[i for i,x in enumerate(dump) if re.search(r"\\b(?:class|struct)\\s+"+name+r"(?=\\s*(?::|\\{|<|//))",x)]
+              if not hits:
+                  out.append("===== "+name+" NOT FOUND ====="); continue
+              for start in hits:
+                  depth=0; opened=False; end=start
+                  for k in range(start,len(dump)):
+                      depth+=dump[k].count("{")-dump[k].count("}")
+                      opened=opened or "{" in dump[k]
+                      if opened and depth==0:
+                          end=k; break
+                  out.append("===== "+name+" lines "+str(start+1)+"-"+str(end+1)+" =====")
+                  out.extend(dump[start:end+1])
+          pathlib.Path("output/focused-class-layouts.txt").write_text("\\n".join(out)+"\\n")
+          print("Focused methods exported:",len(found))
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,collections
+          out=[]
+          for name in ("packaged-filelist.txt","packaged-insidelist.txt","packaged-update.txt"):
+              p=Path("output")/name
+              if not p.exists(): continue
+              lines=p.read_text(errors="replace").splitlines()
+              counts=collections.Counter(len(x.split("|")) for x in lines if not x.startswith("#"))
+              out.append(f"{name}: lines={len(lines)} record_field_counts={dict(counts)} sha256={hashlib.sha256(p.read_bytes()).hexdigest()}")
+          Path("output/packaged-manifest-shape.txt").write_text("\\n".join(out)+"\\n")
+          PY
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
