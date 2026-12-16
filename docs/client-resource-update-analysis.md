@@ -708,3 +708,18 @@ A deeper inspection of the call target behind thunk `0xB5FF9C` resolves the key 
 
 The resulting directory names are consequently grounded by the enum declaration:
 `Log`, `Image`, `Voice`, `DBData`, `Resources`, `Config`, `Video`, and `Download` for enum values 1 through 8 respectively. This resolves the per-enum suffix mapping at the managed-code level. The exact device-specific value of `Application.persistentDataPath` remains runtime/device-dependent and has not been measured on the user's phone.
+
+
+### Resource manifest parser and output-path behavior (new disassembly confirmation)
+
+The static method `UpdateManager.ParseFileList(string, ref Dictionary<string,DownloadFile>)` is at RVA `0xEC124C`.
+
+- It first splits the text into lines using the newline delimiter (character code 10).
+- It iterates the resulting lines and splits each line using the pipe delimiter `|` (character code 124).
+- The parser checks that a row has at least four fields before constructing a `DownloadFile`.
+- The constructor call passes the first four parsed values as `name`, `size`, `md5`, and `tp`; if a fifth field exists it is passed as `ver1` (the constructor's optional version-string argument). The parsed row index is also supplied as the index argument.
+- The `name` value is passed through as the DownloadFile name; this parser path does not show normalization, basename extraction, or conversion of slash characters.
+
+The download pipeline uses `DownloadFile.name` as the downloader's filename argument and supplies `FolderMod.GetFolder(FolderType.Resources)` as the output directory. The previously inspected `BinFile.WriteApp` path construction combines the output directory and filename, then opens the resulting file for create/append. No parent-directory creation call has been established in this write path.
+
+Practical implication: a manifest name containing a relative subpath would be treated as part of the filename/path under the Resources root, not reduced to its basename. However, the current evidence does not prove that arbitrary nested paths are supported: the required parent directories must already exist or be created elsewhere. Before implementing nested-path support server-side, verify actual manifest examples and check whether another update stage creates those directories. The currently recovered asset-list sample was not available in the active analysis workspace for a fresh row-by-row path audit.
