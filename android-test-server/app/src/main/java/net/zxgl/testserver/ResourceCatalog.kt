@@ -24,6 +24,7 @@ data class ResourceManifestSummary(
 object ResourceCatalog {
     private const val PREFS = "resource_catalog"
     private const val KEY_ROOT_PATH = "root_path"
+    private const val KEY_CONTROL_ROOT_PATH = "control_root_path"
     private const val KEY_VERSION = "resource_version"
     private const val DEFAULT_VERSION = "0.1.0"
 
@@ -54,6 +55,22 @@ object ResourceCatalog {
         return file.takeIf { it.isDirectory && it.canRead() && AppFileManager.isInsideSharedStorage(it) }
     }
 
+
+    fun saveControlRootPath(context: Context, directory: File) {
+        val safe = AppFileManager.canonicalDirectory(directory)
+            ?: throw IllegalArgumentException("所选控制目录不可用或不在手机共享存储范围内")
+        require(safe.canRead()) { "控制目录不可读" }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_CONTROL_ROOT_PATH, safe.canonicalPath).apply()
+    }
+
+    fun controlRootPath(context: Context): File? {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_CONTROL_ROOT_PATH, null) ?: return null
+        val file = runCatching { File(raw).canonicalFile }.getOrNull() ?: return null
+        return file.takeIf { it.isDirectory && it.canRead() && AppFileManager.isInsideSharedStorage(it) }
+    }
+
     fun root(context: Context): File? = rootPath(context)
 
     fun rootName(context: Context): String = root(context)?.name ?: "尚未选择资源目录"
@@ -72,7 +89,7 @@ object ResourceCatalog {
             val children = canonicalDirectory.listFiles()
                 ?: throw IllegalStateException("无法读取资源目录：${canonicalDirectory.name}")
             children.sortedBy { it.name }.forEach { child ->
-                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.") || child.name == "update.txt" || child.name == "version.json" || child.name == "recommend.json") return@forEach
+                if (child.name == "filelist.txt" || child.name.startsWith("filelist.txt.") || child.name == "update.txt" || child.name == "version.json" || child.name == "recommend.json" || child.name == "insidelist.txt" || child.name == "bundlemap.map.txt") return@forEach
                 val canonical = runCatching { child.canonicalFile }.getOrNull() ?: return@forEach
                 if (!canonical.toPath().startsWith(base.toPath())) return@forEach
                 if (child.isDirectory) {
