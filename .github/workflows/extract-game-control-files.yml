@@ -19,65 +19,69 @@ jobs:
         run: |
           mkdir -p input output
           gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "ZZ-Perf227-Dual-test-1.zip" --dir input
-      - name: Inspect outer and nested archives
+      - name: Extract controls and inspect client references
         run: |
           python3 - <<'PY'
-          import os, zipfile, tempfile, shutil
+          import os, zipfile, tempfile, shutil, re
           wanted = {"recommend.json", "insidelist.txt", "bundlemap.map.txt"}
-          interesting = ("recommend", "inside", "bundle", "manifest", "filelist", "version")
           output = "output"
           os.makedirs(output, exist_ok=True)
-          found = {}
-          report = []
+          found, references, archive_entries = {}, [], []
           outer_path = "input/ZZ-Perf227-Dual-test-1.zip"
+          terms = [b"recommend.json", b"recommend", b"insidelist.txt", b"bundlemap.map.txt",
+                   b"version.json", b"servers-", b"filelist.txt", b"update.txt",
+                   b"getVersion", b"updateUrl", b"lb.zxgl.net", b"zxgl.net"]
 
-          def inspect_zip(zf, label):
-              infos = zf.infolist()
-              report.append(f"\\nARCHIVE: {label} ({len(infos)} entries)")
-              nested_candidates = []
-              for item in infos:
-                  base = item.filename.rsplit("/", 1)[-1].lower()
-                  if any(k in base for k in interesting) or base.endswith((".apk", ".obb", ".zip", ".7z", ".rar", ".pak", ".bundle", ".unity3d")):
-                      report.append(f"{item.file_size}\\t{item.filename}")
-                  if base in wanted and base not in found and not item.is_dir():
-                      target = os.path.join(output, base)
-                      with zf.open(item) as src, open(target, "wb") as dst:
-                          shutil.copyfileobj(src, dst, 1024 * 1024)
-                      found[base] = label + " :: " + item.filename
-                  if not item.is_dir() and base.endswith((".apk", ".zip", ".obb")):
-                      nested_candidates.append(item)
-              return nested_candidates
+          def scan_bytes(label, data):
+              low = data.lower()
+              for term in terms:
+                  pos = 0
+                  while True:
+                      pos = low.find(term.lower(), pos)
+                      if pos < 0: break
+                      a, b = max(0, pos-100), min(len(data), pos+len(term)+180)
+                      snippet = data[a:b].decode("utf-8", "replace").replace("\\x00", " ")
+                      references.append(f"{label} | {term.decode()} | offset={pos} | {snippet}")
+                      pos += len(term)
 
           with zipfile.ZipFile(outer_path) as outer:
-              nested = inspect_zip(outer, "release ZIP")
-              for item in nested:
-                  temp_path = None
-                  try:
-                      suffix = os.path.splitext(item.filename)[1]
-                      fd, temp_path = tempfile.mkstemp(suffix=suffix)
-                      os.close(fd)
-                      with outer.open(item) as src, open(temp_path, "wb") as dst:
-                          shutil.copyfileobj(src, dst, 1024 * 1024)
-                      if zipfile.is_zipfile(temp_path):
-                          with zipfile.ZipFile(temp_path) as inner:
-                              inspect_zip(inner, item.filename)
-                  except Exception as exc:
-                      report.append(f"NESTED SCAN ERROR: {item.filename}: {exc}")
-                  finally:
-                      if temp_path and os.path.exists(temp_path):
-                          os.remove(temp_path)
+              apk_name = next(n for n in outer.namelist() if n.lower().endswith(".apk"))
+              fd, apk_path = tempfile.mkstemp(suffix=".apk")
+              os.close(fd)
+              try:
+                  with outer.open(apk_name) as src, open(apk_path, "wb") as dst:
+                      shutil.copyfileobj(src, dst, 4*1024*1024)
+                  with zipfile.ZipFile(apk_path) as apk:
+                      for item in apk.infolist():
+                          base = item.filename.rsplit("/", 1)[-1].lower()
+                          archive_entries.append(f"{item.file_size}\\t{item.filename}")
+                          if base in wanted and base not in found and not item.is_dir():
+                              with apk.open(item) as src, open(os.path.join(output, base), "wb") as dst:
+                                  shutil.copyfileobj(src, dst, 1024*1024)
+                              found[base] = item.filename
+                          if base.endswith((".so", ".dll", ".dat", ".json", ".txt", ".xml")) or "metadata" in base:
+                              try:
+                                  with apk.open(item) as f:
+                                      scan_bytes(item.filename, f.read())
+                              except Exception as e:
+                                  references.append(f"READ ERROR {item.filename}: {e}")
+              finally:
+                  os.remove(apk_path)
 
-          report.append("\\nEXTRACTION RESULTS:")
-          for name in sorted(wanted):
-              report.append(name + ": " + found.get(name, "NOT FOUND"))
-          with open(os.path.join(output, "INSPECTION_REPORT.txt"), "w") as f:
-              f.write("\\n".join(report))
-          print("\\n".join(report[-10:]))
+          with open(os.path.join(output, "CLIENT_REFERENCE_SEARCH.txt"), "w") as f:
+              f.write("RELEASE APK ENTRIES\\n" + "\\n".join(archive_entries) +
+                      "\\n\\nSTRING REFERENCES\\n" + "\\n".join(references))
+          with open(os.path.join(output, "EXTRACTION_REPORT.txt"), "w") as f:
+              for name in sorted(wanted):
+                  f.write(name + ": " + found.get(name, "NOT FOUND") + "\\n")
+          print("Found files:", found)
+          print("Reference hits:", len(references))
+          for line in references[:30]: print(line[:500])
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: original-game-control-files-and-report
+          name: original-game-controls-and-client-reference-search
           path: output/
           if-no-files-found: warn
           retention-days: 14
