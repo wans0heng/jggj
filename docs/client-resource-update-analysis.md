@@ -1428,3 +1428,16 @@ The earlier `0xB0FD00` observation is refined: `0xB0FD00` is an internal branch 
 Nine direct call sites were found: `0xB0DC20`, `0xB0E278`, `0xB0E380`, `0xB0E7B4`, `0xB0E9A4`, `0xB0F1A0`, `0xB0FA18`, `0xB11460`, and `0xB114B0`. The call at `0xB0F1A0` is particularly relevant: its caller subsequently branches on parsed metadata kind values `4` and `8` (`0xB0F1AC–0xB0F1B8`), and the kind-8 path consults descriptor-side parsed tables. This makes the `0xB0F1xx` parser the highest-priority caller to inspect for the entries that later resolve tokens `0x200093A1` and `0x2000A4A5`.
 
 The resolver `0xB10254` independently confirms how the vector is consumed: it extracts the low 26-bit index from the nested token, loads the vector base from descriptor `+0xAB0`, and accesses the selected 16-byte entry (`base + index*0x10`), then examines the entry's metadata word. Thus the `+0xAB0` structure is a vector of parsed metadata records with an associated hash index, not simply a flat pointer array of URL strings. The exact 16-byte entries for indices `0x93A1` and `0xA4A5` have not yet been recovered; no CDN URL segment is claimed.
+
+
+### Run67: kind-8 branch behavior in parser `0xB0F110` verified from instructions
+
+The full body of `0xB0F110` was inspected around the `0xB0F1A0` insertion call. The control flow is:
+
+- `0xB0F168–0xB0F184` iterates metadata entries and calls `0xB103E0` to decode the current token; a two-bit class is mapped through a small table at `0x29210D60` to `w27`, while the low token payload is retained in `w23`.
+- `0xB0F198–0xB0F1A0` builds a 16-byte temporary key/value record on the stack and inserts it through `0xB0FCC4`.
+- `0xB0F1A4–0xB0F1B8` branches on the decoded class. For class 8, `0xB0F1BC–0xB0F1E4` uses descriptor arrays at offsets `+0xB68`, `+0xB80`, `+0xB98`, and `+0xBA0`; it computes a per-entry value and writes it into a 56-byte-stride record at `+0x2C`.
+- `0xB0F1E8–0xB0F2C8` constructs an additional value from the source byte stream (`object +0x88` plus the decoded byte offset) using `0xB0BF58` when the fast-path condition is not met. It handles a special class/flag value `0xE0000` separately.
+- `0xB0F2D4–0xB0F35C` appends a pair consisting of a 64-bit source/derived value and a 32-bit encoded index/tag to descriptor-side vectors at `+0xBA0` or `+0xC18`, advancing each end pointer by 12 bytes; on capacity exhaustion it calls growth helpers `0xB327A4` or `0xB323F8`.
+
+This is useful because it shows the kind-8 parser is not simply copying URL strings into the `+0xAB0` vector. It builds multiple correlated tables: the generic 16-byte key/value registry inserted by `0xB0FCC4`, 56-byte kind-specific records, and 12-byte derived-value/tag pairs. The resolver's 16-byte nested-vector entries must therefore be interpreted together with the associated hash/index metadata rather than as plain character buffers. The source bytes are selected from the descriptor's raw input buffer, but the two exact target records (`0x93A1`, `0xA4A5`) have not yet been reconstructed. No CDN URL segment is claimed.
