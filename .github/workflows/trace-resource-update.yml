@@ -584,6 +584,51 @@ jobs:
           cat output/sdk-dispatch/LTSDKNative_Android_cctor_df8848.asm
           echo "===== static call wrapper ====="
           cat output/sdk-dispatch/LTSDKNative_Android_LT_GetUpdateCDNPath_deab68.asm
+      - name: Resolve LTSDK Java class name from IL2CPP metadata usage
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p output/sdk-dispatch
+          python3 - <<'PY'
+          import json,pathlib,re,struct
+          root=pathlib.Path("work/dump")
+          out=pathlib.Path("output/sdk-dispatch")
+          report=[]
+          report.append("===== dump directory =====")
+          report.extend(str(p.relative_to(root))+" "+str(p.stat().st_size) for p in sorted(root.rglob("*")) if p.is_file())
+          p=root/"script.json"
+          data=json.loads(p.read_text(errors="replace"))
+          report.append("===== script.json keys =====")
+          report.append(repr({k:(len(v) if isinstance(v,list) else type(v).__name__) for k,v in data.items()}))
+          for key,val in data.items():
+              if isinstance(val,list) and key.lower().find("string")>=0:
+                  report.append("===== "+key+" candidates =====")
+                  for x in val:
+                      s=str(x.get("Value",""))
+                      a=x.get("Address",0)
+                      if any(t in s.lower() for t in ("longtugame","rjsdk","basesdk","lt_getupdatecdnpath","updatecdn")):
+                          report.append(repr(x))
+          methods=data.get("ScriptMethod",[])
+          report.append("===== LTSDKNative_Android cctor methods =====")
+          for m in methods:
+              n=str(m.get("Name",""))
+              if "LTSDKNative_Android" in n and ("cctor" in n.lower() or "GetUpdateCDNPath" in n):
+                  report.append(repr(m))
+          # Export metadata headers and usage-related file names, without guessing their schema.
+          for p in sorted(root.rglob("*")):
+              if p.is_file() and any(t in p.name.lower() for t in ("metadata","stringliteral","usage","script")):
+                  report.append("FILE "+str(p.relative_to(root))+" bytes="+str(p.stat().st_size))
+          # Capture class declaration and cctor context from dump.cs.
+          dump=(root/"dump.cs").read_text(errors="replace").splitlines()
+          for i,line in enumerate(dump):
+              if "LTSDKNative_Android" in line:
+                  report.append("--- dump.cs "+str(i+1)+" ---")
+                  report.extend(dump[max(0,i-5):min(len(dump),i+45)])
+          (out/"java-class-metadata-resolution.txt").write_text("\n".join(report)+"\n")
+          print("\n".join(report[:220]))
+          PY
+          grep -RniE '3295068|BaseSDK|com\\.longtugame\\.rjsdk|LT_GetUpdateCDNPath' output/sdk-dispatch > output/sdk-dispatch/java-class-metadata-xrefs.txt || true
+          test -s output/sdk-dispatch/java-class-metadata-resolution.txt
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
