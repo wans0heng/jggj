@@ -2490,3 +2490,29 @@ Next proof required: locate all writes to PlatformSDK instance offset 0x150, ide
 - `GameConfig.CDN_LIST`（静态配置）、`GameConfig.CDN_URL`、`GameConfig.UpdateUrl` 和 `PlatformSDK.CDNList`（运行时字段）是四个不同字段，不应互相替代。
 
 本轮没有发起新的猜测性 CDN URL 探测，也没有修改服务器路由或客户端配置。
+
+## Run58 再核：updateUrl 字段赋值与 CDN 候选列表处理（2026-12-16）
+
+对 Run58 的 GameConfig.ParseVersionConfig（RVA 0xF4ABD8）和 UpdateManager.DownloadRemoteFileList（RVA 0xEBE704）做了指令级复核：
+
+### updateUrl 的落点
+
+- GameConfig 静态字段布局明确列出 UpdateUrl 位于静态字段偏移 0x48（十进制 72）。
+- ParseVersionConfig 在 RVA 0xF4AFA8 执行 str x19, [x9, #72]；在此前的 JSON/字典取值路径中，x19 保存取回的字符串值。
+- 同一方法的字符串池包含 JSON key updateUrl（地址 0x3399A28）。结合静态字段布局与赋值偏移，证据支持：解析版本 JSON 时，updateUrl 值被写入 GameConfig.UpdateUrl。
+- 这与 GameConfig.CDN_URL（静态偏移 0x88）和 GameConfig.CDN_LIST（静态偏移 0x58）不是同一个字段。不能将三个字段视为别名。
+
+### DownloadRemoteFileList 如何消费 CDNList
+
+- DownloadRemoteFileList 在 RVA 0xEBE830 调用 PlatformSDK.GetCDNPath()。
+- 随后在 RVA 0xEBE8D8 调用字符串分割相关运行库方法；分隔符由前面的 mov w23, #0x2c 指定，即逗号（,）。
+- 该方法把拆分结果按数组处理，准备 CDN 候选项；UpdateManager 的 cdnURLList 字段偏移为 0xF0，当前索引 cdnIdx 偏移为 0xF8。
+- 后续候选选择/失败回退逻辑仍需结合 OnErrorCDN、OnDownloadFileListFailed 及调用参数确认；不能仅从字符串分割就断言候选 URL 的完整拼接格式。
+
+### 当前能与不能确认的结论
+
+现在可确认版本 JSON 中的 updateUrl 有独立落点 GameConfig.UpdateUrl，而清单下载器又单独读取 PlatformSDK.CDNList。因此版本接口返回的更新根地址与 SDK CDN 域名列表在客户端代码中是两条独立数据路径。
+
+仍未确认 GameConfig.UpdateUrl 如何参与资源更新流程（例如是否作为某个回退/静态资源入口），以及清单下载实际使用的路径前缀/文件名如何拼接。尤其当前 APK Java SDK bridge 的空实现问题仍在，尚不能声称 SDK CDNList 在实际运行时一定获得了有效值。
+
+没有对任何 CDN 地址做猜测性补全，也没有修改服务端路由、客户端配置或 APK。
