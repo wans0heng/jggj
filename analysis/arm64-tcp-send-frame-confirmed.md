@@ -36,5 +36,23 @@ Receive-side accepted frame length: 8..262144 bytes.
 
 - High confidence: 8-byte header, big-endian encoding, payload offset 8, receive length bounds, and message serialization call position.
 - High confidence: the value written at offset 0 is the post-serialization stream position; the value at offset 4 is obtained from the message object immediately after serialization and is used as the message ID by the corresponding receive dispatch contract.
-- Not yet symbolized: exact managed method names behind vtable slots `0x1B8` and `0x1A8`. Their roles are identified from call context and the surrounding message API, not from a recovered vtable symbol map.
-- Next: recover message registration and IDs for login, role selection, heartbeat, and reconnect; then trace SDK UID/token fields into the HTTP login request.
+## Managed vtable symbols recovered from metadata
+
+The current binary's metadata v27 was parsed directly and matched the message class definitions:
+
+- `GOEGame.Message.MessageBase` is TypeDef index `10754`.
+- Its virtual `get_MessageID()` is method index `80167`, metadata token `0x06002B2E`, vtable slot `7`.
+- Its virtual `WriteTo(...)` is method index `80168`, metadata token `0x06002B2F`, vtable slot `8`.
+- Its virtual `MergeFrom(...)` is method index `80169`, metadata token `0x06002B30`, vtable slot `9`.
+- The generated vtable uses 16-byte method/method-info pairs. Slot 7 maps to offset `0x1A8` (base `0x138` + 7×16), and slot 8 maps to offset `0x1B8` (base `0x138` + 8×16).
+
+This directly identifies the send call sites:
+- `0xFAD154..0xFAD15C`, vtable offset `0x1B8` = `MessageBase.WriteTo`.
+- `0xFAD178..0xFAD180`, vtable offset `0x1A8` = `MessageBase.get_MessageID`.
+
+The same metadata parse identifies the next registration target:
+- `GOEGame.TcpClient.InitAllMsgType`: method index `79552`, metadata token `0x060028C7`.
+- `GOEGame.Message.MsgParser.Parse`: method index `80175`, metadata token `0x06002B36`.
+- `GOEGame.TcpClient` also contains `Connect`, `WriteBuffer`, `Send`, `ReceivePayload`, `setBufferInt`, and `getBufferInt`.
+
+The managed names for the send vtable calls are now confirmed. The next unresolved item is the implementation/RVA of `InitAllMsgType` and its registrations, which should expose the message ID catalogue for login, role selection, heartbeat, and reconnect.
