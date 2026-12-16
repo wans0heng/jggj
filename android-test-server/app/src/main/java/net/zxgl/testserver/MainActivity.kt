@@ -24,7 +24,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Home screen refreshed for the manual-start, resource-only server.\nclass MainActivity : Activity() {
+// Home screen refreshed for the manual-start, resource-only server.
+class MainActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var logView: TextView
     private lateinit var startButton: Button
