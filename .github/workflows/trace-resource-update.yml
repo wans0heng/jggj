@@ -336,14 +336,14 @@ jobs:
                       # Find class->static_fields load: [classreg,#184].
                       static_regs=[]
                       for k,s in enumerate(block):
-                          q=re.search(r"ldr\s+x(\d+),\s*\[x"+classreg+r",\s*#184\]",s)
+                          q=re.search(r"ldr\s+x(\d+),\s*\[x"+classreg+r",\s*#(?:0xb8|184)\]",s,re.I)
                           if q: static_regs.append((q.group(1),k))
                       hits=[]
                       for sr,at in static_regs:
-                          for k in range(at+1,min(len(block),at+45)):
+                          for k in range(at+1,min(len(block),at+65)):
                               s=block[k]
                               for off,label in ((72,"UpdateUrl"),(88,"CDN_LIST"),(136,"CDN_URL")):
-                                  if re.search(r"\[(?:x"+sr+r"),\s*#"+str(off)+r"\]",s):
+                                  if re.search(r"\[(?:x"+sr+r"),\s*#(?:0x"+format(off,"x")+r"|"+str(off)+r")\]",s,re.I):
                                       hits.append((label,s.strip()))
                       if static_regs or hits:
                           slot_refs.append((i,lines[i].strip(),classreg,static_regs,hits,block))
