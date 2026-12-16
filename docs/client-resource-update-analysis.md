@@ -1124,3 +1124,17 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - `LT_BasegetPreDownloadQueryList` 和 `LT_BaseOpenPreDownloadInputStream_begin` 仍有SDK基类虚方法及Android override实现（`dump.cs` RVA分别为 `0xDF2CE0` 和 `0xDF2B80`）。因此“主游戏程序集没有直接调用点”不等于接口未使用：它们可能由SDK/native层通过虚表/Java桥接触发。当前没有证据证明实际调用顺序或参数。
 - 目前可确认的主流程范围：游戏侧检查SDK预下载支持；在特定分支提交一次 status=0 的结果；SDK回调 `OnSDKPreDownLoadResult` 接收文件名、MD5、长度、status、当前长度和URI；但查询列表和打开输入流的实际发起者仍未定位。
 - 不能据此推断预下载文件URL规则或JSON格式。下一步应分析 Android override 的 `0xDF2B80/0xDF2CE0/0xDF2E7C` 方法体及其 JNI/native 调用，寻找真正的桥接入口。
+
+
+### 21) Android SDK重写层与预下载JSON回调入口（新增）
+- `dump.cs`确认四个预下载接口的Android实现位于 `LTSDKImpl_Android` 类：
+  - `LT_BaseOpenPreDownloadInputStream_begin(string json)` RVA `0xDF2B80`；
+  - `LT_BasegetPreDownloadQueryList(string fileName,string fileMd5)` RVA `0xDF2CE0`；
+  - `LT_BasesubmitPreDownloadUpdateResult(int status,string fileName)` RVA `0xDF2E7C`；
+  - `LT_BasegetPreDownloadlsSupport()` RVA `0xDF29E8`。
+- 三个void重写方法不是空方法：函数体会取SDK Android实现的全局实例/Java对象，执行对象有效性检查，并通过间接虚调用进入Android Java桥接层；因此预下载操作确实从Unity/IL2CPP层转交到Android SDK实现。
+- `LT_BasegetPreDownloadQueryList` 的两个字符串参数会被分别保存到桥接调用对象的参数槽（对象字段偏移 `0x20` 和 `0x28`），然后通过Java桥接调用传出。`LT_BaseOpenPreDownloadInputStream_begin` 将JSON字符串作为桥接调用参数传出。`LT_BasesubmitPreDownloadUpdateResult` 将整数status与fileName传出。
+- 目前反汇编显示的是通用Android Java对象/虚调用分发，尚未从这些方法体可靠恢复Java端方法名、JSON字段名或文件流读取实现。因此不能把桥接层的参数传递误写成已知HTTP URL或文件格式。
+- 另外发现 `LTSDKImpl` 抽象回调接口声明 `LTPreDownloadCallBack(string json)`；Android实现中存在对应Unity侧接收入口，RVA `0x18A6A40`。这提供了SDK把预下载结果以JSON字符串回传Unity的明确入口。
+- `UpdateManager.OnSDKPreDownLoadResult(...)` 接收结构化参数，而 `LTPreDownloadCallBack(string json)` 接收JSON；二者之间是否由该入口解析并触发SafeAction，还需要完整追踪JSON解析末端和delegate调用点才能最终确认。
+- 当前最重要的新结论：预下载的Unity→Android方向由 `LTSDKImpl_Android` 的虚方法桥接；Android→Unity方向存在 `LTPreDownloadCallBack(json)` 接口。真实协议细节仍需恢复Java端方法名和JSON schema。
