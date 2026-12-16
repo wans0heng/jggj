@@ -48,6 +48,7 @@ class ResourceManagerActivity : Activity() {
                 toast(if (requestCode == PICK_RESOURCE) "游戏资源目录已保存" else "更新控制目录已保存")
             } catch (e: Exception) { toast(e.message ?: "保存目录失败") }
         }
+        buildUi()
         refreshStatus()
     }
 
