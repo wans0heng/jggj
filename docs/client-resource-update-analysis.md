@@ -969,3 +969,18 @@ A further pass over the full `LoadW3File` body and its `MtDownFileInfo` layout e
 - The actual response `Content-Length` is not visibly used as a separate range-validation check in this method. The separate `GetFileLength` request reads `WebResponse.ContentLength`, but that is a different request and is used to populate the expected remote length before transfer.
 
 Compatibility implication: implement standards-compliant `Content-Range` and `Content-Length` anyway. The disassembly proves the client sends a range offset and accepts 206, but does not prove it verifies the returned `Content-Range` header. The client also counts bytes as it reads and has later manifest size/MD5 validation. Do not claim the client explicitly validates `Content-Range` unless another code path is found.
+
+
+### Actual receive-byte accounting and EOF completion behavior
+
+A register/field audit of `LoadW3File` (`0x12C128C–0x12C1764`) corrects the earlier shorthand that described the counters as fields on the download-info object. The receiver object `x19` is the `MtWebClient` instance; its fields are declared in `dump.cs`:
+
+- `m_MaxCnt` at `this + 0x10` (long): set to the value returned by `GetFileLength` at `0x12C12E4–0x12C12EC`.
+- `m_LoadCnt` at `this + 0x18` (int): set from `FindLoadCnt` at `0x12C1290–0x12C1294`, then passed to `AddRange` at `0x12C1474–0x12C1480`.
+- `m_LoadedSize` at `this + 0x48` (int): reset to zero at `0x12C128C`; incremented by each successful read count at `0x12C15F4–0x12C1608`.
+
+The response stream read loop uses `w24` as the latest read result and accumulates the current buffer fill in `w23`. Positive read counts are written through `CreateFile` (`0x12C15D4–0x12C15E4`). The total bytes read in this invocation are accumulated in `w26`; this is compared with `m_MaxCnt` at `0x12C1604–0x12C1608`, but reaching that value does not immediately complete the download. The loop continues until its read/stop control path exits.
+
+When the stream read returns fewer than one byte, the code flushes any remaining buffered bytes if present, then reaches the completion call at `0x12C1744–0x12C1764` with state `1` (`Success`) unless the stop flag diverts execution. The EOF completion branch does not compare `m_LoadedSize` or `w26` against `m_MaxCnt` before issuing that success callback. Thus a premature EOF can be reported as transport-level Success by this method even if fewer bytes arrived than the length probe predicted.
+
+The separate `UpdateManager.OnDownloadCompleted` path already traced later compares the resulting file's MD5 and file length with the manifest entry; mismatches delete the file and enter error/recovery handling. Therefore the client uses a two-layer outcome: MtWebClient's read-loop completion callback is not sufficient to establish file integrity; the later manifest size/MD5 validation is the decisive integrity check. This is static disassembly analysis, not a live network reproduction.
