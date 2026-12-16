@@ -86,7 +86,7 @@ Observed control/data flow in `onLoginSuccess`:
 - The method repeatedly checks JSON key presence via helper `0x1EC22A4`, retrieves the value through `0x23E7578`, and calls a virtual conversion method at object vtable offset `0x168`.
 - Extracted string-like values are written into the object returned by helper `0x16CCB94` at offsets `+0x90`, `+0x80`, `+0x98`, and `+0x170` (stores at `0x18A7AB0`, `0x18A7AFC`, `0x18A7B48`, and `0x18A7B9C`).
 - A further JSON value is converted to a 32-bit integer by helper `0x15B25A0` and stored at object offset `+0xF8` (`0x18A7C4C`). Subsequent code reads that field and passes it into helper `0x1185CEC`.
-- The property-key references are loaded from static/GOT slots at `0x32A9D78`, `0x3267DC8`, `0x32AAE60`, `0x3276020`, `0x32709D8`, `0x3247E78`, `0x3253738`, and `0x3284490`. The exact key-to-slot mapping for this separate bridge payload has not yet been symbolized, so the four string fields and integer field are intentionally documented by destination offset rather than guessed as UID/token.
+- The seven JSON property-key references are loaded from static/GOT slots `0x32A9D78`, `0x3267DC8`, `0x32AAE60`, `0x32709D8`, `0x3247E78`, `0x3253738`, and `0x3284490`. Slot `0x3276020` is instead the singleton/manager receiver used with helper `0x16CCB94`, not a JSON key. The exact key-to-slot mapping remains unresolved, so destination fields are documented by offset rather than guessed as UID/token.
 
 Interpretation and confidence:
 - Confirmed: this is a second login-success callback path, it sets the listener's `LoginSuccess` flag, performs JSON property lookups, and stores several parsed values into a user/account object.
