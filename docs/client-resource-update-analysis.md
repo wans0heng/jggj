@@ -242,3 +242,12 @@ The new artifact also preserves `libil2cpp.so`, `global-metadata.dat`, and `dump
 ### Next storage-path trace
 
 Resolve the `FolderMod.Init/CreateFolder` path-map values and their string literals, then confirm whether the resource root is based on Unity's `Application.persistentDataPath`, another Android path, or a configurable root. Do not publish an absolute path until the string/path construction is mapped.
+
+
+### Unity storage root confirmed (workflow run 15)
+
+The ARM64 body of `GOEGame.FolderMod.CreateFolder(FolderType)` calls `UnityEngine.Application.get_persistentDataPath()` before constructing the directory path. The call is direct in the original client binary (Unity method RVA `0x15C41A0`).
+
+This proves that the folder manager's base storage root is Unity's `Application.persistentDataPath`, not the APK's read-only assets directory. Combined with the previously confirmed `FolderType.Resources = 5`, the downloaded resources are placed under a directory constructed by `FolderMod` beneath that persistent-data root.
+
+The exact subdirectory string and final separator/path format have not yet been resolved. Do not assume a literal `Resources` directory name or publish an absolute Android path until the path-map/string construction is confirmed.
