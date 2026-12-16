@@ -693,3 +693,18 @@ A follow-up cross-check against `dump.cs` identifies the owning methods for two 
 - The `/Res/Config/` pointer slot `0x3273B00` is referenced inside `LoadSQLiteEditor(string dataPath)`, whose method RVA is `0xFA5BD8`. This is SQLite editor/database path logic, not evidence for the `FolderType` directory mapping.
 
 Therefore neither string can currently be assigned to a `FolderType` enum value. These references are now classified as unrelated consumers and must not be used to infer the eight resource-folder suffixes. The concrete implementation behind the virtual call in `FolderMod.CreateFolder` remains unresolved.
+
+
+### Confirmed FolderType directory suffix: enum boxing followed by virtual ToString
+
+A deeper inspection of the call target behind thunk `0xB5FF9C` resolves the key ambiguity in `FolderMod.CreateFolder`:
+
+- At `0xF41688–0xF4169C`, the method loads a static runtime type/class pointer from the global slot at `0x3274320`, then passes that pointer as argument `x0`; argument `x1` is the address of the local integer parameter `FolderType type`.
+- Relocation entry `0x3274320` points to runtime metadata address `0x333FEB0`.
+- Thunk `0xB5FF9C` branches to `0xA575F4`. The target receives the type/class descriptor and address of the enum value, allocates/copies a managed value-type object, and returns the boxed object. The implementation copies the value bytes using the runtime type-size information; it is not the folder-name selector.
+- Back in `CreateFolder`, `0xF416A8` loads the boxed object's vtable. `0xF416B0` loads the method pointer at byte offset `0x168` (vtable entry 45), and `0xF416B4` calls it. Since the boxed value is the `FolderType` enum, this virtual call obtains its string representation (the enum name) for the path.
+- Therefore the suffix is the enum name, not one of the unrelated string literals previously investigated. Combined with the already-confirmed format string `{0}/{1}/`, the path rule is:
+  `Application.persistentDataPath + "/" + FolderType.ToString() + "/"`.
+
+The resulting directory names are consequently grounded by the enum declaration:
+`Log`, `Image`, `Voice`, `DBData`, `Resources`, `Config`, `Video`, and `Download` for enum values 1 through 8 respectively. This resolves the per-enum suffix mapping at the managed-code level. The exact device-specific value of `Application.persistentDataPath` remains runtime/device-dependent and has not been measured on the user's phone.
