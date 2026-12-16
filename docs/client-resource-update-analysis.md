@@ -1867,3 +1867,10 @@ These spellings must not be treated as interchangeable without tracing the produ
   - Other bytes become percent-encoded `%HH` using uppercase hexadecimal digits. Thus UTF-8 non-ASCII characters are encoded byte-by-byte; `/`, `+`, `~`, and other non-safe characters are percent-encoded rather than preserved.
 - Therefore the confirmed per-file request URL is the caller-supplied base URL followed by the UTF-8 form-urlencoded-style encoding of the manifest filename. The caller's base URL is already built as `cdnDownloadURL + "/" + verStr + "/"`; the worker does not insert another separator between the base URL and encoded filename.
 - This resolves the filename transformation, but it does not yet recover the two unresolved CDN-provider URL segments used to construct the candidate CDN base, nor prove whether every manifest filename is a plain filename or contains directory separators. Do not modify server routes based only on this finding.
+
+
+#### Run28 follow-up: check the actual packaged manifest names
+
+- Checked all 2,293 entries in `docs/analysis-results/run15/packaged-filelist.txt`.
+- None of the 2,293 manifest filename fields contains `/`; the filenames are flat names, not directory paths. Therefore URL-encoding the entire filename does not collapse an intended directory hierarchy in this packaged manifest.
+- 834 of the 2,293 names contain characters outside the encoder's safe ASCII set, primarily Chinese characters. Those names are encoded as UTF-8 bytes followed by uppercase `%HH` escapes. No manifest filename contains a space or plus sign in this list, so the encoder's space-to-`+` behavior does not affect these 2,293 packaged names.
