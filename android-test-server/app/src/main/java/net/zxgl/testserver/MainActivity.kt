@@ -55,7 +55,7 @@ import java.net.URL
         }
 
         content.addView(TextView(this).apply {
-            text = "本地资源服务端"
+            text = "诛仙归来本地服务端"
             textSize = 26f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
