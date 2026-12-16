@@ -2730,3 +2730,25 @@ Run63 在 2026-12-16 再次请求版本 API 和两个已知 CDN 根目录，结�
 - `WpSDKConfig.json` 只显示 `wp_baseframework.useManufacturers=true`；上传内容未提供新的 CDN/服务器 URL 或 Android `classes*.dex`。
 - 目录报告中的本机 Windows 路径指向 `zx-client-intl-0.1.40-9.27\\assets`，且版本标记为 `0.1.251`。据此，这份 ZIP 更像当前正在分析客户端的工作目录/资源索引片段，而不是可确认的另一套私服 APK；不能把它当作第二客户端的独立协议证据。
 - 未修改 APK、远端服务或 CDN。
+
+
+## 第二份上传文件 2.zip：私服客户端片段核验（2026-12-16）
+
+### 文件组成与哈希
+- ZIP 含 AndroidManifest.xml、classes.dex、classes2.dex、config.txt、config.xml、global-metadata.dat（9,068,280 bytes）、libil2cpp.so（48,045,134 bytes）及 wpsdk 版本清单。
+- 其 `global-metadata.dat` SHA-256 为 `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`，与用户此前上传的 1.zip 中两个 metadata 副本逐字节相同。
+- 2.zip 的 `config.txt` 内容仍是 `SERVER_LIST_HOST=https://lb.zxgl.net/game/`、`SERVER_FOLDER=test`、`VERSION_CODE=0.1.251`、`CDN_LIST=https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ`、`SERVICE_ID=4001`，并含 `GM=true`。这与当前分析客户端已知配置一致，不是另一组独立的服务器/CDN 地址。
+- ZIP 中的 `WpSDKConfig.json` 未提供新的 CDN URL。SDK 版本文件标注老虎 SDK 4.350.0、BaseFramework 1.5.2。
+
+### libil2cpp.so 静态字符串
+- 找到硬编码字符串：
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json`
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/servers-`
+  - `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/version.json`
+  - `https://lb.zxgl.net/game/`
+- `servers-` 仅是二进制中的 URL 前缀字符串；当前尚未确定其后缀生成规则、完整请求路径、用途或是否为当前运行时实际请求，不能据此猜文件名。
+- 两个 dex 的简单 ASCII 字符串扫描未找到 `BaseSDK`、`LT_GetUpdateCDNPath` 或 `OnSDKGetUpdateCDNPathFinish`；这不是完整 dex 反编译结论，需后续用 JADX/smali 对类和调用点确认。
+
+### 结论
+- 2.zip 确实比 1.zip 多提供了完整的 `libil2cpp.so` 和 dex 文件，可用于继续比较原生代码与 Android SDK；但其 metadata 与配置值都与此前样本一致。因此目前不能确认它是协议不同的独立私服客户端，更不能说它提供了新的可用 CDN。
+- 未修改 APK、远端服务或 CDN。
