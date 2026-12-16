@@ -202,3 +202,19 @@ A deeper resolution of the indirect calls in MtWebClient.LoadW3File changes one 
 Therefore the earlier statement that Range request generation was unproven is superseded: Range-based resume is now confirmed. A compatible server must support byte-range requests and 206 responses for resumed transfers, while still returning a normal 200 response for a fresh full-file transfer.
 
 Remaining details: trace FindLoadCnt to determine precisely how the resume offset is calculated; trace BinFile.WriteApp to establish exact path joining, file-open mode, and append/truncate behavior; and map the four payload URL components to their exact literal/static sources. No server route has been changed yet.
+
+## Resume offset and append-write behavior (workflow run 13, 2026-12-16)
+
+Workflow run `49680879543` completed successfully. Its ARM64 method bodies establish the following:
+
+- `MtWebClient.FindLoadCnt(MtDownFileInfo)` checks whether the target file exists and uses `BinFile.Size(outputPath, fileName)` to obtain its existing length. The resulting value is stored in `MtWebClient.m_LoadCnt` (field offset `0x18`).
+- `MtWebClient.LoadW3File` passes that `m_LoadCnt` value to `HttpWebRequest.AddRange(int)`. The resume request therefore starts at the existing local file length.
+- `MtWebClient.CreateFile(PathName, Name, byte[] bts, int Cnt)` forwards the output path, filename, received byte buffer, and byte count to `BinFile.WriteApp`.
+- `BinFile.WriteApp(OutPath, Filename, bts, N)` constructs the target path by directly concatenating `OutPath + Filename`, then checks `File.Exists` for that combined path.
+- If the target exists, `BinFile.WriteApp` constructs `FileStream` with mode value `6` (`FileMode.Append`). If it does not exist, it uses mode value `1` (`FileMode.CreateNew`). It then writes the received byte array starting at offset zero within the stream operation; because the existing-file stream is in append mode, the bytes are appended to the existing content.
+
+This confirms the client's resume design end-to-end: determine the existing file length, request the remote resource from that byte offset with HTTP Range, and append the returned bytes to the same local file. A compatible server must return the correct partial content for Range requests; a fresh transfer still follows the normal full-response path.
+
+The output directory and filename are passed separately into the writer, and the writer concatenates them directly. The exact upstream construction of the output-directory string (including whether it ends with a path separator and which Unity storage root it uses) is still unresolved. Do not assume a particular Android storage directory until the caller that supplies `OutPathName` is traced.
+
+No server endpoint or URL template has been changed based on this finding.
