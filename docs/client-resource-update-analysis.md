@@ -1757,3 +1757,12 @@ These spellings must not be treated as interchangeable without tracing the produ
 - The downloader callsite uses the resolved value returned by `0xB5FEE0` as the middle string argument to `String.Concat(string,string,string)`. The callsite and operand pair are confirmed, but the exact text value remains unproven.
 - For `temp_back_down_load_file_list.u3d`, the current evidence establishes its literal at `0x3399330` and a relocation-backed pointer slot at `0x32967C8`. A search of the available updater/client disassembly excerpts does not reveal a direct code reference to that slot or literal. This is consistent with a metadata-mediated reference, but does not prove one; no read/write behavior or backup/restore semantics can yet be assigned.
 - Next decoding step is to trace the metadata usage record for payloads `0x35` and `0x37` through the runtime usage-kind dispatch and associated usage table, rather than interpreting the raw data bytes as a managed string.
+
+
+### Run20: downloader separator metadata usage kind decoded to string-literal index 26
+
+- Decoded the resolver's actual bit operations at `0xA612F0–0xA613CC` and the usage-kind dispatch at `0xA61318–0xA6133C`.
+- The 32-bit encoded value `0xA0000035` has usage-kind bits `(value >> 29) & 7 = 5`; the resolver extracts the low-28-bit payload after shifting right one, yielding `0x1A` (decimal 26). Dispatch kind 5 follows the string-literal path (cache at global +0xC0; on cache miss it constructs the managed string from the metadata string-literal table).
+- The adjacent 32-bit word `0xA0000037` similarly encodes kind 5 and payload `0x1B` (decimal 27). The pair at `0x337E298` therefore contains two adjacent string-literal usage tokens, indexes 26 and 27. The downloader callsite's resolver receives the address of this pair and its first token resolves through the kind-5 string-literal path.
+- This establishes the metadata category and literal index used by the downloader separator lookup. However, the raw `global-metadata.dat` file (or a dump of its string-literal entry/data tables) is not present in the current working artifacts, so the text at string-literal index 26 cannot yet be independently decoded from bytes. Do not claim the character is `/` until that literal's metadata entry/data is available or an independent runtime/string xref confirms it.
+- The caller-side `OnDownloadStart()` separators remain separately proven as literal `/`; that does not substitute for decoding this distinct downloader-side literal.
