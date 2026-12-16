@@ -1370,3 +1370,15 @@ The `.data` dumps `cdn-url-object-token-array-a.asm` and `cdn-url-object-token-a
 This confirms the earlier object-field mapping but also rules out treating `0xA4A5` / `0x93A1` as raw offsets into `global-metadata.dat`. The byte windows previously generated at candidate file offsets merely show unrelated bytes at those numeric offsets; they do not decode the tokens. The tokens must be resolved through the runtime kind-8 metadata tables, then their record fields interpreted according to the `a62054` resolver. No actual CDN path string has been recovered in this run.
 
 The exact resolver field sequence remains: kind-8 descriptor `+0xA80` selects 88-byte records and `+0xA68` selects 80-byte companion records; record `+0x10` resolves into constructed object `+0x58`, while record `+0x08` resolves to a 16-byte pair copied into object `+0x20/+0x30`. These are the values to decode next, rather than scanning the global metadata file at the low token numbers.
+
+
+### Run62: nested kind-8 token fields resolve through a third table at descriptor `+0xAB0`
+
+A fresh line-by-line pass over `a62054` shows an additional indirection that was not explicit in the previous record map:
+
+- The initial kind-8 descriptor selects its 88-byte record array at `descriptor +0xA80` and its 80-byte companion array at `descriptor +0xA68`, using the low 26-bit token index and strides `0x58` / `0x50`.
+- Once the selected 88-byte record (`x21`) is loaded, its 32-bit fields at `+0x08`, `+0x0C`, `+0x10`, and `+0x18` are themselves independently resolved tokens/indices.
+- For the tagged-token cases at record `+0x08` (`0xA6222C` onward), `+0x10` (`0xA62480` onward), `+0x0C` (`0xA624D8` onward), and `+0x18` (`0xA6253C` onward), the resolver extracts the nested token's six-bit kind, loads that kind's descriptor from the dispatch array, reads a pointer at descriptor `+0xAB0` (decimal 2736), and indexes a 16-byte entry using the low 26-bit payload (`index * 0x10`).
+- In particular, the token `0x200093A1` at the selected record's `+0x08` does not directly encode the 16-byte pair. It selects the pair through `kind-8 descriptor +0xAB0 + 0x93A1*0x10`. The `0xA4A5` token at `+0x10` uses the same nested-table mechanism, with index `0xA4A5`.
+
+This is a concrete new structural result: in addition to the already identified 88-byte and 80-byte record arrays (`+0xA80` / `+0xA68`), the kind descriptor has a separate 16-byte-entry table at `+0xAB0` used by nested token resolution. The actual runtime pointer stored at `descriptor +0xAB0` is still not recovered from static ELF data, because the descriptor is a runtime-registered object. The two target entries therefore remain undecoded, and no CDN URL segment is claimed yet.
