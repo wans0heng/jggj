@@ -358,6 +358,11 @@ jobs:
           PY
           test -s output/gameconfig-static-storage-xrefs.txt
           
+      - name: Download and probe original update resources
+        run: |
+          set -euo pipefail
+          python3 scripts/download_original_update_resources.py
+          cp -a output/original-update-probe/. output/
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
