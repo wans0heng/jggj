@@ -1285,3 +1285,8 @@ The kind-8 descriptor is separately selected from dispatch table `0x326F5D8`; it
 The ELF relocation table was checked directly. `libil2cpp.so` contains an `R_AARCH64_RELATIVE` relocation at virtual address `0x326F5D8` with addend `0x34B8B78`. Thus `a60f50` / `a62054` load a pointer to a runtime table at `0x34B8B78`; it is not a pointer into `global-metadata.dat`. The target address lies in the RW segment's zero-fill/BSS portion, outside its file-backed bytes. The per-kind descriptor pointers are therefore populated at runtime and cannot be recovered by simply reading the corresponding ELF file bytes.
 
 This narrows the remaining problem: identify the initializer that populates the BSS dispatch array at `0x34B8B78`, then trace the kind-8 descriptor's `+0xA80` and `+0xA68` fields to the backing metadata allocation. Current static ELF evidence does not expose those runtime pointers or the CDN strings. No URL path or server endpoint is confirmed.
+
+
+### Run54: correct interpretation of `a60f50` and the dispatch table
+
+A direct instruction-level review of `a60f50` shows that it does not initialize/populate the dispatch array at `0x34B8B78`. It loads the pointer from GOT slot `0x326F5D8` (`adrp x10, 0x326f000; ldr x10, [x10,#0x5d8]`) and then reads entries from that array while resolving metadata tokens. It writes resolved record pointers into the metadata entry slots (`str x14,[x13]`), not into the dispatch array. Therefore, the earlier proposed next step “find the initializer that populates `0x34B8B78`” remains valid, but `a60f50` itself is a consumer, not that initializer. The BSS table's population path must be found elsewhere, likely in runtime metadata/registration setup. No new CDN string or URL path has been recovered in this pass.
