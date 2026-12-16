@@ -1958,3 +1958,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 当前仍未在 `0xB075E4` 本体中找到这两个字段的直接写入指令；需要继续追踪 reader 初始化之前的外层容器解析/分配过程，找出 descriptor `+0x88/+0x90` 的实际赋值者。
 
 本轮没有恢复两个目标 token 的字符串值，也没有确认 CDN URL path。
+
+
+## Run35：复核 SBJB 容器内部 stream 目录解析（直接反汇编）
+
+本轮对 `0xB075E4` 从入口到返回重新核对，确认并细化了容器解析行为：
+
+1. `0xB075E4` 的前三个参数分别用于 reader/context、原始输入 buffer 和长度。入口把 buffer、长度、结束指针写入 reader 的 `+0x00/+0x08/+0x10)。
+2. 它先检查输入偏移 `0x3C) 处的四字节标记；随后解析 header 中的版本/标志及多个偏移字段，并将若干定位结果写入 reader 的 `+0x20/+0x28/+0x30/+0x38/+0x40)。
+3. 在 `0xB07720) 后，函数读取 SBJB 主区段中的目录记录。每条记录含索引/长度/名称等字段；名称通过固定长度比较与多个内置 stream 名称匹配，匹配后把记录信息存入 reader 内不同的 stream descriptor 槽位。
+4. 解析目录后调用 `0xB1458C` 验证若干 stream 的边界，并统计其中紧凑整数记录数量；随后调用 `0xB146B4` 做进一步格式/标志校验。
+5. 重要边界：`0xB075E4` 本身没有直接写入 reader/context `+0x80/+0x88) 的指令。它解析的是 stream 目录并把匹配项放进多个 reader descriptor 槽位；因此，不能仅凭函数名或 `0xB1458C` 对 `+0x80/+0x88) 的读取，就认定 `+0x80) 一定是字符串 stream。必须先确认对应 stream 名称与槽位映射。
+
+本轮尚未锁定 descriptor `+0x88/+0x90) 的写入者，也未确认目标 kind8 token 对应的具体 stream 名称/字符串内容。完整 CDN URL path 仍未确认。
