@@ -300,3 +300,21 @@ This is the documented Unity Android base path, not a path measured on a running
 ```
 
 The exact final separator remains subject to resolving the static format-string field in `FolderMod.CreateFolder`. Unity documentation: https://docs.unity.cn/2023.2/Documentation/ScriptReference/Application-persistentDataPath.html
+
+
+### Download output path and filename argument confirmed (workflow run 15)
+
+In `UpdateManager.OnDownloadStart` (RVA `0xEBA9DC`), the call to `FolderMod.GetFolder(5)` produces the output-directory argument. In the download loop, the client then calls `MtWebClient.DownloadFileAsync` (RVA `0x12BFE54`) with these arguments:
+
+- URL: the URL assembled for the current download record.
+- FileName: the current `DownloadFile.name` field (object offset `0x10`), passed directly as the second argument.
+- OutPathName: the directory returned by `FolderMod.GetFolder(5)`, i.e. the `Resources` folder.
+- SpeedLimit: zero in this call site.
+
+`BinFile.WriteApp` later forms the target path by direct concatenation of `OutPath + Filename`. Thus, the updater does not add a separate version-number directory at this call site. The effective destination has the shape:
+
+```text
+Application.persistentDataPath + Resources-folder + DownloadFile.name
+```
+
+Whether an individual manifest filename contains nested relative path components must be determined from the actual manifest records; do not assume all names are flat filenames. The exact static path-format string (including trailing separator) also remains to be resolved.
