@@ -2032,3 +2032,27 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 本轮不对 `global-metadata.dat` 做错误的 #Blob heap 解析，不猜测目标字符串或 CDN URL。
 
 下一步必须取得 APK 中实际传给 `0xB07DDC` 的 SBJB 输入文件，或从 APK 的 assets / StreamingAssets / 其他资源目录中定位该文件。拿到该样本后，才能按已确认的 SBJB 目录格式提取 #Blob 并继续解析两个目标引用。当前不需要重新上传 2GB APK；如果能从 APK 解包结果中单独取出包含 `SBJB` 的那个文件，上传该文件即可。
+
+
+## Run39：在 APK 资源清单中找到待验证的 SBJB 候选文件
+
+本轮检查了新的 GitHub Actions 产物 `original-client-resource-update-pipeline`，并从其中的 `packaged-resource-inventory.txt` 找到一条此前未纳入分析的资源记录：
+
+- 路径：`assets/zlsioh.dat`
+- APK 内记录大小：`56,524 bytes`
+
+这使 `assets/zlsioh.dat` 成为当前最优先检查的 SBJB 容器候选文件，但目前只有资源清单记录，没有该文件的实际字节内容。因此尚不能确认它的文件头是否为 `SBJB`，也不能认定它就是传入 `0xB07DDC` 的输入。
+
+本轮另外重新从 `libil2cpp.so` 反汇编核对 `0xB075E4` 的目录分支，确认六个 stream 名称及槽位对应关系：
+- `#~` → context `+0xA8`
+- `#Strings` → context `+0x48`
+- `#US` → context `+0x60`
+- `#GUID` → context `+0x90`
+- `#Blob` → context `+0x78`
+- `#Pdb` → context `+0x20`
+
+其中 `#Blob` 分支将其数据指针写入 context `+0x80)，长度字段写入 context `+0x88)。在传入 context 为 `descriptor+0x8` 的情况下，对应 descriptor 字段分别为 `+0x88) 和 `+0x90)。
+
+已检查的 `original-client-runtime-config-assets` 产物只包含 config bundle 和 config 文本，没有 `zlsioh.dat` 原始内容；`original-client-analysis` 产物也只包含 IL2CPP 元数据、dump 和索引文件，没有该资源。尝试下载完整 2GB 级 APK 分析 artifact 未成功，故没有声称已提取该文件。
+
+下一步需要取得 `assets/zlsioh.dat` 的原始 56,524 bytes，先验证 SBJB magic，再读取其目录中的 `#Blob` heap，追踪两个 kind8 token。文件内容未取得前，目标 URL 字符串仍未知。
