@@ -1147,3 +1147,18 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 六个值的最终传递顺序与 `UpdateManager.OnSDKPreDownLoadResult(string fileName,string md5,long fileLength,int status,long curLength,string fileUri)` 签名一致：fileName、md5、fileLength、status、curLength、fileUri。结合此前 `OnSDKPreDownLoadResult` 绑定/消费逻辑，已确认JSON回调会把六个字段转交给Unity侧预下载结果处理器。
 - 反汇编中对JSON对象键进行字符串比较，确实存在字段名驱动的映射；但本次尚未完成所有比较目标的literal地址解析，因此不在文档中猜写JSON key的拼写，也不推断这些值来自HTTP响应还是SDK本地缓存。
 - 关键进展：Android/SDK回传的JSON不是直接传给更新器当作整段文件内容；它先被解析成六个有类型的值，再通过 `SafeAction` 分发到 `OnSDKPreDownLoadResult`。这闭合了SDK JSON回调到Unity更新器的参数传递链。
+
+
+### 23) 预下载JSON字段名线索与输入流参数（新增，映射未完全闭合）
+- 对 `metadata-stringliteral.json` 中预下载回调相关字符串进行筛查，找到以下精确字段文字：
+  - `file_name`（literal `0x3395930`）
+  - `md5`（`0x33972B8`）
+  - `file_length`（`0x3395928`）
+  - `state`（`0x3398E60`）
+  - `status`（`0x3398E88`）
+  - `current_length`（`0x3394E50`）
+  - `file_uri`（`0x3395938`）
+- 同一字符串表还包含日志格式 `{0} state = {1} currentLength = {2} fileUri = {3}`（`0x339A830`），以及中文日志“渠道资源预加载回调 fileName = ”（`0x339BAD0`）。这与此前确认的六参数回调（fileName、md5、fileLength、status、curLength、fileUri）一致。
+- 重要限制：目前确认的是二进制中存在这些精确字符串，不代表已逐个证明JSON解析器把哪一个键绑定到六参数中的哪一个槽位。尤其 `state` 与 `status` 同时存在，必须通过对应比较分支的数据流才能决定哪个进入回调的status参数；本节不将其猜定。
+- 还找到预下载相关日志文字：`AddPreDownloadUnZip`、`StartPreDownloadUnZip`、`FinishPreDownloadUnZip`，以及“开始解压预下载资源”“完成预下载资源解压”。这些表明代码中有独立的预下载资源解压流程，但具体调用条件和文件输入来源仍需从对应函数调用点确认。
+- 下一步重点：对 `file_uri` 对应值追踪到 `LT_BaseOpenPreDownloadInputStream_begin(json)` 的调用参数，并区分“URI作为SDK输入流句柄/本地缓存标识”与“可直接HTTP GET的URL”。目前没有证据可以把 `file_uri` 直接当作普通CDN下载URL。
