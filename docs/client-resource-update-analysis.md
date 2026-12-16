@@ -1300,3 +1300,8 @@ The `.rela.dyn` entries around the relevant GOT page show two nearby runtime BSS
 - GOT slot `0x32701F8` has `R_AARCH64_RELATIVE` addend `0x34B8750`.
 
 The second target is `0x428` bytes before the first and lies in the same BSS region. This is a new structural lead, but proximity alone does not prove that the two globals belong to the same object or that `0x34B8750` initializes the dispatch table. The next step is to trace code references to GOT slot `0x32701F8` and inspect writes/reads around its target, then compare that initializer with the kind-8 descriptor layout. No CDN string has been recovered from this observation.
+
+
+### Run56: `0x34B8750` is not evidence of metadata dispatch initialization
+
+A targeted xref scan for GOT slot `0x32701F8` found two code references, at `0xA365C4` and `0xA36670`. Both load the pointer and read a byte at object offset `+0x2`, testing bit 4. These references occur in `JNI_OnUnload`-related native cleanup/control flow and may call `0xA6BF50` depending on that flag. No writes to the dispatch table at `0x34B8B78` were found through this GOT slot. Therefore the nearby BSS target `0x34B8750` is not a supported lead for initializing the kind-dispatch table; the earlier proximity-based association remains unproven and should not be used as an initializer claim. The actual dispatch-table initializer remains unidentified.
