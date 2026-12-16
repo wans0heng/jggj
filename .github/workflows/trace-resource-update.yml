@@ -451,55 +451,30 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p output/cdn-dataflow-asm
-          # Exact RVAs recovered from dump.cs / ScriptMethod; retain a wider window
-          # around each method to expose call arguments, field loads/stores and callback flow.
-          while IFS=        if: always()
-        run: |
-          set -euo pipefail
-          for f in output/server-manifest-string-xrefs.txt output/server-manifest-code-contexts.txt output/platformsdk-cdnlist-field-xrefs.txt output/cdn-producer-method-index.tsv output/gameconfig-static-storage-xrefs.txt output/focused-method-index.tsv output/focused-class-layouts.txt output/jadx-predownload-bridge-report.txt output/exact-sdk-updater-method-map.tsv output/exact-sdk-updater-class-members.txt; do
-            if [ -f "$f" ]; then
-              echo "===== $f ====="
-              head -c 24000 "$f" || true
-              echo
-            fi
-          done
-      - name: Upload private resource update report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: original-client-resource-update-pipeline
-          path: output/*
-          retention-days: 7
-\\t' read -r rva label; do
-            [ -n "$rva" ] || continue
-            addr=${rva#0x}
-            aarch64-linux-gnu-objdump -d -C --start-address=0x$addr --stop-address=$((16#$addr + 0x1000)) work/libil2cpp.so \
-              > "output/cdn-dataflow-asm/${label}_${addr}.asm"
-          done <<'EOF'
-          0x1257094 GetCDNPath
-          0x1891b74 GameSDK_GetUpdateCDNPath
-          0x10cc57c Main_OnSDKCDNResult
-          0x10cc418 Main_SendGetUpdateCDNPath
-          0xebe830 UpdateManager_CDNList_consumer
-          0xf4abd8 GameConfig_ParseVersionConfig
-          0xf4b220 GameConfig_GetVersionUrl
-          EOF
-          # Collect every instruction in the focused output that references the
-          # PlatformSDK.CDNList instance offset (0x150 / decimal 336), plus calls.
-          grep -RniE '#(0x150|336)([^0-9a-f]|$)|bl[r]? ' output/cdn-dataflow-asm \
-            > output/cdn-dataflow-instruction-index.txt || true
-          # Preserve relevant Android bridge references, excluding generic dependency noise.
-          grep -RniE 'LT_GetUpdateCDNPath|GetUpdateCDNPath|OnSDKCDNResult|cdnDomains|CDNList|domainList|UpdateCDN' work/jadx \
-            --include='*.java' > output/jadx-exact-cdn-bridge-xrefs.txt || true
+          disasm() {
+            label="$1"
+            addr="$2"
+            start=$((16#$addr))
+            stop=$((start + 4096))
+            aarch64-linux-gnu-objdump -d -C --start-address="$start" --stop-address="$stop" work/libil2cpp.so > "output/cdn-dataflow-asm/${label}_${addr}.asm"
+          }
+          disasm GetCDNPath 1257094
+          disasm GameSDK_GetUpdateCDNPath 1891b74
+          disasm Main_OnSDKCDNResult 10cc57c
+          disasm Main_SendGetUpdateCDNPath 10cc418
+          disasm UpdateManager_CDNList_consumer ebe830
+          disasm GameConfig_ParseVersionConfig f4abd8
+          disasm GameConfig_GetVersionUrl f4b220
+          grep -RniE '#(0x150|336)([^0-9a-f]|$)|bl[r]? ' output/cdn-dataflow-asm > output/cdn-dataflow-instruction-index.txt || true
+          grep -RniE 'LT_GetUpdateCDNPath|GetUpdateCDNPath|OnSDKCDNResult|cdnDomains|CDNList|domainList|UpdateCDN' work/jadx --include='*.java' > output/jadx-exact-cdn-bridge-xrefs.txt || true
           echo "Focused CDN methods disassembled:"
           ls -lh output/cdn-dataflow-asm
-          echo "CDN field/call instruction hits:"
           wc -l output/cdn-dataflow-instruction-index.txt output/jadx-exact-cdn-bridge-xrefs.txt
       - name: Publish focused findings to job log
         if: always()
         run: |
           set -euo pipefail
-          for f in output/server-manifest-string-xrefs.txt output/server-manifest-code-contexts.txt output/platformsdk-cdnlist-field-xrefs.txt output/cdn-producer-method-index.tsv output/gameconfig-static-storage-xrefs.txt output/focused-method-index.tsv output/focused-class-layouts.txt output/jadx-predownload-bridge-report.txt output/exact-sdk-updater-method-map.tsv output/exact-sdk-updater-class-members.txt; do
+          for f in output/server-manifest-string-xrefs.txt output/server-manifest-code-contexts.txt output/platformsdk-cdnlist-field-xrefs.txt output/cdn-producer-method-index.tsv output/gameconfig-static-storage-xrefs.txt output/focused-method-index.tsv output/focused-class-layouts.txt output/jadx-predownload-bridge-report.txt output/exact-sdk-updater-method-map.tsv output/exact-sdk-updater-class-members.txt output/cdn-dataflow-instruction-index.txt output/jadx-exact-cdn-bridge-xrefs.txt; do
             if [ -f "$f" ]; then
               echo "===== $f ====="
               head -c 24000 "$f" || true
