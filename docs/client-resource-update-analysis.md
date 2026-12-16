@@ -1749,3 +1749,11 @@ These spellings must not be treated as interchangeable without tracing the produ
 - The relocation target `0x337E298` contains two 32-bit encoded entries, `0xA0000035` and `0xA0000037`, not a managed string object. This confirms the slot is a metadata-usage indirection. The literal still cannot be asserted until the encoded entry is resolved against the matching metadata usage/string-literal tables.
 - The downloader-side separator is therefore still unknown; the caller-side separators remain independently confirmed as `/`.
 - The available disassembly/xref artifacts still do not establish a reliable read/write callsite for `temp_back_down_load_file_list.u3d`. Its semantics remain unresolved.
+
+
+### Run19: downloader metadata operand pair and backup-name xref limits
+
+- Re-read the encoded pair at `0x337E298`: the two 32-bit words are `0xA0000035` and `0xA0000037`; the low 26-bit payloads are `0x35` and `0x37`. These are operands consumed by the runtime metadata-usage machinery, not direct IL2CPP string-literal addresses. They must not be treated as literal indexes without first resolving the usage-kind encoding and its table.
+- The downloader callsite uses the resolved value returned by `0xB5FEE0` as the middle string argument to `String.Concat(string,string,string)`. The callsite and operand pair are confirmed, but the exact text value remains unproven.
+- For `temp_back_down_load_file_list.u3d`, the current evidence establishes its literal at `0x3399330` and a relocation-backed pointer slot at `0x32967C8`. A search of the available updater/client disassembly excerpts does not reveal a direct code reference to that slot or literal. This is consistent with a metadata-mediated reference, but does not prove one; no read/write behavior or backup/restore semantics can yet be assigned.
+- Next decoding step is to trace the metadata usage record for payloads `0x35` and `0x37` through the runtime usage-kind dispatch and associated usage table, rather than interpreting the raw data bytes as a managed string.
