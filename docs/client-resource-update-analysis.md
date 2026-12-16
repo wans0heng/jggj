@@ -534,3 +534,29 @@ candidateCDN + A + GameConfig.CDN_LIST + A + GameConfig.VERSION_SHOW + "/update.
 ```
 
 The exact runtime class identity for the two GameConfig offset matches and the literal value of A still need final cross-reference confirmation before the complete URL can be treated as fully reconstructed.
+
+
+### Literal A identified from the original ELF data
+
+The static pointer used for URL-array slots 1 and 3 is loaded from global pointer slot VA `0x325BB98`. In the saved original `libil2cpp.so`, that pointer slot contains the string-literal address `0x3380670`; `metadata-stringliteral.json` resolves `0x3380670` to the exact one-character string `/`.
+
+Therefore A is definitively the forward slash `/`, and the six-slot concatenation now has these literal/field components:
+
+```text
+candidateCDN
++ "/"
++ [static field at offset 0x58]
++ "/"
++ [static field at offset 0x38]
++ "/update.txt"
+```
+
+The static-field offsets match `GameConfig.CDN_LIST` (`0x58`) and `GameConfig.VERSION_SHOW` (`0x38`) in `dump.cs`. However, the class/type-info owner at each static-field access site must still be positively identified before treating those field names as fully proven at runtime. This is why the expression is recorded in terms of offsets above, with the GameConfig names noted as strong matches rather than an unconditional claim.
+
+The resulting URL structure is now materially narrowed to:
+
+```text
+candidateCDN + "/" + field_0x58 + "/" + field_0x38 + "/update.txt"
+```
+
+Do not substitute guessed values for either static field until the owning class and runtime field values are confirmed.
