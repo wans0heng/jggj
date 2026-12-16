@@ -30,7 +30,14 @@ jobs:
           outer_path = "input/ZZ-Perf227-Dual-test-1.zip"
           terms = [b"recommend.json", b"recommend", b"insidelist.txt", b"bundlemap.map.txt",
                    b"version.json", b"servers-", b"filelist.txt", b"update.txt",
-                   b"getVersion", b"updateUrl", b"lb.zxgl.net", b"zxgl.net"]
+                   b"getVersion", b"updateUrl", b"lb.zxgl.net", b"zxgl.net",
+                   b"register", b"registration", b"signup", b"signUp", b"createAccount",
+                   b"createUser", b"login", b"Login", b"loginAccount", b"userLogin",
+                   b"password", b"passwd", b"username", b"account", b"auth",
+                   b"token", b"accessToken", b"refreshToken", b"guest", b"visitor",
+                   b"role", b"createRole", b"getRole", b"verifyCode", b"sms",
+                   b"captcha", b"openid", b"unionid", b"session", b"heartbeat",
+                   b"passport", b"api/login", b"api/register", b"/login", b"/register"]
 
           def scan_bytes(label, data):
               low = data.lower()
