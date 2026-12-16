@@ -1246,3 +1246,15 @@ The builder also copies a separate 80-byte companion record into later object fi
 ### Exact token-to-URL-segment mapping
 
 Cross-checking the two static token arrays against the six-slot URL builder closes which index feeds which URL segment. The first object-derived segment (URL array slot 2) comes from GOT `0x3270AF0`, backing token array `0x3341C00`, whose first token is `0x2000A4A5`: index `0xA4A5` -> constructed object field `+0x58` -> kind-8 record field `+0x10` (resolved reference). The second object-derived segment (URL array slot 4) comes from GOT `0x3252850`, backing token array `0x33402B0`, whose first token is `0x200093A1`: index `0x93A1` -> constructed object field `+0x38` -> kind-8 record field `+0x08`, resolved to a 16-byte pair and using its second 64-bit member. This establishes the exact source-field chain for both URL segments, but not their plaintext string values. The next remaining work is to locate the runtime kind-8 record tables in the loaded metadata blob and decode these two referenced values.
+
+
+### Run50: kind-8 table layout confirmed in `a62054`
+
+The `a62054` disassembly establishes the exact runtime descriptor layout used for kind-8 tokens. It loads the kind-8 descriptor from the dispatch array at `0x326F5D8`, then reads:
+
+- descriptor `+0xA80`: base of 88-byte records; selected record is `base + index * 0x58`.
+- descriptor `+0xA68`: base of 80-byte companion records; selected companion is `base + index * 0x50`, then the code adds `0x10` before using it.
+
+For the two CDN tokens, the record offsets are therefore deterministic: index `0xA4A5` selects the 88-byte record at `base + 0x3898B8`; index `0x93A1` selects the record at `base + 0x32BF58`. Their 80-byte companion offsets are `base + 0x337390` and `base + 0x2E2250` respectively (the function applies its documented `+0x10` adjustment to the companion pointer).
+
+Important distinction: these are offsets within the runtime kind-8 table, not offsets in `global-metadata.dat` or the ELF file. The descriptor's runtime base pointers have not yet been mapped back to their source section/file offsets, so no plaintext CDN path is claimed. The next step is to trace how the kind-8 descriptor is allocated/populated and identify those two runtime base pointers' backing data.
