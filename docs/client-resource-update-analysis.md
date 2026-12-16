@@ -1318,3 +1318,17 @@ A targeted scan of direct references to BSS address `0x34B8B78` found a confirme
 This establishes that the dispatch table is populated by registration logic, not only consumed by `a60f50`/`a62054`. The registered object's `+0xA60` field supplies the table index; the same object pointer is stored as the entry. This is consistent with the kind-indexed descriptor lookup seen at `0xB191B8` and the kind-8 descriptor fields at `+0xA80` and `+0xA68`.
 
 A second code site at `0xAA17DC–0xAA17EC` forms the same table base and calls a helper with arguments `(table_base, 0, 0x200)`. The argument pattern is consistent with clearing a 512-byte table, but the callee at `0xB12D2C` has not yet been semantically verified; therefore this is recorded as a likely table-clear operation, not a confirmed initializer. The exact owner/caller lifecycle of the registration function at `0xB0D9xx` remains to be established.
+
+
+### Run58: dispatch table clear operation confirmed
+
+Reinspection of `0xAA17D0` confirms the call sequence:
+
+- `0xAA17D8`: calls helper `0xB12D2C`.
+- `0xAA17DC–0xAA17E4`: forms the table base `0x34B8B78`.
+- `0xAA17E8`: sets the byte count to `0x200`.
+- `0xAA17EC`: sets the fill byte to zero.
+- `0xAA17F4`: calls `memset(table_base, 0, 0x200)`.
+- `0xAA17F8`: calls `0xB07C44` afterwards.
+
+Thus clearing the 512-byte dispatch table is confirmed. This routine is in the `DllCanUnloadNow`-labelled region of the disassembly, so its placement alone does not establish that it is the one-time startup initializer; it may be a reset/teardown path. Separately, `0xB0D9F8` performs a locked registration and stores `x19` into `table[*(uint32_t *)(x19 + 0xA60)]`. Its registration caller/lifecycle is still unresolved. The two operations are now confirmed, but their order and startup relationship are not.
