@@ -1,4 +1,4 @@
-name: Reuse IL2CPP Inputs for Static Field Trace
+name: Reuse IL2CPP Inputs for Static Field Trace (run 2)
 
 on:
   workflow_dispatch:
@@ -42,11 +42,8 @@ jobs:
           cp "$LIB" work/libil2cpp.so
           cp "$DUMP" work/dump.cs
           if [ -n "$STRINGS" ]; then cp "$STRINGS" work/metadata-stringliteral.json; fi
-          echo "LIB=$LIB"
-          echo "DUMP=$DUMP"
-          echo "STRINGS=$STRINGS"
 
-      - name: Disassemble exact URL and folder methods and inspect ELF data
+      - name: Disassemble URL, folder, and static initialization methods
         run: |
           set -euo pipefail
           aarch64-linux-gnu-objdump -d -C --start-address=0xebe800 --stop-address=0xebec00 work/libil2cpp.so > output/DownloadRemoteFileList.asm
@@ -63,7 +60,7 @@ jobs:
           aarch64-linux-gnu-objdump -s -j .data work/libil2cpp.so > output/data-section.txt
           aarch64-linux-gnu-objdump -s -j .rodata work/libil2cpp.so > output/rodata-section.txt || true
           python3 - <<'PY'
-          import pathlib,re
+          import pathlib,json
           dump=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
           keys=("class GameConfig","class UpdateManager","class FolderMod","class PlatformSDK","VERSION_SHOW","CDN_LIST","CDN_URL","FolderType")
           out=[]
@@ -74,13 +71,8 @@ jobs:
                   out.extend(f"{j+1}: {dump[j]}" for j in range(lo,hi))
           pathlib.Path("output/static-field-declarations.txt").write_text("\n".join(out))
           if pathlib.Path("work/metadata-stringliteral.json").exists():
-              import json
               obj=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
-              hits=[]
-              for item in obj if isinstance(obj,list) else []:
-                  value=str(item.get("value",""))
-                  if any(x in value.lower() for x in ("update","filelist","inside","resource","cdn","version","{0}/{1}")):
-                      hits.append(item)
+              hits=[x for x in obj if any(k in str(x.get("value","")).lower() for k in ("update","filelist","inside","resource","cdn","version"))]
               pathlib.Path("output/relevant-string-literals.json").write_text(json.dumps(hits,ensure_ascii=False,indent=2))
           PY
 
