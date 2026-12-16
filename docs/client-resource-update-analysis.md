@@ -1357,3 +1357,16 @@ Detailed inspection of `0xB07DDC`, `0xB08144`, `0xB08254`, and `0xB0D8F8` resolv
 Important distinction: the kind-8 token's low 26-bit value (for example `0xA4A5` or `0x93A1`) is a separate metadata-record index. It is not the runtime registration index stored in object `+0xA60`. The upper six tag bits select the registered descriptor in `0x34B8B78`; the lower payload selects a record within that descriptor's kind-specific tables. This reconciles the previously observed kind-8 record offsets without conflating `0xA4A5` with the dispatch-array slot.
 
 The exact strings held in the two kind-8 records are still not recovered. The registration path is now structurally explained, but the next step remains extracting the kind-8 descriptor's runtime record contents or identifying its static backing data.
+
+
+### Run61: confirmed static token arrays, but raw token payloads are not strings or file offsets
+
+The `.data` dumps `cdn-url-object-token-array-a.asm` and `cdn-url-object-token-array-b.asm` confirm that the two objects referenced by the kind-8 descriptor are static arrays of 64-bit tagged metadata tokens:
+
+- Array A begins at `0x3341C00`; its first entry is `0x000000002000A4A5`.
+- Array B begins at `0x33402B0`; its first entry is `0x00000000200093A1`.
+- Subsequent entries are further `0x2000xxxx` tokens, not C strings or direct ELF pointers.
+
+This confirms the earlier object-field mapping but also rules out treating `0xA4A5` / `0x93A1` as raw offsets into `global-metadata.dat`. The byte windows previously generated at candidate file offsets merely show unrelated bytes at those numeric offsets; they do not decode the tokens. The tokens must be resolved through the runtime kind-8 metadata tables, then their record fields interpreted according to the `a62054` resolver. No actual CDN path string has been recovered in this run.
+
+The exact resolver field sequence remains: kind-8 descriptor `+0xA80` selects 88-byte records and `+0xA68` selects 80-byte companion records; record `+0x10` resolves into constructed object `+0x58`, while record `+0x08` resolves to a 16-byte pair copied into object `+0x20/+0x30`. These are the values to decode next, rather than scanning the global metadata file at the low token numbers.
