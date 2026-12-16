@@ -290,6 +290,32 @@ jobs:
           pathlib.Path("output/metadata-sections.tsv").write_text("\n".join(f"0x{p:x}\t0x{o:x}\t0x{s:x}" for p,o,s in hdr))
           PY
           grep -n -B 3 -A 8 -E '0x325BBA8|0x3270AF0|0x3252850|0x335B6F0' output/static-field-declarations.txt > output/url-static-owner-candidates.txt || true
+      - name: Trace metadata usage token resolver and lookup tables
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa69400 --stop-address=0xa69780 work/libil2cpp.so > output/metadata-token-resolver.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa5f700 --stop-address=0xa5fd00 work/libil2cpp.so > output/metadata-usage-init.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa6d300 --stop-address=0xa6d520 work/libil2cpp.so > output/metadata-usage-helper.asm
+          grep -n -B 3 -A 6 -E 'MetadataUsage|metadataUsage|RuntimeMetadata|InitializeRuntime' work/dump.cs > output/metadata-usage-dump-context.txt || true
+          python3 - <<'PY'
+          import pathlib,struct
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          out=[]
+          for pos in range(8,0x180,8):
+              off,size=struct.unpack_from("<II",b,pos)
+              if off <= len(b) and size <= len(b)-off:
+                  out.append(f"header+0x{pos:x}: off=0x{off:x} size=0x{size:x}")
+          pathlib.Path("output/metadata-header-full.txt").write_text("\n".join(out))
+          # Show encoded static metadata values alongside their low 16-bit indexes.
+          data=pathlib.Path("work/libil2cpp.so").read_bytes()
+          # .data file offset is 0x329e318, VMA 0x32ae318.
+          base_off=0x329e318
+          for addr in [0x335b6f0,0x335b6f8,0x335b700,0x335b708]:
+              off=base_off+(addr-0x32ae318)
+              v=struct.unpack_from("<Q",data,off)[0]
+              out.append(f"data 0x{addr:x}: 0x{v:016x}, tag=0x{v>>16:04x}, low_index=0x{v&0xffff:04x}")
+          pathlib.Path("output/metadata-token-values.txt").write_text("\n".join(out[-4:]))
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
