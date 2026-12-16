@@ -1394,3 +1394,12 @@ A direct disassembly recheck of `0xB07DDC` establishes these exact operations:
 - The vtable for this class at `0x323FBF8` has slot `+0x40` = `0xB0D9DC`. That target performs cleanup/destruction work (including calls into `0xB0DAF8`), not population of the nested table. Therefore the earlier idea that the constructor's virtual callback fills `+0xAB0` is not supported and is withdrawn.
 
 The resolver's `[descriptor +0xAB0]` access is still real. Since `+0xAB0` lies inside the zero-initialized inline region `[+0xA68,+0xAE8)`, the pointer/value consumed there must be established by a later registration/population path, or the field interpretation needs further validation. The teardown routine `0xB0DAF8` passes `descriptor +0xA80` and `descriptor +0xA68` to vector-like cleanup helpers; the latter walks 80-byte entries. This supports treating `+0xA68` as a container/record structure rather than assuming it is a raw static table pointer. The exact writer of the `+0xAB0` slot remains unidentified; no CDN string has been recovered.
+
+
+### Run64: descriptor construction hands raw metadata to a parser; unrelated `+0xAB0` store excluded
+
+Rechecking the exact constructor sequence at `0xB07DDC` shows the `0xD48`-byte registered descriptor is initialized, then its raw input buffer is passed to `0xB0821C` (`0xB07F58–0xB07F64`). That routine sets the parse-state byte at object `+0xA50` and delegates to `0xB075E4`, which parses the supplied metadata buffer and populates the descriptor's parsed fields. Only after parsing succeeds does the constructor allocate/link the 88-byte and 72-byte companion records, register the descriptor, and emit its tagged metadata record.
+
+A global search for literal `#0xAB0` found one explicit store instruction, `0xAA201C: str q0, [x21, #0xAB0]`, inside `RuntimeApi_LoadMetadataForAOTAssembly`. That is a separate AOT-assembly metadata object allocation path (`0xAA1FD0` onward), with a different object size/layout; it is not evidence that the kind-descriptor object's `+0xAB0` pointer is initialized there. Do not conflate these two object types.
+
+The resolver still reads `[kind_descriptor +0xAB0]` as the base pointer for 16-byte entries. The relevant descriptor's constructor clears the inline region containing `+0xAB0`, then passes the raw metadata to parser `0xB075E4`; therefore the next productive target is to trace stores performed by `0xB075E4` and its callees relative to the descriptor base, especially writes that reach `+0xAB0`. The actual CDN path strings remain unrecovered.
