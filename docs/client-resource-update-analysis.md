@@ -2180,3 +2180,34 @@ These spellings must not be treated as interchangeable without tracing the produ
 `Android_laohu_v4.7.31_1314.config` 内容为 640 字节的非明文编码数据；本轮没有识别其加密/编码算法，不能将其内容解释为接口参数。
 
 边界说明：该 artifact 是运行时配置资源提取包，不包含 APK 的 DEX 原始文件，也不包含上一轮报告提到的 `assets/ltgame.cfg` 原始字节。因此它可以确认静态配置值，但不能解出 `LT_GetUpdateCDNPath` 的 Java 实现或实际网络请求。下一步仍需取得 APK 原始文件或一个包含 DEX/smali 的分析 artifact，优先分析 `classes3.dex`、`classes11.dex` 和 `assets/ltgame.cfg`。
+
+
+## Run48：恢复完整 CDN/IL2CPP 追踪产物并确认 Android 原生桥接边界
+
+本轮恢复并检查了既有 workflow artifact `client-cdn-provider-trace`（artifact `16945278392`，约 28.6 MB）。它包含此前缺失的分析输入：
+- `analysis-inputs/dump.cs`（约 21.3 MB）
+- `analysis-inputs/global-metadata.dat`（约 9.1 MB）
+- `analysis-inputs/libil2cpp.so`（约 55.2 MB）
+- `cdn-method-asm/` 下的 CDN 相关函数反汇编，包括 `LTSDKImpl_Android_GetUpdateCDNPath.asm`、`LTSDKNative_Android_LT_GetUpdateCDNPath.asm`、`GameSDKListener_OnSDKGetUpdateCDNPathFinish.asm`、`Main_OnSDKCDNResult.asm`、`UpdateManager_DownloadRemoteFileList.asm` 等。
+
+### 新确认的 Android SDK 调用边界
+
+`dump.cs` 将调用链明确为：
+1. `LTSDKImpl.GetUpdateCDNPath()`（RVA `0xDE4C18`）是抽象 SDK 基类接口。
+2. Android 实现 `LTSDKImpl_Android.GetUpdateCDNPath()`（RVA `0xDEAB10`）转入 Android 原生入口。
+3. `LTSDKNative_Android.LT_GetUpdateCDNPath()`（RVA `0xDEAB68`）是原生桥接方法。
+4. 该 native 方法最终跳转到 JNI/native 实现区域；当前 artifact 没有 Java/Kotlin DEX、SDK jar/aar 或其 Java 侧实现，因此在现有静态材料中看不到真正发出 HTTP 请求的 URL、HTTP 方法、请求参数或签名算法。
+
+这比单纯的域名字符串扫描更明确：**请求实现位于 Android 原生 SDK 桥接侧，不能仅凭 Unity IL2CPP 反汇编恢复出具体接口地址。**
+
+### 额外确认的配置字段
+
+`GameConfig` 的静态字段布局已由 `dump.cs` 确认：`CDN_LIST` 位于静态字段偏移 `0x58`，`CDN_URL` 位于 `0x88`；`PlatformSDK.CDNList` 则是实例字段偏移 `0x150`。它们是不同配置存储位置，不应混为同一个字段。
+
+### 对产物完整性的复核
+
+另一份 `apk-deep-analysis` artifact（`16920556071`）与 Run46 的产物相比，仅报告文本大小不同，仍然没有原始 DEX 或 smali；因此不能用它来还原 Java SDK。Run48 的 provider-trace artifact 含 IL2CPP 输入和函数反汇编，但同样不含 DEX/Java SDK 包。
+
+### 当前结论与下一步
+
+已确认 Unity/IL2CPP 侧调用确实交给 Android 原生 SDK 的 `LT_GetUpdateCDNPath`；具体 HTTP 请求在原生 SDK 的 Java/JNI/so 侧。下一步应检查原 APK 的 `libclient.so`、`libprimekit.so`、`libprimekitjni.so` 等 SDK 原生库及其 JNI 注册/字符串引用，或取得对应 SDK 的 Java/Kotlin DEX/jar/aar。尚未确认的 URL 不作猜测，也不修改服务端路由。
