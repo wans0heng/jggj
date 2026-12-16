@@ -325,3 +325,20 @@ Whether an individual manifest filename contains nested relative path components
 The download call-site disassembly confirms that the second argument to `MtWebClient.DownloadFileAsync` is loaded directly from the current `DownloadFile` object's `name` field at offset `0x10`. No filename transformation is visible between loading that field and the call. The third argument is the `FolderMod.GetFolder(5)` result.
 
 This establishes the call-site relationship, but does not yet prove that `DownloadFile.name` is identical to the first column of the original `filelist.txt` in every update path. The parser-to-object field assignment and actual manifest examples still need to be checked before specifying the server's exact filename normalization rules.
+
+
+### Manifest filename-to-download filename mapping confirmed
+
+The saved disassembly of `UpdateManager.ParseFileList(string, ref Dictionary<string, DownloadFile>)` (RVA `0xEC124C`) splits each manifest record on the pipe character (`|`) and constructs a `DownloadFile` using the first field as the constructor's `name` argument. The constructor signature is:
+
+```text
+DownloadFile(string name, int size, string md5, int tp, string ver1 = "", int index = 0)
+```
+
+The parser converts the third manifest field to the integer size and the fourth field to the integer type; it passes the second field as the MD5 string. This confirms the manifest record order used by this parser:
+
+```text
+filename | MD5 | size | type
+```
+
+Combining this with the `OnDownloadStart` call-site trace, the first manifest column becomes `DownloadFile.name`, and that exact field is passed as the `FileName` argument to `MtWebClient.DownloadFileAsync`. The effective local target therefore uses the manifest's first column without a separate version-directory prefix added by the download call site. Nested relative path behavior still depends on whether the first-column value itself contains path separators.
