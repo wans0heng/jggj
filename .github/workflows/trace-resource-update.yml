@@ -470,6 +470,54 @@ jobs:
           echo "Focused CDN methods disassembled:"
           ls -lh output/cdn-dataflow-asm
           wc -l output/cdn-dataflow-instruction-index.txt output/jadx-exact-cdn-bridge-xrefs.txt
+      - name: Target exact SDK callback and manifest method references
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          out=pathlib.Path("output")
+          data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
+          methods=data.get("ScriptMethod", [])
+          patterns=re.compile(r"(OnSDKCDNResult|SendGetUpdateCDNPath|OnSDKGetUpdateCDNPathFinish|GetUpdateCDNPath|GetCDNPath|DownloadRemoteFileList|ParseRemoteFileList|ParseFileList|OnErrorCDN|GetPathSuccess|GetPathFail|CheckRemoteVersion|ParseVersionConfig)",re.I)
+          selected=[]
+          for m in methods:
+              name=str(m.get("Name",""))
+              if patterns.search(name):
+                  try: addr=int(m.get("Address",0),0) if isinstance(m.get("Address"),str) else int(m.get("Address",0))
+                  except Exception: addr=0
+                  selected.append((addr,name,str(m.get("Signature",""))))
+          selected.sort(key=lambda x:(x[1],x[0]))
+          asm=out/"targeted-sdk-callback-asm"; asm.mkdir(exist_ok=True)
+          report=[]
+          for addr,name,sig in selected:
+              report.append(f"{addr:#x}\t{name}\t{sig}")
+              if addr:
+                  safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:100]
+                  dest=asm/f"{safe}_{addr:x}.asm"
+                  subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x900:x}","work/libil2cpp.so"],stdout=dest.open("w"),check=True)
+          (out/"targeted-sdk-callback-methods.tsv").write_text("\n".join(report)+"\n")
+          print("Targeted callback/parser methods:",len(selected))
+          for row in report: print(row)
+          # Correctly extract enclosing type declarations and all method signatures.
+          dump=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          class_names=("PlatformSDK","Main","GameSDK","GameSDKListener","UpdateManager","DownloadFile","GameConfig")
+          layouts=[]
+          for name in class_names:
+              starts=[i for i,line in enumerate(dump) if re.search(r"\b(?:public |private |internal )?(?:abstract |sealed |static )?(?:class|struct)\s+[^\n]*\b"+re.escape(name)+r"(?=\s*(?::|\{|<|//))",line)]
+              if not starts:
+                  layouts.append(f"===== {name}: no type declaration ====="); continue
+              for start in starts:
+                  depth=0; opened=False; end=start
+                  for j in range(start,len(dump)):
+                      depth+=dump[j].count("{")-dump[j].count("}")
+                      opened=opened or "{" in dump[j]
+                      if opened and depth==0: end=j; break
+                  layouts.append(f"===== {name} lines {start+1}-{end+1} =====")
+                  layouts.extend(dump[start:end+1])
+          (out/"targeted-sdk-class-layouts.txt").write_text("\n".join(layouts)+"\n")
+          PY
+          grep -RniE 'str x[0-9]+, \\[x[0-9]+, #(0x150|336)\\]|add x[0-9]+, x[0-9]+, #(0x150|336)' output/targeted-sdk-callback-asm > output/targeted-cdn-field-accesses.txt || true
       - name: Publish focused findings to job log
         if: always()
         run: |
