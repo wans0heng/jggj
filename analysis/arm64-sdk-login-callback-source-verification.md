@@ -102,6 +102,6 @@ The separate `GameSDKListener.onLoginSuccess(string msg)` callback at RVA `0x18A
 - `[object+0x80]` = `PlatformSDK.UserName`
 - `[object+0x98]` = `PlatformSDK.Token`
 - `[object+0xF8]` = `PlatformSDK.qkChannelType` (32-bit integer)
-- `[object+0x170]` = string field not yet identified
+- `[object+0x170]` = `PlatformSDK.LoginType`
 
 This confirms the callback populates the actual UID, username, and token fields used by the game. The JSON key literals and exact key-to-field pairing remain unresolved; the destination fields are confirmed from their offsets. Do not confuse this second bridge callback with `OnSDKLoginFinish(string json)` at RVA `0x1897464`.
