@@ -2019,3 +2019,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 这就是此前寻找的赋值点：并非由 `0xB1458C` 写入，而是由 `0xB075E4` 的 stream-directory 匹配循环经 slot 指针间接写入。该结论由具体的 `str x9,[x8,#8]` 和 `str w9,[x8,#0x10]` 指令及 #Blob 分支的 slot 地址共同支持。
 
 这将下一步缩小为：从 SBJB 目录中取得 #Blob 的真实 offset/length，并按 #Blob heap 的条目编码解析目标引用。两个 token 的最终 URL 字符串仍未恢复。
+
+
+## Run38：核对当前恢复的原始文件，确认 SBJB 容器输入尚未包含在分析包中
+
+本轮直接检查当前工作目录中的全部已恢复文件，并核对原始字节：
+
+1. 当前分析包实际包含 `dump.cs`、`global-metadata.dat`、`libil2cpp.so`、方法地址索引和此前导出的函数汇编；没有 APK 本体，也没有独立的 SBJB 容器文件。
+2. `global-metadata.dat` 文件大小为 9,068,280 bytes，文件头为 `AF 1B B1 FA`，符合 Unity IL2CPP global metadata 的 magic；文件内未发现 `SBJB`、`#Blob` 或 `#Strings` 这些容器/stream 标记。因此它不是 `0xB075E4` 正在解析的 SBJB 输入容器，不能拿它冒充该容器来提取 #Blob heap。
+3. 对当前恢复目录做原始字节搜索，也没有找到包含 `SBJB` 标记的文件。GitHub 仓库代码搜索 `SBJB` 未找到已提交的容器样本。
+4. 由此，Run37 已经确认的是解析器如何把 SBJB 目录中的 `#Blob` 数据区地址/长度写入 descriptor；但当前证据包缺少被解析的那份实际容器数据，所以无法据此计算真实 #Blob offset/length，也无法解出两个 kind8 token 对应的 blob 项内容。
+5. 本轮不对 `global-metadata.dat` 做错误的 #Blob heap 解析，不猜测目标字符串或 CDN URL。
+
+下一步必须取得 APK 中实际传给 `0xB07DDC` 的 SBJB 输入文件，或从 APK 的 assets / StreamingAssets / 其他资源目录中定位该文件。拿到该样本后，才能按已确认的 SBJB 目录格式提取 #Blob 并继续解析两个目标引用。当前不需要重新上传 2GB APK；如果能从 APK 解包结果中单独取出包含 `SBJB` 的那个文件，上传该文件即可。
