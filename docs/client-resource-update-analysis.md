@@ -1191,3 +1191,12 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 因此完整数据流已确认：SDK回调 `fileUri` → 本地文件MD5校验 → `unzipfileList`入队 → 后台线程出队 → `UnZipFile(fileUri, Resources目录, ..., true)`。在这条路径中，`fileUri`是本地待解压ZIP文件路径，而不是普通资源下载URL。
 - `StartPreDownloadUnZip()`（`0xEB8EC0`）负责启动/调度该解压处理流程；其对队列和后台任务进行检查，并将预下载解压进度状态推进到 `UnZipProgress=3` 的相关路径。
 - 仍待确认：ZIP文件最初由Android SDK哪一个Java方法/输入流写入、具体落盘目录、何时调用 `LT_BaseOpenPreDownloadInputStream_begin(json)`，以及解压完成后如何调用 `LT_BasesubmitPreDownloadUpdateResult`反馈结果。
+
+
+## SDK CDN callback JSON and URL builder trace (runs 28–33, 2026-12-16)
+
+- The SDK JSON callback parser at `OnSDKGetUpdateCDNPathFinish` (RVA `0x18A1300`) enumerates JSON keys and compares them using `System.String.Equals(string,string)` (RVA `0x1EC22A4`). Static pointer resolution confirms the exact outer key names and casing: `CDNList`, `Result`, `MSG`, and `Code`.
+- The `Result` value is converted through `System.Boolean.Parse(string)` (RVA `0x1759D0C`), so it is a boolean represented as a string in this parsing path. Do not infer the types of `MSG` or `Code` without further tracing.
+- `GetPathSuccess(JsonData)` (RVA `0x18A7FB4`) reads the nested key `domainList` from the CDN object. This is distinct from the outer `CDNList` key.
+- `DownloadRemoteFileList` (RVA `0xEBE704`) splits the CDN provider string on comma and builds a six-element string array before calling `String.Concat(string[])` (RVA `0x1EC86E0`). Two static string values referenced by the builder have been resolved as `/` and `/update.txt`. The other static string sources and their exact ordering remain under investigation; do not yet publish a guessed final URL template.
+- The SDK callback JSON schema is now partially established, but success/failure handling and the full URL template are not yet complete. No server routes should be changed based on an assumed template.
