@@ -60,3 +60,5 @@ jobs:
             git commit -m "Publish Run 15 original client analysis reports"
             git push
           fi
+
+# Trigger report publication workflow.
