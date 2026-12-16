@@ -395,3 +395,12 @@ This confirms the callback architecture and types at the final game-facing bound
 The call at RVA `0xEBEAA0` in `UpdateManager.DownloadRemoteFileList` targets `System.String.Concat(string[] values)` (RVA `0x1EC86E0`), not a six-argument `String.Concat` overload. The method first builds/populates a string array, then passes that array to the one-argument array overload to produce the URL string. It subsequently passes the resulting string to the remote-list download helper.
 
 This narrows the mechanism but does not yet identify every array slot's exact value. In particular, the current evidence is insufficient to publish a literal manifest URL template or claim the array has exactly six entries. The previous shorthand description of a "six-part concatenation" should be treated as unverified; the confirmed fact is array-based concatenation.
+
+
+### CDN provider string is split into candidate URLs on comma
+
+The `UpdateManager.DownloadRemoteFileList` disassembly constructs a one-character separator containing decimal value `44` (ASCII comma, `,`) and calls the string-splitting routine on the string returned by `PlatformSDK.GetCDNPath()`. The resulting string array is stored in the `UpdateManager.cdnURLList` instance field at offset `0xF0`.
+
+The method then iterates that array, so the provider response is a comma-separated list of CDN candidates, not necessarily one URL. This is consistent with the previously confirmed candidate rotation state (`cdnIdx`) and CDN-change retry path.
+
+The subsequent manifest-URL builder uses an array-based concatenation call. Its assembly includes dynamically populated entries derived from the candidate list; the exact complete array layout and all fixed prefix/suffix values remain unresolved. Do not treat the manifest URL as a fixed six-component template.
