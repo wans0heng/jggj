@@ -387,11 +387,70 @@ jobs:
           set -euo pipefail
           python3 scripts/download_original_update_resources.py
           cp -a output/original-update-probe/. output/
+      - name: Correct exact SDK and updater method mappings
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          p=pathlib.Path("work/dump/script.json")
+          out=pathlib.Path("output")
+          if not p.exists():
+              print("script.json missing; skip exact method mapping")
+              raise SystemExit(0)
+          data=json.loads(p.read_text(errors="replace"))
+          methods=data.get("ScriptMethod", [])
+          terms=re.compile(r"PlatformSDK|GameSDK|OnSDKCDNResult|SendGetUpdateCDNPath|GetCDNPath|CDNList|UpdateManager|DownloadRemoteFileList|ParseRemoteFileList|ParseFileList|ParseVersionConfig|GetVersionUrl", re.I)
+          picked=[]
+          for m in methods:
+              name=str(m.get("Name",""))
+              if terms.search(name):
+                  picked.append(m)
+          def fmt_addr(v):
+              try: return int(v,0) if isinstance(v,str) else int(v)
+              except Exception: return 0
+          picked.sort(key=lambda m:(str(m.get("Name","")),fmt_addr(m.get("Address",0))))
+          lines=[]
+          asm=out/"exact-method-asm"; asm.mkdir(exist_ok=True)
+          for m in picked:
+              addr=fmt_addr(m.get("Address",0))
+              name=str(m.get("Name",""))
+              sig=str(m.get("Signature",""))
+              lines.append(f"{addr:#x}\\t{name}\\t{sig}")
+              if addr:
+                  safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:100]
+                  dest=asm/(f"{safe}_{addr:x}.asm")
+                  subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x500:x}","work/libil2cpp.so"],stdout=dest.open("w"),check=True)
+          (out/"exact-sdk-updater-method-map.tsv").write_text("\\n".join(lines)+"\\n")
+          print("ScriptMethod entries:",len(methods),"exact matching methods:",len(picked))
+          print("\\n".join(lines[:180]))
+          # Parse class declarations by brace depth; print field/property declarations only.
+          dump=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          names=("PlatformSDK","Main","GameSDK","GameSDKListener","LTSDKNative_Android","UpdateManager","GameConfig")
+          report=[]
+          for cls in names:
+              starts=[i for i,line in enumerate(dump) if re.search(r"\\bclass\\s+.*\\b"+re.escape(cls)+r"(?=\\s*(?::|\\{|<|//))",line)]
+              report.append("===== "+cls+" =====")
+              if not starts:
+                  report.append("NOT FOUND"); continue
+              for start in starts:
+                  depth=0; opened=False; end=start
+                  for j in range(start,len(dump)):
+                      depth+=dump[j].count("{")-dump[j].count("}")
+                      opened=opened or "{" in dump[j]
+                      if opened and depth==0:
+                          end=j; break
+                  for j in range(start,end+1):
+                      line=dump[j].strip()
+                      if (" RVA:" in line or "public " in line or "private " in line or "protected " in line or "internal " in line):
+                          report.append(f"{j+1}: {line[:500]}")
+          (out/"exact-sdk-updater-class-members.txt").write_text("\\n".join(report)+"\\n")
+          PY
       - name: Publish focused findings to job log
         if: always()
         run: |
           set -euo pipefail
-          for f in output/server-manifest-string-xrefs.txt output/server-manifest-code-contexts.txt output/platformsdk-cdnlist-field-xrefs.txt output/cdn-producer-method-index.tsv output/gameconfig-static-storage-xrefs.txt output/focused-method-index.tsv output/focused-class-layouts.txt output/jadx-predownload-bridge-report.txt; do
+          for f in output/server-manifest-string-xrefs.txt output/server-manifest-code-contexts.txt output/platformsdk-cdnlist-field-xrefs.txt output/cdn-producer-method-index.tsv output/gameconfig-static-storage-xrefs.txt output/focused-method-index.tsv output/focused-class-layouts.txt output/jadx-predownload-bridge-report.txt output/exact-sdk-updater-method-map.tsv output/exact-sdk-updater-class-members.txt; do
             if [ -f "$f" ]; then
               echo "===== $f ====="
               head -c 24000 "$f" || true
