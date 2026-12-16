@@ -40,6 +40,7 @@ class TestServerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            getSharedPreferences("server_runtime", MODE_PRIVATE).edit().putBoolean("auto_start", false).apply()
             serverState = "STOPPING"
             ServerLog.add(this, "收到停止命令")
             stopServer()
@@ -48,6 +49,7 @@ class TestServerService : Service() {
             return START_NOT_STICKY
         }
 
+        getSharedPreferences("server_runtime", MODE_PRIVATE).edit().putBoolean("auto_start", true).apply()
         serverState = "STARTING"
         startForeground(NOTIFICATION_ID, buildNotification())
         if (server == null) {
@@ -151,7 +153,8 @@ class TestServerService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        ServerLog.add(this, "APP 从最近任务列表移除，后台服务继续尝试运行")
+        // Foreground + START_STICKY keeps the HTTP service independent from the UI task.
+        ServerLog.add(this, "APP 从最近任务列表移除；前台 HTTP 服务继续运行")
         super.onTaskRemoved(rootIntent)
     }
 
