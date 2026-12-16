@@ -1510,3 +1510,18 @@ Further inspection of the local full disassembly confirms the parser's execution
 This establishes that the raw source buffer and auxiliary metadata are prepared in earlier passes, before the kind-8 row pass. It narrows the next investigation to the input/descriptor construction feeding `0xB0DAF8` and the earlier preparation passes. A broad static search for stores to offsets `+0x1D8`, `+0x1E0`, and `+0x610` is not enough to identify the owner because those offsets occur in many unrelated native structures; no unrelated match is treated as the target descriptor's initializer.
 
 No actual values for the target descriptor's row data or source buffer have yet been recovered. The URL components for tokens `0x93A1` and `0xA4A5` therefore remain unresolved.
+
+
+### Run15: Android Java SDK predownload bridge is stubbed; no ZIP writer found in the exposed methods
+
+Run15 completed the original APK Java decompilation (JADX scanned 11,807 Java files). The published report is `docs/analysis-results/run15/jadx-predownload-bridge-report.txt`. The relevant implementation is `sources/com/longtugame/rjsdk/BaseSDK.java`, around lines 1432-1470 in the decompiled source:
+
+- `LT_BasegetPreDownloadlsSupport()` logs the call and unconditionally returns `false`.
+- `LT_BasegetPreDownloadQueryList(String fileName, String fileMD5)` only logs the arguments and checks whether `fileName` is null/empty. It does not query a resource list or start a download.
+- `LT_BaseOpenPreDownloadInputStream_begin(String json)` only parses the supplied JSON as a `JSONArray`, reads `fileUri` from element zero, calls `Uri.parse(fileStrUri)`, and logs. It does not open an `InputStream`, create a file, or write ZIP bytes.
+- `LT_BasesubmitPreDownloadUpdateResult(int status, String fileName)` only logs and checks for an empty filename. No result is submitted by this Java method.
+- `SDKJsonDefine.java` declares the keys `current_length`, `file_length`, `file_name`, `file_uri`, `MD5`, and `state`. These are constants only; their presence does not prove an active download/write implementation.
+
+This is direct decompilation evidence that the exposed Android Java implementation of these four LT predownload entry points is stubbed/disabled. In particular, the Java method does not establish that `fileUri` is a local ZIP path: it merely parses it as an Android Uri. Do not infer an Android storage directory or a Java-side file writer from this bridge.
+
+This does not invalidate the separately verified Unity IL2CPP path that accepts a `fileUri` string, MD5-checks it, queues it for unzip, and extracts into the Resources folder. It means the producer of that URI and the mechanism that supplies the bytes are still unresolved, or the path is inactive in this APK build. The next investigation must determine whether another SDK/native component implements the callback, whether the feature is disabled at runtime (consistent with the unconditional `false` support result), and which code path, if any, actually invokes the Unity callback. No server predownload endpoint should be implemented based only on these stubs.
