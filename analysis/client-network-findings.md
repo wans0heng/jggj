@@ -117,8 +117,8 @@ Source: `sjkwj/lib/arm64-v8a/libil2cpp.so`, ELF64 AArch64, GNU Build ID `bae1389
 
 The outgoing frame construction is now resolved at the call-site level:
 
-1. In the send routine around `0xFAD0F0..0xFAD244`, the message object is held in `x21`; the backing output stream is `x20), and the stream-view object is stored at `[x19+0xB0]`.
-2. At `0xFAD130`, the routine reads the backing stream's length from `[x20+0x18]), subtracts the 8-byte header, and calls `0x1E006C8` with offset `8` and body length `streamLength-8`.
+1. In the send routine around `0xFAD0F0..0xFAD244`, the message object is held in `x21`; the backing output stream is `x20`, and the stream-view object is stored at `[x19+0xB0]`.
+2. At `0xFAD130`, the routine reads the backing stream's length from `[x20+0x18]`, subtracts the 8-byte header, and calls `0x1E006C8` with offset `8` and body length `streamLength-8`.
 3. `0x1E006C8` initializes the stream-view layout: backing stream pointer at `+0x10`, total length at `+0x18` (body length + 8), and slice offset at `+0x1C` (8).
 4. At `0xFAD154..0xFAD15C`, a virtual method on the message object is called through vtable slot `0x1B8`, with the stream view as its argument. This is the message serialization call corresponding to the client's `WriteTo` pattern.
 5. At `0xFAD168..0xFAD16C`, helper `0x1E00914` obtains the underlying stream's current Position and adds the view offset. Since the payload has just been written after the 8-byte reservation, this yields the final frame position/length.
