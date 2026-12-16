@@ -2608,3 +2608,16 @@ Run61 对以下两个根地址分别探测 `filelist.txt`、`insidelist.txt`、`
 现阶段已经能确认：version API → updateUrl 子目录 → version/recommend JSON 这部分是可实际访问的；但真正的资源清单入口仍未命中。下一步应优先解析通用调用分发器 RVA `0x2520584` 的方法元数据/注册信息，及 JSON 回调 `OnSDKGetUpdateCDNPathFinish` 中的字段提取逻辑；同时在不猜测路径的前提下，从客户端配置/清单下载器的字符串和调用参数中继续还原真实清单 URL 模板。
 
 本轮没有修改远端服务、客户端配置或 APK。
+
+
+## Run62 静态复核更正：deab68 是 IL2CPP 运行时调用分发，不是可见的 JNI 调用
+
+对 Run61 artifact 中 `LTSDKNative_Android_LT_GetUpdateCDNPath_deab68.asm` 做逐指令复核后，修正前文对该跳转的表述：
+
+- `LTSDKImpl_Android.GetUpdateCDNPath`（`0xDEAB10`）本身只做初始化/取对象，随后尾跳到 `0xDEAB68`。
+- `LTSDKNative_Android.LT_GetUpdateCDNPath`（`0xDEAB68`）在 `0xDEAC64–0xDEAC8C` 从对象/方法元数据取出接收对象、方法信息及参数，最后无条件分支到 `0x2520584`。
+- 调用前寄存器传递形式为 `x0=目标对象`、`x1=方法信息`、`x2=参数指针`、`x3=null`。因此这个目标是 IL2CPP 通用运行时调用入口，而不是在此处直接看到 JNI `CallStaticVoidMethod` 或 Java 方法名。
+- 所以不能仅凭这段汇编说“native wrapper 在这里调用了 Java BaseSDK.LT_GetUpdateCDNPath”。更准确的结论是：该 SDK native wrapper 通过 IL2CPP 方法元数据/运行时分发执行目标实现；目标最终是否落到 Java 桥接、托管代理或另一层 native 实现，仍要解析 `0x2520584` 对应的符号/方法元数据和初始化注册路径。
+- 同时，Java 反编译中可见的 `BaseSDK.LT_GetUpdateCDNPath()` 仍只有日志输出；目前没有证据证明它会发起请求或主动回调。
+
+本轮不改变 CDN 地址、服务端路由或 APK。Run62 workflow 已启动（run ID `49775054977`）；其新增任务将导出通用分发入口附近的方法映射及 Java 回调交叉引用，待 APK 下载与分析阶段完成后再据此定案。
