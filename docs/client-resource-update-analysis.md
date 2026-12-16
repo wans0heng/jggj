@@ -2000,3 +2000,22 @@ These spellings must not be treated as interchangeable without tracing the produ
 这也解释了之前的字段偏移：reader/context 是 descriptor `+0x8)，所以 context `+0x78) 对应 descriptor `+0x80) 的 `#Blob` stream descriptor，context `+0x80) 对应 descriptor `+0x88) 的 blob data pointer，context `+0x88) 对应 descriptor `+0x90) 的 blob length。
 
 当前新确认的是 stream 类型/槽位映射；尚未从实际容器中解出两个 token 对应的 blob 内容，也尚未把它们转换成最终 CDN URL 字符串。后续应以 `#Blob` heap 的实际数据及 kind8 引用偏移继续解析，不能把 blob heap offset 当作 UTF-8 字符串偏移而跳过 blob 项目的长度前缀。
+
+
+## Run37：找到 descriptor +0x88/+0x90 的实际赋值指令（直接反汇编确认）
+
+本轮重新逐条检查 `0xB075E4` 的 stream-directory 循环，发现并纠正此前“该函数没有写入 +0x88/+0x90”的判断。此前只检查了对 context 固定偏移的直接写入，遗漏了通过 stream-slot 指针间接写入的情况。
+
+在 `0xB07724–0xB07874`：
+1. `x19` 保存 reader/context 指针；`[x19+0x40]` 保存已定位的 SBJB 容器主区段基址。
+2. 每条目录记录的名称指针在 `x27)，相对数据偏移在 `w22)，记录长度在 `[x21+4])。
+3. `0xB07840–0xB07858` 对匹配的 stream slot 执行：
+   - `[slot+0x00] = name pointer`
+   - `[slot+0x08] = SBJB data base + directory offset`
+   - `[slot+0x10] = directory record length/flags field`
+4. 对 `#Blob` 名称的比较分支，slot 指针为 `context+0x78`。因此其 data pointer 写入 `context+0x80)，长度/记录字段写入 `context+0x88)。由于 reader/context 参数是 `descriptor+0x8)，换算为 descriptor 绝对偏移即：
+   - `descriptor+0x88` = SBJB 主区段基址 + #Blob 目录偏移
+   - `descriptor+0x90` = #Blob 目录记录的长度/字段
+5. 这就是此前寻找的赋值点：并非由 `0xB1458C` 写入，而是由 `0xB075E4` 的 stream-directory 匹配循环经 slot 指针间接写入。该结论由具体的 `str x9,[x8,#8]` 和 `str w9,[x8,#0x10]` 指令及 #Blob 分支的 slot 地址共同支持。
+
+这将下一步缩小为：从 SBJB 目录中取得 #Blob 的真实 offset/length，并按 #Blob heap 的条目编码解析目标引用。两个 token 的最终 URL 字符串仍未恢复。
