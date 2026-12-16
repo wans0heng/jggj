@@ -519,3 +519,18 @@ candidateCDN
 ```
 
 A is the same static string at indices 1 and 3. D is the separate static string at index 5. Their literal values are not yet decoded. This correction supersedes the earlier note that assigned `VERSION_SHOW` to slot 5 and treated slot 4 as an unidentified static string.
+
+
+### Literal suffix D identified: `/update.txt`
+
+The relocation at global pointer slot `0x32AC330` resolves to address `0x33807E0`. The saved `metadata-stringliteral.json` maps string-literal address `0x33807E0` to the exact value `/update.txt`. In `DownloadRemoteFileList`, the value loaded through this global pointer is stored in URL-array slot 5.
+
+Therefore, the final component D in the six-element manifest URL concatenation is confirmed as the literal suffix `/update.txt`. This is the manifest filename suffix, not a guessed path.
+
+The remaining unknown component A (duplicated at slots 1 and 3) is still unresolved. The corrected high-confidence expression is now:
+
+```text
+candidateCDN + A + GameConfig.CDN_LIST + A + GameConfig.VERSION_SHOW + "/update.txt"
+```
+
+The exact runtime class identity for the two GameConfig offset matches and the literal value of A still need final cross-reference confirmation before the complete URL can be treated as fully reconstructed.
