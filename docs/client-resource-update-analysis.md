@@ -2056,3 +2056,18 @@ These spellings must not be treated as interchangeable without tracing the produ
 已检查的 `original-client-runtime-config-assets` 产物只包含 config bundle 和 config 文本，没有 `zlsioh.dat` 原始内容；`original-client-analysis` 产物也只包含 IL2CPP 元数据、dump 和索引文件，没有该资源。尝试下载完整 2GB 级 APK 分析 artifact 未成功，故没有声称已提取该文件。
 
 下一步需要取得 `assets/zlsioh.dat` 的原始 56,524 bytes，先验证 SBJB magic，再读取其目录中的 `#Blob` heap，追踪两个 kind8 token。文件内容未取得前，目标 URL 字符串仍未知。
+
+
+## Run40：成功提取 assets/zlsioh.dat，并验证它不是 SBJB parser 的直接输入
+
+本轮修改并运行 GitHub Actions 工作流，从原始 APK release asset 中单独提取 `assets/zlsioh.dat`。提取任务成功完成（workflow run `49722422434`），产物 artifact `16964832861`，文件实际大小为 56,524 bytes。
+
+对实际字节内容的检查结果：
+1. 文件开头 4 bytes 为 `01 06 03 00)，不是 `SBJB`。
+2. 文件偏移 `0x3C) 的 little-endian uint32 为 `0x12D8`。
+3. `0xB075E4` 的汇编明确从输入 buffer 的 `+0x3C` 读取该偏移，定位到 `buffer+0x12D8`，并比较该处 4 bytes 与立即数 `0x424A4253`（little-endian ASCII `SBJB`）。
+4. 在 `zlsioh.dat` 的 `0x12D8` 处实际字节为 `62 59 E1 95`，不匹配 `SBJB`。因此可以排除“zlsioh.dat 原样直接传入 `0xB075E4`”这一假设；尚不能排除它经过解密/解包后成为 parser 输入。
+5. 文件偏移 `0x60` 存在 zlib stream（以 `78 DA` 开始）；直接解压该 stream 得到 12,160 bytes，解压结果中也未发现 `SBJB`、`#Blob`、`#Strings` 或标准 stream 名称。故不能把这段解压结果认作目标 SBJB 容器。
+6. 文件中其他 header 字段/区段可能描述加密或其他编码数据，但本轮尚未确认其算法或与 `0xB07DDC` 的调用关系。
+
+因此，Run39 的“候选文件”目前只代表资源清单中最值得检查的 .dat 文件；Run40 已证明它不是 SBJB parser 的直接输入。接下来应沿 `0xB07DDC` 的真实调用者向上追踪，确认 parser 输入 buffer 在调用前经历了哪些解密、解压或转换，并验证是否由 `zlsioh.dat` 生成。两个 CDN 动态字段仍未还原，不能据此改写服务端 URL。
