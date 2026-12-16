@@ -738,3 +738,20 @@ The original `UpdateManager.UnZipFile(string zipFile, string dir, string passwor
 This proves that ZIP extraction has an explicit directory-creation step associated with the current ZIP entry path. It is distinct from the ordinary resource downloader's `BinFile.WriteApp` path, for which the inspected implementation only concatenates output directory + filename and opens the resulting file; no parent-directory creation call has been established there.
 
 Important limit: the current disassembly slice does not yet establish whether the ZIP extraction's CreateDirectory argument is always the entry's parent directory or the full entry path in every branch. Do not use this finding to claim that ordinary manifest downloads support nested folders. A definitive statement requires tracing the exact values in registers `x21/x23/x24` around `0xEC2D48–0xEC2D90` and the subsequent file-open path.
+
+
+### ZIP extraction parent-directory behavior: exact path dataflow confirmed
+
+The full instruction dataflow for `UpdateManager.UnZipFile` (RVA `0xEC2BB0`) resolves the earlier uncertainty:
+
+- The current ZIP entry path is read from the entry object field at `0xEC2CE8` into `x24`.
+- `0xEC2CF0–0xEC2CF4` checks whether this entry path is null or empty.
+- For a non-empty entry path, `0xEC2D14` calls `System.IO.Path.GetDirectoryName(entryPath)` (RVA `0x2078E00`).
+- `0xEC2D20–0xEC2D2C` concatenates the supplied extraction root `dir` (`x21`) with that parent-directory string.
+- `0xEC2D6C` calls `System.IO.Directory.CreateDirectory(combinedRootAndParent)`.
+- `0xEC2D48–0xEC2D54` separately calls `System.IO.Path.GetFileName(entryPath)` (RVA `0x207978C`) to obtain the leaf filename.
+- The later output-file construction uses extraction root + parent-directory + leaf filename.
+
+This confirms that ZIP extraction explicitly creates the parent directory for an entry with a non-empty directory component, then extracts using the leaf filename. Entries without a parent component skip this parent-directory creation step. This is stronger than the earlier conclusion and resolves the exact argument passed to `CreateDirectory`.
+
+It remains a separate behavior from ordinary manifest downloads: the ordinary downloader still has no confirmed equivalent parent-directory creation call in its `BinFile.WriteApp` path.
