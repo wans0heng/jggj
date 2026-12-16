@@ -2084,3 +2084,23 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 目前静态调用链只说明 descriptor 构造/解析函数被一个更高层的运行时解析流程使用；没有证据证明 `zlsioh.dat` 会进入这条链。Run40 已证明该文件原样不满足 SBJB magic 检查。
 
 下一步应从 `0xA6933C` 所在函数的上游对象/缓冲区来源继续追踪，并识别在调用 `0xB07D90` 前的输入构造步骤。除非能在该路径中找到 `zlsioh.dat` 的读取/解码引用，否则不把该文件与 SBJB parser 绑定。两个 CDN path 字段仍未恢复。
+
+
+## Run42：纠正 SBJB parser 的调用场景，并完成 config.bundle 的实际解包检查
+
+本轮从 `dump.cs` 中找到 `HybridCLR.RuntimeApi` 的正式方法声明，并与原始机器码调用约定逐项比对：
+
+1. `dump.cs` 明确声明：
+   - `HybridCLR.RuntimeApi.LoadMetadataForAOTAssembly(byte[] dllBytes, HomologousImageMode mode)`
+   - 原生重载：`LoadMetadataForAOTAssembly(byte* dllBytes, int dllSize, int mode)`
+2. 原生代码 `0xA69334–0xA6933C` 将外层函数的 `x0/x1` 参数原样传递给 `0xB07D90)，并设置 `w2=1)。这与原生重载的 (dllBytes, dllSize, mode) 参数形态一致。
+3. `0xB07D90` 再调用 `0xB07DDC` 创建/解析 descriptor。因此，`0xB07DDC`、`0xB075E4`、`#Blob` stream 这一整条解析链至少明确服务于 HybridCLR AOT metadata assembly 的解析流程。此前把这条链直接当作 CDN URL 字段的来源，证据不足；Run31–41 中关于它们与 CDN 字段的直接关联应视为未证实，不能用来推导 CDN URL。
+4. 这并不否定 `#Blob` heap 是该 AOT metadata parser 的输入组成部分；但要证明两个 kind8 token 属于哪个实际 AOT metadata assembly，仍需找到 `LoadMetadataForAOTAssembly` 的真实输入来源和加载文件。
+5. 同时，本轮成功按 UnityFS 格式解包了原 APK 的 `assets/config.bundle`：
+   - UnityFS 版本 8，Unity 2020.3.40f1；
+   - block-info 位于文件尾，289 个 LZ4 压缩块；
+   - 解压后的 CAB serialized payload 为 37,874,400 bytes；
+   - 在 payload 偏移 `0xAE0` 找到 SQLite 数据库，提取后包含 527 张配置表。
+6. SQLite 配置库包含游戏业务表（例如 `conf_Surver`、`conf_ServerGroup`），但当前检查的 `conf_Surver.url` 是问卷 URL，不是 CDN 更新配置。实际更新 CDN 仍由 `assets/config.txt` 中的 `CDN_LIST` 提供；远程清单 URL 拼接的两个动态字段仍未解出。
+
+下一步应回到真正的资源更新路径：查明 `DownloadRemoteFileList` 中两个 kind8 静态字段的运行时初始化来源，并且在确认它们所属的 AOT metadata image 后再解释其内容。不要继续把所有 HybridCLR parser 内部结构自动等同于 CDN 协议字段。
