@@ -2621,3 +2621,57 @@ Run61 对以下两个根地址分别探测 `filelist.txt`、`insidelist.txt`、`
 - 同时，Java 反编译中可见的 `BaseSDK.LT_GetUpdateCDNPath()` 仍只有日志输出；目前没有证据证明它会发起请求或主动回调。
 
 本轮不改变 CDN 地址、服务端路由或 APK。Run62 workflow 已启动（run ID `49775054977`）；其新增任务将导出通用分发入口附近的方法映射及 Java 回调交叉引用，待 APK 下载与分析阶段完成后再据此定案。
+
+
+## Run62 最终产物：SDK 调用已解析到 Unity AndroidJavaClass.CallStatic
+
+Run62（Actions run `49775054977`，artifact `16986114303`）全部 20 个分析步骤成功完成。检查 artifact `original-client-resource-update-pipeline` 后，得到一个重要的定案：
+
+### 1. `0x2520584` 的真实目标
+
+Run62 的 IL2CPP 方法映射明确标注：
+- `0x2520584` = `UnityEngine.AndroidJavaObject.CallStatic`
+- 签名：`CallStatic(string methodName, object[] args)`
+- `LTSDKNative_Android` 静态字段 `s_JavaClass` 类型为 `AndroidJavaClass`。
+- `LTSDKNative_Android.LT_GetUpdateCDNPath`（RVA `0xDEAB68`）将 `s_JavaClass` 对象、静态方法名和参数数组传给上述 `CallStatic`。静态方法名字符串池中存在精确字符串 `LT_GetUpdateCDNPath`（literal RVA `0x3389598`）。
+
+因此，前文“可能是托管代理层或 native 注册层”的不确定性已缩小：**这个 native wrapper 确实走 Unity 的 Android Java 静态方法调用路径，调用名为 `LT_GetUpdateCDNPath` 的 Java 静态方法。** 不是网络请求函数，也不是通用 managed callback 本身。
+
+### 2. APK 中可见 Java 实现是空操作
+
+JADX 对应源码 `com/longtugame/rjsdk/BaseSDK.java`：
+```java
+public static void LT_GetUpdateCDNPath() {
+    Log.d(LOG_TAG, "LT_GetUpdateCDNPath");
+}
+```
+方法体只有日志，没有联网、没有构造 CDN 域名列表，也没有 `UnityPlayer.UnitySendMessage` 回调。因此，静态 APK 可见的这条 SDK 实现不会为游戏产生 CDNList。
+
+边界：`s_JavaClass` 的具体类名初始化来自 `LTSDKNative_Android..cctor`；本轮已确认其类型及被调用的方法名，但尚未单独导出该 cctor 汇编。因此，不能只凭字段名将类对象初始化类名写死为 `BaseSDK`。不过 APK 中唯一检索到的同名 Java 静态方法位于上述 BaseSDK，且实现为空。
+
+### 3. 游戏侧回调格式及其处理
+
+- Java 常量 `GET_UPDATE_CDN_PATH = "OnSDKGetUpdateCDNPathFinish"`。
+- Java JSON key 常量 `CDN_LIST = "CDNList"`。
+- IL2CPP 侧存在 `GameSDKListener.OnSDKGetUpdateCDNPathFinish(string json)`（RVA `0x18A1300`）、`GetPathSuccess(JsonData)`（RVA `0x18A7FB4`）和 `GetPathFail(int)`（RVA `0x18A8340`）。
+- 成功回调最终可进入 `Main.OnSDKCDNResult(true, domainList)`，把域名列表写入 `PlatformSDK.CDNList`；但 Java 空实现没有触发这条链的证据。
+
+### 4. 资源清单网络探测的最终结论
+
+Run62 在 2026-12-16 对 version API 和两个已知 CDN 根目录重复探测：
+- `getVersion?serviceId=4001&version=0.1.251` 返回 HTTP 200，`updateUrl=https://4007151206.cdn.123clouddisk.com/4007151206/ZZ`，`version=0.1.270`。
+- 两个 CDN 域名的 `version.json` 和 `recommend.json` 都返回 HTTP 200。
+- 两个 CDN 域名的 `filelist.txt`、`insidelist.txt`、`update.txt` 都返回 HTTP 403，JSON 错误码 1023（文件不存在）。
+- `recommend.json` 当前返回的首区地址为 `127.0.0.1:18086`，看起来是测试/占位数据，不能当作可用公网服务器地址。
+
+所以现在可以明确：**版本接口和 CDN 元数据端点可访问；但已知客户端清单文件名在 updateUrl 根目录下都不存在。** 尚未找到真实资源清单的可用远端 URL，也不能据此生成可用的客户端 CDN 配置。
+
+### 5. 对方案 B 的影响与下一步
+
+原 APK 中调用的 SDK 方法在可见 Java 层为空，而 CDNList 的实际消费链依赖该 SDK 回调。这说明“只改 APK 中的 CDN URL”可能不够：还必须确定如何让游戏获得有效的 `PlatformSDK.CDNList`，或确认 updater 是否存在独立于该回调的 CDN 配置入口。
+
+下一轮优先做两件事：
+1. 单独反汇编 `LTSDKNative_Android..cctor`（RVA `0xDF8848`），确定 `s_JavaClass` 实际绑定的 Java 类名。
+2. 从 `UpdateManager.DownloadRemoteFileList`、`ParseRemoteFileList` 和 URL 拼接汇编继续追查清单路径的动态前缀/文件名来源；只按二进制已证明的路径探测，不枚举猜测路径。
+
+本轮没有修改远端服务、客户端配置或 APK。
