@@ -229,6 +229,17 @@ jobs:
                   else: out.append(f"[{i}] 0x{p:x}: outside il2cpp section")
           pathlib.Path("output/url-static-string-decoded.txt").write_text("\\n".join(out))
           PY
+      - name: Trace exact static-field storage behind CDN URL segments
+        run: |
+          set -euo pipefail
+          for spec in 335b6f0:335b780 333cfa8:333d0a8 333cb80:333cc80 3341c00:3341d00 33402b0:33403b0 33807e0:3380860; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -s --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/cdn-static-storage-bytes.txt
+          done
+          for slot in 325bba8 325e740 326d078 3270af0 3252850 32ac330; do
+            grep -i "^0000000000*$slot " output/elf-relocations.txt >> output/cdn-static-storage-relocations.txt || true
+          done
+          grep -n -B 4 -A 8 -E '335b6f0|333cfa8|333cb80|3341c00|33402b0|33807e0' work/elf-relocations.txt > output/cdn-static-storage-xrefs.txt || true
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
