@@ -1229,3 +1229,15 @@ A full local disassembly cross-reference confirms `a60f50` initializes the runti
 The 88-byte record contains multiple tagged metadata references, not a plaintext URL string. The builder resolves record fields at offsets including `+0x00`, `+0x04`, `+0x08`, `+0x0C`, `+0x10`, `+0x14`, `+0x18`, and later fields, and stores the resulting references into a constructed runtime object. In particular, the reference resolved from record offset `+0x0C` is stored at constructed-object offset `+0x58`; this is a useful candidate field to compare with the URL builder's object-field access chain, but the identity/value of that field is not yet established. The parallel 80-byte record supplies additional copied metadata fields.
 
 This narrows the next task: recover the actual kind-8 record contents for indices `0xA4A5` and `0x93A1` after runtime initialization, identify which record field is consumed by the URL builder, then decode its final managed string. Do not interpret the raw tagged tokens in `.data` as pointers or strings; the startup initializer replaces/resolves them at runtime. No URL path or server route is confirmed by this run.
+
+
+### Run49 correction: exact URL object-field to metadata-record mapping
+
+A closer instruction-by-instruction read of `a62054` corrects the prior tentative field mapping. The URL builder reads two constructed-object fields: object `+0x58` (88) and object `+0x38` (56). In `a62054`, the value stored at object `+0x58` comes from resolving the tagged reference at 88-byte record offset `+0x10` (not `+0x0C`). The tagged reference at record offset `+0x0C` is resolved separately and stored at object `+0x50` (80); the earlier statement that `+0x0C` populated object `+0x58` is withdrawn.
+
+The URL object's `+0x38` field is populated as part of a 16-byte pair copied from the resolved value of the tagged reference at record offset `+0x08`: the resolver returns a pointer to a 16-byte value, which is copied into object offsets `+0x20` and `+0x30`; the second 64-bit member therefore lands at object `+0x38`. Thus the two URL segments map to different sources:
+
+- URL segment sourced from object `+0x58` -> resolve the kind-8 88-byte record's tagged field at `+0x10`.
+- URL segment sourced from object `+0x38` -> resolve the kind-8 88-byte record's tagged field at `+0x08`, then take the second 64-bit member of the returned 16-byte pair.
+
+The builder also copies a separate 80-byte companion record into later object fields; this is not the direct source of the two URL string fields above. The indices `0xA4A5` and `0x93A1` still need to be matched to the two actual kind-8 records and their resolved field values. No plaintext path has been recovered yet.
