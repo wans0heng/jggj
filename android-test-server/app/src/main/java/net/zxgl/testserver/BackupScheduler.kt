@@ -60,3 +60,27 @@ class BackupBootReceiver : BroadcastReceiver() {
         }
     }
 }
+
+    
+/** Restores the HTTP foreground service after reboot only when the user had left it enabled. */
+class ServerBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        val app = context.applicationContext
+        val enabled = app.getSharedPreferences("server_runtime", Context.MODE_PRIVATE)
+            .getBoolean("auto_start", false)
+        if (!enabled) return
+        try {
+            val serviceIntent = Intent(app, TestServerService::class.java)
+                .setAction(TestServerService.ACTION_START)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                app.startForegroundService(serviceIntent)
+            } else {
+                app.startService(serviceIntent)
+            }
+            ServerLog.add(app, "开机恢复：按上次设置启动 HTTP 服务")
+        } catch (e: Exception) {
+            ServerLog.add(app, "开机恢复服务失败：${e.javaClass.simpleName}")
+        }
+    }
+}
