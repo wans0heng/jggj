@@ -1210,3 +1210,8 @@ The two object-derived URL segments are not plain string pointers in the static 
 ### Correction from run45: object-field token dispatch
 
 Run45 disassembled the resolver used by the object-derived URL fields. The values `0x2000A4A5` and `0x200093A1` are passed to `a61c78`, which extracts the top six bits (`value >> 26`) as dispatch value 8 and the low 26 bits as indices `0xA4A5` and `0x93A1`. They are not kind-1 tokens with indices `0x5252`/`0x49D0`; that earlier interpretation in the run44 note was incorrect and is withdrawn. Dispatch value 8 enters `b128e0`, which resolves an entry from a metadata/runtime table and caches the resulting object. The exact resolved managed object and its string field have not yet been identified. The two path values therefore remain unknown; continue by tracing the table entry for indices `0xA4A5` and `0x93A1` and the object initialization that populates the fields.
+
+
+### Run46 follow-up: kind-8 resolver cache path
+
+Reviewing the full disassembly from run46 clarifies the kind-8 path. `a61edc` extracts `token >> 26` and the low 26-bit index, dispatches kind 8 through the resolver table to `b11fc8`. `b11fc8` first checks a per-kind cache array at runtime-context offset `+3176` (`0xC68`) indexed by the low 26-bit index. On cache miss it enters the metadata-object construction path (`b603f0` / `a62054`), then stores the resulting pointer back in that cache. This confirms the values are runtime metadata handles, not direct pointers or plaintext strings. The disassembly does not yet establish the managed object's class or reveal the two URL path strings. Next trace the kind-8 construction path and the metadata record selected for indices `0xA4A5` and `0x93A1`; do not infer the path values yet.
