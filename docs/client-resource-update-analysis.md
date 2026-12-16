@@ -2071,3 +2071,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 6. 文件中其他 header 字段/区段可能描述加密或其他编码数据，但本轮尚未确认其算法或与 `0xB07DDC` 的调用关系。
 
 因此，Run39 的“候选文件”目前只代表资源清单中最值得检查的 .dat 文件；Run40 已证明它不是 SBJB parser 的直接输入。接下来应沿 `0xB07DDC` 的真实调用者向上追踪，确认 parser 输入 buffer 在调用前经历了哪些解密、解压或转换，并验证是否由 `zlsioh.dat` 生成。两个 CDN 动态字段仍未还原，不能据此改写服务端 URL。
+
+
+## Run41：反向追踪 SBJB parser 创建函数的直接调用者
+
+本轮对 arm64 `.text` 指令做了静态 BL immediate 目标扫描，并用反汇编复核：
+
+1. 对目标 `0xB07DDC` 的直接 BL 引用只找到 `0xB07DA0`。该位置位于小型包装函数 `0xB07D90` 内，包装函数先调用 `0xB07DDC`，再对返回对象执行后续处理。
+2. 对包装函数入口 `0xB07D90` 的直接 BL 引用只找到 `0xA6933C`。
+3. `0xA6933C` 调用前明确设置 `x0=x20`、`x1=x19)、`w2=1)，然后调用 `0xB07D90`。因此真正需要继续向上追的是 `0xA6933C` 所在的运行时解析流程，而不是假设文件名 `zlsioh.dat` 就是它的输入。
+4. 对 `0xB0821C` 的直接 BL 引用只发现 `0xB07F64`，与 descriptor 构造函数内部传入的原始 buffer/长度一致。
+5. 目前静态调用链只说明 descriptor 构造/解析函数被一个更高层的运行时解析流程使用；没有证据证明 `zlsioh.dat` 会进入这条链。Run40 已证明该文件原样不满足 SBJB magic 检查。
+
+下一步应从 `0xA6933C` 所在函数的上游对象/缓冲区来源继续追踪，并识别在调用 `0xB07D90` 前的输入构造步骤。除非能在该路径中找到 `zlsioh.dat` 的读取/解码引用，否则不把该文件与 SBJB parser 绑定。两个 CDN path 字段仍未恢复。
