@@ -1035,3 +1035,17 @@ The `OnLoadedFile(string fileName, NotifyConstState state, string err)` body at 
 - It then schedules/invokes the generated closure method `<OnLoadedFile>b__0` (RVA `0x10B896C`) through the runtime callback helper path (`0x12C1B14–0x12C1B50`). The closure method is the place where the stored callback delegate and the captured arguments are consumed.
 
 This proves that `OnLoadedFile` dispatches the completion result through the `DownloadFileCompleted` delegate field, with the exact filename/state/error payload, using a generated closure. It does not yet identify which `UpdateManager` method is assigned to that delegate; that assignment must be found in the `UpdateManager.OnDownloadStart` setup path or its initialization/callback wiring. This is the next trace target. It also means the earlier `LogPointBySDK` call at the end of `UpdateManager.OnDownloadCompleted` is unrelated to this `MtWebClient` delegate dispatch mechanism.
+
+
+### Confirmed event wiring: UpdateManager.OnDownloadCompleted is subscribed to MtWebClient.DownloadFileCompleted
+
+The `UpdateManager.OnDownloadStart` body at RVA `0xEBA9DC` contains the concrete registration sequence:
+
+- It creates a new `MtWebClient` via `.ctor` at `0x12C2394` and stores the instance in `UpdateManager.m_MtWebClient` (`this + 0x30`) at `0xEBAFFC–0xEBB000`.
+- It reads the new client's `DownloadFileCompleted` field (`MtWebClient + 0x40`) at `0xEBB00C`.
+- It constructs a delegate of the exact generic type `Action<string, NotifyConstState, string>` via constructor RVA `0x177E048` (`dump.cs` identifies this instantiation as `Action<string, NotifyConstState, string>..ctor`). The delegate target is the current `UpdateManager` instance (`x19`); the method-info values are loaded from metadata slots in this registration sequence (`0xEBB020–0xEBB03C`).
+- It combines the existing completion delegate with the newly created delegate using `Delegate.Combine` at RVA `0x1AF9918` (`0xEBB040–0xEBB04C`) and stores the result back into `MtWebClient + 0x40` at `0xEBB064`.
+- The matching `UpdateManager` instance method is `OnDownloadCompleted(string fileName, NotifyConstState state, string err)` at RVA `0xEC1940`; its signature exactly matches the delegate type and it is the completion handler registered by this setup path.
+- After event wiring, `OnDownloadStart` sets up the resource output folder and progress bookkeeping, iterates `downloadList`, and calls `MtWebClient.DownloadFileAsync` for each pending file (`0xEBB16C–0xEBB210`, call at `0xEBB204`). Its arguments include the current CDN download URL, manifest filename, output directory, and speed-limit value.
+
+This closes the callback registration chain: `MtWebClient.LoadW3File` -> `OnLoadedFile` -> `DownloadFileCompleted` -> `UpdateManager.OnDownloadCompleted`. The final `LogPointBySDK` call inside `OnDownloadCompleted` remains a logging call and is separate from this event dispatch.
