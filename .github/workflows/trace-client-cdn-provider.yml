@@ -55,6 +55,9 @@ jobs:
           aarch64-linux-gnu-objdump -d -C --start-address=0xf4abd8 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseVersionConfig.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xf41528 --stop-address=0xf41610 work/libil2cpp.so > output/FolderMod_Init.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xf41a88 --stop-address=0xf41b38 work/libil2cpp.so > output/FolderMod_GetFolder.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41610 --stop-address=0xf41770 work/libil2cpp.so > output/FolderMod_CreateFolder_full.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf4c0d8 --stop-address=0xf4c500 work/libil2cpp.so > output/GameConfig_cctor.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf4b220 --stop-address=0xf4b310 work/libil2cpp.so > output/GameConfig_GetVersionUrl.asm
           aarch64-linux-gnu-readelf -SW work/libil2cpp.so > output/elf-sections.txt
           aarch64-linux-gnu-readelf -rW work/libil2cpp.so > output/elf-relocations.txt
           aarch64-linux-gnu-objdump -s -j .data work/libil2cpp.so > output/data-section.txt
