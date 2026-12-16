@@ -135,3 +135,35 @@ The exact six-part URL assembly in `DownloadRemoteFileList` is still not mapped 
 ### Next trace targets
 
 The next workflow run is being expanded to disassemble `MtWebClient.DownloadFileAsync`, `LoadW3File`, `OnLoadedFile`, `CreateFile`, `GetFileLength`, `IsErrorCode`, `UpdateManager.OnDownloadFileFailed`, `OnDownloadFileListFailed`, and the file MD5 helper methods. This should establish the real payload URL, disk-write behavior, and integrity-check sequence.
+
+## Payload transfer and integrity verification trace (2026-12-16, workflow run 12)
+
+The corrected run 49679548509 completed successfully and its artifact includes the actual ARM64 method bodies that were missing from the prior trace.
+
+### Confirmed payload-transfer behavior
+
+- MtWebClient.DownloadFileAsync(string Url, string FileName, string OutPathName, int SpeedLimite) is the file-transfer entry point. Its body records the supplied URL, file name, and output path in a download-info object before starting the transfer.
+- MtWebClient.LoadW3File(MtDownFileInfo pInfo) performs HTTP response processing. The disassembly explicitly accepts HTTP status 200 (OK) and 206 (Partial Content); other statuses follow an error path.
+- The response body is read as a stream in repeated chunks and forwarded through the file-writing callback path. The trace shows progress accounting and a short delay in the read loop.
+- Important limitation: accepting status 206 does not, by itself, prove the client sends a Range request. The exact request headers and byte-range construction still need to be confirmed before requiring a particular Range behavior from the server.
+- MtWebClient.CreateFile(PathName, Name, byte[] bts, int Cnt) is part of the write path. Its signature confirms that the path/name and byte buffer/count are passed to the file creation/write routine; the exact final filename composition and temporary-file/rename behavior still need a closer trace.
+
+### Confirmed post-download validation
+
+UpdateManager.OnDownloadCompleted contains a direct integrity-check sequence for a completed resource:
+
+1. It obtains the downloaded resource's expected MD5 and expected size from its DownloadFile record.
+2. It calls Utils.FileUtil.md5FileStream(downloadedFilePath) and compares the returned MD5 string with the expected MD5. A mismatch branches to the failure path.
+3. It calls Utils.FileUtil.GetFileLength(downloadedFilePath) and compares the actual byte length with the expected size. A mismatch also branches to the failure path.
+
+This establishes that the original client validates both MD5 and byte length after download. The resource manifest's MD5 and size values must therefore describe the exact payload bytes served, not a compressed or transformed representation.
+
+### What remains unresolved
+
+- The exact URL construction for each individual payload file.
+- Whether/how the request uses HTTP Range headers (206 acceptance is confirmed; Range request generation is not yet proven).
+- Exact final on-disk path composition and whether a temporary file is renamed after completion.
+- Retry count, delay, and mirror-selection behavior after payload failures.
+- Exact relationship between the four-field remote manifest entry and the additional DownloadFile fields such as version/index flags.
+
+No server endpoint, URL template, or resource layout has been changed based on these findings. Continue tracing the request setup, write completion, and failure branches before implementing compatibility changes.
