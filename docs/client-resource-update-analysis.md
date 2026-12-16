@@ -369,3 +369,22 @@ The saved `metadata-stringliteral.json` contains the exact, case-sensitive strin
 These are not merely words inferred from a log: they are distinct string literals in the original binary, and the `GameSDKListener.GetPathSuccess(JsonData)` implementation performs multiple `JsonData` key lookups before forwarding the parsed result to the game callback. The associated diagnostic format lists the same four fields in the order `domainList, result, msg, code`.
 
 The exact lookup-to-local-variable mapping and success-condition logic are still not fully established from the current extracted evidence. For implementation purposes, treat these four exact JSON key spellings as confirmed vocabulary, but do not yet assume optionality, types, default values, or failure semantics for each field.
+
+
+### Raw SDK CDN callback JSON parsing path traced
+
+The original IL2CPP dump gives the raw SDK entry point as:
+
+```text
+GameSDKListener.OnSDKGetUpdateCDNPathFinish(string json)
+```
+
+Its ARM64 implementation at RVA `0x18A1300` parses the incoming JSON string into a `JsonData` object, performs keyed lookups against that object, and ultimately forwards a boolean plus a string to:
+
+```text
+GameSDKListener.OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)
+```
+
+The downstream callback at RVA `0x1891BE0` forwards those two values to the game's callback delegate. Separately, `GetPathSuccess(JsonData)` and `GetPathFail(int)` are the SDK's success/failure handler methods.
+
+This confirms the callback architecture and types at the final game-facing boundary: boolean result + string domain list. It does not yet prove the exact JSON key-to-value mapping, whether the raw JSON uses `result` as a boolean or numeric/string value, or which conditions select the success/failure handler. Do not implement those details based only on the log-field names.
