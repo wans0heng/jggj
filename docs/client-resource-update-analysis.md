@@ -1453,3 +1453,18 @@ A fresh instruction-level audit of `0xB0F110` and the complete `0xB0FCC4` body r
 - In the kind-8 branch (`0xB0F1B4–0xB0F1E4`), the parser separately consults arrays at `+0xB68`, `+0xB80`, `+0xB98`, and `+0xBA0`, then derives a source-buffer location from `object +0x88` and the decoded offset. It subsequently appends 12-byte `(64-bit derived value, 32-bit tagged index)` pairs to `+0xBA0` (or the class-4 vector at `+0xC18`). These 12-byte pairs are a more relevant lead for reconstructing the actual source references than treating the `+0xAB0` registry row as a string.
 
 This correction does not invalidate the resolver's structural access to `descriptor +0xAB0 + index*0x10`; it narrows what the rows inserted by this specific call site represent. The exact source records for tokens `0x200093A1` and `0x2000A4A5` still need to be traced through their actual producer and the parallel 12-byte/56-byte tables. No CDN string has been recovered in this run.
+
+
+### Run69: exact 12-byte kind-8 derived-pair layout recovered
+
+A direct audit of `0xB0F1BC–0xB0F35C` now establishes the fields written to the kind-8 12-byte vector at descriptor `+0xBA0`:
+
+- The parser selects a 56-byte kind-8 record using `descriptor +0xB68 + (record_index * 0x30)`; the index comes from the `+0xB80` lookup table.
+- It reads the record's 32-bit field at `record +0x28` and stores that value zero-extended as the first 64-bit word of the derived pair (`sp+0x28`).
+- It derives a byte position from the source-buffer pointer `descriptor +0x88` and the offset returned by `0xB103E0`; for ordinary values it calls `0xB0BF58` to measure/resolve the encoded source item, then computes the resulting offset relative to the source-buffer base.
+- It combines that relative offset with the descriptor's runtime registration index from `+0xA60` in the upper six bits (`offset | (registration_index << 26)`), and stores this 32-bit tagged value as the second word of the pair (`sp+0x30`).
+- The 12-byte pair is appended at `descriptor +0xBA0`, with the end pointer at `+0xBA8` advanced by 0x0C. If the vector is full, `0xB327A4` grows it.
+
+Therefore the 12-byte records are not raw string bytes. They are `(source-record value, descriptor-tagged byte offset)` pairs. The first word points to/identifies the corresponding 56-byte record's `+0x28` value; the second word identifies a location in the descriptor's original metadata buffer. This gives a concrete route to reconstruct the source metadata bytes for the two target tokens: resolve their 56-byte record index through the `+0xB80` mapping, read `record+0x28`, then use the paired tagged offset to locate the encoded source item in the buffer at `+0x88`.
+
+The exact 56-byte record indices and raw buffer bytes for tokens `0x200093A1` and `0x2000A4A5` have not yet been extracted. No CDN path is claimed in this run.
