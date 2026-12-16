@@ -770,3 +770,17 @@ The full `BinFile.WriteApp(string OutPath, string Filename, byte[] bts, int N)` 
 No call to `Path.GetFileName`, `Path.GetFullPath`, `Directory.CreateDirectory`, or an explicit slash/backslash sanitization routine appears in this method. The filename is concatenated as supplied. This establishes that `WriteApp` itself does not sanitize path components or create parent directories; it does not prove that no earlier caller/parser validation exists elsewhere.
 
 Implementation constraint: do not treat arbitrary manifest filenames as safe. The server-side manifest generator should emit only expected relative asset paths, reject absolute paths and traversal components such as `..`, and ensure parent directories exist if nested ordinary downloads are intended. These are defensive compatibility constraints, not claims that the original client performs those checks.
+
+
+### Download completion states and failed-file cleanup (enum cross-check)
+
+The original `NotifyConstState` enum in `dump.cs` defines exactly:
+- `Success = 1`
+- `NotExist = 2`
+- `Error = 3`
+
+The `UpdateManager.OnDownloadCompleted(string fileName, NotifyConstState state, string err)` method is at RVA `0xEC1940`. Its disassembly contains explicit `System.IO.File.Exists(string)` and `System.IO.File.Delete(string)` calls (Delete RVA `0x13202B8`, Exists RVA `0x1320560`) on a non-success/error-handling path. Thus the completion handler can remove an existing local file during failure handling; it is not correct to assume every failed or incomplete file is always retained for Range resume.
+
+The method also performs file metadata/hash-related processing and branches on the callback state, but the current static trace does not yet establish a universal retry count, retry delay, or that every MD5/size mismatch follows exactly the same deletion branch. Do not implement a fixed retry policy from this evidence alone. The separate `OnDownloadFileFailed()` callback is at RVA `0xEBC090`; it contains a CDN-list index update/modulo operation and selects another candidate when available, but the precise stop condition and relationship to per-file retry attempts still require tracing its callers and state fields.
+
+The safe compatibility conclusions are: preserve the three callback state values; support file deletion/restart after certain failures; and do not assume Range resume is used after every failure. Range support is independently confirmed in `MtWebClient.LoadW3File`, but the decision to retain or delete a partial file is controlled by the higher-level completion/error path.
