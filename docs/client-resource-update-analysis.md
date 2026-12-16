@@ -1906,3 +1906,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 这确认了 `+0x88` 缓冲区在进入 `0xB0E810` 前已经由更早的输入/构造阶段准备好。本轮尚未锁定该字段的写入者，因此不把任何候选函数认定为其加载入口。
 
 下一步应从 descriptor 的创建者和传入原始 buffer 的调用链入手，定位 `+0x88` 的首次赋值，再还原两条 kind8 引用最终关联的字符串对象。实际 CDN path 仍未确认。
+
+
+## Run31：确认 descriptor 的原始输入缓冲区解析入口
+
+本轮从原始 `libil2cpp.so` 重新反汇编 `0xB07DDC`、`0xB0821C` 和 `0xB075E4`，确认以下调用链：
+
+1. `0xB07DDC` 分配大小为 `0xD48` 的 descriptor 对象，初始化注册编号 `+0xA60` 和多组内部区域，然后将原始输入指针及长度传给 `0xB0821C`。
+2. `0xB0821C` 首次进入时检查 descriptor `+0xA50`；首次解析会置位该标志，并跳转调用 `0xB075E4`，传入的是 descriptor 内嵌区域 `descriptor+0x8`。
+3. `0xB075E4` 把传入的原始 buffer 指针、长度及结束指针写入内嵌 reader 状态，并从 buffer 中检查头部/版本标记，随后按 header 中的偏移解析多组子区段和记录。
+4. 这建立了明确的数据入口链：原始 buffer → `0xB07DDC` → `0xB0821C` → 内嵌 reader `0xB075E4`。因此 kind8 parser 使用的内容来自这套已解析的输入数据结构，而不是直接把 token 当作 metadata 文件偏移。
+5. 本轮尚未证明 descriptor `+0x88` 的首次写入指令，也没有恢复两个 kind8 token 的最终字符串。虽然 `0xB0E810` 会从该字段读取缓冲区基址，但不能据此把 `0xB075E4` 的 reader 指针直接等同于 descriptor `+0x88`。
+
+下一步需沿 `0xB075E4` 建立的子区段/记录引用，定位把解析结果写入 descriptor `+0x88` 的具体赋值点，并继续解析两个 token 对应的 kind8 引用链。实际 CDN URL path 仍未确认。
