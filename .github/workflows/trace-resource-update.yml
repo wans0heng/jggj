@@ -360,6 +360,28 @@ jobs:
           PY
           test -s output/gameconfig-static-storage-xrefs.txt
           
+      - name: Resolve dynamic servers manifest naming
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,pathlib,re
+          data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
+          strings=data.get("ScriptString",[])
+          hits=[]
+          for x in strings:
+              value=x.get("Value","")
+              if re.search(r"servers-|server.?list|recommend\\.json|version\\.json|filelist|insidelist|update\\.txt",value,re.I):
+                  hits.append(f'{x.get("Address",0):#x}\\t{value}')
+          pathlib.Path("output/server-manifest-string-xrefs.txt").write_text("\\n".join(hits)+"\\n")
+          dump=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          contexts=[]
+          for i,line in enumerate(dump):
+              if re.search(r"servers-|server.?list|recommend\\.json",line,re.I):
+                  contexts.append(f"--- dump.cs line {i+1} ---")
+                  contexts.extend(dump[max(0,i-8):min(len(dump),i+12)])
+          pathlib.Path("output/server-manifest-code-contexts.txt").write_text("\\n".join(contexts)+"\\n")
+          print("Matching literal strings:",len(hits),"code contexts:",len(contexts))
+          PY
       - name: Download and probe original update resources
         run: |
           set -euo pipefail
