@@ -196,6 +196,13 @@ jobs:
           aarch64-linux-gnu-objdump -s --start-address=0x2000a490 --stop-address=0x2000a510 work/libil2cpp.so >> output/url-string-targets-sample.txt
           aarch64-linux-gnu-objdump -s --start-address=0x20009390 --stop-address=0x20009410 work/libil2cpp.so >> output/url-string-targets-sample.txt
           aarch64-linux-gnu-objdump -s --start-address=0x2000ae80 --stop-address=0x2000af00 work/libil2cpp.so >> output/url-string-targets-sample.txt
+      - name: Decode URL builder string data in IL2CPP section
+        run: |
+          set -euo pipefail
+          for spec in 200068b0:20006930 20006b70:20006c40 20009390:20009430 2000a490:2000a520 2000ae70:2000af40; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -s -j il2cpp --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/url-string-data-il2cpp.txt
+          done
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
