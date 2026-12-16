@@ -146,6 +146,11 @@ jobs:
           keys={"domainList","result","msg","code"}
           pathlib.Path("output/sdk-json-key-string-addresses.txt").write_text("\\n".join(f"{x['value']} {x['address']}" for x in a if x.get("value") in keys))
           PY
+      - name: Capture remaining callback key pointers
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -s --start-address=0x32a9d00 --stop-address=0x32a9e00 work/libil2cpp.so > output/sdk-json-key-slots-extra.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x3267d00 --stop-address=0x3267e00 work/libil2cpp.so >> output/sdk-json-key-slots-extra.txt
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
