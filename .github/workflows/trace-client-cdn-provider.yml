@@ -99,9 +99,19 @@ jobs:
               if rva is None: continue
               name=re.sub(r"[^A-Za-z0-9_]+","_",line.strip())[:70]
               path=f"output/{name}_{rva:x}.asm"
-              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x900:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
+              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x1800:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
           pathlib.Path("output/cdn-callback-methods.txt").write_text("\\n\\n".join(out))
           PY
+
+      - name: Trace JSON, Split, and URL concatenation helpers
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0x23f300c --stop-address=0x23f310c work/libil2cpp.so > output/JsonData_ToObject.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x23e7578 --stop-address=0x23e7678 work/libil2cpp.so > output/JsonData_get_Item.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x1ec297c --stop-address=0x1ec2a7c work/libil2cpp.so > output/String_Split.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x1ec86e0 --stop-address=0x1ec87e0 work/libil2cpp.so > output/String_Concat_array.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x1eb391c --stop-address=0x1eb3a1c work/libil2cpp.so > output/String_Concat_two.asm
+          grep -n -B 3 -A 3 -E 'JsonData|get_Item|Split\\(char\\[\\] separator\\)|Concat\\(string\\[\\] values\\)' work/dump.cs > output/helper-method-signatures.txt || true
 
       - name: Upload static-field trace
         if: always()
