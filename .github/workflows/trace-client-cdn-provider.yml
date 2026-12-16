@@ -240,6 +240,31 @@ jobs:
             grep -i "^0000000000*$slot " output/elf-relocations.txt >> output/cdn-static-storage-relocations.txt || true
           done
           grep -n -B 4 -A 8 -E '335b6f0|333cfa8|333cb80|3341c00|33402b0|33807e0' work/elf-relocations.txt > output/cdn-static-storage-xrefs.txt || true
+      - name: Trace URL builder prologue and metadata literal targets
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe704 --stop-address=0xebe830 work/libil2cpp.so > output/DownloadRemoteFileList-prologue.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe900 --stop-address=0xebea60 work/libil2cpp.so > output/DownloadRemoteFileList-object-fields.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x325b000 --stop-address=0x325c000 work/libil2cpp.so > output/metadata-runtime-resolver-nearby.asm || true
+          python3 - <<'PY'
+          import pathlib,struct,json
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          out=[]
+          for ptr in [0x20006b7f,0x20006b97,0x2000a4a5,0x200093a1,0x2000ae87,0x200068bf]:
+              off=ptr-0x20000000
+              out.append(f"===== mapped metadata pointer 0x{ptr:x}, candidate file offset 0x{off:x} =====")
+              for delta in [-8,-4,-2,-1,0,1,2,4,8]:
+                  p=off+delta
+                  if 0<=p<len(b):
+                      out.append(f"{delta:+}: {b[p:p+32].hex(' ')}")
+          pathlib.Path("output/metadata-pointer-byte-windows.txt").write_text("\n".join(out))
+          # Header section pairs and metadata string-literal table entries around the candidate offsets.
+          hdr=[]
+          for pos in range(8,0x100,8):
+              o,n=struct.unpack_from("<II",b,pos)
+              hdr.append(f"header+0x{pos:x}: offset=0x{o:x} size=0x{n:x}")
+          pathlib.Path("output/metadata-header-map.txt").write_text("\n".join(hdr))
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
