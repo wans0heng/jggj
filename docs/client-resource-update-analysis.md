@@ -1305,3 +1305,16 @@ The second target is `0x428` bytes before the first and lies in the same BSS reg
 ### Run56: `0x34B8750` is not evidence of metadata dispatch initialization
 
 A targeted xref scan for GOT slot `0x32701F8` found two code references, at `0xA365C4` and `0xA36670`. Both load the pointer and read a byte at object offset `+0x2`, testing bit 4. These references occur in `JNI_OnUnload`-related native cleanup/control flow and may call `0xA6BF50` depending on that flag. No writes to the dispatch table at `0x34B8B78` were found through this GOT slot. Therefore the nearby BSS target `0x34B8750` is not a supported lead for initializing the kind-dispatch table; the earlier proximity-based association remains unproven and should not be used as an initializer claim. The actual dispatch-table initializer remains unidentified.
+
+
+### Run57: direct dispatch-table population site identified
+
+A targeted scan of direct references to BSS address `0x34B8B78` found a confirmed write site at `0xB0D9B4`:
+
+- `0xB0D9A4`: load a 32-bit index from object `x19 + 0xA60`.
+- `0xB0D9A8–0xB0D9AC`: form the table base `0x34B8B78`.
+- `0xB0D9B4`: `str x19, [x9, x8, lsl #3]`, storing the descriptor/object pointer into `table[index]`.
+
+This establishes that the dispatch table is populated by registration logic, not only consumed by `a60f50`/`a62054`. The registered object's `+0xA60` field supplies the table index; the same object pointer is stored as the entry. This is consistent with the kind-indexed descriptor lookup seen at `0xB191B8` and the kind-8 descriptor fields at `+0xA80` and `+0xA68`.
+
+A second code site at `0xAA17DC–0xAA17EC` forms the same table base and calls a helper with arguments `(table_base, 0, 0x200)`. The argument pattern is consistent with clearing a 512-byte table, but the callee at `0xB12D2C` has not yet been semantically verified; therefore this is recorded as a likely table-clear operation, not a confirmed initializer. The exact owner/caller lifecycle of the registration function at `0xB0D9xx` remains to be established.
