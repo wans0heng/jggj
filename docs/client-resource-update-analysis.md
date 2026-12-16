@@ -798,3 +798,17 @@ A direct disassembly trace of `UpdateManager.OnDownloadCompleted` (RVA `0xEC1940
 Thus both MD5 mismatch and length mismatch are treated as validation failures, and the target file is deleted rather than accepted. This establishes cleanup on these two validation-failure paths. The remaining recovery path performs additional state/map lookups and queue-related work, but a fixed retry count or guaranteed immediate retry has not yet been established from this method alone. Do not state that every validation failure necessarily retries a specific number of times.
 
 The successful validation path continues into local update bookkeeping; the MD5 check precedes the length check. Range resume remains a lower-level transport capability, but these integrity-failure branches delete the file and therefore do not resume from the corrupted bytes.
+
+
+### CDN failover trigger and candidate rotation: exact state condition
+
+A cross-trace of `UpdateManager.OnDownloadCompleted` (RVA `0xEC1940`) and `UpdateManager.OnDownloadFileFailed` (RVA `0xEBC090`) narrows the CDN failover condition:
+
+- `OnDownloadCompleted` reads the callback state. When state equals `NotifyConstState.NotExist` (numeric value 2), it sets `UpdateManager.isCDNChange` (field offset `0xFC`) to true at `0xEC1B74–0xEC1B78`. The `Error` state (3) does not take this exact flag-setting branch.
+- `OnDownloadFileFailed` checks `isCDNChange` at `0xEBC300–0xEBC304`. If false, it does not rotate the CDN candidate in this block.
+- If true, it clears the flag, reads `cdnURLList` (field `0xF0`) and increments `cdnIdx` (field `0xF8`). The increment is reduced modulo the array length, so a non-empty candidate array cycles to the next index and wraps around. It then selects that candidate and constructs a new `cdnDownloadURL` value, storing it at field offset `0x88` (`0xEBC338–0xEBC384`).
+- The method then updates the resource-update status field at offset `0x60` to value 8 unless its prior state equals `0x13` (19), in which case it preserves that state.
+
+This proves that the specific CDN-rotation flag is set by callback state `NotExist`, not indiscriminately by every `Error` callback. It also proves that the candidate index wraps modulo the candidate-array length; it does not establish a bounded number of total attempts or a terminal stop condition. Do not translate this into “tries every CDN exactly once and then stops”: the observed index arithmetic is cyclic. Whether another scheduler/callback prevents endless repeated attempts must be determined from the surrounding update-state machine.
+
+The exact retry/requeue semantics for a failed individual file remain unresolved. The current evidence establishes the NotExist-triggered CDN URL rotation, not a guaranteed immediate re-download or a fixed per-file retry count.
