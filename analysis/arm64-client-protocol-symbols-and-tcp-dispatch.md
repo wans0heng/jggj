@@ -122,3 +122,19 @@ Evidence pointers:
 - `Dictionary<int,string>.Add`: RVA `0x229A120`.
 - `Dictionary<int,string>.ContainsKey`: RVA `0x229A394`.
 - `HashSet<int>.Add`: RVA `0x22B50E4`.
+
+
+## Refined InitAllMsgType semantics from instruction-level ARM64
+
+A second pass over the exact function range `0xFAAA9C–0xFAACB0` refines the earlier high-level description:
+
+- The function receives `FieldInfo[] fields` in x1 and `List<string> ignoreOutputType` in x2; the `TcpClient` instance is x0.
+- It clears `ignoreMsgId` before iterating the FieldInfo array.
+- For each non-null FieldInfo it calls the reflected static-value accessor with a null target. It then compares the returned boxed value's runtime type against the runtime `System.Int32` type. Non-Int32 static fields are not registered by this loop.
+- It reads the boxed Int32 value as the message ID. It skips the sentinel ID `-1` and avoids replacing an ID already present in `msgTypeMap`.
+- For a new ID it obtains the reflected field's name and inserts the pair `messageId -> fieldName` into `Dictionary<int,string>`.
+- It tests that same field name against `ignoreOutputType`; when the name is present, the corresponding numeric ID is added to `ignoreMsgId`.
+
+This makes the registry semantics materially clearer: **the map's string values are reflected static field names, not protobuf type names obtained from the message object**. The ignore list is likewise matched against those field names. The supplied `FieldInfo[]` and `ignoreOutputType` contents are still the missing inputs; without them the numeric IDs and exact registration set cannot yet be enumerated.
+
+Evidence: instruction sequence at `0xFAAB20–0xFAAC80`; boxed Int32 type check at `0xFAAB90–0xFAABA4`; dictionary lookup at `0xFAABC4`; field-name retrieval and dictionary insertion at `0xFAABE8–0xFAAC18`; ignore-name membership and HashSet insertion at `0xFAAC44–0xFAAC70`.
