@@ -984,3 +984,21 @@ The response stream read loop uses `w24` as the latest read result and accumulat
 When the stream read returns fewer than one byte, the code flushes any remaining buffered bytes if present, then reaches the completion call at `0x12C1744–0x12C1764` with state `1` (`Success`) unless the stop flag diverts execution. The EOF completion branch does not compare `m_LoadedSize` or `w26` against `m_MaxCnt` before issuing that success callback. Thus a premature EOF can be reported as transport-level Success by this method even if fewer bytes arrived than the length probe predicted.
 
 The separate `UpdateManager.OnDownloadCompleted` path already traced later compares the resulting file's MD5 and file length with the manifest entry; mismatches delete the file and enter error/recovery handling. Therefore the client uses a two-layer outcome: MtWebClient's read-loop completion callback is not sufficient to establish file integrity; the later manifest size/MD5 validation is the decisive integrity check. This is static disassembly analysis, not a live network reproduction.
+
+
+### Integrity failure versus CDN failover: do not conflate the recovery paths
+
+The `OnDownloadCompleted` disassembly (`0xEC1940` onward) shows the manifest-integrity failure path explicitly:
+
+- After computing the downloaded file MD5, the result is compared with the manifest MD5; mismatch branches to `0xEC22DC`.
+- If MD5 matches, the downloaded file length is obtained and compared with the manifest size; mismatch also branches to `0xEC22DC`.
+- At `0xEC22DC–0xEC22E4`, the downloaded file path is passed to `System.IO.File.Delete`.
+- The method then proceeds through its error/recovery handling and invokes its completion/delegate path; the integrity-failure branch is not the same as the previously identified `NotifyConstState.NotExist` branch.
+
+The CDN-rotation behavior has a separately proven trigger: `OnDownloadCompleted` sets `isCDNChange` when its incoming download state equals `NotifyConstState.NotExist` (2), and `OnDownloadFileFailed` checks that flag before advancing `cdnIdx` and updating `cdnDownloadURL`. No equivalent assignment setting `isCDNChange` was identified in the MD5/size mismatch branch. Therefore the supported conclusion is:
+
+- MD5/size mismatch: delete the bad file and enter the integrity-error/recovery path.
+- NotExist state (2): set the CDN-change flag; the subsequent failure handler rotates the CDN candidate.
+- It is not proven that an MD5/size mismatch automatically switches CDN. Do not implement that assumption in the server or claim it as original-client behavior.
+
+The exact retry count/termination behavior after integrity mismatch remains unresolved and requires tracing the remaining `OnDownloadCompleted` delegate and `OnDownloadFileFailed` callers. In particular, the worker's three-exception retry counter is a separate transport-exception mechanism and must not be generalized to integrity failures.
