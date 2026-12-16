@@ -26,6 +26,7 @@ class ResourceManagerActivity : Activity() {
     private lateinit var generate: Button
     private var current = AppFileManager.sharedStorageRoot()
     private val picking get() = intent.getBooleanExtra(AppFileManager.EXTRA_PICK_DIRECTORY, false)
+    private val pickKind get() = intent.getStringExtra(AppFileManager.EXTRA_PICK_KIND) ?: "resource"
     private val bg = Color.rgb(246,247,250)
     private val ink = Color.rgb(35,42,54)
     private val muted = Color.rgb(112,120,132)
@@ -46,13 +47,13 @@ class ResourceManagerActivity : Activity() {
             setBackgroundColor(bg)
         }
         root.addView(TextView(this).apply {
-            text = if (picking) "选择更新文件夹" else "更新文件设置"
+            text = if (picking) (if (pickKind == "control") "选择更新控制文件夹" else "选择游戏资源文件夹") else "更新文件设置"
             textSize = 24f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
         })
         root.addView(TextView(this).apply {
-            text = if (picking) "进入目标文件夹后，确认选择当前文件夹。" else "选择游戏更新资源目录，填写版本号，一键生成更新清单。"
+            text = if (picking) "进入目标文件夹后，确认选择当前文件夹。" else "分别选择资源目录和控制文件目录，填写版本号后生成更新清单。"
             textSize = 13f
             setTextColor(muted)
             setPadding(0,dp(6),0,dp(18))
@@ -73,7 +74,7 @@ class ResourceManagerActivity : Activity() {
             root.addView(btn("选择当前文件夹",accent,Color.WHITE) {
                 val safe = AppFileManager.canonicalDirectory(current)
                 if (safe == null) toast("当前文件夹不可用") else {
-                    setResult(RESULT_OK,Intent().putExtra(AppFileManager.EXTRA_SELECTED_DIRECTORY,safe.canonicalPath))
+                    setResult(RESULT_OK,Intent().putExtra(AppFileManager.EXTRA_SELECTED_DIRECTORY,safe.canonicalPath).putExtra(AppFileManager.EXTRA_PICK_KIND,pickKind))
                     finish()
                 }
             },match())
@@ -84,10 +85,31 @@ class ResourceManagerActivity : Activity() {
             root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             renderFolders(list)
         } else {
-            root.addView(btn("选择更新文件夹",accent,Color.WHITE) {
-                if (!AppFileManager.hasStorageAccess()) requestAccess()
-                else startActivityForResult(AppFileManager.directoryPickerIntent(this),PICK_ROOT)
-            },match())
+            val directoryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            fun directoryColumn(title: String, kind: String): LinearLayout {
+                val column = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8),dp(10),dp(8),dp(10))
+                    background = rounded(Color.WHITE,12)
+                }
+                column.addView(TextView(this).apply {
+                    text = title; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
+                })
+                val pathView = TextView(this).apply {
+                    textSize = 10f; setTextColor(muted); minHeight = dp(48); setPadding(0,dp(6),0,dp(6))
+                    text = (if (kind == "resource") ResourceCatalog.rootPath(this@ResourceManagerActivity) else ResourceCatalog.controlRootPath(this@ResourceManagerActivity))?.absolutePath ?: "尚未选择"
+                }
+                column.addView(pathView)
+                column.addView(btn("选择文件夹",accent,Color.WHITE) {
+                    if (!AppFileManager.hasStorageAccess()) requestAccess()
+                    else startActivityForResult(AppFileManager.directoryPickerIntent(this).putExtra(AppFileManager.EXTRA_PICK_KIND,kind), if (kind == "resource") PICK_RESOURCE else PICK_CONTROL)
+                }, LinearLayout.LayoutParams(-1,dp(48)))
+                return column
+            }
+            directoryRow.addView(directoryColumn("游戏资源目录","resource"), LinearLayout.LayoutParams(0,-2,1f))
+            val spacer = View(this); directoryRow.addView(spacer,LinearLayout.LayoutParams(dp(8),1))
+            directoryRow.addView(directoryColumn("更新控制目录","control"), LinearLayout.LayoutParams(0,-2,1f))
+            root.addView(directoryRow,match())
             gap(root,16)
             root.addView(TextView(this).apply {
                 text = "更新版本号"
@@ -151,7 +173,7 @@ class ResourceManagerActivity : Activity() {
         refreshStatus()
     }
 
-    private fun refreshStatus() {
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\n        super.onActivityResult(requestCode, resultCode, data)\n        if (resultCode != RESULT_OK || data == null) return\n        val path = data.getStringExtra(AppFileManager.EXTRA_SELECTED_DIRECTORY) ?: return\n        val directory = File(path)\n        runCatching { if (requestCode == PICK_CONTROL) ResourceCatalog.saveControlRootPath(this,directory) else if (requestCode == PICK_RESOURCE) ResourceCatalog.saveRootPath(this,directory) }\n            .onFailure { toast(it.message ?: "保存目录失败") }\n        buildUi(); refreshStatus()\n    }\n\n    private fun refreshStatus() {
         if (!::status.isInitialized) return
         status.text = if (picking) {
             "当前位置：\n${current.absolutePath}\n\n这里只显示文件夹，不提供其他文件操作。"
@@ -160,11 +182,12 @@ class ResourceManagerActivity : Activity() {
             if (selected == null) "尚未选择更新文件夹"
             else "当前更新文件夹：\n${selected.absolutePath}\n\n当前版本号：${ResourceCatalog.version(this)}"
         }
-        if (!picking && ::generate.isInitialized) generate.isEnabled = ResourceCatalog.rootPath(this) != null
+        if (!picking && ::generate.isInitialized) generate.isEnabled = ResourceCatalog.rootPath(this) != null && ResourceCatalog.controlRootPath(this) != null
     }
 
     private fun generateFiles() {
-        val folder = ResourceCatalog.rootPath(this) ?: run { toast("请先选择更新文件夹"); return }
+        val folder = ResourceCatalog.rootPath(this) ?: run { toast("请先选择游戏资源目录"); return }
+        if (ResourceCatalog.controlRootPath(this) == null) { toast("请先选择更新控制目录"); return }
         val ver = version.text.toString().trim()
         try { ResourceCatalog.setVersion(this,ver) } catch(e:Exception) { toast(e.message ?: "版本号格式不正确"); return }
         generate.isEnabled = false
@@ -204,5 +227,5 @@ class ResourceManagerActivity : Activity() {
     private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
     private fun sizeText(b:Long)=when { b<1024 -> "$b B"; b<1024L*1024 -> "${b/1024} KB"; b<1024L*1024*1024 -> "${b/(1024*1024)} MB"; else -> "${b/(1024L*1024*1024)} GB" }
 
-    companion object { private const val PICK_ROOT=7401 }
+    companion object { private const val PICK_RESOURCE=7401; private const val PICK_CONTROL=7402 }
 }

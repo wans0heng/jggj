@@ -12,6 +12,7 @@ object AppFileManager {
     const val EXTRA_PICK_DIRECTORY = "net.zxgl.testserver.extra.PICK_DIRECTORY"
     const val EXTRA_SELECTED_DIRECTORY = "net.zxgl.testserver.extra.SELECTED_DIRECTORY"
     const val EXTRA_PICK_KIND = "net.zxgl.testserver.extra.PICK_KIND"
+    const val EXTRA_PICK_KIND = "net.zxgl.testserver.extra.PICK_KIND"
     const val PICK_RESOURCE = "resource"
     const val PICK_CONTROL = "control"
 
