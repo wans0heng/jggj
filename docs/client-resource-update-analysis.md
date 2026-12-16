@@ -2714,3 +2714,19 @@ Run63 在 2026-12-16 再次请求版本 API 和两个已知 CDN 根目录，结�
 2. 根据 `UpdateManager` 对 CDNList、版本 JSON 和文件清单的真实数据流，确定远端清单的实际完整路径/命名来源。
 
 因此方案 B 暂不进入 APK 改包阶段。本轮未修改 APK、服务器配置或 CDN 文件。
+
+
+## Run64 补充：Java 类名与用户上传的资源工作目录（2026-12-16）
+
+### IL2CPP Java 类初始化器
+- Run64 的 `script.json`（`ScriptString`）中确认存在完整类名字符串 `com.longtugame.rjsdk.BaseSDK`（地址 54085336），同时存在 `LT_GetUpdateCDNPath`（地址 54039960）。
+- `LTSDKNative_Android..cctor` RVA `0xDF8848` 通过 AndroidJavaClass 构造路径初始化静态字段 `s_JavaClass`；与 Java 侧唯一同名静态方法相结合，确认该桥接类目标为 `com.longtugame.rjsdk.BaseSDK`。
+- Java 方法 `BaseSDK.LT_GetUpdateCDNPath()`（JADX 行 488-489）仅调用 `Log.d`，没有请求 CDN 或发送 `OnSDKGetUpdateCDNPathFinish` 的实现。回调常量仍为 `OnSDKGetUpdateCDNPathFinish`，JSON 键为 `CDNList`。
+- 因此，类名已解决，但原版 Java 入口仍未提供 CDN 列表；不能据此猜测 CDN URL，也不能将 `GameConfig.CDN_LIST` 与运行时 `PlatformSDK.CDNList` 混为一谈。
+
+### 用户上传的 1.zip 内容核验
+- 压缩包包含 `Metadata/global-metadata.dat`（9,068,280 bytes；SHA-256 `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`，根目录副本哈希相同）、Unity `boot.config`、`WpSDKConfig.json`、资源索引快照和 `update.txt`。
+- `update.txt` 标记版本 `0.1.251`，为四列管道分隔记录；其内容与当前分析客户端已有的打包更新清单格式相符。资源索引快照包含 `filelist.txt`、`insidelist.txt`、`bundlemap.map.txt`，另有一次 `config.bundle` 重建报告。
+- `WpSDKConfig.json` 只显示 `wp_baseframework.useManufacturers=true`；上传内容未提供新的 CDN/服务器 URL 或 Android `classes*.dex`。
+- 目录报告中的本机 Windows 路径指向 `zx-client-intl-0.1.40-9.27\\assets`，且版本标记为 `0.1.251`。据此，这份 ZIP 更像当前正在分析客户端的工作目录/资源索引片段，而不是可确认的另一套私服 APK；不能把它当作第二客户端的独立协议证据。
+- 未修改 APK、远端服务或 CDN。
