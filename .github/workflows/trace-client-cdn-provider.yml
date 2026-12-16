@@ -46,7 +46,7 @@ jobs:
       - name: Disassemble URL, folder, and static initialization methods
         run: |
           set -euo pipefail
-          aarch64-linux-gnu-objdump -d -C --start-address=0xebe800 --stop-address=0xebec00 work/libil2cpp.so > output/DownloadRemoteFileList.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe704 --stop-address=0xebef00 work/libil2cpp.so > output/DownloadRemoteFileList.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xf41400 --stop-address=0xf41880 work/libil2cpp.so > output/FolderMod_CreateFolder.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xf49b74 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseConfig.asm
           aarch64-linux-gnu-objdump -d -C --start-address=0xf4abd8 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseVersionConfig.asm
@@ -82,7 +82,7 @@ jobs:
           python3 - <<'PY'
           import pathlib,re,subprocess
           lines=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
-          targets=("GetCDNPath(","GetUpdateCDNPath(","OnSDKGetUpdateCDNPathFinish(","OnSDKGetUpdateCDNPathFinish2(","OnSDKCDNResult(","SendGetUpdateCDNPath(","DownloadRemoteFileList(")
+          targets=("GetCDNPath(","GetUpdateCDNPath(","GetPathSuccess(","GetPathFail(","OnSDKGetUpdateCDNPathFinish(","OnSDKGetUpdateCDNPathFinish2(","OnSDKCDNResult(","SendGetUpdateCDNPath(","DownloadRemoteFileList(")
           out=[]; seen=set()
           for i,line in enumerate(lines):
               if not any(t in line for t in targets): continue
@@ -99,7 +99,7 @@ jobs:
               if rva is None: continue
               name=re.sub(r"[^A-Za-z0-9_]+","_",line.strip())[:70]
               path=f"output/{name}_{rva:x}.asm"
-              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x500:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
+              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x900:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
           pathlib.Path("output/cdn-callback-methods.txt").write_text("\\n\\n".join(out))
           PY
 
