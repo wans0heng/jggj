@@ -1343,3 +1343,17 @@ The call chain around `0xAA17D0` is now more precise:
 - `0xB07C44` reads a global linked/list-like source rooted at `0x3492268` (head at `+0x268`, iteration pointer at `+0x270`). It walks entries, allocates 88-byte and 72-byte records, builds associated string/record nodes, and appends them through the global vector-like structure at `0x34B8B58`/`0x34B8B60`.
 
 This is a confirmed clear-then-rebuild sequence for a registry-related structure. However, `0xB07C44` itself does not visibly write directly to the dispatch table at `0x34B8B78`; its direct work is rebuilding the companion registry/list structures. The direct dispatch-table store remains at `0xB0D9B4`, where a descriptor object is stored at `table[object->0xA60]`. A separate object-construction path at `0xB07DDC` allocates a `0xD48`-byte object, initializes its `+0xA60` field from a computed index, and calls `0xB0D8F8`; this is a strong candidate path feeding the registration routine, but the full call/lifecycle relationship still needs xref confirmation. Do not equate the `0xB07C44` rebuild with direct table population until that link is established.
+
+
+### Run60: descriptor registration index is assigned at runtime; token kind and record index are distinct
+
+Detailed inspection of `0xB07DDC`, `0xB08144`, `0xB08254`, and `0xB0D8F8` resolves the registration flow:
+
+1. `0xB07DDC` allocates a `0xD48`-byte descriptor object. It calls `0xB08144`, which increments the global 32-bit counter at `0x34B8B70` and returns the new value.
+2. That returned value is stored in the descriptor's `+0xA60` field (`0xB07ED4`).
+3. The object is passed to `0xB0D8F8` (`0xB08010`). That routine uses `object->+0xA60` as the index and stores the object pointer in `0x34B8B78[index]` (`0xB0D9A4–0xB0D9B4`). Thus the dispatch table is populated in runtime registration order, with an incrementing registration index.
+4. `0xB08254` serializes descriptor metadata. It reads the same `+0xA60` value and inserts its low six bits into bits 26–31 of a tagged 32-bit value (`bfi` at `0xB08280`), while copying the descriptor's `+0x42C` field into the following word. This ties the registration index to the tag used by the metadata resolver.
+
+Important distinction: the kind-8 token's low 26-bit value (for example `0xA4A5` or `0x93A1`) is a separate metadata-record index. It is not the runtime registration index stored in object `+0xA60`. The upper six tag bits select the registered descriptor in `0x34B8B78`; the lower payload selects a record within that descriptor's kind-specific tables. This reconciles the previously observed kind-8 record offsets without conflating `0xA4A5` with the dispatch-array slot.
+
+The exact strings held in the two kind-8 records are still not recovered. The registration path is now structurally explained, but the next step remains extracting the kind-8 descriptor's runtime record contents or identifying its static backing data.
