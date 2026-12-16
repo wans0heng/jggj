@@ -309,28 +309,55 @@ jobs:
           PY
           grep -RniE 'add x[0-9]+, x[0-9]+, #0x150|str x[0-9]+, \[x[0-9]+, #0x150\]|stur x[0-9]+, \[x[0-9]+, #0x150\]' output/cdn-producer-asm > output/platformsdk-cdnlist-field-xrefs.txt || true
           test -s output/cdn-producer-method-index.tsv
-      - name: Cross-reference GameConfig static field storage
+      - name: Cross-reference GameConfig static field storage (class static_fields)
         run: |
           set -euo pipefail
-          # ParseVersionConfig accesses GameConfig static_fields through the class
-          # metadata slot at 0x3252850 (ADRP 0x3252000 + LDR offset 2128).
-          aarch64-linux-gnu-objdump -d -C work/libil2cpp.so | python3 -c '
-          import sys,re
-          lines=list(sys.stdin)
-          out=[]
+          # The class metadata slot is not the static storage itself. Resolve:
+          # metadata slot -> Il2CppClass* -> klass->static_fields (offset 0xB8)
+          # -> GameConfig field offset (UpdateUrl 0x48, CDN_LIST 0x58, CDN_URL 0x88).
+          aarch64-linux-gnu-objdump -d -C work/libil2cpp.so > work/full-disassembly.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          lines=Path("work/full-disassembly.txt").read_text(errors="replace").splitlines()
+          # Match direct references to GameConfig's class metadata slot at 0x3252850.
+          # Keep the entire basic-block neighborhood and explicitly report whether
+          # a loaded klass->static_fields pointer is subsequently used at a target offset.
+          slot_refs=[]
           for i,line in enumerate(lines):
-              if re.search(r"adrp\s+x(\d+), 3252000",line):
-                  reg=re.search(r"adrp\s+x(\d+)",line).group(1)
-                  for j in range(i+1,min(i+5,len(lines))):
-                      if re.search(r"ldr\s+x\d+, \[x"+reg+r", #2128\]",lines[j]):
-                          start=max(0,i-8); end=min(len(lines),j+16)
-                          out.append("".join(lines[start:end]))
-                          break
-          open("output/gameconfig-static-storage-xrefs.txt","w").write("\n===== XREF =====\n".join(out))
-          print("GameConfig static storage references:",len(out))
-          '
-          test -s output/gameconfig-static-storage-xrefs.txt || echo "No references found" > output/gameconfig-static-storage-xrefs.txt
-
+              m=re.search(r"adrp\s+x(\d+),\s*3252000",line)
+              if not m: continue
+              reg=m.group(1)
+              for j in range(i+1,min(i+8,len(lines))):
+                  if re.search(r"ldr\s+x(\d+),\s*\[x"+reg+r",\s*#2128\]",lines[j]):
+                      classreg=re.search(r"ldr\s+x(\d+)",lines[j]).group(1)
+                      lo=max(0,i-12); hi=min(len(lines),j+100)
+                      block=lines[lo:hi]
+                      # Find class->static_fields load: [classreg,#184].
+                      static_regs=[]
+                      for k,s in enumerate(block):
+                          q=re.search(r"ldr\s+x(\d+),\s*\[x"+classreg+r",\s*#184\]",s)
+                          if q: static_regs.append((q.group(1),k))
+                      hits=[]
+                      for sr,at in static_regs:
+                          for k in range(at+1,min(len(block),at+45)):
+                              s=block[k]
+                              for off,label in ((72,"UpdateUrl"),(88,"CDN_LIST"),(136,"CDN_URL")):
+                                  if re.search(r"\[(?:x"+sr+r"),\s*#"+str(off)+r"\]",s):
+                                      hits.append((label,s.strip()))
+                      if static_regs or hits:
+                          slot_refs.append((i,lines[i].strip(),classreg,static_regs,hits,block))
+                      break
+          out=[]
+          for idx,head,cr,sregs,hits,block in slot_refs:
+              out.append(f"===== class-slot ref line {idx+1}: {head}; classreg=x{cr}; static_fields={sregs}; field_hits={hits} =====")
+              out.extend(block)
+          Path("output/gameconfig-static-storage-xrefs.txt").write_text("\n".join(out)+"\n")
+          print("GameConfig class-slot contexts:",len(slot_refs))
+          print("Field-offset candidates:",sum(len(x[4]) for x in slot_refs))
+          PY
+          test -s output/gameconfig-static-storage-xrefs.txt
+          
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
