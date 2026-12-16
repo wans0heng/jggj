@@ -2408,3 +2408,31 @@ Next proof required: locate all writes to PlatformSDK instance offset 0x150, ide
 **关键限制仍然存在：** Java com.longtugame.rjsdk.BaseSDK.LT_GetUpdateCDNPath() 在当前 APK DEX 中仍是只打印日志后返回的空实现。因此，静态 IL2CPP 中存在“请求—回调—写入”代码链，不等于 Android 运行时一定会产生成功回调。不能把这条静态链误写成已验证的实际 CDN 请求，也不能据此推断 domainList 的具体内容或 HTTP 接口。
 
 本轮仅确认字段写入者和参数来源，没有更改服务器路由、资源路径或客户端配置。下一步追踪 SDKEvents.OnSDKCDNResult 的注册/触发点，并检查 Android 运行时是否有另一条 SDK 实现提供回调。
+
+
+## Run58 补充：启动版本请求与资源更新流程（2026-12-16）
+
+根据本轮恢复的 IL2CPP 方法索引、ARM64 反汇编和原生字符串池，用户提出的“启动 App 后请求服务器取得资源信息，再下载资源”与客户端代码结构一致。当前可确认的流程骨架如下：
+
+1. **读取远程版本信息。** Main.LoadRemoteVersion(bool reSend) 位于 RVA 0x10CBC64。该方法调用 GameConfig.GetVersionUrl()（RVA 0xF4B220）生成版本查询地址，并将 URL 与回调参数交给后续网络请求路径。
+2. **解析版本响应。** Main.OnLoadVersionCallback(string version) 位于 RVA 0x10CBE98。它调用 GameConfig.ParseVersionConfig(string jsonStr)（RVA 0xF4ABD8）解析响应；解析成功后继续后续启动/更新处理。GameConfig.GetVersionUrl 使用的字符串模板为 `{0}getVersion?serviceId={1}&version={2}`。
+3. **取得更新 CDN / 资源地址。** 代码中另有 Main.SendGetUpdateCDNPath()（RVA 0x10CC418）和 Main.OnSDKCDNResult(bool,string)（RVA 0x10CC57C）。成功回调会把 domainlist 写入 PlatformSDK.CDNList；这是与版本查询分开的 SDK CDN 地址获取路径。但目标 APK 中 Java BaseSDK.LT_GetUpdateCDNPath() 是空 stub，因此这条路径的运行时触发情况仍未证实。
+4. **下载并解析资源清单。** UpdateManager 包含 CheckUpdate()（RVA 0xEBE204）、DownloadRemoteFileList(object)（RVA 0xEBE704）、DownloadUpdateFileList()（RVA 0xEBA138）、ParseRemoteFileList(string,ref Dictionary...)（RVA 0xEBF5D4）和 ParseFileList(...)（RVA 0xEC124C）。这确认存在独立的资源清单检查、下载和解析阶段。
+5. **下载具体资源。** UpdateManager.OnDownloadStart()（RVA 0xEBA9DC）以及 MtWebClient 下载实现负责后续文件下载；此前已确认下载支持 HTTP Range 续传，并在完成后检查 MD5 和文件长度。
+
+### 额外的资源 URL 线索
+
+原生字符串池中直接存在以下完整或部分路径（均以 APK 字符串池内容为证，不代表本轮已成功请求）：
+
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/version.json`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/servers-`
+- 根目录 `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/`
+
+这说明客户端至少内置了一个以 .cn 域名为基础的远程配置/服务器列表资源路径；它与此前 version API 返回的 .com updateUrl 不是同一条证据链。字符串池本身不能证明这些 URL 在当前版本启动时一定会被请求，也不能证明 filelist/update 清单就在根目录。
+
+### 当前流程判断与未闭合点
+
+用户描述的主流程可作为当前工作模型：启动后先读取版本/启动配置，再获取更新地址，随后下载清单、比较本地资源并下载缺失或变化的文件。现有静态证据支持“版本查询”和“资源清单更新”是不同阶段，但仍需通过 Main.Start / GameStart 的完整调用图、ParseVersionConfig 字段赋值、UpdateManager.CheckUpdate 的调用者，以及资源清单 URL 拼接点，最终确认严格先后顺序和每一步的真实 URL。
+
+没有修改服务端路由、资源路径或 APK 配置；未将字符串池中的候选路径冒充成已验证的网络请求。
