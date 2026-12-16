@@ -172,3 +172,8 @@ No server endpoint, URL template, or resource layout has been changed based on t
 The body of UpdateManager.OnDownloadFileFailed reads the isCDNChange flag at UpdateManager offset 0xFC. When that flag is set and a CDN list exists at offset 0xF0, it advances cdnIdx at offset 0xF8 by one modulo the CDN-list count, selects the corresponding candidate, and schedules the affected file again. This is direct evidence of a CDN-candidate rotation branch for payload-download failures.
 
 Limits of this finding: it proves the conditional rotation path and modulo indexing, but not that every failure always rotates mirrors. The branch is gated by isCDNChange, and the exact code that sets/clears that flag plus the final retry termination policy still need to be traced. Do not describe an unconditional retry count or fixed mirror order yet.
+### Payload URL construction call site
+
+UpdateManager.OnDownloadStart is now confirmed as the caller of MtWebClient.DownloadFileAsync. In the loop over pending DownloadFile records, it builds the payload URL with a four-string System.String.Concat overload, then passes that URL together with the DownloadFile name and the output-path argument into DownloadFileAsync. This narrows the remaining URL question: the payload URL is assembled immediately before the transfer call, from four string components.
+
+The four components have not yet all been mapped to literal config/static fields, so this is not a usable URL template. The DownloadFile record layout is confirmed: name at offset 0x10, size at 0x18, md5 at 0x20, tpe at 0x28, ver at 0x2C, index at 0x30, verStr at 0x38, and isDownload at 0x40.
