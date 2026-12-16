@@ -33,10 +33,11 @@ jobs:
       - name: Locate preserved inputs
         run: |
           set -euo pipefail
-          find work/artifact -maxdepth 4 -type f | sort | head -200
+          find work/artifact -maxdepth 4 -type f | sort > output/artifact-file-list.txt
+          cat output/artifact-file-list.txt
           LIB="$(find work/artifact -type f -name libil2cpp.so -print -quit)"
           DUMP="$(find work/artifact -type f -name dump.cs -print -quit)"
-          STRINGS="$(find work/artifact -type f -name metadata-stringliteral.json -print -quit)"
+          STRINGS="$(find work/artifact -type f \( -name metadata-stringliteral.json -o -name stringliteral.json \) -print -quit)"
           test -n "$LIB" && test -n "$DUMP"
           cp "$LIB" work/libil2cpp.so
           cp "$DUMP" work/dump.cs
