@@ -1525,3 +1525,15 @@ Run15 completed the original APK Java decompilation (JADX scanned 11,807 Java fi
 This is direct decompilation evidence that the exposed Android Java implementation of these four LT predownload entry points is stubbed/disabled. In particular, the Java method does not establish that `fileUri` is a local ZIP path: it merely parses it as an Android Uri. Do not infer an Android storage directory or a Java-side file writer from this bridge.
 
 This does not invalidate the separately verified Unity IL2CPP path that accepts a `fileUri` string, MD5-checks it, queues it for unzip, and extracts into the Resources folder. It means the producer of that URI and the mechanism that supplies the bytes are still unresolved, or the path is inactive in this APK build. The next investigation must determine whether another SDK/native component implements the callback, whether the feature is disabled at runtime (consistent with the unconditional `false` support result), and which code path, if any, actually invokes the Unity callback. No server predownload endpoint should be implemented based only on these stubs.
+
+
+### Run15 follow-up: separate WPSDK HTML/offline predownload is not the game's LT resource predownload
+
+The same JADX report contains other methods with names such as `preDownloadHtmlResource` and an `OfflineManager` that downloads web/HTML resources to a caller-supplied path and checks an MD5. These belong to the separate `com.wpsdk.activity` subsystem:
+- `ActivityUnityAgent.preDownloadHtmlResource(String)` parses a URL list and calls `ActivitySDK.preDownloadHtmlResource(...)`.
+- `com.wpsdk.activity.offline` performs an HTTP download to a supplied file path and has its own MD5 check.
+- `DfgaManager` records analytics events named `ActivityPreDownloadZip` and `ActivityPreDownloadResource`.
+
+These names are not evidence that this subsystem implements the `com.longtugame.rjsdk.BaseSDK.LT_Base*` resource-update interfaces. No call chain linking WPSDK's HTML/offline downloader to the Unity `LTPreDownloadCallBack` or `unzipfileList` queue was found in the Run15 targeted report. Do not reuse its file path or downloader behavior as the game resource ZIP path.
+
+Combined with the unconditional `false` from `LT_BasegetPreDownloadlsSupport()`, the current evidence indicates the game's LT predownload route is disabled/inactive in this Android Java build unless a separate native or dynamically loaded implementation overrides/bypasses these Java stubs. The normal Unity manifest/CDN download path remains the supported, directly traced resource update route.
