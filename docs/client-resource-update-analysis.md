@@ -2139,3 +2139,20 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. `OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)`（RVA `0x1891BE0`）把解析后的 bool 和 domainList 交给注册回调；`Main.OnSDKCDNResult`（RVA `0x10CC57C`）在 result 为 true 时，将 domainList 写入 `PlatformSDK.CDNList`（字段偏移 `0x150`）。
 6. 这意味着 CDN 列表的实际提供者是平台 SDK 返回值。若要找其上游网络 URL，需要继续分析 APK 内 Android Java SDK/DEX 或 SDK 自带 native 库，而不能只在 Unity 的 `libil2cpp.so` 中寻找一个并不存在于该调用路径的 HTTP URL。
 7. 当前还未获得 Android SDK 内部请求 URL、响应原始样例或服务端接口参数；也未解出清单 URL 的两个动态路径段。不得将官方版本接口 `getVersion` 与 SDK 的 CDN 列表请求混为一谈。
+
+
+## Run46：恢复已有 APK 深度分析产物，确认 Android SDK 静态检查范围
+
+本轮没有重新下载 2GB 原始压缩包，而是从既有 GitHub Actions 成功运行中恢复了小型分析 artifact：
+- workflow run：`49623455366`（Analyze APK Deeply，success）
+- artifact：`16919053596`（`apk-deep-analysis.zip`，约 269 KB）
+- 原始 APK 包名仍为 `com.pwrd.zxback.laohu`，版本 `0.1.40`，versionCode `3`。
+
+从 artifact 的 APK 文件清单确认：
+1. APK 含有 `classes.dex` 至 `classes13.dex`，共 13 个 DEX 文件；其中 `classes3.dex`、`classes11.dex` 体积较大，后续应优先检查。
+2. APK 含有 `assets/ltgame.cfg`。这是后续检查 LT 平台 SDK 配置的优先文件，但当前 artifact 只记录路径/清单，没有保存该文件原始字节，故尚未读取其内容。
+3. APK 含有多组原生 SDK/网络库，包括 `libclient.so`、`libprimekit.so`、`libprimekitjni.so`、`libtapsdkcore.so`、`libtcpcore-master.so`、`libtcpdownloadproxy.so` 和 `libtcpthirdparties-master.so`。目前仅确认文件存在，不能据名称断言它们负责 CDN 请求。
+4. 自动字符串扫描中出现候选主机 `sysdk.cl2009.com`、`fs.cl2009.com`、`sylogs.cl2009.com`，以及 `cdn-content.longtugame.cn`、`cdn1-20000052.longtugame.cn`、`cdn2-20000052.longtugame.cn`。这些是 APK 中发现的候选字符串，尚未证明由 `LTSDK.GetUpdateCDNPath` 使用，也不能当作已确认的 CDN 列表接口。
+5. 自动扫描文本出现 `GET UPDATE CDN PATH` 字样，但当前 artifact 未提供 DEX 的 smali/反编译源码，也没有方法调用上下文，因此该字符串不能单独证明具体请求 URL、HTTP 方法或参数。
+
+本轮结论：已经确认下一阶段可用的静态检查对象和优先级：先解出 `assets/ltgame.cfg`，再从 13 个 DEX 中定位 LT SDK 的 Java 类/桥接方法，最后检查相关 JNI 库。现有 artifact 不包含 DEX 原始文件或 smali，因此尚未获得真实请求地址、请求方法、参数或原始响应样例。不得把候选域名直接配置到自有服务端。
