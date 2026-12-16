@@ -1852,3 +1852,18 @@ These spellings must not be treated as interchangeable without tracing the produ
 - This proves the operand order and the effective pattern `Url + Transform(FileName)` for the URL used by the remote-length request. The `String.Concat` call itself inserts no slash or other separator. The helper `0x120FD80` performs a nontrivial platform/service-mediated transformation of the filename; its exact managed identity and output rules are not yet established. Therefore do not yet reduce the expression to a literal `baseUrl + filename` or claim how special characters are escaped.
 - `OutPathName` is a separate work-item field at `+0x20`. It is not included in the URL concat. The local output path is assembled later by the file-write path and remains a separate analysis item.
 - Practical implication for the already-confirmed caller: `OnDownloadStart()` supplies a base URL ending in `/` (`cdnDownloadURL + "/" + verStr + "/"`) and passes the manifest filename as the separate `FileName` argument. The worker then concatenates that base URL with the transformed filename. This strongly supports a base-path-plus-file-name URL, while the exact transformation performed by `0x120FD80` remains open.
+
+
+### Run28: confirm the per-file URL filename transform is System.Net.WebUtility.UrlEncode
+
+- Recovered the still-valid GitHub Actions artifact `client-cdn-provider-trace` (artifact ID `16945278392`, created 2026-12-16) instead of redownloading the 2 GB APK. The artifact contains the original `libil2cpp.so`, `dump.cs`, and `global-metadata.dat`; the analysis was performed against those preserved inputs.
+- The managed method map identifies RVA `0x120FD80` exactly as `System.Net.WebUtility.UrlEncode(string value)`. This resolves the previously opaque `Transform(FileName)` helper.
+- The caller in `MtWebClient.LoadW3File()` at `0x12C12C0–0x12C12D8` passes the queued work item's `FileName` field (`item+0x18`) to `WebUtility.UrlEncode`, then concatenates the returned string after the queued `Url` field (`item+0x10`). The result is passed to `GetFileLength()` and therefore to the normal HTTP request path. This confirms the actual URL expression:
+  `Url + WebUtility.UrlEncode(FileName)`.
+- The string overload at `0x120FD80` obtains `Encoding.UTF8`, converts the input string to UTF-8 bytes, invokes the byte-array URL encoder at `0x120F828`, then converts the encoded bytes back with UTF-8. This is not an arbitrary platform-specific filename transform.
+- The byte encoder's confirmed behavior:
+  - ASCII letters `A-Z`, `a-z`, digits `0-9`, and `!()*-._` remain unchanged.
+  - A space byte (`0x20`) becomes `+`.
+  - Other bytes become percent-encoded `%HH` using uppercase hexadecimal digits. Thus UTF-8 non-ASCII characters are encoded byte-by-byte; `/`, `+`, `~`, and other non-safe characters are percent-encoded rather than preserved.
+- Therefore the confirmed per-file request URL is the caller-supplied base URL followed by the UTF-8 form-urlencoded-style encoding of the manifest filename. The caller's base URL is already built as `cdnDownloadURL + "/" + verStr + "/"`; the worker does not insert another separator between the base URL and encoded filename.
+- This resolves the filename transformation, but it does not yet recover the two unresolved CDN-provider URL segments used to construct the candidate CDN base, nor prove whether every manifest filename is a plain filename or contains directory separators. Do not modify server routes based only on this finding.
