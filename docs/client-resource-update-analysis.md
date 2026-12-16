@@ -1625,3 +1625,26 @@ These spellings must not be treated as interchangeable without tracing the produ
 - When no matching packaged record is found, a separate no-package-match path also checks `tpe == 1` and adds that candidate to `downloadList` (around `0xEC0864–0xEC0880`). Thus the observed ordinary download queue is gated by `tpe == 1` in these branches; other type values are not shown being added by these paths.
 - These findings narrow the practical rule: the updater uses local installed content first, then the APK packaged baseline as fallback; for the examined candidate branches, a candidate is queued for ordinary download when it is not already satisfied by matching size+MD5 and its `tpe` equals 1. This does not establish the meaning of other type values, nor does it prove all update modes use this same queue.
 - No reliable evidence yet maps the two temporary `.u3d` strings to the persistent local index. The exact local-index filename and `SaveLocalVersion()` output target remain unresolved; do not substitute the packaged asset name `filelist.txt` without call-site proof.
+
+
+## Consolidated protocol status — Run15 full-report recheck
+
+### Confirmed end-to-end update flow
+
+1. Android SDK predownload capability probe returns false in this APK's Java BaseSDK implementation; the Unity false branch sets updater state `LocalVersion=4`.
+2. The updater reads the installed local resource index from the Resources storage area and parses records with the same pipe-delimited `ParseFileList` routine.
+3. It downloads/parses the remote `update.txt` manifest using the candidate CDN path plus configured CDN/version components.
+4. `CalculationDownloadList()` reconciles candidates by filename against local records; for matching names it compares byte size then MD5. When no local record is found it also checks the packaged baseline.
+5. In the examined ordinary-download branches, candidates that are not already satisfied are added to `downloadList` only when `DownloadFile.tpe == 1`.
+6. Ordinary resource downloads are written under `FolderMod.GetFolder(Resources=5)`; the downloader supports byte-range continuation and final MD5/size verification.
+7. After the ordinary download batch, `OnDownloadFinish()` calls `SaveLocalVersion()` and then transitions to `DynamicDownload=11`.
+
+### Important corrections and limits after rechecking the complete Run15 report
+
+- The exported report contains complete AArch64 function bodies but not the original ELF/metadata files needed to reliably resolve every indirect generic/runtime call and static string reference. Therefore it is not enough to identify the exact persisted local-index filename or conclusively map the two `.u3d` temporary strings to their call sites.
+- `SaveLocalVersion()` is substantially larger than a simple write helper. It traverses local resource records, performs metadata/version-related processing, and includes Resources-folder operations. The report alone does not safely establish a single exact output filename or a simple text serialization format. The local-index persistence filename and exact serialized bytes remain unresolved.
+- `DeleteLocalFileList()` performs list/index-related processing and calls `ReadInsideFileList()`; this does not prove bulk deletion of resource payload files. The exact payload deletion policy remains unresolved.
+- The manifest parser accepts the first four pipe-delimited fields as name/size/MD5/type and an optional fifth version-string field. The packaged `filelist.txt` sample uses a different observed field ordering in its raw asset lines; do not assume every manifest file has identical column order without checking the parser input path.
+- The configured `CDN_LIST` field and SDK-returned candidate CDN list are distinct values. Remote manifest URL construction is confirmed, but the final ordinary resource URL's exact concatenation still needs a call-site-to-runtime-value trace.
+- The meaning of all `tpe` values is not recovered; only the observed ordinary-download queue gate `tpe == 1` is established for the examined branches.
+- No server endpoints, routes, or response schemas have been changed. Implementation must wait for the remaining URL, persisted-index, and deletion-policy questions to be resolved or explicitly designed as compatibility assumptions.
