@@ -1542,3 +1542,13 @@ A further key-name distinction from the same report:
 - `BaseSDK.LT_BaseOpenPreDownloadInputStream_begin` reads the JSON-array property `fileUri` (camelCase).
 - `SDKJsonDefine.KEY_FILEURL` is the separate constant `file_uri` (snake_case), alongside `file_name`, `file_length`, `current_length`, `MD5`, and `state`.
 These spellings must not be treated as interchangeable without tracing the producer/consumer path. The Java stub's `fileUri` parser is not proof that the Unity callback JSON uses that key.
+
+
+### Run15 cross-check: support probe result and the remaining branch boundary
+
+- The APK Java source report directly shows `com.longtugame.rjsdk.BaseSDK.LT_BasegetPreDownloadlsSupport()` logs the query and unconditionally returns Java boolean `false` (`BaseSDK.java`, lines 1432–1435).
+- The Unity `UpdateManager.CheckPreDownload()` method (RVA `0xEB8B98`) directly calls the SDK support-probe entry point and uses its returned boolean in a conditional branch. This establishes that the SDK support result is a real input to the Unity predownload decision, not just an unused declaration.
+- Therefore, for the inspected APK's Java BaseSDK implementation, the support probe reports “unsupported”. This strongly indicates the normal LT predownload route is disabled for this Android build.
+- Scope qualification: the IL2CPP method call is routed through the Android SDK implementation layer (`LTSDKImpl_Android`); the Java decompilation report exposes the BaseSDK static stub but does not fully resolve the generated bridge dispatch target or prove runtime execution of this exact Java method. Thus record the finding as “Java BaseSDK stub returns false; Unity branches on the support result; predownload appears disabled in this build”, not as a runtime-tested fact.
+- The `CheckPreDownload()` method has additional branches and also calls `LT_BasesubmitPreDownloadUpdateResult(0,...)` on a separate path. Without the complete branch-condition disassembly, do not claim every execution path simply jumps to `LocalVersion` or that the callback queue is unreachable in all circumstances.
+- Next target: recover the full `CheckPreDownload` branch disassembly and the exact managed-to-Java method binding for `LT_BasegetPreDownloadlsSupport`. This will settle whether the stub is the active implementation and which status is selected when it returns false.
