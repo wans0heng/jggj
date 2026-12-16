@@ -2211,3 +2211,21 @@ These spellings must not be treated as interchangeable without tracing the produ
 ### 当前结论与下一步
 
 已确认 Unity/IL2CPP 侧调用确实交给 Android 原生 SDK 的 `LT_GetUpdateCDNPath`；具体 HTTP 请求在原生 SDK 的 Java/JNI/so 侧。下一步应检查原 APK 的 `libclient.so`、`libprimekit.so`、`libprimekitjni.so` 等 SDK 原生库及其 JNI 注册/字符串引用，或取得对应 SDK 的 Java/Kotlin DEX/jar/aar。尚未确认的 URL 不作猜测，也不修改服务端路由。
+
+
+## Run49：精确定位 Unity 到 Java 的静态调用
+
+本轮直接复核 Run48 artifact 中的 ARM64 反汇编和 `dump.cs`，对上一节“Java/JNI 或 so 侧”的表述作进一步收窄：
+
+- `LTSDKNative_Android` 明确持有静态字段 `s_JavaClass : AndroidJavaClass`（dump.cs TypeDefIndex 9858）。
+- 其静态构造函数 RVA `0xDF8848` 创建并保存该 AndroidJavaClass 实例。
+- `LTSDKNative_Android.LT_GetUpdateCDNPath()` RVA `0xDEAB68` 的尾部无条件分支目标是 RVA `0x2520584`。
+- `dump.cs` 将 RVA `0x2520584` 明确标记为 `UnityEngine.AndroidJavaObject.CallStatic(string methodName, object[] args)`。
+
+因此，当前可确认的真实边界不是“Unity 直接调用一个独立 native C++ HTTP 函数”，而是：**Unity C# 通过缓存的 AndroidJavaClass 对象，调用 Java 类上的静态方法**。真正请求实现应优先从该 AndroidJavaClass 对应的 Java 类及其静态方法追踪；其类名和方法名的字符串参数仍需从 IL2CPP 字符串/GOT 映射或 APK 的 DEX 中恢复，当前还未可靠读出。
+
+这也修正了 Run48 的措辞：JNI 是 Unity AndroidJavaClass/CallStatic 的运行桥接机制，不等于已证明 HTTP 请求代码位于 `libclient.so` / `libprimekitjni.so`。本轮没有获得这些 APK SDK so 文件或 DEX，因此不对它们的内部实现作结论。
+
+### 下一步
+
+优先恢复 `LTSDKNative_Android` 静态构造函数中传给 `AndroidJavaClass(string className)` 的类名字符串，以及 `LT_GetUpdateCDNPath` 传给 `CallStatic` 的方法名字符串；拿到类名后，再从 APK DEX 中定位该 Java 类的实现和网络请求。接口 URL、参数、签名仍未确认。
