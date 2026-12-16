@@ -1403,3 +1403,19 @@ Rechecking the exact constructor sequence at `0xB07DDC` shows the `0xD48`-byte r
 A global search for literal `#0xAB0` found one explicit store instruction, `0xAA201C: str q0, [x21, #0xAB0]`, inside `RuntimeApi_LoadMetadataForAOTAssembly`. That is a separate AOT-assembly metadata object allocation path (`0xAA1FD0` onward), with a different object size/layout; it is not evidence that the kind-descriptor object's `+0xAB0` pointer is initialized there. Do not conflate these two object types.
 
 The resolver still reads `[kind_descriptor +0xAB0]` as the base pointer for 16-byte entries. The relevant descriptor's constructor clears the inline region containing `+0xAB0`, then passes the raw metadata to parser `0xB075E4`; therefore the next productive target is to trace stores performed by `0xB075E4` and its callees relative to the descriptor base, especially writes that reach `+0xAB0`. The actual CDN path strings remain unrecovered.
+
+
+### Run65: identified the kind-8 `+0xAB0` 16-byte-vector writer
+
+A targeted scan of every `#0xAB0` access in the full disassembly found the relevant descriptor-relative writer at `0xB0FD00–0xB0FD40` (distinct from the unrelated global trampoline cache at `0x34A6AB0`):
+
+- `0xB0FD04` loads `descriptor->+0xAB0` (vector begin).
+- `0xB0FD08` loads `descriptor->+0xAB8` (vector end).
+- `0xB0FD0C` loads `descriptor->+0xAC0` (vector capacity end).
+- `0xB0FD10` reads the descriptor registration index from `+0xA60`.
+- If capacity remains, `0xB0FD20–0xB0FD34` copies a 16-byte entry from the input pair at `x22` into `[end]`, then advances `+0xAB8` by 0x10.
+- If capacity is exhausted, `0xB0FD38–0xB0FD40` passes `descriptor +0xAB0` and the input pair to growth helper `0xB308D4`.
+
+This confirms `+0xAB0/+0xAB8/+0xAC0` are the begin/end/capacity pointers of a dynamically grown vector of 16-byte records, not a single pointer field. The `0xB0FD00` routine is therefore the direct append path used to populate the nested 16-byte table consumed by the kind-token resolver (`0xB074CC`).
+
+The resolver's token `0x200093A1` and `0x2000A4A5` select entries at vector base plus `index*0x10`; the next task is to identify the caller(s) of `0xB0FD00` and recover the 16-byte values passed in `x22`, then decode their string/pair references. The separate `0xDCF21C–0xDCF274` cache is a global trampoline cache at `0x34A6AB0`, not the kind descriptor's `+0xAB0`; this distinction is now explicit. No CDN string is claimed yet.
