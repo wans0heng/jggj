@@ -189,3 +189,16 @@ The OnDownloadStart disassembly now resolves the four-argument concatenation at 
 Inside DownloadFileAsync, Url, FileName, and OutPathName are stored as separate values in the download-info record. LoadW3File later reads the URL and filename fields and combines/normalizes them before querying the remote file length and performing the HTTP request. This establishes that the payload filename is not embedded in the OnDownloadStart prefix at the call site; the final request URL is formed downstream in MtWebClient.
 
 Still not proven from this call-site trace: the exact separator literal, any filename escaping/normalization, and the final on-disk path composition. These need to be read from the relevant static-string mapping and the complete LoadW3File / CreateFile path before implementing a server route.
+### Resumable HTTP transfer and disk-write call chain (run 12, re-read of ARM64 call targets)
+
+A deeper resolution of the indirect calls in MtWebClient.LoadW3File changes one earlier open question: the client does issue an HTTP Range request for resumed downloads.
+
+- LoadW3File creates a System.Net.WebRequest from the download URL and configures the request before obtaining its response.
+- The method calls System.Net.HttpWebRequest.AddRange(int). The argument is the MtWebClient.m_LoadCnt field (offset 0x18), populated from FindLoadCnt(pInfo). This is a resume offset, not merely acceptance of status 206.
+- The response-status branch accepts 200 (OK) and 206 (Partial Content); other status values take an error path.
+- The response stream is read repeatedly and chunks are sent through the write path.
+- MtWebClient.CreateFile passes the supplied output directory, file name, byte buffer, and byte count to BinFile.WriteApp. This confirms the game uses its BinFile writer for the destination write; it does not yet reveal the exact normalization or final full path inside BinFile.WriteApp.
+
+Therefore the earlier statement that Range request generation was unproven is superseded: Range-based resume is now confirmed. A compatible server must support byte-range requests and 206 responses for resumed transfers, while still returning a normal 200 response for a fresh full-file transfer.
+
+Remaining details: trace FindLoadCnt to determine precisely how the resume offset is calculated; trace BinFile.WriteApp to establish exact path joining, file-open mode, and append/truncate behavior; and map the four payload URL components to their exact literal/static sources. No server route has been changed yet.
