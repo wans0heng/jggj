@@ -403,6 +403,24 @@ jobs:
                   kind=(v>>29)&7; idx=(v>>1)&0x0fffffff
                   print(f"{i}: token=0x{v:08x} kind={kind} index=0x{idx:x}")
           PY
+      - name: Trace kind-8 metadata resolver and usage table
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb128e0 --stop-address=0xb13200 work/libil2cpp.so > output/cdn-url-kind8-resolver.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa612f0 --stop-address=0xa61f00 work/libil2cpp.so > output/cdn-url-metadata-dispatch-full.asm
+          aarch64-linux-gnu-objdump -s --start-address=0x291d0f0 --stop-address=0x291d180 work/libil2cpp.so > output/cdn-url-metadata-dispatch-jumptable.txt
+          grep -n -i -E 'a4a5|93a1|usage|metadata' output/metadata-usage-init.asm output/metadata-usage-helper.asm output/metadata-header-full.txt > output/cdn-url-metadata-usage-crossrefs.txt || true
+          python3 - <<'PY'
+          import pathlib,struct
+          p=pathlib.Path("work/global-metadata.dat")
+          b=p.read_bytes()
+          print("metadata bytes",len(b))
+          # print metadata header words to aid resolving usage list offsets
+          for off in range(0,0x110,4):
+              if off+4<=len(b):
+                  v=struct.unpack_from("<I",b,off)[0]
+                  print(f"{off:#06x}: {v:#010x}")
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
