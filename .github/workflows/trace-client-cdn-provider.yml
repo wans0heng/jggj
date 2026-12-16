@@ -316,6 +316,23 @@ jobs:
               out.append(f"data 0x{addr:x}: 0x{v:016x}, tag=0x{v>>16:04x}, low_index=0x{v&0xffff:04x}")
           pathlib.Path("output/metadata-token-values.txt").write_text("\n".join(out[-4:]))
           PY
+      - name: Disassemble metadata runtime resolver target and usage table
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61280 --stop-address=0xa61680 work/libil2cpp.so > output/runtime-metadata-init-target.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa5fce0 --stop-address=0xa60020 work/libil2cpp.so > output/runtime-metadata-field-resolver.asm
+          python3 - <<'PY'
+          import pathlib,struct
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          out=[]
+          for start,end in [(0x8a4c8c,0x8a5ef8),(0x843f80,0x844760),(0x87fed8,0x89c2e4)]:
+              out.append(f"===== metadata range 0x{start:x}-0x{end:x} =====")
+              for off in range(start,min(end,start+0x200),8):
+                  if off+8<=len(b):
+                      a,z=struct.unpack_from("<II",b,off)
+                      out.append(f"{off:08x}: {a:08x} {z:08x}")
+          pathlib.Path("output/metadata-usage-table-samples.txt").write_text("\n".join(out))
+          PY
       - name: Upload static-field trace
         if: always()
         uses: actions/upload-artifact@v4
