@@ -42,3 +42,15 @@ Do not infer UID/token extraction solely from the diagnostic format string. Next
 llvm-objdump -d --start-address=0x1897464 --stop-address=0x1898494 sjkwj/lib/arm64-v8a/libil2cpp.so
 readelf -n sjkwj/lib/arm64-v8a/libil2cpp.so
 ```
+
+
+## SDK JSON keys and UID/token storage targets recovered from metadata (2026-12-17)
+Source: the same v27 metadata paired with ARM64 Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`.
+
+- `GameSDKListener` is TypeDef `9401`; `OnSDKLoginFinish` is method index `70183`, token `0x0600042E`. This anchors the previously disassembled callback RVA `0x1897464` to its managed method.
+- `GOEGame.SDKConfig` is TypeDef `10700`. Its JSON-key fields include `JSON_KEY_RESULT`, `JSON_KEY_CODE`, `JSON_KEY_MSG`, `JSON_KEY_UID`, `JSON_KEY_CHANNEL_ID`, `JSON_KEY_TOKEN`, `JSON_KEY_SERVICE_ID`, `JSON_KEY_USERNAME`, `JSON_KEY_SERVICE_CODE`, `JSON_KEY_SNID`, and `JSON_KEY_DEVICE_ID`. This matches the callback's logged result/code/MSG/UID/token/userName schema.
+- `GOEGame.PlatformSDK` is TypeDef `10696`. It owns backing fields for `ChannelId`, `ServiceId`, `ServiceCode`, `DeviceID`, `SNID`, `UserName`, `Uid`, and `Token` (field indices `44974..44983`).
+- The relevant storage accessors are `PlatformSDK.set_UserName` method `79638` token `0x0600291D`; `set_Uid` method `79641` token `0x06002920`; and `set_Token` method `79643` token `0x06002922`. Getter methods are adjacent (`get_UserName` `79637`, `get_Uid` `79642`, `get_Token` `79644`). These are the next concrete code targets for tracing the callback's values into the game account state.
+- Separate OneSDK model: `WMOnePlugin.WMOneLoginSuccessResult` (TypeDef `8202`) contains `userId`, `token`, `isNewUser`, and `prevLoginTime`; it is not the same schema as `GameSDKListener.OnSDKLoginFinish`'s logged `UID`/`token`/`userName` JSON. Keep these two representations distinct until the callback bridge is traced.
+
+Status: the JSON-key field catalogue and destination storage properties are confirmed from metadata. The exact callback instructions that assign `UID` and `token` into `PlatformSDK` setters are not yet proven; the method bodies/RVAs must be mapped next.
