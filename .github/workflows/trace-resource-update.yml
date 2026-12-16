@@ -98,7 +98,7 @@ jobs:
               lines=[]
               for m in picked:
                   lines.append(f'{m.get("Address",0):#x}\t{m.get("Name","")}\t{m.get("Signature","")}')
-              pathlib.Path("output/update-method-map.txt").write_text("\\n".join(lines)+"\\n")
+              pathlib.Path("output/update-method-map.txt").write_text("\n".join(lines)+"\n")
               strings=data.get("ScriptString",[])
               hits=[x for x in strings if re.search(r'update|download|file.?list|manifest|cdn|md5|version|zip|预下载|资源列表|资源更新|沙箱|解压',x.get("Value",""),re.I)]
               pathlib.Path("output/update-string-literals.txt").write_text(
@@ -416,20 +416,20 @@ jobs:
               addr=fmt_addr(m.get("Address",0))
               name=str(m.get("Name",""))
               sig=str(m.get("Signature",""))
-              lines.append(f"{addr:#x}\\t{name}\\t{sig}")
+              lines.append(f"{addr:#x}\t{name}\t{sig}")
               if addr:
                   safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:100]
                   dest=asm/(f"{safe}_{addr:x}.asm")
                   subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x500:x}","work/libil2cpp.so"],stdout=dest.open("w"),check=True)
-          (out/"exact-sdk-updater-method-map.tsv").write_text("\\n".join(lines)+"\\n")
+          (out/"exact-sdk-updater-method-map.tsv").write_text("\n".join(lines)+"\n")
           print("ScriptMethod entries:",len(methods),"exact matching methods:",len(picked))
-          print("\\n".join(lines[:180]))
+          print("\n".join(lines[:180]))
           # Parse class declarations by brace depth; print field/property declarations only.
           dump=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
           names=("PlatformSDK","Main","GameSDK","GameSDKListener","LTSDKNative_Android","UpdateManager","GameConfig")
           report=[]
           for cls in names:
-              starts=[i for i,line in enumerate(dump) if re.search(r"\\bclass\\s+.*\\b"+re.escape(cls)+r"(?=\\s*(?::|\\{|<|//))",line)]
+              starts=[i for i,line in enumerate(dump) if re.search(r"\b(?:class|struct)\s+.*\b"+re.escape(cls)+r"(?=\s*(?::|\{|<|//))",line)]
               report.append("===== "+cls+" =====")
               if not starts:
                   report.append("NOT FOUND"); continue
@@ -444,7 +444,7 @@ jobs:
                       line=dump[j].strip()
                       if (" RVA:" in line or "public " in line or "private " in line or "protected " in line or "internal " in line):
                           report.append(f"{j+1}: {line[:500]}")
-          (out/"exact-sdk-updater-class-members.txt").write_text("\\n".join(report)+"\\n")
+          (out/"exact-sdk-updater-class-members.txt").write_text("\n".join(report)+"\n")
           PY
       - name: Publish focused findings to job log
         if: always()
