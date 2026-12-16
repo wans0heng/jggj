@@ -215,6 +215,7 @@ class MainActivity : Activity() {
         val running = TestServerService.isRunning
         val root = ResourceCatalog.rootPath(this)?.absolutePath ?: "尚未设置"
         val control = ResourceCatalog.controlRootPath(this)?.absolutePath ?: "尚未设置"
+        val control = ResourceCatalog.controlRootPath(this)?.absolutePath ?: "尚未设置"
         val systemTime = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
         val startedAt = TestServerService.startedAtEpochMs
         val runningFor = if (running && startedAt > 0L) formatDuration(System.currentTimeMillis() - startedAt) else "--"
