@@ -1170,3 +1170,13 @@ Therefore, reaching `DownloadFinish = 10` leads to `OnDownloadFinish`, which per
 - 在另一条处理路径中，`fileUri`也被作为参数传给 `GameSDKLogger.LogPoint_ActInfo_BeforeEnterGame`（`0x1893AE4`），用于相关日志/埋点。
 - 本次核查未发现 `fileUri`直接传给普通资源下载器 `MtWebClient.DownloadFileAsync`。因此不能将 `fileUri`直接等同于 `cdnDownloadURL + filename` 的普通资源下载URL。
 - 当前结论：`fileUri`在SDK预下载结果回调中作为独立参数流入预下载资源处理辅助函数；其究竟是SDK流标识、本地缓存路径、URI还是可访问URL，仍需反汇编 `0xF3C824` 与 `0x23339C0` 的被调函数，并追踪 `LT_BaseOpenPreDownloadInputStream_begin(json)` 的调用方才能确定。
+
+
+### 25) fileUri 的关键用途：本地文件MD5校验线索（修正此前判断）
+- 反汇编确认 `0xF3C824` 并不是泛化的预下载辅助函数，而是 `Utils.FileUtil.md5FileStream(string f)`（`dump.cs` RVA `0xF3C824`）。
+- 在 `OnSDKPreDownLoadResult()` 的 `status==2` 分支中，代码执行 `md5FileStream(fileUri)`，即把第六个参数 `fileUri` 直接作为文件路径参数交给文件MD5计算函数。
+- 随后将计算结果与回调第二个参数 `md5`（`x22`）比较。由此可确认：至少在 `status==2` 这条处理分支中，`fileUri`必须能被该文件MD5函数当作文件路径读取；它不是仅用于日志的任意文本，也不是在此处直接当作HTTP URL交给 `MtWebClient`。
+- 这强烈支持 `fileUri`在该分支代表本地可读取文件位置/SDK提供的本地资源路径。但由于 `md5FileStream`内部是否支持特殊URI scheme尚未逐项验证，当前严谨表述为“作为文件路径传入并用于本地文件MD5校验”，不直接断言具体绝对路径格式。
+- `0x23339C0` 已由 `dump.cs` GenericInstMethod映射确认是 `Queue<T>.Enqueue(T)` 的多个泛型实例共享实现；在预下载处理路径中它是队列入队操作，不是打开文件或发起网络请求的函数。
+- 因此此前把 `0xF3C824`称作“预下载辅助函数”的说法已更正；真正可确认的职责是计算 `fileUri` 指向内容的MD5，并与SDK回调提供的MD5核对。
+- 下一步应追踪该本地文件路径由谁创建/填充，以及 `LT_BaseOpenPreDownloadInputStream_begin(json)` 的结果如何落地为该路径，再确认文件大小校验和解压入口。
