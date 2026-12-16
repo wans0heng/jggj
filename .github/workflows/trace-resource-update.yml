@@ -387,6 +387,17 @@ jobs:
           set -euo pipefail
           python3 scripts/download_original_update_resources.py
           cp -a output/original-update-probe/. output/
+      - name: Publish focused findings to job log
+        if: always()
+        run: |
+          set -euo pipefail
+          for f in output/server-manifest-string-xrefs.txt output/server-manifest-code-contexts.txt output/platformsdk-cdnlist-field-xrefs.txt output/cdn-producer-method-index.tsv output/gameconfig-static-storage-xrefs.txt output/focused-method-index.tsv output/focused-class-layouts.txt output/jadx-predownload-bridge-report.txt; do
+            if [ -f "$f" ]; then
+              echo "===== $f ====="
+              head -c 24000 "$f" || true
+              echo
+            fi
+          done
       - name: Upload private resource update report
         if: always()
         uses: actions/upload-artifact@v4
