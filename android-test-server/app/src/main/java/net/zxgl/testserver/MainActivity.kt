@@ -98,19 +98,10 @@ class MainActivity : Activity() {
         addGap(content, 18)
 
         sectionLabel(content, "资源与连接")
-        content.addView(actionButton("资源文件管理", Color.rgb(220, 224, 223), ink) {
+        content.addView(actionButton("更新文件设置", Color.rgb(220, 224, 223), ink) {
             startActivity(Intent(this, ResourceManagerActivity::class.java))
         }, matchWrap())
-        addGap(content, 10)
-        content.addView(actionButton("手机文件访问权限", Color.rgb(220, 224, 223), ink) {
-            requestStorageAccess()
-        }, matchWrap())
-        addGap(content, 10)
-        content.addView(actionButton("测试本机更新接口", Color.rgb(220, 224, 223), ink) {
-            testEndpoints()
-        }, matchWrap())
         addGap(content, 14)
-
         val note = TextView(this).apply {
             text = "服务地址  http://127.0.0.1:8787\n手机重启后需手动打开本应用并启动服务。"
             textSize = 12f
