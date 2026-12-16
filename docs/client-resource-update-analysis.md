@@ -2563,3 +2563,16 @@ Java `BaseSDK.LT_GetUpdateCDNPath()` 仍是已检查 APK 中的空实现，因�
 当前不能把构造函数写入解释为 CDNList 获得了有效 CDN 地址；源值的确切静态字段/运行时值仍需符号和静态字段交叉引用确认。结合 `GetCDNPath()` 对空值的检查，构造函数写入很可能只是空字符串初始化，但在完成精确映射前只标记为“共同默认字符串值”，不把 `String.Empty` 当作已证实事实。
 
 因此，**当前唯一已确认会把回调参数 domainlist 写入 CDNList 的有效赋值路径，仍是 Main.OnSDKCDNResult(result=true)**。这也意味着 Android Java bridge 空 stub 的运行时问题依然关键；不能因为构造函数存在一条写入指令，就认为已找到了可用 CDN 地址来源。
+
+
+## Run61：SDK 调用链与 Android bridge 最终确认（2026-12-16）
+
+分析 Run61（Actions run `49750789984`，成功；artifact `16975823546`）的精确方法映射和 ARM64 反汇编后，补充以下可确认事实：
+
+1. `Main.SendGetUpdateCDNPath()`（RVA `0x10CC418`）确实调用 `GameSDK.GetUpdateCDNPath()`（RVA `0x1891B74`），之后进入 SDK listener/delegate 调用链。不是单纯存在一个未被调用的方法名。
+2. IL2CPP 中存在明确的 Android SDK 实现层：`LTSDK.LTSDKImpl_Android.GetUpdateCDNPath()`（RVA `0xDEAB10`）和 `LTSDK.LTSDKNative_Android.LT_GetUpdateCDNPath()`（RVA `0xDEAB68`）；通用实现 `LTSDK.LTSDKImpl.GetUpdateCDNPath()`（RVA `0xDE4C18`）也存在。方法映射确认这些入口均编入原 APK。
+3. JADX 对应 Java 类 `com.longtugame.rjsdk.BaseSDK` 中的 `LT_GetUpdateCDNPath()` 仍只包含日志调用（`Log.d(LOG_TAG, "LT_GetUpdateCDNPath")`），没有可见的网络请求、域名列表构造或 JNI/Unity 回调。Java 常量 `SDKCallbackDefine.GET_UPDATE_CDN_PATH` 的值为 `OnSDKGetUpdateCDNPathFinish`，`SDKJsonDefine.CDN_LIST` 的 JSON key 为 `CDNList`。这些字符串只证明协议命名，不证明空方法会发出回调。
+4. `GameSDKListener.OnSDKGetUpdateCDNPathFinish2(bool result, string domainList)`（RVA `0x1891BE0`）把参数传入后续 SDK 事件/委托分发路径；`Main.OnSDKCDNResult`（RVA `0x10CC57C`）在成功分支把 domainList 写入 `PlatformSDK.CDNList`（对象偏移 0x150）。
+5. 当前最稳妥结论：原版客户端存在完整的 managed/native 调用和回调处理骨架，且 Java bridge 的可见实现是空壳。仅凭静态 APK 无法证明外部运行时注入、反射替换或其他 SDK 初始化机制是否会补足该实现；也没有发现足够证据证明此路径在普通 Android 运行时能产出有效 domainList。
+
+本轮未更改 APK、服务器配置或路由。下一步将检查 `LTSDKImpl_Android.GetUpdateCDNPath` 与 `LTSDKNative_Android.LT_GetUpdateCDNPath` 的调用指令和 JNI method registration/映射，确认其究竟直接调用 Java 静态方法、通过 UnityPlayer/AndroidJavaObject 反射，还是存在另一层 native bridge；同时检查 GameSDKListener 的 JSON 回调如何解析 `CDNList`。
