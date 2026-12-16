@@ -846,3 +846,14 @@ The `LoadW3File` trace provides a more precise bridge between HTTP status handli
 - This is not the `NotifyConstState.NotExist` branch by itself. The status is first handled as a transport error inside `LoadW3File`; the worker's exception/retry machinery and eventual callback state are separate stages.
 
 Consequently, do not model HTTP `403`/`404` as an immediate `NotExist` CDN-switch signal solely from the status code. The confirmed `NotExist`-driven mirror rotation is a higher-level callback state; this HTTP branch first constructs a transport error. The exact mapping from each HTTP status/exception subtype to the eventual callback state remains unproven and needs a complete trace through the worker's catch/error routing. This distinction prevents conflating an HTTP 404 response with a missing-file callback state without evidence.
+
+
+### OnLoadedFile preserves the supplied callback state (delegate handoff trace)
+
+The `MtWebClient.OnLoadedFile` body (RVA `0x12C1A04`) and its generated closure `MtWebClient.<OnLoadedFile>b__0` (RVA `0x10B896C`) show how the transport result reaches the registered completion delegate:
+
+- `OnLoadedFile` receives the callback state in argument `w2` and the error string in argument `x3`; it stores them in the closure object alongside the filename and callback target.
+- The generated closure reloads the captured filename, state integer, and error string, then invokes the registered delegate at the call site `0x10B89C4`.
+- There is no state translation or HTTP-status-to-`NotExist` conversion in this `OnLoadedFile` handoff. The integer state supplied by the caller is forwarded unchanged to the registered callback.
+
+This narrows the remaining question: the decisive mapping is upstream, at the caller(s) of `OnLoadedFile` in `MtWebClient`'s worker/error paths. The HTTP non-200/206 branch in `LoadW3File` constructs a transport error, but this handoff alone does not show whether its caller supplies `NotifyConstState.Error` (3), `NotExist` (2), or another state. Therefore the current evidence still does not justify saying that HTTP 404 triggers CDN rotation. Resolve the `TheadFunc` call site that invokes `OnLoadedFile` to close that mapping.
