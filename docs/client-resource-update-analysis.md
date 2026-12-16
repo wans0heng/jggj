@@ -578,3 +578,18 @@ The saved `FolderMod_CreateFolder_full.asm` confirms a call to Unity's `Applicat
 ### ParseVersionConfig field-write boundaries (run 19)
 
 The saved `GameConfig_ParseVersionConfig.asm` contains a write to GameConfig static-data offset `0x38` at RVA `0xF4AED8`, and a separate write to offset `0x48` at RVA `0xF4AFA8`. The `dump.cs` declaration maps these offsets to `VERSION_SHOW` and `UpdateUrl`, respectively. These writes establish the destination fields, but the JSON key-to-field mapping still requires tracing the corresponding JSON key arguments; do not infer it solely from source order.
+
+
+### Run 19 re-check: exact ParseVersionConfig destination offsets
+
+A direct re-check of `GameConfig_ParseVersionConfig.asm` confirms the two destination writes:
+- At RVA `0xF4AED8`, the parser stores the parsed string at static-data offset `0x38`; `dump.cs` identifies this as `GameConfig.VERSION_SHOW`.
+- At RVA `0xF4AFA8`, the parser stores the parsed string at static-data offset `0x48` (decimal 72); `dump.cs` identifies this as `GameConfig.UpdateUrl`.
+
+The subsequent code reads the value at offset `0x38` and passes it to a comparison/helper call. This is consistent with the version display value being used after parsing. The JSON key-to-destination mapping is not yet proven: the parser performs indexed/dictionary lookups through helper calls, and the key string pointers still need to be resolved from their global pointer slots and metadata string-literal table. Do not claim that the JSON keys map to the fields solely from their names or instruction order.
+
+### FolderMod.CreateFolder: boundary of current evidence
+
+The full saved method body shows `Application.get_persistentDataPath()` at RVA `0xF41684`. It then calls helper methods to obtain/transform path strings and uses the passed integer directory type in subsequent lookup/helper calls. The method's control flow confirms runtime path construction and dictionary update, but the exact directory suffix mapping is not recoverable from the method's visible literal references alone. In particular, do not assign `/Image/`, `/Log/`, `/Res/Config/`, or `/resources/` to enum values until their actual xrefs or helper return values are identified.
+
+This section intentionally records the evidence boundary rather than presenting an unverified path table.
