@@ -1741,3 +1741,11 @@ These spellings must not be treated as interchangeable without tracing the produ
 - The relocation target `0x337E298` contains values shaped like `0xA0000035`, `0xA0000037`, etc., matching an encoded metadata-usage table region rather than an IL2CPP string object's UTF-16 payload. Therefore reading those bytes as a string or inferring a separator character from them would be incorrect.
 - This narrows the remaining task: decode the metadata-usage entry at `0x337E298` through the runtime metadata-usage resolver and map its encoded token/index to the corresponding string literal. Until that mapping is completed, the downloader-side separator remains explicitly unknown.
 - No new reliable call-site reference to `temp_back_down_load_file_list.u3d` was found in the current updater disassembly. Its exact read/write semantics remain unproven.
+
+
+### Run18: precise encoded metadata pair behind the downloader separator identified
+
+- The downloader callsite is now pinned down to `0x12C0EE8–0x12C0F04`: it loads the static slot at `0x32472C8`, calls the metadata-usage resolver thunk `0xB5FEE0` (which branches via `0xA694E8` to `0xA612F0` with usage-kind argument `1`), then passes the returned managed string as the middle argument to `String.Concat(string,string,string)` at `0x1EB3B4C`.
+- The relocation target `0x337E298` contains two 32-bit encoded entries, `0xA0000035` and `0xA0000037`, not a managed string object. This confirms the slot is a metadata-usage indirection. The literal still cannot be asserted until the encoded entry is resolved against the matching metadata usage/string-literal tables.
+- The downloader-side separator is therefore still unknown; the caller-side separators remain independently confirmed as `/`.
+- The available disassembly/xref artifacts still do not establish a reliable read/write callsite for `temp_back_down_load_file_list.u3d`. Its semantics remain unresolved.
