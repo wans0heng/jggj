@@ -1496,3 +1496,17 @@ The local full disassembly (`/mnt/data/cdn48/full-disasm-local.asm`) was re-read
 The kind-8 branch in `0xB0F110` then uses `payload - 1` to index the signed 32-bit mapping table at descriptor `+0xB80`; that mapped index selects a 56-byte record at `descriptor +0xB68 + mapped_index*0x38`? **Correction from the machine code:** the scale register is `0x30` (48 bytes), not `0x38`; the exact expression is `descriptor +0xB68 + mapped_index*0x30`. The branch reads that record's `+0x28` field and stores it as the first 64-bit word of the derived 12-byte pair. It then uses `w1` as an offset into the raw source buffer at `descriptor +0x88`, decodes the compact integer at that position with `0xB0BF58`, and stores the computed relative position tagged with `descriptor +0xA60` in the second 32-bit word.
 
 This is a stronger, instruction-backed map from the three stream columns to the kind-8 mapping table and source-buffer reference. It still does not provide the runtime values of the stream data base (`+0x1D8`), row stride (`+0x1E0`), column specifications (`+0x610`), or raw source buffer (`+0x88`) for the particular registered kind-8 descriptor. Consequently, the two target records `0x93A1` and `0xA4A5` are not yet decoded to actual byte strings, and no CDN URL segment is claimed.
+
+
+### Run72: initialization order for the kind-8 stream parser
+
+Further inspection of the local full disassembly confirms the parser's execution order:
+
+- `0xB0DAF8` is the descriptor-processing coordinator. It invokes a sequence of preparation routines and then calls `0xB0F110`; the call to `0xB0F110` is at `0xB0DAB8`.
+- Before that call, the coordinator invokes `0xB0F034` at `0xB0DAB0`. `0xB0F034` prepares a separate per-row/index structure from the earlier metadata stream; it is not the kind-8 string decoder itself.
+- `0xB0F110` iterates `descriptor+0x1EC` rows, calling `0xB103E0` for each row. Thus `+0x1EC` is the row count consumed by this pass, while `+0x610`, `+0x1D8`, and `+0x1E0` are the column-descriptor pointer, row-data pointer, and row stride used by the helper.
+- The same parser later consumes the raw source buffer at `descriptor+0x88`. The code at `0xB0E810` is an earlier preparation pass that also reads this source buffer and invokes the compact-integer decoder `0xB0BF58`; it builds 24-byte auxiliary records under `descriptor+0xBF8`.
+
+This establishes that the raw source buffer and auxiliary metadata are prepared in earlier passes, before the kind-8 row pass. It narrows the next investigation to the input/descriptor construction feeding `0xB0DAF8` and the earlier preparation passes. A broad static search for stores to offsets `+0x1D8`, `+0x1E0`, and `+0x610` is not enough to identify the owner because those offsets occur in many unrelated native structures; no unrelated match is treated as the target descriptor's initializer.
+
+No actual values for the target descriptor's row data or source buffer have yet been recovered. The URL components for tokens `0x93A1` and `0xA4A5` therefore remain unresolved.
