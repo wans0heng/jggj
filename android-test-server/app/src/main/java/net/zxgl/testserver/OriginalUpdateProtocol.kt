@@ -52,7 +52,7 @@ object OriginalUpdateProtocol {
             val manifest = runCatching { ResourceCatalog.updateManifestText(context) }.getOrElse {
                 return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, it.message ?: "manifest unavailable")
             }
-            val body = "#version ${ResourceCatalog.version(context)}\\n$manifest"
+            val body = manifest
             return NanoHTTPD.newFixedLengthResponse(
                 NanoHTTPD.Response.Status.OK, "text/plain; charset=utf-8", body
             )
@@ -115,7 +115,7 @@ object OriginalUpdateProtocol {
             response = NanoHTTPD.newFixedLengthResponse(
                 NanoHTTPD.Response.Status.PARTIAL_CONTENT,
                 "application/octet-stream",
-                if (session.method == NanoHTTPD.Method.HEAD) InputStream.nullInputStream() else input,
+                if (session.method == NanoHTTPD.Method.HEAD) ByteArrayInputStream(ByteArray(0)) else input,
                 if (session.method == NanoHTTPD.Method.HEAD) 0L else count
             )
             response.addHeader("Content-Range", "bytes $start-$boundedEnd/$length")
