@@ -281,7 +281,8 @@ class TestServerService : Service() {
                     .put("message", "模拟接口已收到请求；正式登录协议尚未实现。"))
             }
             if (method == Method.GET && !path.startsWith("/api/") && !path.startsWith("/resource/")) {
-                val relativePath = path.removePrefix("/")
+                val relativePath = if (path.startsWith("/test/")) path.removePrefix("/test/")
+                    else path.removePrefix("/")
                 val file = ResourceCatalog.findFile(appContext, relativePath)
                 if (file != null) return OriginalUpdateProtocol.serveResourceFile(file, session)
             }
