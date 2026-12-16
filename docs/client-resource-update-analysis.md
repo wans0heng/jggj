@@ -1945,3 +1945,16 @@ These spellings must not be treated as interchangeable without tracing the produ
 5. 同一函数还从 descriptor `+0x58` 取另一基址，分别加上另外两个解析偏移，写入引用记录 `+0x18` 和 `+0x20`。这说明一个引用记录同时保存多个不同数据区的定位结果。
 
 本轮只确认了引用记录的地址计算方式，尚未确认 descriptor `+0x88` 的首次赋值函数、该数据区内容格式，以及两个目标 token 对应的最终字符串。不能据此构造 CDN URL。
+
+
+## Run34：定位 +0x88 数据区的后续校验消费者
+
+本轮从原始 `libil2cpp.so` 直接反汇编 `0xB1458C`（由 reader 解析流程调用），确认：
+
+1. `0xB1458C` 接收 reader/context 指针。它读取 context `+0x80` 作为一段字节流的基址，读取 context `+0x88` 作为该字节流长度。
+2. 由于 `0xB075E4` 的调用者把 `descriptor+0x8` 作为 context 传入，因此这里的 context `+0x80` 正好对应 descriptor `+0x88)，context `+0x88` 对应 descriptor `+0x90)。
+3. `0xB1458C` 遍历这段数据流，循环调用 `0xB0BF58` 解码紧凑整数，并分别累计/写回多组计数（context `+0xC0)、`+0xC4)、`+0xC8`）。这说明 descriptor `+0x88` 指向的是供后续记录解析使用的编码数据区，而 descriptor `+0x90` 保存其长度。
+4. 该函数只读取并验证数据区，不负责写入 `+0x80/+0x88)；因此它是消费者而非赋值者。此前对 `+0x88` 的结论应理解为“解析数据区基址”，而不是字符串本身或 global-metadata 文件偏移。
+5. 当前仍未在 `0xB075E4` 本体中找到这两个字段的直接写入指令；需要继续追踪 reader 初始化之前的外层容器解析/分配过程，找出 descriptor `+0x88/+0x90` 的实际赋值者。
+
+本轮没有恢复两个目标 token 的字符串值，也没有确认 CDN URL path。
