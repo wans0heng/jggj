@@ -368,3 +368,37 @@ The scan is a strings-only view of the opaque file. It does not show class owner
 ### Updated extraction priority
 
 Prioritize recovering the managed type/method metadata or embedded IL payload surrounding offsets `0x162FD6` and `0x17259B` in the 1.78 MB data file. Resolve declaring types and method bodies for `OnSCLogin`, `CSLogin`, and `CSAccountReconnect`, then trace their message classes to the `InitAllMsgType(FieldInfo[])` registration input. Keep all message IDs and payload schemas marked unresolved until those field values and serializers are extracted.
+
+
+## Original APK runtime-resource inventory (Actions run 49936856035)
+
+The APK inventory workflow completed successfully. Its artifact `original-client-gateway-protocol-flow` (77,529 bytes; artifact ID `17063281453`) contains the runtime-entry inventory and protocol-string scan. The artifact was downloaded and inspected locally.
+
+### Files and candidate resources
+
+The inventory identifies the IL2CPP metadata file at `assets/bin/Data/Managed/Metadata/global-metadata.dat` (9,068,280 bytes), the Unity `assets/bin/Data/ScriptingAssemblies.json` (4,112 bytes), and several standard Mono resource payloads (for example `mscorlib.dll-resources.dat`). The targeted inventory did **not** report a conventional game assembly such as `Assembly-CSharp.dll` or a standalone protocol DLL under the scanned Managed paths. The `.dll-resources.dat` files are resource payloads, not evidence of executable assemblies.
+
+The protocol-string scanner found relevant symbols in these hashed Unity data resources:
+- `assets/bin/Data/2bbb1732176484a01b83b9aef1d83769` (99,352 bytes): contains `MessageBase` and generic parser/reflection-related names.
+- `assets/bin/Data/64957174a03a84346ad19ce977aa9572` (1,780,752 bytes): contains `InitAllMsgType`, `MessageBase`, `CSPing`, `CSLogin`, `CSClientWakeUp`, `msgTypeMap`, and related game symbols.
+- `assets/bin/Data/78bcab141370e438198d6c504e3c1bd8` (733,200 bytes): contains `MessageBase` and general runtime/reflection symbols.
+- Other hashed Unity data files also contain general reflection/runtime strings; the presence of a string alone does not establish that the file is a hot-update assembly or contains concrete protocol classes.
+- `assets/a9902510919229aa1a20578c3c96d037.bundle` (6,433,532 bytes) contains a compact binary fragment including a token resembling `csPingS`; this is not sufficient to identify a message ID or schema.
+
+The native-library scan found protobuf implementation strings in `lib/arm64-v8a/libgmesdk.so`, including a Google protobuf source-path string. This is native SDK evidence of protobuf code in that library; it does not prove that the game's TCP message payloads are serialized by this SDK library. The independently recovered `MessageBase.WriteTo` / parser path remains the stronger evidence for the game TCP message serialization pipeline.
+
+### What this narrows down
+
+1. The absence of a conventional game DLL in the targeted Managed inventory makes a simple `Assembly-CSharp.dll` search an unlikely way to recover the message classes for this IL2CPP build.
+2. The hashed files under `assets/bin/Data/` are now concrete candidates for deeper Unity serialized-file/asset-bundle inspection. Their names are opaque hashes, so they must be classified by file headers, Unity serialized-file metadata, and object type tables before attributing them to code or configuration.
+3. `ScriptingAssemblies.json` is present but its contents were not included in this artifact. Its exact assembly-name list still needs extraction from the APK.
+4. The current string scan did not recover the `FieldInfo[]` passed to `TcpClient.InitAllMsgType`, any concrete `MessageBase` subclasses, numeric message IDs, or login/reconnect/ping payload schemas.
+
+### Next trace targets
+
+- Extract and parse `ScriptingAssemblies.json` from the original APK.
+- Classify the hashed Unity data files and inspect object tables / serialized type trees for embedded managed or script-related data.
+- Search the original-build native references and metadata usages for the caller that constructs the `FieldInfo[]` and invokes `InitAllMsgType`.
+- Continue the server-selection trace from the selected server record to the exact `NetMod.Connect(ip, port)` arguments; do not infer host/port fields from display labels.
+
+Evidence: GitHub Actions run `49936856035`, successful job `153914482443`, artifact `17063281453`; files `apk-runtime-entry-inventory.txt` and `runtime-protocol-string-hits.txt`.
