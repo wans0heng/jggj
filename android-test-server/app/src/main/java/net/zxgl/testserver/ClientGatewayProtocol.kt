@@ -64,18 +64,32 @@ object ClientGatewayProtocol {
             .put("version", version)
     }
 
-    private fun gatewayLogin(uid: String): JSONObject = JSONObject()
-        .put("ret", 0)
-        .put("cdk", "")
-        .put("token", "zx-local-test-ticket")
-        .put("uid", uid)
-        .put("ts", false)
-        .put("lastLoginServerSId", TEST_SERVER_ID.toString())
-        .put("serverStatus", 1)
-        .put("serverName", TEST_SERVER_NAME)
-        .put("debug", false)
-        .put("serverNum", 1)
-        .put("result", JSONObject().put("status", 1))
+    private fun gatewayLogin(uid: String): JSONObject {
+        val response = JSONObject()
+            .put("ret", 0)
+            .put("cdk", "")
+            .put("token", "zx-local-test-ticket")
+            .put("uid", uid)
+            .put("ts", false)
+            .put("lastLoginServerSId", TEST_SERVER_ID.toString())
+            .put("serverStatus", 1)
+            .put("serverName", TEST_SERVER_NAME)
+            .put("debug", false)
+            .put("serverNum", 1)
+            .put("result", JSONObject().put("status", 1))
+
+        // OnSCLoginGateway passes the whole login JSON to
+        // ServerDataMgr.SetSelectServerData(JsonData). That native parser
+        // reads the selected server's "sid" and ServerData fields from
+        // this same root object, not from the later server-list response.
+        val selectedServer = serverEntry()
+        val keys = selectedServer.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            response.put(key, selectedServer.get(key))
+        }
+        return response
+    }
 
     private fun roleList(): JSONObject = JSONObject()
         .put("ret", 0)
