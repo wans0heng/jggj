@@ -15,7 +15,7 @@ The legacy app, its package ID, data, database, signing identity, releases and s
 ## Storage layout
 
 - Private runtime database: `files/zx-server/data/zx_game_server.db`
-- Private logs: `files/zx-server/logs/`
+- Private daily UTF-8 logs: `files/zx-server/logs/yyyyMMdd.log` (live UI shows the latest 200 lines)
 - Private backup staging: `files/zx-server/backups/`
 - Update and migration records: `files/zx-server/updates/migration-records/`
 - Temporary work files: `files/zx-server/temp/`
@@ -48,6 +48,7 @@ The foreground service is started only by an explicit tap while the Activity is 
 3. Refactor server loops and socket acceptors to support cancellation and deterministic shutdown.
 4. Verify SQLite native provider loading on Android arm64 before adopting the current SQLite dependency.
 5. Implement consistent backup snapshots, automatic/manual backup triggers, restore validation and older-Android export fallback.
+6. Expand runtime logs with HTTP/TCP/login/database categories, filtering, search, export to `Download/ZX日志/`, retention limits and credential redaction.
 6. Build, install alongside the legacy app, then test HTTP login, TCP login, zone/character selection, scene entry and persistence on a real device.
 
 A successful CI build proves packaging only; it does not prove game-server compatibility or gameplay.
