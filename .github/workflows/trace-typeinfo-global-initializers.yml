@@ -50,21 +50,21 @@ jobs:
           lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
           refs=[]
           for i,line in enumerate(lines):
-              m=re.search(r'\badrp\\s+(x\\d+),\\s*(?:#)?(0x[0-9a-fA-F]+)',line)
+              m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
               if not m: continue
               reg=m.group(1); page=int(m.group(2),16)
-              for j in range(i+1,min(i+8,len(lines))):
+              for j in range(i+1,min(i+12,len(lines))):
                   # Match only an LDR using the same ADRP base register.
-                  q=re.search(r'\\bldr\\s+x\\d+,\\s*\\['+reg+r',\\s*(?:#)?(0x[0-9a-fA-F]+)\\]',lines[j])
+                  q=re.search(r'\bldr\s+x\d+,\s*\['+reg+r',\s*(?:#)?(0x[0-9a-fA-F]+)\]',lines[j])
                   if q:
                       addr=page+int(q.group(1),16)
                       if addr in slots:
                           refs.append((addr,i,j))
-                      break
+                      # Keep scanning the short window; the first LDR may be unrelated.
           out=open("output/typeinfo-global-xrefs.txt","w")
           for addr,i,j in refs:
-              out.write(f"\\n===== SLOT 0x{addr:x} =====\\n")
-              for line in lines[max(0,i-18):min(len(lines),j+18)]: out.write(line+"\\n")
+              out.write(f"\n===== SLOT 0x{addr:x} =====\n")
+              for line in lines[max(0,i-18):min(len(lines),j+18)]: out.write(line+"\n")
           out.close()
           print("EXACT_SLOT_REFS",len(refs))
           for addr,i,j in refs:
