@@ -48,12 +48,12 @@ jobs:
           s=open("output/create-modules.txt").read().splitlines()
           out=[]
           for i,line in enumerate(s):
-              if re.search(r"bl\\s+0x12bc8e8",line):
+              if re.search(r"bl\s+0x12bc8e8",line):
                   out.append("\\n===== AddModule callsite =====")
                   out.extend(s[max(0,i-18):min(len(s),i+4)])
           open("output/addmodule-callsite-contexts.txt","w").write("\\n".join(out))
           print("\\n".join(out))
-          print("CALLSITE COUNT:",sum(bool(re.search(r"bl\\s+0x12bc8e8",x)) for x in s))
+          print("CALLSITE COUNT:",sum(bool(re.search(r"bl\s+0x12bc8e8",x)) for x in s))
           PY
       - name: Upload evidence if quota permits
         uses: actions/upload-artifact@v4
