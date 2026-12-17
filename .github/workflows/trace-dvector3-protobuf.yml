@@ -1,0 +1,68 @@
+name: Trace DVector3 protobuf writer
+
+on:
+  push:
+    paths:
+      - ".github/workflows/trace-dvector3-protobuf.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip llvm
+      - name: Download matching client APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              entries=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not entries:
+                  raise SystemExit("APK not found in release archive")
+              with z.open(max(entries,key=lambda x:x.file_size)) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(name))
+          PY
+          sha256sum work/client.apk work/libil2cpp.so | tee output/sha256.txt
+          llvm-readelf -n work/libil2cpp.so | tee output/build-id.txt
+      - name: Verify expected binary and disassemble DVector3
+        run: |
+          set -euo pipefail
+          BUILD_ID="$(grep -i 'Build ID' output/build-id.txt | head -1 | awk '{print $3}')"
+          echo "Detected Build ID: $BUILD_ID" | tee output/verification.txt
+          if [ "$BUILD_ID" != "bae1389691c47de697b63f1f1108ba7e33892ecc" ]; then
+            echo "Build ID mismatch; refusing to interpret RVA against a different binary." | tee -a output/verification.txt
+            exit 2
+          fi
+          llvm-objdump -d --demangle --start-address=0x1487ef8 --stop-address=0x1488250 work/libil2cpp.so > output/dvector3-writeto.txt
+          llvm-objdump -d --demangle --start-address=0x1488250 --stop-address=0x14885a0 work/libil2cpp.so > output/dvector3-mergefrom.txt
+          llvm-objdump -d --demangle --start-address=0x1487e00 --stop-address=0x1487ef8 work/libil2cpp.so > output/dvector3-accessor-neighborhood.txt
+      - name: Upload disassembly
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dvector3-protobuf-writer-trace
+          path: output/*
+          retention-days: 7
