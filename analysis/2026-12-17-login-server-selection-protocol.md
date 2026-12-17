@@ -1029,3 +1029,37 @@ run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile uni
 3. 沿委托构造 / 订阅点继续追踪，确认其中哪一个最终进入 `LoginMod.OnCSLogin` 或调用 `Events.Net.CSLogin`。
 
 本节依据 run 30 artifact 的 `netmod-connect-callbacks.txt` 指令窗口与 dump.cs 字段定义；没有把尚未识别的状态字段或委托订阅者写成既定事实。
+
+
+## 四十四、run 34：区服 JSON 解析中的元数据访问槽位与字符串候选
+
+本轮实际下载并解压 run 34 artifact（run ID `49964882214`，artifact ID `17076315616`），核对 `server-data-manager-selection.txt`、`il2cpp/script.json` 和 `dump.cs`。
+
+### 已确认的解析入口
+
+- RVA `0xE79200` 对应 `ServerDataMgr.parseServerJson(JsonData)`，不是 `SetSelectServerData(JsonData)`。
+- RVA `0xE79670` 对应 `ServerDataMgr.parseServerData(JsonData)`。
+- `parseServerJson` 在 `0xE792CC–0xE79524` 连续读取多个 JsonData 值；多处采用相同的 IL2CPP 反射/索引器调用序列：从全局元数据槽取成员引用、调用 JsonData 对象的虚方法（`blr x9`），再把返回值转换为整数或字符串并写入 ServerData 对象。
+- 在该函数的反汇编窗口中识别到的全局元数据槽 VA 包括：`0x3279C48`、`0x324B598`、`0x32AB5F8`、`0x328B3E8`、`0x32A00BD0`、`0x329608B0`、`0x32AC0B48`、`0x32930DA8`、`0x32570F70`、`0x32640E70`、`0x32720FA8`、`0x325909F8`、`0x327A05F8`。这些是需要从 ELF 数据段读取的元数据槽地址，当前尚未把每个槽的指针值与具体 JSON 键逐一对应。
+
+### 字符串表中发现的区服键候选
+
+`script.json` 的 `ScriptString` 表含有以下与区服对象相关的字面量（这里仅记录字符串表存在，不把它们误当成已经确认的字段映射）：
+
+- `ip`、`ipString`、`port`
+- `recommend`、`debug`
+- `maintenanceNotice`
+- `whitelist`、`whitelistStatus`
+- `status`
+- `serverId`、`serverIp`、`serverName`、`serverPort`、`serverLoadStatus`、`serverStatus`
+- `serverLists`、`serverNum`
+
+其中部分字面量可能属于 HTTP 响应处理、日志或其他模块；必须以全局元数据槽的实际指针值与 `ScriptString.Address` 匹配后，才能将其归属到 `parseServerJson` 的某个读取位置。
+
+### 对 Run 34 交叉引用文件的质量说明
+
+Run 34 的 `native-login-connect-xrefs.txt` 只有 7 条零计数汇总，没有直接分支上下文，也没有间接调用列表。复核 workflow 版本后确认该轮运行的是旧版正则扫描器；因此这些零计数不能作为“没有直接调用者”的证据。后续已改成按反汇编指令分词解析目标地址，并收集 `blr` 间接调用指令。修正版本由 Run 36 及之后的 run 验证；在新 artifact 出来前，不对直接调用数量作结论。
+
+### 下一步
+
+已在 workflow 增加 `Resolve ServerData JSON metadata key slots` 步骤，从原始 ELF 读取上述槽位的 64 位初始值，并尝试与 `ScriptString.Address` 匹配；输出为 `serverdata-json-key-slots.json`。修正后的脚本使用 `output/il2cpp/script.json` 作为字符串表来源，提交 `f67dda34` 已回读验证。目标是把 `ServerData.id/name/ip/port/status/recommend/whiteliststatus/maintenanceNotice/type/isDebug` 的对象字段布局，落实到实际 JSON 键名，而不是凭字段名猜测。
