@@ -79,8 +79,8 @@ jobs:
           for i,line in enumerate(lines):
               if any(n in line for n in names):
                   lo=max(0,i-5);hi=min(len(lines),i+8)
-                  out.append("\\n".join(f"{j+1}: {lines[j]}" for j in range(lo,hi)))
-          pathlib.Path("output/il2cpp-login-server-method-context.txt").write_text("\\n\\n".join(out) if out else "No named method hits in dump.cs")
+                  out.append("\n".join(f"{j+1}: {lines[j]}" for j in range(lo,hi)))
+          pathlib.Path("output/il2cpp-login-server-method-context.txt").write_text("\n\n".join(out) if out else "No named method hits in dump.cs")
           print("method context blocks",len(out))
           # Compact source-level method signatures and RVAs for call-chain analysis.
           patterns=re.compile(r"(LoginMod|NetMod|TcpClient|ServerDataMgr|ServerData|PatchHost|PatchEntry|DiagnosticPatch|LoadAssetBundle|GetSelectServerData|SetSelectServerData|Connect|OnSCGetServerMaintenanceInfo|OnCSGetServerMaintenanceInfo|OnSCLoginGateway|OnCSLoginGateway|OnSCLogin|OnSCCharacterQuery|OnSCCharacterLogin)",re.I)
@@ -88,8 +88,8 @@ jobs:
           for i,line in enumerate(lines):
               if patterns.search(line):
                   lo=max(0,i-2); hi=min(len(lines),i+5)
-                  hits.append("\\n".join(f"{j+1}: {lines[j]}" for j in range(lo,hi)))
-          pathlib.Path("output/login-connect-callchain-index.txt").write_text("\\n\\n".join(hits))
+                  hits.append("\n".join(f"{j+1}: {lines[j]}" for j in range(lo,hi)))
+          pathlib.Path("output/login-connect-callchain-index.txt").write_text("\n\n".join(hits))
           print("call-chain index blocks",len(hits))
           PY
       - name: Disassemble gateway transport and server selection methods
@@ -146,7 +146,7 @@ jobs:
           import zipfile,pathlib,re,json
           with zipfile.ZipFile("work/client.apk") as apk:
               rows=[{"path":x.filename,"size":x.file_size} for x in apk.infolist() if not x.is_dir() and re.search(r"(managed|assembl|\\.dll$|\\.dat$|\\.bytes$|proto|message|hot.?fix|hybrid|metadata|\\.bundle$|\\.assets(?:\\.split\\d+)?$|\\.resource$)",x.filename,re.I)]
-          pathlib.Path("output/apk-runtime-entry-inventory.txt").write_text("\\n".join(f"{x['path']}\\t{x['size']}" for x in rows))
+          pathlib.Path("output/apk-runtime-entry-inventory.txt").write_text("\n".join(f"{x['path']}\\t{x['size']}" for x in rows))
           pathlib.Path("output/apk-runtime-entry-inventory.json").write_text(json.dumps(rows,indent=2))
           print("runtime entries",len(rows))
           PY
@@ -365,7 +365,7 @@ jobs:
               if m and re.search(r"(Login|Character|Message|Msg|TcpClient|NetMod|Server|Gateway)",m.group(1),re.I):
                   selected.append(m.group(1))
           selected=list(dict.fromkeys(selected))[:80]
-          (root/(h+".selected-types.txt")).write_text("\\n".join(selected))
+          (root/(h+".selected-types.txt")).write_text("\n".join(selected))
           print("ILProject targeted types",h,len(selected))
           for t in selected:
               safe=re.sub(r"[^A-Za-z0-9_.+-]+","_",t)
@@ -438,9 +438,9 @@ jobs:
               if pending:
                   pending.append(line.rstrip())
                   if len(pending)>=13:
-                      contexts.append("\\n".join(pending))
+                      contexts.append("\n".join(pending))
                       pending=[]
-              m=re.search(r"\\b(?:bl|b)\\s+0x([0-9a-fA-F]+)",line)
+              m=re.search(r"\b(?:bl|b)\s+0x([0-9a-fA-F]+)",line)
               if m:
                   addr=int(m.group(1),16)
                   if addr in targets:
@@ -448,14 +448,14 @@ jobs:
                       pending=[f"### xref {targets[addr]} target=0x{addr:x}",*ring,line.rstrip()]
               ring.append(line.rstrip())
               if len(ring)>12: ring.pop(0)
-          if pending: contexts.append("\\n".join(pending))
+          if pending: contexts.append("\n".join(pending))
           err=proc.stderr.read()
           rc=proc.wait()
           if rc: raise SystemExit(f"llvm-objdump failed: {rc} {err[-1000:]}")
           out=["# Direct native branch cross-references","",*(f"- {name}: {hits[a]} direct branch references to 0x{a:x}" for a,name in targets.items()),""]
           out.extend(contexts)
-          pathlib.Path("output/native-login-connect-xrefs.txt").write_text("\\n".join(out))
-          print("\\n".join(out[:30]))
+          pathlib.Path("output/native-login-connect-xrefs.txt").write_text("\n".join(out))
+          print("\n".join(out[:30]))
           PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
