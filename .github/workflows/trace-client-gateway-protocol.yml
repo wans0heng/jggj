@@ -295,8 +295,8 @@ jobs:
                   rows.append({"file":p.name,"status":"not-MZ"}); continue
               old_off=struct.unpack_from("<I",b,0x3c)[0]
               off=old_off
-              if b[off:off+4] != b"PE\\0\\0":
-                  hits=[i for i in range(64,min(len(b)-4,4096)) if b[i:i+4] == b"PE\\0\\0"]
+              if b[off:off+4] != b"PE\0\0":
+                  hits=[i for i in range(64,min(len(b)-4,4096)) if b[i:i+4] == b"PE\0\0"]
                   if len(hits)!=1:
                       rows.append({"file":p.name,"status":"ambiguous-PE-signature","hits":hits[:8]}); continue
                   off=hits[0]
