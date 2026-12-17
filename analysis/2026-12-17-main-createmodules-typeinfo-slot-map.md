@@ -164,3 +164,30 @@ The dump lists these concrete subclasses of `GOEModule`:
 There are eleven concrete subclasses in the dump but only ten direct `AddModule()` calls in `Main.createModules()`. This inventory therefore narrows the possible names but does not prove which ten are registered by this method, nor the slot-to-name order. Do not assume one specific class is the omitted one: a subclass may be instantiated/registered elsewhere or not registered at all.
 
 Static disassembly establishes the static-field-object path and class-init checks. Exact TypeInfo-slot-to-class mapping still needs a reliable metadata/global mapping. No client runtime trace or successful game entry is established.
+
+
+## Candidate module TypeInfo metadata addresses (2026-12-17)
+
+A focused extraction from the completed metadata-name output of run `49998579153` found the following `ScriptMetadata` entries. These are metadata TypeInfo entries, not the native global slots in the ten-callsite table above:
+
+| Candidate class | ScriptMetadata address | TypeDefIndex |
+|---|---:|---:|
+| `GridBuildMgr` | `0x3340B108` | 10627 |
+| `AnimationCurveMod` | `0x33408528` | 10641 |
+| `AssetMod` | `0x33408768` | 10643 |
+| `DownloadMod` | `0x33409B30` | 10647 |
+| `InputMod` | `0x3340B030` | 10654 |
+| `MainHeroMod` | `0x3340B688` | 10656 |
+| `NetMod` | `0x3340C268` | 10657 |
+| `ServerTimeMod` | `0x3340D758` | 10664 |
+| `SoundMod` | `0x3340DA80` | 10666 |
+| `TimerMod` | `0x3340E380` | 10668 |
+| `WaterReflectionProbeMod` | `0x3340ED90` | 10670 |
+
+The addresses above are converted from the decimal `Address` values printed by Il2CppDumper's `ScriptMetadata` name records. They provide a concrete target set for the next ELF cross-reference/relocation pass, but do not by themselves establish which native global slot points to which class.
+
+## Global slot xref workflow
+
+A new workflow was committed as `6cb32bfe7680bec72f3d1cf4136a57faac4ceb47` (run `49999527143`). It downloads the original archived APK, extracts ARM64 `libil2cpp.so`, disassembles it, and searches instruction windows for references to all ten corrected global slot addresses. At the time of this note, the run had downloaded the client successfully and was still executing the full disassembly/xref step; no scan results had yet been confirmed. The current scanner covers direct ADRP-to-memory references and may need extension for ADRP+ADD address formation if the binary uses that pattern.
+
+Evidence boundary remains unchanged: these are static metadata and disassembly correlations, not a live client test.
