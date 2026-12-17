@@ -325,6 +325,35 @@ jobs:
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK"
 
+      - name: Verify APK package, manifest, ABI and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find zx-android-server-app/bin/Release/net10.0-android/android-arm64/publish -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          BUILD_TOOLS="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -n "$BUILD_TOOLS"
+          AAPT="$BUILD_TOOLS/aapt"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          mkdir -p apk-verification
+          unzip -t "$APK" | tail -2 | tee apk-verification/zip-integrity.txt
+          "$AAPT" dump badging "$APK" | tee apk-verification/manifest-badging.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-verification/signature.txt
+          sha256sum "$APK" | tee apk-verification/sha256.txt
+          grep -q "package: name='net.zxgl.gameserver'" apk-verification/manifest-badging.txt
+          grep -q "native-code: 'arm64-v8a'" apk-verification/manifest-badging.txt
+          ! grep -q "ERROR" apk-verification/signature.txt
+
+      - name: Upload APK verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-verification-${{ github.run_number }}
+          path: apk-verification/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload APK artifact for pull requests
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
