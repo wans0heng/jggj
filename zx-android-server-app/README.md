@@ -1,0 +1,41 @@
+# ZX Android Server App (standalone)
+
+This is a new Android application, independent from the legacy v0.5.16 app.
+
+## Identity and isolation
+
+- Application ID: `net.zxgl.gameserver`
+- Initial app version: `0.1.0` (versionCode 1)
+- Initial ABI target: `arm64-v8a`
+- Private writable root: `files/zx-server/`
+- Database filename reserved for the new app: `zx_game_server.db`
+
+The legacy app, its package ID, data, database, signing identity, releases and source branch are not reused or modified by this project.
+
+## Architecture
+
+- **Android Host**: native Android Activity and user-started foreground Service.
+- **Runtime boundary**: `ServerRuntime` and `ServerPaths`; game-core integration will be added behind this boundary.
+- **Game core**: planned integration of the supplied C# `ZxGame` and `ZxProtocol` sources after platform/API compatibility work.
+- **Gateway**: separately hosted component; not started by this skeleton.
+- **Persistence**: app-private storage only; never share the old app's database.
+
+The current commit is a buildable host skeleton, not a functioning game server. It deliberately does not claim to accept game clients yet. The existing WinForms UI and developer tools are not Android runtime dependencies.
+
+## Build
+
+The GitHub Actions workflow installs the .NET 10 Android workload and builds a Release APK for arm64-v8a. The local machine does not need the Android SDK if the workflow is used.
+
+## Lifecycle and platform policy
+
+The foreground service is started only by an explicit tap while the Activity is visible. The service is not exported. A notification channel is created on Android 8+. The manifest declares the `specialUse` foreground-service type with a narrow description because a user-started, persistent TCP game-server process does not fit the time-limited `dataSync` category. Distribution-policy eligibility must be reviewed separately before Play Store publication.
+
+## Integration gates
+
+1. Import only audited C# source and non-sensitive game data. Never commit PFX/private keys, production databases, user data, logs, build output, or generated binaries.
+2. Introduce a single path abstraction for every former `AppContext.BaseDirectory` read/write.
+3. Refactor server loops and socket acceptors to support cancellation and deterministic shutdown.
+4. Verify SQLite native provider loading on Android arm64 before adopting the current SQLite dependency.
+5. Build, install alongside the legacy app, then test HTTP login, TCP login, zone/character selection, scene entry and persistence on a real device.
+
+A successful CI build proves packaging only; it does not prove game-server compatibility or gameplay.
