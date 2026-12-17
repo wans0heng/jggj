@@ -946,3 +946,8 @@ run `49962619428` 的前置 APK 下载、IL2CPP dump 和反汇编均成功；新
 ## 三十八、run 28 的 ClientPatch 提取进度（再次轮询）
 
 run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile unique ClientPatch assemblies）现已完成；步骤 12（Extract PatchEntry and extension implementations）正在执行，步骤 13（Upload private report）尚未开始，artifact 仍为空。步骤 6 的 ELF 槽位检查继续保持 success。run `49961007020` 仍在同一个 PatchEntry/extension extraction 步骤，尚未生成 artifact。当前没有可据以确定四个槽位具体指针值的新文件，不能把步骤 success 等同于解析结果已人工核实。
+
+
+## 三十九、修复 PatchEntry 提取阶段长时间不结束的问题
+
+再次检查 run `49962911710` 与 `49961007020`，两者都停在 `Extract PatchEntry and extension implementations`，且 artifact 为空。检查 workflow 后发现该步骤会对 ILProject/ClientPatch 做程序集类型列表和逐类型 ILSpy 反编译，原先没有单次反编译超时和类型数量上限，可能导致长时间运行。已给类型列表命令加超时、给逐类型反编译增加 25/30 秒超时，并限制优先反编译类型数量；PatchEntry 单独保留优先提取并设置 45 秒上限。相关 workflow 修订已提交并回读验证（`dc8af277`、`0bae861e`）。最新触发的 run `49963528612`，当前状态 `in_progress`，将验证有界提取是否能产出完整 artifact。
