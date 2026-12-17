@@ -4,7 +4,8 @@ using Android.OS;
 
 namespace Zx.Android.Server.App;
 
-[Service(Name = "net.zxgl.gameserver.ServerForegroundService", Exported = false)]
+[Service(Name = "net.zxgl.gameserver.ServerForegroundService", Exported = false, ForegroundServiceType = ForegroundService.TypeSpecialUse)]
+[MetaData("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE", Value = "User-started persistent game server runtime with TCP client connections")]
 public sealed class ServerForegroundService : Service
 {
     private const string ChannelId = "zx_server_runtime";
