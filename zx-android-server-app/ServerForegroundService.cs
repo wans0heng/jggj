@@ -83,7 +83,7 @@ public sealed class ServerForegroundService : Service
             RuntimeStatus = "启动失败";
             ServerPreferences.SetDesiredRunning(this, false);
             ServerLog.Error("服务启动失败；已关闭自动恢复意图，避免失败后循环重启：" + ex);
-            global::global::Android.Util.Log.Error("ZXServer", ex.ToString());
+            global::Android.Util.Log.Error("ZXServer", ex.ToString());
             StopSelf();
         }
     }
