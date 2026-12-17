@@ -16,8 +16,12 @@ namespace Zx.Android.Server.App;
 public sealed class MainActivity : Activity
 {
     private TextView? _status;
+    private TextView? _systemTime;
+    private TextView? _runtime;
     private Button? _start;
     private Button? _stop;
+    private Handler? _clockHandler;
+    private Java.Lang.Runnable? _clockTick;
     private float _density = 1f;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -26,6 +30,8 @@ public sealed class MainActivity : Activity
         base.OnCreate(savedInstanceState);
 
         _density = Resources?.DisplayMetrics?.Density ?? 1f;
+        _clockHandler = new Handler(Looper.MainLooper!);
+        _clockTick = new Java.Lang.Runnable(TickClock);
         Window?.SetStatusBarColor(Android.Graphics.Color.Rgb(24, 27, 33));
         Window?.SetNavigationBarColor(Android.Graphics.Color.Rgb(24, 27, 33));
 
@@ -58,7 +64,36 @@ public sealed class MainActivity : Activity
         _status.SetTextColor(Android.Graphics.Color.Rgb(35, 42, 55));
         statusPanel.AddView(statusTitle, MatchWrap());
         statusPanel.AddView(_status, MatchWrap());
-        AddSpaced(layout, statusPanel, 0, 20);
+        AddSpaced(layout, statusPanel, 0, 14);
+
+        var clockPanel = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        clockPanel.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
+        clockPanel.SetBackgroundColor(Android.Graphics.Color.White);
+
+        var clockTitle = new TextView(this)
+        {
+            Text = "时间信息（每秒刷新）",
+            TextSize = 14
+        };
+        clockTitle.SetTextColor(Android.Graphics.Color.Rgb(105, 112, 124));
+        _systemTime = new TextView(this)
+        {
+            Text = "系统时间：----/--/-- --:--:--",
+            TextSize = 18,
+            Typeface = Android.Graphics.Typeface.Monospace
+        };
+        _systemTime.SetTextColor(Android.Graphics.Color.Rgb(35, 42, 55));
+        _runtime = new TextView(this)
+        {
+            Text = "运行时间：00:00:00",
+            TextSize = 18,
+            Typeface = Android.Graphics.Typeface.Monospace
+        };
+        _runtime.SetTextColor(Android.Graphics.Color.Rgb(35, 42, 55));
+        clockPanel.AddView(clockTitle, MatchWrap());
+        clockPanel.AddView(_systemTime, MatchWrap());
+        clockPanel.AddView(_runtime, MatchWrap());
+        AddSpaced(layout, clockPanel, 0, 20);
 
         _start = new Button(this) { Text = "启动服务" };
         _stop = new Button(this) { Text = "停止服务", Enabled = false };
@@ -109,6 +144,53 @@ public sealed class MainActivity : Activity
             RequestPermissions([Manifest.Permission.PostNotifications], 100);
     }
 
+    protected override void OnResume()
+    {
+        base.OnResume();
+        RefreshServiceState();
+        TickClock();
+    }
+
+    protected override void OnPause()
+    {
+        if (_clockTick is not null)
+            _clockHandler?.RemoveCallbacks(_clockTick);
+        base.OnPause();
+    }
+
+    private void TickClock()
+    {
+        if (_systemTime is not null)
+            _systemTime.Text = "系统时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+        if (_runtime is not null)
+        {
+            var elapsed = ServerForegroundService.IsActive
+                ? Math.Max(0L, SystemClock.ElapsedRealtime() - ServerForegroundService.StartedElapsedRealtime)
+                : 0L;
+            var totalSeconds = elapsed / 1000L;
+            var hours = totalSeconds / 3600L;
+            var minutes = (totalSeconds % 3600L) / 60L;
+            var seconds = totalSeconds % 60L;
+            _runtime.Text = $"运行时间：{hours:D2}:{minutes:D2}:{seconds:D2}";
+        }
+
+        if (_clockTick is not null && _clockHandler is not null)
+        {
+            _clockHandler.RemoveCallbacks(_clockTick);
+            _clockHandler.PostDelayed(_clockTick, 1000);
+        }
+    }
+
+    private void RefreshServiceState()
+    {
+        var active = ServerForegroundService.IsActive;
+        if (_status is not null)
+            _status.Text = active ? "Host 已启动（游戏核心未接入）" : "已停止";
+        if (_start is not null) _start.Enabled = !active;
+        if (_stop is not null) _stop.Enabled = active;
+    }
+
     private int Dp(int value) => (int)(value * _density + 0.5f);
 
     private LinearLayout.LayoutParams MatchWrap() =>
@@ -129,17 +211,12 @@ public sealed class MainActivity : Activity
             StartForegroundService(intent);
         else
             StartService(intent);
-
-        if (_status is not null) _status.Text = "Host 已启动（游戏核心未接入）";
-        if (_start is not null) _start.Enabled = false;
-        if (_stop is not null) _stop.Enabled = true;
+        RefreshServiceState();
     }
 
     private void StopServer()
     {
         StopService(new Intent(this, typeof(ServerForegroundService)));
-        if (_status is not null) _status.Text = "已停止";
-        if (_start is not null) _start.Enabled = true;
-        if (_stop is not null) _stop.Enabled = false;
+        RefreshServiceState();
     }
 }
