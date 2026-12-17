@@ -252,9 +252,10 @@ jobs:
             [ -f "$IL" ] || continue
             HASH="$(sha256sum "$IL" | cut -c1-16)"
             ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
-            python3 - "$HASH" <<'PY'
+            python3 - "$HASH" "$IL" <<'PY'
           import pathlib,re,subprocess,sys
           h=sys.argv[1]
+          il=pathlib.Path(sys.argv[2])
           root=pathlib.Path("output/ilproject-decompiled")
           listing=root/(h+".types.txt")
           selected=[]
@@ -267,7 +268,7 @@ jobs:
           print("ILProject targeted types",h,len(selected))
           for t in selected:
               safe=re.sub(r"[^A-Za-z0-9_.+-]+","_",t)
-              p=subprocess.run(["./tools/ilspycmd","-t",t,str(next(pathlib.Path("output/unity-analysis/exports").glob("*ILProject")))],capture_output=True,text=True)
+              p=subprocess.run(["./tools/ilspycmd","-t",t,str(il)],capture_output=True,text=True)
               (root/(h+"."+safe+".cs")).write_text(p.stdout)
               (root/(h+"."+safe+".log")).write_text(p.stderr)
           PY
