@@ -25,8 +25,8 @@ The scan found 29 affected property setters in these types (some types have mult
 
 ## Local patch applied to the sanitized bundle
 
-1. DVector3: removed the memoized size field entirely; `SerializedSize` now calculates from current presence flags each time. `ClearSerializedSize()` is a no-op. This handles the struct's default-zero initialization safely.
-2. All 29 affected setters: call `ClearSerializedSize()` after updating the field/presence flag.
+1. DVector3: removed the memoized size field entirely; `SerializedSize` now calculates from current presence flags each time. `ClearSerializedSize()` is a no-op. This handles the struct's default-zero initialization safely. The final archive was checked to ensure this change is applied to DVector3 itself (not another similarly shaped type).
+2. All 29 affected setters: call `ClearSerializedSize()` after updating the field/presence flag (26 setters in the 11 remaining memoized types, plus the 3 DVector3 setters).
 3. No protobuf field numbers, wire types, presence flags, or WriteTo field order were changed.
 
 A repeat static scan found zero remaining memoized-size property setters missing cache invalidation.
@@ -34,8 +34,9 @@ A repeat static scan found zero remaining memoized-size property setters missing
 ## Patched archive
 
 - File: `ZxProtocol-source-cache-fix.zip`
-- Size: 1,856,079 bytes
-- SHA-256: `55af22fdbceebd335bf73f113acc7e0ae643d7a96cacb9858c260c496f31b6f5`
+- Size: 1,856,029 bytes
+- SHA-256: `b9b59e9ab41601fee2d5014ef9400e2b589dec39434c2a6721281e885cbc40ce`
+- This final archive supersedes the first draft of the same filename; use only the SHA-256 above.
 
 The archive is source-only and retains the original sanitized file selection.
 
@@ -49,3 +50,8 @@ The archive is source-only and retains the original sanitized file selection.
 ## Important correction
 
 The prior audit called out DVector2 and DVector3, but the broader scan found additional cached message/data classes. The complete list above supersedes the narrower earlier list.
+
+
+## Final archive verification
+
+The final archive was regenerated from the original sanitized source archive using per-type edits, avoiding stale source offsets. The DVector3 type itself was re-opened and checked: it has no `memoizedSerializedSize` field and its `SerializedSize` is a direct `CalcSerializedSize()` expression. DVector2 retains its class cache and its X/Y setters invalidate it. A repeat scan found no remaining presence-setting property setter in a memoized type that omits `ClearSerializedSize()`.
