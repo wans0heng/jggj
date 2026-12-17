@@ -1132,3 +1132,23 @@ Run 38 artifact（run ID `49965826486`，artifact ID `17075929593`）中的 `ser
 - `sid` 是另一个初始化槽内的有效字符串指针，但在该函数体的字段读取路径中尚未找到对应使用点，不能据此把 `sid` 指派给任何 ServerData 字段。
 
 这项复核进一步收紧了键名映射的证据标准：只有“槽地址在函数体中的实际读取位置 + JSON indexer 调用 + 目标对象写入偏移”三者吻合，才记为已确认字段映射。
+
+
+## 四十八、run 40：NetMod 四个 MethodInfo 均找到两处静态指针引用
+
+Run 40（run ID `49966323583`，artifact ID `17076987096`）的 `netmod-methodinfo-pointer-xrefs.json` 成功产出。扫描完整 ELF 文件后，四个目标 MethodInfo 均各找到两处 64 位指针引用：
+
+| 方法 | MethodInfo VA | 引用位置（文件偏移） | 可确认的用途 |
+|---|---:|---|---|
+| `NetMod.Connect` | `0x3372FD0` | `0x43D090`、`0x325C980` | 第二处映射到 VA `0x326C980`，槽用途未定 |
+| `NetMod.Send` | `0x3372FF0` | `0x476198`、`0x326FAD8` | 第二处映射到 VA `0x327FAD8`，槽用途未定 |
+| `NetMod.onTcpClientConnectFailed` | `0x3372FF8` | `0x4F35C8`、`0x3299928` | 第二处映射到 VA `0x32A9928`，与 TcpClient 失败回调字段绑定一致 |
+| `NetMod.onTcpClientConnected` | `0x3373000` | `0x4779F8`、`0x32702F8` | 第二处映射到 VA `0x32802F8`，与 TcpClient 成功回调字段绑定一致 |
+
+这里最重要的是后两项：MethodInfo 扫描独立找回的两个数据槽，分别与此前从 TcpClient 构造函数反汇编确认的回调字段完全吻合：
+- `TcpClient.OnSocketConnect`（对象偏移 `+0x78`）→ 全局槽 `0x32802F8` → `NetMod.onTcpClientConnected`。
+- `TcpClient.OnSocketConnectFailed`（对象偏移 `+0x80`）→ 全局槽 `0x32A9928` → `NetMod.onTcpClientConnectFailed`。
+
+这构成了“MethodInfo 指针 → 全局委托槽 → TcpClient 回调字段”的独立交叉验证。Connect 和 Send 的第二个引用槽分别为 `0x326C980`、`0x327FAD8`，目前还没有足够的反汇编上下文给它们命名；四个方法各自第一个低文件偏移引用（`0x43D090` 等）也暂不归类。**这些指针引用本身不等于找到了 Connect/Send 的业务调用者，更不能据此认定 CSLogin 的发送入口已定位。**
+
+Run 40 同时重新验证了 ServerData 元数据槽结果：静态文件映像可读的三个槽仍分别解析为 `sid`、`debug`、`recommend`，其余槽位位于非 file-backed 区域，无法由当前静态扫描直接还原。
