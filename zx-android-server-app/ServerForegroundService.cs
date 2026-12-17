@@ -9,6 +9,7 @@ namespace Zx.Android.Server.App;
 [MetaData("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE", Value = "User-started persistent game server runtime with TCP client connections")]
 public sealed class ServerForegroundService : Service
 {
+    public const string ActionStop = "net.zxgl.gameserver.action.STOP";
     private const string ChannelId = "zx_server_runtime";
     private const int NotificationId = 4101;
     private CancellationTokenSource? _lifetime;
@@ -28,9 +29,30 @@ public sealed class ServerForegroundService : Service
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
+        if (intent?.Action == ActionStop)
+        {
+            ServerPreferences.SetDesiredRunning(this, false);
+            ServerLog.Info("用户请求停止服务；已关闭自动恢复意图");
+            StopSelf(startId);
+            return StartCommandResult.NotSticky;
+        }
+
+        var isSystemRestart = intent is null;
+        if (isSystemRestart && !ServerPreferences.GetDesiredRunning(this))
+        {
+            ServerLog.Info("系统尝试重建服务，但用户未启用持续运行；忽略重建");
+            StopSelf(startId);
+            return StartCommandResult.NotSticky;
+        }
+
+        if (!isSystemRestart)
+            ServerPreferences.SetDesiredRunning(this, true);
+
         IsActive = true;
         StartedElapsedRealtime = SystemClock.ElapsedRealtime();
-        ServerLog.Info("前台服务启动请求已接收");
+        ServerLog.Info(isSystemRestart
+            ? "系统回收后正在按用户设置恢复前台服务"
+            : "前台服务启动请求已接收");
         StartForeground(NotificationId, BuildNotification("Host service is starting; game core is not connected"));
         _lifetime?.Cancel();
         _lifetime?.Dispose();
@@ -46,7 +68,7 @@ public sealed class ServerForegroundService : Service
             if (_runtime is not null)
                 await _runtime.StartAsync(cancellationToken);
         }
-        catch (System.OperationCanceledException) { }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             ServerLog.Error("服务启动失败：" + ex);
