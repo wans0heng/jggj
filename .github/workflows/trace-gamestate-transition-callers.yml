@@ -72,7 +72,7 @@ jobs:
                   out.append(f"--- callsite {n} ---")
                   out.extend(src[max(0,i-24):min(len(src),i+12)])
           open("output/gamestate-callers.txt","w").write("\\n".join(out)+"\\n")
-          print("\\n".join(out[:1600]))
+          print("\\n".join(out[:1600]))\n          for name in ["enter-state","on-state-change","is-state","netmod-connected"]:\n              print(f"===== DISASSEMBLY {name} =====")\n              print(open(f"output/{name}.txt").read())
           PY
       - name: Upload analysis artifact
         uses: actions/upload-artifact@v4
