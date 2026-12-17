@@ -51,7 +51,7 @@ Added workflow:
 
 It probes the manifest-listed `script_lib.bundle` at the known CDN root and a small set of explicit path variants, requests only an initial byte range, records HTTP status/headers/hash/prefix, and uploads a short-lived evidence artifact. It does not modify any remote service.
 
-The gateway-protocol extraction workflow was also updated to preserve `assets/script_lib.bundle`, `assets/config.bundle`, and `assets/bundlemap.map.txt` from the original APK alongside the opaque Unity runtime candidates. This is the direct path to inspecting the bundle without depending on CDN object access.
+The gateway-protocol extraction workflow was also updated in commit `af36ae23ea5ea3c3f28fc445c83cc1d6086bb241` to preserve `assets/script_lib.bundle`, `assets/config.bundle`, and `assets/bundlemap.map.txt` from the original APK alongside the opaque Unity runtime candidates. The resulting run is `49940255538`; it has downloaded the original release package and completed the transport disassembly, and is currently processing the APK asset inventory before the payload-preservation/upload steps. This is the direct path to inspecting the bundle without depending on CDN object access.
 
 ## Next steps
 
