@@ -74,7 +74,7 @@ jobs:
           print("REPORT_END")
           print("CREATE_MODULES_CONTEXT_BEGIN")
           for target in [0x10cadd8,0x10caf30,0x10cafa8,0x10cb020,0x10cb098,0x10cb110,0x10cb188,0x10cb200,0x10cb278,0x10cb2f0,0x10cb368]:
-              pat=re.compile(r'^\\s*'+format(target,'x')+r':')
+              pat=re.compile(r'^\s*'+format(target,'x')+r':')
               hits=[i for i,line in enumerate(lines) if pat.search(line)]
               for i in hits[:3]:
                   print(f"TARGET 0x{target:x} line {i}")
