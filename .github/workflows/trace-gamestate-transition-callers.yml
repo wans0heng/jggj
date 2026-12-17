@@ -65,7 +65,7 @@ jobs:
           for name,target in targets.items():
               hits=[]
               for i,line in enumerate(src):
-                  if re.search(r"\bbl\s+0x"+target+r"\\b",line):
+                  if re.search(r"\bbl\s+0x"+target+r"\b",line):
                       hits.append(i)
               out.append(f"===== {name} callsites: {len(hits)} =====")
               for n,i in enumerate(hits,1):
