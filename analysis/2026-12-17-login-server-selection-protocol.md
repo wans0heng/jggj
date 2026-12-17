@@ -217,3 +217,39 @@ APK `sjkwj/config.txt` 中当前本地测试配置的 `SERVER_LIST_HOST` 是 `ht
 - 按类型逐个反编译的登录协议源码产物：Actions run `49945091938`，artifact ID `17066193400`。此轮对 `GOEGame.LoginMod`、`GOEGame.Message.MsgILDef`、`MsgILParser`、登录消息类型、`DCharacter`、选服 UI 和 `ILNetworkMod` 的逐类型反编译全部成功，目标文件的 ILSpy 日志均为空。
 - 逐类型提取使用真实类型名，例如 `GOEGame.LoginMod`，而不是命名空间猜测 `GOEGame.Login`。
 - 下一轮提取工作流 commit：`22b710dc9bec1ef9acce99fdb324ca9769590422`。
+
+
+## 十、角色进入游戏阶段的后续消息
+
+补充检查 `LoginMod` 的处理器后，确认角色登录成功后还不能只停在 `SCCharacterLogin`：
+
+- `SCSendQueueInfo (30105)` 字段 1 `order` int32、字段 2 `queueLength` int32、字段 3 `minutes` int32。若 order<0 客户端关闭连接并显示服务器繁忙；否则打开排队 UI。
+- `SCInitRoleBaseData (30209)`：
+  - 1 `human`：DHuman message
+  - 2 `serverOpenTime` int64
+  - 3 `serverCurrTime` int64
+  - 4 `serverTimeZone` int32
+  - 5 `worldLevel` int32
+  - 6 `centerServerWorldLevel` int32
+  - 7 `downloadAward` int32
+  - 8 `worldCreatureLevel` int32
+  - 9 `centerWorldCreatureLevel` int32
+  - 10 `resourceDownloadAward` repeated int32
+  - 11 `payBackUrl` string
+- `DHuman` 的主要字段：1 id int64、2 name string、3 characterSn int32、4 profession int32、5 level int32、6 magicInfo DMagicInfo、7 repeated DAura、8 createTime int64、9 dressSelect DDressSelect、11 hp float、12 mp float、13 xp float、14 repeated DIntKeyIntValue equips。
+- `SCInitRoleDetailData (30210)` 含 relogin、gameFlag、equipComm、qigongInfo、unionLoginInfo、petBattleInfo、functionOpen、power、payInfo、redPoint、dressSelect、firstLogin、connectedCenterServer 等多个可选字段，序列化字段号范围最高到 66。具体字段号和类型应以该类的 WriteTo/MergeFrom 为准。
+
+`LoginMod.OnSCInitRoleBaseData` 收到 30209 后会切换到游戏状态 5，初始化服务器时间和角色基础数据，并直接访问 `Human.Id/Name/Level`；因此实际响应必须包含 `human`，仅发空的 30209 不足以进入游戏。`LoginMod.OnSCInitRoleDetailData` 收到 30210 后会更新红点、帮会、充值、战力、首次登录等状态，并最终设置 `IsInitRole=true`。
+
+所以当前可验证的完整关键顺序为：
+
+1. HTTP 网关登录成功（JSON）。
+2. 选择服务器，检查维护状态并请求版本。
+3. TCP 发送 `CSLogin(30101)`。
+4. 收到 `SCLogin(30102, resultCode=0)`。
+5. 发送 `CSCharacterQuery(30201)`。
+6. 收到 `SCCharacterQuery(30202, characters[])`。
+7. 客户端选择角色，发送 `CSCharacterLogin(30207, id)`。
+8. 服务端继续下发 `SCCharacterLogin(30208)` 及角色初始化消息 `SCInitRoleBaseData(30209)`、`SCInitRoleDetailData(30210)`；排队时可能先/期间下发 `SCSendQueueInfo(30105)`。
+
+第 8 步中各初始化消息的先后与是否全部必发，仍需结合服务端运行时或抓包确认；上面是客户端注册和处理器所证明的消息集合，不把未验证的时序当成事实。
