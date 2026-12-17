@@ -62,6 +62,7 @@ class GameTcpProtocolServer(
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
+    private val database = GameDatabase(context)
 
     @Synchronized
     fun start() {
@@ -86,6 +87,7 @@ class GameTcpProtocolServer(
         sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
         sockets.clear()
         workers.shutdownNow()
+        database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
     }
 
@@ -109,6 +111,7 @@ class GameTcpProtocolServer(
         socket.use { client ->
             val input = client.getInputStream()
             val output = client.getOutputStream()
+            var activeAccountId: Long? = null
             try {
                 while (running.get() && !client.isClosed) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
@@ -123,24 +126,35 @@ class GameTcpProtocolServer(
                     when (messageId) {
                         CS_LOGIN -> {
                             val uid = Proto.readStringField(payload, 3).orEmpty()
-                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length}")
+                            val account = database.loginOrCreateAccount(uid)
+                            activeAccountId = account.id
+                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
                             send(output, SC_LOGIN, scLogin())
                         }
                         CS_CHARACTER_QUERY -> {
-                            ServerLog.add(context, "处理 CSCharacterQuery：返回一个本地测试角色")
-                            send(output, SC_CHARACTER_QUERY, scCharacterQuery())
+                            val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
+                            val role = database.ensureDefaultRole(accountId)
+                            ServerLog.add(context, "处理 CSCharacterQuery：accountId=$accountId roleId=${role.id}")
+                            send(output, SC_CHARACTER_QUERY, scCharacterQuery(role))
                         }
                         CS_CHARACTER_CREATE -> {
                             ServerLog.add(context, "处理 CSCharacterCreate：返回测试角色创建成功")
                             send(output, SC_CHARACTER_CREATE, scCharacterCreate())
                         }
                         CS_CHARACTER_LOGIN -> {
-                            val roleId = Proto.readVarintField(payload, 1) ?: TEST_ROLE_ID
-                            ServerLog.add(context, "处理 CSCharacterLogin：roleId=$roleId")
-                            send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
-                            send(output, SC_INIT_ROLE_BASE, scInitRoleBase())
-                            send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail())
-                            send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene())
+                            val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
+                            val roleId = Proto.readVarintField(payload, 1) ?: 0L
+                            val role = database.findOwnedRole(accountId, roleId)
+                            ServerLog.add(context, "处理 CSCharacterLogin：accountId=$accountId roleId=$roleId owned=${role != null}")
+                            if (role == null) {
+                                send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
+                            } else {
+                                database.markRoleLogin(role.id)
+                                send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
+                                send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
+                                send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail())
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role))
+                            }
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
                             val roleId = Proto.readVarintField(payload, 1) ?: TEST_ROLE_ID
@@ -197,26 +211,26 @@ class GameTcpProtocolServer(
         int32(5, 0)
     }
 
-    private fun scCharacterQuery(): ByteArray {
+    private fun scCharacterQuery(roleData: GameDatabase.Role): ByteArray {
         val role = Proto.message {
-            int64(1, TEST_ROLE_ID)
-            string(2, TEST_ROLE_NAME)
-            int32(3, TEST_ROLE_SN)
-            int32(4, TEST_PROFESSION)
-            int32(5, 1)
+            int64(1, roleData.id)
+            string(2, roleData.name)
+            int32(3, roleData.characterSn)
+            int32(4, roleData.profession)
+            int32(5, roleData.level)
             int64(6, 0)
             int64(14, 0)
         }
         return Proto.message { bytes(1, role) }
     }
 
-    private fun scCharacterCreate(): ByteArray {
+    private fun scCharacterCreate(roleData: GameDatabase.Role): ByteArray {
         val role = Proto.message {
-            int64(1, TEST_ROLE_ID)
-            string(2, TEST_ROLE_NAME)
-            int32(3, TEST_ROLE_SN)
-            int32(4, TEST_PROFESSION)
-            int32(5, 1)
+            int64(1, roleData.id)
+            string(2, roleData.name)
+            int32(3, roleData.characterSn)
+            int32(4, roleData.profession)
+            int32(5, roleData.level)
         }
         return Proto.message {
             int32(1, 0)
@@ -224,19 +238,19 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun scCharacterLogin(): ByteArray = Proto.message {
-        int32(1, 0)
+    private fun scCharacterLogin(errorCode: Int = 0): ByteArray = Proto.message {
+        int32(1, errorCode)
         int64(2, 0)
         int32(3, 0)
     }
 
-    private fun scInitRoleBase(): ByteArray {
+    private fun scInitRoleBase(roleData: GameDatabase.Role): ByteArray {
         val human = Proto.message {
-            int64(1, TEST_ROLE_ID)
-            string(2, TEST_ROLE_NAME)
-            int32(3, TEST_ROLE_SN)
-            int32(4, TEST_PROFESSION)
-            int32(5, 1)
+            int64(1, roleData.id)
+            string(2, roleData.name)
+            int32(3, roleData.characterSn)
+            int32(4, roleData.profession)
+            int32(5, roleData.level)
             int64(8, System.currentTimeMillis() / 1000L)
             float32(11, 100f)
             float32(12, 100f)
@@ -343,7 +357,7 @@ class GameTcpProtocolServer(
         int32(2, 1)
     }
 
-    private fun scRoleEnterScene(): ByteArray {
+    private fun scRoleEnterScene(roleData: GameDatabase.Role): ByteArray {
         val spawn = Proto.message {
             float32(1, 1188.5f)
             float32(2, 51.3000488f)
@@ -355,9 +369,9 @@ class GameTcpProtocolServer(
             float32(3, 1f)
         }
         val sceneObject = Proto.message {
-            int64(1, TEST_ROLE_ID)
+            int64(1, roleData.id)
             // Sn intentionally omitted: ActorHero.InitHeroData fills it from HeroMod.CharacterSn.
-            string(3, TEST_ROLE_NAME)
+            string(3, roleData.name)
             bytes(4, direction)
             bytes(5, spawn)
             int32(6, 1)
@@ -373,7 +387,7 @@ class GameTcpProtocolServer(
         val sceneRoleStruct = Proto.message {
             bytes(1, sceneObject)
             int32(13, 0) // EPKMode.PEACE
-            int32(16, TEST_PROFESSION)
+            int32(16, roleData.profession)
             int32(25, 0)
         }
         val sceneRole = Proto.message {
