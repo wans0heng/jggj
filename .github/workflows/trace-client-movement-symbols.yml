@@ -119,6 +119,15 @@ jobs:
           else:
               lines = dump.read_text(errors="ignore").splitlines()
               targets = [i for i,line in enumerate(lines) if re.search(r"GOEEntityMoveToSync|MoveSyncPacket", line, re.I)]
+
+              declarations = [i for i,line in enumerate(lines) if re.search(r"\b(class|struct|enum)\b", line) and re.search(r"MoveSyncPacket|GOEEntityMoveToSync", line, re.I)]
+              out += ["## Exact movement sync type declarations", ""]
+              if not declarations:
+                  out += ["No matching class/struct/enum declaration line found.", ""]
+              for i in declarations[:100]:
+                  lo,hi=max(0,i-5),min(len(lines),i+100)
+                  out.append("\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
+                  out.append("---")
               out += ["## Focused GOEEntityMoveToSync / MoveSyncPacket evidence", ""]
               if not targets:
                   out += ["No exact GOEEntityMoveToSync or MoveSyncPacket declaration found in dump.cs.", ""]
@@ -149,6 +158,16 @@ jobs:
                           count += 1
                           if count >= 1000: break
                   out += ["", f"Focused methods emitted: {count}", ""]
+                  out += ["", "## All methods around movement/network send paths", ""]
+                  count = 0
+                  for item in entries:
+                      name = str(item.get("Name", ""))
+                      if re.search(r"(Move|Joystick|SyncPos|Position|Transform)", name, re.I) and re.search(r"(Send|OnCS|OnSC|Net|Socket|Packet|Sync|Move)", name, re.I):
+                          out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
+                          count += 1
+                          if count >= 1500: break
+                  out += ["", f"Movement/network method candidates: {count}", ""]
+
               except Exception as exc:
                   out += ["script.json parse error: " + str(exc), ""]
           pathlib.Path("output/movement-symbol-scan.md").write_text("\n".join(out))
