@@ -4967,60 +4967,6508 @@ This is symbol discovery only; a candidate name does not prove runtime joystick 
 
 ## Joystick and actor movement type declarations
 
-493529: \n493530: // Namespace: \n493531: [CompilerGeneratedAttribute] // RVA: 0x999BAC Offset: 0x999BAC VA: 0x999BAC\n493532: private sealed class GOEActorEntity.<>c__DisplayClass310_0 // TypeDefIndex: 8631\n493533: {\n493534: 	// Fields\n493535: 	public CharacterElement element; // 0x10\n493536: 	public EAvatarType avatarType; // 0x18\n493537: 	public BlendShapeController bsController; // 0x20\n493538: 	public int blendShapeIndex; // 0x28\n493539: 	public float weight; // 0x2C\n493540: \n493541: 	// Methods\n493542: \n493543: 	// RVA: 0x182C540 Offset: 0x182C540 VA: 0x182C540\n493544: 	public void .ctor() { }\n493545: \n493546: 	// RVA: 0x182C548 Offset: 0x182C548 VA: 0x182C548\n493547: 	internal bool <SetBlendShapeWeight>b__0(Renderer r) { }\n493548: }\n493549: \n493550: // Namespace: \n493551: [CompilerGeneratedAttribute] // RVA: 0x999BBC Offset: 0x999BBC VA: 0x999BBC\n493552: private sealed class GOEActorEntity.<>c__DisplayClass311_0 // TypeDefIndex: 8632\n493553: {\n493554: 	// Fields\n493555: 	public CharacterElement element; // 0x10\n493556: 	public EAvatarType avatarType; // 0x18\n493557: 	public BlendShapeController bsController; // 0x20\n493558: 	public float weight; // 0x28\n493559: 	public int blendShapeIndex; // 0x2C\n493560: \n493561: 	// Methods\n493562: \n493563: 	// RVA: 0x182C6C4 Offset: 0x182C6C4 VA: 0x182C6C4\n493564: 	public void .ctor() { }\n493565: \n493566: 	// RVA: 0x182C6CC Offset: 0x182C6CC VA: 0x182C6CC\n493567: 	internal bool <GetBlendShapeWeight>b__0(Renderer r) { }\n493568: }\n493569: \n493570: // Namespace: \n493571: [CompilerGeneratedAttribute] // RVA: 0x999BCC Offset: 0x999BCC VA: 0x999BCC\n493572: private sealed class GOEActorEntity.<>c__DisplayClass312_0 // TypeDefIndex: 8633\n493573: {\n493574: 	// Fields\n493575: 	public CharacterElement element; // 0x10\n493576: 	public EAvatarType avatarType; // 0x18\n493577: 	public BlendShapeController bsController; // 0x20\n493578: \n493579: 	// Methods\n493580: \n493581: 	// RVA: 0x182C848 Offset: 0x182C848 VA: 0x182C848\n493582: 	public void .ctor() { }\n493583: \n493584: 	// RVA: 0x182C850 Offset: 0x182C850 VA: 0x182C850\n493585: 	internal bool <ClearBlendShape>b__0(Renderer r) { }\n493586: }\n493587: \n493588: // Namespace: \n493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC\n493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634\n493591: {\n493592: 	// Fields\n493593: 	public GOEActorEntity <>4__this; // 0x10\n493594: 	public Vector3 offset; // 0x18\n493595: 	public Vector3 scale; // 0x24\n493596: \n493597: 	// Methods\n493598: \n493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8\n493600: 	public void .ctor() { }\n493601: \n493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0\n493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }\n493604: }\n493605: \n493606: // Namespace: GOEngine.Implement\n493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635\n493608: {\n493609: 	// Fields\n493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828\n493611: 	private long <Id>k__BackingField; // 0x178\n493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838\n493613: 	private int <SpwanSN>k__BackingField; // 0x180\n493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848\n493615: 	private EActorType <ActorType>k__BackingField; // 0x184\n493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858\n493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188\n493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868\n493619: 	private float <MoveSpeed>k__BackingField; // 0x18C\n493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878\n493621: 	private float <RotationSpeed>k__BackingField; // 0x190\n493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888\n493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194\n493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898\n493625: 	private bool <IsNavMove>k__BackingField; // 0x195\n493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8\n493627: 	private bool <IsFollowMove>k__BackingField; // 0x196\n493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8\n493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198\n493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8\n493631: 	private bool <IsPreview>k__BackingField; // 0x19C\n493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8\n493633: 	private bool <HasMount>k__BackingField; // 0x19D\n493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8\n493635: 	private bool <IsRobot>k__BackingField; // 0x19E\n493636: 	private const string additiveLayerFlag = "Wink_";\n493637: 	private const float RAYCAST_DISTANCE = 0.15;\n493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0\n493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8\n493640: 	private static Ray WaterCheckRay; // 0x0\n493641: 	private GameObject mShadowGo; // 0x1B0\n493642: 	private Action m_shadowLoadedCallBack; // 0x1B8\n493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0\n493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8\n493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0\n493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8\n493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0\n493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8\n493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0\n493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8\n493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200\n493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208\n493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210\n493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218\n493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220\n493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8\n493657: 	private Action <OnUpdate>k__BackingField; // 0x228\n493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908\n493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230\n493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918\n493661: 	private bool <IsShowEffect>k__BackingField; // 0x238\n493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928\n493663: 	private IMovementController <MovementController>k__BackingField; // 0x240\n493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938\n493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248\n493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948\n493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250\n493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958\n493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258\n493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968\n493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260\n493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978\n493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268\n493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988\n493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270\n493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998\n493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278\n493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8\n493679: 	private float <RotateRadius>k__BackingField; // 0x27C\n493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8\n493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280\n493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8\n493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288\n493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8\n493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290\n493686: 	public bool IsInWater; // 0x298\n493687: 	public bool IsInDeepWater; // 0x299\n493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8\n493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0\n493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8\n493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8\n493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08\n493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0\n493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18\n493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8\n493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28\n493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0\n493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38\n493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8\n493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48\n493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0\n493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58\n493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8\n493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68\n493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0\n493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78\n493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8\n493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88\n493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0\n493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98\n493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8\n493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8\n493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300\n493714: 	private int mMotionAilityFlags; // 0x308\n493715: 	private int mDefaultMontionAilityFlags; // 0x30C\n493716: 	private Animator mAnimator; // 0x310\n493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8\n493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318\n493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320\n493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328\n493721: 	private bool enableLookatTarget; // 0x330\n493722: 	private RenderEffectController m_RenderEffectController; // 0x338\n493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8\n493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340\n493725: 	private MotionShadowController m_MotionShadowController; // 0x348\n493726: 	private EShadowType _curShadowType; // 0x350\n493727: 	private IResLoader shadowLoader; // 0x358\n493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360\n493729: 	private float m_weaponTypeFloat; // 0x368\n493730: \n493731: 	// Properties\n493732: 	public long Id { get; set; }\n493733: 	public int SpwanSN { get; set; }\n493734: 	public EActorType ActorType { get; set; }\n493735: 	public EActorType OwnerActorType { get; set; }\n493736: 	public float MoveSpeed { get; set; }\n493737: 	public float RotationSpeed { get; set; }\n493738: 	public bool IsAdjustHeight { get; set; }\n493739: 	public bool IsNavMove { get; set; }\n493740: 	public bool IsFollowMove { get; set; }\n493741: 	public float DeepWaterThreshold { get; set; }\n493742: 	public bool IsPreview { get; set; }\n493743: 	public bool HasMount { get; set; }\n493744: 	public bool IsRobot { get; set; }\n493745: 	public Action OnUpdate { get; set; }\n493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }\n493747: 	public bool IsShowEffect { get; set; }\n493748: 	public IMovementController MovementController { get; set; }\n493749: 	public Action<bool> OnUserSwim { get; set; }\n493750: 	public SafeAction OnEntityCCLand { get; set; }\n493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }\n493752: 	public Action OnUserColliderMoveStuck { get; set; }\n493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }\n493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }\n493755: 	public bool IsUseRotateRadius { get; set; }\n493756: 	public float RotateRadius { get; set; }\n493757: 	public Action OnMoveFromTargetDistance { get; set; }\n493758: 	public Action<float> OnUseRide { get; set; }\n493759: 	public Action<Vector3> OnUserRotate { get; set; }\n493760: 	public Action<bool, bool> OnInWater { get; set; }\n493761: 	public Func<bool> OnInBattle { get; set; }\n493762: 	public Func<double> GetMoveTimestamp { get; set; }\n493763: 	public Func<float> GetJitter { get; set; }\n493764: 	public Func<float> GetRtt { get; set; }\n493765: 	public Vector3 MoveDirection { get; }\n493766: 	public Vector3 FaceDirection { get; }\n493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }\n493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }\n493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }\n493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }\n493771: 	public Action OnQingGongFall { get; set; }
+493529: 
+493530: // Namespace: 
+493531: [CompilerGeneratedAttribute] // RVA: 0x999BAC Offset: 0x999BAC VA: 0x999BAC
+493532: private sealed class GOEActorEntity.<>c__DisplayClass310_0 // TypeDefIndex: 8631
+493533: {
+493534: 	// Fields
+493535: 	public CharacterElement element; // 0x10
+493536: 	public EAvatarType avatarType; // 0x18
+493537: 	public BlendShapeController bsController; // 0x20
+493538: 	public int blendShapeIndex; // 0x28
+493539: 	public float weight; // 0x2C
+493540: 
+493541: 	// Methods
+493542: 
+493543: 	// RVA: 0x182C540 Offset: 0x182C540 VA: 0x182C540
+493544: 	public void .ctor() { }
+493545: 
+493546: 	// RVA: 0x182C548 Offset: 0x182C548 VA: 0x182C548
+493547: 	internal bool <SetBlendShapeWeight>b__0(Renderer r) { }
+493548: }
+493549: 
+493550: // Namespace: 
+493551: [CompilerGeneratedAttribute] // RVA: 0x999BBC Offset: 0x999BBC VA: 0x999BBC
+493552: private sealed class GOEActorEntity.<>c__DisplayClass311_0 // TypeDefIndex: 8632
+493553: {
+493554: 	// Fields
+493555: 	public CharacterElement element; // 0x10
+493556: 	public EAvatarType avatarType; // 0x18
+493557: 	public BlendShapeController bsController; // 0x20
+493558: 	public float weight; // 0x28
+493559: 	public int blendShapeIndex; // 0x2C
+493560: 
+493561: 	// Methods
+493562: 
+493563: 	// RVA: 0x182C6C4 Offset: 0x182C6C4 VA: 0x182C6C4
+493564: 	public void .ctor() { }
+493565: 
+493566: 	// RVA: 0x182C6CC Offset: 0x182C6CC VA: 0x182C6CC
+493567: 	internal bool <GetBlendShapeWeight>b__0(Renderer r) { }
+493568: }
+493569: 
+493570: // Namespace: 
+493571: [CompilerGeneratedAttribute] // RVA: 0x999BCC Offset: 0x999BCC VA: 0x999BCC
+493572: private sealed class GOEActorEntity.<>c__DisplayClass312_0 // TypeDefIndex: 8633
+493573: {
+493574: 	// Fields
+493575: 	public CharacterElement element; // 0x10
+493576: 	public EAvatarType avatarType; // 0x18
+493577: 	public BlendShapeController bsController; // 0x20
+493578: 
+493579: 	// Methods
+493580: 
+493581: 	// RVA: 0x182C848 Offset: 0x182C848 VA: 0x182C848
+493582: 	public void .ctor() { }
+493583: 
+493584: 	// RVA: 0x182C850 Offset: 0x182C850 VA: 0x182C850
+493585: 	internal bool <ClearBlendShape>b__0(Renderer r) { }
+493586: }
+493587: 
+493588: // Namespace: 
+493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC
+493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634
+493591: {
+493592: 	// Fields
+493593: 	public GOEActorEntity <>4__this; // 0x10
+493594: 	public Vector3 offset; // 0x18
+493595: 	public Vector3 scale; // 0x24
+493596: 
+493597: 	// Methods
+493598: 
+493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8
+493600: 	public void .ctor() { }
+493601: 
+493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0
+493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }
+493604: }
+493605: 
+493606: // Namespace: GOEngine.Implement
+493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635
+493608: {
+493609: 	// Fields
+493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828
+493611: 	private long <Id>k__BackingField; // 0x178
+493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838
+493613: 	private int <SpwanSN>k__BackingField; // 0x180
+493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848
+493615: 	private EActorType <ActorType>k__BackingField; // 0x184
+493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858
+493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188
+493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868
+493619: 	private float <MoveSpeed>k__BackingField; // 0x18C
+493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878
+493621: 	private float <RotationSpeed>k__BackingField; // 0x190
+493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888
+493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194
+493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898
+493625: 	private bool <IsNavMove>k__BackingField; // 0x195
+493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8
+493627: 	private bool <IsFollowMove>k__BackingField; // 0x196
+493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8
+493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198
+493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8
+493631: 	private bool <IsPreview>k__BackingField; // 0x19C
+493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8
+493633: 	private bool <HasMount>k__BackingField; // 0x19D
+493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8
+493635: 	private bool <IsRobot>k__BackingField; // 0x19E
+493636: 	private const string additiveLayerFlag = "Wink_";
+493637: 	private const float RAYCAST_DISTANCE = 0.15;
+493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0
+493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8
+493640: 	private static Ray WaterCheckRay; // 0x0
+493641: 	private GameObject mShadowGo; // 0x1B0
+493642: 	private Action m_shadowLoadedCallBack; // 0x1B8
+493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0
+493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8
+493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0
+493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8
+493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0
+493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8
+493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0
+493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8
+493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200
+493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208
+493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210
+493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218
+493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220
+493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8
+493657: 	private Action <OnUpdate>k__BackingField; // 0x228
+493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908
+493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230
+493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918
+493661: 	private bool <IsShowEffect>k__BackingField; // 0x238
+493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928
+493663: 	private IMovementController <MovementController>k__BackingField; // 0x240
+493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938
+493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248
+493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948
+493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250
+493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958
+493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258
+493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968
+493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260
+493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978
+493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268
+493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988
+493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270
+493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998
+493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278
+493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8
+493679: 	private float <RotateRadius>k__BackingField; // 0x27C
+493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8
+493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280
+493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8
+493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288
+493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8
+493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290
+493686: 	public bool IsInWater; // 0x298
+493687: 	public bool IsInDeepWater; // 0x299
+493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8
+493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0
+493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8
+493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8
+493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08
+493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0
+493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18
+493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8
+493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28
+493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0
+493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38
+493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8
+493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48
+493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0
+493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58
+493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8
+493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68
+493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0
+493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78
+493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8
+493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88
+493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0
+493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98
+493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8
+493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8
+493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300
+493714: 	private int mMotionAilityFlags; // 0x308
+493715: 	private int mDefaultMontionAilityFlags; // 0x30C
+493716: 	private Animator mAnimator; // 0x310
+493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8
+493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318
+493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320
+493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328
+493721: 	private bool enableLookatTarget; // 0x330
+493722: 	private RenderEffectController m_RenderEffectController; // 0x338
+493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8
+493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340
+493725: 	private MotionShadowController m_MotionShadowController; // 0x348
+493726: 	private EShadowType _curShadowType; // 0x350
+493727: 	private IResLoader shadowLoader; // 0x358
+493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360
+493729: 	private float m_weaponTypeFloat; // 0x368
+493730: 
+493731: 	// Properties
+493732: 	public long Id { get; set; }
+493733: 	public int SpwanSN { get; set; }
+493734: 	public EActorType ActorType { get; set; }
+493735: 	public EActorType OwnerActorType { get; set; }
+493736: 	public float MoveSpeed { get; set; }
+493737: 	public float RotationSpeed { get; set; }
+493738: 	public bool IsAdjustHeight { get; set; }
+493739: 	public bool IsNavMove { get; set; }
+493740: 	public bool IsFollowMove { get; set; }
+493741: 	public float DeepWaterThreshold { get; set; }
+493742: 	public bool IsPreview { get; set; }
+493743: 	public bool HasMount { get; set; }
+493744: 	public bool IsRobot { get; set; }
+493745: 	public Action OnUpdate { get; set; }
+493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }
+493747: 	public bool IsShowEffect { get; set; }
+493748: 	public IMovementController MovementController { get; set; }
+493749: 	public Action<bool> OnUserSwim { get; set; }
+493750: 	public SafeAction OnEntityCCLand { get; set; }
+493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }
+493752: 	public Action OnUserColliderMoveStuck { get; set; }
+493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }
+493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }
+493755: 	public bool IsUseRotateRadius { get; set; }
+493756: 	public float RotateRadius { get; set; }
+493757: 	public Action OnMoveFromTargetDistance { get; set; }
+493758: 	public Action<float> OnUseRide { get; set; }
+493759: 	public Action<Vector3> OnUserRotate { get; set; }
+493760: 	public Action<bool, bool> OnInWater { get; set; }
+493761: 	public Func<bool> OnInBattle { get; set; }
+493762: 	public Func<double> GetMoveTimestamp { get; set; }
+493763: 	public Func<float> GetJitter { get; set; }
+493764: 	public Func<float> GetRtt { get; set; }
+493765: 	public Vector3 MoveDirection { get; }
+493766: 	public Vector3 FaceDirection { get; }
+493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }
+493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }
+493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }
+493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }
+493771: 	public Action OnQingGongFall { get; set; }
 ---
-493549: \n493550: // Namespace: \n493551: [CompilerGeneratedAttribute] // RVA: 0x999BBC Offset: 0x999BBC VA: 0x999BBC\n493552: private sealed class GOEActorEntity.<>c__DisplayClass311_0 // TypeDefIndex: 8632\n493553: {\n493554: 	// Fields\n493555: 	public CharacterElement element; // 0x10\n493556: 	public EAvatarType avatarType; // 0x18\n493557: 	public BlendShapeController bsController; // 0x20\n493558: 	public float weight; // 0x28\n493559: 	public int blendShapeIndex; // 0x2C\n493560: \n493561: 	// Methods\n493562: \n493563: 	// RVA: 0x182C6C4 Offset: 0x182C6C4 VA: 0x182C6C4\n493564: 	public void .ctor() { }\n493565: \n493566: 	// RVA: 0x182C6CC Offset: 0x182C6CC VA: 0x182C6CC\n493567: 	internal bool <GetBlendShapeWeight>b__0(Renderer r) { }\n493568: }\n493569: \n493570: // Namespace: \n493571: [CompilerGeneratedAttribute] // RVA: 0x999BCC Offset: 0x999BCC VA: 0x999BCC\n493572: private sealed class GOEActorEntity.<>c__DisplayClass312_0 // TypeDefIndex: 8633\n493573: {\n493574: 	// Fields\n493575: 	public CharacterElement element; // 0x10\n493576: 	public EAvatarType avatarType; // 0x18\n493577: 	public BlendShapeController bsController; // 0x20\n493578: \n493579: 	// Methods\n493580: \n493581: 	// RVA: 0x182C848 Offset: 0x182C848 VA: 0x182C848\n493582: 	public void .ctor() { }\n493583: \n493584: 	// RVA: 0x182C850 Offset: 0x182C850 VA: 0x182C850\n493585: 	internal bool <ClearBlendShape>b__0(Renderer r) { }\n493586: }\n493587: \n493588: // Namespace: \n493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC\n493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634\n493591: {\n493592: 	// Fields\n493593: 	public GOEActorEntity <>4__this; // 0x10\n493594: 	public Vector3 offset; // 0x18\n493595: 	public Vector3 scale; // 0x24\n493596: \n493597: 	// Methods\n493598: \n493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8\n493600: 	public void .ctor() { }\n493601: \n493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0\n493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }\n493604: }\n493605: \n493606: // Namespace: GOEngine.Implement\n493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635\n493608: {\n493609: 	// Fields\n493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828\n493611: 	private long <Id>k__BackingField; // 0x178\n493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838\n493613: 	private int <SpwanSN>k__BackingField; // 0x180\n493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848\n493615: 	private EActorType <ActorType>k__BackingField; // 0x184\n493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858\n493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188\n493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868\n493619: 	private float <MoveSpeed>k__BackingField; // 0x18C\n493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878\n493621: 	private float <RotationSpeed>k__BackingField; // 0x190\n493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888\n493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194\n493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898\n493625: 	private bool <IsNavMove>k__BackingField; // 0x195\n493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8\n493627: 	private bool <IsFollowMove>k__BackingField; // 0x196\n493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8\n493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198\n493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8\n493631: 	private bool <IsPreview>k__BackingField; // 0x19C\n493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8\n493633: 	private bool <HasMount>k__BackingField; // 0x19D\n493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8\n493635: 	private bool <IsRobot>k__BackingField; // 0x19E\n493636: 	private const string additiveLayerFlag = "Wink_";\n493637: 	private const float RAYCAST_DISTANCE = 0.15;\n493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0\n493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8\n493640: 	private static Ray WaterCheckRay; // 0x0\n493641: 	private GameObject mShadowGo; // 0x1B0\n493642: 	private Action m_shadowLoadedCallBack; // 0x1B8\n493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0\n493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8\n493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0\n493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8\n493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0\n493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8\n493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0\n493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8\n493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200\n493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208\n493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210\n493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218\n493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220\n493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8\n493657: 	private Action <OnUpdate>k__BackingField; // 0x228\n493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908\n493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230\n493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918\n493661: 	private bool <IsShowEffect>k__BackingField; // 0x238\n493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928\n493663: 	private IMovementController <MovementController>k__BackingField; // 0x240\n493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938\n493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248\n493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948\n493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250\n493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958\n493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258\n493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968\n493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260\n493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978\n493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268\n493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988\n493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270\n493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998\n493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278\n493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8\n493679: 	private float <RotateRadius>k__BackingField; // 0x27C\n493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8\n493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280\n493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8\n493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288\n493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8\n493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290\n493686: 	public bool IsInWater; // 0x298\n493687: 	public bool IsInDeepWater; // 0x299\n493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8\n493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0\n493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8\n493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8\n493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08\n493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0\n493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18\n493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8\n493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28\n493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0\n493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38\n493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8\n493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48\n493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0\n493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58\n493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8\n493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68\n493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0\n493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78\n493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8\n493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88\n493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0\n493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98\n493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8\n493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8\n493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300\n493714: 	private int mMotionAilityFlags; // 0x308\n493715: 	private int mDefaultMontionAilityFlags; // 0x30C\n493716: 	private Animator mAnimator; // 0x310\n493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8\n493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318\n493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320\n493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328\n493721: 	private bool enableLookatTarget; // 0x330\n493722: 	private RenderEffectController m_RenderEffectController; // 0x338\n493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8\n493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340\n493725: 	private MotionShadowController m_MotionShadowController; // 0x348\n493726: 	private EShadowType _curShadowType; // 0x350\n493727: 	private IResLoader shadowLoader; // 0x358\n493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360\n493729: 	private float m_weaponTypeFloat; // 0x368\n493730: \n493731: 	// Properties\n493732: 	public long Id { get; set; }\n493733: 	public int SpwanSN { get; set; }\n493734: 	public EActorType ActorType { get; set; }\n493735: 	public EActorType OwnerActorType { get; set; }\n493736: 	public float MoveSpeed { get; set; }\n493737: 	public float RotationSpeed { get; set; }\n493738: 	public bool IsAdjustHeight { get; set; }\n493739: 	public bool IsNavMove { get; set; }\n493740: 	public bool IsFollowMove { get; set; }\n493741: 	public float DeepWaterThreshold { get; set; }\n493742: 	public bool IsPreview { get; set; }\n493743: 	public bool HasMount { get; set; }\n493744: 	public bool IsRobot { get; set; }\n493745: 	public Action OnUpdate { get; set; }\n493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }\n493747: 	public bool IsShowEffect { get; set; }\n493748: 	public IMovementController MovementController { get; set; }\n493749: 	public Action<bool> OnUserSwim { get; set; }\n493750: 	public SafeAction OnEntityCCLand { get; set; }\n493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }\n493752: 	public Action OnUserColliderMoveStuck { get; set; }\n493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }\n493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }\n493755: 	public bool IsUseRotateRadius { get; set; }\n493756: 	public float RotateRadius { get; set; }\n493757: 	public Action OnMoveFromTargetDistance { get; set; }\n493758: 	public Action<float> OnUseRide { get; set; }\n493759: 	public Action<Vector3> OnUserRotate { get; set; }\n493760: 	public Action<bool, bool> OnInWater { get; set; }\n493761: 	public Func<bool> OnInBattle { get; set; }\n493762: 	public Func<double> GetMoveTimestamp { get; set; }\n493763: 	public Func<float> GetJitter { get; set; }\n493764: 	public Func<float> GetRtt { get; set; }\n493765: 	public Vector3 MoveDirection { get; }\n493766: 	public Vector3 FaceDirection { get; }\n493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }\n493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }\n493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }\n493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }\n493771: 	public Action OnQingGongFall { get; set; }\n493772: 	public bool IsJumpPoint { get; }\n493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }\n493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }\n493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }\n493776: 	private string LastAnimatorTrigger { get; set; }\n493777: 	public ActorAvatar ActorAvatarInst { get; }\n493778: 	public EWeaponBindState WeaponState { get; set; }\n493779: 	public RenderEffectController RenderEffectControllder { get; }\n493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }\n493781: 	public float DeltaTime { get; }\n493782: 	public float TimeScale { get; }\n493783: 	public float UnScaledDeltaTime { get; }\n493784: 	public EShadowType ShadowType { get; set; }\n493785: 	public float WeaponTypeFloat { get; set; }\n493786: \n493787: 	// Methods\n493788: \n493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4\n493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100\n493791: 	public long get_Id() { }
+493549: 
+493550: // Namespace: 
+493551: [CompilerGeneratedAttribute] // RVA: 0x999BBC Offset: 0x999BBC VA: 0x999BBC
+493552: private sealed class GOEActorEntity.<>c__DisplayClass311_0 // TypeDefIndex: 8632
+493553: {
+493554: 	// Fields
+493555: 	public CharacterElement element; // 0x10
+493556: 	public EAvatarType avatarType; // 0x18
+493557: 	public BlendShapeController bsController; // 0x20
+493558: 	public float weight; // 0x28
+493559: 	public int blendShapeIndex; // 0x2C
+493560: 
+493561: 	// Methods
+493562: 
+493563: 	// RVA: 0x182C6C4 Offset: 0x182C6C4 VA: 0x182C6C4
+493564: 	public void .ctor() { }
+493565: 
+493566: 	// RVA: 0x182C6CC Offset: 0x182C6CC VA: 0x182C6CC
+493567: 	internal bool <GetBlendShapeWeight>b__0(Renderer r) { }
+493568: }
+493569: 
+493570: // Namespace: 
+493571: [CompilerGeneratedAttribute] // RVA: 0x999BCC Offset: 0x999BCC VA: 0x999BCC
+493572: private sealed class GOEActorEntity.<>c__DisplayClass312_0 // TypeDefIndex: 8633
+493573: {
+493574: 	// Fields
+493575: 	public CharacterElement element; // 0x10
+493576: 	public EAvatarType avatarType; // 0x18
+493577: 	public BlendShapeController bsController; // 0x20
+493578: 
+493579: 	// Methods
+493580: 
+493581: 	// RVA: 0x182C848 Offset: 0x182C848 VA: 0x182C848
+493582: 	public void .ctor() { }
+493583: 
+493584: 	// RVA: 0x182C850 Offset: 0x182C850 VA: 0x182C850
+493585: 	internal bool <ClearBlendShape>b__0(Renderer r) { }
+493586: }
+493587: 
+493588: // Namespace: 
+493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC
+493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634
+493591: {
+493592: 	// Fields
+493593: 	public GOEActorEntity <>4__this; // 0x10
+493594: 	public Vector3 offset; // 0x18
+493595: 	public Vector3 scale; // 0x24
+493596: 
+493597: 	// Methods
+493598: 
+493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8
+493600: 	public void .ctor() { }
+493601: 
+493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0
+493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }
+493604: }
+493605: 
+493606: // Namespace: GOEngine.Implement
+493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635
+493608: {
+493609: 	// Fields
+493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828
+493611: 	private long <Id>k__BackingField; // 0x178
+493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838
+493613: 	private int <SpwanSN>k__BackingField; // 0x180
+493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848
+493615: 	private EActorType <ActorType>k__BackingField; // 0x184
+493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858
+493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188
+493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868
+493619: 	private float <MoveSpeed>k__BackingField; // 0x18C
+493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878
+493621: 	private float <RotationSpeed>k__BackingField; // 0x190
+493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888
+493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194
+493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898
+493625: 	private bool <IsNavMove>k__BackingField; // 0x195
+493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8
+493627: 	private bool <IsFollowMove>k__BackingField; // 0x196
+493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8
+493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198
+493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8
+493631: 	private bool <IsPreview>k__BackingField; // 0x19C
+493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8
+493633: 	private bool <HasMount>k__BackingField; // 0x19D
+493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8
+493635: 	private bool <IsRobot>k__BackingField; // 0x19E
+493636: 	private const string additiveLayerFlag = "Wink_";
+493637: 	private const float RAYCAST_DISTANCE = 0.15;
+493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0
+493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8
+493640: 	private static Ray WaterCheckRay; // 0x0
+493641: 	private GameObject mShadowGo; // 0x1B0
+493642: 	private Action m_shadowLoadedCallBack; // 0x1B8
+493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0
+493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8
+493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0
+493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8
+493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0
+493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8
+493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0
+493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8
+493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200
+493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208
+493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210
+493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218
+493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220
+493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8
+493657: 	private Action <OnUpdate>k__BackingField; // 0x228
+493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908
+493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230
+493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918
+493661: 	private bool <IsShowEffect>k__BackingField; // 0x238
+493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928
+493663: 	private IMovementController <MovementController>k__BackingField; // 0x240
+493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938
+493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248
+493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948
+493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250
+493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958
+493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258
+493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968
+493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260
+493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978
+493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268
+493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988
+493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270
+493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998
+493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278
+493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8
+493679: 	private float <RotateRadius>k__BackingField; // 0x27C
+493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8
+493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280
+493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8
+493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288
+493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8
+493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290
+493686: 	public bool IsInWater; // 0x298
+493687: 	public bool IsInDeepWater; // 0x299
+493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8
+493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0
+493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8
+493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8
+493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08
+493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0
+493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18
+493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8
+493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28
+493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0
+493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38
+493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8
+493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48
+493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0
+493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58
+493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8
+493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68
+493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0
+493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78
+493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8
+493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88
+493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0
+493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98
+493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8
+493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8
+493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300
+493714: 	private int mMotionAilityFlags; // 0x308
+493715: 	private int mDefaultMontionAilityFlags; // 0x30C
+493716: 	private Animator mAnimator; // 0x310
+493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8
+493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318
+493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320
+493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328
+493721: 	private bool enableLookatTarget; // 0x330
+493722: 	private RenderEffectController m_RenderEffectController; // 0x338
+493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8
+493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340
+493725: 	private MotionShadowController m_MotionShadowController; // 0x348
+493726: 	private EShadowType _curShadowType; // 0x350
+493727: 	private IResLoader shadowLoader; // 0x358
+493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360
+493729: 	private float m_weaponTypeFloat; // 0x368
+493730: 
+493731: 	// Properties
+493732: 	public long Id { get; set; }
+493733: 	public int SpwanSN { get; set; }
+493734: 	public EActorType ActorType { get; set; }
+493735: 	public EActorType OwnerActorType { get; set; }
+493736: 	public float MoveSpeed { get; set; }
+493737: 	public float RotationSpeed { get; set; }
+493738: 	public bool IsAdjustHeight { get; set; }
+493739: 	public bool IsNavMove { get; set; }
+493740: 	public bool IsFollowMove { get; set; }
+493741: 	public float DeepWaterThreshold { get; set; }
+493742: 	public bool IsPreview { get; set; }
+493743: 	public bool HasMount { get; set; }
+493744: 	public bool IsRobot { get; set; }
+493745: 	public Action OnUpdate { get; set; }
+493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }
+493747: 	public bool IsShowEffect { get; set; }
+493748: 	public IMovementController MovementController { get; set; }
+493749: 	public Action<bool> OnUserSwim { get; set; }
+493750: 	public SafeAction OnEntityCCLand { get; set; }
+493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }
+493752: 	public Action OnUserColliderMoveStuck { get; set; }
+493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }
+493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }
+493755: 	public bool IsUseRotateRadius { get; set; }
+493756: 	public float RotateRadius { get; set; }
+493757: 	public Action OnMoveFromTargetDistance { get; set; }
+493758: 	public Action<float> OnUseRide { get; set; }
+493759: 	public Action<Vector3> OnUserRotate { get; set; }
+493760: 	public Action<bool, bool> OnInWater { get; set; }
+493761: 	public Func<bool> OnInBattle { get; set; }
+493762: 	public Func<double> GetMoveTimestamp { get; set; }
+493763: 	public Func<float> GetJitter { get; set; }
+493764: 	public Func<float> GetRtt { get; set; }
+493765: 	public Vector3 MoveDirection { get; }
+493766: 	public Vector3 FaceDirection { get; }
+493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }
+493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }
+493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }
+493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }
+493771: 	public Action OnQingGongFall { get; set; }
+493772: 	public bool IsJumpPoint { get; }
+493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }
+493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }
+493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }
+493776: 	private string LastAnimatorTrigger { get; set; }
+493777: 	public ActorAvatar ActorAvatarInst { get; }
+493778: 	public EWeaponBindState WeaponState { get; set; }
+493779: 	public RenderEffectController RenderEffectControllder { get; }
+493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }
+493781: 	public float DeltaTime { get; }
+493782: 	public float TimeScale { get; }
+493783: 	public float UnScaledDeltaTime { get; }
+493784: 	public EShadowType ShadowType { get; set; }
+493785: 	public float WeaponTypeFloat { get; set; }
+493786: 
+493787: 	// Methods
+493788: 
+493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4
+493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100
+493791: 	public long get_Id() { }
 ---
-493569: \n493570: // Namespace: \n493571: [CompilerGeneratedAttribute] // RVA: 0x999BCC Offset: 0x999BCC VA: 0x999BCC\n493572: private sealed class GOEActorEntity.<>c__DisplayClass312_0 // TypeDefIndex: 8633\n493573: {\n493574: 	// Fields\n493575: 	public CharacterElement element; // 0x10\n493576: 	public EAvatarType avatarType; // 0x18\n493577: 	public BlendShapeController bsController; // 0x20\n493578: \n493579: 	// Methods\n493580: \n493581: 	// RVA: 0x182C848 Offset: 0x182C848 VA: 0x182C848\n493582: 	public void .ctor() { }\n493583: \n493584: 	// RVA: 0x182C850 Offset: 0x182C850 VA: 0x182C850\n493585: 	internal bool <ClearBlendShape>b__0(Renderer r) { }\n493586: }\n493587: \n493588: // Namespace: \n493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC\n493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634\n493591: {\n493592: 	// Fields\n493593: 	public GOEActorEntity <>4__this; // 0x10\n493594: 	public Vector3 offset; // 0x18\n493595: 	public Vector3 scale; // 0x24\n493596: \n493597: 	// Methods\n493598: \n493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8\n493600: 	public void .ctor() { }\n493601: \n493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0\n493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }\n493604: }\n493605: \n493606: // Namespace: GOEngine.Implement\n493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635\n493608: {\n493609: 	// Fields\n493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828\n493611: 	private long <Id>k__BackingField; // 0x178\n493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838\n493613: 	private int <SpwanSN>k__BackingField; // 0x180\n493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848\n493615: 	private EActorType <ActorType>k__BackingField; // 0x184\n493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858\n493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188\n493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868\n493619: 	private float <MoveSpeed>k__BackingField; // 0x18C\n493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878\n493621: 	private float <RotationSpeed>k__BackingField; // 0x190\n493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888\n493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194\n493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898\n493625: 	private bool <IsNavMove>k__BackingField; // 0x195\n493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8\n493627: 	private bool <IsFollowMove>k__BackingField; // 0x196\n493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8\n493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198\n493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8\n493631: 	private bool <IsPreview>k__BackingField; // 0x19C\n493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8\n493633: 	private bool <HasMount>k__BackingField; // 0x19D\n493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8\n493635: 	private bool <IsRobot>k__BackingField; // 0x19E\n493636: 	private const string additiveLayerFlag = "Wink_";\n493637: 	private const float RAYCAST_DISTANCE = 0.15;\n493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0\n493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8\n493640: 	private static Ray WaterCheckRay; // 0x0\n493641: 	private GameObject mShadowGo; // 0x1B0\n493642: 	private Action m_shadowLoadedCallBack; // 0x1B8\n493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0\n493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8\n493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0\n493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8\n493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0\n493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8\n493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0\n493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8\n493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200\n493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208\n493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210\n493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218\n493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220\n493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8\n493657: 	private Action <OnUpdate>k__BackingField; // 0x228\n493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908\n493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230\n493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918\n493661: 	private bool <IsShowEffect>k__BackingField; // 0x238\n493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928\n493663: 	private IMovementController <MovementController>k__BackingField; // 0x240\n493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938\n493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248\n493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948\n493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250\n493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958\n493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258\n493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968\n493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260\n493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978\n493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268\n493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988\n493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270\n493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998\n493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278\n493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8\n493679: 	private float <RotateRadius>k__BackingField; // 0x27C\n493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8\n493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280\n493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8\n493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288\n493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8\n493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290\n493686: 	public bool IsInWater; // 0x298\n493687: 	public bool IsInDeepWater; // 0x299\n493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8\n493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0\n493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8\n493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8\n493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08\n493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0\n493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18\n493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8\n493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28\n493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0\n493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38\n493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8\n493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48\n493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0\n493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58\n493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8\n493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68\n493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0\n493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78\n493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8\n493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88\n493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0\n493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98\n493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8\n493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8\n493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300\n493714: 	private int mMotionAilityFlags; // 0x308\n493715: 	private int mDefaultMontionAilityFlags; // 0x30C\n493716: 	private Animator mAnimator; // 0x310\n493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8\n493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318\n493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320\n493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328\n493721: 	private bool enableLookatTarget; // 0x330\n493722: 	private RenderEffectController m_RenderEffectController; // 0x338\n493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8\n493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340\n493725: 	private MotionShadowController m_MotionShadowController; // 0x348\n493726: 	private EShadowType _curShadowType; // 0x350\n493727: 	private IResLoader shadowLoader; // 0x358\n493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360\n493729: 	private float m_weaponTypeFloat; // 0x368\n493730: \n493731: 	// Properties\n493732: 	public long Id { get; set; }\n493733: 	public int SpwanSN { get; set; }\n493734: 	public EActorType ActorType { get; set; }\n493735: 	public EActorType OwnerActorType { get; set; }\n493736: 	public float MoveSpeed { get; set; }\n493737: 	public float RotationSpeed { get; set; }\n493738: 	public bool IsAdjustHeight { get; set; }\n493739: 	public bool IsNavMove { get; set; }\n493740: 	public bool IsFollowMove { get; set; }\n493741: 	public float DeepWaterThreshold { get; set; }\n493742: 	public bool IsPreview { get; set; }\n493743: 	public bool HasMount { get; set; }\n493744: 	public bool IsRobot { get; set; }\n493745: 	public Action OnUpdate { get; set; }\n493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }\n493747: 	public bool IsShowEffect { get; set; }\n493748: 	public IMovementController MovementController { get; set; }\n493749: 	public Action<bool> OnUserSwim { get; set; }\n493750: 	public SafeAction OnEntityCCLand { get; set; }\n493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }\n493752: 	public Action OnUserColliderMoveStuck { get; set; }\n493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }\n493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }\n493755: 	public bool IsUseRotateRadius { get; set; }\n493756: 	public float RotateRadius { get; set; }\n493757: 	public Action OnMoveFromTargetDistance { get; set; }\n493758: 	public Action<float> OnUseRide { get; set; }\n493759: 	public Action<Vector3> OnUserRotate { get; set; }\n493760: 	public Action<bool, bool> OnInWater { get; set; }\n493761: 	public Func<bool> OnInBattle { get; set; }\n493762: 	public Func<double> GetMoveTimestamp { get; set; }\n493763: 	public Func<float> GetJitter { get; set; }\n493764: 	public Func<float> GetRtt { get; set; }\n493765: 	public Vector3 MoveDirection { get; }\n493766: 	public Vector3 FaceDirection { get; }\n493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }\n493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }\n493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }\n493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }\n493771: 	public Action OnQingGongFall { get; set; }\n493772: 	public bool IsJumpPoint { get; }\n493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }\n493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }\n493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }\n493776: 	private string LastAnimatorTrigger { get; set; }\n493777: 	public ActorAvatar ActorAvatarInst { get; }\n493778: 	public EWeaponBindState WeaponState { get; set; }\n493779: 	public RenderEffectController RenderEffectControllder { get; }\n493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }\n493781: 	public float DeltaTime { get; }\n493782: 	public float TimeScale { get; }\n493783: 	public float UnScaledDeltaTime { get; }\n493784: 	public EShadowType ShadowType { get; set; }\n493785: 	public float WeaponTypeFloat { get; set; }\n493786: \n493787: 	// Methods\n493788: \n493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4\n493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100\n493791: 	public long get_Id() { }\n493792: \n493793: 	[CompilerGeneratedAttribute] // RVA: 0x99D6E4 Offset: 0x99D6E4 VA: 0x99D6E4\n493794: 	// RVA: 0x165EBEC Offset: 0x165EBEC VA: 0x165EBEC Slot: 101\n493795: 	public void set_Id(long value) { }\n493796: \n493797: 	[CompilerGeneratedAttribute] // RVA: 0x99D6F4 Offset: 0x99D6F4 VA: 0x99D6F4\n493798: 	// RVA: 0x165EBF4 Offset: 0x165EBF4 VA: 0x165EBF4 Slot: 102\n493799: 	public int get_SpwanSN() { }\n493800: \n493801: 	[CompilerGeneratedAttribute] // RVA: 0x99D704 Offset: 0x99D704 VA: 0x99D704\n493802: 	// RVA: 0x165EBFC Offset: 0x165EBFC VA: 0x165EBFC Slot: 103\n493803: 	public void set_SpwanSN(int value) { }\n493804: \n493805: 	[CompilerGeneratedAttribute] // RVA: 0x99D714 Offset: 0x99D714 VA: 0x99D714\n493806: 	// RVA: 0x165EC04 Offset: 0x165EC04 VA: 0x165EC04 Slot: 104\n493807: 	public EActorType get_ActorType() { }\n493808: \n493809: 	[CompilerGeneratedAttribute] // RVA: 0x99D724 Offset: 0x99D724 VA: 0x99D724\n493810: 	// RVA: 0x165EC0C Offset: 0x165EC0C VA: 0x165EC0C Slot: 105\n493811: 	public void set_ActorType(EActorType value) { }
+493569: 
+493570: // Namespace: 
+493571: [CompilerGeneratedAttribute] // RVA: 0x999BCC Offset: 0x999BCC VA: 0x999BCC
+493572: private sealed class GOEActorEntity.<>c__DisplayClass312_0 // TypeDefIndex: 8633
+493573: {
+493574: 	// Fields
+493575: 	public CharacterElement element; // 0x10
+493576: 	public EAvatarType avatarType; // 0x18
+493577: 	public BlendShapeController bsController; // 0x20
+493578: 
+493579: 	// Methods
+493580: 
+493581: 	// RVA: 0x182C848 Offset: 0x182C848 VA: 0x182C848
+493582: 	public void .ctor() { }
+493583: 
+493584: 	// RVA: 0x182C850 Offset: 0x182C850 VA: 0x182C850
+493585: 	internal bool <ClearBlendShape>b__0(Renderer r) { }
+493586: }
+493587: 
+493588: // Namespace: 
+493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC
+493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634
+493591: {
+493592: 	// Fields
+493593: 	public GOEActorEntity <>4__this; // 0x10
+493594: 	public Vector3 offset; // 0x18
+493595: 	public Vector3 scale; // 0x24
+493596: 
+493597: 	// Methods
+493598: 
+493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8
+493600: 	public void .ctor() { }
+493601: 
+493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0
+493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }
+493604: }
+493605: 
+493606: // Namespace: GOEngine.Implement
+493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635
+493608: {
+493609: 	// Fields
+493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828
+493611: 	private long <Id>k__BackingField; // 0x178
+493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838
+493613: 	private int <SpwanSN>k__BackingField; // 0x180
+493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848
+493615: 	private EActorType <ActorType>k__BackingField; // 0x184
+493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858
+493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188
+493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868
+493619: 	private float <MoveSpeed>k__BackingField; // 0x18C
+493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878
+493621: 	private float <RotationSpeed>k__BackingField; // 0x190
+493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888
+493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194
+493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898
+493625: 	private bool <IsNavMove>k__BackingField; // 0x195
+493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8
+493627: 	private bool <IsFollowMove>k__BackingField; // 0x196
+493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8
+493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198
+493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8
+493631: 	private bool <IsPreview>k__BackingField; // 0x19C
+493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8
+493633: 	private bool <HasMount>k__BackingField; // 0x19D
+493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8
+493635: 	private bool <IsRobot>k__BackingField; // 0x19E
+493636: 	private const string additiveLayerFlag = "Wink_";
+493637: 	private const float RAYCAST_DISTANCE = 0.15;
+493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0
+493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8
+493640: 	private static Ray WaterCheckRay; // 0x0
+493641: 	private GameObject mShadowGo; // 0x1B0
+493642: 	private Action m_shadowLoadedCallBack; // 0x1B8
+493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0
+493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8
+493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0
+493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8
+493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0
+493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8
+493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0
+493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8
+493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200
+493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208
+493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210
+493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218
+493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220
+493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8
+493657: 	private Action <OnUpdate>k__BackingField; // 0x228
+493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908
+493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230
+493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918
+493661: 	private bool <IsShowEffect>k__BackingField; // 0x238
+493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928
+493663: 	private IMovementController <MovementController>k__BackingField; // 0x240
+493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938
+493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248
+493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948
+493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250
+493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958
+493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258
+493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968
+493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260
+493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978
+493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268
+493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988
+493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270
+493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998
+493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278
+493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8
+493679: 	private float <RotateRadius>k__BackingField; // 0x27C
+493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8
+493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280
+493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8
+493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288
+493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8
+493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290
+493686: 	public bool IsInWater; // 0x298
+493687: 	public bool IsInDeepWater; // 0x299
+493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8
+493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0
+493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8
+493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8
+493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08
+493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0
+493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18
+493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8
+493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28
+493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0
+493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38
+493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8
+493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48
+493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0
+493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58
+493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8
+493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68
+493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0
+493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78
+493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8
+493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88
+493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0
+493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98
+493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8
+493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8
+493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300
+493714: 	private int mMotionAilityFlags; // 0x308
+493715: 	private int mDefaultMontionAilityFlags; // 0x30C
+493716: 	private Animator mAnimator; // 0x310
+493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8
+493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318
+493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320
+493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328
+493721: 	private bool enableLookatTarget; // 0x330
+493722: 	private RenderEffectController m_RenderEffectController; // 0x338
+493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8
+493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340
+493725: 	private MotionShadowController m_MotionShadowController; // 0x348
+493726: 	private EShadowType _curShadowType; // 0x350
+493727: 	private IResLoader shadowLoader; // 0x358
+493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360
+493729: 	private float m_weaponTypeFloat; // 0x368
+493730: 
+493731: 	// Properties
+493732: 	public long Id { get; set; }
+493733: 	public int SpwanSN { get; set; }
+493734: 	public EActorType ActorType { get; set; }
+493735: 	public EActorType OwnerActorType { get; set; }
+493736: 	public float MoveSpeed { get; set; }
+493737: 	public float RotationSpeed { get; set; }
+493738: 	public bool IsAdjustHeight { get; set; }
+493739: 	public bool IsNavMove { get; set; }
+493740: 	public bool IsFollowMove { get; set; }
+493741: 	public float DeepWaterThreshold { get; set; }
+493742: 	public bool IsPreview { get; set; }
+493743: 	public bool HasMount { get; set; }
+493744: 	public bool IsRobot { get; set; }
+493745: 	public Action OnUpdate { get; set; }
+493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }
+493747: 	public bool IsShowEffect { get; set; }
+493748: 	public IMovementController MovementController { get; set; }
+493749: 	public Action<bool> OnUserSwim { get; set; }
+493750: 	public SafeAction OnEntityCCLand { get; set; }
+493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }
+493752: 	public Action OnUserColliderMoveStuck { get; set; }
+493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }
+493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }
+493755: 	public bool IsUseRotateRadius { get; set; }
+493756: 	public float RotateRadius { get; set; }
+493757: 	public Action OnMoveFromTargetDistance { get; set; }
+493758: 	public Action<float> OnUseRide { get; set; }
+493759: 	public Action<Vector3> OnUserRotate { get; set; }
+493760: 	public Action<bool, bool> OnInWater { get; set; }
+493761: 	public Func<bool> OnInBattle { get; set; }
+493762: 	public Func<double> GetMoveTimestamp { get; set; }
+493763: 	public Func<float> GetJitter { get; set; }
+493764: 	public Func<float> GetRtt { get; set; }
+493765: 	public Vector3 MoveDirection { get; }
+493766: 	public Vector3 FaceDirection { get; }
+493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }
+493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }
+493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }
+493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }
+493771: 	public Action OnQingGongFall { get; set; }
+493772: 	public bool IsJumpPoint { get; }
+493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }
+493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }
+493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }
+493776: 	private string LastAnimatorTrigger { get; set; }
+493777: 	public ActorAvatar ActorAvatarInst { get; }
+493778: 	public EWeaponBindState WeaponState { get; set; }
+493779: 	public RenderEffectController RenderEffectControllder { get; }
+493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }
+493781: 	public float DeltaTime { get; }
+493782: 	public float TimeScale { get; }
+493783: 	public float UnScaledDeltaTime { get; }
+493784: 	public EShadowType ShadowType { get; set; }
+493785: 	public float WeaponTypeFloat { get; set; }
+493786: 
+493787: 	// Methods
+493788: 
+493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4
+493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100
+493791: 	public long get_Id() { }
+493792: 
+493793: 	[CompilerGeneratedAttribute] // RVA: 0x99D6E4 Offset: 0x99D6E4 VA: 0x99D6E4
+493794: 	// RVA: 0x165EBEC Offset: 0x165EBEC VA: 0x165EBEC Slot: 101
+493795: 	public void set_Id(long value) { }
+493796: 
+493797: 	[CompilerGeneratedAttribute] // RVA: 0x99D6F4 Offset: 0x99D6F4 VA: 0x99D6F4
+493798: 	// RVA: 0x165EBF4 Offset: 0x165EBF4 VA: 0x165EBF4 Slot: 102
+493799: 	public int get_SpwanSN() { }
+493800: 
+493801: 	[CompilerGeneratedAttribute] // RVA: 0x99D704 Offset: 0x99D704 VA: 0x99D704
+493802: 	// RVA: 0x165EBFC Offset: 0x165EBFC VA: 0x165EBFC Slot: 103
+493803: 	public void set_SpwanSN(int value) { }
+493804: 
+493805: 	[CompilerGeneratedAttribute] // RVA: 0x99D714 Offset: 0x99D714 VA: 0x99D714
+493806: 	// RVA: 0x165EC04 Offset: 0x165EC04 VA: 0x165EC04 Slot: 104
+493807: 	public EActorType get_ActorType() { }
+493808: 
+493809: 	[CompilerGeneratedAttribute] // RVA: 0x99D724 Offset: 0x99D724 VA: 0x99D724
+493810: 	// RVA: 0x165EC0C Offset: 0x165EC0C VA: 0x165EC0C Slot: 105
+493811: 	public void set_ActorType(EActorType value) { }
 ---
-493587: \n493588: // Namespace: \n493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC\n493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634\n493591: {\n493592: 	// Fields\n493593: 	public GOEActorEntity <>4__this; // 0x10\n493594: 	public Vector3 offset; // 0x18\n493595: 	public Vector3 scale; // 0x24\n493596: \n493597: 	// Methods\n493598: \n493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8\n493600: 	public void .ctor() { }\n493601: \n493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0\n493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }\n493604: }\n493605: \n493606: // Namespace: GOEngine.Implement\n493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635\n493608: {\n493609: 	// Fields\n493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828\n493611: 	private long <Id>k__BackingField; // 0x178\n493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838\n493613: 	private int <SpwanSN>k__BackingField; // 0x180\n493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848\n493615: 	private EActorType <ActorType>k__BackingField; // 0x184\n493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858\n493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188\n493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868\n493619: 	private float <MoveSpeed>k__BackingField; // 0x18C\n493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878\n493621: 	private float <RotationSpeed>k__BackingField; // 0x190\n493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888\n493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194\n493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898\n493625: 	private bool <IsNavMove>k__BackingField; // 0x195\n493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8\n493627: 	private bool <IsFollowMove>k__BackingField; // 0x196\n493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8\n493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198\n493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8\n493631: 	private bool <IsPreview>k__BackingField; // 0x19C\n493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8\n493633: 	private bool <HasMount>k__BackingField; // 0x19D\n493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8\n493635: 	private bool <IsRobot>k__BackingField; // 0x19E\n493636: 	private const string additiveLayerFlag = "Wink_";\n493637: 	private const float RAYCAST_DISTANCE = 0.15;\n493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0\n493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8\n493640: 	private static Ray WaterCheckRay; // 0x0\n493641: 	private GameObject mShadowGo; // 0x1B0\n493642: 	private Action m_shadowLoadedCallBack; // 0x1B8\n493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0\n493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8\n493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0\n493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8\n493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0\n493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8\n493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0\n493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8\n493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200\n493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208\n493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210\n493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218\n493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220\n493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8\n493657: 	private Action <OnUpdate>k__BackingField; // 0x228\n493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908\n493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230\n493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918\n493661: 	private bool <IsShowEffect>k__BackingField; // 0x238\n493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928\n493663: 	private IMovementController <MovementController>k__BackingField; // 0x240\n493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938\n493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248\n493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948\n493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250\n493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958\n493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258\n493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968\n493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260\n493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978\n493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268\n493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988\n493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270\n493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998\n493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278\n493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8\n493679: 	private float <RotateRadius>k__BackingField; // 0x27C\n493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8\n493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280\n493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8\n493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288\n493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8\n493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290\n493686: 	public bool IsInWater; // 0x298\n493687: 	public bool IsInDeepWater; // 0x299\n493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8\n493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0\n493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8\n493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8\n493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08\n493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0\n493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18\n493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8\n493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28\n493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0\n493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38\n493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8\n493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48\n493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0\n493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58\n493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8\n493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68\n493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0\n493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78\n493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8\n493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88\n493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0\n493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98\n493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8\n493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8\n493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300\n493714: 	private int mMotionAilityFlags; // 0x308\n493715: 	private int mDefaultMontionAilityFlags; // 0x30C\n493716: 	private Animator mAnimator; // 0x310\n493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8\n493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318\n493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320\n493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328\n493721: 	private bool enableLookatTarget; // 0x330\n493722: 	private RenderEffectController m_RenderEffectController; // 0x338\n493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8\n493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340\n493725: 	private MotionShadowController m_MotionShadowController; // 0x348\n493726: 	private EShadowType _curShadowType; // 0x350\n493727: 	private IResLoader shadowLoader; // 0x358\n493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360\n493729: 	private float m_weaponTypeFloat; // 0x368\n493730: \n493731: 	// Properties\n493732: 	public long Id { get; set; }\n493733: 	public int SpwanSN { get; set; }\n493734: 	public EActorType ActorType { get; set; }\n493735: 	public EActorType OwnerActorType { get; set; }\n493736: 	public float MoveSpeed { get; set; }\n493737: 	public float RotationSpeed { get; set; }\n493738: 	public bool IsAdjustHeight { get; set; }\n493739: 	public bool IsNavMove { get; set; }\n493740: 	public bool IsFollowMove { get; set; }\n493741: 	public float DeepWaterThreshold { get; set; }\n493742: 	public bool IsPreview { get; set; }\n493743: 	public bool HasMount { get; set; }\n493744: 	public bool IsRobot { get; set; }\n493745: 	public Action OnUpdate { get; set; }\n493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }\n493747: 	public bool IsShowEffect { get; set; }\n493748: 	public IMovementController MovementController { get; set; }\n493749: 	public Action<bool> OnUserSwim { get; set; }\n493750: 	public SafeAction OnEntityCCLand { get; set; }\n493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }\n493752: 	public Action OnUserColliderMoveStuck { get; set; }\n493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }\n493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }\n493755: 	public bool IsUseRotateRadius { get; set; }\n493756: 	public float RotateRadius { get; set; }\n493757: 	public Action OnMoveFromTargetDistance { get; set; }\n493758: 	public Action<float> OnUseRide { get; set; }\n493759: 	public Action<Vector3> OnUserRotate { get; set; }\n493760: 	public Action<bool, bool> OnInWater { get; set; }\n493761: 	public Func<bool> OnInBattle { get; set; }\n493762: 	public Func<double> GetMoveTimestamp { get; set; }\n493763: 	public Func<float> GetJitter { get; set; }\n493764: 	public Func<float> GetRtt { get; set; }\n493765: 	public Vector3 MoveDirection { get; }\n493766: 	public Vector3 FaceDirection { get; }\n493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }\n493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }\n493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }\n493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }\n493771: 	public Action OnQingGongFall { get; set; }\n493772: 	public bool IsJumpPoint { get; }\n493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }\n493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }\n493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }\n493776: 	private string LastAnimatorTrigger { get; set; }\n493777: 	public ActorAvatar ActorAvatarInst { get; }\n493778: 	public EWeaponBindState WeaponState { get; set; }\n493779: 	public RenderEffectController RenderEffectControllder { get; }\n493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }\n493781: 	public float DeltaTime { get; }\n493782: 	public float TimeScale { get; }\n493783: 	public float UnScaledDeltaTime { get; }\n493784: 	public EShadowType ShadowType { get; set; }\n493785: 	public float WeaponTypeFloat { get; set; }\n493786: \n493787: 	// Methods\n493788: \n493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4\n493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100\n493791: 	public long get_Id() { }\n493792: \n493793: 	[CompilerGeneratedAttribute] // RVA: 0x99D6E4 Offset: 0x99D6E4 VA: 0x99D6E4\n493794: 	// RVA: 0x165EBEC Offset: 0x165EBEC VA: 0x165EBEC Slot: 101\n493795: 	public void set_Id(long value) { }\n493796: \n493797: 	[CompilerGeneratedAttribute] // RVA: 0x99D6F4 Offset: 0x99D6F4 VA: 0x99D6F4\n493798: 	// RVA: 0x165EBF4 Offset: 0x165EBF4 VA: 0x165EBF4 Slot: 102\n493799: 	public int get_SpwanSN() { }\n493800: \n493801: 	[CompilerGeneratedAttribute] // RVA: 0x99D704 Offset: 0x99D704 VA: 0x99D704\n493802: 	// RVA: 0x165EBFC Offset: 0x165EBFC VA: 0x165EBFC Slot: 103\n493803: 	public void set_SpwanSN(int value) { }\n493804: \n493805: 	[CompilerGeneratedAttribute] // RVA: 0x99D714 Offset: 0x99D714 VA: 0x99D714\n493806: 	// RVA: 0x165EC04 Offset: 0x165EC04 VA: 0x165EC04 Slot: 104\n493807: 	public EActorType get_ActorType() { }\n493808: \n493809: 	[CompilerGeneratedAttribute] // RVA: 0x99D724 Offset: 0x99D724 VA: 0x99D724\n493810: 	// RVA: 0x165EC0C Offset: 0x165EC0C VA: 0x165EC0C Slot: 105\n493811: 	public void set_ActorType(EActorType value) { }\n493812: \n493813: 	[CompilerGeneratedAttribute] // RVA: 0x99D734 Offset: 0x99D734 VA: 0x99D734\n493814: 	// RVA: 0x165EC14 Offset: 0x165EC14 VA: 0x165EC14\n493815: 	public EActorType get_OwnerActorType() { }\n493816: \n493817: 	[CompilerGeneratedAttribute] // RVA: 0x99D744 Offset: 0x99D744 VA: 0x99D744\n493818: 	// RVA: 0x165EC1C Offset: 0x165EC1C VA: 0x165EC1C\n493819: 	public void set_OwnerActorType(EActorType value) { }\n493820: \n493821: 	[CompilerGeneratedAttribute] // RVA: 0x99D754 Offset: 0x99D754 VA: 0x99D754\n493822: 	// RVA: 0x165EC24 Offset: 0x165EC24 VA: 0x165EC24 Slot: 107\n493823: 	public float get_MoveSpeed() { }\n493824: \n493825: 	[CompilerGeneratedAttribute] // RVA: 0x99D764 Offset: 0x99D764 VA: 0x99D764\n493826: 	// RVA: 0x165EC2C Offset: 0x165EC2C VA: 0x165EC2C Slot: 106\n493827: 	public void set_MoveSpeed(float value) { }\n493828: \n493829: 	[CompilerGeneratedAttribute] // RVA: 0x99D774 Offset: 0x99D774 VA: 0x99D774
+493587: 
+493588: // Namespace: 
+493589: [CompilerGeneratedAttribute] // RVA: 0x999BDC Offset: 0x999BDC VA: 0x999BDC
+493590: private sealed class GOEActorEntity.<>c__DisplayClass370_0 // TypeDefIndex: 8634
+493591: {
+493592: 	// Fields
+493593: 	public GOEActorEntity <>4__this; // 0x10
+493594: 	public Vector3 offset; // 0x18
+493595: 	public Vector3 scale; // 0x24
+493596: 
+493597: 	// Methods
+493598: 
+493599: 	// RVA: 0x182C9D8 Offset: 0x182C9D8 VA: 0x182C9D8
+493600: 	public void .ctor() { }
+493601: 
+493602: 	// RVA: 0x182C9E0 Offset: 0x182C9E0 VA: 0x182C9E0
+493603: 	internal void <AddFakeShadow>b__0(string name, Object obj) { }
+493604: }
+493605: 
+493606: // Namespace: GOEngine.Implement
+493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635
+493608: {
+493609: 	// Fields
+493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828
+493611: 	private long <Id>k__BackingField; // 0x178
+493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838
+493613: 	private int <SpwanSN>k__BackingField; // 0x180
+493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848
+493615: 	private EActorType <ActorType>k__BackingField; // 0x184
+493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858
+493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188
+493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868
+493619: 	private float <MoveSpeed>k__BackingField; // 0x18C
+493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878
+493621: 	private float <RotationSpeed>k__BackingField; // 0x190
+493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888
+493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194
+493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898
+493625: 	private bool <IsNavMove>k__BackingField; // 0x195
+493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8
+493627: 	private bool <IsFollowMove>k__BackingField; // 0x196
+493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8
+493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198
+493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8
+493631: 	private bool <IsPreview>k__BackingField; // 0x19C
+493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8
+493633: 	private bool <HasMount>k__BackingField; // 0x19D
+493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8
+493635: 	private bool <IsRobot>k__BackingField; // 0x19E
+493636: 	private const string additiveLayerFlag = "Wink_";
+493637: 	private const float RAYCAST_DISTANCE = 0.15;
+493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0
+493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8
+493640: 	private static Ray WaterCheckRay; // 0x0
+493641: 	private GameObject mShadowGo; // 0x1B0
+493642: 	private Action m_shadowLoadedCallBack; // 0x1B8
+493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0
+493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8
+493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0
+493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8
+493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0
+493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8
+493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0
+493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8
+493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200
+493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208
+493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210
+493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218
+493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220
+493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8
+493657: 	private Action <OnUpdate>k__BackingField; // 0x228
+493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908
+493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230
+493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918
+493661: 	private bool <IsShowEffect>k__BackingField; // 0x238
+493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928
+493663: 	private IMovementController <MovementController>k__BackingField; // 0x240
+493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938
+493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248
+493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948
+493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250
+493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958
+493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258
+493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968
+493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260
+493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978
+493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268
+493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988
+493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270
+493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998
+493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278
+493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8
+493679: 	private float <RotateRadius>k__BackingField; // 0x27C
+493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8
+493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280
+493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8
+493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288
+493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8
+493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290
+493686: 	public bool IsInWater; // 0x298
+493687: 	public bool IsInDeepWater; // 0x299
+493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8
+493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0
+493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8
+493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8
+493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08
+493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0
+493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18
+493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8
+493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28
+493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0
+493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38
+493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8
+493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48
+493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0
+493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58
+493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8
+493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68
+493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0
+493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78
+493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8
+493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88
+493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0
+493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98
+493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8
+493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8
+493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300
+493714: 	private int mMotionAilityFlags; // 0x308
+493715: 	private int mDefaultMontionAilityFlags; // 0x30C
+493716: 	private Animator mAnimator; // 0x310
+493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8
+493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318
+493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320
+493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328
+493721: 	private bool enableLookatTarget; // 0x330
+493722: 	private RenderEffectController m_RenderEffectController; // 0x338
+493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8
+493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340
+493725: 	private MotionShadowController m_MotionShadowController; // 0x348
+493726: 	private EShadowType _curShadowType; // 0x350
+493727: 	private IResLoader shadowLoader; // 0x358
+493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360
+493729: 	private float m_weaponTypeFloat; // 0x368
+493730: 
+493731: 	// Properties
+493732: 	public long Id { get; set; }
+493733: 	public int SpwanSN { get; set; }
+493734: 	public EActorType ActorType { get; set; }
+493735: 	public EActorType OwnerActorType { get; set; }
+493736: 	public float MoveSpeed { get; set; }
+493737: 	public float RotationSpeed { get; set; }
+493738: 	public bool IsAdjustHeight { get; set; }
+493739: 	public bool IsNavMove { get; set; }
+493740: 	public bool IsFollowMove { get; set; }
+493741: 	public float DeepWaterThreshold { get; set; }
+493742: 	public bool IsPreview { get; set; }
+493743: 	public bool HasMount { get; set; }
+493744: 	public bool IsRobot { get; set; }
+493745: 	public Action OnUpdate { get; set; }
+493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }
+493747: 	public bool IsShowEffect { get; set; }
+493748: 	public IMovementController MovementController { get; set; }
+493749: 	public Action<bool> OnUserSwim { get; set; }
+493750: 	public SafeAction OnEntityCCLand { get; set; }
+493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }
+493752: 	public Action OnUserColliderMoveStuck { get; set; }
+493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }
+493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }
+493755: 	public bool IsUseRotateRadius { get; set; }
+493756: 	public float RotateRadius { get; set; }
+493757: 	public Action OnMoveFromTargetDistance { get; set; }
+493758: 	public Action<float> OnUseRide { get; set; }
+493759: 	public Action<Vector3> OnUserRotate { get; set; }
+493760: 	public Action<bool, bool> OnInWater { get; set; }
+493761: 	public Func<bool> OnInBattle { get; set; }
+493762: 	public Func<double> GetMoveTimestamp { get; set; }
+493763: 	public Func<float> GetJitter { get; set; }
+493764: 	public Func<float> GetRtt { get; set; }
+493765: 	public Vector3 MoveDirection { get; }
+493766: 	public Vector3 FaceDirection { get; }
+493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }
+493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }
+493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }
+493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }
+493771: 	public Action OnQingGongFall { get; set; }
+493772: 	public bool IsJumpPoint { get; }
+493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }
+493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }
+493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }
+493776: 	private string LastAnimatorTrigger { get; set; }
+493777: 	public ActorAvatar ActorAvatarInst { get; }
+493778: 	public EWeaponBindState WeaponState { get; set; }
+493779: 	public RenderEffectController RenderEffectControllder { get; }
+493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }
+493781: 	public float DeltaTime { get; }
+493782: 	public float TimeScale { get; }
+493783: 	public float UnScaledDeltaTime { get; }
+493784: 	public EShadowType ShadowType { get; set; }
+493785: 	public float WeaponTypeFloat { get; set; }
+493786: 
+493787: 	// Methods
+493788: 
+493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4
+493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100
+493791: 	public long get_Id() { }
+493792: 
+493793: 	[CompilerGeneratedAttribute] // RVA: 0x99D6E4 Offset: 0x99D6E4 VA: 0x99D6E4
+493794: 	// RVA: 0x165EBEC Offset: 0x165EBEC VA: 0x165EBEC Slot: 101
+493795: 	public void set_Id(long value) { }
+493796: 
+493797: 	[CompilerGeneratedAttribute] // RVA: 0x99D6F4 Offset: 0x99D6F4 VA: 0x99D6F4
+493798: 	// RVA: 0x165EBF4 Offset: 0x165EBF4 VA: 0x165EBF4 Slot: 102
+493799: 	public int get_SpwanSN() { }
+493800: 
+493801: 	[CompilerGeneratedAttribute] // RVA: 0x99D704 Offset: 0x99D704 VA: 0x99D704
+493802: 	// RVA: 0x165EBFC Offset: 0x165EBFC VA: 0x165EBFC Slot: 103
+493803: 	public void set_SpwanSN(int value) { }
+493804: 
+493805: 	[CompilerGeneratedAttribute] // RVA: 0x99D714 Offset: 0x99D714 VA: 0x99D714
+493806: 	// RVA: 0x165EC04 Offset: 0x165EC04 VA: 0x165EC04 Slot: 104
+493807: 	public EActorType get_ActorType() { }
+493808: 
+493809: 	[CompilerGeneratedAttribute] // RVA: 0x99D724 Offset: 0x99D724 VA: 0x99D724
+493810: 	// RVA: 0x165EC0C Offset: 0x165EC0C VA: 0x165EC0C Slot: 105
+493811: 	public void set_ActorType(EActorType value) { }
+493812: 
+493813: 	[CompilerGeneratedAttribute] // RVA: 0x99D734 Offset: 0x99D734 VA: 0x99D734
+493814: 	// RVA: 0x165EC14 Offset: 0x165EC14 VA: 0x165EC14
+493815: 	public EActorType get_OwnerActorType() { }
+493816: 
+493817: 	[CompilerGeneratedAttribute] // RVA: 0x99D744 Offset: 0x99D744 VA: 0x99D744
+493818: 	// RVA: 0x165EC1C Offset: 0x165EC1C VA: 0x165EC1C
+493819: 	public void set_OwnerActorType(EActorType value) { }
+493820: 
+493821: 	[CompilerGeneratedAttribute] // RVA: 0x99D754 Offset: 0x99D754 VA: 0x99D754
+493822: 	// RVA: 0x165EC24 Offset: 0x165EC24 VA: 0x165EC24 Slot: 107
+493823: 	public float get_MoveSpeed() { }
+493824: 
+493825: 	[CompilerGeneratedAttribute] // RVA: 0x99D764 Offset: 0x99D764 VA: 0x99D764
+493826: 	// RVA: 0x165EC2C Offset: 0x165EC2C VA: 0x165EC2C Slot: 106
+493827: 	public void set_MoveSpeed(float value) { }
+493828: 
+493829: 	[CompilerGeneratedAttribute] // RVA: 0x99D774 Offset: 0x99D774 VA: 0x99D774
 ---
-493604: }\n493605: \n493606: // Namespace: GOEngine.Implement\n493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635\n493608: {\n493609: 	// Fields\n493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828\n493611: 	private long <Id>k__BackingField; // 0x178\n493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838\n493613: 	private int <SpwanSN>k__BackingField; // 0x180\n493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848\n493615: 	private EActorType <ActorType>k__BackingField; // 0x184\n493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858\n493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188\n493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868\n493619: 	private float <MoveSpeed>k__BackingField; // 0x18C\n493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878\n493621: 	private float <RotationSpeed>k__BackingField; // 0x190\n493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888\n493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194\n493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898\n493625: 	private bool <IsNavMove>k__BackingField; // 0x195\n493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8\n493627: 	private bool <IsFollowMove>k__BackingField; // 0x196\n493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8\n493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198\n493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8\n493631: 	private bool <IsPreview>k__BackingField; // 0x19C\n493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8\n493633: 	private bool <HasMount>k__BackingField; // 0x19D\n493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8\n493635: 	private bool <IsRobot>k__BackingField; // 0x19E\n493636: 	private const string additiveLayerFlag = "Wink_";\n493637: 	private const float RAYCAST_DISTANCE = 0.15;\n493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0\n493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8\n493640: 	private static Ray WaterCheckRay; // 0x0\n493641: 	private GameObject mShadowGo; // 0x1B0\n493642: 	private Action m_shadowLoadedCallBack; // 0x1B8\n493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0\n493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8\n493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0\n493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8\n493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0\n493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8\n493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0\n493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8\n493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200\n493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208\n493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210\n493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218\n493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220\n493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8\n493657: 	private Action <OnUpdate>k__BackingField; // 0x228\n493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908\n493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230\n493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918\n493661: 	private bool <IsShowEffect>k__BackingField; // 0x238\n493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928\n493663: 	private IMovementController <MovementController>k__BackingField; // 0x240\n493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938\n493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248\n493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948\n493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250\n493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958\n493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258\n493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968\n493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260\n493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978\n493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268\n493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988\n493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270\n493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998\n493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278\n493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8\n493679: 	private float <RotateRadius>k__BackingField; // 0x27C\n493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8\n493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280\n493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8\n493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288\n493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8\n493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290\n493686: 	public bool IsInWater; // 0x298\n493687: 	public bool IsInDeepWater; // 0x299\n493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8\n493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0\n493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8\n493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8\n493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08\n493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0\n493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18\n493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8\n493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28\n493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0\n493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38\n493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8\n493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48\n493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0\n493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58\n493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8\n493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68\n493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0\n493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78\n493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8\n493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88\n493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0\n493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98\n493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8\n493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8\n493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300\n493714: 	private int mMotionAilityFlags; // 0x308\n493715: 	private int mDefaultMontionAilityFlags; // 0x30C\n493716: 	private Animator mAnimator; // 0x310\n493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8\n493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318\n493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320\n493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328\n493721: 	private bool enableLookatTarget; // 0x330\n493722: 	private RenderEffectController m_RenderEffectController; // 0x338\n493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8\n493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340\n493725: 	private MotionShadowController m_MotionShadowController; // 0x348\n493726: 	private EShadowType _curShadowType; // 0x350\n493727: 	private IResLoader shadowLoader; // 0x358\n493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360\n493729: 	private float m_weaponTypeFloat; // 0x368\n493730: \n493731: 	// Properties\n493732: 	public long Id { get; set; }\n493733: 	public int SpwanSN { get; set; }\n493734: 	public EActorType ActorType { get; set; }\n493735: 	public EActorType OwnerActorType { get; set; }\n493736: 	public float MoveSpeed { get; set; }\n493737: 	public float RotationSpeed { get; set; }\n493738: 	public bool IsAdjustHeight { get; set; }\n493739: 	public bool IsNavMove { get; set; }\n493740: 	public bool IsFollowMove { get; set; }\n493741: 	public float DeepWaterThreshold { get; set; }\n493742: 	public bool IsPreview { get; set; }\n493743: 	public bool HasMount { get; set; }\n493744: 	public bool IsRobot { get; set; }\n493745: 	public Action OnUpdate { get; set; }\n493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }\n493747: 	public bool IsShowEffect { get; set; }\n493748: 	public IMovementController MovementController { get; set; }\n493749: 	public Action<bool> OnUserSwim { get; set; }\n493750: 	public SafeAction OnEntityCCLand { get; set; }\n493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }\n493752: 	public Action OnUserColliderMoveStuck { get; set; }\n493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }\n493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }\n493755: 	public bool IsUseRotateRadius { get; set; }\n493756: 	public float RotateRadius { get; set; }\n493757: 	public Action OnMoveFromTargetDistance { get; set; }\n493758: 	public Action<float> OnUseRide { get; set; }\n493759: 	public Action<Vector3> OnUserRotate { get; set; }\n493760: 	public Action<bool, bool> OnInWater { get; set; }\n493761: 	public Func<bool> OnInBattle { get; set; }\n493762: 	public Func<double> GetMoveTimestamp { get; set; }\n493763: 	public Func<float> GetJitter { get; set; }\n493764: 	public Func<float> GetRtt { get; set; }\n493765: 	public Vector3 MoveDirection { get; }\n493766: 	public Vector3 FaceDirection { get; }\n493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }\n493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }\n493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }\n493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }\n493771: 	public Action OnQingGongFall { get; set; }\n493772: 	public bool IsJumpPoint { get; }\n493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }\n493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }\n493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }\n493776: 	private string LastAnimatorTrigger { get; set; }\n493777: 	public ActorAvatar ActorAvatarInst { get; }\n493778: 	public EWeaponBindState WeaponState { get; set; }\n493779: 	public RenderEffectController RenderEffectControllder { get; }\n493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }\n493781: 	public float DeltaTime { get; }\n493782: 	public float TimeScale { get; }\n493783: 	public float UnScaledDeltaTime { get; }\n493784: 	public EShadowType ShadowType { get; set; }\n493785: 	public float WeaponTypeFloat { get; set; }\n493786: \n493787: 	// Methods\n493788: \n493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4\n493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100\n493791: 	public long get_Id() { }\n493792: \n493793: 	[CompilerGeneratedAttribute] // RVA: 0x99D6E4 Offset: 0x99D6E4 VA: 0x99D6E4\n493794: 	// RVA: 0x165EBEC Offset: 0x165EBEC VA: 0x165EBEC Slot: 101\n493795: 	public void set_Id(long value) { }\n493796: \n493797: 	[CompilerGeneratedAttribute] // RVA: 0x99D6F4 Offset: 0x99D6F4 VA: 0x99D6F4\n493798: 	// RVA: 0x165EBF4 Offset: 0x165EBF4 VA: 0x165EBF4 Slot: 102\n493799: 	public int get_SpwanSN() { }\n493800: \n493801: 	[CompilerGeneratedAttribute] // RVA: 0x99D704 Offset: 0x99D704 VA: 0x99D704\n493802: 	// RVA: 0x165EBFC Offset: 0x165EBFC VA: 0x165EBFC Slot: 103\n493803: 	public void set_SpwanSN(int value) { }\n493804: \n493805: 	[CompilerGeneratedAttribute] // RVA: 0x99D714 Offset: 0x99D714 VA: 0x99D714\n493806: 	// RVA: 0x165EC04 Offset: 0x165EC04 VA: 0x165EC04 Slot: 104\n493807: 	public EActorType get_ActorType() { }\n493808: \n493809: 	[CompilerGeneratedAttribute] // RVA: 0x99D724 Offset: 0x99D724 VA: 0x99D724\n493810: 	// RVA: 0x165EC0C Offset: 0x165EC0C VA: 0x165EC0C Slot: 105\n493811: 	public void set_ActorType(EActorType value) { }\n493812: \n493813: 	[CompilerGeneratedAttribute] // RVA: 0x99D734 Offset: 0x99D734 VA: 0x99D734\n493814: 	// RVA: 0x165EC14 Offset: 0x165EC14 VA: 0x165EC14\n493815: 	public EActorType get_OwnerActorType() { }\n493816: \n493817: 	[CompilerGeneratedAttribute] // RVA: 0x99D744 Offset: 0x99D744 VA: 0x99D744\n493818: 	// RVA: 0x165EC1C Offset: 0x165EC1C VA: 0x165EC1C\n493819: 	public void set_OwnerActorType(EActorType value) { }\n493820: \n493821: 	[CompilerGeneratedAttribute] // RVA: 0x99D754 Offset: 0x99D754 VA: 0x99D754\n493822: 	// RVA: 0x165EC24 Offset: 0x165EC24 VA: 0x165EC24 Slot: 107\n493823: 	public float get_MoveSpeed() { }\n493824: \n493825: 	[CompilerGeneratedAttribute] // RVA: 0x99D764 Offset: 0x99D764 VA: 0x99D764\n493826: 	// RVA: 0x165EC2C Offset: 0x165EC2C VA: 0x165EC2C Slot: 106\n493827: 	public void set_MoveSpeed(float value) { }\n493828: \n493829: 	[CompilerGeneratedAttribute] // RVA: 0x99D774 Offset: 0x99D774 VA: 0x99D774\n493830: 	// RVA: 0x165EC34 Offset: 0x165EC34 VA: 0x165EC34 Slot: 110\n493831: 	public float get_RotationSpeed() { }\n493832: \n493833: 	[CompilerGeneratedAttribute] // RVA: 0x99D784 Offset: 0x99D784 VA: 0x99D784\n493834: 	// RVA: 0x165EC3C Offset: 0x165EC3C VA: 0x165EC3C Slot: 111\n493835: 	public void set_RotationSpeed(float value) { }\n493836: \n493837: 	[CompilerGeneratedAttribute] // RVA: 0x99D794 Offset: 0x99D794 VA: 0x99D794\n493838: 	// RVA: 0x165EC44 Offset: 0x165EC44 VA: 0x165EC44 Slot: 112\n493839: 	public bool get_IsAdjustHeight() { }\n493840: \n493841: 	[CompilerGeneratedAttribute] // RVA: 0x99D7A4 Offset: 0x99D7A4 VA: 0x99D7A4\n493842: 	// RVA: 0x165EC4C Offset: 0x165EC4C VA: 0x165EC4C Slot: 113\n493843: 	public void set_IsAdjustHeight(bool value) { }\n493844: \n493845: 	[CompilerGeneratedAttribute] // RVA: 0x99D7B4 Offset: 0x99D7B4 VA: 0x99D7B4\n493846: 	// RVA: 0x165EC58 Offset: 0x165EC58 VA: 0x165EC58 Slot: 114
+493604: }
+493605: 
+493606: // Namespace: GOEngine.Implement
+493607: public class GOEActorEntity : Entity, IGOEActorEntity, IEntity, IDetourSender // TypeDefIndex: 8635
+493608: {
+493609: 	// Fields
+493610: 	[CompilerGeneratedAttribute] // RVA: 0x99B828 Offset: 0x99B828 VA: 0x99B828
+493611: 	private long <Id>k__BackingField; // 0x178
+493612: 	[CompilerGeneratedAttribute] // RVA: 0x99B838 Offset: 0x99B838 VA: 0x99B838
+493613: 	private int <SpwanSN>k__BackingField; // 0x180
+493614: 	[CompilerGeneratedAttribute] // RVA: 0x99B848 Offset: 0x99B848 VA: 0x99B848
+493615: 	private EActorType <ActorType>k__BackingField; // 0x184
+493616: 	[CompilerGeneratedAttribute] // RVA: 0x99B858 Offset: 0x99B858 VA: 0x99B858
+493617: 	private EActorType <OwnerActorType>k__BackingField; // 0x188
+493618: 	[CompilerGeneratedAttribute] // RVA: 0x99B868 Offset: 0x99B868 VA: 0x99B868
+493619: 	private float <MoveSpeed>k__BackingField; // 0x18C
+493620: 	[CompilerGeneratedAttribute] // RVA: 0x99B878 Offset: 0x99B878 VA: 0x99B878
+493621: 	private float <RotationSpeed>k__BackingField; // 0x190
+493622: 	[CompilerGeneratedAttribute] // RVA: 0x99B888 Offset: 0x99B888 VA: 0x99B888
+493623: 	private bool <IsAdjustHeight>k__BackingField; // 0x194
+493624: 	[CompilerGeneratedAttribute] // RVA: 0x99B898 Offset: 0x99B898 VA: 0x99B898
+493625: 	private bool <IsNavMove>k__BackingField; // 0x195
+493626: 	[CompilerGeneratedAttribute] // RVA: 0x99B8A8 Offset: 0x99B8A8 VA: 0x99B8A8
+493627: 	private bool <IsFollowMove>k__BackingField; // 0x196
+493628: 	[CompilerGeneratedAttribute] // RVA: 0x99B8B8 Offset: 0x99B8B8 VA: 0x99B8B8
+493629: 	private float <DeepWaterThreshold>k__BackingField; // 0x198
+493630: 	[CompilerGeneratedAttribute] // RVA: 0x99B8C8 Offset: 0x99B8C8 VA: 0x99B8C8
+493631: 	private bool <IsPreview>k__BackingField; // 0x19C
+493632: 	[CompilerGeneratedAttribute] // RVA: 0x99B8D8 Offset: 0x99B8D8 VA: 0x99B8D8
+493633: 	private bool <HasMount>k__BackingField; // 0x19D
+493634: 	[CompilerGeneratedAttribute] // RVA: 0x99B8E8 Offset: 0x99B8E8 VA: 0x99B8E8
+493635: 	private bool <IsRobot>k__BackingField; // 0x19E
+493636: 	private const string additiveLayerFlag = "Wink_";
+493637: 	private const float RAYCAST_DISTANCE = 0.15;
+493638: 	private GOEActorEntity mMoveProxyActor; // 0x1A0
+493639: 	private GOEActorEntity mMoveOwnerActor; // 0x1A8
+493640: 	private static Ray WaterCheckRay; // 0x0
+493641: 	private GameObject mShadowGo; // 0x1B0
+493642: 	private Action m_shadowLoadedCallBack; // 0x1B8
+493643: 	private GOEEntityMoveTo mEntityMoveComp; // 0x1C0
+493644: 	private GOEEntityJump mEntityJumpComp; // 0x1C8
+493645: 	private GOEEntityShadow mEntityShadow; // 0x1D0
+493646: 	private GOEEntityJumpSync mEntityJumpSync; // 0x1D8
+493647: 	private GOEEntityMoveToSync mEntityMoveToSync; // 0x1E0
+493648: 	private GOEEntityJumpPoint mEntityJumpPointComp; // 0x1E8
+493649: 	private GOEEntityQingGong mEntityQingGongComp; // 0x1F0
+493650: 	private GOEEntityQingGongSync mEntityQingGongSyncComp; // 0x1F8
+493651: 	private GOEEntityTimeClock mEntityTimeClockComp; // 0x200
+493652: 	private GOEEntityTemplateAC mEntityACComp; // 0x208
+493653: 	private GOEEntityCharacterController mEntityCCComp; // 0x210
+493654: 	private GOEEntityRotateTo mEntityRotateComp; // 0x218
+493655: 	private GOEEntityAnimatorRecorder mEntityAnimatorRecorderComp; // 0x220
+493656: 	[CompilerGeneratedAttribute] // RVA: 0x99B8F8 Offset: 0x99B8F8 VA: 0x99B8F8
+493657: 	private Action <OnUpdate>k__BackingField; // 0x228
+493658: 	[CompilerGeneratedAttribute] // RVA: 0x99B908 Offset: 0x99B908 VA: 0x99B908
+493659: 	private Func<string, int, string, float> <OnGetSkillModifyData>k__BackingField; // 0x230
+493660: 	[CompilerGeneratedAttribute] // RVA: 0x99B918 Offset: 0x99B918 VA: 0x99B918
+493661: 	private bool <IsShowEffect>k__BackingField; // 0x238
+493662: 	[CompilerGeneratedAttribute] // RVA: 0x99B928 Offset: 0x99B928 VA: 0x99B928
+493663: 	private IMovementController <MovementController>k__BackingField; // 0x240
+493664: 	[CompilerGeneratedAttribute] // RVA: 0x99B938 Offset: 0x99B938 VA: 0x99B938
+493665: 	private Action<bool> <OnUserSwim>k__BackingField; // 0x248
+493666: 	[CompilerGeneratedAttribute] // RVA: 0x99B948 Offset: 0x99B948 VA: 0x99B948
+493667: 	private SafeAction <OnEntityCCLand>k__BackingField; // 0x250
+493668: 	[CompilerGeneratedAttribute] // RVA: 0x99B958 Offset: 0x99B958 VA: 0x99B958
+493669: 	private SafeAction<Vector3> <OnEntityCCMoveDone>k__BackingField; // 0x258
+493670: 	[CompilerGeneratedAttribute] // RVA: 0x99B968 Offset: 0x99B968 VA: 0x99B968
+493671: 	private Action <OnUserColliderMoveStuck>k__BackingField; // 0x260
+493672: 	[CompilerGeneratedAttribute] // RVA: 0x99B978 Offset: 0x99B978 VA: 0x99B978
+493673: 	private Action<ControllerColliderHit> <OnCCColliderHit>k__BackingField; // 0x268
+493674: 	[CompilerGeneratedAttribute] // RVA: 0x99B988 Offset: 0x99B988 VA: 0x99B988
+493675: 	private Action<Vector3, Vector3> <OnHitMargin>k__BackingField; // 0x270
+493676: 	[CompilerGeneratedAttribute] // RVA: 0x99B998 Offset: 0x99B998 VA: 0x99B998
+493677: 	private bool <IsUseRotateRadius>k__BackingField; // 0x278
+493678: 	[CompilerGeneratedAttribute] // RVA: 0x99B9A8 Offset: 0x99B9A8 VA: 0x99B9A8
+493679: 	private float <RotateRadius>k__BackingField; // 0x27C
+493680: 	[CompilerGeneratedAttribute] // RVA: 0x99B9B8 Offset: 0x99B9B8 VA: 0x99B9B8
+493681: 	private Action <OnMoveFromTargetDistance>k__BackingField; // 0x280
+493682: 	[CompilerGeneratedAttribute] // RVA: 0x99B9C8 Offset: 0x99B9C8 VA: 0x99B9C8
+493683: 	private Action<float> <OnUseRide>k__BackingField; // 0x288
+493684: 	[CompilerGeneratedAttribute] // RVA: 0x99B9D8 Offset: 0x99B9D8 VA: 0x99B9D8
+493685: 	private Action<Vector3> <OnUserRotate>k__BackingField; // 0x290
+493686: 	public bool IsInWater; // 0x298
+493687: 	public bool IsInDeepWater; // 0x299
+493688: 	[CompilerGeneratedAttribute] // RVA: 0x99B9E8 Offset: 0x99B9E8 VA: 0x99B9E8
+493689: 	private Action<bool, bool> <OnInWater>k__BackingField; // 0x2A0
+493690: 	[CompilerGeneratedAttribute] // RVA: 0x99B9F8 Offset: 0x99B9F8 VA: 0x99B9F8
+493691: 	private Func<bool> <OnInBattle>k__BackingField; // 0x2A8
+493692: 	[CompilerGeneratedAttribute] // RVA: 0x99BA08 Offset: 0x99BA08 VA: 0x99BA08
+493693: 	private Func<double> <GetMoveTimestamp>k__BackingField; // 0x2B0
+493694: 	[CompilerGeneratedAttribute] // RVA: 0x99BA18 Offset: 0x99BA18 VA: 0x99BA18
+493695: 	private Func<float> <GetJitter>k__BackingField; // 0x2B8
+493696: 	[CompilerGeneratedAttribute] // RVA: 0x99BA28 Offset: 0x99BA28 VA: 0x99BA28
+493697: 	private Func<float> <GetRtt>k__BackingField; // 0x2C0
+493698: 	[CompilerGeneratedAttribute] // RVA: 0x99BA38 Offset: 0x99BA38 VA: 0x99BA38
+493699: 	private Action<int, Vector3, Vector3> <OnUserQingGongDirSync>k__BackingField; // 0x2C8
+493700: 	[CompilerGeneratedAttribute] // RVA: 0x99BA48 Offset: 0x99BA48 VA: 0x99BA48
+493701: 	private Action<int, Vector3, Vector3, float, float, float> <OnUserGingGongSync>k__BackingField; // 0x2D0
+493702: 	[CompilerGeneratedAttribute] // RVA: 0x99BA58 Offset: 0x99BA58 VA: 0x99BA58
+493703: 	private Action<int, Vector3, Vector3> <OnUserQingGongStart>k__BackingField; // 0x2D8
+493704: 	[CompilerGeneratedAttribute] // RVA: 0x99BA68 Offset: 0x99BA68 VA: 0x99BA68
+493705: 	private Action<float, Vector3, Vector3> <OnUserGingGongStop>k__BackingField; // 0x2E0
+493706: 	[CompilerGeneratedAttribute] // RVA: 0x99BA78 Offset: 0x99BA78 VA: 0x99BA78
+493707: 	private Action <OnQingGongFall>k__BackingField; // 0x2E8
+493708: 	[CompilerGeneratedAttribute] // RVA: 0x99BA88 Offset: 0x99BA88 VA: 0x99BA88
+493709: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStart>k__BackingField; // 0x2F0
+493710: 	[CompilerGeneratedAttribute] // RVA: 0x99BA98 Offset: 0x99BA98 VA: 0x99BA98
+493711: 	private Action<int, Vector3, Vector3> <OnUserJumpPointStop>k__BackingField; // 0x2F8
+493712: 	[CompilerGeneratedAttribute] // RVA: 0x99BAA8 Offset: 0x99BAA8 VA: 0x99BAA8
+493713: 	private Action<Vector3, Vector3> <OnClientMagicMove>k__BackingField; // 0x300
+493714: 	private int mMotionAilityFlags; // 0x308
+493715: 	private int mDefaultMontionAilityFlags; // 0x30C
+493716: 	private Animator mAnimator; // 0x310
+493717: 	[CompilerGeneratedAttribute] // RVA: 0x99BAB8 Offset: 0x99BAB8 VA: 0x99BAB8
+493718: 	private string <LastAnimatorTrigger>k__BackingField; // 0x318
+493719: 	private ActorAvatar m_ActorAvatarInst; // 0x320
+493720: 	private LookAtController[] m_LookAtControllerArray; // 0x328
+493721: 	private bool enableLookatTarget; // 0x330
+493722: 	private RenderEffectController m_RenderEffectController; // 0x338
+493723: 	[CompilerGeneratedAttribute] // RVA: 0x99BAC8 Offset: 0x99BAC8 VA: 0x99BAC8
+493724: 	private Action<ERenderEffect> <OnRenderEffectStop>k__BackingField; // 0x340
+493725: 	private MotionShadowController m_MotionShadowController; // 0x348
+493726: 	private EShadowType _curShadowType; // 0x350
+493727: 	private IResLoader shadowLoader; // 0x358
+493728: 	private IGOEActorEntity _igoeActorEntityImplementation; // 0x360
+493729: 	private float m_weaponTypeFloat; // 0x368
+493730: 
+493731: 	// Properties
+493732: 	public long Id { get; set; }
+493733: 	public int SpwanSN { get; set; }
+493734: 	public EActorType ActorType { get; set; }
+493735: 	public EActorType OwnerActorType { get; set; }
+493736: 	public float MoveSpeed { get; set; }
+493737: 	public float RotationSpeed { get; set; }
+493738: 	public bool IsAdjustHeight { get; set; }
+493739: 	public bool IsNavMove { get; set; }
+493740: 	public bool IsFollowMove { get; set; }
+493741: 	public float DeepWaterThreshold { get; set; }
+493742: 	public bool IsPreview { get; set; }
+493743: 	public bool HasMount { get; set; }
+493744: 	public bool IsRobot { get; set; }
+493745: 	public Action OnUpdate { get; set; }
+493746: 	public Func<string, int, string, float> OnGetSkillModifyData { get; set; }
+493747: 	public bool IsShowEffect { get; set; }
+493748: 	public IMovementController MovementController { get; set; }
+493749: 	public Action<bool> OnUserSwim { get; set; }
+493750: 	public SafeAction OnEntityCCLand { get; set; }
+493751: 	public SafeAction<Vector3> OnEntityCCMoveDone { get; set; }
+493752: 	public Action OnUserColliderMoveStuck { get; set; }
+493753: 	public Action<ControllerColliderHit> OnCCColliderHit { get; set; }
+493754: 	public Action<Vector3, Vector3> OnHitMargin { get; set; }
+493755: 	public bool IsUseRotateRadius { get; set; }
+493756: 	public float RotateRadius { get; set; }
+493757: 	public Action OnMoveFromTargetDistance { get; set; }
+493758: 	public Action<float> OnUseRide { get; set; }
+493759: 	public Action<Vector3> OnUserRotate { get; set; }
+493760: 	public Action<bool, bool> OnInWater { get; set; }
+493761: 	public Func<bool> OnInBattle { get; set; }
+493762: 	public Func<double> GetMoveTimestamp { get; set; }
+493763: 	public Func<float> GetJitter { get; set; }
+493764: 	public Func<float> GetRtt { get; set; }
+493765: 	public Vector3 MoveDirection { get; }
+493766: 	public Vector3 FaceDirection { get; }
+493767: 	public Action<int, Vector3, Vector3> OnUserQingGongDirSync { get; set; }
+493768: 	public Action<int, Vector3, Vector3, float, float, float> OnUserGingGongSync { get; set; }
+493769: 	public Action<int, Vector3, Vector3> OnUserQingGongStart { get; set; }
+493770: 	public Action<float, Vector3, Vector3> OnUserGingGongStop { get; set; }
+493771: 	public Action OnQingGongFall { get; set; }
+493772: 	public bool IsJumpPoint { get; }
+493773: 	public Action<int, Vector3, Vector3> OnUserJumpPointStart { get; set; }
+493774: 	public Action<int, Vector3, Vector3> OnUserJumpPointStop { get; set; }
+493775: 	public Action<Vector3, Vector3> OnClientMagicMove { get; set; }
+493776: 	private string LastAnimatorTrigger { get; set; }
+493777: 	public ActorAvatar ActorAvatarInst { get; }
+493778: 	public EWeaponBindState WeaponState { get; set; }
+493779: 	public RenderEffectController RenderEffectControllder { get; }
+493780: 	public Action<ERenderEffect> OnRenderEffectStop { get; set; }
+493781: 	public float DeltaTime { get; }
+493782: 	public float TimeScale { get; }
+493783: 	public float UnScaledDeltaTime { get; }
+493784: 	public EShadowType ShadowType { get; set; }
+493785: 	public float WeaponTypeFloat { get; set; }
+493786: 
+493787: 	// Methods
+493788: 
+493789: 	[CompilerGeneratedAttribute] // RVA: 0x99D6D4 Offset: 0x99D6D4 VA: 0x99D6D4
+493790: 	// RVA: 0x165EBE4 Offset: 0x165EBE4 VA: 0x165EBE4 Slot: 100
+493791: 	public long get_Id() { }
+493792: 
+493793: 	[CompilerGeneratedAttribute] // RVA: 0x99D6E4 Offset: 0x99D6E4 VA: 0x99D6E4
+493794: 	// RVA: 0x165EBEC Offset: 0x165EBEC VA: 0x165EBEC Slot: 101
+493795: 	public void set_Id(long value) { }
+493796: 
+493797: 	[CompilerGeneratedAttribute] // RVA: 0x99D6F4 Offset: 0x99D6F4 VA: 0x99D6F4
+493798: 	// RVA: 0x165EBF4 Offset: 0x165EBF4 VA: 0x165EBF4 Slot: 102
+493799: 	public int get_SpwanSN() { }
+493800: 
+493801: 	[CompilerGeneratedAttribute] // RVA: 0x99D704 Offset: 0x99D704 VA: 0x99D704
+493802: 	// RVA: 0x165EBFC Offset: 0x165EBFC VA: 0x165EBFC Slot: 103
+493803: 	public void set_SpwanSN(int value) { }
+493804: 
+493805: 	[CompilerGeneratedAttribute] // RVA: 0x99D714 Offset: 0x99D714 VA: 0x99D714
+493806: 	// RVA: 0x165EC04 Offset: 0x165EC04 VA: 0x165EC04 Slot: 104
+493807: 	public EActorType get_ActorType() { }
+493808: 
+493809: 	[CompilerGeneratedAttribute] // RVA: 0x99D724 Offset: 0x99D724 VA: 0x99D724
+493810: 	// RVA: 0x165EC0C Offset: 0x165EC0C VA: 0x165EC0C Slot: 105
+493811: 	public void set_ActorType(EActorType value) { }
+493812: 
+493813: 	[CompilerGeneratedAttribute] // RVA: 0x99D734 Offset: 0x99D734 VA: 0x99D734
+493814: 	// RVA: 0x165EC14 Offset: 0x165EC14 VA: 0x165EC14
+493815: 	public EActorType get_OwnerActorType() { }
+493816: 
+493817: 	[CompilerGeneratedAttribute] // RVA: 0x99D744 Offset: 0x99D744 VA: 0x99D744
+493818: 	// RVA: 0x165EC1C Offset: 0x165EC1C VA: 0x165EC1C
+493819: 	public void set_OwnerActorType(EActorType value) { }
+493820: 
+493821: 	[CompilerGeneratedAttribute] // RVA: 0x99D754 Offset: 0x99D754 VA: 0x99D754
+493822: 	// RVA: 0x165EC24 Offset: 0x165EC24 VA: 0x165EC24 Slot: 107
+493823: 	public float get_MoveSpeed() { }
+493824: 
+493825: 	[CompilerGeneratedAttribute] // RVA: 0x99D764 Offset: 0x99D764 VA: 0x99D764
+493826: 	// RVA: 0x165EC2C Offset: 0x165EC2C VA: 0x165EC2C Slot: 106
+493827: 	public void set_MoveSpeed(float value) { }
+493828: 
+493829: 	[CompilerGeneratedAttribute] // RVA: 0x99D774 Offset: 0x99D774 VA: 0x99D774
+493830: 	// RVA: 0x165EC34 Offset: 0x165EC34 VA: 0x165EC34 Slot: 110
+493831: 	public float get_RotationSpeed() { }
+493832: 
+493833: 	[CompilerGeneratedAttribute] // RVA: 0x99D784 Offset: 0x99D784 VA: 0x99D784
+493834: 	// RVA: 0x165EC3C Offset: 0x165EC3C VA: 0x165EC3C Slot: 111
+493835: 	public void set_RotationSpeed(float value) { }
+493836: 
+493837: 	[CompilerGeneratedAttribute] // RVA: 0x99D794 Offset: 0x99D794 VA: 0x99D794
+493838: 	// RVA: 0x165EC44 Offset: 0x165EC44 VA: 0x165EC44 Slot: 112
+493839: 	public bool get_IsAdjustHeight() { }
+493840: 
+493841: 	[CompilerGeneratedAttribute] // RVA: 0x99D7A4 Offset: 0x99D7A4 VA: 0x99D7A4
+493842: 	// RVA: 0x165EC4C Offset: 0x165EC4C VA: 0x165EC4C Slot: 113
+493843: 	public void set_IsAdjustHeight(bool value) { }
+493844: 
+493845: 	[CompilerGeneratedAttribute] // RVA: 0x99D7B4 Offset: 0x99D7B4 VA: 0x99D7B4
+493846: 	// RVA: 0x165EC58 Offset: 0x165EC58 VA: 0x165EC58 Slot: 114
 ---
-536395: \n536396: // Namespace: \n536397: [Serializable]\n536398: public class ETCJoystick.OnMoveStartHandler : UnityEvent<Vector2> // TypeDefIndex: 9647\n536399: {\n536400: 	// Methods\n536401: \n536402: 	// RVA: 0xEE8D94 Offset: 0xEE8D94 VA: 0xEE8D94\n536403: 	public void .ctor() { }\n536404: }\n536405: \n536406: // Namespace: \n536407: [Serializable]\n536408: public class ETCJoystick.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9648\n536409: {\n536410: 	// Methods\n536411: \n536412: 	// RVA: 0xEE8D48 Offset: 0xEE8D48 VA: 0xEE8D48\n536413: 	public void .ctor() { }\n536414: }\n536415: \n536416: // Namespace: \n536417: [Serializable]\n536418: public class ETCJoystick.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9649\n536419: {\n536420: 	// Methods\n536421: \n536422: 	// RVA: 0xEE8CFC Offset: 0xEE8CFC VA: 0xEE8CFC\n536423: 	public void .ctor() { }\n536424: }\n536425: \n536426: // Namespace: \n536427: [Serializable]\n536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650\n536429: {\n536430: 	// Methods\n536431: \n536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4\n536433: 	public void .ctor() { }\n536434: }\n536435: \n536436: // Namespace: \n536437: [Serializable]\n536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651\n536439: {\n536440: 	// Methods\n536441: \n536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00\n536443: 	public void .ctor() { }\n536444: }\n536445: \n536446: // Namespace: \n536447: [Serializable]\n536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652\n536449: {\n536450: 	// Methods\n536451: \n536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08\n536453: 	public void .ctor() { }\n536454: }\n536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: 
+536395: 
+536396: // Namespace: 
+536397: [Serializable]
+536398: public class ETCJoystick.OnMoveStartHandler : UnityEvent<Vector2> // TypeDefIndex: 9647
+536399: {
+536400: 	// Methods
+536401: 
+536402: 	// RVA: 0xEE8D94 Offset: 0xEE8D94 VA: 0xEE8D94
+536403: 	public void .ctor() { }
+536404: }
+536405: 
+536406: // Namespace: 
+536407: [Serializable]
+536408: public class ETCJoystick.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9648
+536409: {
+536410: 	// Methods
+536411: 
+536412: 	// RVA: 0xEE8D48 Offset: 0xEE8D48 VA: 0xEE8D48
+536413: 	public void .ctor() { }
+536414: }
+536415: 
+536416: // Namespace: 
+536417: [Serializable]
+536418: public class ETCJoystick.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9649
+536419: {
+536420: 	// Methods
+536421: 
+536422: 	// RVA: 0xEE8CFC Offset: 0xEE8CFC VA: 0xEE8CFC
+536423: 	public void .ctor() { }
+536424: }
+536425: 
+536426: // Namespace: 
+536427: [Serializable]
+536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650
+536429: {
+536430: 	// Methods
+536431: 
+536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4
+536433: 	public void .ctor() { }
+536434: }
+536435: 
+536436: // Namespace: 
+536437: [Serializable]
+536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651
+536439: {
+536440: 	// Methods
+536441: 
+536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00
+536443: 	public void .ctor() { }
+536444: }
+536445: 
+536446: // Namespace: 
+536447: [Serializable]
+536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652
+536449: {
+536450: 	// Methods
+536451: 
+536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08
+536453: 	public void .ctor() { }
+536454: }
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
 ---
-536405: \n536406: // Namespace: \n536407: [Serializable]\n536408: public class ETCJoystick.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9648\n536409: {\n536410: 	// Methods\n536411: \n536412: 	// RVA: 0xEE8D48 Offset: 0xEE8D48 VA: 0xEE8D48\n536413: 	public void .ctor() { }\n536414: }\n536415: \n536416: // Namespace: \n536417: [Serializable]\n536418: public class ETCJoystick.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9649\n536419: {\n536420: 	// Methods\n536421: \n536422: 	// RVA: 0xEE8CFC Offset: 0xEE8CFC VA: 0xEE8CFC\n536423: 	public void .ctor() { }\n536424: }\n536425: \n536426: // Namespace: \n536427: [Serializable]\n536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650\n536429: {\n536430: 	// Methods\n536431: \n536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4\n536433: 	public void .ctor() { }\n536434: }\n536435: \n536436: // Namespace: \n536437: [Serializable]\n536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651\n536439: {\n536440: 	// Methods\n536441: \n536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00\n536443: 	public void .ctor() { }\n536444: }\n536445: \n536446: // Namespace: \n536447: [Serializable]\n536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652\n536449: {\n536450: 	// Methods\n536451: \n536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08\n536453: 	public void .ctor() { }\n536454: }\n536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536405: 
+536406: // Namespace: 
+536407: [Serializable]
+536408: public class ETCJoystick.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9648
+536409: {
+536410: 	// Methods
+536411: 
+536412: 	// RVA: 0xEE8D48 Offset: 0xEE8D48 VA: 0xEE8D48
+536413: 	public void .ctor() { }
+536414: }
+536415: 
+536416: // Namespace: 
+536417: [Serializable]
+536418: public class ETCJoystick.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9649
+536419: {
+536420: 	// Methods
+536421: 
+536422: 	// RVA: 0xEE8CFC Offset: 0xEE8CFC VA: 0xEE8CFC
+536423: 	public void .ctor() { }
+536424: }
+536425: 
+536426: // Namespace: 
+536427: [Serializable]
+536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650
+536429: {
+536430: 	// Methods
+536431: 
+536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4
+536433: 	public void .ctor() { }
+536434: }
+536435: 
+536436: // Namespace: 
+536437: [Serializable]
+536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651
+536439: {
+536440: 	// Methods
+536441: 
+536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00
+536443: 	public void .ctor() { }
+536444: }
+536445: 
+536446: // Namespace: 
+536447: [Serializable]
+536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652
+536449: {
+536450: 	// Methods
+536451: 
+536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08
+536453: 	public void .ctor() { }
+536454: }
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
 ---
-536415: \n536416: // Namespace: \n536417: [Serializable]\n536418: public class ETCJoystick.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9649\n536419: {\n536420: 	// Methods\n536421: \n536422: 	// RVA: 0xEE8CFC Offset: 0xEE8CFC VA: 0xEE8CFC\n536423: 	public void .ctor() { }\n536424: }\n536425: \n536426: // Namespace: \n536427: [Serializable]\n536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650\n536429: {\n536430: 	// Methods\n536431: \n536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4\n536433: 	public void .ctor() { }\n536434: }\n536435: \n536436: // Namespace: \n536437: [Serializable]\n536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651\n536439: {\n536440: 	// Methods\n536441: \n536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00\n536443: 	public void .ctor() { }\n536444: }\n536445: \n536446: // Namespace: \n536447: [Serializable]\n536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652\n536449: {\n536450: 	// Methods\n536451: \n536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08\n536453: 	public void .ctor() { }\n536454: }\n536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536415: 
+536416: // Namespace: 
+536417: [Serializable]
+536418: public class ETCJoystick.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9649
+536419: {
+536420: 	// Methods
+536421: 
+536422: 	// RVA: 0xEE8CFC Offset: 0xEE8CFC VA: 0xEE8CFC
+536423: 	public void .ctor() { }
+536424: }
+536425: 
+536426: // Namespace: 
+536427: [Serializable]
+536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650
+536429: {
+536430: 	// Methods
+536431: 
+536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4
+536433: 	public void .ctor() { }
+536434: }
+536435: 
+536436: // Namespace: 
+536437: [Serializable]
+536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651
+536439: {
+536440: 	// Methods
+536441: 
+536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00
+536443: 	public void .ctor() { }
+536444: }
+536445: 
+536446: // Namespace: 
+536447: [Serializable]
+536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652
+536449: {
+536450: 	// Methods
+536451: 
+536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08
+536453: 	public void .ctor() { }
+536454: }
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
 ---
-536425: \n536426: // Namespace: \n536427: [Serializable]\n536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650\n536429: {\n536430: 	// Methods\n536431: \n536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4\n536433: 	public void .ctor() { }\n536434: }\n536435: \n536436: // Namespace: \n536437: [Serializable]\n536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651\n536439: {\n536440: 	// Methods\n536441: \n536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00\n536443: 	public void .ctor() { }\n536444: }\n536445: \n536446: // Namespace: \n536447: [Serializable]\n536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652\n536449: {\n536450: 	// Methods\n536451: \n536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08\n536453: 	public void .ctor() { }\n536454: }\n536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: 
+536425: 
+536426: // Namespace: 
+536427: [Serializable]
+536428: public class ETCJoystick.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9650
+536429: {
+536430: 	// Methods
+536431: 
+536432: 	// RVA: 0xEE8CF4 Offset: 0xEE8CF4 VA: 0xEE8CF4
+536433: 	public void .ctor() { }
+536434: }
+536435: 
+536436: // Namespace: 
+536437: [Serializable]
+536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651
+536439: {
+536440: 	// Methods
+536441: 
+536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00
+536443: 	public void .ctor() { }
+536444: }
+536445: 
+536446: // Namespace: 
+536447: [Serializable]
+536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652
+536449: {
+536450: 	// Methods
+536451: 
+536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08
+536453: 	public void .ctor() { }
+536454: }
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
 ---
-536435: \n536436: // Namespace: \n536437: [Serializable]\n536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651\n536439: {\n536440: 	// Methods\n536441: \n536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00\n536443: 	public void .ctor() { }\n536444: }\n536445: \n536446: // Namespace: \n536447: [Serializable]\n536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652\n536449: {\n536450: 	// Methods\n536451: \n536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08\n536453: 	public void .ctor() { }\n536454: }\n536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536435: 
+536436: // Namespace: 
+536437: [Serializable]
+536438: public class ETCJoystick.OnTouchStartHandler : UnityEvent // TypeDefIndex: 9651
+536439: {
+536440: 	// Methods
+536441: 
+536442: 	// RVA: 0xEE8E00 Offset: 0xEE8E00 VA: 0xEE8E00
+536443: 	public void .ctor() { }
+536444: }
+536445: 
+536446: // Namespace: 
+536447: [Serializable]
+536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652
+536449: {
+536450: 	// Methods
+536451: 
+536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08
+536453: 	public void .ctor() { }
+536454: }
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
 ---
-536445: \n536446: // Namespace: \n536447: [Serializable]\n536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652\n536449: {\n536450: 	// Methods\n536451: \n536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08\n536453: 	public void .ctor() { }\n536454: }\n536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536445: 
+536446: // Namespace: 
+536447: [Serializable]
+536448: public class ETCJoystick.OnTouchUpHandler : UnityEvent<bool, bool> // TypeDefIndex: 9652
+536449: {
+536450: 	// Methods
+536451: 
+536452: 	// RVA: 0xEE8E08 Offset: 0xEE8E08 VA: 0xEE8E08
+536453: 	public void .ctor() { }
+536454: }
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
 ---
-536455: \n536456: // Namespace: \n536457: [Serializable]\n536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653\n536459: {\n536460: 	// Methods\n536461: \n536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC\n536463: 	public void .ctor() { }\n536464: }\n536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: 
+536455: 
+536456: // Namespace: 
+536457: [Serializable]
+536458: public class ETCJoystick.OnDownUpHandler : UnityEvent // TypeDefIndex: 9653
+536459: {
+536460: 	// Methods
+536461: 
+536462: 	// RVA: 0xEE8CEC Offset: 0xEE8CEC VA: 0xEE8CEC
+536463: 	public void .ctor() { }
+536464: }
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
 ---
-536465: \n536466: // Namespace: \n536467: [Serializable]\n536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654\n536469: {\n536470: 	// Methods\n536471: \n536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4\n536473: 	public void .ctor() { }\n536474: }\n536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: 
+536465: 
+536466: // Namespace: 
+536467: [Serializable]
+536468: public class ETCJoystick.OnDownDownHandler : UnityEvent // TypeDefIndex: 9654
+536469: {
+536470: 	// Methods
+536471: 
+536472: 	// RVA: 0xEE8CD4 Offset: 0xEE8CD4 VA: 0xEE8CD4
+536473: 	public void .ctor() { }
+536474: }
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
 ---
-536475: \n536476: // Namespace: \n536477: [Serializable]\n536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655\n536479: {\n536480: 	// Methods\n536481: \n536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC\n536483: 	public void .ctor() { }\n536484: }\n536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods
+536475: 
+536476: // Namespace: 
+536477: [Serializable]
+536478: public class ETCJoystick.OnDownLeftHandler : UnityEvent // TypeDefIndex: 9655
+536479: {
+536480: 	// Methods
+536481: 
+536482: 	// RVA: 0xEE8CDC Offset: 0xEE8CDC VA: 0xEE8CDC
+536483: 	public void .ctor() { }
+536484: }
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
 ---
-536485: \n536486: // Namespace: \n536487: [Serializable]\n536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656\n536489: {\n536490: 	// Methods\n536491: \n536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4\n536493: 	public void .ctor() { }\n536494: }\n536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: 
+536485: 
+536486: // Namespace: 
+536487: [Serializable]
+536488: public class ETCJoystick.OnDownRightHandler : UnityEvent // TypeDefIndex: 9656
+536489: {
+536490: 	// Methods
+536491: 
+536492: 	// RVA: 0xEE8CE4 Offset: 0xEE8CE4 VA: 0xEE8CE4
+536493: 	public void .ctor() { }
+536494: }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
 ---
-536495: \n536496: // Namespace: \n536497: [Serializable]\n536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657\n536499: {\n536500: 	// Methods\n536501: \n536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8\n536503: 	public void .ctor() { }\n536504: }\n536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }
+536495: 
+536496: // Namespace: 
+536497: [Serializable]
+536498: public class ETCJoystick.OnPressUpHandler : UnityEvent // TypeDefIndex: 9657
+536499: {
+536500: 	// Methods
+536501: 
+536502: 	// RVA: 0xEE8DF8 Offset: 0xEE8DF8 VA: 0xEE8DF8
+536503: 	public void .ctor() { }
+536504: }
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
 ---
-536505: \n536506: // Namespace: \n536507: [Serializable]\n536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658\n536509: {\n536510: 	// Methods\n536511: \n536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0\n536513: 	public void .ctor() { }\n536514: }\n536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :
+536505: 
+536506: // Namespace: 
+536507: [Serializable]
+536508: public class ETCJoystick.OnPressDownHandler : UnityEvent // TypeDefIndex: 9658
+536509: {
+536510: 	// Methods
+536511: 
+536512: 	// RVA: 0xEE8DE0 Offset: 0xEE8DE0 VA: 0xEE8DE0
+536513: 	public void .ctor() { }
+536514: }
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
 ---
-536515: \n536516: // Namespace: \n536517: [Serializable]\n536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659\n536519: {\n536520: 	// Methods\n536521: \n536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8\n536523: 	public void .ctor() { }\n536524: }\n536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :\n536748: 	|\n536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740\n536750: 	|-ETCSingleton<object>.OnApplicationQuit\n536751: 	*/\n536752: \n536753: 	// RVA: -1 Offset: -1\n536754: 	public void .ctor() { }\n536755: 	/* GenericInstMethod :\n536756: 	|\n536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
+536515: 
+536516: // Namespace: 
+536517: [Serializable]
+536518: public class ETCJoystick.OnPressLeftHandler : UnityEvent // TypeDefIndex: 9659
+536519: {
+536520: 	// Methods
+536521: 
+536522: 	// RVA: 0xEE8DE8 Offset: 0xEE8DE8 VA: 0xEE8DE8
+536523: 	public void .ctor() { }
+536524: }
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
+536748: 	|
+536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740
+536750: 	|-ETCSingleton<object>.OnApplicationQuit
+536751: 	*/
+536752: 
+536753: 	// RVA: -1 Offset: -1
+536754: 	public void .ctor() { }
+536755: 	/* GenericInstMethod :
+536756: 	|
+536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
 ---
-536525: \n536526: // Namespace: \n536527: [Serializable]\n536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660\n536529: {\n536530: 	// Methods\n536531: \n536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0\n536533: 	public void .ctor() { }\n536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :\n536748: 	|\n536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740\n536750: 	|-ETCSingleton<object>.OnApplicationQuit\n536751: 	*/\n536752: \n536753: 	// RVA: -1 Offset: -1\n536754: 	public void .ctor() { }\n536755: 	/* GenericInstMethod :\n536756: 	|\n536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC\n536758: 	|-ETCSingleton<ETCInput>..ctor\n536759: 	|-ETCSingleton<object>..ctor\n536760: 	*/\n536761: \n536762: 	// RVA: -1 Offset: -1\n536763: 	private static void .cctor() { }\n536764: 	/* GenericInstMethod :\n536765: 	|\n536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804\n536767: 	|-ETCSingleton<object>..cctor
+536525: 
+536526: // Namespace: 
+536527: [Serializable]
+536528: public class ETCJoystick.OnPressRightHandler : UnityEvent // TypeDefIndex: 9660
+536529: {
+536530: 	// Methods
+536531: 
+536532: 	// RVA: 0xEE8DF0 Offset: 0xEE8DF0 VA: 0xEE8DF0
+536533: 	public void .ctor() { }
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
+536748: 	|
+536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740
+536750: 	|-ETCSingleton<object>.OnApplicationQuit
+536751: 	*/
+536752: 
+536753: 	// RVA: -1 Offset: -1
+536754: 	public void .ctor() { }
+536755: 	/* GenericInstMethod :
+536756: 	|
+536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
+536758: 	|-ETCSingleton<ETCInput>..ctor
+536759: 	|-ETCSingleton<object>..ctor
+536760: 	*/
+536761: 
+536762: 	// RVA: -1 Offset: -1
+536763: 	private static void .cctor() { }
+536764: 	/* GenericInstMethod :
+536765: 	|
+536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804
+536767: 	|-ETCSingleton<object>..cctor
 ---
-536534: }\n536535: \n536536: // Namespace: \n536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661\n536538: {\n536539: 	// Fields\n536540: 	public int value__; // 0x0\n536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;\n536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;\n536543: 	public const ETCJoystick.JoystickArea Left = 2;\n536544: 	public const ETCJoystick.JoystickArea Right = 3;\n536545: 	public const ETCJoystick.JoystickArea Top = 4;\n536546: 	public const ETCJoystick.JoystickArea Bottom = 5;\n536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;\n536548: 	public const ETCJoystick.JoystickArea TopRight = 7;\n536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;\n536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;\n536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :\n536748: 	|\n536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740\n536750: 	|-ETCSingleton<object>.OnApplicationQuit\n536751: 	*/\n536752: \n536753: 	// RVA: -1 Offset: -1\n536754: 	public void .ctor() { }\n536755: 	/* GenericInstMethod :\n536756: 	|\n536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC\n536758: 	|-ETCSingleton<ETCInput>..ctor\n536759: 	|-ETCSingleton<object>..ctor\n536760: 	*/\n536761: \n536762: 	// RVA: -1 Offset: -1\n536763: 	private static void .cctor() { }\n536764: 	/* GenericInstMethod :\n536765: 	|\n536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804\n536767: 	|-ETCSingleton<object>..cctor\n536768: 	*/\n536769: }\n536770: \n536771: // Namespace: \n536772: [Serializable]\n536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666\n536774: {\n536775: 	// Methods\n536776: 
+536534: }
+536535: 
+536536: // Namespace: 
+536537: public enum ETCJoystick.JoystickArea // TypeDefIndex: 9661
+536538: {
+536539: 	// Fields
+536540: 	public int value__; // 0x0
+536541: 	public const ETCJoystick.JoystickArea UserDefined = 0;
+536542: 	public const ETCJoystick.JoystickArea FullScreen = 1;
+536543: 	public const ETCJoystick.JoystickArea Left = 2;
+536544: 	public const ETCJoystick.JoystickArea Right = 3;
+536545: 	public const ETCJoystick.JoystickArea Top = 4;
+536546: 	public const ETCJoystick.JoystickArea Bottom = 5;
+536547: 	public const ETCJoystick.JoystickArea TopLeft = 6;
+536548: 	public const ETCJoystick.JoystickArea TopRight = 7;
+536549: 	public const ETCJoystick.JoystickArea BottomLeft = 8;
+536550: 	public const ETCJoystick.JoystickArea BottomRight = 9;
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
+536748: 	|
+536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740
+536750: 	|-ETCSingleton<object>.OnApplicationQuit
+536751: 	*/
+536752: 
+536753: 	// RVA: -1 Offset: -1
+536754: 	public void .ctor() { }
+536755: 	/* GenericInstMethod :
+536756: 	|
+536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
+536758: 	|-ETCSingleton<ETCInput>..ctor
+536759: 	|-ETCSingleton<object>..ctor
+536760: 	*/
+536761: 
+536762: 	// RVA: -1 Offset: -1
+536763: 	private static void .cctor() { }
+536764: 	/* GenericInstMethod :
+536765: 	|
+536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804
+536767: 	|-ETCSingleton<object>..cctor
+536768: 	*/
+536769: }
+536770: 
+536771: // Namespace: 
+536772: [Serializable]
+536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666
+536774: {
+536775: 	// Methods
+536776: 
 ---
-536551: }\n536552: \n536553: // Namespace: \n536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662\n536555: {\n536556: 	// Fields\n536557: 	public int value__; // 0x0\n536558: 	public const ETCJoystick.JoystickType Dynamic = 0;\n536559: 	public const ETCJoystick.JoystickType Static = 1;\n536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :\n536748: 	|\n536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740\n536750: 	|-ETCSingleton<object>.OnApplicationQuit\n536751: 	*/\n536752: \n536753: 	// RVA: -1 Offset: -1\n536754: 	public void .ctor() { }\n536755: 	/* GenericInstMethod :\n536756: 	|\n536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC\n536758: 	|-ETCSingleton<ETCInput>..ctor\n536759: 	|-ETCSingleton<object>..ctor\n536760: 	*/\n536761: \n536762: 	// RVA: -1 Offset: -1\n536763: 	private static void .cctor() { }\n536764: 	/* GenericInstMethod :\n536765: 	|\n536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804\n536767: 	|-ETCSingleton<object>..cctor\n536768: 	*/\n536769: }\n536770: \n536771: // Namespace: \n536772: [Serializable]\n536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666\n536774: {\n536775: 	// Methods\n536776: \n536777: 	// RVA: 0xEE8F14 Offset: 0xEE8F14 VA: 0xEE8F14\n536778: 	public void .ctor() { }\n536779: }\n536780: \n536781: // Namespace: \n536782: [Serializable]\n536783: public class ETCTouchPad.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9667\n536784: {\n536785: 	// Methods\n536786: \n536787: 	// RVA: 0xEE8E7C Offset: 0xEE8E7C VA: 0xEE8E7C\n536788: 	public void .ctor() { }\n536789: }\n536790: \n536791: // Namespace: \n536792: [Serializable]\n536793: public class ETCTouchPad.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9668
+536551: }
+536552: 
+536553: // Namespace: 
+536554: public enum ETCJoystick.JoystickType // TypeDefIndex: 9662
+536555: {
+536556: 	// Fields
+536557: 	public int value__; // 0x0
+536558: 	public const ETCJoystick.JoystickType Dynamic = 0;
+536559: 	public const ETCJoystick.JoystickType Static = 1;
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
+536748: 	|
+536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740
+536750: 	|-ETCSingleton<object>.OnApplicationQuit
+536751: 	*/
+536752: 
+536753: 	// RVA: -1 Offset: -1
+536754: 	public void .ctor() { }
+536755: 	/* GenericInstMethod :
+536756: 	|
+536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
+536758: 	|-ETCSingleton<ETCInput>..ctor
+536759: 	|-ETCSingleton<object>..ctor
+536760: 	*/
+536761: 
+536762: 	// RVA: -1 Offset: -1
+536763: 	private static void .cctor() { }
+536764: 	/* GenericInstMethod :
+536765: 	|
+536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804
+536767: 	|-ETCSingleton<object>..cctor
+536768: 	*/
+536769: }
+536770: 
+536771: // Namespace: 
+536772: [Serializable]
+536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666
+536774: {
+536775: 	// Methods
+536776: 
+536777: 	// RVA: 0xEE8F14 Offset: 0xEE8F14 VA: 0xEE8F14
+536778: 	public void .ctor() { }
+536779: }
+536780: 
+536781: // Namespace: 
+536782: [Serializable]
+536783: public class ETCTouchPad.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9667
+536784: {
+536785: 	// Methods
+536786: 
+536787: 	// RVA: 0xEE8E7C Offset: 0xEE8E7C VA: 0xEE8E7C
+536788: 	public void .ctor() { }
+536789: }
+536790: 
+536791: // Namespace: 
+536792: [Serializable]
+536793: public class ETCTouchPad.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9668
 ---
-536560: }\n536561: \n536562: // Namespace: \n536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663\n536564: {\n536565: 	// Fields\n536566: 	public int value__; // 0x0\n536567: 	public const ETCJoystick.RadiusBase Width = 0;\n536568: 	public const ETCJoystick.RadiusBase Height = 1;\n536569: }\n536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :\n536748: 	|\n536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740\n536750: 	|-ETCSingleton<object>.OnApplicationQuit\n536751: 	*/\n536752: \n536753: 	// RVA: -1 Offset: -1\n536754: 	public void .ctor() { }\n536755: 	/* GenericInstMethod :\n536756: 	|\n536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC\n536758: 	|-ETCSingleton<ETCInput>..ctor\n536759: 	|-ETCSingleton<object>..ctor\n536760: 	*/\n536761: \n536762: 	// RVA: -1 Offset: -1\n536763: 	private static void .cctor() { }\n536764: 	/* GenericInstMethod :\n536765: 	|\n536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804\n536767: 	|-ETCSingleton<object>..cctor\n536768: 	*/\n536769: }\n536770: \n536771: // Namespace: \n536772: [Serializable]\n536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666\n536774: {\n536775: 	// Methods\n536776: \n536777: 	// RVA: 0xEE8F14 Offset: 0xEE8F14 VA: 0xEE8F14\n536778: 	public void .ctor() { }\n536779: }\n536780: \n536781: // Namespace: \n536782: [Serializable]\n536783: public class ETCTouchPad.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9667\n536784: {\n536785: 	// Methods\n536786: \n536787: 	// RVA: 0xEE8E7C Offset: 0xEE8E7C VA: 0xEE8E7C\n536788: 	public void .ctor() { }\n536789: }\n536790: \n536791: // Namespace: \n536792: [Serializable]\n536793: public class ETCTouchPad.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9668\n536794: {\n536795: 	// Methods\n536796: \n536797: 	// RVA: 0xEE8EC8 Offset: 0xEE8EC8 VA: 0xEE8EC8\n536798: 	public void .ctor() { }\n536799: }\n536800: \n536801: // Namespace: \n536802: [Serializable]
+536560: }
+536561: 
+536562: // Namespace: 
+536563: public enum ETCJoystick.RadiusBase // TypeDefIndex: 9663
+536564: {
+536565: 	// Fields
+536566: 	public int value__; // 0x0
+536567: 	public const ETCJoystick.RadiusBase Width = 0;
+536568: 	public const ETCJoystick.RadiusBase Height = 1;
+536569: }
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
+536748: 	|
+536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740
+536750: 	|-ETCSingleton<object>.OnApplicationQuit
+536751: 	*/
+536752: 
+536753: 	// RVA: -1 Offset: -1
+536754: 	public void .ctor() { }
+536755: 	/* GenericInstMethod :
+536756: 	|
+536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
+536758: 	|-ETCSingleton<ETCInput>..ctor
+536759: 	|-ETCSingleton<object>..ctor
+536760: 	*/
+536761: 
+536762: 	// RVA: -1 Offset: -1
+536763: 	private static void .cctor() { }
+536764: 	/* GenericInstMethod :
+536765: 	|
+536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804
+536767: 	|-ETCSingleton<object>..cctor
+536768: 	*/
+536769: }
+536770: 
+536771: // Namespace: 
+536772: [Serializable]
+536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666
+536774: {
+536775: 	// Methods
+536776: 
+536777: 	// RVA: 0xEE8F14 Offset: 0xEE8F14 VA: 0xEE8F14
+536778: 	public void .ctor() { }
+536779: }
+536780: 
+536781: // Namespace: 
+536782: [Serializable]
+536783: public class ETCTouchPad.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9667
+536784: {
+536785: 	// Methods
+536786: 
+536787: 	// RVA: 0xEE8E7C Offset: 0xEE8E7C VA: 0xEE8E7C
+536788: 	public void .ctor() { }
+536789: }
+536790: 
+536791: // Namespace: 
+536792: [Serializable]
+536793: public class ETCTouchPad.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9668
+536794: {
+536795: 	// Methods
+536796: 
+536797: 	// RVA: 0xEE8EC8 Offset: 0xEE8EC8 VA: 0xEE8EC8
+536798: 	public void .ctor() { }
+536799: }
+536800: 
+536801: // Namespace: 
+536802: [Serializable]
 ---
-536570: \n536571: // Namespace: \n536572: [Serializable]\n536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664\n536574: {\n536575: 	// Fields\n536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC\n536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0\n536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC\n536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8\n536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC\n536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0\n536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC\n536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8\n536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C\n536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0\n536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C\n536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8\n536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C\n536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0\n536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C\n536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8\n536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C\n536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0\n536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C\n536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8\n536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C\n536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0\n536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C\n536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8\n536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C\n536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100\n536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C\n536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108\n536604: 	public ETCJoystick.JoystickType joystickType; // 0x110\n536605: 	public bool allowJoystickOverTouchPad; // 0x114\n536606: 	public bool dynamicKeepShow; // 0x115\n536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118\n536608: 	public ETCAxis axisX; // 0x120\n536609: 	public ETCAxis axisY; // 0x128\n536610: 	public RectTransform thumb; // 0x130\n536611: 	private RectTransform joystick; // 0x138\n536612: 	private Vector2 v2Start; // 0x140\n536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148\n536614: 	public RectTransform userArea; // 0x150\n536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC\n536616: 	public bool OnlyInEdge; // 0x158\n536617: 	private Vector2 thumbPosition; // 0x15C\n536618: 	private bool isDynamicActif; // 0x164\n536619: 	private Vector2 tmpAxis; // 0x168\n536620: 	private Vector2 OldTmpAxis; // 0x170\n536621: 	private bool isOnTouch; // 0x178\n536622: 	private float thumbRadius; // 0x17C\n536623: 	private Vector2 originalPos; // 0x180\n536624: 	private bool isOnPointerDown; // 0x188\n536625: 	private bool dragStart; // 0x189\n536626: 	private bool lastIsTouchInJoystickArea; // 0x18A\n536627: 	private bool curFrameTouchInJoystickArea; // 0x18B\n536628: 	private bool updateJoystickPos; // 0x18C\n536629: 	private Vector2 curFrameLocalPosition; // 0x190\n536630: 	private Vector2 curFrameScreenPosition; // 0x198\n536631: 	private bool isDynamic; // 0x1A0\n536632: 	private bool touchedDoTest; // 0x1A1\n536633: 	private Touch curFrameTouch; // 0x1A4\n536634: 	private int curEffectFingerId; // 0x1E8\n536635: \n536636: 	// Methods\n536637: \n536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608\n536639: 	public void .ctor() { }\n536640: \n536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4\n536642: 	protected override void Awake() { }\n536643: \n536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC\n536645: 	private void Start() { }\n536646: \n536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7\n536648: 	protected override void UpdateControlState() { }\n536649: \n536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10\n536651: 	public void OnPointerEnter(PointerEventData eventData) { }\n536652: \n536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13\n536654: 	public void OnPointerDown(PointerEventData eventData) { }\n536655: \n536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12\n536657: 	public void OnBeginDrag(PointerEventData eventData) { }\n536658: \n536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11\n536660: 	public void OnDrag(PointerEventData eventData) { }\n536661: \n536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC\n536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }\n536664: \n536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15\n536666: 	public void OnEndDrag(PointerEventData eventData) { }\n536667: \n536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930\n536669: 	public void ForceResetJoyStick() { }\n536670: \n536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14\n536672: 	public void OnPointerUp(PointerEventData eventData) { }\n536673: \n536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C\n536675: 	public void SetEnable(bool enable) { }\n536676: \n536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740\n536678: 	public void ResetPosition(bool resetAxis = True) { }\n536679: \n536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C\n536681: 	private void UpdateJoystick() { }\n536682: \n536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C\n536684: 	private void ResetOverJoyStick() { }\n536685: \n536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC\n536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }\n536688: \n536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80\n536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }\n536691: \n536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78\n536693: 	private int GetTouchCount() { }\n536694: \n536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC\n536696: 	private float GetRadius() { }\n536697: \n536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9\n536699: 	protected override void SetActivated() { }\n536700: \n536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8\n536702: 	protected override void SetVisible() { }\n536703: \n536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C\n536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }\n536706: }\n536707: \n536708: // Namespace: \n536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665\n536710: {\n536711: 	// Fields\n536712: 	private static T m_Instance; // 0x0\n536713: \n536714: 	// Properties\n536715: 	public static T instance { get; }\n536716: \n536717: 	// Methods\n536718: \n536719: 	// RVA: -1 Offset: -1\n536720: 	public static T get_instance() { }\n536721: 	/* GenericInstMethod :\n536722: 	|\n536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C\n536724: 	|-ETCSingleton<ETCInput>.get_instance\n536725: 	|-ETCSingleton<object>.get_instance\n536726: 	*/\n536727: \n536728: 	// RVA: -1 Offset: -1\n536729: 	private void Awake() { }\n536730: 	/* GenericInstMethod :\n536731: 	|\n536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534\n536733: 	|-ETCSingleton<object>.Awake\n536734: 	*/\n536735: \n536736: 	// RVA: -1 Offset: -1 Slot: 4\n536737: 	public virtual void Init() { }\n536738: 	/* GenericInstMethod :\n536739: 	|\n536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C\n536741: 	|-ETCSingleton<ETCInput>.Init\n536742: 	|-ETCSingleton<object>.Init\n536743: 	*/\n536744: \n536745: 	// RVA: -1 Offset: -1\n536746: 	private void OnApplicationQuit() { }\n536747: 	/* GenericInstMethod :\n536748: 	|\n536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740\n536750: 	|-ETCSingleton<object>.OnApplicationQuit\n536751: 	*/\n536752: \n536753: 	// RVA: -1 Offset: -1\n536754: 	public void .ctor() { }\n536755: 	/* GenericInstMethod :\n536756: 	|\n536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC\n536758: 	|-ETCSingleton<ETCInput>..ctor\n536759: 	|-ETCSingleton<object>..ctor\n536760: 	*/\n536761: \n536762: 	// RVA: -1 Offset: -1\n536763: 	private static void .cctor() { }\n536764: 	/* GenericInstMethod :\n536765: 	|\n536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804\n536767: 	|-ETCSingleton<object>..cctor\n536768: 	*/\n536769: }\n536770: \n536771: // Namespace: \n536772: [Serializable]\n536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666\n536774: {\n536775: 	// Methods\n536776: \n536777: 	// RVA: 0xEE8F14 Offset: 0xEE8F14 VA: 0xEE8F14\n536778: 	public void .ctor() { }\n536779: }\n536780: \n536781: // Namespace: \n536782: [Serializable]\n536783: public class ETCTouchPad.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9667\n536784: {\n536785: 	// Methods\n536786: \n536787: 	// RVA: 0xEE8E7C Offset: 0xEE8E7C VA: 0xEE8E7C\n536788: 	public void .ctor() { }\n536789: }\n536790: \n536791: // Namespace: \n536792: [Serializable]\n536793: public class ETCTouchPad.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9668\n536794: {\n536795: 	// Methods\n536796: \n536797: 	// RVA: 0xEE8EC8 Offset: 0xEE8EC8 VA: 0xEE8EC8\n536798: 	public void .ctor() { }\n536799: }\n536800: \n536801: // Namespace: \n536802: [Serializable]\n536803: public class ETCTouchPad.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9669\n536804: {\n536805: 	// Methods\n536806: \n536807: 	// RVA: 0xEE8E74 Offset: 0xEE8E74 VA: 0xEE8E74\n536808: 	public void .ctor() { }\n536809: }\n536810: \n536811: // Namespace: \n536812: [Serializable]
+536570: 
+536571: // Namespace: 
+536572: [Serializable]
+536573: public class ETCJoystick : ETCBase, IPointerEnterHandler, IEventSystemHandler, IDragHandler, IBeginDragHandler, IPointerDownHandler, IPointerUpHandler, IEndDragHandler // TypeDefIndex: 9664
+536574: {
+536575: 	// Fields
+536576: 	[SerializeField] // RVA: 0x95E3CC Offset: 0x95E3CC VA: 0x95E3CC
+536577: 	public ETCJoystick.OnMoveStartHandler onMoveStart; // 0xA0
+536578: 	[SerializeField] // RVA: 0x95E3DC Offset: 0x95E3DC VA: 0x95E3DC
+536579: 	public ETCJoystick.OnMoveHandler onMove; // 0xA8
+536580: 	[SerializeField] // RVA: 0x95E3EC Offset: 0x95E3EC VA: 0x95E3EC
+536581: 	public ETCJoystick.OnMoveSpeedHandler onMoveSpeed; // 0xB0
+536582: 	[SerializeField] // RVA: 0x95E3FC Offset: 0x95E3FC VA: 0x95E3FC
+536583: 	public ETCJoystick.OnMoveEndHandler onMoveEnd; // 0xB8
+536584: 	[SerializeField] // RVA: 0x95E40C Offset: 0x95E40C VA: 0x95E40C
+536585: 	public ETCJoystick.OnTouchStartHandler onTouchStart; // 0xC0
+536586: 	[SerializeField] // RVA: 0x95E41C Offset: 0x95E41C VA: 0x95E41C
+536587: 	public ETCJoystick.OnTouchUpHandler onTouchUp; // 0xC8
+536588: 	[SerializeField] // RVA: 0x95E42C Offset: 0x95E42C VA: 0x95E42C
+536589: 	public ETCJoystick.OnDownUpHandler OnDownUp; // 0xD0
+536590: 	[SerializeField] // RVA: 0x95E43C Offset: 0x95E43C VA: 0x95E43C
+536591: 	public ETCJoystick.OnDownDownHandler OnDownDown; // 0xD8
+536592: 	[SerializeField] // RVA: 0x95E44C Offset: 0x95E44C VA: 0x95E44C
+536593: 	public ETCJoystick.OnDownLeftHandler OnDownLeft; // 0xE0
+536594: 	[SerializeField] // RVA: 0x95E45C Offset: 0x95E45C VA: 0x95E45C
+536595: 	public ETCJoystick.OnDownRightHandler OnDownRight; // 0xE8
+536596: 	[SerializeField] // RVA: 0x95E46C Offset: 0x95E46C VA: 0x95E46C
+536597: 	public ETCJoystick.OnDownUpHandler OnPressUp; // 0xF0
+536598: 	[SerializeField] // RVA: 0x95E47C Offset: 0x95E47C VA: 0x95E47C
+536599: 	public ETCJoystick.OnDownDownHandler OnPressDown; // 0xF8
+536600: 	[SerializeField] // RVA: 0x95E48C Offset: 0x95E48C VA: 0x95E48C
+536601: 	public ETCJoystick.OnDownLeftHandler OnPressLeft; // 0x100
+536602: 	[SerializeField] // RVA: 0x95E49C Offset: 0x95E49C VA: 0x95E49C
+536603: 	public ETCJoystick.OnDownRightHandler OnPressRight; // 0x108
+536604: 	public ETCJoystick.JoystickType joystickType; // 0x110
+536605: 	public bool allowJoystickOverTouchPad; // 0x114
+536606: 	public bool dynamicKeepShow; // 0x115
+536607: 	public ETCJoystick.RadiusBase radiusBase; // 0x118
+536608: 	public ETCAxis axisX; // 0x120
+536609: 	public ETCAxis axisY; // 0x128
+536610: 	public RectTransform thumb; // 0x130
+536611: 	private RectTransform joystick; // 0x138
+536612: 	private Vector2 v2Start; // 0x140
+536613: 	public ETCJoystick.JoystickArea joystickArea; // 0x148
+536614: 	public RectTransform userArea; // 0x150
+536615: 	[SerializeField] // RVA: 0x95E4AC Offset: 0x95E4AC VA: 0x95E4AC
+536616: 	public bool OnlyInEdge; // 0x158
+536617: 	private Vector2 thumbPosition; // 0x15C
+536618: 	private bool isDynamicActif; // 0x164
+536619: 	private Vector2 tmpAxis; // 0x168
+536620: 	private Vector2 OldTmpAxis; // 0x170
+536621: 	private bool isOnTouch; // 0x178
+536622: 	private float thumbRadius; // 0x17C
+536623: 	private Vector2 originalPos; // 0x180
+536624: 	private bool isOnPointerDown; // 0x188
+536625: 	private bool dragStart; // 0x189
+536626: 	private bool lastIsTouchInJoystickArea; // 0x18A
+536627: 	private bool curFrameTouchInJoystickArea; // 0x18B
+536628: 	private bool updateJoystickPos; // 0x18C
+536629: 	private Vector2 curFrameLocalPosition; // 0x190
+536630: 	private Vector2 curFrameScreenPosition; // 0x198
+536631: 	private bool isDynamic; // 0x1A0
+536632: 	private bool touchedDoTest; // 0x1A1
+536633: 	private Touch curFrameTouch; // 0x1A4
+536634: 	private int curEffectFingerId; // 0x1E8
+536635: 
+536636: 	// Methods
+536637: 
+536638: 	// RVA: 0x1B3F608 Offset: 0x1B3F608 VA: 0x1B3F608
+536639: 	public void .ctor() { }
+536640: 
+536641: 	// RVA: 0x1B3F74C Offset: 0x1B3F74C VA: 0x1B3F74C Slot: 4
+536642: 	protected override void Awake() { }
+536643: 
+536644: 	// RVA: 0x1B3F7FC Offset: 0x1B3F7FC VA: 0x1B3F7FC
+536645: 	private void Start() { }
+536646: 
+536647: 	// RVA: 0x1B3F998 Offset: 0x1B3F998 VA: 0x1B3F998 Slot: 7
+536648: 	protected override void UpdateControlState() { }
+536649: 
+536650: 	// RVA: 0x1B40398 Offset: 0x1B40398 VA: 0x1B40398 Slot: 10
+536651: 	public void OnPointerEnter(PointerEventData eventData) { }
+536652: 
+536653: 	// RVA: 0x1B40474 Offset: 0x1B40474 VA: 0x1B40474 Slot: 13
+536654: 	public void OnPointerDown(PointerEventData eventData) { }
+536655: 
+536656: 	// RVA: 0x1B4049C Offset: 0x1B4049C VA: 0x1B4049C Slot: 12
+536657: 	public void OnBeginDrag(PointerEventData eventData) { }
+536658: 
+536659: 	// RVA: 0x1B40594 Offset: 0x1B40594 VA: 0x1B40594 Slot: 11
+536660: 	public void OnDrag(PointerEventData eventData) { }
+536661: 
+536662: 	// RVA: 0x1B405AC Offset: 0x1B405AC VA: 0x1B405AC
+536663: 	public void OnDrag(PointerEventData eventData, Vector2 v2) { }
+536664: 
+536665: 	// RVA: 0x1B40738 Offset: 0x1B40738 VA: 0x1B40738 Slot: 15
+536666: 	public void OnEndDrag(PointerEventData eventData) { }
+536667: 
+536668: 	// RVA: 0x1B40930 Offset: 0x1B40930 VA: 0x1B40930
+536669: 	public void ForceResetJoyStick() { }
+536670: 
+536671: 	// RVA: 0x1B403E0 Offset: 0x1B403E0 VA: 0x1B403E0 Slot: 14
+536672: 	public void OnPointerUp(PointerEventData eventData) { }
+536673: 
+536674: 	// RVA: 0x1B4095C Offset: 0x1B4095C VA: 0x1B4095C
+536675: 	public void SetEnable(bool enable) { }
+536676: 
+536677: 	// RVA: 0x1B40740 Offset: 0x1B40740 VA: 0x1B40740
+536678: 	public void ResetPosition(bool resetAxis = True) { }
+536679: 
+536680: 	// RVA: 0x1B3F99C Offset: 0x1B3F99C VA: 0x1B3F99C
+536681: 	private void UpdateJoystick() { }
+536682: 
+536683: 	// RVA: 0x1B4099C Offset: 0x1B4099C VA: 0x1B4099C
+536684: 	private void ResetOverJoyStick() { }
+536685: 
+536686: 	// RVA: 0x1B409BC Offset: 0x1B409BC VA: 0x1B409BC
+536687: 	private bool isTouchOverJoystickArea(ref Vector2 localPosition, ref Vector2 screenPosition) { }
+536688: 
+536689: 	// RVA: 0x1B40C80 Offset: 0x1B40C80 VA: 0x1B40C80
+536690: 	private bool isScreenPointOverArea(Vector2 screenPosition, ref Vector2 localPosition) { }
+536691: 
+536692: 	// RVA: 0x1B40C78 Offset: 0x1B40C78 VA: 0x1B40C78
+536693: 	private int GetTouchCount() { }
+536694: 
+536695: 	// RVA: 0x1B406DC Offset: 0x1B406DC VA: 0x1B406DC
+536696: 	private float GetRadius() { }
+536697: 
+536698: 	// RVA: 0x1B40E90 Offset: 0x1B40E90 VA: 0x1B40E90 Slot: 9
+536699: 	protected override void SetActivated() { }
+536700: 
+536701: 	// RVA: 0x1B40EF0 Offset: 0x1B40EF0 VA: 0x1B40EF0 Slot: 8
+536702: 	protected override void SetVisible() { }
+536703: 
+536704: 	// RVA: 0x1B40B1C Offset: 0x1B40B1C VA: 0x1B40B1C
+536705: 	protected GameObject GetFirstUIElement(Vector2 position) { }
+536706: }
+536707: 
+536708: // Namespace: 
+536709: public class ETCSingleton<T> : MonoBehaviour // TypeDefIndex: 9665
+536710: {
+536711: 	// Fields
+536712: 	private static T m_Instance; // 0x0
+536713: 
+536714: 	// Properties
+536715: 	public static T instance { get; }
+536716: 
+536717: 	// Methods
+536718: 
+536719: 	// RVA: -1 Offset: -1
+536720: 	public static T get_instance() { }
+536721: 	/* GenericInstMethod :
+536722: 	|
+536723: 	|-RVA: 0x127BE9C Offset: 0x127BE9C VA: 0x127BE9C
+536724: 	|-ETCSingleton<ETCInput>.get_instance
+536725: 	|-ETCSingleton<object>.get_instance
+536726: 	*/
+536727: 
+536728: 	// RVA: -1 Offset: -1
+536729: 	private void Awake() { }
+536730: 	/* GenericInstMethod :
+536731: 	|
+536732: 	|-RVA: 0x127C534 Offset: 0x127C534 VA: 0x127C534
+536733: 	|-ETCSingleton<object>.Awake
+536734: 	*/
+536735: 
+536736: 	// RVA: -1 Offset: -1 Slot: 4
+536737: 	public virtual void Init() { }
+536738: 	/* GenericInstMethod :
+536739: 	|
+536740: 	|-RVA: 0x127C73C Offset: 0x127C73C VA: 0x127C73C
+536741: 	|-ETCSingleton<ETCInput>.Init
+536742: 	|-ETCSingleton<object>.Init
+536743: 	*/
+536744: 
+536745: 	// RVA: -1 Offset: -1
+536746: 	private void OnApplicationQuit() { }
+536747: 	/* GenericInstMethod :
+536748: 	|
+536749: 	|-RVA: 0x127C740 Offset: 0x127C740 VA: 0x127C740
+536750: 	|-ETCSingleton<object>.OnApplicationQuit
+536751: 	*/
+536752: 
+536753: 	// RVA: -1 Offset: -1
+536754: 	public void .ctor() { }
+536755: 	/* GenericInstMethod :
+536756: 	|
+536757: 	|-RVA: 0x127C7EC Offset: 0x127C7EC VA: 0x127C7EC
+536758: 	|-ETCSingleton<ETCInput>..ctor
+536759: 	|-ETCSingleton<object>..ctor
+536760: 	*/
+536761: 
+536762: 	// RVA: -1 Offset: -1
+536763: 	private static void .cctor() { }
+536764: 	/* GenericInstMethod :
+536765: 	|
+536766: 	|-RVA: 0x127C804 Offset: 0x127C804 VA: 0x127C804
+536767: 	|-ETCSingleton<object>..cctor
+536768: 	*/
+536769: }
+536770: 
+536771: // Namespace: 
+536772: [Serializable]
+536773: public class ETCTouchPad.OnMoveStartHandler : UnityEvent // TypeDefIndex: 9666
+536774: {
+536775: 	// Methods
+536776: 
+536777: 	// RVA: 0xEE8F14 Offset: 0xEE8F14 VA: 0xEE8F14
+536778: 	public void .ctor() { }
+536779: }
+536780: 
+536781: // Namespace: 
+536782: [Serializable]
+536783: public class ETCTouchPad.OnMoveHandler : UnityEvent<Vector2> // TypeDefIndex: 9667
+536784: {
+536785: 	// Methods
+536786: 
+536787: 	// RVA: 0xEE8E7C Offset: 0xEE8E7C VA: 0xEE8E7C
+536788: 	public void .ctor() { }
+536789: }
+536790: 
+536791: // Namespace: 
+536792: [Serializable]
+536793: public class ETCTouchPad.OnMoveSpeedHandler : UnityEvent<Vector2> // TypeDefIndex: 9668
+536794: {
+536795: 	// Methods
+536796: 
+536797: 	// RVA: 0xEE8EC8 Offset: 0xEE8EC8 VA: 0xEE8EC8
+536798: 	public void .ctor() { }
+536799: }
+536800: 
+536801: // Namespace: 
+536802: [Serializable]
+536803: public class ETCTouchPad.OnMoveEndHandler : UnityEvent // TypeDefIndex: 9669
+536804: {
+536805: 	// Methods
+536806: 
+536807: 	// RVA: 0xEE8E74 Offset: 0xEE8E74 VA: 0xEE8E74
+536808: 	public void .ctor() { }
+536809: }
+536810: 
+536811: // Namespace: 
+536812: [Serializable]
 ---
-546964: }\n546965: \n546966: // Namespace: \n546967: public sealed class Joystick.JoystickMoveEventHandler : MulticastDelegate // TypeDefIndex: 9907\n546968: {\n546969: 	// Methods\n546970: \n546971: 	// RVA: 0xEFC4B0 Offset: 0xEFC4B0 VA: 0xEFC4B0\n546972: 	public void .ctor(object object, IntPtr method) { }\n546973: \n546974: 	// RVA: 0xEFC4C0 Offset: 0xEFC4C0 VA: 0xEFC4C0 Slot: 13\n546975: 	public virtual void Invoke(float degree, Vector2 axis, Vector2 value) { }\n546976: \n546977: 	// RVA: 0xEFC754 Offset: 0xEFC754 VA: 0xEFC754 Slot: 14\n546978: 	public virtual IAsyncResult BeginInvoke(float degree, Vector2 axis, Vector2 value, AsyncCallback callback, object object) { }\n546979: \n546980: 	// RVA: 0xEFC820 Offset: 0xEFC820 VA: 0xEFC820 Slot: 15\n546981: 	public virtual void EndInvoke(IAsyncResult result) { }\n546982: }\n546983: \n546984: // Namespace: Utils\n546985: public class Joystick // TypeDefIndex: 9908\n546986: {\n546987: 	// Fields\n546988: 	public GameObject RootGameObject; // 0x10\n546989: 	private ETCJoystick mJoystick; // 0x18\n546990: 	public Action OnJoystickMoveStart; // 0x20\n546991: 	public Action<Vector2> OnJoystickMove; // 0x28\n546992: 	public Action OnJoystickMoveEnd; // 0x30\n546993: 	public Action OnJoystickTouchStart; // 0x38\n546994: 	public Action<bool, bool> OnJoystickTouchUp; // 0x40\n546995: 	[CompilerGeneratedAttribute] // RVA: 0x95EC6C Offset: 0x95EC6C VA: 0x95EC6C\n546996: 	private string <Name>k__BackingField; // 0x48\n546997: \n546998: 	// Properties\n546999: 	public ETCJoystick ETCJoystick { get; }\n547000: 	public bool Enable { get; set; }\n547001: 	public Vector2 AnchorOffset { get; set; }\n547002: 	public bool Visible { get; set; }\n547003: 	public bool EnableXAxis { get; set; }\n547004: 	public bool EnableYAxis { get; set; }\n547005: 	public string Name { get; set; }\n547006: 	public Vector2 Axis { get; }\n547007: 	public ETCJoystick.JoystickType JoystickType { get; set; }\n547008: 	public ETCJoystick.JoystickArea DynamicArea { get; set; }\n547009: 	public ETCBase.RectAnchor Anchor { get; set; }\n547010: 	public bool DynamicKeepShow { get; set; }\n547011: 	public bool IsOnDrag { get; }\n547012: 	public int TouchIndex { get; }\n547013: \n547014: 	// Methods\n547015: \n547016: 	// RVA: 0x210713C Offset: 0x210713C VA: 0x210713C\n547017: 	public ETCJoystick get_ETCJoystick() { }\n547018: \n547019: 	// RVA: 0x2107144 Offset: 0x2107144 VA: 0x2107144\n547020: 	public bool get_Enable() { }\n547021: \n547022: 	// RVA: 0x2107160 Offset: 0x2107160 VA: 0x2107160\n547023: 	public void set_Enable(bool value) { }\n547024: \n547025: 	// RVA: 0x2107180 Offset: 0x2107180 VA: 0x2107180\n547026: 	public Vector2 get_AnchorOffset() { }\n547027: \n547028: 	// RVA: 0x210719C Offset: 0x210719C VA: 0x210719C\n547029: 	public void set_AnchorOffset(Vector2 value) { }\n547030: \n547031: 	// RVA: 0x21071B8 Offset: 0x21071B8 VA: 0x21071B8\n547032: 	public bool get_Visible() { }\n547033: \n547034: 	// RVA: 0x21071D4 Offset: 0x21071D4 VA: 0x21071D4\n547035: 	public void set_Visible(bool value) { }\n547036: \n547037: 	// RVA: 0x21071F4 Offset: 0x21071F4 VA: 0x21071F4\n547038: 	public void ForceResetJoyStick() { }\n547039: \n547040: 	// RVA: 0x2107284 Offset: 0x2107284 VA: 0x2107284\n547041: 	public bool get_EnableXAxis() { }\n547042: \n547043: 	// RVA: 0x21072AC Offset: 0x21072AC VA: 0x21072AC\n547044: 	public void set_EnableXAxis(bool value) { }\n547045: \n547046: 	// RVA: 0x21072D8 Offset: 0x21072D8 VA: 0x21072D8\n547047: 	public bool get_EnableYAxis() { }\n547048: \n547049: 	// RVA: 0x2107300 Offset: 0x2107300 VA: 0x2107300\n547050: 	public void set_EnableYAxis(bool value) { }\n547051: \n547052: 	[CompilerGeneratedAttribute] // RVA: 0x962C74 Offset: 0x962C74 VA: 0x962C74\n547053: 	// RVA: 0x210732C Offset: 0x210732C VA: 0x210732C\n547054: 	public string get_Name() { }\n547055: \n547056: 	[CompilerGeneratedAttribute] // RVA: 0x962C84 Offset: 0x962C84 VA: 0x962C84\n547057: 	// RVA: 0x2107334 Offset: 0x2107334 VA: 0x2107334\n547058: 	public void set_Name(string value) { }\n547059: \n547060: 	// RVA: 0x210733C Offset: 0x210733C VA: 0x210733C\n547061: 	public Vector2 get_Axis() { }\n547062: \n547063: 	// RVA: 0x2107370 Offset: 0x2107370 VA: 0x2107370\n547064: 	public ETCJoystick.JoystickType get_JoystickType() { }\n547065: \n547066: 	// RVA: 0x210738C Offset: 0x210738C VA: 0x210738C\n547067: 	public void set_JoystickType(ETCJoystick.JoystickType value) { }\n547068: \n547069: 	// RVA: 0x21073A8 Offset: 0x21073A8 VA: 0x21073A8\n547070: 	public ETCJoystick.JoystickArea get_DynamicArea() { }\n547071: \n547072: 	// RVA: 0x21073C4 Offset: 0x21073C4 VA: 0x21073C4\n547073: 	public void set_DynamicArea(ETCJoystick.JoystickArea value) { }\n547074: \n547075: 	// RVA: 0x21073E0 Offset: 0x21073E0 VA: 0x21073E0\n547076: 	public ETCBase.RectAnchor get_Anchor() { }\n547077: \n547078: 	// RVA: 0x21073FC Offset: 0x21073FC VA: 0x21073FC\n547079: 	public void set_Anchor(ETCBase.RectAnchor value) { }\n547080: \n547081: 	// RVA: 0x2107418 Offset: 0x2107418 VA: 0x2107418\n547082: 	public bool get_DynamicKeepShow() { }\n547083: \n547084: 	// RVA: 0x2107434 Offset: 0x2107434 VA: 0x2107434\n547085: 	public void set_DynamicKeepShow(bool value) { }\n547086: \n547087: 	// RVA: 0x2107454 Offset: 0x2107454 VA: 0x2107454\n547088: 	public bool get_IsOnDrag() { }\n547089: \n547090: 	// RVA: 0x2107470 Offset: 0x2107470 VA: 0x2107470\n547091: 	public int get_TouchIndex() { }\n547092: \n547093: 	// RVA: 0x210748C Offset: 0x210748C VA: 0x210748C\n547094: 	public void .ctor(string name, ETCJoystick ej) { }\n547095: \n547096: 	// RVA: 0x2107844 Offset: 0x2107844 VA: 0x2107844\n547097: 	private void EasyJoystick_On_JoystickMoveEnd() { }\n547098: \n547099: 	// RVA: 0x2107858 Offset: 0x2107858 VA: 0x2107858\n547100: 	private void EasyJoystick_On_JoystickMoveStart(Vector2 vector2) { }\n547101: \n547102: 	// RVA: 0x210786C Offset: 0x210786C VA: 0x210786C\n547103: 	private void EasyJoystick_On_JoystickMove(Vector2 move) { }\n547104: \n547105: 	// RVA: 0x21078E4 Offset: 0x21078E4 VA: 0x21078E4\n547106: 	private void EasyJoystick_On_JoystickTouchStart() { }\n547107: \n547108: 	// RVA: 0x21078F8 Offset: 0x21078F8 VA: 0x21078F8\n547109: 	private void EasyJoystick_On_JoystickTouchUp(bool inThumb, bool isHandUp) { }\n547110: \n547111: 	// RVA: 0x2107970 Offset: 0x2107970 VA: 0x2107970\n547112: 	public void Destroy() { }\n547113: }\n547114: \n547115: // Namespace: Utils\n547116: [ExtensionAttribute] // RVA: 0x95A7E0 Offset: 0x95A7E0 VA: 0x95A7E0\n547117: public static class ListExtension // TypeDefIndex: 9909\n547118: {\n547119: 	// Methods\n547120: \n547121: 	[ExtensionAttribute] // RVA: 0x962C94 Offset: 0x962C94 VA: 0x962C94\n547122: 	// RVA: -1 Offset: -1\n547123: 	public static int SafeCount<T>(List<T> evt) { }\n547124: 	/* GenericInstMethod :\n547125: 	|\n547126: 	|-RVA: 0x199BE78 Offset: 0x199BE78 VA: 0x199BE78\n547127: 	|-ListExtension.SafeCount<object>\n547128: 	*/\n547129: }\n547130: \n547131: // Namespace: \n547132: public enum MathUtil.BoundOriginType // TypeDefIndex: 9910\n547133: {\n547134: 	// Fields\n547135: 	public int value__; // 0x0\n547136: 	public const MathUtil.BoundOriginType BOT_CENTER = 0;\n547137: 	public const MathUtil.BoundOriginType BOT_BOTTOM_CENTER = 1;\n547138: 	public const MathUtil.BoundOriginType BOT_LEFT_BOTTOM = 2;\n547139: }\n547140: \n547141: // Namespace: Utils\n547142: [ExtensionAttribute] // RVA: 0x95A7F0 Offset: 0x95A7F0 VA: 0x95A7F0\n547143: public static class MathUtil // TypeDefIndex: 9911\n547144: {\n547145: 	// Fields\n547146: 	public const float FloatEpsilon = 0.0001;\n547147: 	public const int MASK_PIXEL_ARR_LEN_DEFAULT = 1024;\n547148: 	public static Color[] maskPixels; // 0x0\n547149: \n547150: 	// Methods\n547151: \n547152: 	[ExtensionAttribute] // RVA: 0x962CA4 Offset: 0x962CA4 VA: 0x962CA4\n547153: 	// RVA: 0x10D2C38 Offset: 0x10D2C38 VA: 0x10D2C38\n547154: 	public static bool FloatEqual(float f0, float f1) { }\n547155: \n547156: 	// RVA: 0x10D2C40 Offset: 0x10D2C40 VA: 0x10D2C40\n547157: 	public static Bounds DimensionToBound(Vector3 dim, MathUtil.BoundOriginType type) { }\n547158: \n547159: 	// RVA: 0x10D2CE4 Offset: 0x10D2CE4 VA: 0x10D2CE4\n547160: 	public static bool RaycastBound(Ray ray, Bounds bound) { }\n547161: \n547162: 	// RVA: 0x10D2D24 Offset: 0x10D2D24 VA: 0x10D2D24\n547163: 	public static bool RaycastBound(Ray ray, Bounds bound, out float distance) { }\n547164: \n547165: 	// RVA: 0x10D2D64 Offset: 0x10D2D64 VA: 0x10D2D64\n547166: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1) { }\n547167: \n547168: 	// RVA: 0x10D2E68 Offset: 0x10D2E68 VA: 0x10D2E68\n547169: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1, ref Bounds intersectBounds) { }\n547170: \n547171: 	// RVA: 0x10D30B4 Offset: 0x10D30B4 VA: 0x10D30B4\n547172: 	public static bool BoundContainsPoint(Bounds bound, Vector3 pos) { }\n547173: \n547174: 	// RVA: 0x10D30BC Offset: 0x10D30BC VA: 0x10D30BC\n547175: 	public static bool BoundContainsBound(Bounds bound0, Bounds bound1) { }\n547176: \n547177: 	// RVA: 0x10D31C8 Offset: 0x10D31C8 VA: 0x10D31C8\n547178: 	public static Bounds TransformBounds(Transform tm, Bounds bd) { }\n547179: \n547180: 	// RVA: 0x10D3560 Offset: 0x10D3560 VA: 0x10D3560\n547181: 	public static Bounds InverseTransformBounds(Transform tm, Bounds bd) { }\n547182: \n547183: 	// RVA: 0x10D38F8 Offset: 0x10D38F8 VA: 0x10D38F8\n547184: 	public static Bounds TransformBounds(Matrix4x4 tm, Bounds bd) { }\n547185: \n547186: 	// RVA: 0x10D3C40 Offset: 0x10D3C40 VA: 0x10D3C40\n547187: 	public static bool IsBoundsInvalide(Bounds bd) { }\n547188: \n547189: 	// RVA: 0x10D3D4C Offset: 0x10D3D4C VA: 0x10D3D4C\n547190: 	public static void CalMaskTex(Texture2D tex, Color colMask, Color colNoMask, float angle) { }\n547191: \n547192: 	// RVA: 0x10D48B4 Offset: 0x10D48B4 VA: 0x10D48B4\n547193: 	public static int HexChar2Int(char c) { }\n547194: \n547195: 	// RVA: 0x10D4904 Offset: 0x10D4904 VA: 0x10D4904\n547196: 	public static bool GetNearestCrossPoint(Vector2 src, Vector2 dst, Vector2 min, Vector2 max, out Vector2 cross) { }\n547197: \n547198: 	// RVA: 0x10D4A88 Offset: 0x10D4A88 VA: 0x10D4A88\n547199: 	public static bool GetNearestCrossPoint(Vector2 p0, Vector2 p1, Vector2 r0, Vector2 r1, Vector2 r2, Vector2 r3, out Vector2 pos) { }\n547200: \n547201: 	// RVA: 0x10D4DA8 Offset: 0x10D4DA8 VA: 0x10D4DA8\n547202: 	public static bool CrossPoint(Vector2 p0, Vector2 p1, Vector2 q0, Vector2 q1, out Vector2 c) { }\n547203: \n547204: 	// RVA: 0x10D5298 Offset: 0x10D5298 VA: 0x10D5298\n547205: 	public static Matrix4x4 GetPointRelativeRectMatrix(Vector2 pointInScreenSpace, Rect rectInGuiSpace) { }\n547206: 
+546964: }
+546965: 
+546966: // Namespace: 
+546967: public sealed class Joystick.JoystickMoveEventHandler : MulticastDelegate // TypeDefIndex: 9907
+546968: {
+546969: 	// Methods
+546970: 
+546971: 	// RVA: 0xEFC4B0 Offset: 0xEFC4B0 VA: 0xEFC4B0
+546972: 	public void .ctor(object object, IntPtr method) { }
+546973: 
+546974: 	// RVA: 0xEFC4C0 Offset: 0xEFC4C0 VA: 0xEFC4C0 Slot: 13
+546975: 	public virtual void Invoke(float degree, Vector2 axis, Vector2 value) { }
+546976: 
+546977: 	// RVA: 0xEFC754 Offset: 0xEFC754 VA: 0xEFC754 Slot: 14
+546978: 	public virtual IAsyncResult BeginInvoke(float degree, Vector2 axis, Vector2 value, AsyncCallback callback, object object) { }
+546979: 
+546980: 	// RVA: 0xEFC820 Offset: 0xEFC820 VA: 0xEFC820 Slot: 15
+546981: 	public virtual void EndInvoke(IAsyncResult result) { }
+546982: }
+546983: 
+546984: // Namespace: Utils
+546985: public class Joystick // TypeDefIndex: 9908
+546986: {
+546987: 	// Fields
+546988: 	public GameObject RootGameObject; // 0x10
+546989: 	private ETCJoystick mJoystick; // 0x18
+546990: 	public Action OnJoystickMoveStart; // 0x20
+546991: 	public Action<Vector2> OnJoystickMove; // 0x28
+546992: 	public Action OnJoystickMoveEnd; // 0x30
+546993: 	public Action OnJoystickTouchStart; // 0x38
+546994: 	public Action<bool, bool> OnJoystickTouchUp; // 0x40
+546995: 	[CompilerGeneratedAttribute] // RVA: 0x95EC6C Offset: 0x95EC6C VA: 0x95EC6C
+546996: 	private string <Name>k__BackingField; // 0x48
+546997: 
+546998: 	// Properties
+546999: 	public ETCJoystick ETCJoystick { get; }
+547000: 	public bool Enable { get; set; }
+547001: 	public Vector2 AnchorOffset { get; set; }
+547002: 	public bool Visible { get; set; }
+547003: 	public bool EnableXAxis { get; set; }
+547004: 	public bool EnableYAxis { get; set; }
+547005: 	public string Name { get; set; }
+547006: 	public Vector2 Axis { get; }
+547007: 	public ETCJoystick.JoystickType JoystickType { get; set; }
+547008: 	public ETCJoystick.JoystickArea DynamicArea { get; set; }
+547009: 	public ETCBase.RectAnchor Anchor { get; set; }
+547010: 	public bool DynamicKeepShow { get; set; }
+547011: 	public bool IsOnDrag { get; }
+547012: 	public int TouchIndex { get; }
+547013: 
+547014: 	// Methods
+547015: 
+547016: 	// RVA: 0x210713C Offset: 0x210713C VA: 0x210713C
+547017: 	public ETCJoystick get_ETCJoystick() { }
+547018: 
+547019: 	// RVA: 0x2107144 Offset: 0x2107144 VA: 0x2107144
+547020: 	public bool get_Enable() { }
+547021: 
+547022: 	// RVA: 0x2107160 Offset: 0x2107160 VA: 0x2107160
+547023: 	public void set_Enable(bool value) { }
+547024: 
+547025: 	// RVA: 0x2107180 Offset: 0x2107180 VA: 0x2107180
+547026: 	public Vector2 get_AnchorOffset() { }
+547027: 
+547028: 	// RVA: 0x210719C Offset: 0x210719C VA: 0x210719C
+547029: 	public void set_AnchorOffset(Vector2 value) { }
+547030: 
+547031: 	// RVA: 0x21071B8 Offset: 0x21071B8 VA: 0x21071B8
+547032: 	public bool get_Visible() { }
+547033: 
+547034: 	// RVA: 0x21071D4 Offset: 0x21071D4 VA: 0x21071D4
+547035: 	public void set_Visible(bool value) { }
+547036: 
+547037: 	// RVA: 0x21071F4 Offset: 0x21071F4 VA: 0x21071F4
+547038: 	public void ForceResetJoyStick() { }
+547039: 
+547040: 	// RVA: 0x2107284 Offset: 0x2107284 VA: 0x2107284
+547041: 	public bool get_EnableXAxis() { }
+547042: 
+547043: 	// RVA: 0x21072AC Offset: 0x21072AC VA: 0x21072AC
+547044: 	public void set_EnableXAxis(bool value) { }
+547045: 
+547046: 	// RVA: 0x21072D8 Offset: 0x21072D8 VA: 0x21072D8
+547047: 	public bool get_EnableYAxis() { }
+547048: 
+547049: 	// RVA: 0x2107300 Offset: 0x2107300 VA: 0x2107300
+547050: 	public void set_EnableYAxis(bool value) { }
+547051: 
+547052: 	[CompilerGeneratedAttribute] // RVA: 0x962C74 Offset: 0x962C74 VA: 0x962C74
+547053: 	// RVA: 0x210732C Offset: 0x210732C VA: 0x210732C
+547054: 	public string get_Name() { }
+547055: 
+547056: 	[CompilerGeneratedAttribute] // RVA: 0x962C84 Offset: 0x962C84 VA: 0x962C84
+547057: 	// RVA: 0x2107334 Offset: 0x2107334 VA: 0x2107334
+547058: 	public void set_Name(string value) { }
+547059: 
+547060: 	// RVA: 0x210733C Offset: 0x210733C VA: 0x210733C
+547061: 	public Vector2 get_Axis() { }
+547062: 
+547063: 	// RVA: 0x2107370 Offset: 0x2107370 VA: 0x2107370
+547064: 	public ETCJoystick.JoystickType get_JoystickType() { }
+547065: 
+547066: 	// RVA: 0x210738C Offset: 0x210738C VA: 0x210738C
+547067: 	public void set_JoystickType(ETCJoystick.JoystickType value) { }
+547068: 
+547069: 	// RVA: 0x21073A8 Offset: 0x21073A8 VA: 0x21073A8
+547070: 	public ETCJoystick.JoystickArea get_DynamicArea() { }
+547071: 
+547072: 	// RVA: 0x21073C4 Offset: 0x21073C4 VA: 0x21073C4
+547073: 	public void set_DynamicArea(ETCJoystick.JoystickArea value) { }
+547074: 
+547075: 	// RVA: 0x21073E0 Offset: 0x21073E0 VA: 0x21073E0
+547076: 	public ETCBase.RectAnchor get_Anchor() { }
+547077: 
+547078: 	// RVA: 0x21073FC Offset: 0x21073FC VA: 0x21073FC
+547079: 	public void set_Anchor(ETCBase.RectAnchor value) { }
+547080: 
+547081: 	// RVA: 0x2107418 Offset: 0x2107418 VA: 0x2107418
+547082: 	public bool get_DynamicKeepShow() { }
+547083: 
+547084: 	// RVA: 0x2107434 Offset: 0x2107434 VA: 0x2107434
+547085: 	public void set_DynamicKeepShow(bool value) { }
+547086: 
+547087: 	// RVA: 0x2107454 Offset: 0x2107454 VA: 0x2107454
+547088: 	public bool get_IsOnDrag() { }
+547089: 
+547090: 	// RVA: 0x2107470 Offset: 0x2107470 VA: 0x2107470
+547091: 	public int get_TouchIndex() { }
+547092: 
+547093: 	// RVA: 0x210748C Offset: 0x210748C VA: 0x210748C
+547094: 	public void .ctor(string name, ETCJoystick ej) { }
+547095: 
+547096: 	// RVA: 0x2107844 Offset: 0x2107844 VA: 0x2107844
+547097: 	private void EasyJoystick_On_JoystickMoveEnd() { }
+547098: 
+547099: 	// RVA: 0x2107858 Offset: 0x2107858 VA: 0x2107858
+547100: 	private void EasyJoystick_On_JoystickMoveStart(Vector2 vector2) { }
+547101: 
+547102: 	// RVA: 0x210786C Offset: 0x210786C VA: 0x210786C
+547103: 	private void EasyJoystick_On_JoystickMove(Vector2 move) { }
+547104: 
+547105: 	// RVA: 0x21078E4 Offset: 0x21078E4 VA: 0x21078E4
+547106: 	private void EasyJoystick_On_JoystickTouchStart() { }
+547107: 
+547108: 	// RVA: 0x21078F8 Offset: 0x21078F8 VA: 0x21078F8
+547109: 	private void EasyJoystick_On_JoystickTouchUp(bool inThumb, bool isHandUp) { }
+547110: 
+547111: 	// RVA: 0x2107970 Offset: 0x2107970 VA: 0x2107970
+547112: 	public void Destroy() { }
+547113: }
+547114: 
+547115: // Namespace: Utils
+547116: [ExtensionAttribute] // RVA: 0x95A7E0 Offset: 0x95A7E0 VA: 0x95A7E0
+547117: public static class ListExtension // TypeDefIndex: 9909
+547118: {
+547119: 	// Methods
+547120: 
+547121: 	[ExtensionAttribute] // RVA: 0x962C94 Offset: 0x962C94 VA: 0x962C94
+547122: 	// RVA: -1 Offset: -1
+547123: 	public static int SafeCount<T>(List<T> evt) { }
+547124: 	/* GenericInstMethod :
+547125: 	|
+547126: 	|-RVA: 0x199BE78 Offset: 0x199BE78 VA: 0x199BE78
+547127: 	|-ListExtension.SafeCount<object>
+547128: 	*/
+547129: }
+547130: 
+547131: // Namespace: 
+547132: public enum MathUtil.BoundOriginType // TypeDefIndex: 9910
+547133: {
+547134: 	// Fields
+547135: 	public int value__; // 0x0
+547136: 	public const MathUtil.BoundOriginType BOT_CENTER = 0;
+547137: 	public const MathUtil.BoundOriginType BOT_BOTTOM_CENTER = 1;
+547138: 	public const MathUtil.BoundOriginType BOT_LEFT_BOTTOM = 2;
+547139: }
+547140: 
+547141: // Namespace: Utils
+547142: [ExtensionAttribute] // RVA: 0x95A7F0 Offset: 0x95A7F0 VA: 0x95A7F0
+547143: public static class MathUtil // TypeDefIndex: 9911
+547144: {
+547145: 	// Fields
+547146: 	public const float FloatEpsilon = 0.0001;
+547147: 	public const int MASK_PIXEL_ARR_LEN_DEFAULT = 1024;
+547148: 	public static Color[] maskPixels; // 0x0
+547149: 
+547150: 	// Methods
+547151: 
+547152: 	[ExtensionAttribute] // RVA: 0x962CA4 Offset: 0x962CA4 VA: 0x962CA4
+547153: 	// RVA: 0x10D2C38 Offset: 0x10D2C38 VA: 0x10D2C38
+547154: 	public static bool FloatEqual(float f0, float f1) { }
+547155: 
+547156: 	// RVA: 0x10D2C40 Offset: 0x10D2C40 VA: 0x10D2C40
+547157: 	public static Bounds DimensionToBound(Vector3 dim, MathUtil.BoundOriginType type) { }
+547158: 
+547159: 	// RVA: 0x10D2CE4 Offset: 0x10D2CE4 VA: 0x10D2CE4
+547160: 	public static bool RaycastBound(Ray ray, Bounds bound) { }
+547161: 
+547162: 	// RVA: 0x10D2D24 Offset: 0x10D2D24 VA: 0x10D2D24
+547163: 	public static bool RaycastBound(Ray ray, Bounds bound, out float distance) { }
+547164: 
+547165: 	// RVA: 0x10D2D64 Offset: 0x10D2D64 VA: 0x10D2D64
+547166: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1) { }
+547167: 
+547168: 	// RVA: 0x10D2E68 Offset: 0x10D2E68 VA: 0x10D2E68
+547169: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1, ref Bounds intersectBounds) { }
+547170: 
+547171: 	// RVA: 0x10D30B4 Offset: 0x10D30B4 VA: 0x10D30B4
+547172: 	public static bool BoundContainsPoint(Bounds bound, Vector3 pos) { }
+547173: 
+547174: 	// RVA: 0x10D30BC Offset: 0x10D30BC VA: 0x10D30BC
+547175: 	public static bool BoundContainsBound(Bounds bound0, Bounds bound1) { }
+547176: 
+547177: 	// RVA: 0x10D31C8 Offset: 0x10D31C8 VA: 0x10D31C8
+547178: 	public static Bounds TransformBounds(Transform tm, Bounds bd) { }
+547179: 
+547180: 	// RVA: 0x10D3560 Offset: 0x10D3560 VA: 0x10D3560
+547181: 	public static Bounds InverseTransformBounds(Transform tm, Bounds bd) { }
+547182: 
+547183: 	// RVA: 0x10D38F8 Offset: 0x10D38F8 VA: 0x10D38F8
+547184: 	public static Bounds TransformBounds(Matrix4x4 tm, Bounds bd) { }
+547185: 
+547186: 	// RVA: 0x10D3C40 Offset: 0x10D3C40 VA: 0x10D3C40
+547187: 	public static bool IsBoundsInvalide(Bounds bd) { }
+547188: 
+547189: 	// RVA: 0x10D3D4C Offset: 0x10D3D4C VA: 0x10D3D4C
+547190: 	public static void CalMaskTex(Texture2D tex, Color colMask, Color colNoMask, float angle) { }
+547191: 
+547192: 	// RVA: 0x10D48B4 Offset: 0x10D48B4 VA: 0x10D48B4
+547193: 	public static int HexChar2Int(char c) { }
+547194: 
+547195: 	// RVA: 0x10D4904 Offset: 0x10D4904 VA: 0x10D4904
+547196: 	public static bool GetNearestCrossPoint(Vector2 src, Vector2 dst, Vector2 min, Vector2 max, out Vector2 cross) { }
+547197: 
+547198: 	// RVA: 0x10D4A88 Offset: 0x10D4A88 VA: 0x10D4A88
+547199: 	public static bool GetNearestCrossPoint(Vector2 p0, Vector2 p1, Vector2 r0, Vector2 r1, Vector2 r2, Vector2 r3, out Vector2 pos) { }
+547200: 
+547201: 	// RVA: 0x10D4DA8 Offset: 0x10D4DA8 VA: 0x10D4DA8
+547202: 	public static bool CrossPoint(Vector2 p0, Vector2 p1, Vector2 q0, Vector2 q1, out Vector2 c) { }
+547203: 
+547204: 	// RVA: 0x10D5298 Offset: 0x10D5298 VA: 0x10D5298
+547205: 	public static Matrix4x4 GetPointRelativeRectMatrix(Vector2 pointInScreenSpace, Rect rectInGuiSpace) { }
+547206: 
 ---
-546982: }\n546983: \n546984: // Namespace: Utils\n546985: public class Joystick // TypeDefIndex: 9908\n546986: {\n546987: 	// Fields\n546988: 	public GameObject RootGameObject; // 0x10\n546989: 	private ETCJoystick mJoystick; // 0x18\n546990: 	public Action OnJoystickMoveStart; // 0x20\n546991: 	public Action<Vector2> OnJoystickMove; // 0x28\n546992: 	public Action OnJoystickMoveEnd; // 0x30\n546993: 	public Action OnJoystickTouchStart; // 0x38\n546994: 	public Action<bool, bool> OnJoystickTouchUp; // 0x40\n546995: 	[CompilerGeneratedAttribute] // RVA: 0x95EC6C Offset: 0x95EC6C VA: 0x95EC6C\n546996: 	private string <Name>k__BackingField; // 0x48\n546997: \n546998: 	// Properties\n546999: 	public ETCJoystick ETCJoystick { get; }\n547000: 	public bool Enable { get; set; }\n547001: 	public Vector2 AnchorOffset { get; set; }\n547002: 	public bool Visible { get; set; }\n547003: 	public bool EnableXAxis { get; set; }\n547004: 	public bool EnableYAxis { get; set; }\n547005: 	public string Name { get; set; }\n547006: 	public Vector2 Axis { get; }\n547007: 	public ETCJoystick.JoystickType JoystickType { get; set; }\n547008: 	public ETCJoystick.JoystickArea DynamicArea { get; set; }\n547009: 	public ETCBase.RectAnchor Anchor { get; set; }\n547010: 	public bool DynamicKeepShow { get; set; }\n547011: 	public bool IsOnDrag { get; }\n547012: 	public int TouchIndex { get; }\n547013: \n547014: 	// Methods\n547015: \n547016: 	// RVA: 0x210713C Offset: 0x210713C VA: 0x210713C\n547017: 	public ETCJoystick get_ETCJoystick() { }\n547018: \n547019: 	// RVA: 0x2107144 Offset: 0x2107144 VA: 0x2107144\n547020: 	public bool get_Enable() { }\n547021: \n547022: 	// RVA: 0x2107160 Offset: 0x2107160 VA: 0x2107160\n547023: 	public void set_Enable(bool value) { }\n547024: \n547025: 	// RVA: 0x2107180 Offset: 0x2107180 VA: 0x2107180\n547026: 	public Vector2 get_AnchorOffset() { }\n547027: \n547028: 	// RVA: 0x210719C Offset: 0x210719C VA: 0x210719C\n547029: 	public void set_AnchorOffset(Vector2 value) { }\n547030: \n547031: 	// RVA: 0x21071B8 Offset: 0x21071B8 VA: 0x21071B8\n547032: 	public bool get_Visible() { }\n547033: \n547034: 	// RVA: 0x21071D4 Offset: 0x21071D4 VA: 0x21071D4\n547035: 	public void set_Visible(bool value) { }\n547036: \n547037: 	// RVA: 0x21071F4 Offset: 0x21071F4 VA: 0x21071F4\n547038: 	public void ForceResetJoyStick() { }\n547039: \n547040: 	// RVA: 0x2107284 Offset: 0x2107284 VA: 0x2107284\n547041: 	public bool get_EnableXAxis() { }\n547042: \n547043: 	// RVA: 0x21072AC Offset: 0x21072AC VA: 0x21072AC\n547044: 	public void set_EnableXAxis(bool value) { }\n547045: \n547046: 	// RVA: 0x21072D8 Offset: 0x21072D8 VA: 0x21072D8\n547047: 	public bool get_EnableYAxis() { }\n547048: \n547049: 	// RVA: 0x2107300 Offset: 0x2107300 VA: 0x2107300\n547050: 	public void set_EnableYAxis(bool value) { }\n547051: \n547052: 	[CompilerGeneratedAttribute] // RVA: 0x962C74 Offset: 0x962C74 VA: 0x962C74\n547053: 	// RVA: 0x210732C Offset: 0x210732C VA: 0x210732C\n547054: 	public string get_Name() { }\n547055: \n547056: 	[CompilerGeneratedAttribute] // RVA: 0x962C84 Offset: 0x962C84 VA: 0x962C84\n547057: 	// RVA: 0x2107334 Offset: 0x2107334 VA: 0x2107334\n547058: 	public void set_Name(string value) { }\n547059: \n547060: 	// RVA: 0x210733C Offset: 0x210733C VA: 0x210733C\n547061: 	public Vector2 get_Axis() { }\n547062: \n547063: 	// RVA: 0x2107370 Offset: 0x2107370 VA: 0x2107370\n547064: 	public ETCJoystick.JoystickType get_JoystickType() { }\n547065: \n547066: 	// RVA: 0x210738C Offset: 0x210738C VA: 0x210738C\n547067: 	public void set_JoystickType(ETCJoystick.JoystickType value) { }\n547068: \n547069: 	// RVA: 0x21073A8 Offset: 0x21073A8 VA: 0x21073A8\n547070: 	public ETCJoystick.JoystickArea get_DynamicArea() { }\n547071: \n547072: 	// RVA: 0x21073C4 Offset: 0x21073C4 VA: 0x21073C4\n547073: 	public void set_DynamicArea(ETCJoystick.JoystickArea value) { }\n547074: \n547075: 	// RVA: 0x21073E0 Offset: 0x21073E0 VA: 0x21073E0\n547076: 	public ETCBase.RectAnchor get_Anchor() { }\n547077: \n547078: 	// RVA: 0x21073FC Offset: 0x21073FC VA: 0x21073FC\n547079: 	public void set_Anchor(ETCBase.RectAnchor value) { }\n547080: \n547081: 	// RVA: 0x2107418 Offset: 0x2107418 VA: 0x2107418\n547082: 	public bool get_DynamicKeepShow() { }\n547083: \n547084: 	// RVA: 0x2107434 Offset: 0x2107434 VA: 0x2107434\n547085: 	public void set_DynamicKeepShow(bool value) { }\n547086: \n547087: 	// RVA: 0x2107454 Offset: 0x2107454 VA: 0x2107454\n547088: 	public bool get_IsOnDrag() { }\n547089: \n547090: 	// RVA: 0x2107470 Offset: 0x2107470 VA: 0x2107470\n547091: 	public int get_TouchIndex() { }\n547092: \n547093: 	// RVA: 0x210748C Offset: 0x210748C VA: 0x210748C\n547094: 	public void .ctor(string name, ETCJoystick ej) { }\n547095: \n547096: 	// RVA: 0x2107844 Offset: 0x2107844 VA: 0x2107844\n547097: 	private void EasyJoystick_On_JoystickMoveEnd() { }\n547098: \n547099: 	// RVA: 0x2107858 Offset: 0x2107858 VA: 0x2107858\n547100: 	private void EasyJoystick_On_JoystickMoveStart(Vector2 vector2) { }\n547101: \n547102: 	// RVA: 0x210786C Offset: 0x210786C VA: 0x210786C\n547103: 	private void EasyJoystick_On_JoystickMove(Vector2 move) { }\n547104: \n547105: 	// RVA: 0x21078E4 Offset: 0x21078E4 VA: 0x21078E4\n547106: 	private void EasyJoystick_On_JoystickTouchStart() { }\n547107: \n547108: 	// RVA: 0x21078F8 Offset: 0x21078F8 VA: 0x21078F8\n547109: 	private void EasyJoystick_On_JoystickTouchUp(bool inThumb, bool isHandUp) { }\n547110: \n547111: 	// RVA: 0x2107970 Offset: 0x2107970 VA: 0x2107970\n547112: 	public void Destroy() { }\n547113: }\n547114: \n547115: // Namespace: Utils\n547116: [ExtensionAttribute] // RVA: 0x95A7E0 Offset: 0x95A7E0 VA: 0x95A7E0\n547117: public static class ListExtension // TypeDefIndex: 9909\n547118: {\n547119: 	// Methods\n547120: \n547121: 	[ExtensionAttribute] // RVA: 0x962C94 Offset: 0x962C94 VA: 0x962C94\n547122: 	// RVA: -1 Offset: -1\n547123: 	public static int SafeCount<T>(List<T> evt) { }\n547124: 	/* GenericInstMethod :\n547125: 	|\n547126: 	|-RVA: 0x199BE78 Offset: 0x199BE78 VA: 0x199BE78\n547127: 	|-ListExtension.SafeCount<object>\n547128: 	*/\n547129: }\n547130: \n547131: // Namespace: \n547132: public enum MathUtil.BoundOriginType // TypeDefIndex: 9910\n547133: {\n547134: 	// Fields\n547135: 	public int value__; // 0x0\n547136: 	public const MathUtil.BoundOriginType BOT_CENTER = 0;\n547137: 	public const MathUtil.BoundOriginType BOT_BOTTOM_CENTER = 1;\n547138: 	public const MathUtil.BoundOriginType BOT_LEFT_BOTTOM = 2;\n547139: }\n547140: \n547141: // Namespace: Utils\n547142: [ExtensionAttribute] // RVA: 0x95A7F0 Offset: 0x95A7F0 VA: 0x95A7F0\n547143: public static class MathUtil // TypeDefIndex: 9911\n547144: {\n547145: 	// Fields\n547146: 	public const float FloatEpsilon = 0.0001;\n547147: 	public const int MASK_PIXEL_ARR_LEN_DEFAULT = 1024;\n547148: 	public static Color[] maskPixels; // 0x0\n547149: \n547150: 	// Methods\n547151: \n547152: 	[ExtensionAttribute] // RVA: 0x962CA4 Offset: 0x962CA4 VA: 0x962CA4\n547153: 	// RVA: 0x10D2C38 Offset: 0x10D2C38 VA: 0x10D2C38\n547154: 	public static bool FloatEqual(float f0, float f1) { }\n547155: \n547156: 	// RVA: 0x10D2C40 Offset: 0x10D2C40 VA: 0x10D2C40\n547157: 	public static Bounds DimensionToBound(Vector3 dim, MathUtil.BoundOriginType type) { }\n547158: \n547159: 	// RVA: 0x10D2CE4 Offset: 0x10D2CE4 VA: 0x10D2CE4\n547160: 	public static bool RaycastBound(Ray ray, Bounds bound) { }\n547161: \n547162: 	// RVA: 0x10D2D24 Offset: 0x10D2D24 VA: 0x10D2D24\n547163: 	public static bool RaycastBound(Ray ray, Bounds bound, out float distance) { }\n547164: \n547165: 	// RVA: 0x10D2D64 Offset: 0x10D2D64 VA: 0x10D2D64\n547166: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1) { }\n547167: \n547168: 	// RVA: 0x10D2E68 Offset: 0x10D2E68 VA: 0x10D2E68\n547169: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1, ref Bounds intersectBounds) { }\n547170: \n547171: 	// RVA: 0x10D30B4 Offset: 0x10D30B4 VA: 0x10D30B4\n547172: 	public static bool BoundContainsPoint(Bounds bound, Vector3 pos) { }\n547173: \n547174: 	// RVA: 0x10D30BC Offset: 0x10D30BC VA: 0x10D30BC\n547175: 	public static bool BoundContainsBound(Bounds bound0, Bounds bound1) { }\n547176: \n547177: 	// RVA: 0x10D31C8 Offset: 0x10D31C8 VA: 0x10D31C8\n547178: 	public static Bounds TransformBounds(Transform tm, Bounds bd) { }\n547179: \n547180: 	// RVA: 0x10D3560 Offset: 0x10D3560 VA: 0x10D3560\n547181: 	public static Bounds InverseTransformBounds(Transform tm, Bounds bd) { }\n547182: \n547183: 	// RVA: 0x10D38F8 Offset: 0x10D38F8 VA: 0x10D38F8\n547184: 	public static Bounds TransformBounds(Matrix4x4 tm, Bounds bd) { }\n547185: \n547186: 	// RVA: 0x10D3C40 Offset: 0x10D3C40 VA: 0x10D3C40\n547187: 	public static bool IsBoundsInvalide(Bounds bd) { }\n547188: \n547189: 	// RVA: 0x10D3D4C Offset: 0x10D3D4C VA: 0x10D3D4C\n547190: 	public static void CalMaskTex(Texture2D tex, Color colMask, Color colNoMask, float angle) { }\n547191: \n547192: 	// RVA: 0x10D48B4 Offset: 0x10D48B4 VA: 0x10D48B4\n547193: 	public static int HexChar2Int(char c) { }\n547194: \n547195: 	// RVA: 0x10D4904 Offset: 0x10D4904 VA: 0x10D4904\n547196: 	public static bool GetNearestCrossPoint(Vector2 src, Vector2 dst, Vector2 min, Vector2 max, out Vector2 cross) { }\n547197: \n547198: 	// RVA: 0x10D4A88 Offset: 0x10D4A88 VA: 0x10D4A88\n547199: 	public static bool GetNearestCrossPoint(Vector2 p0, Vector2 p1, Vector2 r0, Vector2 r1, Vector2 r2, Vector2 r3, out Vector2 pos) { }\n547200: \n547201: 	// RVA: 0x10D4DA8 Offset: 0x10D4DA8 VA: 0x10D4DA8\n547202: 	public static bool CrossPoint(Vector2 p0, Vector2 p1, Vector2 q0, Vector2 q1, out Vector2 c) { }\n547203: \n547204: 	// RVA: 0x10D5298 Offset: 0x10D5298 VA: 0x10D5298\n547205: 	public static Matrix4x4 GetPointRelativeRectMatrix(Vector2 pointInScreenSpace, Rect rectInGuiSpace) { }\n547206: \n547207: 	// RVA: 0x10D5540 Offset: 0x10D5540 VA: 0x10D5540\n547208: 	private static void .cctor() { }\n547209: }\n547210: \n547211: // Namespace: Utils\n547212: public class ReadStream // TypeDefIndex: 9912\n547213: {\n547214: 	// Fields\n547215: 	private int pos; // 0x10\n547216: 	private byte[] buffer; // 0x18\n547217: \n547218: 	// Properties\n547219: 	public int Size { get; }\n547220: \n547221: 	// Methods\n547222: \n547223: 	// RVA: 0xF928FC Offset: 0xF928FC VA: 0xF928FC\n547224: 	public void .ctor(byte[] bytes) { }
+546982: }
+546983: 
+546984: // Namespace: Utils
+546985: public class Joystick // TypeDefIndex: 9908
+546986: {
+546987: 	// Fields
+546988: 	public GameObject RootGameObject; // 0x10
+546989: 	private ETCJoystick mJoystick; // 0x18
+546990: 	public Action OnJoystickMoveStart; // 0x20
+546991: 	public Action<Vector2> OnJoystickMove; // 0x28
+546992: 	public Action OnJoystickMoveEnd; // 0x30
+546993: 	public Action OnJoystickTouchStart; // 0x38
+546994: 	public Action<bool, bool> OnJoystickTouchUp; // 0x40
+546995: 	[CompilerGeneratedAttribute] // RVA: 0x95EC6C Offset: 0x95EC6C VA: 0x95EC6C
+546996: 	private string <Name>k__BackingField; // 0x48
+546997: 
+546998: 	// Properties
+546999: 	public ETCJoystick ETCJoystick { get; }
+547000: 	public bool Enable { get; set; }
+547001: 	public Vector2 AnchorOffset { get; set; }
+547002: 	public bool Visible { get; set; }
+547003: 	public bool EnableXAxis { get; set; }
+547004: 	public bool EnableYAxis { get; set; }
+547005: 	public string Name { get; set; }
+547006: 	public Vector2 Axis { get; }
+547007: 	public ETCJoystick.JoystickType JoystickType { get; set; }
+547008: 	public ETCJoystick.JoystickArea DynamicArea { get; set; }
+547009: 	public ETCBase.RectAnchor Anchor { get; set; }
+547010: 	public bool DynamicKeepShow { get; set; }
+547011: 	public bool IsOnDrag { get; }
+547012: 	public int TouchIndex { get; }
+547013: 
+547014: 	// Methods
+547015: 
+547016: 	// RVA: 0x210713C Offset: 0x210713C VA: 0x210713C
+547017: 	public ETCJoystick get_ETCJoystick() { }
+547018: 
+547019: 	// RVA: 0x2107144 Offset: 0x2107144 VA: 0x2107144
+547020: 	public bool get_Enable() { }
+547021: 
+547022: 	// RVA: 0x2107160 Offset: 0x2107160 VA: 0x2107160
+547023: 	public void set_Enable(bool value) { }
+547024: 
+547025: 	// RVA: 0x2107180 Offset: 0x2107180 VA: 0x2107180
+547026: 	public Vector2 get_AnchorOffset() { }
+547027: 
+547028: 	// RVA: 0x210719C Offset: 0x210719C VA: 0x210719C
+547029: 	public void set_AnchorOffset(Vector2 value) { }
+547030: 
+547031: 	// RVA: 0x21071B8 Offset: 0x21071B8 VA: 0x21071B8
+547032: 	public bool get_Visible() { }
+547033: 
+547034: 	// RVA: 0x21071D4 Offset: 0x21071D4 VA: 0x21071D4
+547035: 	public void set_Visible(bool value) { }
+547036: 
+547037: 	// RVA: 0x21071F4 Offset: 0x21071F4 VA: 0x21071F4
+547038: 	public void ForceResetJoyStick() { }
+547039: 
+547040: 	// RVA: 0x2107284 Offset: 0x2107284 VA: 0x2107284
+547041: 	public bool get_EnableXAxis() { }
+547042: 
+547043: 	// RVA: 0x21072AC Offset: 0x21072AC VA: 0x21072AC
+547044: 	public void set_EnableXAxis(bool value) { }
+547045: 
+547046: 	// RVA: 0x21072D8 Offset: 0x21072D8 VA: 0x21072D8
+547047: 	public bool get_EnableYAxis() { }
+547048: 
+547049: 	// RVA: 0x2107300 Offset: 0x2107300 VA: 0x2107300
+547050: 	public void set_EnableYAxis(bool value) { }
+547051: 
+547052: 	[CompilerGeneratedAttribute] // RVA: 0x962C74 Offset: 0x962C74 VA: 0x962C74
+547053: 	// RVA: 0x210732C Offset: 0x210732C VA: 0x210732C
+547054: 	public string get_Name() { }
+547055: 
+547056: 	[CompilerGeneratedAttribute] // RVA: 0x962C84 Offset: 0x962C84 VA: 0x962C84
+547057: 	// RVA: 0x2107334 Offset: 0x2107334 VA: 0x2107334
+547058: 	public void set_Name(string value) { }
+547059: 
+547060: 	// RVA: 0x210733C Offset: 0x210733C VA: 0x210733C
+547061: 	public Vector2 get_Axis() { }
+547062: 
+547063: 	// RVA: 0x2107370 Offset: 0x2107370 VA: 0x2107370
+547064: 	public ETCJoystick.JoystickType get_JoystickType() { }
+547065: 
+547066: 	// RVA: 0x210738C Offset: 0x210738C VA: 0x210738C
+547067: 	public void set_JoystickType(ETCJoystick.JoystickType value) { }
+547068: 
+547069: 	// RVA: 0x21073A8 Offset: 0x21073A8 VA: 0x21073A8
+547070: 	public ETCJoystick.JoystickArea get_DynamicArea() { }
+547071: 
+547072: 	// RVA: 0x21073C4 Offset: 0x21073C4 VA: 0x21073C4
+547073: 	public void set_DynamicArea(ETCJoystick.JoystickArea value) { }
+547074: 
+547075: 	// RVA: 0x21073E0 Offset: 0x21073E0 VA: 0x21073E0
+547076: 	public ETCBase.RectAnchor get_Anchor() { }
+547077: 
+547078: 	// RVA: 0x21073FC Offset: 0x21073FC VA: 0x21073FC
+547079: 	public void set_Anchor(ETCBase.RectAnchor value) { }
+547080: 
+547081: 	// RVA: 0x2107418 Offset: 0x2107418 VA: 0x2107418
+547082: 	public bool get_DynamicKeepShow() { }
+547083: 
+547084: 	// RVA: 0x2107434 Offset: 0x2107434 VA: 0x2107434
+547085: 	public void set_DynamicKeepShow(bool value) { }
+547086: 
+547087: 	// RVA: 0x2107454 Offset: 0x2107454 VA: 0x2107454
+547088: 	public bool get_IsOnDrag() { }
+547089: 
+547090: 	// RVA: 0x2107470 Offset: 0x2107470 VA: 0x2107470
+547091: 	public int get_TouchIndex() { }
+547092: 
+547093: 	// RVA: 0x210748C Offset: 0x210748C VA: 0x210748C
+547094: 	public void .ctor(string name, ETCJoystick ej) { }
+547095: 
+547096: 	// RVA: 0x2107844 Offset: 0x2107844 VA: 0x2107844
+547097: 	private void EasyJoystick_On_JoystickMoveEnd() { }
+547098: 
+547099: 	// RVA: 0x2107858 Offset: 0x2107858 VA: 0x2107858
+547100: 	private void EasyJoystick_On_JoystickMoveStart(Vector2 vector2) { }
+547101: 
+547102: 	// RVA: 0x210786C Offset: 0x210786C VA: 0x210786C
+547103: 	private void EasyJoystick_On_JoystickMove(Vector2 move) { }
+547104: 
+547105: 	// RVA: 0x21078E4 Offset: 0x21078E4 VA: 0x21078E4
+547106: 	private void EasyJoystick_On_JoystickTouchStart() { }
+547107: 
+547108: 	// RVA: 0x21078F8 Offset: 0x21078F8 VA: 0x21078F8
+547109: 	private void EasyJoystick_On_JoystickTouchUp(bool inThumb, bool isHandUp) { }
+547110: 
+547111: 	// RVA: 0x2107970 Offset: 0x2107970 VA: 0x2107970
+547112: 	public void Destroy() { }
+547113: }
+547114: 
+547115: // Namespace: Utils
+547116: [ExtensionAttribute] // RVA: 0x95A7E0 Offset: 0x95A7E0 VA: 0x95A7E0
+547117: public static class ListExtension // TypeDefIndex: 9909
+547118: {
+547119: 	// Methods
+547120: 
+547121: 	[ExtensionAttribute] // RVA: 0x962C94 Offset: 0x962C94 VA: 0x962C94
+547122: 	// RVA: -1 Offset: -1
+547123: 	public static int SafeCount<T>(List<T> evt) { }
+547124: 	/* GenericInstMethod :
+547125: 	|
+547126: 	|-RVA: 0x199BE78 Offset: 0x199BE78 VA: 0x199BE78
+547127: 	|-ListExtension.SafeCount<object>
+547128: 	*/
+547129: }
+547130: 
+547131: // Namespace: 
+547132: public enum MathUtil.BoundOriginType // TypeDefIndex: 9910
+547133: {
+547134: 	// Fields
+547135: 	public int value__; // 0x0
+547136: 	public const MathUtil.BoundOriginType BOT_CENTER = 0;
+547137: 	public const MathUtil.BoundOriginType BOT_BOTTOM_CENTER = 1;
+547138: 	public const MathUtil.BoundOriginType BOT_LEFT_BOTTOM = 2;
+547139: }
+547140: 
+547141: // Namespace: Utils
+547142: [ExtensionAttribute] // RVA: 0x95A7F0 Offset: 0x95A7F0 VA: 0x95A7F0
+547143: public static class MathUtil // TypeDefIndex: 9911
+547144: {
+547145: 	// Fields
+547146: 	public const float FloatEpsilon = 0.0001;
+547147: 	public const int MASK_PIXEL_ARR_LEN_DEFAULT = 1024;
+547148: 	public static Color[] maskPixels; // 0x0
+547149: 
+547150: 	// Methods
+547151: 
+547152: 	[ExtensionAttribute] // RVA: 0x962CA4 Offset: 0x962CA4 VA: 0x962CA4
+547153: 	// RVA: 0x10D2C38 Offset: 0x10D2C38 VA: 0x10D2C38
+547154: 	public static bool FloatEqual(float f0, float f1) { }
+547155: 
+547156: 	// RVA: 0x10D2C40 Offset: 0x10D2C40 VA: 0x10D2C40
+547157: 	public static Bounds DimensionToBound(Vector3 dim, MathUtil.BoundOriginType type) { }
+547158: 
+547159: 	// RVA: 0x10D2CE4 Offset: 0x10D2CE4 VA: 0x10D2CE4
+547160: 	public static bool RaycastBound(Ray ray, Bounds bound) { }
+547161: 
+547162: 	// RVA: 0x10D2D24 Offset: 0x10D2D24 VA: 0x10D2D24
+547163: 	public static bool RaycastBound(Ray ray, Bounds bound, out float distance) { }
+547164: 
+547165: 	// RVA: 0x10D2D64 Offset: 0x10D2D64 VA: 0x10D2D64
+547166: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1) { }
+547167: 
+547168: 	// RVA: 0x10D2E68 Offset: 0x10D2E68 VA: 0x10D2E68
+547169: 	public static bool BoundIntersect(Bounds bound0, Bounds bound1, ref Bounds intersectBounds) { }
+547170: 
+547171: 	// RVA: 0x10D30B4 Offset: 0x10D30B4 VA: 0x10D30B4
+547172: 	public static bool BoundContainsPoint(Bounds bound, Vector3 pos) { }
+547173: 
+547174: 	// RVA: 0x10D30BC Offset: 0x10D30BC VA: 0x10D30BC
+547175: 	public static bool BoundContainsBound(Bounds bound0, Bounds bound1) { }
+547176: 
+547177: 	// RVA: 0x10D31C8 Offset: 0x10D31C8 VA: 0x10D31C8
+547178: 	public static Bounds TransformBounds(Transform tm, Bounds bd) { }
+547179: 
+547180: 	// RVA: 0x10D3560 Offset: 0x10D3560 VA: 0x10D3560
+547181: 	public static Bounds InverseTransformBounds(Transform tm, Bounds bd) { }
+547182: 
+547183: 	// RVA: 0x10D38F8 Offset: 0x10D38F8 VA: 0x10D38F8
+547184: 	public static Bounds TransformBounds(Matrix4x4 tm, Bounds bd) { }
+547185: 
+547186: 	// RVA: 0x10D3C40 Offset: 0x10D3C40 VA: 0x10D3C40
+547187: 	public static bool IsBoundsInvalide(Bounds bd) { }
+547188: 
+547189: 	// RVA: 0x10D3D4C Offset: 0x10D3D4C VA: 0x10D3D4C
+547190: 	public static void CalMaskTex(Texture2D tex, Color colMask, Color colNoMask, float angle) { }
+547191: 
+547192: 	// RVA: 0x10D48B4 Offset: 0x10D48B4 VA: 0x10D48B4
+547193: 	public static int HexChar2Int(char c) { }
+547194: 
+547195: 	// RVA: 0x10D4904 Offset: 0x10D4904 VA: 0x10D4904
+547196: 	public static bool GetNearestCrossPoint(Vector2 src, Vector2 dst, Vector2 min, Vector2 max, out Vector2 cross) { }
+547197: 
+547198: 	// RVA: 0x10D4A88 Offset: 0x10D4A88 VA: 0x10D4A88
+547199: 	public static bool GetNearestCrossPoint(Vector2 p0, Vector2 p1, Vector2 r0, Vector2 r1, Vector2 r2, Vector2 r3, out Vector2 pos) { }
+547200: 
+547201: 	// RVA: 0x10D4DA8 Offset: 0x10D4DA8 VA: 0x10D4DA8
+547202: 	public static bool CrossPoint(Vector2 p0, Vector2 p1, Vector2 q0, Vector2 q1, out Vector2 c) { }
+547203: 
+547204: 	// RVA: 0x10D5298 Offset: 0x10D5298 VA: 0x10D5298
+547205: 	public static Matrix4x4 GetPointRelativeRectMatrix(Vector2 pointInScreenSpace, Rect rectInGuiSpace) { }
+547206: 
+547207: 	// RVA: 0x10D5540 Offset: 0x10D5540 VA: 0x10D5540
+547208: 	private static void .cctor() { }
+547209: }
+547210: 
+547211: // Namespace: Utils
+547212: public class ReadStream // TypeDefIndex: 9912
+547213: {
+547214: 	// Fields
+547215: 	private int pos; // 0x10
+547216: 	private byte[] buffer; // 0x18
+547217: 
+547218: 	// Properties
+547219: 	public int Size { get; }
+547220: 
+547221: 	// Methods
+547222: 
+547223: 	// RVA: 0xF928FC Offset: 0xF928FC VA: 0xF928FC
+547224: 	public void .ctor(byte[] bytes) { }
 ---
 
 ## Focused joystick and actor movement script methods
 
 - UnityEngine.GameObject$$GetComponentInChildren<ETCJoystick> | Address=13361568 | Signature=ETCJoystick_o* UnityEngine_GameObject__GetComponentInChildren_ETCJoystick_ (UnityEngine_GameObject_o* __this, bool includeInactive, const MethodInfo_CBE1A0* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_EntityCC | Address=30983896 | Signature=GOEngine_Implement_GOEEntityCharacterController_o* GOEngine_Implement_GOEEntityMoveTo__get_EntityCC (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_MoveTimestamp | Address=30983996 | Signature=double GOEngine_Implement_GOEEntityMoveTo__get_MoveTimestamp (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$set_MoveDirection | Address=30984092 | Signature=void GOEngine_Implement_GOEEntityMoveTo__set_MoveDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o value, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_MoveDirection | Address=30984188 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveTo__get_MoveDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$set_FaceDirection | Address=30984200 | Signature=void GOEngine_Implement_GOEEntityMoveTo__set_FaceDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o value, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_FaceDirection | Address=30984216 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveTo__get_FaceDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_IsAirborne | Address=30984156 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__get_IsAirborne (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_IsFalling | Address=30984228 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__get_IsFalling (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_IsMoving | Address=30984260 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__get_IsMoving (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_IsSteepSurface | Address=30984276 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__get_IsSteepSurface (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_MoveProxyActor | Address=30983928 | Signature=GOEngine_Implement_GOEActorEntity_o* GOEngine_Implement_GOEEntityMoveTo__get_MoveProxyActor (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$.ctor | Address=30984292 | Signature=void GOEngine_Implement_GOEEntityMoveTo___ctor (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$SetMovePos | Address=30984648 | Signature=void GOEngine_Implement_GOEEntityMoveTo__SetMovePos (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o pos, bool isDirectSet, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$OnMoveProxyActorChanged | Address=30984756 | Signature=void GOEngine_Implement_GOEEntityMoveTo__OnMoveProxyActorChanged (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool isProxy, GOEngine_Implement_GOEActorEntity_o* oldProxy, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$MoveDir | Address=30985584 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__MoveDir (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector2_o dir, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$SetMoveDirMoveTarget | Address=30986044 | Signature=void GOEngine_Implement_GOEEntityMoveTo__SetMoveDirMoveTarget (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetMoveDirByRadius | Address=30985880 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveTo__GetMoveDirByRadius (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o rockDir, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetMoveDirByRadius | Address=30986556 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveTo__GetMoveDirByRadius (GOEngine_Implement_GOEActorEntity_o* actor, float speed, UnityEngine_Vector3_o rockDir, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdateSlide | Address=30986900 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdateSlide (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$ClampVelocityByHorizontalSpeed | Address=30988848 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveTo__ClampVelocityByHorizontalSpeed (UnityEngine_Vector3_o v, float maxHorizontalSpeed, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$CheckGroundSurface | Address=30987252 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__CheckGroundSurface (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdateSlopeSlide | Address=30988616 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdateSlopeSlide (GOEngine_Implement_GOEEntityMoveTo_o* __this, float deltaTime, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$SetSpeedRatio | Address=30988972 | Signature=void GOEngine_Implement_GOEEntityMoveTo__SetSpeedRatio (GOEngine_Implement_GOEEntityMoveTo_o* __this, float ratio, float time, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$MoveTo | Address=30988980 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__MoveTo (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o end, float reachDistance, float targetDis, bool isOpenRoad, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$MoveTo | Address=30990208 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__MoveTo (GOEngine_Implement_GOEEntityMoveTo_o* __this, System_Collections_Generic_List_Vector3__o* path, System_Collections_Generic_List_Vector3__o* faceDir, float heightOffset, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_Path | Address=30990452 | Signature=System_Collections_Generic_List_Vector3__o* GOEngine_Implement_GOEEntityMoveTo__get_Path (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$EndMoveByNextMove | Address=30985088 | Signature=void GOEngine_Implement_GOEEntityMoveTo__EndMoveByNextMove (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool resetAccDistance, bool isResetTargetDistance, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$CheckRideMoveTo | Address=30990968 | Signature=void GOEngine_Implement_GOEEntityMoveTo__CheckRideMoveTo (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$CheckFromTarget | Address=30989936 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__CheckFromTarget (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetPathDistanceFromTarget | Address=30991716 | Signature=float GOEngine_Implement_GOEEntityMoveTo__GetPathDistanceFromTarget (GOEngine_Implement_GOEEntityMoveTo_o* __this, int32_t index, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetPathDistanceFromSource | Address=30991256 | Signature=float GOEngine_Implement_GOEEntityMoveTo__GetPathDistanceFromSource (GOEngine_Implement_GOEEntityMoveTo_o* __this, int32_t index, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$get_speed | Address=30986476 | Signature=float GOEngine_Implement_GOEEntityMoveTo__get_speed (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$MoveStraight | Address=30992044 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__MoveStraight (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o end, float _speed, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$MoveStraightByTime | Address=30992260 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__MoveStraightByTime (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o end, float time, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$Update | Address=30992424 | Signature=void GOEngine_Implement_GOEEntityMoveTo__Update (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdateSpeedRatioTime | Address=30993524 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdateSpeedRatioTime (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$CCPlaneMove | Address=30993616 | Signature=void GOEngine_Implement_GOEEntityMoveTo__CCPlaneMove (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o velocity, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$SetActorPos | Address=30993784 | Signature=void GOEngine_Implement_GOEEntityMoveTo__SetActorPos (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o v, bool judgeHeight, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdateColliderMove | Address=30993004 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdateColliderMove (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$Vector3Equals | Address=30989776 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__Vector3Equals (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o a, UnityEngine_Vector3_o b, bool ignoreY, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$FixPathFirstNode | Address=30994040 | Signature=void GOEngine_Implement_GOEEntityMoveTo__FixPathFirstNode (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdatePathNode | Address=30992628 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdatePathNode (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdatePathNodeTarget | Address=30994260 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdatePathNodeTarget (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool firstWalk, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdateMoveDirection | Address=30994396 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdateMoveDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetRealSpeed | Address=30993952 | Signature=float GOEngine_Implement_GOEEntityMoveTo__GetRealSpeed (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetInAirRealSpeedDirection | Address=30986364 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveTo__GetInAirRealSpeedDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$IsEnterAirDirection | Address=30994720 | Signature=bool GOEngine_Implement_GOEEntityMoveTo__IsEnterAirDirection (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$UpdateForward | Address=30994648 | Signature=void GOEngine_Implement_GOEEntityMoveTo__UpdateForward (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$OtherUpdateForward | Address=30995044 | Signature=void GOEngine_Implement_GOEEntityMoveTo__OtherUpdateForward (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$CCUpdateForward | Address=30994860 | Signature=void GOEngine_Implement_GOEEntityMoveTo__CCUpdateForward (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$SetForward | Address=30994512 | Signature=void GOEngine_Implement_GOEEntityMoveTo__SetForward (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$BeginMove | Address=30985388 | Signature=void GOEngine_Implement_GOEEntityMoveTo__BeginMove (GOEngine_Implement_GOEEntityMoveTo_o* __this, int32_t moveInputMode, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$StopMove | Address=30988212 | Signature=void GOEngine_Implement_GOEEntityMoveTo__StopMove (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool isManual, bool serverStop, bool isCheckGroundSurface, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$GetMoveType | Address=30990600 | Signature=int32_t GOEngine_Implement_GOEEntityMoveTo__GetMoveType (int32_t moveInputMode, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$FireMoveStop | Address=30990616 | Signature=void GOEngine_Implement_GOEEntityMoveTo__FireMoveStop (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o stopPos, UnityEngine_Vector3_o faceDir, int32_t moveType, double clientTime, bool reach, bool serverStop, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$TrySyncMoveInput | Address=30993092 | Signature=void GOEngine_Implement_GOEEntityMoveTo__TrySyncMoveInput (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool forceSync, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$FireCharacterControllerMoveInput | Address=30995304 | Signature=void GOEngine_Implement_GOEEntityMoveTo__FireCharacterControllerMoveInput (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool firstMove, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o velocity, UnityEngine_Vector3_o faceDir, int32_t moveType, double clientTime, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$OnCCMoveDone | Address=30995656 | Signature=void GOEngine_Implement_GOEEntityMoveTo__OnCCMoveDone (GOEngine_Implement_GOEEntityMoveTo_o* __this, UnityEngine_Vector3_o velocity, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$OnCCLand | Address=30995660 | Signature=void GOEngine_Implement_GOEEntityMoveTo__OnCCLand (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$TryBeginSurfaceMove | Address=30985824 | Signature=void GOEngine_Implement_GOEEntityMoveTo__TryBeginSurfaceMove (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$Start | Address=30995664 | Signature=void GOEngine_Implement_GOEEntityMoveTo__Start (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$OnDestroy | Address=30995980 | Signature=void GOEngine_Implement_GOEEntityMoveTo__OnDestroy (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$ResetMoveData | Address=30996324 | Signature=void GOEngine_Implement_GOEEntityMoveTo__ResetMoveData (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$ClearData | Address=30990460 | Signature=void GOEngine_Implement_GOEEntityMoveTo__ClearData (GOEngine_Implement_GOEEntityMoveTo_o* __this, bool isResetAccDistance, bool isResetTargetDistance, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$StopForward | Address=30989912 | Signature=void GOEngine_Implement_GOEEntityMoveTo__StopForward (GOEngine_Implement_GOEEntityMoveTo_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveTo$$.cctor | Address=30996592 | Signature=void GOEngine_Implement_GOEEntityMoveTo___cctor (const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToDirect$$Pause | Address=30996676 | Signature=void GOEngine_Implement_GOEEntityMoveToDirect__Pause (GOEngine_Implement_GOEEntityMoveToDirect_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToDirect$$Restart | Address=30996688 | Signature=void GOEngine_Implement_GOEEntityMoveToDirect__Restart (GOEngine_Implement_GOEEntityMoveToDirect_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToDirect$$Update | Address=30996700 | Signature=void GOEngine_Implement_GOEEntityMoveToDirect__Update (GOEngine_Implement_GOEEntityMoveToDirect_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToDirect$$StartMove | Address=30997308 | Signature=void GOEngine_Implement_GOEEntityMoveToDirect__StartMove (GOEngine_Implement_GOEEntityMoveToDirect_o* __this, UnityEngine_Vector3_o startPos, UnityEngine_Vector3_o endPos, float time, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToDirect$$OnDestroy | Address=30997336 | Signature=void GOEngine_Implement_GOEEntityMoveToDirect__OnDestroy (GOEngine_Implement_GOEEntityMoveToDirect_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToDirect$$.ctor | Address=30997384 | Signature=void GOEngine_Implement_GOEEntityMoveToDirect___ctor (GOEngine_Implement_GOEEntityMoveToDirect_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$.ctor | Address=25352012 | Signature=void GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket___ctor (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o __this, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o velocity, UnityEngine_Vector3_o faceDir, int32_t moveType, double timestamp, bool isStop, int32_t pathId, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$.ctor | Address=25352268 | Signature=void GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket___ctor (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o __this, double timestamp, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$CompareTo | Address=25352304 | Signature=int32_t GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__CompareTo (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o other, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$Equals | Address=25352400 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__Equals (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o other, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$Equals | Address=25352420 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__Equals (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o __this, Il2CppObject* obj, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$GetHashCode | Address=25352552 | Signature=int32_t GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__GetHashCode (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$op_Equality | Address=25352596 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__op_Equality (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o left, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o right, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$op_Inequality | Address=25352616 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__op_Inequality (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o left, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o right, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$CreateUpperBound | Address=25352736 | Signature=GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket__CreateUpperBound (double timestamp, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacket$$.cctor | Address=25352772 | Signature=void GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket___cctor (const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$Enqueue | Address=25352776 | Signature=void GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__Enqueue (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o item, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$TryPeekFirst | Address=25352920 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__TryPeekFirst (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o* item, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$TryGetFloor | Address=25353188 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__TryGetFloor (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, double timestamp, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o* item, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$TryPeekLast | Address=25353776 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__TryPeekLast (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o* item, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$TryDequeue | Address=25354044 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__TryDequeue (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o* item, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$Clear | Address=25354216 | Signature=void GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__Clear (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$get_Count | Address=25354252 | Signature=int32_t GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer__get_Count (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync.MoveSyncPacketBuffer$$.ctor | Address=25354336 | Signature=void GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer___ctor (GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacketBuffer_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_MoveProxyActor | Address=30997392 | Signature=GOEngine_Implement_GOEActorEntity_o* GOEngine_Implement_GOEEntityMoveToSync__get_MoveProxyActor (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_IsMoving | Address=30997460 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__get_IsMoving (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_IsAirborne | Address=30997468 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__get_IsAirborne (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_IsFalling | Address=30997500 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__get_IsFalling (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_IsJump | Address=30997508 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__get_IsJump (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_IsYuKong | Address=30997516 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__get_IsYuKong (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_AirborneSeq | Address=30997524 | Signature=int32_t GOEngine_Implement_GOEEntityMoveToSync__get_AirborneSeq (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_FaceDirection | Address=30997532 | Signature=System_Nullable_Vector3__o GOEngine_Implement_GOEEntityMoveToSync__get_FaceDirection (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$ResetJumpData | Address=30997544 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__ResetJumpData (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$ResetCommonData | Address=30997560 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__ResetCommonData (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$ResetCorrectionData | Address=30997568 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__ResetCorrectionData (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$ResetMoveData | Address=30997628 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__ResetMoveData (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$ResetAll | Address=30997796 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__ResetAll (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$Update | Address=30997892 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__Update (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$HandleBufferLag | Address=30998868 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__HandleBufferLag (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$InvokeNextFrameAction | Address=30998388 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__InvokeNextFrameAction (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$UpdateCorrection | Address=30998544 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__UpdateCorrection (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$SetCorrectionTarget | Address=31001580 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__SetCorrectionTarget (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o target, System_Action_o* onCorrectionFinished, float correctionDuration, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$UpdateActorPos | Address=31000020 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__UpdateActorPos (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$GetStopHightTolerance | Address=31002716 | Signature=float GOEngine_Implement_GOEEntityMoveToSync__GetStopHightTolerance (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$CheckNearEnd | Address=31002776 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__CheckNearEnd (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o end, int32_t moveType, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$CheckNearEnd | Address=31002172 | Signature=bool GOEngine_Implement_GOEEntityMoveToSync__CheckNearEnd (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$LerpMove | Address=31003432 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__LerpMove (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o target, float speed, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$LerpMove | Address=31001896 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__LerpMove (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o target, float horizontalSpeed, float verticalSpeed, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$UpdateLogicPos | Address=30999664 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__UpdateLogicPos (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$TryDequeuePacket | Address=30999296 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__TryDequeuePacket (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnDequeueMovePacket | Address=31003528 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnDequeueMovePacket (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o packet, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$FixAirborneOnStopMove | Address=31003832 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__FixAirborneOnStopMove (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnDequeueJumpPacket | Address=31003688 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnDequeueJumpPacket (GOEngine_Implement_GOEEntityMoveToSync_o* __this, double now, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o packet, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnJumpStop | Address=31004360 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnJumpStop (GOEngine_Implement_GOEEntityMoveToSync_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o packet, double now, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnJumpAction | Address=31004148 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnJumpAction (GOEngine_Implement_GOEEntityMoveToSync_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o packet, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$GetJumpVerticalVelocity | Address=31004572 | Signature=float GOEngine_Implement_GOEEntityMoveToSync__GetJumpVerticalVelocity (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$GetJumpVelocity | Address=31004460 | Signature=float GOEngine_Implement_GOEEntityMoveToSync__GetJumpVelocity (GOEngine_Implement_GOEEntityMoveToSync_o* __this, GOEngine_Implement_GOEEntityMoveToSync_MoveSyncPacket_o packet, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$UpdateJumpAction | Address=31000832 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__UpdateJumpAction (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$StopJump | Address=31004636 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__StopJump (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$StopMove | Address=31003028 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__StopMove (GOEngine_Implement_GOEEntityMoveToSync_o* __this, int32_t moveType, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$CalcNetworkDelayCompensation | Address=30998112 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__CalcNetworkDelayCompensation (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$get_RenderTimestamp | Address=30998436 | Signature=double GOEngine_Implement_GOEEntityMoveToSync__get_RenderTimestamp (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$SetFaceDirection | Address=31001736 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__SetFaceDirection (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o dir, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$SetRenderPos | Address=31001400 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__SetRenderPos (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o pos, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$FixActorPos | Address=31003440 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__FixActorPos (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o newPos, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$FixActorPosY | Address=31003772 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__FixActorPosY (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o newPos, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$FixActorPosXZByObstacle | Address=31002236 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__FixActorPosXZByObstacle (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o curPos, UnityEngine_Vector3_o newPos, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$FixUphillY | Address=31004652 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__FixUphillY (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o newPos, UnityEngine_Vector3_o curPos, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$FixDownhillY | Address=31004940 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEEntityMoveToSync__FixDownhillY (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o newPos, UnityEngine_Vector3_o curPos, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$Start | Address=31005164 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__Start (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnDestroy | Address=31005168 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnDestroy (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnSyncMove | Address=31005172 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnSyncMove (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o velocity, UnityEngine_Vector3_o faceDir, int32_t moveType, double svrTime, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$OnSyncStop | Address=31005484 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__OnSyncStop (GOEngine_Implement_GOEEntityMoveToSync_o* __this, UnityEngine_Vector3_o stopPos, UnityEngine_Vector3_o faceDir, int32_t moveType, double clientTime, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$ImmediatelyStop | Address=31005816 | Signature=void GOEngine_Implement_GOEEntityMoveToSync__ImmediatelyStop (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$.ctor | Address=31005820 | Signature=void GOEngine_Implement_GOEEntityMoveToSync___ctor (GOEngine_Implement_GOEEntityMoveToSync_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEEntityMoveToSync$$.cctor | Address=31006056 | Signature=void GOEngine_Implement_GOEEntityMoveToSync___cctor (const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass310_0$$.ctor | Address=25347392 | Signature=void GOEngine_Implement_GOEActorEntity___c__DisplayClass310_0___ctor (GOEngine_Implement_GOEActorEntity___c__DisplayClass310_0_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass310_0$$<SetBlendShapeWeight>b__0 | Address=25347400 | Signature=bool GOEngine_Implement_GOEActorEntity___c__DisplayClass310_0___SetBlendShapeWeight_b__0 (GOEngine_Implement_GOEActorEntity___c__DisplayClass310_0_o* __this, UnityEngine_Renderer_o* r, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass311_0$$.ctor | Address=25347780 | Signature=void GOEngine_Implement_GOEActorEntity___c__DisplayClass311_0___ctor (GOEngine_Implement_GOEActorEntity___c__DisplayClass311_0_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass311_0$$<GetBlendShapeWeight>b__0 | Address=25347788 | Signature=bool GOEngine_Implement_GOEActorEntity___c__DisplayClass311_0___GetBlendShapeWeight_b__0 (GOEngine_Implement_GOEActorEntity___c__DisplayClass311_0_o* __this, UnityEngine_Renderer_o* r, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass312_0$$.ctor | Address=25348168 | Signature=void GOEngine_Implement_GOEActorEntity___c__DisplayClass312_0___ctor (GOEngine_Implement_GOEActorEntity___c__DisplayClass312_0_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass312_0$$<ClearBlendShape>b__0 | Address=25348176 | Signature=bool GOEngine_Implement_GOEActorEntity___c__DisplayClass312_0___ClearBlendShape_b__0 (GOEngine_Implement_GOEActorEntity___c__DisplayClass312_0_o* __this, UnityEngine_Renderer_o* r, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass370_0$$.ctor | Address=25348568 | Signature=void GOEngine_Implement_GOEActorEntity___c__DisplayClass370_0___ctor (GOEngine_Implement_GOEActorEntity___c__DisplayClass370_0_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity.<>c__DisplayClass370_0$$<AddFakeShadow>b__0 | Address=25348576 | Signature=void GOEngine_Implement_GOEActorEntity___c__DisplayClass370_0___AddFakeShadow_b__0 (GOEngine_Implement_GOEActorEntity___c__DisplayClass370_0_o* __this, System_String_o* name, UnityEngine_Object_o* obj, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_Id | Address=23456740 | Signature=int64_t GOEngine_Implement_GOEActorEntity__get_Id (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_Id | Address=23456748 | Signature=void GOEngine_Implement_GOEActorEntity__set_Id (GOEngine_Implement_GOEActorEntity_o* __this, int64_t value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_SpwanSN | Address=23456756 | Signature=int32_t GOEngine_Implement_GOEActorEntity__get_SpwanSN (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_SpwanSN | Address=23456764 | Signature=void GOEngine_Implement_GOEActorEntity__set_SpwanSN (GOEngine_Implement_GOEActorEntity_o* __this, int32_t value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_ActorType | Address=23456772 | Signature=int32_t GOEngine_Implement_GOEActorEntity__get_ActorType (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_ActorType | Address=23456780 | Signature=void GOEngine_Implement_GOEActorEntity__set_ActorType (GOEngine_Implement_GOEActorEntity_o* __this, int32_t value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OwnerActorType | Address=23456788 | Signature=int32_t GOEngine_Implement_GOEActorEntity__get_OwnerActorType (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OwnerActorType | Address=23456796 | Signature=void GOEngine_Implement_GOEActorEntity__set_OwnerActorType (GOEngine_Implement_GOEActorEntity_o* __this, int32_t value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_MoveSpeed | Address=23456804 | Signature=float GOEngine_Implement_GOEActorEntity__get_MoveSpeed (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_MoveSpeed | Address=23456812 | Signature=void GOEngine_Implement_GOEActorEntity__set_MoveSpeed (GOEngine_Implement_GOEActorEntity_o* __this, float value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_RotationSpeed | Address=23456820 | Signature=float GOEngine_Implement_GOEActorEntity__get_RotationSpeed (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_RotationSpeed | Address=23456828 | Signature=void GOEngine_Implement_GOEActorEntity__set_RotationSpeed (GOEngine_Implement_GOEActorEntity_o* __this, float value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsAdjustHeight | Address=23456836 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsAdjustHeight (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsAdjustHeight | Address=23456844 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsAdjustHeight (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsNavMove | Address=23456856 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsNavMove (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsNavMove | Address=23456864 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsNavMove (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsFollowMove | Address=23456876 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsFollowMove (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsFollowMove | Address=23456884 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsFollowMove (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_DeepWaterThreshold | Address=23456896 | Signature=float GOEngine_Implement_GOEActorEntity__get_DeepWaterThreshold (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_DeepWaterThreshold | Address=23456904 | Signature=void GOEngine_Implement_GOEActorEntity__set_DeepWaterThreshold (GOEngine_Implement_GOEActorEntity_o* __this, float value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsPreview | Address=23456912 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsPreview (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsPreview | Address=23456920 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsPreview (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_HasMount | Address=23456932 | Signature=bool GOEngine_Implement_GOEActorEntity__get_HasMount (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_HasMount | Address=23456940 | Signature=void GOEngine_Implement_GOEActorEntity__set_HasMount (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsRobot | Address=23456952 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsRobot (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsRobot | Address=23456960 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsRobot (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$.ctor | Address=23456972 | Signature=void GOEngine_Implement_GOEActorEntity___ctor (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$.ctor | Address=23457436 | Signature=void GOEngine_Implement_GOEActorEntity___ctor (GOEngine_Implement_GOEActorEntity_o* __this, int32_t actorType, int32_t ownerActorType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StartActorComponent | Address=23457300 | Signature=void GOEngine_Implement_GOEActorEntity__StartActorComponent (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddActorComponent | Address=23457620 | Signature=void GOEngine_Implement_GOEActorEntity__AddActorComponent (GOEngine_Implement_GOEActorEntity_o* __this, int32_t actorType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUpdate | Address=23458604 | Signature=System_Action_o* GOEngine_Implement_GOEActorEntity__get_OnUpdate (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUpdate | Address=23458612 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUpdate (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnGetSkillModifyData | Address=23458620 | Signature=System_Func_string__int__string__float__o* GOEngine_Implement_GOEActorEntity__get_OnGetSkillModifyData (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnGetSkillModifyData | Address=23458628 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnGetSkillModifyData (GOEngine_Implement_GOEActorEntity_o* __this, System_Func_string__int__string__float__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$Pause | Address=23458636 | Signature=void GOEngine_Implement_GOEActorEntity__Pause (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$Restart | Address=23458720 | Signature=void GOEngine_Implement_GOEActorEntity__Restart (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$Update | Address=23458784 | Signature=void GOEngine_Implement_GOEActorEntity__Update (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnLoadPost | Address=23458872 | Signature=void GOEngine_Implement_GOEActorEntity__OnLoadPost (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$Destroy | Address=23460336 | Signature=void GOEngine_Implement_GOEActorEntity__Destroy (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$DestoryObject | Address=23460524 | Signature=void GOEngine_Implement_GOEActorEntity__DestoryObject (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnChangeRes | Address=23461400 | Signature=void GOEngine_Implement_GOEActorEntity__OnChangeRes (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetBindPoint | Address=23462112 | Signature=UnityEngine_Transform_o* GOEngine_Implement_GOEActorEntity__GetBindPoint (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, bool isSearchPoint, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetIsHaveBindPoint | Address=23462712 | Signature=bool GOEngine_Implement_GOEActorEntity__GetIsHaveBindPoint (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsShowEffect | Address=23462904 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsShowEffect (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsShowEffect | Address=23462912 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsShowEffect (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_MovementController | Address=23462924 | Signature=GOEngine_IMovementController_o* GOEngine_Implement_GOEActorEntity__get_MovementController (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_MovementController | Address=23462932 | Signature=void GOEngine_Implement_GOEActorEntity__set_MovementController (GOEngine_Implement_GOEActorEntity_o* __this, GOEngine_IMovementController_o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserSwim | Address=23462940 | Signature=System_Action_bool__o* GOEngine_Implement_GOEActorEntity__get_OnUserSwim (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserSwim | Address=23462948 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserSwim (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_bool__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnEntityCCLand | Address=23462956 | Signature=Utils_SafeAction_o GOEngine_Implement_GOEActorEntity__get_OnEntityCCLand (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnEntityCCLand | Address=23462964 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnEntityCCLand (GOEngine_Implement_GOEActorEntity_o* __this, Utils_SafeAction_o value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnEntityCCMoveDone | Address=23462972 | Signature=Utils_SafeAction_Vector3__o GOEngine_Implement_GOEActorEntity__get_OnEntityCCMoveDone (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnEntityCCMoveDone | Address=23462980 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnEntityCCMoveDone (GOEngine_Implement_GOEActorEntity_o* __this, Utils_SafeAction_Vector3__o value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserColliderMoveStuck | Address=23462988 | Signature=System_Action_o* GOEngine_Implement_GOEActorEntity__get_OnUserColliderMoveStuck (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserColliderMoveStuck | Address=23462996 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserColliderMoveStuck (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnCCColliderHit | Address=23463004 | Signature=System_Action_ControllerColliderHit__o* GOEngine_Implement_GOEActorEntity__get_OnCCColliderHit (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnCCColliderHit | Address=23463012 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnCCColliderHit (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_ControllerColliderHit__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnHitMargin | Address=23463020 | Signature=System_Action_Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnHitMargin (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnHitMargin | Address=23463028 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnHitMargin (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetPath | Address=23463036 | Signature=System_Collections_Generic_List_Vector3__o* GOEngine_Implement_GOEActorEntity__GetPath (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$MoveDir | Address=23463064 | Signature=bool GOEngine_Implement_GOEActorEntity__MoveDir (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector2_o dir, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RotateDir | Address=23463092 | Signature=void GOEngine_Implement_GOEActorEntity__RotateDir (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector2_o dir, float rotateSpeed, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$MoveTo | Address=23463112 | Signature=bool GOEngine_Implement_GOEActorEntity__MoveTo (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, float reachDistance, float targetActDistance, bool isOpenRoad, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$MoveTo | Address=23463144 | Signature=bool GOEngine_Implement_GOEActorEntity__MoveTo (GOEngine_Implement_GOEActorEntity_o* __this, System_Collections_Generic_List_Vector3__o* path, System_Collections_Generic_List_Vector3__o* faceDir, float heightOffset, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RemoteSimulatedMoveTo | Address=23463172 | Signature=bool GOEngine_Implement_GOEActorEntity__RemoteSimulatedMoveTo (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o start, UnityEngine_Vector3_o target, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ProjectToPathT | Address=23463180 | Signature=float GOEngine_Implement_GOEActorEntity__ProjectToPathT (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RemoteSimulatedCorrection | Address=23463188 | Signature=void GOEngine_Implement_GOEActorEntity__RemoteSimulatedCorrection (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o svrPos, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$MoveToDirection | Address=23463192 | Signature=bool GOEngine_Implement_GOEActorEntity__MoveToDirection (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o moveDir, UnityEngine_Vector3_o faceDir, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$MoveStraight | Address=23463200 | Signature=bool GOEngine_Implement_GOEActorEntity__MoveStraight (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o end, float speed, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$MoveStraightByTime | Address=23463228 | Signature=bool GOEngine_Implement_GOEActorEntity__MoveStraightByTime (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o end, float time, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$IsMoving | Address=23463256 | Signature=bool GOEngine_Implement_GOEActorEntity__IsMoving (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetAirborneSeq | Address=23463340 | Signature=int32_t GOEngine_Implement_GOEActorEntity__GetAirborneSeq (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$IsAirborne | Address=23463380 | Signature=bool GOEngine_Implement_GOEActorEntity__IsAirborne (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$IsFalling | Address=23463460 | Signature=bool GOEngine_Implement_GOEActorEntity__IsFalling (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$IsJump | Address=23463544 | Signature=bool GOEngine_Implement_GOEActorEntity__IsJump (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$IsYuKong | Address=23463628 | Signature=bool GOEngine_Implement_GOEActorEntity__IsYuKong (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetHeightAboveGround | Address=23463712 | Signature=float GOEngine_Implement_GOEActorEntity__GetHeightAboveGround (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetJumpVerticalVelocity | Address=23463872 | Signature=float GOEngine_Implement_GOEActorEntity__GetJumpVerticalVelocity (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$Jump | Address=23463916 | Signature=bool GOEngine_Implement_GOEActorEntity__Jump (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$YuKong | Address=23463936 | Signature=bool GOEngine_Implement_GOEActorEntity__YuKong (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$CheckActionMutexCD | Address=23463956 | Signature=bool GOEngine_Implement_GOEActorEntity__CheckActionMutexCD (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnSyncMove | Address=23463976 | Signature=void GOEngine_Implement_GOEActorEntity__OnSyncMove (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o velocity, UnityEngine_Vector3_o faceDir, int32_t moveType, double svrTime, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnSyncStop | Address=23464020 | Signature=void GOEngine_Implement_GOEActorEntity__OnSyncStop (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o stopPos, UnityEngine_Vector3_o faceDir, int32_t moveType, double clientTime, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnSyncAdjustPos | Address=23464040 | Signature=void GOEngine_Implement_GOEActorEntity__OnSyncAdjustPos (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o faceDir, double svrTime, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ForceStopCC | Address=23464044 | Signature=void GOEngine_Implement_GOEActorEntity__ForceStopCC (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopMove | Address=23464208 | Signature=void GOEngine_Implement_GOEActorEntity__StopMove (GOEngine_Implement_GOEActorEntity_o* __this, bool serverStop, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopUserRotate | Address=23464296 | Signature=void GOEngine_Implement_GOEActorEntity__StopUserRotate (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMoveSpeedRatio | Address=23464316 | Signature=void GOEngine_Implement_GOEActorEntity__SetMoveSpeedRatio (GOEngine_Implement_GOEActorEntity_o* __this, float ratio, float time, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_IsUseRotateRadius | Address=23464344 | Signature=void GOEngine_Implement_GOEActorEntity__set_IsUseRotateRadius (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsUseRotateRadius | Address=23464356 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsUseRotateRadius (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_RotateRadius | Address=23464364 | Signature=float GOEngine_Implement_GOEActorEntity__get_RotateRadius (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_RotateRadius | Address=23464372 | Signature=void GOEngine_Implement_GOEActorEntity__set_RotateRadius (GOEngine_Implement_GOEActorEntity_o* __this, float value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$DirectSetPos | Address=23464380 | Signature=void GOEngine_Implement_GOEActorEntity__DirectSetPos (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$CheckInWater | Address=23464576 | Signature=void GOEngine_Implement_GOEActorEntity__CheckInWater (GOEngine_Implement_GOEActorEntity_o* __this, GOEngine_IEntity_o* entity, int32_t hitLayer, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$CheckInWater | Address=23464924 | Signature=void GOEngine_Implement_GOEActorEntity__CheckInWater (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, bool* isInWater, bool* isInDeepWater, bool isSetStatus, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$CheckInWater | Address=23465076 | Signature=void GOEngine_Implement_GOEActorEntity__CheckInWater (GOEngine_Implement_GOEActorEntity_o* __this, bool* isInWater, bool* isInDeepWater, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PauseMove | Address=23465220 | Signature=void GOEngine_Implement_GOEActorEntity__PauseMove (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RestartMove | Address=23465224 | Signature=void GOEngine_Implement_GOEActorEntity__RestartMove (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnMoveFromTargetDistance | Address=23465228 | Signature=System_Action_o* GOEngine_Implement_GOEActorEntity__get_OnMoveFromTargetDistance (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnMoveFromTargetDistance | Address=23465236 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnMoveFromTargetDistance (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUseRide | Address=23465244 | Signature=System_Action_float__o* GOEngine_Implement_GOEActorEntity__get_OnUseRide (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUseRide | Address=23465252 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUseRide (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_float__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserRotate | Address=23465260 | Signature=System_Action_Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnUserRotate (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserRotate | Address=23465268 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserRotate (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnInWater | Address=23465276 | Signature=System_Action_bool__bool__o* GOEngine_Implement_GOEActorEntity__get_OnInWater (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnInWater | Address=23465284 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnInWater (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_bool__bool__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnInBattle | Address=23465292 | Signature=System_Func_bool__o* GOEngine_Implement_GOEActorEntity__get_OnInBattle (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnInBattle | Address=23465300 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnInBattle (GOEngine_Implement_GOEActorEntity_o* __this, System_Func_bool__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_GetMoveTimestamp | Address=23465308 | Signature=System_Func_double__o* GOEngine_Implement_GOEActorEntity__get_GetMoveTimestamp (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_GetMoveTimestamp | Address=23465316 | Signature=void GOEngine_Implement_GOEActorEntity__set_GetMoveTimestamp (GOEngine_Implement_GOEActorEntity_o* __this, System_Func_double__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_GetJitter | Address=23465324 | Signature=System_Func_float__o* GOEngine_Implement_GOEActorEntity__get_GetJitter (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_GetJitter | Address=23465332 | Signature=void GOEngine_Implement_GOEActorEntity__set_GetJitter (GOEngine_Implement_GOEActorEntity_o* __this, System_Func_float__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_GetRtt | Address=23465340 | Signature=System_Func_float__o* GOEngine_Implement_GOEActorEntity__get_GetRtt (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_GetRtt | Address=23465348 | Signature=void GOEngine_Implement_GOEActorEntity__set_GetRtt (GOEngine_Implement_GOEActorEntity_o* __this, System_Func_float__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_MoveDirection | Address=23465356 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEActorEntity__get_MoveDirection (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_FaceDirection | Address=23465492 | Signature=UnityEngine_Vector3_o GOEngine_Implement_GOEActorEntity__get_FaceDirection (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetPos | Address=23465724 | Signature=void GOEngine_Implement_GOEActorEntity__SetPos (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o v, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetCharacterController | Address=23465840 | Signature=GOEngine_Implement_GOEEntityCharacterController_o* GOEngine_Implement_GOEActorEntity__GetCharacterController (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetJumpController | Address=23465848 | Signature=GOEngine_Implement_GOEEntityJump_o* GOEngine_Implement_GOEActorEntity__GetJumpController (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnColliderSet | Address=23465856 | Signature=void GOEngine_Implement_GOEActorEntity__OnColliderSet (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserQingGongDirSync | Address=23465924 | Signature=System_Action_int__Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnUserQingGongDirSync (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserQingGongDirSync | Address=23465932 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserQingGongDirSync (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_int__Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserGingGongSync | Address=23465940 | Signature=System_Action_int__Vector3__Vector3__float__float__float__o* GOEngine_Implement_GOEActorEntity__get_OnUserGingGongSync (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserGingGongSync | Address=23465948 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserGingGongSync (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_int__Vector3__Vector3__float__float__float__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserQingGongStart | Address=23465956 | Signature=System_Action_int__Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnUserQingGongStart (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserQingGongStart | Address=23465964 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserQingGongStart (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_int__Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserGingGongStop | Address=23465972 | Signature=System_Action_float__Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnUserGingGongStop (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserGingGongStop | Address=23465980 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserGingGongStop (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_float__Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnQingGongFall | Address=23465988 | Signature=System_Action_o* GOEngine_Implement_GOEActorEntity__get_OnQingGongFall (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnQingGongFall | Address=23465996 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnQingGongFall (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongTo | Address=23466004 | Signature=bool GOEngine_Implement_GOEActorEntity__QingGongTo (GOEngine_Implement_GOEActorEntity_o* __this, int32_t index, float hmoveSpeed, float vmoveSpeed, System_Tuple_float__float__o* hMoveSpeedTime, float simulateHMoveSpeed, float simulateHMoveSpeedLimit, float forbidenDirTime, float gravity, System_Tuple_float__float__o* gravityTime, float defaultGravity, float duration, float maxSpeed, float defaultHMoveSpeed, float playNextSFTime, System_Action_float__o* finishAct, System_Action_int__o* OnQingGongAct, System_Action_o* HMoveSpeedChanged, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongSyncTo | Address=23466048 | Signature=bool GOEngine_Implement_GOEActorEntity__QingGongSyncTo (GOEngine_Implement_GOEActorEntity_o* __this, int32_t qinggongIndex, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o dir, System_Action_float__o* finishAct, System_Action_int__o* OnQingGongAct, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongSyncMoveDir | Address=23466068 | Signature=void GOEngine_Implement_GOEActorEntity__QingGongSyncMoveDir (GOEngine_Implement_GOEActorEntity_o* __this, int32_t qinggongIndex, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o dir, System_Action_int__o* OnQingGongAct, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongSyncStop | Address=23466088 | Signature=void GOEngine_Implement_GOEActorEntity__QingGongSyncStop (GOEngine_Implement_GOEActorEntity_o* __this, float landSpeed, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o dir, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongForceStop | Address=23466108 | Signature=void GOEngine_Implement_GOEActorEntity__QingGongForceStop (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o pos, UnityEngine_Vector3_o dir, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ClentQingGongForceStop | Address=23466128 | Signature=void GOEngine_Implement_GOEActorEntity__ClentQingGongForceStop (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongMoveDir | Address=23466148 | Signature=void GOEngine_Implement_GOEActorEntity__QingGongMoveDir (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector2_o dir, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$QingGongFall | Address=23466168 | Signature=void GOEngine_Implement_GOEActorEntity__QingGongFall (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_int__o* onFall, System_Action_float__o* onLand, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_IsJumpPoint | Address=23466188 | Signature=bool GOEngine_Implement_GOEActorEntity__get_IsJumpPoint (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserJumpPointStart | Address=23466220 | Signature=System_Action_int__Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnUserJumpPointStart (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserJumpPointStart | Address=23466228 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserJumpPointStart (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_int__Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnUserJumpPointStop | Address=23466236 | Signature=System_Action_int__Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnUserJumpPointStop (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnUserJumpPointStop | Address=23466244 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnUserJumpPointStop (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_int__Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StartJumpPointMontion | Address=23466252 | Signature=void GOEngine_Implement_GOEActorEntity__StartJumpPointMontion (GOEngine_Implement_GOEActorEntity_o* __this, int32_t jumpPointSN, System_Collections_Generic_List_Vector3__o* points, System_Collections_Generic_List_float__o* times, float toards, System_Action_o* OnFinish, System_Action_int__int__o* OnJumpPoints, System_Collections_Generic_List_AnimationCurve__o* curves, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopJumpPointMontion | Address=23466280 | Signature=void GOEngine_Implement_GOEActorEntity__StopJumpPointMontion (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PlayAct | Address=23422232 | Signature=GOEngine_IGOEEntityAct_o* GOEngine_Implement_GOEActorEntity__PlayAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, GOEngine_ActType_array* mask, bool isIgnoreBlock, uint32_t effectFlag, float speed, float autoModelSize, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PlayAct | Address=23466308 | Signature=GOEngine_IGOEEntityAct_o* GOEngine_Implement_GOEActorEntity__PlayAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, GOEngine_IEntity_o* target, UnityEngine_Vector3_o targetPos, GOEngine_ActType_array* mask, bool isHeroSource, bool isHitperformance, float hitEfffectScale, uint32_t effectFlag, float speed, float autoModelSize, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PlayAct | Address=23466672 | Signature=void GOEngine_Implement_GOEActorEntity__PlayAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* type, System_String_o* name, GOEngine_ActType_array* mask, float speed, float autoModelSize, float lifeTime, System_Collections_Generic_Dictionary_string__object__o* param, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PreLoadAct | Address=23466952 | Signature=GOEngine_IGOEEntityAct_o* GOEngine_Implement_GOEActorEntity__PreLoadAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopAct | Address=23467108 | Signature=void GOEngine_Implement_GOEActorEntity__StopAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnClientMagicMove | Address=23467484 | Signature=System_Action_Vector3__Vector3__o* GOEngine_Implement_GOEActorEntity__get_OnClientMagicMove (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnClientMagicMove | Address=23467492 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnClientMagicMove (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_Vector3__Vector3__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopAct | Address=23467500 | Signature=void GOEngine_Implement_GOEActorEntity__StopAct (GOEngine_Implement_GOEActorEntity_o* __this, System_Collections_Generic_HashSet_string__o* exclude, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopActSound | Address=23467908 | Signature=void GOEngine_Implement_GOEActorEntity__StopActSound (GOEngine_Implement_GOEActorEntity_o* __this, System_Collections_Generic_HashSet_string__o* exclude, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$BreakAllAct | Address=23468196 | Signature=void GOEngine_Implement_GOEActorEntity__BreakAllAct (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$BreakAct | Address=23468532 | Signature=void GOEngine_Implement_GOEActorEntity__BreakAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$BreakAct | Address=23468908 | Signature=void GOEngine_Implement_GOEActorEntity__BreakAct (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, int64_t type, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PauseAct | Address=23469308 | Signature=void GOEngine_Implement_GOEActorEntity__PauseAct (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ResumeAct | Address=23469668 | Signature=void GOEngine_Implement_GOEActorEntity__ResumeAct (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetActSpeed | Address=23469316 | Signature=void GOEngine_Implement_GOEActorEntity__SetActSpeed (GOEngine_Implement_GOEActorEntity_o* __this, float actSpeed, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$IsPlayingAct | Address=23469676 | Signature=bool GOEngine_Implement_GOEActorEntity__IsPlayingAct (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddMontionAilityFlag | Address=23470044 | Signature=void GOEngine_Implement_GOEActorEntity__AddMontionAilityFlag (GOEngine_Implement_GOEActorEntity_o* __this, int32_t flag, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RemoveMontionAilityFlag | Address=23470632 | Signature=void GOEngine_Implement_GOEActorEntity__RemoveMontionAilityFlag (GOEngine_Implement_GOEActorEntity_o* __this, int32_t flag, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetDefaultMontionAilityFlag | Address=23471220 | Signature=void GOEngine_Implement_GOEActorEntity__SetDefaultMontionAilityFlag (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMontionAilityFlag | Address=23471232 | Signature=void GOEngine_Implement_GOEActorEntity__SetMontionAilityFlag (GOEngine_Implement_GOEActorEntity_o* __this, int32_t flag, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetMotionAilityFlags | Address=23471240 | Signature=int32_t GOEngine_Implement_GOEActorEntity__GetMotionAilityFlags (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_LastAnimatorTrigger | Address=23471248 | Signature=System_String_o* GOEngine_Implement_GOEActorEntity__get_LastAnimatorTrigger (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_LastAnimatorTrigger | Address=23471256 | Signature=void GOEngine_Implement_GOEActorEntity__set_LastAnimatorTrigger (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$InitAnimator | Address=23459720 | Signature=void GOEngine_Implement_GOEActorEntity__InitAnimator (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$InitAnimatorRecorder | Address=23459944 | Signature=void GOEngine_Implement_GOEActorEntity__InitAnimatorRecorder (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ClearAnimator | Address=23460436 | Signature=void GOEngine_Implement_GOEActorEntity__ClearAnimator (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ResetTrigger | Address=23471688 | Signature=void GOEngine_Implement_GOEActorEntity__ResetTrigger (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetTrigger | Address=23471828 | Signature=void GOEngine_Implement_GOEActorEntity__SetTrigger (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, bool val, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ResetTrigger | Address=23472036 | Signature=void GOEngine_Implement_GOEActorEntity__ResetTrigger (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetTrigger | Address=23471864 | Signature=void GOEngine_Implement_GOEActorEntity__SetTrigger (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetAnimatorSpeed | Address=23471392 | Signature=void GOEngine_Implement_GOEActorEntity__SetAnimatorSpeed (GOEngine_Implement_GOEActorEntity_o* __this, float speed, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetBool | Address=23472064 | Signature=void GOEngine_Implement_GOEActorEntity__SetBool (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, bool val, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetFloat | Address=23471660 | Signature=void GOEngine_Implement_GOEActorEntity__SetFloat (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, float val, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetInteger | Address=23472096 | Signature=void GOEngine_Implement_GOEActorEntity__SetInteger (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, int32_t val, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetEnable | Address=23472124 | Signature=void GOEngine_Implement_GOEActorEntity__SetEnable (GOEngine_Implement_GOEActorEntity_o* __this, bool isOn, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$DoPlay | Address=23472156 | Signature=void GOEngine_Implement_GOEActorEntity__DoPlay (GOEngine_Implement_GOEActorEntity_o* __this, int32_t nameHase, float normalizedTransitionDuration, int32_t layer, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$Reset2Motion | Address=23472184 | Signature=void GOEngine_Implement_GOEActorEntity__Reset2Motion (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetLayerWeight | Address=23472288 | Signature=void GOEngine_Implement_GOEActorEntity__SetLayerWeight (GOEngine_Implement_GOEActorEntity_o* __this, int32_t layerIndex, float weight, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetLayerWeight | Address=23472316 | Signature=float GOEngine_Implement_GOEActorEntity__GetLayerWeight (GOEngine_Implement_GOEActorEntity_o* __this, int32_t layerIndex, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_ActorAvatarInst | Address=23460040 | Signature=GOEngine_ActorAvatar_o* GOEngine_Implement_GOEActorEntity__get_ActorAvatarInst (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetAvatarTypeVisible | Address=23472348 | Signature=void GOEngine_Implement_GOEActorEntity__SetAvatarTypeVisible (GOEngine_Implement_GOEActorEntity_o* __this, int32_t avatarType, bool isVisible, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnBindBonesEvent | Address=23472404 | Signature=void GOEngine_Implement_GOEActorEntity__OnBindBonesEvent (GOEngine_Implement_GOEActorEntity_o* __this, int32_t type, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddPart | Address=23472480 | Signature=void GOEngine_Implement_GOEActorEntity__AddPart (GOEngine_Implement_GOEActorEntity_o* __this, System_Collections_Generic_Dictionary_int__string__o* partNameArray, System_Action_o* allLoadedCallback, bool realCombine, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetWeaponLinkNames | Address=23472568 | Signature=void GOEngine_Implement_GOEActorEntity__SetWeaponLinkNames (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* hand, System_String_o* back, float weaponTypeFloat, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$CombineAllParts | Address=23472748 | Signature=void GOEngine_Implement_GOEActorEntity__CombineAllParts (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$BindPartEffect | Address=23472804 | Signature=void GOEngine_Implement_GOEActorEntity__BindPartEffect (GOEngine_Implement_GOEActorEntity_o* __this, int32_t avatarType, System_String_o* partName, System_String_o* effectName, System_String_o* effectBindPoint, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ReleaseAllPartLoadEndCallBack | Address=23472884 | Signature=void GOEngine_Implement_GOEActorEntity__ReleaseAllPartLoadEndCallBack (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_WeaponState | Address=23472944 | Signature=int32_t GOEngine_Implement_GOEActorEntity__get_WeaponState (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_WeaponState | Address=23472976 | Signature=void GOEngine_Implement_GOEActorEntity__set_WeaponState (GOEngine_Implement_GOEActorEntity_o* __this, int32_t value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ForeachRenderers | Address=23473128 | Signature=void GOEngine_Implement_GOEActorEntity__ForeachRenderers (GOEngine_Implement_GOEActorEntity_o* __this, System_Func_Renderer__bool__o* callBack, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetBlendShapeWeight | Address=23473452 | Signature=void GOEngine_Implement_GOEActorEntity__SetBlendShapeWeight (GOEngine_Implement_GOEActorEntity_o* __this, int32_t blendShapeIndex, float weight, int32_t avatarType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetBlendShapeWeight | Address=23473692 | Signature=float GOEngine_Implement_GOEActorEntity__GetBlendShapeWeight (GOEngine_Implement_GOEActorEntity_o* __this, int32_t blendShapeIndex, int32_t avatarType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ClearBlendShape | Address=23473948 | Signature=void GOEngine_Implement_GOEActorEntity__ClearBlendShape (GOEngine_Implement_GOEActorEntity_o* __this, int32_t avatarType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnDestroy | Address=23474164 | Signature=void GOEngine_Implement_GOEActorEntity__OnDestroy (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$EnableLookAtTarget | Address=23474204 | Signature=void GOEngine_Implement_GOEActorEntity__EnableLookAtTarget (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Transform_o* lookAtTarget, bool enable, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_RenderEffectControllder | Address=23474508 | Signature=GOEngine_RenderEffectController_o* GOEngine_Implement_GOEActorEntity__get_RenderEffectControllder (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StartEffect | Address=23474808 | Signature=void GOEngine_Implement_GOEActorEntity__StartEffect (GOEngine_Implement_GOEActorEntity_o* __this, int32_t avatarType, int32_t effectType, System_Action_o* callback, bool onlyMount, System_Object_array* data, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StopEffect | Address=23475344 | Signature=void GOEngine_Implement_GOEActorEntity__StopEffect (GOEngine_Implement_GOEActorEntity_o* __this, int32_t effectType, int32_t avatarType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$CheckEffect | Address=23475532 | Signature=bool GOEngine_Implement_GOEActorEntity__CheckEffect (GOEngine_Implement_GOEActorEntity_o* __this, int32_t effect, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_OnRenderEffectStop | Address=23475716 | Signature=System_Action_ERenderEffect__o* GOEngine_Implement_GOEActorEntity__get_OnRenderEffectStop (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_OnRenderEffectStop | Address=23475724 | Signature=void GOEngine_Implement_GOEActorEntity__set_OnRenderEffectStop (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_ERenderEffect__o* value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddSpecialMaterials | Address=23475732 | Signature=void GOEngine_Implement_GOEActorEntity__AddSpecialMaterials (GOEngine_Implement_GOEActorEntity_o* __this, System_Collections_Generic_List_Material__o* specialList, int32_t partType, bool onlyMount, bool replace, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RemoveSpecialMaterials | Address=23476792 | Signature=void GOEngine_Implement_GOEActorEntity__RemoveSpecialMaterials (GOEngine_Implement_GOEActorEntity_o* __this, int32_t partType, bool onlyMount, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMaterialColors | Address=23477516 | Signature=void GOEngine_Implement_GOEActorEntity__SetMaterialColors (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Color_o color1, float smoothness1, UnityEngine_Color_o color2, float smoothness2, UnityEngine_Color_o color3, float smoothness3, UnityEngine_Color_o color4, float smoothness4, UnityEngine_Color_o transmission, int32_t materialIndex, int32_t avatarType, bool onlyMount, System_Action_o* callback, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMaterialColors | Address=23478484 | Signature=void GOEngine_Implement_GOEActorEntity__SetMaterialColors (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Color_o color1, float smoothness1, UnityEngine_Color_o color2, float smoothness2, UnityEngine_Color_o color3, float smoothness3, UnityEngine_Color_o color4, float smoothness4, int32_t materialPartIndex, int32_t avatarType, bool onlyMount, System_Action_o* callback, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMaterialColors | Address=23479380 | Signature=void GOEngine_Implement_GOEActorEntity__SetMaterialColors (GOEngine_Implement_GOEActorEntity_o* __this, int32_t materialIndex, UnityEngine_Color_o color, float smoothness, UnityEngine_Color_o transmission, int32_t materialPartIndex, int32_t avatarType, bool onlyMount, System_Action_o* callback, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMaterialColors | Address=23480004 | Signature=void GOEngine_Implement_GOEActorEntity__SetMaterialColors (GOEngine_Implement_GOEActorEntity_o* __this, int32_t materialIndex, UnityEngine_Color_o color, float smoothness, int32_t materialPartIndex, int32_t avatarType, bool onlyMount, System_Action_o* callback, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ResetMaterialColors | Address=23480548 | Signature=void GOEngine_Implement_GOEActorEntity__ResetMaterialColors (GOEngine_Implement_GOEActorEntity_o* __this, bool onlyMount, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$StartMotionShadow | Address=23480552 | Signature=void GOEngine_Implement_GOEActorEntity__StartMotionShadow (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Shader_o* motionShader, float lifeTime, float fadeClearTime, float intervalTime, int32_t shadowNum, UnityEngine_Color_o shadowMainColor, UnityEngine_Color_o shadowRimColor, float shadowRimRange, float shadowRimIntensity, float alpha, System_Action_o* callback, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$BreakMotionShadow | Address=23481192 | Signature=void GOEngine_Implement_GOEActorEntity__BreakMotionShadow (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$PauseMotionShadow | Address=23481336 | Signature=void GOEngine_Implement_GOEActorEntity__PauseMotionShadow (GOEngine_Implement_GOEActorEntity_o* __this, bool pause, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_DeltaTime | Address=23445324 | Signature=float GOEngine_Implement_GOEActorEntity__get_DeltaTime (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_TimeScale | Address=23471264 | Signature=float GOEngine_Implement_GOEActorEntity__get_TimeScale (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_UnScaledDeltaTime | Address=23481484 | Signature=float GOEngine_Implement_GOEActorEntity__get_UnScaledDeltaTime (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetTimeScale | Address=23458700 | Signature=void GOEngine_Implement_GOEActorEntity__SetTimeScale (GOEngine_Implement_GOEActorEntity_o* __this, float localTimeScale, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ResetTimeScale | Address=23481576 | Signature=void GOEngine_Implement_GOEActorEntity__ResetTimeScale (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$DoRecordAnimator | Address=23472440 | Signature=void GOEngine_Implement_GOEActorEntity__DoRecordAnimator (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$DoPlayRecord | Address=23472460 | Signature=void GOEngine_Implement_GOEActorEntity__DoPlayRecord (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetMoveProxyActor | Address=23481596 | Signature=void GOEngine_Implement_GOEActorEntity__SetMoveProxyActor (GOEngine_Implement_GOEActorEntity_o* __this, GOEngine_IGOEActorEntity_o* actorEntity, bool isOwner, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$OnHumanChangeMoveProxy | Address=23481808 | Signature=void GOEngine_Implement_GOEActorEntity__OnHumanChangeMoveProxy (GOEngine_Implement_GOEActorEntity_o* __this, bool isProxy, GOEngine_Implement_GOEActorEntity_o* oldProxy, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetMoveProxyActor | Address=23463856 | Signature=GOEngine_Implement_GOEActorEntity_o* GOEngine_Implement_GOEActorEntity__GetMoveProxyActor (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$GetMoveOwnerActor | Address=23482024 | Signature=GOEngine_Implement_GOEActorEntity_o* GOEngine_Implement_GOEActorEntity__GetMoveOwnerActor (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddEffect | Address=23482040 | Signature=XXE_EffectHandle_o GOEngine_Implement_GOEActorEntity__AddEffect (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, UnityEngine_Transform_o* parent, float time, uint32_t flag, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddEffect | Address=23482468 | Signature=XXE_EffectHandle_o GOEngine_Implement_GOEActorEntity__AddEffect (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, System_String_o* BindPoint, float time, uint32_t flag, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddEffect | Address=23482948 | Signature=XXE_EffectHandle_o GOEngine_Implement_GOEActorEntity__AddEffect (GOEngine_Implement_GOEActorEntity_o* __this, System_String_o* name, System_String_o* BindPoint, UnityEngine_Vector3_o pos, UnityEngine_Quaternion_o rot, UnityEngine_Vector3_o scale, float time, uint32_t flag, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$TimeScaleChanged | Address=23483396 | Signature=void GOEngine_Implement_GOEActorEntity__TimeScaleChanged (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_ShadowType | Address=23483560 | Signature=int32_t GOEngine_Implement_GOEActorEntity__get_ShadowType (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_ShadowType | Address=23483568 | Signature=void GOEngine_Implement_GOEActorEntity__set_ShadowType (GOEngine_Implement_GOEActorEntity_o* __this, int32_t value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$get_WeaponTypeFloat | Address=23483680 | Signature=float GOEngine_Implement_GOEActorEntity__get_WeaponTypeFloat (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$set_WeaponTypeFloat | Address=23483688 | Signature=void GOEngine_Implement_GOEActorEntity__set_WeaponTypeFloat (GOEngine_Implement_GOEActorEntity_o* __this, float value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetShadowType | Address=23483696 | Signature=void GOEngine_Implement_GOEActorEntity__SetShadowType (GOEngine_Implement_GOEActorEntity_o* __this, int32_t shadowType, UnityEngine_Vector3_o offset, UnityEngine_Vector3_o scale, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$RegisteShadowLoadedCallBack | Address=23484940 | Signature=void GOEngine_Implement_GOEActorEntity__RegisteShadowLoadedCallBack (GOEngine_Implement_GOEActorEntity_o* __this, System_Action_o* callBack, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetShadowVisiable | Address=23484948 | Signature=void GOEngine_Implement_GOEActorEntity__SetShadowVisiable (GOEngine_Implement_GOEActorEntity_o* __this, bool value, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetShadowType | Address=23483572 | Signature=void GOEngine_Implement_GOEActorEntity__SetShadowType (GOEngine_Implement_GOEActorEntity_o* __this, int32_t shadowType, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$AddFakeShadow | Address=23484104 | Signature=void GOEngine_Implement_GOEActorEntity__AddFakeShadow (GOEngine_Implement_GOEActorEntity_o* __this, UnityEngine_Vector3_o offset, UnityEngine_Vector3_o scale, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$DelFakeShadow | Address=23461188 | Signature=void GOEngine_Implement_GOEActorEntity__DelFakeShadow (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$SetRenderersCastShadow | Address=23485112 | Signature=void GOEngine_Implement_GOEActorEntity__SetRenderersCastShadow (GOEngine_Implement_GOEActorEntity_o* __this, bool castShadow, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ActorComponentShow | Address=23485396 | Signature=void GOEngine_Implement_GOEActorEntity__ActorComponentShow (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$ActorComponentHide | Address=23485556 | Signature=void GOEngine_Implement_GOEActorEntity__ActorComponentHide (GOEngine_Implement_GOEActorEntity_o* __this, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$.cctor | Address=23485716 | Signature=void GOEngine_Implement_GOEActorEntity___cctor (const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$<AddEffect>b__352_0 | Address=23485720 | Signature=void GOEngine_Implement_GOEActorEntity___AddEffect_b__352_0 (GOEngine_Implement_GOEActorEntity_o* __this, XXE_EffectCtrlBase_o* effect, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$<AddEffect>b__353_0 | Address=23485828 | Signature=void GOEngine_Implement_GOEActorEntity___AddEffect_b__353_0 (GOEngine_Implement_GOEActorEntity_o* __this, XXE_EffectCtrlBase_o* effect, const MethodInfo* method);
+- GOEngine.Implement.GOEActorEntity$$<AddEffect>b__354_0 | Address=23485924 | Signature=void GOEngine_Implement_GOEActorEntity___AddEffect_b__354_0 (GOEngine_Implement_GOEActorEntity_o* __this, XXE_EffectCtrlBase_o* effect, const MethodInfo* method);
 - ETCJoystick.OnMoveStartHandler$$.ctor | Address=15633812 | Signature=void ETCJoystick_OnMoveStartHandler___ctor (ETCJoystick_OnMoveStartHandler_o* __this, const MethodInfo* method);
 - ETCJoystick.OnMoveSpeedHandler$$.ctor | Address=15633736 | Signature=void ETCJoystick_OnMoveSpeedHandler___ctor (ETCJoystick_OnMoveSpeedHandler_o* __this, const MethodInfo* method);
 - ETCJoystick.OnMoveHandler$$.ctor | Address=15633660 | Signature=void ETCJoystick_OnMoveHandler___ctor (ETCJoystick_OnMoveHandler_o* __this, const MethodInfo* method);
@@ -5058,9 +11506,44 @@ This is symbol discovery only; a candidate name does not prove runtime joystick 
 - ETCJoystick$$SetActivated | Address=28577424 | Signature=void ETCJoystick__SetActivated (ETCJoystick_o* __this, const MethodInfo* method);
 - ETCJoystick$$SetVisible | Address=28577520 | Signature=void ETCJoystick__SetVisible (ETCJoystick_o* __this, const MethodInfo* method);
 - ETCJoystick$$GetFirstUIElement | Address=28576540 | Signature=UnityEngine_GameObject_o* ETCJoystick__GetFirstUIElement (ETCJoystick_o* __this, UnityEngine_Vector2_o position, const MethodInfo* method);
+- Utils.Joystick.JoystickMoveEventHandler$$.ctor | Address=15713456 | Signature=void Utils_Joystick_JoystickMoveEventHandler___ctor (Utils_Joystick_JoystickMoveEventHandler_o* __this, Il2CppObject* object, intptr_t method, const MethodInfo* method);
+- Utils.Joystick.JoystickMoveEventHandler$$Invoke | Address=15713472 | Signature=void Utils_Joystick_JoystickMoveEventHandler__Invoke (Utils_Joystick_JoystickMoveEventHandler_o* __this, float degree, UnityEngine_Vector2_o axis, UnityEngine_Vector2_o value, const MethodInfo* method);
+- Utils.Joystick.JoystickMoveEventHandler$$BeginInvoke | Address=15714132 | Signature=System_IAsyncResult_o* Utils_Joystick_JoystickMoveEventHandler__BeginInvoke (Utils_Joystick_JoystickMoveEventHandler_o* __this, float degree, UnityEngine_Vector2_o axis, UnityEngine_Vector2_o value, System_AsyncCallback_o* callback, Il2CppObject* object, const MethodInfo* method);
+- Utils.Joystick.JoystickMoveEventHandler$$EndInvoke | Address=15714336 | Signature=void Utils_Joystick_JoystickMoveEventHandler__EndInvoke (Utils_Joystick_JoystickMoveEventHandler_o* __this, System_IAsyncResult_o* result, const MethodInfo* method);
 - Utils.Joystick$$get_ETCJoystick | Address=34631996 | Signature=ETCJoystick_o* Utils_Joystick__get_ETCJoystick (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$get_Enable | Address=34632004 | Signature=bool Utils_Joystick__get_Enable (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_Enable | Address=34632032 | Signature=void Utils_Joystick__set_Enable (Utils_Joystick_o* __this, bool value, const MethodInfo* method);
+- Utils.Joystick$$get_AnchorOffset | Address=34632064 | Signature=UnityEngine_Vector2_o Utils_Joystick__get_AnchorOffset (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_AnchorOffset | Address=34632092 | Signature=void Utils_Joystick__set_AnchorOffset (Utils_Joystick_o* __this, UnityEngine_Vector2_o value, const MethodInfo* method);
+- Utils.Joystick$$get_Visible | Address=34632120 | Signature=bool Utils_Joystick__get_Visible (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_Visible | Address=34632148 | Signature=void Utils_Joystick__set_Visible (Utils_Joystick_o* __this, bool value, const MethodInfo* method);
+- Utils.Joystick$$ForceResetJoyStick | Address=34632180 | Signature=void Utils_Joystick__ForceResetJoyStick (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$get_EnableXAxis | Address=34632324 | Signature=bool Utils_Joystick__get_EnableXAxis (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_EnableXAxis | Address=34632364 | Signature=void Utils_Joystick__set_EnableXAxis (Utils_Joystick_o* __this, bool value, const MethodInfo* method);
+- Utils.Joystick$$get_EnableYAxis | Address=34632408 | Signature=bool Utils_Joystick__get_EnableYAxis (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_EnableYAxis | Address=34632448 | Signature=void Utils_Joystick__set_EnableYAxis (Utils_Joystick_o* __this, bool value, const MethodInfo* method);
+- Utils.Joystick$$get_Name | Address=34632492 | Signature=System_String_o* Utils_Joystick__get_Name (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_Name | Address=34632500 | Signature=void Utils_Joystick__set_Name (Utils_Joystick_o* __this, System_String_o* value, const MethodInfo* method);
+- Utils.Joystick$$get_Axis | Address=34632508 | Signature=UnityEngine_Vector2_o Utils_Joystick__get_Axis (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$get_JoystickType | Address=34632560 | Signature=int32_t Utils_Joystick__get_JoystickType (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_JoystickType | Address=34632588 | Signature=void Utils_Joystick__set_JoystickType (Utils_Joystick_o* __this, int32_t value, const MethodInfo* method);
+- Utils.Joystick$$get_DynamicArea | Address=34632616 | Signature=int32_t Utils_Joystick__get_DynamicArea (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_DynamicArea | Address=34632644 | Signature=void Utils_Joystick__set_DynamicArea (Utils_Joystick_o* __this, int32_t value, const MethodInfo* method);
+- Utils.Joystick$$get_Anchor | Address=34632672 | Signature=int32_t Utils_Joystick__get_Anchor (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_Anchor | Address=34632700 | Signature=void Utils_Joystick__set_Anchor (Utils_Joystick_o* __this, int32_t value, const MethodInfo* method);
+- Utils.Joystick$$get_DynamicKeepShow | Address=34632728 | Signature=bool Utils_Joystick__get_DynamicKeepShow (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$set_DynamicKeepShow | Address=34632756 | Signature=void Utils_Joystick__set_DynamicKeepShow (Utils_Joystick_o* __this, bool value, const MethodInfo* method);
+- Utils.Joystick$$get_IsOnDrag | Address=34632788 | Signature=bool Utils_Joystick__get_IsOnDrag (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$get_TouchIndex | Address=34632816 | Signature=int32_t Utils_Joystick__get_TouchIndex (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$.ctor | Address=34632844 | Signature=void Utils_Joystick___ctor (Utils_Joystick_o* __this, System_String_o* name, ETCJoystick_o* ej, const MethodInfo* method);
+- Utils.Joystick$$EasyJoystick_On_JoystickMoveEnd | Address=34633796 | Signature=void Utils_Joystick__EasyJoystick_On_JoystickMoveEnd (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$EasyJoystick_On_JoystickMoveStart | Address=34633816 | Signature=void Utils_Joystick__EasyJoystick_On_JoystickMoveStart (Utils_Joystick_o* __this, UnityEngine_Vector2_o vector2, const MethodInfo* method);
+- Utils.Joystick$$EasyJoystick_On_JoystickMove | Address=34633836 | Signature=void Utils_Joystick__EasyJoystick_On_JoystickMove (Utils_Joystick_o* __this, UnityEngine_Vector2_o move, const MethodInfo* method);
+- Utils.Joystick$$EasyJoystick_On_JoystickTouchStart | Address=34633956 | Signature=void Utils_Joystick__EasyJoystick_On_JoystickTouchStart (Utils_Joystick_o* __this, const MethodInfo* method);
+- Utils.Joystick$$EasyJoystick_On_JoystickTouchUp | Address=34633976 | Signature=void Utils_Joystick__EasyJoystick_On_JoystickTouchUp (Utils_Joystick_o* __this, bool inThumb, bool isHandUp, const MethodInfo* method);
+- Utils.Joystick$$Destroy | Address=34634096 | Signature=void Utils_Joystick__Destroy (Utils_Joystick_o* __this, const MethodInfo* method);
 
-Joystick/actor methods emitted: 39
+Joystick/actor methods emitted: 472
 
 
 ## Joystick ARM64 call-target method lookup
