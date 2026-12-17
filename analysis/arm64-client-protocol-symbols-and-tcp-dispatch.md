@@ -530,3 +530,20 @@ Workflow commits:
 - `bdb9832c0c6643143e2df33a7307c9d5fd6c38e9` — correct per-assembly input-path handling.
 
 Validation status at report update: run `49955537160` (the corrected workflow revision) had completed tool installation and was processing the original APK download/metadata extraction; no ILProject source output or artifact was yet available. The immediately preceding run `49955514488` had completed APK download and IL2CPP dump generation and was still in native disassembly. Consequently, no new core login message ID, protobuf field number, or login call sequence is claimed in this update.
+
+
+## ILProject login-string evidence extracted locally (2026-12-17)
+
+A direct string-table pass over the two already-exported PE/MZ `ILProject` payloads found additional login-path symbols and diagnostic strings. In `script_lib_ILProject` these include:
+
+- `LoginMod_CSLogin`, `LoginMod_SCLogin`, and `OnCSLogin Uid :`.
+- `OnSCLoginGateway`, `OnCSLoginGateway`, `LoginGateway Token:`, and `ReLoginGateway Token:`.
+- `<LoginMod>.OnSCLoginGatwWay Json` (the spelling is preserved as present in the binary), plus `<LoginMod>.OnSCGetServerMaintenanceInfo Json` and `<LoginMod>.OnSCGetServerInfo Json`.
+- `OnSCCharacterQuery`, `Type:SCCharacterQuery has uninitialized fields`, and the `CharacterList` backing-field/property symbols.
+- Server-selection symbols including `GetSelectServerData`, `SetSelectServerData`, `TryGetServerData`, `GetOpenServerData`, and `LoginMod_ConnectServer`.
+
+These are string-table findings, not decompiled method bodies: they confirm that the dynamic assembly contains distinct account-login, gateway-login/relogin, server-selection, and character-query paths, but do not yet establish message IDs, protobuf field numbers, or the exact request/response sequence. The targeted ILSpy decompilation in Actions run `49955537160` remains the required next step for those details.
+
+Evidence: local `script_lib_ILProject` export (12,888,064 bytes; SHA-256 `57819cb00849b88267c52544f3ed7366e0b8ad0fc8cd62f1fb1aa3fbe5db4067`); ASCII/UTF-16 string-table extraction. No protocol IDs or schemas are inferred from these strings.
+
+Workflow status at this update: run `49955537160` completed APK extraction, IL2CPP dump, native gateway/server-selection disassembly, runtime inventory, candidate-payload preservation, and UnityFS bundle parsing; its Unity asset scan for embedded ClientPatch/login resources was still in progress. No artifact was available yet.
