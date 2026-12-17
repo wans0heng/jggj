@@ -1,187 +1,362 @@
-IL2CPP dump file sizes:
-dump.cs: 21328354 bytes
-il2cpp.h: 41963847 bytes
-script.json: 57329182 bytes
-stringliteral.json: 1308870 bytes
+IL2CPP dump file sizes:\ndump.cs: 21328354 bytes\nil2cpp.h: 41963847 bytes\nscript.json: 57329182 bytes\nstringliteral.json: 1308870 bytes\n\n===== SEARCH SCInitRoleDetailData =====\nNOT FOUND IN DUMP OR METADATA OUTPUT\n\n===== SEARCH SCInitRoleBaseData =====\n[dump.cs] ic Action Jump; // 0x8
+	public static SafeAction RefreshWorldLevel; // 0x10
+	public static SafeAction RefreshCreatureLevel; // 0x18
+	public static SafeAction OnSCInitRoleBaseData; // 0x20
+	public static SafeAction<int, int> UpdateHeroLevel; // 0x28
+	public static SafeAction<long, long> UpdateHeroExp; // 0x30
+	public static SafeAction<float, float> UpdateHeroHP; // 0x38
+	public static SafeAction<float, float> Update\n[il2cpp.h] ist;
+	struct System_Action_o* Jump;
+	struct Utils_SafeAction_o RefreshWorldLevel;
+	struct Utils_SafeAction_o RefreshCreatureLevel;
+	struct Utils_SafeAction_o OnSCInitRoleBaseData;
+	struct Utils_SafeAction_int__int__o UpdateHeroLevel;
+	struct Utils_SafeAction_long__long__o UpdateHeroExp;
+	struct Utils_SafeAction_float__float__o UpdateHeroHP;
+	struct Utils_SafeAction_float__float__o UpdateHeroMaxHP;
+	struct Utils_Saf\n\n===== SEARCH DHuman =====\nNOT FOUND IN DUMP OR METADATA OUTPUT\n\n===== SEARCH DCharacter =====\n[dump.cs] / RVA: 0x1CA06A0 Offset: 0x1CA06A0 VA: 0x1CA06A0
+	private void HandleBufferedContent() { }
 
-===== SEARCH SCInitRoleDetailData =====
-NOT FOUND IN DUMP OR METADATA OUTPUT
+	// RVA: 0x1CA0B7C Offset: 0x1CA0B7C VA: 0x1CA0B7C
+	private void ReadCharacters() { }
 
-===== SEARCH SCInitRoleBaseData =====
-[dump.cs] ic Action Jump; // 0x8 public static SafeAction RefreshWorldLevel; // 0x10 public static SafeAction RefreshCreatureLevel; // 0x18 public static SafeAction OnSCInitRoleBaseData; // 0x20 public static SafeAction<int, int> UpdateHeroLevel; // 0x28 public static SafeAction<long, long> UpdateHeroExp; // 0x30 public static SafeAction<float, float> UpdateHeroHP; // 0x38 public static SafeAction<float, float> Update
-[il2cpp.h] ist; struct System_Action_o* Jump; struct Utils_SafeAction_o RefreshWorldLevel; struct Utils_SafeAction_o RefreshCreatureLevel; struct Utils_SafeAction_o OnSCInitRoleBaseData; struct Utils_SafeAction_int__int__o UpdateHeroLevel; struct Utils_SafeAction_long__long__o UpdateHeroExp; struct Utils_SafeAction_float__float__o UpdateHeroHP; struct Utils_SafeAction_float__float__o UpdateHeroMaxHP; struct Utils_Saf
+	// RVA: 0x1C9FC18 Offset: 0x1C9FC18 VA: 0x1C9FC18
+	private void ReadReference() { }
 
-===== SEARCH DHuman =====
-NOT FOUND IN DUMP OR METADATA OUTPUT
+	// RVA: 0x1CA0C08 Offset: 0x1CA0C08 VA: 0x1CA0C08
+	private int ReadCharacterReference() { }
 
-===== SEARCH DCharacter =====
-[dump.cs] / RVA: 0x1CA06A0 Offset: 0x1CA06A0 VA: 0x1CA06A0 private void HandleBufferedContent() { } // RVA: 0x1CA0B7C Offset: 0x1CA0B7C VA: 0x1CA0B7C private void ReadCharacters() { } // RVA: 0x1C9FC18 Offset: 0x1C9FC18 VA: 0x1C9FC18 private void ReadReference() { } // RVA: 0x1CA0C08 Offset: 0x1CA0C08 VA: 0x1CA0C08 private int ReadCharacterReference() { } // RVA: 0x1CA0A10 Offset: 0x1CA0A10 VA: 0x1CA0A10 
-[dump.cs] ) { } // RVA: 0x1C9FC18 Offset: 0x1C9FC18 VA: 0x1C9FC18 private void ReadReference() { } // RVA: 0x1CA0C08 Offset: 0x1CA0C08 VA: 0x1CA0C08 private int ReadCharacterReference() { } // RVA: 0x1CA0A10 Offset: 0x1CA0A10 VA: 0x1CA0A10 private void ReadAttribute(SmallXmlParser.AttrListImpl a) { } // RVA: 0x1CA0878 Offset: 0x1CA0878 VA: 0x1CA0878 private void ReadCDATASection() { } // RVA: 0x1CA097C 
-[dump.cs] onst TermInfoStrings ClrEol = 6; public const TermInfoStrings ClrEos = 7; public const TermInfoStrings ColumnAddress = 8; public const TermInfoStrings CommandCharacter = 9; public const TermInfoStrings CursorAddress = 10; public const TermInfoStrings CursorDown = 11; public const TermInfoStrings CursorHome = 12; public const TermInfoStrings CursorInvisible = 13; public const TermInfoStrings CursorLe
-[dump.cs] bigEndian, bool byteOrderMark) { } // RVA: 0x20C2E74 Offset: 0x20C2E74 VA: 0x20C2E74 public void .ctor(bool bigEndian, bool byteOrderMark, bool throwOnInvalidCharacters) { } // RVA: 0x20C2F08 Offset: 0x20C2F08 VA: 0x20C2F08 Slot: 5 internal override void SetDefaultFallbacks() { } // RVA: 0x20C2FD8 Offset: 0x20C2FD8 VA: 0x20C2FD8 Slot: 20 public override int GetByteCount(char[] chars, int index, int
-[dump.cs] et: 0x15B0A5C VA: 0x15B0A5C private string NamePrep(string s, int offset) { } // RVA: 0x15B0E58 Offset: 0x15B0E58 VA: 0x15B0E58 private void VerifyProhibitedCharacters(string s, int offset) { } // RVA: 0x15B0BB4 Offset: 0x15B0BB4 VA: 0x15B0BB4 private void VerifyStd3AsciiRules(string s, int offset) { } // RVA: 0x15B10A0 Offset: 0x15B10A0 VA: 0x15B10A0 public string GetUnicode(string ascii) { } /
-[dump.cs] ; // 0x18 private char[] _inChars; // 0x20 private string _inString; // 0x28 private int _inIndex; // 0x30 private int _inSize; // 0x34 private int _inSavedCharacter; // 0x38 private Tokenizer.TokenSource _inTokenSource; // 0x3C private Tokenizer.ITokenReader _inTokenReader; // 0x40 private Tokenizer.StringMaker _maker; // 0x48 private string[] _searchStrings; // 0x50 private string[] _replaceStri
-[dump.cs] l UriEqual(Uri uri1, string uri1Str, string uri2Str, XmlResolver resolver) { } // RVA: 0x1FA7F44 Offset: 0x1FA7F44 VA: 0x1FA7F44 private void RegisterConsumedCharacters(long characters, bool inEntityReference) { } // RVA: 0x1FB216C Offset: 0x1FB216C VA: 0x1FB216C internal static string StripSpaces(string value) { } // RVA: 0x1FB2390 Offset: 0x1FB2390 VA: 0x1FB2390 internal static void StripSpaces(c
-[dump.cs] [ObsoleteAttribute] // RVA: 0x9B8818 Offset: 0x9B8818 VA: 0x9B8818 // RVA: 0x2301F40 Offset: 0x2301F40 VA: 0x2301F40 Slot: 10 protected virtual bool IsReservedCharacter(char character) { } [ObsoleteAttribute] // RVA: 0x9B8850 Offset: 0x9B8850 VA: 0x9B8850 // RVA: 0x2301F84 Offset: 0x2301F84 VA: 0x2301F84 protected static bool IsExcludedCharacter(char character) { } [ObsoleteAttribute] // RVA: 0x9B88
-[dump.cs] er) { } [ObsoleteAttribute] // RVA: 0x9B8850 Offset: 0x9B8850 VA: 0x9B8850 // RVA: 0x2301F84 Offset: 0x2301F84 VA: 0x2301F84 protected static bool IsExcludedCharacter(char character) { } [ObsoleteAttribute] // RVA: 0x9B8888 Offset: 0x9B8888 VA: 0x9B8888 // RVA: 0x2301FF0 Offset: 0x2301FF0 VA: 0x2301FF0 Slot: 11 protected virtual bool IsBadFileSystemCharacter(char character) { } // RVA: 0x22F6598 O
-[dump.cs] e readonly List<UICharInfo> m_Characters; // 0x90 private readonly List<UILineInfo> m_Lines; // 0x98 private bool m_CachedVerts; // 0xA0 private bool m_CachedCharacters; // 0xA1 private bool m_CachedLines; // 0xA2 // Properties public int characterCountVisible { get; } public IList<UIVertex> verts { get; } public IList<UICharInfo> characters { get; } public IList<UILineInfo> lines { get; } public
-[stringliteral.json] ue": "TMP SubMesh [", "address": "0x338E088" }, { "value": "TMP UI SubObject [", "address": "0x338E090" }, { "value": "TMP.AddSynthesizedCharacters", "address": "0x338E098" }, { "value": "TMP.ClearFontAssetData", "address": "0x338E0A0" }, { "value": "TMP.GenerateText", "address": "0x338E0A8" }, { "value": "TMP.InsertNewLine", "address": "0x338E
-[stringliteral.json] .RegisterTextObjectForUpdate", "address": "0x338E0D0" }, { "value": "TMP.SetArraySizes", "address": "0x338E0D8" }, { "value": "TMP.TryAddCharacter", "address": "0x338E0E0" }, { "value": "TMP.TryAddCharacters", "address": "0x338E0E8" }, { "value": "TMP.UnregisterTextElementForGraphicRebuild", "address": "0x338E0F0" }, { "value": "TMP.UnregisterTextO
-[stringliteral.json] value": "TMP.SetArraySizes", "address": "0x338E0D8" }, { "value": "TMP.TryAddCharacter", "address": "0x338E0E0" }, { "value": "TMP.TryAddCharacters", "address": "0x338E0E8" }, { "value": "TMP.UnregisterTextElementForGraphicRebuild", "address": "0x338E0F0" }, { "value": "TMP.UnregisterTextObjectForUpdate", "address": "0x338E0F8" }, { "value": "TMP.U
-[script.json] lParser_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 30018428, "Name": "Mono.Xml.SmallXmlParser$$ReadCharacters", "Signature": "void Mono_Xml_SmallXmlParser__ReadCharacters (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 30014488, "Name": "Mono.Xml.SmallXmlParse
-[script.json] e": "vii" }, { "Address": 30018428, "Name": "Mono.Xml.SmallXmlParser$$ReadCharacters", "Signature": "void Mono_Xml_SmallXmlParser__ReadCharacters (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 30014488, "Name": "Mono.Xml.SmallXmlParser$$ReadReference", "Signature": "void Mono_Xml_SmallXmlParser
-[script.json] lParser_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 30018568, "Name": "Mono.Xml.SmallXmlParser$$ReadCharacterReference", "Signature": "int32_t Mono_Xml_SmallXmlParser__ReadCharacterReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 30018064, "Name": "Mon
-[script.json]  }, { "Address": 30018568, "Name": "Mono.Xml.SmallXmlParser$$ReadCharacterReference", "Signature": "int32_t Mono_Xml_SmallXmlParser__ReadCharacterReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 30018064, "Name": "Mono.Xml.SmallXmlParser$$ReadAttribute", "Signature": "void Mono_Xml_SmallX
-[script.json] $$.ctor", "Signature": "void System_Text_UTF32Encoding___ctor (System_Text_UTF32Encoding_o* __this, bool bigEndian, bool byteOrderMark, bool throwOnInvalidCharacters, const MethodInfo* method);", "TypeSignature": "viiiii" }, { "Address": 34352904, "Name": "System.Text.UTF32Encoding$$SetDefaultFallbacks", "Signature": "void System_Text_UTF32Encoding__SetDefaultFallbacks 
-[script.json] st MethodInfo* method);", "TypeSignature": "iiiii" }, { "Address": 22744664, "Name": "System.Globalization.IdnMapping$$VerifyProhibitedCharacters", "Signature": "void System_Globalization_IdnMapping__VerifyProhibitedCharacters (System_Globalization_IdnMapping_o* __this, System_String_o* s, int32_t offset, const MethodInfo* method);", "TypeSignature": "viiii" }, 
-[script.json] 22744664, "Name": "System.Globalization.IdnMapping$$VerifyProhibitedCharacters", "Signature": "void System_Globalization_IdnMapping__VerifyProhibitedCharacters (System_Globalization_IdnMapping_o* __this, System_String_o* s, int32_t offset, const MethodInfo* method);", "TypeSignature": "viiii" }, { "Address": 22743988, "Name": "System.Globalization.IdnMapping$$VerifyStd3
-[script.json] nst MethodInfo* method);", "TypeSignature": "iiiiiii" }, { "Address": 33193796, "Name": "System.Xml.XmlTextReaderImpl$$RegisterConsumedCharacters", "Signature": "void System_Xml_XmlTextReaderImpl__RegisterConsumedCharacters (System_Xml_XmlTextReaderImpl_o* __this, int64_t characters, bool inEntityReference, const MethodInfo* method);", "TypeSignature": "vijii" }, 
-[script.json] ess": 33193796, "Name": "System.Xml.XmlTextReaderImpl$$RegisterConsumedCharacters", "Signature": "void System_Xml_XmlTextReaderImpl__RegisterConsumedCharacters (System_Xml_XmlTextReaderImpl_o* __this, int64_t characters, bool inEntityReference, const MethodInfo* method);", "TypeSignature": "vijii" }, { "Address": 33235308, "Name": "System.Xml.XmlTextReaderImpl$$StripSpa
-[script.json] ty (System_Uri_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 36708160, "Name": "System.Uri$$IsReservedCharacter", "Signature": "bool System_Uri__IsReservedCharacter (System_Uri_o* __this, uint16_t character, const MethodInfo* method);", "TypeSignature": "iiii" }, { "Address": 36708228, "Name": "System.Uri$$IsExcludedC
-[il2cpp.h] ruct System_Byte_array* _inBytes; struct System_Char_array* _inChars; struct System_String_o* _inString; int32_t _inIndex; int32_t _inSize; int32_t _inSavedCharacter; int32_t _inTokenSource; struct System_Security_Util_Tokenizer_ITokenReader_o* _inTokenReader; struct System_Security_Util_Tokenizer_StringMaker_o* _maker; struct System_String_array* _searchStrings; struct System_String_array* _repla
-[il2cpp.h] lInvokeData _6_Canonicalize; VirtualInvokeData _7_Escape; VirtualInvokeData _8_Unescape; VirtualInvokeData _9_CheckSecurity; VirtualInvokeData _10_IsReservedCharacter; VirtualInvokeData _11_IsBadFileSystemCharacter; }; struct System_Uri_c { Il2CppClass_1 _1; struct System_Uri_StaticFields* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; System_Uri_VTable vtable; }; struct System_Uri_
-[il2cpp.h]  System_Collections_Generic_List_UICharInfo__o* m_Characters; struct System_Collections_Generic_List_UILineInfo__o* m_Lines; bool m_CachedVerts; bool m_CachedCharacters; bool m_CachedLines; }; struct UnityEngine_TextGenerator_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; VirtualInvokeData _4_System_IDisposable_D
-[il2cpp.h] _TMP_FontAsset_StaticFields { struct Unity_Profiling_ProfilerMarker_o k_ReadFontAssetDefinitionMarker; struct Unity_Profiling_ProfilerMarker_o k_AddSynthesizedCharactersMarker; struct Unity_Profiling_ProfilerMarker_o k_TryAddCharacterMarker; struct Unity_Profiling_ProfilerMarker_o k_TryAddCharactersMarker; struct Unity_Profiling_ProfilerMarker_o k_UpdateGlyphAdjustmentRecordsMarker; struct Unity_Profi
-[il2cpp.h] r_o k_ReadFontAssetDefinitionMarker; struct Unity_Profiling_ProfilerMarker_o k_AddSynthesizedCharactersMarker; struct Unity_Profiling_ProfilerMarker_o k_TryAddCharacterMarker; struct Unity_Profiling_ProfilerMarker_o k_TryAddCharactersMarker; struct Unity_Profiling_ProfilerMarker_o k_UpdateGlyphAdjustmentRecordsMarker; struct Unity_Profiling_ProfilerMarker_o k_ClearFontAssetDataMarker; struct Unity_Pro
-[il2cpp.h] lerMarker_o k_AddSynthesizedCharactersMarker; struct Unity_Profiling_ProfilerMarker_o k_TryAddCharacterMarker; struct Unity_Profiling_ProfilerMarker_o k_TryAddCharactersMarker; struct Unity_Profiling_ProfilerMarker_o k_UpdateGlyphAdjustmentRecordsMarker; struct Unity_Profiling_ProfilerMarker_o k_ClearFontAssetDataMarker; struct Unity_Profiling_ProfilerMarker_o k_UpdateFontAssetDataMarker; struct Syste
+	// RVA: 0x1CA0A10 Offset: 0x1CA0A10 VA: 0x1CA0A10
+\n[dump.cs] ) { }
 
-===== SEARCH SCLogin =====
-[dump.cs] e) { } // RVA: 0xE7D1FC Offset: 0xE7D1FC VA: 0xE7D1FC public void ResetDaySpan(int hour) { } // RVA: 0xE7D5A0 Offset: 0xE7D5A0 VA: 0xE7D5A0 public void OnSCLogin(long time, int timeZone) { } // RVA: 0xE7D67C Offset: 0xE7D67C VA: 0xE7D67C public void InitServerTime(int serverTimeZone, long openTime, long serverCurrTime) { } // RVA: 0xE7D744 Offset: 0xE7D744 VA: 0xE7D744 public int GetOpenServe
-[script.json] _this, int32_t hour, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 15193504, "Name": "GOEGame.ServerTimeMod$$OnSCLogin", "Signature": "void GOEGame_ServerTimeMod__OnSCLogin (GOEGame_ServerTimeMod_o* __this, int64_t time, int32_t timeZone, const MethodInfo* method);", "TypeSignature": "vijii" }, { "Address": 15193724, "Name":
-[script.json] eSignature": "viii" }, { "Address": 15193504, "Name": "GOEGame.ServerTimeMod$$OnSCLogin", "Signature": "void GOEGame_ServerTimeMod__OnSCLogin (GOEGame_ServerTimeMod_o* __this, int64_t time, int32_t timeZone, const MethodInfo* method);", "TypeSignature": "vijii" }, { "Address": 15193724, "Name": "GOEGame.ServerTimeMod$$InitServerTime", "Signature":
+	// RVA: 0x1C9FC18 Offset: 0x1C9FC18 VA: 0x1C9FC18
+	private void ReadReference() { }
 
-===== SEARCH SCCharacterQuery =====
-NOT FOUND IN DUMP OR METADATA OUTPUT
+	// RVA: 0x1CA0C08 Offset: 0x1CA0C08 VA: 0x1CA0C08
+	private int ReadCharacterReference() { }
 
-===== SEARCH SCCharacterLogin =====
-NOT FOUND IN DUMP OR METADATA OUTPUT
+	// RVA: 0x1CA0A10 Offset: 0x1CA0A10 VA: 0x1CA0A10
+	private void ReadAttribute(SmallXmlParser.AttrListImpl a) { }
 
-===== PROTOCOL-RELATED TYPE DECLARATIONS =====
-internal sealed class MessageEnd // TypeDefIndex: 1195
-internal class DisposerReplySink : IMessageSink // TypeDefIndex: 1258
-internal class LeaseSink : IMessageSink // TypeDefIndex: 1277
-private class CrossContextChannel.ContextRestoreSink : IMessageSink // TypeDefIndex: 1284
-internal class CrossContextChannel : IMessageSink // TypeDefIndex: 1285
-private struct CrossAppDomainSink.ProcessMessageRes // TypeDefIndex: 1299
-internal class CrossAppDomainSink : IMessageSink // TypeDefIndex: 1300
-public class AsyncResult : IAsyncResult, IMessageSink, IThreadPoolWorkItem // TypeDefIndex: 1332
-internal class CADMessageBase // TypeDefIndex: 1336
-internal class CADMethodCallMessage : CADMessageBase // TypeDefIndex: 1337
-internal class CADMethodReturnMessage : CADMessageBase // TypeDefIndex: 1338
-internal class ClientContextTerminatorSink : IMessageSink // TypeDefIndex: 1339
-internal class ClientContextReplySink : IMessageSink // TypeDefIndex: 1340
-public class ConstructionCall : MethodCall, IConstructionCallMessage, IMessage, IMethodCallMessage, IMethodMessage // TypeDefIndex: 1341
-internal class ConstructionCallDictionary : MessageDictionary // TypeDefIndex: 1342
-public class ConstructionResponse : MethodResponse, IConstructionReturnMessage, IMethodReturnMessage, IMethodMessage, IMessage // TypeDefIndex: 1343
-internal class EnvoyTerminatorSink : IMessageSink // TypeDefIndex: 1344
-internal class ErrorMessage : IMethodCallMessage, IMethodMessage, IMessage // TypeDefIndex: 1345
-public class MethodCall : IMethodCallMessage, IMethodMessage, IMessage, ISerializable, IInternalMessage // TypeDefIndex: 1356
-internal class MCMDictionary : MessageDictionary // TypeDefIndex: 1357
-private class MessageDictionary.DictionaryEnumerator : IDictionaryEnumerator, IEnumerator // TypeDefIndex: 1358
-internal class MessageDictionary : IDictionary, ICollection, IEnumerable // TypeDefIndex: 1359
-public class MethodResponse : IMethodReturnMessage, IMethodMessage, IMessage, ISerializable, IInternalMessage // TypeDefIndex: 1360
-internal class MethodReturnDictionary : MessageDictionary // TypeDefIndex: 1361
-internal class MonoMethodMessage : IMethodCallMessage, IMethodMessage, IMessage, IMethodReturnMessage, IInternalMessage // TypeDefIndex: 1362
-public class ReturnMessage : IMethodReturnMessage, IMethodMessage, IMessage, IInternalMessage // TypeDefIndex: 1368
-internal class ServerContextTerminatorSink : IMessageSink // TypeDefIndex: 1369
-internal class ServerObjectTerminatorSink : IMessageSink // TypeDefIndex: 1370
-internal class ServerObjectReplySink : IMessageSink // TypeDefIndex: 1371
-internal class StackBuilderSink : IMessageSink // TypeDefIndex: 1372
-public abstract class MessageBase // TypeDefIndex: 1724
-public class Type1Message : MessageBase // TypeDefIndex: 1728
-public class Type2Message : MessageBase // TypeDefIndex: 1729
-public class Type3Message : MessageBase // TypeDefIndex: 1730
-public class XmlCDataSection : XmlCharacterData // TypeDefIndex: 2020
-public abstract class XmlCharacterData : XmlLinkedNode // TypeDefIndex: 2021
-public class XmlComment : XmlCharacterData // TypeDefIndex: 2024
-public class XmlSignificantWhitespace : XmlCharacterData // TypeDefIndex: 2050
-public class XmlText : XmlCharacterData // TypeDefIndex: 2051
-public class XmlWhitespace : XmlCharacterData // TypeDefIndex: 2053
-public struct PostLateUpdate.ProcessWebSendMessages // TypeDefIndex: 4526
-public class MessageEventArgs // TypeDefIndex: 4554
-public class PlayerEditorConnectionEvents.MessageEvent : UnityEvent<MessageEventArgs> // TypeDefIndex: 4559
-public class PlayerEditorConnectionEvents.MessageTypeSubscribers // TypeDefIndex: 4561
-public struct CharacterInfo // TypeDefIndex: 4778
-public struct HumanLimit // TypeDefIndex: 4813
-public struct HumanBone // TypeDefIndex: 4814
-public struct HumanDescription // TypeDefIndex: 4815
-public class HumanTrait // TypeDefIndex: 4818
-public struct AnimationHumanStream // TypeDefIndex: 4825
-public class CharacterController : Collider // TypeDefIndex: 4893
-public class CharacterJoint : Joint // TypeDefIndex: 4899
-internal struct RenderGraphLogIndent : IDisposable // TypeDefIndex: 5210
-private struct RenderGraphResourcePool.ResourceLogInfo<Type> // TypeDefIndex: 5217
-internal class RoleMotionShadowPass : ScriptableRenderPass // TypeDefIndex: 6466
-private sealed class WMGameVoiceAndroid.IAudioSetAudioRoleCallback.<>c__DisplayClass3_0 // TypeDefIndex: 7284
-private class WMGameVoiceAndroid.IAudioSetAudioRoleCallback : AndroidJavaProxy // TypeDefIndex: 7285
-public class WMVipServiceReceiveSingleMessageCallback // TypeDefIndex: 7405
-public class WMGameVoiceRoleTypeCallback // TypeDefIndex: 7446
-public sealed class WebView.MessageReceiveDelegate : MulticastDelegate // TypeDefIndex: 7461
-public class WMVipServiceMXMessage // TypeDefIndex: 7486
-public class WMVipServiceTextMessage // TypeDefIndex: 7487
-public class WMVipServiceImageMessage // TypeDefIndex: 7488
-public class WMVipServiceVideoMessage // TypeDefIndex: 7489
-public class WMVipServiceCustomMessage // TypeDefIndex: 7490
-internal class ServiceMessage // TypeDefIndex: 7622
-internal abstract class ServiceResponse : ServiceMessage, IDisposable // TypeDefIndex: 7623
-internal class ServiceRequest : ServiceMessage, IDisposable // TypeDefIndex: 7776
-public class ScanLoginCallback : AndroidJavaProxy // TypeDefIndex: 8082
-private sealed class PreLoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8097
-public class PreLoginCallback : AndroidJavaProxy // TypeDefIndex: 8098
-private sealed class GetRoleInfoListCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8104
-public class GetRoleInfoListCallback : AndroidJavaProxy // TypeDefIndex: 8105
-private sealed class LoginCallback.<>c__DisplayClass1_0 // TypeDefIndex: 8114
-private sealed class LoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8115
-private sealed class LoginCallback.<>c__DisplayClass3_0 // TypeDefIndex: 8116
-public class LoginCallback : AndroidJavaProxy // TypeDefIndex: 8117
-internal sealed class WMOneExtBridgeRCGetUserRoleInfoResponseHandler : MulticastDelegate // TypeDefIndex: 8154
-public class WMOneRedeemCodeGetUserRoleInfoCallback // TypeDefIndex: 8164
-public class WMOneLoginCallback // TypeDefIndex: 8166
-public class WMOneTrackRoleInfoParam // TypeDefIndex: 8198
-public class WMOneLoginSuccessResult // TypeDefIndex: 8202
-public class WMOneLoginFailResult // TypeDefIndex: 8203
-public class WMOneUserRoleInfo // TypeDefIndex: 8213
-private struct D.LogInfo // TypeDefIndex: 8261
-private class AbstractBuilderLite.LimitedInputStream<TMessage, TBuilder> : Stream // TypeDefIndex: 8306
-public abstract class AbstractBuilderLite<TMessage, TBuilder> : IBuilderLite<TMessage, TBuilder>, IBuilderLite // TypeDefIndex: 8307
-public abstract class AbstractMessageLite<TMessage, TBuilder> : IMessageLite<TMessage, TBuilder>, IMessageLite<TMessage>, IMessageLite // TypeDefIndex: 8308
-public abstract class GeneratedBuilderLite<TMessage, TBuilder> : AbstractBuilderLite<TMessage, TBuilder> // TypeDefIndex: 8325
-public abstract class GeneratedMessageLite<TMessage, TBuilder> : AbstractMessageLite<TMessage, TBuilder> // TypeDefIndex: 8330
-public abstract class IMessageBase // TypeDefIndex: 8335
-public sealed class UninitializedMessageException : Exception // TypeDefIndex: 8344
-internal static class WireFormat.MessageSetField // TypeDefIndex: 8346
-internal static class WireFormat.MessageSetTag // TypeDefIndex: 8347
-public class CharacterElement.BoneInfo // TypeDefIndex: 8455
-public class CharacterElement : MonoBehaviour // TypeDefIndex: 8456
-internal class GOEEntityCharacterController : GOEEntityComponent // TypeDefIndex: 8601
-public class HttpClient : HttpMessageInvoker // TypeDefIndex: 8951
-public class HttpClientHandler : HttpMessageHandler // TypeDefIndex: 8954
-public abstract class HttpMessageHandler : IDisposable // TypeDefIndex: 8963
-public class HttpMessageInvoker : IDisposable // TypeDefIndex: 8964
-public class HttpRequestMessage : IDisposable // TypeDefIndex: 8967
-public class HttpResponseMessage : IDisposable // TypeDefIndex: 8968
-public class TMP_Character : TMP_TextElement // TypeDefIndex: 9037
-public struct TMP_CharacterInfo // TypeDefIndex: 9041
-public class TMP_SpriteCharacter : TMP_TextElement // TypeDefIndex: 9131
-protected struct TMP_Text.CharacterSubstitution // TypeDefIndex: 9149
-protected struct TMP_Text.SpecialCharacter // TypeDefIndex: 9152
-public class Messages // TypeDefIndex: 10024
-private static class JsonParser.Messages // TypeDefIndex: 10118
-public class ConfCharacter // TypeDefIndex: 10560
-public class CharacterCamController : MonoBehaviour // TypeDefIndex: 10644
-private struct TcpClient.MsgLogInfo // TypeDefIndex: 10689
-private struct GameClientLog.LogInfo // TypeDefIndex: 10692
-public sealed class DVector2 : IMessage // TypeDefIndex: 10742
-public struct DVector3 : IMessage // TypeDefIndex: 10743
-public sealed class DIntKeyIntValue : IMessage // TypeDefIndex: 10744
-public sealed class DIntKeyLongValue : IMessage // TypeDefIndex: 10745
-public sealed class DLongKeyIntValue : IMessage // TypeDefIndex: 10746
-public sealed class DIntKeyFloatValue : IMessage // TypeDefIndex: 10747
-public sealed class DIntKeyStringValue : IMessage // TypeDefIndex: 10748
-public sealed class DLongKeyLongValue : IMessage // TypeDefIndex: 10749
-public sealed class DWearShowPriority : IMessage // TypeDefIndex: 10750
-public sealed class DExterior : IMessage // TypeDefIndex: 10751
-public sealed class DExteriorColor : IMessage // TypeDefIndex: 10752
-public sealed class DMonthCard : IMessage // TypeDefIndex: 10753
-public abstract class MessageBase : IMessage // TypeDefIndex: 10754
-public class DebugLogIndexList // TypeDefIndex: 10917
+	// RVA: 0x1CA0878 Offset: 0x1CA0878 VA: 0x1CA0878
+	private void ReadCDATASection() { }
+
+	// RVA: 0x1CA097C \n[dump.cs] onst TermInfoStrings ClrEol = 6;
+	public const TermInfoStrings ClrEos = 7;
+	public const TermInfoStrings ColumnAddress = 8;
+	public const TermInfoStrings CommandCharacter = 9;
+	public const TermInfoStrings CursorAddress = 10;
+	public const TermInfoStrings CursorDown = 11;
+	public const TermInfoStrings CursorHome = 12;
+	public const TermInfoStrings CursorInvisible = 13;
+	public const TermInfoStrings CursorLe\n[dump.cs] bigEndian, bool byteOrderMark) { }
+
+	// RVA: 0x20C2E74 Offset: 0x20C2E74 VA: 0x20C2E74
+	public void .ctor(bool bigEndian, bool byteOrderMark, bool throwOnInvalidCharacters) { }
+
+	// RVA: 0x20C2F08 Offset: 0x20C2F08 VA: 0x20C2F08 Slot: 5
+	internal override void SetDefaultFallbacks() { }
+
+	// RVA: 0x20C2FD8 Offset: 0x20C2FD8 VA: 0x20C2FD8 Slot: 20
+	public override int GetByteCount(char[] chars, int index, int\n[dump.cs] et: 0x15B0A5C VA: 0x15B0A5C
+	private string NamePrep(string s, int offset) { }
+
+	// RVA: 0x15B0E58 Offset: 0x15B0E58 VA: 0x15B0E58
+	private void VerifyProhibitedCharacters(string s, int offset) { }
+
+	// RVA: 0x15B0BB4 Offset: 0x15B0BB4 VA: 0x15B0BB4
+	private void VerifyStd3AsciiRules(string s, int offset) { }
+
+	// RVA: 0x15B10A0 Offset: 0x15B10A0 VA: 0x15B10A0
+	public string GetUnicode(string ascii) { }
+
+	/\n[dump.cs] ; // 0x18
+	private char[] _inChars; // 0x20
+	private string _inString; // 0x28
+	private int _inIndex; // 0x30
+	private int _inSize; // 0x34
+	private int _inSavedCharacter; // 0x38
+	private Tokenizer.TokenSource _inTokenSource; // 0x3C
+	private Tokenizer.ITokenReader _inTokenReader; // 0x40
+	private Tokenizer.StringMaker _maker; // 0x48
+	private string[] _searchStrings; // 0x50
+	private string[] _replaceStri\n[dump.cs] l UriEqual(Uri uri1, string uri1Str, string uri2Str, XmlResolver resolver) { }
+
+	// RVA: 0x1FA7F44 Offset: 0x1FA7F44 VA: 0x1FA7F44
+	private void RegisterConsumedCharacters(long characters, bool inEntityReference) { }
+
+	// RVA: 0x1FB216C Offset: 0x1FB216C VA: 0x1FB216C
+	internal static string StripSpaces(string value) { }
+
+	// RVA: 0x1FB2390 Offset: 0x1FB2390 VA: 0x1FB2390
+	internal static void StripSpaces(c\n[dump.cs] [ObsoleteAttribute] // RVA: 0x9B8818 Offset: 0x9B8818 VA: 0x9B8818
+	// RVA: 0x2301F40 Offset: 0x2301F40 VA: 0x2301F40 Slot: 10
+	protected virtual bool IsReservedCharacter(char character) { }
+
+	[ObsoleteAttribute] // RVA: 0x9B8850 Offset: 0x9B8850 VA: 0x9B8850
+	// RVA: 0x2301F84 Offset: 0x2301F84 VA: 0x2301F84
+	protected static bool IsExcludedCharacter(char character) { }
+
+	[ObsoleteAttribute] // RVA: 0x9B88\n[dump.cs] er) { }
+
+	[ObsoleteAttribute] // RVA: 0x9B8850 Offset: 0x9B8850 VA: 0x9B8850
+	// RVA: 0x2301F84 Offset: 0x2301F84 VA: 0x2301F84
+	protected static bool IsExcludedCharacter(char character) { }
+
+	[ObsoleteAttribute] // RVA: 0x9B8888 Offset: 0x9B8888 VA: 0x9B8888
+	// RVA: 0x2301FF0 Offset: 0x2301FF0 VA: 0x2301FF0 Slot: 11
+	protected virtual bool IsBadFileSystemCharacter(char character) { }
+
+	// RVA: 0x22F6598 O\n[dump.cs] e readonly List<UICharInfo> m_Characters; // 0x90
+	private readonly List<UILineInfo> m_Lines; // 0x98
+	private bool m_CachedVerts; // 0xA0
+	private bool m_CachedCharacters; // 0xA1
+	private bool m_CachedLines; // 0xA2
+
+	// Properties
+	public int characterCountVisible { get; }
+	public IList<UIVertex> verts { get; }
+	public IList<UICharInfo> characters { get; }
+	public IList<UILineInfo> lines { get; }
+	public\n[stringliteral.json] ue": "TMP SubMesh [",
+    "address": "0x338E088"
+  },
+  {
+    "value": "TMP UI SubObject [",
+    "address": "0x338E090"
+  },
+  {
+    "value": "TMP.AddSynthesizedCharacters",
+    "address": "0x338E098"
+  },
+  {
+    "value": "TMP.ClearFontAssetData",
+    "address": "0x338E0A0"
+  },
+  {
+    "value": "TMP.GenerateText",
+    "address": "0x338E0A8"
+  },
+  {
+    "value": "TMP.InsertNewLine",
+    "address": "0x338E\n[stringliteral.json] .RegisterTextObjectForUpdate",
+    "address": "0x338E0D0"
+  },
+  {
+    "value": "TMP.SetArraySizes",
+    "address": "0x338E0D8"
+  },
+  {
+    "value": "TMP.TryAddCharacter",
+    "address": "0x338E0E0"
+  },
+  {
+    "value": "TMP.TryAddCharacters",
+    "address": "0x338E0E8"
+  },
+  {
+    "value": "TMP.UnregisterTextElementForGraphicRebuild",
+    "address": "0x338E0F0"
+  },
+  {
+    "value": "TMP.UnregisterTextO\n[stringliteral.json] value": "TMP.SetArraySizes",
+    "address": "0x338E0D8"
+  },
+  {
+    "value": "TMP.TryAddCharacter",
+    "address": "0x338E0E0"
+  },
+  {
+    "value": "TMP.TryAddCharacters",
+    "address": "0x338E0E8"
+  },
+  {
+    "value": "TMP.UnregisterTextElementForGraphicRebuild",
+    "address": "0x338E0F0"
+  },
+  {
+    "value": "TMP.UnregisterTextObjectForUpdate",
+    "address": "0x338E0F8"
+  },
+  {
+    "value": "TMP.U\n[script.json] lParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30018428,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacters",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadCharacters (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30014488,
+      "Name": "Mono.Xml.SmallXmlParse\n[script.json] e": "vii"
+    },
+    {
+      "Address": 30018428,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacters",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadCharacters (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30014488,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadReference",
+      "Signature": "void Mono_Xml_SmallXmlParser\n[script.json] lParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30018568,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacterReference",
+      "Signature": "int32_t Mono_Xml_SmallXmlParser__ReadCharacterReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 30018064,
+      "Name": "Mon\n[script.json]    },
+    {
+      "Address": 30018568,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacterReference",
+      "Signature": "int32_t Mono_Xml_SmallXmlParser__ReadCharacterReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 30018064,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadAttribute",
+      "Signature": "void Mono_Xml_SmallX\n[script.json] $$.ctor",
+      "Signature": "void System_Text_UTF32Encoding___ctor (System_Text_UTF32Encoding_o* __this, bool bigEndian, bool byteOrderMark, bool throwOnInvalidCharacters, const MethodInfo* method);",
+      "TypeSignature": "viiiii"
+    },
+    {
+      "Address": 34352904,
+      "Name": "System.Text.UTF32Encoding$$SetDefaultFallbacks",
+      "Signature": "void System_Text_UTF32Encoding__SetDefaultFallbacks \n[script.json] st MethodInfo* method);",
+      "TypeSignature": "iiiii"
+    },
+    {
+      "Address": 22744664,
+      "Name": "System.Globalization.IdnMapping$$VerifyProhibitedCharacters",
+      "Signature": "void System_Globalization_IdnMapping__VerifyProhibitedCharacters (System_Globalization_IdnMapping_o* __this, System_String_o* s, int32_t offset, const MethodInfo* method);",
+      "TypeSignature": "viiii"
+    },
+    \n[script.json] 22744664,
+      "Name": "System.Globalization.IdnMapping$$VerifyProhibitedCharacters",
+      "Signature": "void System_Globalization_IdnMapping__VerifyProhibitedCharacters (System_Globalization_IdnMapping_o* __this, System_String_o* s, int32_t offset, const MethodInfo* method);",
+      "TypeSignature": "viiii"
+    },
+    {
+      "Address": 22743988,
+      "Name": "System.Globalization.IdnMapping$$VerifyStd3\n[script.json] nst MethodInfo* method);",
+      "TypeSignature": "iiiiiii"
+    },
+    {
+      "Address": 33193796,
+      "Name": "System.Xml.XmlTextReaderImpl$$RegisterConsumedCharacters",
+      "Signature": "void System_Xml_XmlTextReaderImpl__RegisterConsumedCharacters (System_Xml_XmlTextReaderImpl_o* __this, int64_t characters, bool inEntityReference, const MethodInfo* method);",
+      "TypeSignature": "vijii"
+    },
+  \n[script.json] ess": 33193796,
+      "Name": "System.Xml.XmlTextReaderImpl$$RegisterConsumedCharacters",
+      "Signature": "void System_Xml_XmlTextReaderImpl__RegisterConsumedCharacters (System_Xml_XmlTextReaderImpl_o* __this, int64_t characters, bool inEntityReference, const MethodInfo* method);",
+      "TypeSignature": "vijii"
+    },
+    {
+      "Address": 33235308,
+      "Name": "System.Xml.XmlTextReaderImpl$$StripSpa\n[script.json] ty (System_Uri_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36708160,
+      "Name": "System.Uri$$IsReservedCharacter",
+      "Signature": "bool System_Uri__IsReservedCharacter (System_Uri_o* __this, uint16_t character, const MethodInfo* method);",
+      "TypeSignature": "iiii"
+    },
+    {
+      "Address": 36708228,
+      "Name": "System.Uri$$IsExcludedC\n[il2cpp.h] ruct System_Byte_array* _inBytes;
+	struct System_Char_array* _inChars;
+	struct System_String_o* _inString;
+	int32_t _inIndex;
+	int32_t _inSize;
+	int32_t _inSavedCharacter;
+	int32_t _inTokenSource;
+	struct System_Security_Util_Tokenizer_ITokenReader_o* _inTokenReader;
+	struct System_Security_Util_Tokenizer_StringMaker_o* _maker;
+	struct System_String_array* _searchStrings;
+	struct System_String_array* _repla\n[il2cpp.h] lInvokeData _6_Canonicalize;
+	VirtualInvokeData _7_Escape;
+	VirtualInvokeData _8_Unescape;
+	VirtualInvokeData _9_CheckSecurity;
+	VirtualInvokeData _10_IsReservedCharacter;
+	VirtualInvokeData _11_IsBadFileSystemCharacter;
+};
+struct System_Uri_c {
+	Il2CppClass_1 _1;
+	struct System_Uri_StaticFields* static_fields;
+	Il2CppRGCTXData* rgctx_data;
+	Il2CppClass_2 _2;
+	System_Uri_VTable vtable;
+};
+struct System_Uri_\n[il2cpp.h]  System_Collections_Generic_List_UICharInfo__o* m_Characters;
+	struct System_Collections_Generic_List_UILineInfo__o* m_Lines;
+	bool m_CachedVerts;
+	bool m_CachedCharacters;
+	bool m_CachedLines;
+};
+struct UnityEngine_TextGenerator_VTable {
+	VirtualInvokeData _0_Equals;
+	VirtualInvokeData _1_Finalize;
+	VirtualInvokeData _2_GetHashCode;
+	VirtualInvokeData _3_ToString;
+	VirtualInvokeData _4_System_IDisposable_D\n[il2cpp.h] _TMP_FontAsset_StaticFields {
+	struct Unity_Profiling_ProfilerMarker_o k_ReadFontAssetDefinitionMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_AddSynthesizedCharactersMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_TryAddCharacterMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_TryAddCharactersMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_UpdateGlyphAdjustmentRecordsMarker;
+	struct Unity_Profi\n[il2cpp.h] r_o k_ReadFontAssetDefinitionMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_AddSynthesizedCharactersMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_TryAddCharacterMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_TryAddCharactersMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_UpdateGlyphAdjustmentRecordsMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_ClearFontAssetDataMarker;
+	struct Unity_Pro\n[il2cpp.h] lerMarker_o k_AddSynthesizedCharactersMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_TryAddCharacterMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_TryAddCharactersMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_UpdateGlyphAdjustmentRecordsMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_ClearFontAssetDataMarker;
+	struct Unity_Profiling_ProfilerMarker_o k_UpdateFontAssetDataMarker;
+	struct Syste\n\n===== SEARCH SCLogin =====\n[dump.cs] e) { }
+
+	// RVA: 0xE7D1FC Offset: 0xE7D1FC VA: 0xE7D1FC
+	public void ResetDaySpan(int hour) { }
+
+	// RVA: 0xE7D5A0 Offset: 0xE7D5A0 VA: 0xE7D5A0
+	public void OnSCLogin(long time, int timeZone) { }
+
+	// RVA: 0xE7D67C Offset: 0xE7D67C VA: 0xE7D67C
+	public void InitServerTime(int serverTimeZone, long openTime, long serverCurrTime) { }
+
+	// RVA: 0xE7D744 Offset: 0xE7D744 VA: 0xE7D744
+	public int GetOpenServe\n[script.json] _this, int32_t hour, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 15193504,
+      "Name": "GOEGame.ServerTimeMod$$OnSCLogin",
+      "Signature": "void GOEGame_ServerTimeMod__OnSCLogin (GOEGame_ServerTimeMod_o* __this, int64_t time, int32_t timeZone, const MethodInfo* method);",
+      "TypeSignature": "vijii"
+    },
+    {
+      "Address": 15193724,
+      "Name":\n[script.json] eSignature": "viii"
+    },
+    {
+      "Address": 15193504,
+      "Name": "GOEGame.ServerTimeMod$$OnSCLogin",
+      "Signature": "void GOEGame_ServerTimeMod__OnSCLogin (GOEGame_ServerTimeMod_o* __this, int64_t time, int32_t timeZone, const MethodInfo* method);",
+      "TypeSignature": "vijii"
+    },
+    {
+      "Address": 15193724,
+      "Name": "GOEGame.ServerTimeMod$$InitServerTime",
+      "Signature":\n\n===== SEARCH SCCharacterQuery =====\nNOT FOUND IN DUMP OR METADATA OUTPUT\n\n===== SEARCH SCCharacterLogin =====\nNOT FOUND IN DUMP OR METADATA OUTPUT\n\n===== PROTOCOL-RELATED TYPE DECLARATIONS =====\n
