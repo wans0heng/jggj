@@ -508,3 +508,14 @@ This establishes that the client has a separate IL runtime path and a named `ILP
 A new Actions run (`49954660547`) was triggered to disassemble the loader's native methods at `0xF07DE4–0xF09224`. Its output should reveal whether `LoadFromBundle` resolves the `ILProject` TextAsset, how the assembly/runtime is initialized, and where the loaded code enters the patch/bootstrap path.
 
 Evidence: original-build IL2CPP dump, TypeDef 9682; Unity bundle inventory and exported `ILProject` TextAsset; Actions run `49954660547` (in progress at report update).
+
+
+## ILProject payload comparison and next decompilation
+
+The two exported Unity TextAssets named `ILProject` are both PE/MZ binaries, but they are not byte-identical:
+- `a9902510919229aa1a20578c3c96d037_ILProject`: 12,850,688 bytes; SHA-256 `b9f122a41e0c7bcae453b79ecdacc1ab04b990d4d2d8c1342f286112fb2be345`.
+- `script_lib_ILProject`: 12,888,064 bytes; SHA-256 `57819cb00849b88267c52544f3ed7366e0b8ad0fc8cd62f1fb1aa3fbe5db4067`.
+
+Both contain the distinctive runtime symbols `InitAllMsgType`, `OnCSLogin`, `OnSCLogin`, `OnCSLoginGateway`, `OnSCLoginGateway`, and `OnSCCharacterQuery`. The two binaries therefore represent distinct ILProject builds/variants with overlapping login-path symbols; they must not be silently treated as identical.
+
+The workflow has been extended to run ILSpy against both exported `ILProject` PE files and extract class/type listings plus source hits for the core login, gateway-login, character-query, and message-registration methods. This is the next direct path to recover core message IDs and field schemas, rather than infer them from the AOT dump or ClientPatch extension protocol.
