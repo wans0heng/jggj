@@ -90,6 +90,21 @@ jobs:
           Path('server-lifecycle-audit.txt').write_text('\n'.join(report) + '\n', encoding='utf-8')
           source_dir = Path('server-lifecycle-source')
           source_dir.mkdir(exist_ok=True)
+          # Preserve the extracted content inventory so Android asset packaging can be based on actual files.
+          inventory = []
+          total_bytes = 0
+          for item in sorted(Path('ZxGame').rglob('*')):
+              if not item.is_file() or any(part in {'bin', 'obj', '.git'} for part in item.parts):
+                  continue
+              if item.suffix.lower() in {'.cs', '.csproj', '.sln', '.user', '.cache'}:
+                  continue
+              size = item.stat().st_size
+              total_bytes += size
+              inventory.append(f'{size}\t{item.as_posix()}')
+          Path('server-content-inventory.txt').write_text(
+              f'files={len(inventory)} total_bytes={total_bytes}\n' + '\n'.join(inventory) + '\n',
+              encoding='utf-8')
+          print(f'SERVER_CONTENT_INVENTORY files={len(inventory)} total_bytes={total_bytes}')
           for relative in [
               'ZxGame/Program.cs',
               'ZxGame/ServerHostOptions.cs',
@@ -115,6 +130,7 @@ jobs:
           path: |
             server-lifecycle-audit.txt
             server-lifecycle-source/
+            server-content-inventory.txt
           if-no-files-found: error
           retention-days: 14
 
