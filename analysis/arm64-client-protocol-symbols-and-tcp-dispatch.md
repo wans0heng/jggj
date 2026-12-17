@@ -189,3 +189,47 @@ Evidence:
 - Dump TypeDef 10761: `GOEGame.Functions.Net` delegate bridge.
 - Native `MessageBase.get_MessageID`: RVA `0x10D6B0C–0x10D6B10`.
 - Native `MsgParser.Parse`: actual body begins RVA `0x12BF144`; preceding stub at `0x12BF13C–0x12BF140`.
+
+
+## Newly inspected upload: `sjkwj.zip` source inventory and local endpoint configuration
+
+The newly supplied `sjkwj.zip` was opened and inventoried directly. It contains 143 ZIP entries, including the original ARM64 native image, metadata, Android manifest, configuration, SDK version markers, and native libraries. It does **not** contain an `assets/` directory, a standalone game `.dll`, a `.bytes` message payload, or a separately packaged hot-update/managed assembly. Therefore this upload alone does not expose a concrete message-definition assembly or its static message-ID fields.
+
+The extracted target files were independently hashed:
+
+| File | Size | SHA-256 / Build ID |
+|---|---:|---|
+| `lib/arm64-v8a/libil2cpp.so` | 55,188,186 bytes | SHA-256 `62f81e117a3c2c8389170ed0af3e5a88d4d42e60bc1abbdc3b9bfd4430bae5dc`; Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc` |
+| `Metadata/global-metadata.dat` | 9,068,280 bytes | SHA-256 `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd` |
+| `lib/arm64-v8a/libclient.so` | 8,101,072 bytes | Build ID `1ecf5c4d87badd1760e4f799d0374fad32ce3a5f`; ELF includes debug information and symbol table |
+| `lib/arm64-v8a/libtcpcore-master.so` | 2,528,016 bytes | Build ID `54896ecdd1737ee3bc17f5181c5d8902019e07a9` |
+
+The metadata SHA-256 and `libil2cpp.so` Build ID exactly match the previously analyzed original target. This confirms the existing IL2CPP RVA findings apply to this upload; no cross-build address translation is needed. The package also contains `armeabi-v7a` libraries, but this analysis remains restricted to `arm64-v8a` as the target architecture.
+
+The supplied `sjkwj/config.txt` contains this local routing configuration:
+
+```ini
+SERVER_LIST_HOST = http://127.0.0.1:8787/game/
+SERVER_FOLDER = test
+PHOTOURL = http://127.0.0.1:8787/game/uploadFile?
+VERSION_CODE = 0.1.251
+DEF_LOG = true
+LOW = false
+SERVER_LIST_FROM_LOCAL = false
+ZONE = 1
+CHANNEL = intl
+PlatformPath = android
+CDN_LIST = http://127.0.0.1:8787/test/
+SERVICE_ID = 4001
+GM = true
+```
+
+This is direct evidence that this uploaded client configuration points the game-list/API base and CDN base at loopback port 8787, with the CDN folder `test`. It is configuration evidence only: it does not prove that the local HTTP service is implemented, that every API path is handled, or that a successful account/session response is available. In particular, `SERVER_LIST_FROM_LOCAL = false` must be preserved as written rather than interpreted as proof that the server list itself is loaded from a local static file.
+
+### Consequence for the protocol investigation
+
+1. The upload confirms the exact same ARM64 IL2CPP build and metadata already used for the TCP frame, `NetMod`, `TcpClient`, and parser findings.
+2. It adds a concrete local HTTP/CDN endpoint configuration (`127.0.0.1:8787`) suitable as the intended local service target.
+3. It does not add the missing message-definition payload. The current evidence still leaves the `FieldInfo[]` passed to `TcpClient.InitAllMsgType`, its caller/bootstrap, and the concrete login/reconnect/ping message types unresolved.
+4. The next useful client-side target is therefore the bootstrap/reflection path in the matching ARM64 IL2CPP image and the source of the runtime message definitions, not another speculative message-ID list.
+
