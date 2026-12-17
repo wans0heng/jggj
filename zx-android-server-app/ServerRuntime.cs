@@ -1,55 +1,193 @@
+using Android.Content.Res;
+using System.Net;
+using System.Net.NetworkInformation;
+
 namespace Zx.Android.Server.App;
 
+/// <summary>
+/// Owns the real V8 game-core lifecycle for the Android foreground service.
+/// Bundled game data is staged into app-private storage before the core is started.
+/// </summary>
 internal sealed class ServerRuntime : IHostRuntime
 {
     private readonly ServerPaths _paths;
+    private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private int _state; // 0 stopped, 1 starting, 2 running, 3 stopping
 
     public ServerRuntime(string filesDirectory) => _paths = new ServerPaths(filesDirectory);
 
-    public string Status => Volatile.Read(ref _state) == 2
-        ? "Host service active — game core not integrated"
-        : "Stopped";
-
-    public Task StartAsync(CancellationToken cancellationToken)
+    public string Status => Volatile.Read(ref _state) switch
     {
-        if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
-            return Task.CompletedTask;
+        1 => "正在启动游戏核心",
+        2 => "游戏核心运行中",
+        3 => "正在停止游戏核心",
+        _ => "已停止"
+    };
 
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (Volatile.Read(ref _state) == 2)
+                return;
+
+            Volatile.Write(ref _state, 1);
             cancellationToken.ThrowIfCancellationRequested();
-            _ = _paths.Database; // Establishes the isolated data location; DB is not opened yet.
+            StageGameContent();
             cancellationToken.ThrowIfCancellationRequested();
+
+            var advertisedIp = FindLanAddress();
+            Environment.SetEnvironmentVariable("ZX_PUBLIC_IP", advertisedIp);
+            ServerLog.Info(string.IsNullOrWhiteSpace(advertisedIp)
+                ? "未检测到可用的局域网 IPv4；Gateway 地址需在网络可用后重新确认"
+                : $"客户端连接地址候选：{advertisedIp}");
+
+            var options = new ZxGame.ServerHostOptions
+            {
+                ContentRoot = _paths.Content,
+                DataRoot = _paths.Data,
+                LogRoot = _paths.Logs,
+                TcpPort = 14001,
+                GatewayPort = 38880,
+                AdminPort = 14002,
+                EnableGateway = true,
+                EnableAdmin = false
+            };
+
+            ServerLog.Info("正在启动 ZxGame 核心：TCP 14001 / Gateway 38880");
+            await ZxGame.Program.StartServerAsync(options, cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _state, 2);
-            ServerLog.Info("Host 运行时已启动；游戏核心尚未接入");
-            return Task.CompletedTask;
+            ServerLog.Info("ZxGame 核心已就绪；监听器和基础配置初始化完成");
         }
         catch
         {
             Volatile.Write(ref _state, 0);
             throw;
         }
+        finally
+        {
+            _lifecycle.Release();
+        }
     }
 
-    public Task StopAsync(CancellationToken cancellationToken)
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        var previous = Interlocked.Exchange(ref _state, 3);
-        if (previous == 0)
-        {
-            Volatile.Write(ref _state, 0);
-            return Task.CompletedTask;
-        }
-
+        // Once stop is requested, cleanup must finish even if the caller's token is cancelled.
+        await _lifecycle.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            ServerLog.Info("Host 运行时已停止");
-            return Task.CompletedTask;
+            if (Volatile.Read(ref _state) == 0)
+                return;
+
+            Volatile.Write(ref _state, 3);
+            ServerLog.Info("正在停止 ZxGame 核心并释放 TCP/Gateway/会话资源");
+            await ZxGame.Program.StopServerAsync().ConfigureAwait(false);
+            Volatile.Write(ref _state, 0);
+            ServerLog.Info("ZxGame 核心已停止");
+        }
+        catch
+        {
+            Volatile.Write(ref _state, 0);
+            throw;
         }
         finally
         {
-            Volatile.Write(ref _state, 0);
+            _lifecycle.Release();
+        }
+    }
+
+    private void StageGameContent()
+    {
+        var template = Path.Combine(_paths.Content, "s2c_template.txt");
+        var protocolMap = Path.Combine(_paths.Content, "data", "protocol_map.tsv");
+        var sceneConfig = Path.Combine(_paths.Content, "data", "all_conf", "conf_Scene.tsv");
+        if (File.Exists(template) && File.Exists(protocolMap) && File.Exists(sceneConfig))
+            return;
+
+        var staging = _paths.Content + ".staging";
+        if (Directory.Exists(staging))
+            Directory.Delete(staging, recursive: true);
+        Directory.CreateDirectory(staging);
+
+        try
+        {
+            var assets = Android.App.Application.Context.Assets
+                ?? throw new InvalidOperationException("Android AssetManager unavailable.");
+            CopyAssetDirectory(assets, string.Empty, staging);
+
+            var required = new[]
+            {
+                Path.Combine(staging, "s2c_template.txt"),
+                Path.Combine(staging, "data", "protocol_map.tsv"),
+                Path.Combine(staging, "data", "server.json"),
+                Path.Combine(staging, "data", "all_conf", "conf_Scene.tsv")
+            };
+            var missing = required.Where(x => !File.Exists(x)).Select(x => Path.GetRelativePath(staging, x)).ToArray();
+            if (missing.Length > 0)
+                throw new FileNotFoundException("APK 缺少游戏运行数据：" + string.Join(", ", missing));
+
+            if (Directory.Exists(_paths.Content))
+                Directory.Delete(_paths.Content, recursive: true);
+            Directory.Move(staging, _paths.Content);
+            ServerLog.Info($"游戏数据已解压到私有目录：{_paths.Content}");
+        }
+        catch
+        {
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
+            throw;
+        }
+    }
+
+    private static void CopyAssetDirectory(AssetManager assets, string assetPath, string destination)
+    {
+        var entries = assets.List(assetPath) ?? Array.Empty<string>();
+        foreach (var entry in entries)
+        {
+            var childAsset = string.IsNullOrEmpty(assetPath) ? entry : assetPath + "/" + entry;
+            var childDestination = Path.Combine(destination, entry);
+            var children = assets.List(childAsset) ?? Array.Empty<string>();
+            if (children.Length > 0)
+            {
+                Directory.CreateDirectory(childDestination);
+                CopyAssetDirectory(assets, childAsset, childDestination);
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(childDestination)!);
+            using var input = assets.Open(childAsset);
+            using var output = new FileStream(childDestination, FileMode.Create, FileAccess.Write, FileShare.None);
+            input.CopyTo(output);
+        }
+    }
+
+    private static string FindLanAddress()
+    {
+        try
+        {
+            var candidates = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up &&
+                            n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses
+                    .Where(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                    .Select(a => new
+                    {
+                        Name = n.Name,
+                        Address = a.Address,
+                        IsWlan = n.Name.StartsWith("wlan", StringComparison.OrdinalIgnoreCase) ||
+                                 n.Description.Contains("wi-fi", StringComparison.OrdinalIgnoreCase)
+                    }))
+                .Where(x => !IPAddress.IsLoopback(x.Address) &&
+                            !x.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal) &&
+                            !x.Address.Equals(IPAddress.Any))
+                .OrderByDescending(x => x.IsWlan)
+                .ToArray();
+            return candidates.FirstOrDefault()?.Address.ToString() ?? string.Empty;
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Warn("读取局域网地址失败：" + ex.Message);
+            return string.Empty;
         }
     }
 }
