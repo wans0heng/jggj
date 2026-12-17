@@ -1,6 +1,7 @@
 using Android;
 using Android.App;
 using Android.Content;
+using Android.Content.PM;
 using Android.OS;
 using Android.Widget;
 
@@ -41,7 +42,7 @@ public sealed class MainActivity : Activity
         SetContentView(layout);
 
         if (OperatingSystem.IsAndroidVersionAtLeast(33) &&
-            CheckSelfPermission(Manifest.Permission.PostNotifications) != Permission.Granted)
+            CheckSelfPermission(Manifest.Permission.PostNotifications) != Android.Content.PM.Permission.Granted)
             RequestPermissions([Manifest.Permission.PostNotifications], 100);
     }
 
