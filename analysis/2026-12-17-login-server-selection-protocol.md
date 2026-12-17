@@ -782,3 +782,35 @@ HTTP 网关成功响应的客户端消费逻辑也已确认：`ret <= 0` 时设�
 ### 角色登录成功码再确认
 
 `LoginMod.OnSCCharacterLogin` 的实际分支是 `if (Result <= 0) return;`，只有 Result>0 才按封禁/异常错误码处理。因此 `SCCharacterLogin(30208)` 的正常成功响应应为 `result=0`；该 handler 本身不会在 result=0 时启动场景，而是等待后续 `SCInitRoleBaseData(30209)` 和 `SCInitRoleDetailData(30210)`。其中 30209 handler 进入游戏态（States 5）并初始化角色基础数据；30210 handler 最后设置 `LoginMod.IsInitRole=true`。这进一步确认 30209/30210 才是进入游戏的初始化关键消息。
+
+
+## 二十七、Actions run 23 复核：ClientPatch 变体差异与原生选服证据（2026-12-17）
+
+Actions run `49959182365` 已完成，job `153989905601` 所有步骤成功；artifact `17071659923`（`original-client-gateway-protocol-flow`，52,859,993 bytes）已下载并逐项检查。该轮包括 ARM64 选服/URL 构造反汇编、Unity 资源 ClientPatch 扫描、六个唯一程序集的定向 ILSpy 反编译，以及 PatchEntry/扩展实现提取。
+
+### ClientPatch 六个唯一程序集的登录钩子审计
+
+按 SHA-256 去重后，发现六个唯一 ClientPatch 程序集。六个均有对应的 DiagnosticPatch 提取结果，其中五个版本明确实现以下登录/选角扩展：
+- `OnGatewayLogin(json)` → `AccountDirectoryClient.OnGatewayLogin(json)`
+- `RewriteDirectoryUrl(url)` → `AccountDirectoryClient.RewriteUrl(url)`
+- `PrepareCharacterQuery(message, selectedRoleID)` → `CharacterSelectionClient.PrepareQuery(...)`
+- `ResolveCharacterSelection(param)` → `CharacterSelectionClient.ResolveIndex(...)`
+
+第六个变体（SHA-256 `55bc628ba1fc7b22d64e5346a83cdfd6b63eba1b95e44f5214d976ba35df254d`）的定向反编译中，DiagnosticPatch 只提取到自定义 `Parse` 实现，没有上述四个登录/选角钩子。其余五个登录钩子变体 SHA-256：
+- `17893e0dca179e5e27876805f1e8958046ecbc20b6e34b1b000b260e52624559`
+- `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`
+- `30655febe9781b7bc0272d8617aa0641ffee2ae1440bd4642b478e74430bce3b`
+- `37220fb8b0dd15fdba230d16f88d3c9c7dbe3c16d0b88186cf8c9ed06a39ac65`
+- `fc9fd32cb10817e2f0410971d4f4576dc44992a9569a068c56af21f8f2eb34ee`
+
+差异边界：五个实现登录钩子的变体并非完全相同；例如部分 DiagnosticPatch.ResetGatewayLogin 还会重置 AutoBattleTargetGuard、LegacyDamageClient、TaskItemClient 等额外模块。当前证据只能确认这些程序集变体存在以及各自提取到的钩子，尚未确认客户端运行时究竟从哪个 bundle 选中/加载哪一份。因此服务端最小登录流程不应依赖某个特定 Patch 变体才成立；但若复刻原客户端目录 UID 补齐和选角默认项行为，仍需确定运行时实际加载版本。
+
+### 原生选服和 URL 构造材料复核
+
+artifact 同时包含 `server-data-manager-selection.txt`（ARM64 原生反汇编，覆盖 `0xE79200–0xE7ABxx` 相关方法）和 `gameconfig-api-url-builders.txt`（覆盖 `0xF4B220–0xF4C0xx`）。与本报告第十四、十五节的恢复结果交叉核对一致：
+- ServerData 的字段布局仍为 id/name/ip/port/recommend/status/platform/whiteliststatus/maintenanceNotice/type/isDebug；选服 JSON 使用 `sid/name/ip/port/recommend/serverStatus/serverLoadStatus/areaCode/whitelistStatus/maintenanceNotice/type/debug`。
+- 网关 JSON 的 ServerDataMgr 分支读取 `lastLoginServerSId/serverStatus/serverName/debug/serverNum/result.status`；这些键是否必需取决于具体分支和空值检查，不能全部标记为必填。
+- 分页服务器列表及推荐服配置读取 `serverLists`，并非自行定义的 `servers`。
+- GameConfig 的目录请求 URL 由 `SERVER_LIST_HOST` 与 metadata 中的模板拼接；登录、角色列表、推荐列表、分页选服、维护查询分别对应本报告第十五节所列 RVA。维护查询内部还会获取本机 IP 作为 `clientIp` 参数。
+
+本轮没有恢复新的 TCP 消息 ID，也没有运行时登录抓包；现有 30101/30102、30201/30202、30207/30208、30209/30210 定义保持不变。下一项最有价值的工作是追踪 Unity 资源加载逻辑，确认六个 ClientPatch 变体的实际选择条件，并把网关返回的选服数据一路追到 NetMod.Connect(ip, port) 的参数来源。
