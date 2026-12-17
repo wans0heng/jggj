@@ -42,7 +42,7 @@ The original APK's packaged update list (`packaged-update.txt`) contains 24 file
 - `bundlemap.map.txt` — size 1,378,355 bytes.
 - `filelist.txt` and `insidelist.txt` as packaged manifest copies.
 
-The APK's packaged `filelist.txt` and `insidelist.txt` each contain 2,293/2,294 four-field records. The manifest does not contain a literal `ILProject.bytes` filename; the managed payload may be packed inside `script_lib.bundle` or another bundle. This is now the highest-priority extraction target because its name and placement in the update list strongly indicate a script/library payload, but its internal contents have not yet been verified.
+The APK's packaged `filelist.txt` and `insidelist.txt` each contain 2,293/2,294 four-field records. The APK entry inventory also independently contains `assets/script_lib.bundle` at exactly 5,339,146 bytes, matching the size in the update manifest. This is not merely a remote-update filename: the full original APK itself embeds the candidate bundle. The manifest does not contain a literal `ILProject.bytes` filename; the managed payload may be packed inside `script_lib.bundle` or another bundle. Its internal contents have not yet been verified.
 
 ### Focused retrieval probe added
 
@@ -50,6 +50,8 @@ Added workflow:
 `.github/workflows/probe-script-library-bundle.yml`
 
 It probes the manifest-listed `script_lib.bundle` at the known CDN root and a small set of explicit path variants, requests only an initial byte range, records HTTP status/headers/hash/prefix, and uploads a short-lived evidence artifact. It does not modify any remote service.
+
+The gateway-protocol extraction workflow was also updated to preserve `assets/script_lib.bundle`, `assets/config.bundle`, and `assets/bundlemap.map.txt` from the original APK alongside the opaque Unity runtime candidates. This is the direct path to inspecting the bundle without depending on CDN object access.
 
 ## Next steps
 
