@@ -4965,6 +4965,54 @@ This is symbol discovery only; a candidate name does not prove runtime joystick 
 131032: 	|-RVA: 0x1FC0E98 Offset: 0x1FC0E98 VA: 0x1FC0E98
 ---
 
+## Joystick and actor movement type declarations
+
+
+## Focused joystick and actor movement script methods
+
+- UnityEngine.GameObject$$GetComponentInChildren<ETCJoystick> | Address=13361568 | Signature=ETCJoystick_o* UnityEngine_GameObject__GetComponentInChildren_ETCJoystick_ (UnityEngine_GameObject_o* __this, bool includeInactive, const MethodInfo_CBE1A0* method);
+- ETCJoystick.OnMoveStartHandler$$.ctor | Address=15633812 | Signature=void ETCJoystick_OnMoveStartHandler___ctor (ETCJoystick_OnMoveStartHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnMoveSpeedHandler$$.ctor | Address=15633736 | Signature=void ETCJoystick_OnMoveSpeedHandler___ctor (ETCJoystick_OnMoveSpeedHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnMoveHandler$$.ctor | Address=15633660 | Signature=void ETCJoystick_OnMoveHandler___ctor (ETCJoystick_OnMoveHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnMoveEndHandler$$.ctor | Address=15633652 | Signature=void ETCJoystick_OnMoveEndHandler___ctor (ETCJoystick_OnMoveEndHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnTouchStartHandler$$.ctor | Address=15633920 | Signature=void ETCJoystick_OnTouchStartHandler___ctor (ETCJoystick_OnTouchStartHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnTouchUpHandler$$.ctor | Address=15633928 | Signature=void ETCJoystick_OnTouchUpHandler___ctor (ETCJoystick_OnTouchUpHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnDownUpHandler$$.ctor | Address=15633644 | Signature=void ETCJoystick_OnDownUpHandler___ctor (ETCJoystick_OnDownUpHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnDownDownHandler$$.ctor | Address=15633620 | Signature=void ETCJoystick_OnDownDownHandler___ctor (ETCJoystick_OnDownDownHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnDownLeftHandler$$.ctor | Address=15633628 | Signature=void ETCJoystick_OnDownLeftHandler___ctor (ETCJoystick_OnDownLeftHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnDownRightHandler$$.ctor | Address=15633636 | Signature=void ETCJoystick_OnDownRightHandler___ctor (ETCJoystick_OnDownRightHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnPressUpHandler$$.ctor | Address=15633912 | Signature=void ETCJoystick_OnPressUpHandler___ctor (ETCJoystick_OnPressUpHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnPressDownHandler$$.ctor | Address=15633888 | Signature=void ETCJoystick_OnPressDownHandler___ctor (ETCJoystick_OnPressDownHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnPressLeftHandler$$.ctor | Address=15633896 | Signature=void ETCJoystick_OnPressLeftHandler___ctor (ETCJoystick_OnPressLeftHandler_o* __this, const MethodInfo* method);
+- ETCJoystick.OnPressRightHandler$$.ctor | Address=15633904 | Signature=void ETCJoystick_OnPressRightHandler___ctor (ETCJoystick_OnPressRightHandler_o* __this, const MethodInfo* method);
+- ETCJoystick$$.ctor | Address=28571144 | Signature=void ETCJoystick___ctor (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$Awake | Address=28571468 | Signature=void ETCJoystick__Awake (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$Start | Address=28571644 | Signature=void ETCJoystick__Start (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$UpdateControlState | Address=28572056 | Signature=void ETCJoystick__UpdateControlState (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$OnPointerEnter | Address=28574616 | Signature=void ETCJoystick__OnPointerEnter (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, const MethodInfo* method);
+- ETCJoystick$$OnPointerDown | Address=28574836 | Signature=void ETCJoystick__OnPointerDown (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, const MethodInfo* method);
+- ETCJoystick$$OnBeginDrag | Address=28574876 | Signature=void ETCJoystick__OnBeginDrag (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, const MethodInfo* method);
+- ETCJoystick$$OnDrag | Address=28575124 | Signature=void ETCJoystick__OnDrag (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, const MethodInfo* method);
+- ETCJoystick$$OnDrag | Address=28575148 | Signature=void ETCJoystick__OnDrag (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, UnityEngine_Vector2_o v2, const MethodInfo* method);
+- ETCJoystick$$OnEndDrag | Address=28575544 | Signature=void ETCJoystick__OnEndDrag (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, const MethodInfo* method);
+- ETCJoystick$$ForceResetJoyStick | Address=28576048 | Signature=void ETCJoystick__ForceResetJoyStick (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$OnPointerUp | Address=28574688 | Signature=void ETCJoystick__OnPointerUp (ETCJoystick_o* __this, UnityEngine_EventSystems_PointerEventData_o* eventData, const MethodInfo* method);
+- ETCJoystick$$SetEnable | Address=28576092 | Signature=void ETCJoystick__SetEnable (ETCJoystick_o* __this, bool enable, const MethodInfo* method);
+- ETCJoystick$$ResetPosition | Address=28575552 | Signature=void ETCJoystick__ResetPosition (ETCJoystick_o* __this, bool resetAxis, const MethodInfo* method);
+- ETCJoystick$$UpdateJoystick | Address=28572060 | Signature=void ETCJoystick__UpdateJoystick (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$ResetOverJoyStick | Address=28576156 | Signature=void ETCJoystick__ResetOverJoyStick (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$isTouchOverJoystickArea | Address=28576188 | Signature=bool ETCJoystick__isTouchOverJoystickArea (ETCJoystick_o* __this, UnityEngine_Vector2_o* localPosition, UnityEngine_Vector2_o* screenPosition, const MethodInfo* method);
+- ETCJoystick$$isScreenPointOverArea | Address=28576896 | Signature=bool ETCJoystick__isScreenPointOverArea (ETCJoystick_o* __this, UnityEngine_Vector2_o screenPosition, UnityEngine_Vector2_o* localPosition, const MethodInfo* method);
+- ETCJoystick$$GetTouchCount | Address=28576888 | Signature=int32_t ETCJoystick__GetTouchCount (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$GetRadius | Address=28575452 | Signature=float ETCJoystick__GetRadius (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$SetActivated | Address=28577424 | Signature=void ETCJoystick__SetActivated (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$SetVisible | Address=28577520 | Signature=void ETCJoystick__SetVisible (ETCJoystick_o* __this, const MethodInfo* method);
+- ETCJoystick$$GetFirstUIElement | Address=28576540 | Signature=UnityEngine_GameObject_o* ETCJoystick__GetFirstUIElement (ETCJoystick_o* __this, UnityEngine_Vector2_o position, const MethodInfo* method);
+- Utils.Joystick$$get_ETCJoystick | Address=34631996 | Signature=ETCJoystick_o* Utils_Joystick__get_ETCJoystick (Utils_Joystick_o* __this, const MethodInfo* method);
+
+Joystick/actor methods emitted: 39
+
+
 ## Focused movement-related declarations
 
 2030: 
