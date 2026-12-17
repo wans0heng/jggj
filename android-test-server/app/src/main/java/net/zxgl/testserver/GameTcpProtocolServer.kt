@@ -138,8 +138,10 @@ class GameTcpProtocolServer(
                             send(output, SC_CHARACTER_QUERY, scCharacterQuery(role))
                         }
                         CS_CHARACTER_CREATE -> {
-                            ServerLog.add(context, "处理 CSCharacterCreate：返回测试角色创建成功")
-                            send(output, SC_CHARACTER_CREATE, scCharacterCreate())
+                            val accountId = activeAccountId ?: throw IllegalStateException("创建角色前尚未完成账号登录")
+                            val role = database.ensureDefaultRole(accountId)
+                            ServerLog.add(context, "处理 CSCharacterCreate：accountId=$accountId roleId=${role.id}")
+                            send(output, SC_CHARACTER_CREATE, scCharacterCreate(role))
                         }
                         CS_CHARACTER_LOGIN -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
