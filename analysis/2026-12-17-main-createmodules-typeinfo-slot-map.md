@@ -1,0 +1,90 @@
+# 2026-12-17 Main.createModules TypeInfo slot extraction and metadata dump
+
+## Source and tooling
+
+- Original client ARM64 image Build ID: `bae1389691c47de697b63f1f1108ba7e33892ecc`.
+- Client image extracted from the archived APK release asset `885431640`.
+- ARM64 `libil2cpp.so`: 55,188,186 bytes.
+- `global-metadata.dat`: 9,068,280 bytes.
+- Metadata version: 27; Il2CppDumper identified IL2CPP version 27.1.
+- Il2CppDumper v6.7.46 completed metadata parsing, code registration discovery and dummy DLL generation. It then throws on Console.ReadKey because Actions has redirected stdin; the generated `work/dumper/script.json` and `dump.cs` were nevertheless created and parsed successfully.
+
+## Ten AddModule callsites
+
+Workflow `Trace Main Module TypeInfo Slots`, run `49993149390`, job `154101387889`, completed successfully.
+
+`Main.createModules()` at RVA `0x10CADD8` contains exactly ten direct calls to `ModuleMgr.AddModule()` at:
+
+- `0x10CAF30`
+- `0x10CAFA8`
+- `0x10CB020`
+- `0x10CB098`
+- `0x10CB110`
+- `0x10CB188`
+- `0x10CB200`
+- `0x10CB278`
+- `0x10CB2F0`
+- `0x10CB368`
+
+The ten TypeInfo indirection globals loaded between registration calls are:
+
+| Registration order | Global slot |
+|---:|---:|
+| 1 | `0x328502D8` |
+| 2 | `0x32700468` |
+| 3 | `0x329204F8` |
+| 4 | `0x324C0738` |
+| 5 | `0x32A40FB8` |
+| 6 | `0x32780120` |
+| 7 | `0x32A40278` |
+| 8 | `0x32590778` |
+| 9 | `0x32950B68` |
+| 10 | `0x32500DD8` |
+
+These are global pointer/TypeInfo indirection slots used by the registration sequence. Their class names have not yet been proven from these addresses alone; do not label them as specific modules until the indirection is joined to metadata usage.
+
+## Metadata names recovered
+
+Workflow `Map Main Module TypeInfo Metadata`, run `49994625957`, job `154106209471`, completed successfully.
+
+Il2CppDumper generated `script.json` with:
+- 133,890 `ScriptMethod` entries
+- 15,301 `ScriptString` entries
+- 10,002 `ScriptMetadata` entries
+- 26,861 `ScriptMetadataMethod` entries
+- 159,414 `Addresses` entries
+
+Relevant `ScriptMetadata` entries include:
+
+| TypeInfo name | ScriptMetadata address |
+|---|---:|
+| `GOEGame.GOEModule_TypeInfo` | `0x33401F0` |
+| `Utils.IModule_TypeInfo` | `0x3340CD0` |
+| `GOEGame.NetMod_TypeInfo` | `0x3342268` |
+| `GOEGame.ServerDataMgr_TypeInfo` | `0x3343730` |
+| `GOEGame.ServerTimeMod_TypeInfo` | `0x3343758` |
+| `GOEGame.SoundMod_TypeInfo` | `0x3343A80` |
+| `GOEGame.TimerMod_TypeInfo` | `0x3344380` |
+
+These metadata addresses are not the same values as the ten `Main.createModules` global slots. They must not be conflated. The next join must trace the runtime metadata indirection/initialization that connects a global slot to its corresponding `ScriptMetadata` TypeInfo entry.
+
+## Login-relevant names and methods
+
+The dump confirms `GOEGame.NetMod_TypeInfo` exists and lists metadata method entries for:
+- `GOEGame.NetMod.Connect()`
+- `GOEGame.NetMod.Reconnect()`
+- `GOEGame.NetMod.Send()`
+- `GOEGame.NetMod.onTcpClientConnectFailed()`
+- `GOEGame.NetMod.onTcpClientConnected()`
+
+This corroborates the prior NetMod mapping but does not yet prove which of the ten registration slots is NetMod.
+
+## Next analysis
+
+1. Trace the IL2CPP metadata usage indirection from each of the ten globals to the corresponding `ScriptMetadata` TypeInfo entry.
+2. Resolve all ten module names and identify any login, role, server-list and network modules.
+3. Inspect the identified login module's startup/state callbacks for writes to `Events.Net.CSLogin` (+0x18), then trace the delegate target to the actual 30101 sender.
+
+## Evidence boundary
+
+This is static analysis of the archived client binary and metadata. No runtime device trace, real server connection, or successful game entry is established by this report.
