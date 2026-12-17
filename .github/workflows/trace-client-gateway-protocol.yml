@@ -112,7 +112,7 @@ jobs:
           import struct, pathlib, json
           p=pathlib.Path("work/libil2cpp.so")
           b=p.read_bytes()
-          if b[:4] != b"\\x7fELF" or b[4] != 2 or b[5] != 1:
+          if b[0] != 0x7f or b[1:4] != b"ELF" or b[4] != 2 or b[5] != 1:
               raise SystemExit("expected ELF64 little-endian libil2cpp.so")
           phoff=struct.unpack_from("<Q",b,32)[0]
           phentsize,phnum=struct.unpack_from("<HH",b,54)
