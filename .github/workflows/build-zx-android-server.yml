@@ -155,7 +155,7 @@ jobs:
           if 'Context' not in source:
               raise SystemExit('Expected Android Context references in extracted ServerRuntime.cs')
           if 'using global::Android.Content;' not in source:
-              source = 'using global::Android.Content;\\n' + source
+              source = 'using global::Android.Content;\n' + source
           runtime.write_text(source, encoding='utf-8')
 
           service = Path('zx-android-server-app/ServerForegroundService.cs')
