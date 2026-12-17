@@ -47,10 +47,16 @@ jobs:
           -p:AndroidPackageFormat=apk
           -r android-arm64
 
+      - name: Locate APK
+        shell: bash
+        run: |
+          find zx-android-server-app -type f -name '*.apk' -print
+          test -n "$(find zx-android-server-app -type f -name '*.apk' -print -quit)"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: zx-android-server-0.1.0-arm64
-          path: zx-android-server-app/bin/Release/net10.0-android/publish/*.apk
+          path: zx-android-server-app/**/*.apk
           if-no-files-found: error
           retention-days: 14
