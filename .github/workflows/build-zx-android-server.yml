@@ -13,10 +13,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -47,16 +48,20 @@ jobs:
           -p:AndroidPackageFormat=apk
           -r android-arm64
 
-      - name: Locate APK
+      - name: Locate signed APK
+        id: apk
         shell: bash
         run: |
-          find zx-android-server-app -type f -name '*.apk' -print
-          test -n "$(find zx-android-server-app -type f -name '*.apk' -print -quit)"
+          APK="$(find zx-android-server-app/bin/Release/net10.0-android/android-arm64/publish -maxdepth 1 -type f -name '*-Signed.apk' -print -quit)"
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          sha256sum "$APK"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Publish APK release asset
+        uses: softprops/action-gh-release@v2
         with:
-          name: zx-android-server-0.1.0-arm64
-          path: zx-android-server-app/**/*.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: zx-android-server-0.1.0-build-${{ github.run_number }}
+          name: ZX Android Server 0.1.0 build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          files: ${{ steps.apk.outputs.path }}
