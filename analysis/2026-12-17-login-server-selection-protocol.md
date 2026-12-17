@@ -683,3 +683,35 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 9. 角色进入游戏态后，当前 ClientPatch 会自动发送一次 `CSClientPatchTest(65001)`；建议服务端回 `SCClientPatchTest(65002)`，回显 sequence/text 并填正数 serverTime。
 
 这是客户端代码所证明的正常链路。第 8 步 30209/30210 的精确到达顺序仍需运行时抓包或服务端代码确认；第 9 步是当前 API 18 ClientPatch 的附加诊断，不属于基础协议的登录握手。
+
+
+## 二十二、角色初始化消息的最小客户端要求
+
+对 `HeroMod.InitRoleBaseData` 和 Protobuf `IsInitialized` 进一步检查：
+
+### SCInitRoleBaseData (30209)
+
+- `SCInitRoleBaseData.IsInitialized` 只检查：若存在 Human，则 `Human.IsInitialized` 必须为 true。
+- `DHuman.IsInitialized` 只检查：若存在 MagicInfo，则 `MagicInfo.IsInitialized` 必须为 true。
+- 但 `LoginMod.OnSCInitRoleBaseData` 在处理过程中无条件读取 `Human.Id`、`Human.Name`、`Human.Level` 并写入 PlatformSDK，因此实际响应必须包含 Human，且至少提供：
+  - field 1 `id` int64
+  - field 2 `name` string
+  - field 5 `level` int32
+- 为让角色模型/职业配置正常初始化，还应提供有效的：
+  - field 3 `characterSn` int32（客户端用它查 `ConfCharacter`）
+  - field 4 `profession` int32（客户端用它查 `ConfTransJob`）
+- 基础时间字段：
+  - field 2 `serverOpenTime` int64
+  - field 3 `serverCurrTime` int64
+  - field 4 `serverTimeZone` int32
+  由 LoginMod 直接传给 `ServerTimeMod.InitServerTime`。
+
+### SCInitRoleDetailData (30210)
+
+- `SCInitRoleDetailData.IsInitialized` 只遍历并检查 `bag`（field 1）和 `useInfo`（field 4）中每个嵌套对象的 IsInitialized；没有任何标量 required 字段。
+- LoginMod 的处理器即使在这些可选字段缺省时，也会继续设置 `IsInitRole=true`。它无条件读取 `Power`（field 19，缺省 0）和 `FirstLogin`（field 37，缺省 false）；其他 RedPoint、UnionLoginInfo、PayInfo、FirstRecharge、ConnectedCenterServer 等均有 Has 检查。
+- 因此从“让 LoginMod 的 30210 handler 通过并置 IsInitRole=true”这个窄目标看，空的 SCInitRoleDetailData 在 protobuf 初始化检查层面可通过；但游戏功能模块可能依赖其可选字段，空包不等于完整游戏数据。
+
+### 角色初始化后的额外客户端请求
+
+收到 30210 后，若 `GameSDK.Rid` 非空，客户端会发送 `CSResetRegistrationId (30231)`，字段 1 `RegistrationId` string。该请求用于上传 JPush Registration ID，不是角色登录成功的前置条件。
