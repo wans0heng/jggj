@@ -898,3 +898,17 @@ Actions run `49960165120`（run number 24）已成功完成，job `153993185968`
 ### run 26 执行状态复核
 
 run `49961007020`（job `153995987354`）的资源扫描和 ClientPatch 定向反编译步骤均已完成；`Extract PatchEntry and extension implementations` 仍处于 in progress，上传步骤尚未开始，artifact 列表仍为空。该轮暂时没有可用于验证 ILProject 反编译结果的新产物。job 日志下载接口返回 BlobNotFound，故不能据此判断该步骤具体卡在哪条命令或报错。
+
+
+## 三十三、run 25：NetMod.Init 中两个委托构造点的全局槽位（2026-12-17）
+
+重新逐条检查 `netmod-connect-callbacks.txt` 的 `NetMod.Init` 反汇编后，确认两个委托构造点各自读取不同的 IL2CPP 全局槽位：
+
+- 第一处：`0x12CDA78` 通过 `ADRP x8, 0x3280000` + `LDR x8, [x8,#0x2F8]` 读取全局槽位 `0x32802F8`，随后 `LDR x2,[x8]` 取出 MethodInfo 参数并调用委托构造函数 `0x16FDBF0`；构造结果写入 TcpClient `+0x78`（`0x12CDA98`）。
+- 第二处：`0x12CDAA8` 通过 `ADRP x8, 0x32A9000` + `LDR x8,[x8,#0x928]` 读取全局槽位 `0x32A9928`，同样解引用后构造委托；构造结果写入 TcpClient `+0x80`（`0x12CDAC8`）。
+
+与 script.json 的方法元数据表交叉核对，目标方法的 MethodInfo 元数据地址分别为 `0x3373000`（`onTcpClientConnected`）和 `0x3372FF8`（`onTcpClientConnectFailed`），其方法 RVA 分别为 `0x12CE70C` 和 `0x12CE798`。当前证据已把“两个回调字段”缩小到两个确定的全局槽位，但仅凭反汇编文本还不能证明槽位 `0x32802F8` 与 `0x32A9928` 各自存放上述哪一个 MethodInfo；需要读取 ELF 对应数据段中的指针值才能完成一一映射。也不能将其误写为已确认的登录发送调用点。
+
+### 本轮 Actions 复核
+
+run `49961007020` 仍为 `in_progress`；job `153995987354` 的第 11 步 `Extract PatchEntry and extension implementations` 仍在执行，后续报告上传步骤 pending，artifact 列表为空。该轮日志下载仍不可用，因此不对卡住原因作推断。
