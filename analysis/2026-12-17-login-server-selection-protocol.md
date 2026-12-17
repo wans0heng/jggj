@@ -1109,15 +1109,14 @@ Run 38 artifact（run ID `49965826486`，artifact ID `17075929593`）中的 `ser
 
 | parseServerJson 读取槽 VA | 槽内指针值 | 对应字符串 | 置信度 |
 |---|---|---|---|
-| `0x324B598` | `0x3398B58` | `sid` | 直接指针匹配 |
+| `0x324B598` | `0x3398B58` | `sid` | 直接指针匹配；尚未在字段读取指令中定位其用途 |
 | `0x32AB5F8` | `0x3395020` | `debug` | 直接指针匹配 |
 | `0x328B3E8` | `0x3398278` | `recommend` | 直接指针匹配 |
 
 第一个槽 `0x3279C48` 指向 `0x3343728`，但该地址未匹配到 `ScriptString`，暂不命名。其余九个槽在 ELF 文件映射中属于非 file-backed 区域，artifact 的静态槽读取脚本无法读取运行时初始化后的值；这不是“空字符串”或“没有 JSON 键”，而是静态文件映像的限制。
 
-结合此前的写入顺序，可将以下三项明确映射到 ServerData 字段：
-- JSON 键 `sid` → `ServerData.id`（对象偏移 `+0x10`）
-- JSON 键 `debug` → `ServerData.isDebug`（对象偏移 `+0x54`）
-- JSON 键 `recommend` → `ServerData.recommend`（对象偏移 `+0x2C`）
+进一步逐条核对 `parseServerJson` 的字段读取指令后，只有两项可以直接映射：
+- 元数据槽 `0x328B3E8` 在函数体中被读取后，JsonData indexer 的返回值最终写入 `ServerData+0x2C`，因此 JSON 键 `recommend` → `ServerData.recommend`。
+- 元数据槽 `0x32AB5F8` 在函数体中被读取后，返回值经过布尔转换并写入 `ServerData+0x54`，因此 JSON 键 `debug` → `ServerData.isDebug`。
 
-注意：这三项对应关系依赖于 `parseServerJson` 中元数据槽调用顺序与字段写入顺序的一一对齐；它们不是通过相似字符串猜测出来的。剩余字段仍需动态元数据初始化表或运行时观测才能定名。
+`sid` 虽然是 `0x324B598` 槽内指针匹配到的字符串，但目前没有在字段读取指令中定位该槽的实际用途，**不能**将其映射到 `ServerData.id` 或 `whiteliststatus`。对象 `id`（`+0x10`）在该函数中来自传入的服务器 ID 参数/查找逻辑，而不是目前已证实的 `sid` JSON 读取。剩余字段仍需动态元数据初始化表或运行时观测才能定名。
