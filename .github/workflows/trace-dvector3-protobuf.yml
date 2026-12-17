@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: dvector3-trace-\${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   trace:
     runs-on: ubuntu-latest
@@ -87,7 +91,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add analysis/dvector3-run-${{ github.run_id }}
           git diff --cached --quiet || git commit -m "analysis: preserve DVector3 trace run output"
-          git push
+          # The branch may have advanced after checkout. Rebase before pushing.
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Could not persist trace output after three synchronized push attempts."
+          exit 1
       - name: Upload disassembly
         if: always()
         continue-on-error: true
