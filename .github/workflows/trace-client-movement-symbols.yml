@@ -135,6 +135,30 @@ jobs:
                   lo, hi = max(0, i-12), min(len(lines), i+45)
                   out.append("\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
                   out.append("---")
+              # Capture the joystick component and actor movement class even though
+              # their class names do not contain the word "move".
+              out += ["", "## Joystick and actor movement type declarations", ""]
+              for i,line in enumerate(lines):
+                  if re.search(r"\\b(class|struct)\\b", line) and re.search(r"ETCJoystick|GOEActorEntity", line, re.I):
+                      lo,hi=max(0,i-3),min(len(lines),i+180)
+                      out.append("\\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
+                      out.append("---")
+              out += ["", "## Focused joystick and actor movement script methods", ""]
+              if script.exists():
+                  try:
+                      data = json.loads(script.read_text(errors="ignore"))
+                      entries = data if isinstance(data, list) else data.get("ScriptMethod", data.get("methods", []))
+                      count = 0
+                      for item in entries:
+                          name = str(item.get("Name", ""))
+                          if re.search(r"ETCJoystick|GOEngine\\.Implement\\.GOEActorEntity|GOEngine\\.Implement\\.GOEEntityMoveTo", name, re.I):
+                              out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
+                              count += 1
+                              if count >= 1200: break
+                      out += ["", f"Joystick/actor methods emitted: {count}", ""]
+                  except Exception as exc:
+                      out += ["Focused joystick/actor script scan error: " + str(exc), ""]
+
               out += ["", "## Focused movement-related declarations", ""]
               candidates = []
               for i,line in enumerate(lines):
