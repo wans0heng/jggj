@@ -102,6 +102,51 @@ jobs:
                   dest.write_bytes(data)
                   print(name,len(data),hashlib.sha256(data).hexdigest())
           PY
+      - name: Parse UnityFS script and config bundles
+        run: |
+          set -e
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import UnityPy, pathlib, re, collections, hashlib, json
+          src=pathlib.Path("output/runtime-payloads")
+          out=pathlib.Path("output/unity-analysis")
+          exp=out/"exports"
+          exp.mkdir(parents=True,exist_ok=True)
+          report=[]
+          needles=[b"SRJ.ILCode",b"ILProject",b"CSLogin",b"OnSCLogin",b"CSAccountReconnect",b"CSPing",b"MsgHandler",b"protobuf"]
+          for bundle in ["script_lib.bundle","config.bundle","a9902510919229aa1a20578c3c96d037.bundle"]:
+              path=src/bundle
+              env=UnityPy.load(str(path))
+              counts=collections.Counter()
+              rows=[]
+              for obj in env.objects:
+                  typ=obj.type.name
+                  counts[typ]+=1
+                  try:
+                      data=obj.read()
+                      name=getattr(data,"m_Name","") or ""
+                      row={"type":typ,"path_id":obj.path_id,"name":str(name)}
+                      if typ=="TextAsset":
+                          script=getattr(data,"m_Script",b"")
+                          raw=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                          safe=re.sub(r"[^A-Za-z0-9_.-]+","_",str(name))[:120] or f"textasset_{obj.path_id}"
+                          dest=exp/f"{bundle.replace('.bundle','')}_{safe}"
+                          dest.write_bytes(raw)
+                          row["export"]=str(dest)
+                          row["size"]=len(raw)
+                          row["sha256"]=hashlib.sha256(raw).hexdigest()
+                          row["hits"]=[n.decode() for n in needles if n.lower() in raw.lower()]
+                      rows.append(row)
+                  except Exception as e:
+                      rows.append({"type":typ,"path_id":obj.path_id,"error":str(e)[:300]})
+              report.append({"bundle":bundle,"size":path.stat().st_size,"objects":len(env.objects),"type_counts":dict(counts),"rows":rows})
+          (out/"unity-bundle-inventory.json").write_text(json.dumps(report,indent=2,ensure_ascii=False))
+          for item in report:
+              print(item["bundle"],"objects",item["objects"],"types",item["type_counts"])
+              for row in item["rows"]:
+                  if row.get("type")=="TextAsset":
+                      print("TEXT",row.get("name"),row.get("size"),row.get("hits"),row.get("export"))
+          PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
