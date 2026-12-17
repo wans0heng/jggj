@@ -39,3 +39,10 @@
 - `GET /game/selectServerList`
 
 只有在选服完成后出现 19012 TCP 接入，才进入下一阶段的游戏 TCP 消息兼容性排查。HTTP 200、列表 JSON 返回或 TCP 端口监听均不等于客户端成功进入游戏。
+
+
+## 后续指令级校正（2026-12-17）
+
+本报告早期将 `sid` 列为未验证字段。随后对 run 38 artifact 的 `parseServerJson` 函数体复核，确认函数开头从 metadata usage 槽 `0x324B598` 读取 JSON key `sid`，经 JsonData indexer 和整数转换后传入 `GetServerData(id)`，并写入 `ServerData.id`（对象偏移 `+0x10`）。因此 `sid → ServerData.id` 现已确认；本报告该项旧结论以 [sid 指令级确认报告](2026-12-17-parse-server-json-sid-id-confirmation.md) 为准。
+
+`recommend → ServerData.recommend`、`debug → ServerData.isDebug` 也已完成槽位与函数写入路径的交叉确认。其余 `name/ip/port/platform/whitelistStatus/status/maintenanceNotice/type` 等键仍需继续解析 metadata usage 槽，不把字符串池候选直接写成已确认映射。
