@@ -240,5 +240,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: original-client-gateway-protocol-flow
-          path: output/**
+          path: |
+            output/**
+            !output/runtime-payloads/extra/**
+          compression-level: 1
           retention-days: 7
