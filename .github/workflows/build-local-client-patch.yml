@@ -71,13 +71,8 @@ jobs:
           set -e
           rm -rf work/unpacked/META-INF
           cd work/unpacked
-          find . -type f -print0 | while IFS= read -r -d '' file; do
-            file="${file#./}"
-            case "$file" in
-              lib/*/*.so) zip -0 -q ../client-unsigned.apk "$file" ;;
-              *) zip -q ../client-unsigned.apk "$file" ;;
-            esac
-          done
+          zip -qr ../client-unsigned.apk . -x 'lib/*/*.so'
+          find lib -type f -name '*.so' -print0 | xargs -0 -r zip -0 -q ../client-unsigned.apk
           cd ../..
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -f 4 work/client-unsigned.apk work/client-aligned.apk
