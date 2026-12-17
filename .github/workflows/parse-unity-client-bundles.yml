@@ -83,15 +83,15 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import struct
-          src=Path("work/payload/exports/script_lib_ILProject")
-          dst=Path("work/payload/exports/script_lib_ILProject.dll")
+          src=Path("output/exports/script_lib_ILProject")
+          dst=Path("output/exports/script_lib_ILProject.dll")
           data=bytearray(src.read_bytes())
           data[0x3c:0x40]=struct.pack("<I",0x80)
           data[0x94:0x96]=struct.pack("<H",0xE0)
           dst.write_bytes(data)
           print("patched diagnostic copy",len(data))
           PY
-          ./tools/ilspycmd -p -o output/decompiled work/payload/exports/script_lib_ILProject.dll > output/ilspy-attempt.log 2>&1
+          ./tools/ilspycmd -p -o output/decompiled output/exports/script_lib_ILProject.dll > output/ilspy-attempt.log 2>&1
           rc=$?
           echo "ilspy exit=$rc"
           cat output/ilspy-attempt.log | tail -120
