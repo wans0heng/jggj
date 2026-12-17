@@ -883,3 +883,18 @@ Actions run `49960165120`（run number 24）已成功完成，job `153993185968`
 - `NetMod.onTcpClientConnected()`（RVA `0x12CE70C`）读取当前 NetMod 状态，并在两组回调字段（偏移 `0x18` / `0x20`）中选择一个执行；这两个字段属于 NetMod 的状态回调分发槽，不是 TcpClient 的 Action 属性本身。
 
 本轮静态证据仍未解析出 `NetMod.Init` 构造的两个委托各自指向的具体方法名，也未直接证明成功回调最终发送 `CSLogin(30101)`。因此仍需通过修复后的 ILProject 定向反编译，或对委托构造时加载的 MethodInfo 指针做元数据映射，确认具体订阅者与登录发送点。
+
+
+## 三十二、run 25：回调目标方法的 MethodInfo 元数据地址已定位（2026-12-17）
+
+本轮重新解析 run 25 artifact 内的 `il2cpp/script.json`，核对 `ScriptMetadataMethod` 表。该表为 NetMod 两个回调方法提供了可直接用于 ARM64 静态数据交叉引用的 MethodInfo 元数据地址：
+
+- `Method$GOEGame.NetMod.onTcpClientConnectFailed()`：MethodInfo 地址 `0x3372FF8`，对应本机方法 RVA `0x12CE798`。
+- `Method$GOEGame.NetMod.onTcpClientConnected()`：MethodInfo 地址 `0x3373000`，对应本机方法 RVA `0x12CE70C`。
+- 相邻元数据项也与 dump.cs 对应：`NetMod.Send` 在 `0x3372FF0` → RVA `0x12CE380`，`NetMod.Connect` 在 `0x3372FD0` → RVA `0x12CE18C`。
+
+这补齐了“方法 RVA ↔ MethodInfo 静态元数据地址”的映射锚点，下一步可在原生代码的 ADRP/LDR 全局数据引用中搜索 `0x3372FF8` / `0x3373000` 对应的槽位，进一步识别委托构造时传入的 MethodInfo。注意：当前拿到的是元数据表地址映射，不是已确认的委托订阅调用点；不能据此推断回调触发后必然发送 `CSLogin(30101)`。
+
+### run 26 执行状态复核
+
+run `49961007020`（job `153995987354`）的资源扫描和 ClientPatch 定向反编译步骤均已完成；`Extract PatchEntry and extension implementations` 仍处于 in progress，上传步骤尚未开始，artifact 列表仍为空。该轮暂时没有可用于验证 ILProject 反编译结果的新产物。job 日志下载接口返回 BlobNotFound，故不能据此判断该步骤具体卡在哪条命令或报错。
