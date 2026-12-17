@@ -614,3 +614,38 @@ A byte-pattern review of the exported ILProject headers suggests that many malfo
 The UnityFS parsing step was changed to read each TextAsset's raw serialized object via `obj.get_raw_data()`, parse the aligned name length and following int32 script length, and write the exact script byte slice directly. The old decoded m_Script route remains only as an explicitly marked fallback. The inventory now records `raw_source` and the first eight bytes (`magic`) for every TextAsset. The PE header repair remains as a later validation-copy step, but should become unnecessary if raw extraction restores the original PE headers.
 
 Workflow commit: `57391f25adc3f8d7c0967f459223083abc203eaf`; workflow file SHA after read-back: `eb1e3796bb7c234500f6d1026f55320a83cf3819`. New Actions run: `49958495295` (run number 22), currently in the install/setup phase; no artifact has been published yet. This extraction hypothesis will be accepted only if the resulting raw TextAsset hashes/headers are internally consistent and ILSpy produces non-empty type/source output without PE or metadata errors.
+
+
+## ClientPatch login hooks and extraction findings (2026-12-17)
+
+A completed earlier artifact (run 19, artifact 17071708711) contains six unique embedded ClientPatch assemblies and usable ILSpy output. This artifact predates the new raw TextAsset extraction change, so it is evidence for ClientPatch logic only, not for the repaired ILProject DLLs.
+
+Verified from decompiled `DiagnosticPatch`:
+- `PatchEntry.Initialize()` installs `new DiagnosticPatch()` through `PatchHost.Install`.
+- `DiagnosticPatch.Initialize()` registers extension reply handling and initializes feature modules.
+- `OnGatewayLogin(json)` delegates to `AccountDirectoryClient.OnGatewayLogin(json)`.
+- `ResetGatewayLogin()` resets both account-directory UID state and character-selection state.
+- `RewriteDirectoryUrl(url)` delegates to `AccountDirectoryClient.RewriteUrl(url)`.
+- `PrepareCharacterQuery(message, selectedRoleID)` delegates to `CharacterSelectionClient.PrepareQuery`.
+- `ResolveCharacterSelection(param)` delegates to `CharacterSelectionClient.ResolveIndex`.
+- `OnRoleReady()` is a post-role-ready extension callback, not proof of the complete scene-entry sequence.
+
+Verified from `AccountDirectoryClient`:
+- It reads gateway-login JSON and caches `uid` only when `ret` stringifies to `0` and the JSON has a `uid` key.
+- It rewrites only an empty `uid` query parameter; it preserves a non-empty UID and URL-escapes the cached UID.
+- It does not itself perform HTTP login or issue a login request.
+
+Verified from `CharacterSelectionClient`:
+- It only captures the selected role ID when the message object is an `SCCharacterQuery`.
+- It later maps the selected role ID to the matching index in `LoginMod.Inst.CharacterList`.
+- If there is no matching selected ID, it chooses the most recently logged-in non-deleted character; if none exists, it falls back to index 0.
+- This is a UI selection compatibility hook, not the character-login wire protocol.
+
+Important limitation:
+- The run-19 ILProject exports still fail ILSpy with `BadImageFormatException: Missing data directory`; they are not valid evidence for message IDs or Protobuf field tags.
+- The run-19 Unity bundle inventory predates the serialized raw-object extraction change and therefore does not validate the current ILProject extraction fix.
+
+Workflow performance correction:
+- The decompilation step previously repeated a full ILProject decompilation after already listing and extracting targeted types, and walked every ClientPatch class in six assemblies.
+- Updated the workflow to focus ClientPatch extraction on `PatchEntry`, `DiagnosticPatch`, `AccountDirectoryClient`, `CharacterSelectionClient`, and `ClientPatch.Login.*`, and removed the duplicate full-assembly ILProject pass.
+- Workflow update commit: `197913cb8aa0ec2e26261bbc6f8f921e5d9c8275`.
