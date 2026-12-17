@@ -1,0 +1,91 @@
+
+work/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000000bc2c28 <__start_il2cpp>:
+ 1d91b2c: d10443ff     	sub	sp, sp, #0x110
+ 1d91b30: 6d0a3bef     	stp	d15, d14, [sp, #0xa0]
+ 1d91b34: 6d0b33ed     	stp	d13, d12, [sp, #0xb0]
+ 1d91b38: 6d0c2beb     	stp	d11, d10, [sp, #0xc0]
+ 1d91b3c: 6d0d23e9     	stp	d9, d8, [sp, #0xd0]
+ 1d91b40: a90e57fc     	stp	x28, x21, [sp, #0xe0]
+ 1d91b44: a90f4ff4     	stp	x20, x19, [sp, #0xf0]
+ 1d91b48: a9107bfd     	stp	x29, x30, [sp, #0x100]
+ 1d91b4c: 910403fd     	add	x29, sp, #0x100
+ 1d91b50: 9000b915     	adrp	x21, 0x34b1000
+ 1d91b54: 397c3aa8     	ldrb	w8, [x21, #0xf0e]
+ 1d91b58: 4ea61ccd     	mov	v13.16b, v6.16b
+ 1d91b5c: 2a0103f3     	mov	w19, w1
+ 1d91b60: 4ea51cae     	mov	v14.16b, v5.16b
+ 1d91b64: 4ea31c6a     	mov	v10.16b, v3.16b
+ 1d91b68: 4ea11c2b     	mov	v11.16b, v1.16b
+ 1d91b6c: 4ea01c0c     	mov	v12.16b, v0.16b
+ 1d91b70: aa0003f4     	mov	x20, x0
+ 1d91b74: 2d0313e2     	stp	s2, s4, [sp, #0x18]
+ 1d91b78: 370000c8     	tbnz	w8, #0x0, 0x1d91b90 <__start_il2cpp+0x11cef68>
+ 1d91b7c: 9000a6e0     	adrp	x0, 0x326d000
+ 1d91b80: f945f800     	ldr	x0, [x0, #0xbf0]
+ 1d91b84: 97b738d6     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 1d91b88: 320003e8     	orr	w8, wzr, #0x1
+ 1d91b8c: 393c3aa8     	strb	w8, [x21, #0xf0e]
+ 1d91b90: f9407694     	ldr	x20, [x20, #0xe8]
+ 1d91b94: aa1f03e0     	mov	x0, xzr
+ 1d91b98: 941a8c66     	bl	0x2434d30 <__start_il2cpp+0x1872108>
+ 1d91b9c: 9000a6f5     	adrp	x21, 0x326d000
+ 1d91ba0: f945fab5     	ldr	x21, [x21, #0xbf0]
+ 1d91ba4: 4ea01c0f     	mov	v15.16b, v0.16b
+ 1d91ba8: 4ea11c28     	mov	v8.16b, v1.16b
+ 1d91bac: 4ea21c49     	mov	v9.16b, v2.16b
+ 1d91bb0: f94002a0     	ldr	x0, [x21]
+ 1d91bb4: 3944cc08     	ldrb	w8, [x0, #0x133]
+ 1d91bb8: 361000a8     	tbz	w8, #0x2, 0x1d91bcc <__start_il2cpp+0x11cefa4>
+ 1d91bbc: b940e008     	ldr	w8, [x0, #0xe0]
+ 1d91bc0: 35000068     	cbnz	w8, 0x1d91bcc <__start_il2cpp+0x11cefa4>
+ 1d91bc4: 97b738f2     	bl	0xb5ff8c <WriteZStream+0xa358>
+ 1d91bc8: f94002a0     	ldr	x0, [x21]
+ 1d91bcc: f9405c08     	ldr	x8, [x0, #0xb8]
+ 1d91bd0: 6f00e400     	movi	v0.2d, #0000000000000000
+ 1d91bd4: 910183e0     	add	x0, sp, #0x60
+ 1d91bd8: 320003e2     	orr	w2, wzr, #0x1
+ 1d91bdc: b9400103     	ldr	w3, [x8]
+ 1d91be0: ad0403e0     	stp	q0, q0, [sp, #0x80]
+ 1d91be4: ad0303e0     	stp	q0, q0, [sp, #0x60]
+ 1d91be8: 2d4303e2     	ldp	s2, s0, [sp, #0x18]
+ 1d91bec: 4eab1d61     	mov	v1.16b, v11.16b
+ 1d91bf0: 4eaf1de3     	mov	v3.16b, v15.16b
+ 1d91bf4: 4ea81d04     	mov	v4.16b, v8.16b
+ 1d91bf8: 2d00bbe0     	stp	s0, s14, [sp, #0x4]
+ 1d91bfc: 4eac1d80     	mov	v0.16b, v12.16b
+ 1d91c00: 4ea91d25     	mov	v5.16b, v9.16b
+ 1d91c04: 2a1303e1     	mov	w1, w19
+ 1d91c08: aa1f03e4     	mov	x4, xzr
+ 1d91c0c: fd000bed     	str	d13, [sp, #0x10]
+ 1d91c10: bd0003ea     	str	s10, [sp]
+ 1d91c14: 97ea6ece     	bl	0x182d74c <__start_il2cpp+0xc6ab24>
+ 1d91c18: b40002f4     	cbz	x20, 0x1d91c74 <__start_il2cpp+0x11cf04c>
+ 1d91c1c: ad4403e1     	ldp	q1, q0, [sp, #0x80]
+ 1d91c20: ad430be3     	ldp	q3, q2, [sp, #0x60]
+ 1d91c24: 910083e1     	add	x1, sp, #0x20
+ 1d91c28: aa1403e0     	mov	x0, x20
+ 1d91c2c: aa1f03e2     	mov	x2, xzr
+ 1d91c30: ad0203e1     	stp	q1, q0, [sp, #0x40]
+ 1d91c34: ad010be3     	stp	q3, q2, [sp, #0x20]
+ 1d91c38: 97ea6f84     	bl	0x182da48 <__start_il2cpp+0xc6ae20>
+ 1d91c3c: f94002a8     	ldr	x8, [x21]
+ 1d91c40: f9405d08     	ldr	x8, [x8, #0xb8]
+ 1d91c44: b9400109     	ldr	w9, [x8]
+ 1d91c48: 11000529     	add	w9, w9, #0x1
+ 1d91c4c: b9000109     	str	w9, [x8]
+ 1d91c50: a9507bfd     	ldp	x29, x30, [sp, #0x100]
+ 1d91c54: a94f4ff4     	ldp	x20, x19, [sp, #0xf0]
+ 1d91c58: a94e57fc     	ldp	x28, x21, [sp, #0xe0]
+ 1d91c5c: 6d4d23e9     	ldp	d9, d8, [sp, #0xd0]
+ 1d91c60: 6d4c2beb     	ldp	d11, d10, [sp, #0xc0]
+ 1d91c64: 6d4b33ed     	ldp	d13, d12, [sp, #0xb0]
+ 1d91c68: 6d4a3bef     	ldp	d15, d14, [sp, #0xa0]
+ 1d91c6c: 910443ff     	add	sp, sp, #0x110
+ 1d91c70: d65f03c0     	ret
+ 1d91c74: 97b738d1     	bl	0xb5ffb8 <WriteZStream+0xa384>
+ 1d91c78: 17fff82b     	b	0x1d8fd24 <__start_il2cpp+0x11cd0fc>
+ 1d91c7c: a9be4ff4     	stp	x20, x19, [sp, #-0x20]!

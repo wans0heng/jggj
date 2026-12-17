@@ -1,0 +1,46 @@
+
+work/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000000bc2c28 <__start_il2cpp>:
+ 1d91388: fc1e0fe8     	str	d8, [sp, #-0x20]!
+ 1d9138c: f90007f3     	str	x19, [sp, #0x8]
+ 1d91390: a9017bfd     	stp	x29, x30, [sp, #0x10]
+ 1d91394: 910043fd     	add	x29, sp, #0x10
+ 1d91398: ad410422     	ldp	q2, q1, [x1, #0x20]
+ 1d9139c: ad400c24     	ldp	q4, q3, [x1]
+ 1d913a0: aa0003f3     	mov	x19, x0
+ 1d913a4: 4ea01c08     	mov	v8.16b, v0.16b
+ 1d913a8: 3c8c8001     	stur	q1, [x0, #0xc8]
+ 1d913ac: 3c8b8002     	stur	q2, [x0, #0xb8]
+ 1d913b0: 3c8a8003     	stur	q3, [x0, #0xa8]
+ 1d913b4: 3c898004     	stur	q4, [x0, #0x98]
+ 1d913b8: 3940c028     	ldrb	w8, [x1, #0x30]
+ 1d913bc: 34000088     	cbz	w8, 0x1d913cc <__start_il2cpp+0x11ce7a4>
+ 1d913c0: 2d400420     	ldp	s0, s1, [x1]
+ 1d913c4: bd400822     	ldr	s2, [x1, #0x8]
+ 1d913c8: 14000007     	b	0x1d913e4 <__start_il2cpp+0x11ce7bc>
+ 1d913cc: 2d458660     	ldp	s0, s1, [x19, #0x2c]
+ 1d913d0: bd403662     	ldr	s2, [x19, #0x34]
+ 1d913d4: 2d401023     	ldp	s3, s4, [x1]
+ 1d913d8: bd400825     	ldr	s5, [x1, #0x8]
+ 1d913dc: aa1303e0     	mov	x0, x19
+ 1d913e0: 94000027     	bl	0x1d9147c <__start_il2cpp+0x11ce854>
+ 1d913e4: 39408668     	ldrb	w8, [x19, #0x21]
+ 1d913e8: 2d058660     	stp	s0, s1, [x19, #0x2c]
+ 1d913ec: bd003662     	str	s2, [x19, #0x34]
+ 1d913f0: fd001e68     	str	d8, [x19, #0x38]
+ 1d913f4: fd002a68     	str	d8, [x19, #0x50]
+ 1d913f8: 35000108     	cbnz	w8, 0x1d91418 <__start_il2cpp+0x11ce7f0>
+ 1d913fc: 39409268     	ldrb	w8, [x19, #0x24]
+ 1d91400: 320003e9     	orr	w9, wzr, #0x1
+ 1d91404: fd002268     	str	d8, [x19, #0x40]
+ 1d91408: 39008669     	strb	w9, [x19, #0x21]
+ 1d9140c: 34000068     	cbz	w8, 0x1d91418 <__start_il2cpp+0x11ce7f0>
+ 1d91410: f9006e7f     	str	xzr, [x19, #0xd8]
+ 1d91414: 3900927f     	strb	wzr, [x19, #0x24]
+ 1d91418: a9417bfd     	ldp	x29, x30, [sp, #0x10]
+ 1d9141c: f94007f3     	ldr	x19, [sp, #0x8]
+ 1d91420: fc4207e8     	ldr	d8, [sp], #0x20
+ 1d91424: d65f03c0     	ret

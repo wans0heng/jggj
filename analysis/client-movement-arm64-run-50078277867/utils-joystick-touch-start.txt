@@ -1,0 +1,11 @@
+
+work/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000000bc2c28 <__start_il2cpp>:
+ 21078e4: f9401c00     	ldr	x0, [x0, #0x38]
+ 21078e8: b4000060     	cbz	x0, 0x21078f4 <__start_il2cpp+0x1544ccc>
+ 21078ec: aa1f03e1     	mov	x1, xzr
+ 21078f0: 17d7d8c4     	b	0x16fdc00 <__start_il2cpp+0xb3afd8>
+ 21078f4: d65f03c0     	ret

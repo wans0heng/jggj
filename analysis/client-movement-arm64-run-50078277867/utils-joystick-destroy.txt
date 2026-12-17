@@ -1,0 +1,58 @@
+
+work/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000000bc2c28 <__start_il2cpp>:
+ 2107970: a9bc5ff8     	stp	x24, x23, [sp, #-0x40]!
+ 2107974: a90157f6     	stp	x22, x21, [sp, #0x10]
+ 2107978: a9024ff4     	stp	x20, x19, [sp, #0x20]
+ 210797c: a9037bfd     	stp	x29, x30, [sp, #0x30]
+ 2107980: 9100c3fd     	add	x29, sp, #0x30
+ 2107984: f0009d54     	adrp	x20, 0x34b2000
+ 2107988: 3976ea88     	ldrb	w8, [x20, #0xdba]
+ 210798c: aa0003f3     	mov	x19, x0
+ 2107990: 370004e8     	tbnz	w8, #0x0, 0x2107a2c <__start_il2cpp+0x1544e04>
+ 2107994: d0008cc0     	adrp	x0, 0x32a1000
+ 2107998: f9472c00     	ldr	x0, [x0, #0xe58]
+ 210799c: 97a96150     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079a0: 90008b80     	adrp	x0, 0x3277000
+ 21079a4: f942e000     	ldr	x0, [x0, #0x5c0]
+ 21079a8: 97a9614d     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079ac: 90008ac0     	adrp	x0, 0x325f000
+ 21079b0: f942fc00     	ldr	x0, [x0, #0x5f8]
+ 21079b4: 97a9614a     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079b8: 90008aa0     	adrp	x0, 0x325b000
+ 21079bc: f9403800     	ldr	x0, [x0, #0x70]
+ 21079c0: 97a96147     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079c4: 90008d00     	adrp	x0, 0x32a7000
+ 21079c8: f944d000     	ldr	x0, [x0, #0x9a0]
+ 21079cc: 97a96144     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079d0: d0008ce0     	adrp	x0, 0x32a5000
+ 21079d4: f941a000     	ldr	x0, [x0, #0x340]
+ 21079d8: 97a96141     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079dc: b0008ae0     	adrp	x0, 0x3264000
+ 21079e0: f9452c00     	ldr	x0, [x0, #0xa58]
+ 21079e4: 97a9613e     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079e8: f0008a00     	adrp	x0, 0x324a000
+ 21079ec: f9476c00     	ldr	x0, [x0, #0xed8]
+ 21079f0: 97a9613b     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 21079f4: f0008b60     	adrp	x0, 0x3276000
+ 21079f8: f9467800     	ldr	x0, [x0, #0xcf0]
+ 21079fc: 97a96138     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 2107a00: f0008c80     	adrp	x0, 0x329a000
+ 2107a04: f9473400     	ldr	x0, [x0, #0xe68]
+ 2107a08: 97a96135     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 2107a0c: f0008ae0     	adrp	x0, 0x3266000
+ 2107a10: f9473400     	ldr	x0, [x0, #0xe68]
+ 2107a14: 97a96132     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 2107a18: d0008c60     	adrp	x0, 0x3295000
+ 2107a1c: f9478800     	ldr	x0, [x0, #0xf10]
+ 2107a20: 97a9612f     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 2107a24: 320003e8     	orr	w8, wzr, #0x1
+ 2107a28: 3936ea88     	strb	w8, [x20, #0xdba]
+ 2107a2c: f9400e68     	ldr	x8, [x19, #0x18]
+ 2107a30: b4000cc8     	cbz	x8, 0x2107bc8 <__start_il2cpp+0x1544fa0>
+ 2107a34: b0008af6     	adrp	x22, 0x3264000
+ 2107a38: f9405514     	ldr	x20, [x8, #0xa8]
+ 2107a3c: f9452ed6     	ldr	x22, [x22, #0xa58]

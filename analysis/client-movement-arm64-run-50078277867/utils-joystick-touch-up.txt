@@ -1,0 +1,36 @@
+
+work/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000000bc2c28 <__start_il2cpp>:
+ 21078f8: a9bd57f6     	stp	x22, x21, [sp, #-0x30]!
+ 21078fc: a9014ff4     	stp	x20, x19, [sp, #0x10]
+ 2107900: a9027bfd     	stp	x29, x30, [sp, #0x20]
+ 2107904: 910083fd     	add	x29, sp, #0x20
+ 2107908: f0009d56     	adrp	x22, 0x34b2000
+ 210790c: 3976e6c8     	ldrb	w8, [x22, #0xdb9]
+ 2107910: 2a0203f3     	mov	w19, w2
+ 2107914: 2a0103f4     	mov	w20, w1
+ 2107918: aa0003f5     	mov	x21, x0
+ 210791c: 370000c8     	tbnz	w8, #0x0, 0x2107934 <__start_il2cpp+0x1544d0c>
+ 2107920: 90008a40     	adrp	x0, 0x324f000
+ 2107924: f9439800     	ldr	x0, [x0, #0x730]
+ 2107928: 97a9616d     	bl	0xb5fedc <WriteZStream+0xa2a8>
+ 210792c: 320003e8     	orr	w8, wzr, #0x1
+ 2107930: 3936e6c8     	strb	w8, [x22, #0xdb9]
+ 2107934: f94022a0     	ldr	x0, [x21, #0x40]
+ 2107938: b4000140     	cbz	x0, 0x2107960 <__start_il2cpp+0x1544d38>
+ 210793c: 90008a48     	adrp	x8, 0x324f000
+ 2107940: f9439908     	ldr	x8, [x8, #0x730]
+ 2107944: 12000281     	and	w1, w20, #0x1
+ 2107948: 12000262     	and	w2, w19, #0x1
+ 210794c: a9427bfd     	ldp	x29, x30, [sp, #0x20]
+ 2107950: f9400103     	ldr	x3, [x8]
+ 2107954: a9414ff4     	ldp	x20, x19, [sp, #0x10]
+ 2107958: a8c357f6     	ldp	x22, x21, [sp], #0x30
+ 210795c: 17d97f91     	b	0x17677a0 <__start_il2cpp+0xba4b78>
+ 2107960: a9427bfd     	ldp	x29, x30, [sp, #0x20]
+ 2107964: a9414ff4     	ldp	x20, x19, [sp, #0x10]
+ 2107968: a8c357f6     	ldp	x22, x21, [sp], #0x30
+ 210796c: d65f03c0     	ret
