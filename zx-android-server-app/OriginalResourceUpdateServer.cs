@@ -98,6 +98,15 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 
                 var path = Uri.UnescapeDataString(target.Split('?', 2)[0]);
                 var normalized = NormalizePath(path);
+                if (normalized == "/health")
+                {
+                    await WriteBytesAsync(stream, 200, "OK", "application/json; charset=utf-8",
+                        Encoding.UTF8.GetBytes("{\\"ok\\":true,\\"service\\":\\"resource-update\\",\\"port\\":8787}"),
+                        method == "HEAD", null, cancellationToken);
+                    ServerLog.Info($"资源更新 {method} {path} -> 200 health");
+                    return;
+                }
+
                 if (normalized is "/version.json" or "/getVersion" or "/game/getVersion")
                 {
                     var host = Environment.GetEnvironmentVariable("ZX_RESOURCE_BASE_URL")?.TrimEnd('/');
@@ -112,6 +121,15 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
                     await WriteBytesAsync(stream, 200, "OK", "application/json; charset=utf-8",
                         Encoding.UTF8.GetBytes(json), method == "HEAD", null, cancellationToken);
                     ServerLog.Info($"资源更新 {method} {path} -> 200 version={_version}");
+                    return;
+                }
+
+                if (normalized == "/filelist.txt")
+                {
+                    var fileListText = await BuildFileListAsync(cancellationToken).ConfigureAwait(false);
+                    await WriteBytesAsync(stream, 200, "OK", "text/plain; charset=utf-8",
+                        Encoding.UTF8.GetBytes(fileListText), method == "HEAD", null, cancellationToken);
+                    ServerLog.Info($"资源更新 {method} {path} -> 200 filelist");
                     return;
                 }
 
@@ -167,37 +185,41 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         return File.Exists(candidate) ? candidate : null;
     }
 
+    private async Task<string> BuildFileListAsync(CancellationToken cancellationToken)
+    {
+        var supplied = Path.Combine(_root, "filelist.txt");
+        if (File.Exists(supplied))
+            return await File.ReadAllTextAsync(supplied, cancellationToken).ConfigureAwait(false);
+
+        var entries = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var attributes = File.GetAttributes(file);
+            if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+            var name = Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/');
+            if (name is "filelist.txt" or "update.txt" or "version.json" or "recommend.json" or "insidelist.txt" or "bundlemap.map.txt") continue;
+            await using var input = File.OpenRead(file);
+            var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
+            entries.Add($"{name}|{hash}|{new FileInfo(file).Length}|1");
+        }
+        return entries.Count == 0 ? string.Empty : string.Join("\\n", entries) + "\\n";
+    }
+
     private async Task<string> BuildUpdateManifestAsync(CancellationToken cancellationToken)
     {
-        var entries = new List<string>();
-        var fileList = Path.Combine(_root, "filelist.txt");
-        if (File.Exists(fileList))
+        var fileListText = await BuildFileListAsync(cancellationToken).ConfigureAwait(false);
+        var entries = fileListText.Split('\\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+        if (fileListText.Length > 0)
         {
-            foreach (var line in await File.ReadAllLinesAsync(fileList, cancellationToken).ConfigureAwait(false))
-                if (!string.IsNullOrWhiteSpace(line)) entries.Add(line.Trim());
+            var bytes = Encoding.UTF8.GetBytes(fileListText);
+            var hash = Convert.ToHexString(MD5.HashData(bytes)).ToLowerInvariant();
+            entries.Add($"filelist.txt|{hash}|{bytes.Length}|1");
         }
-        else
-        {
-            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
-                var name = Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/');
-                if (name is "filelist.txt" or "update.txt" or "version.json" or "recommend.json" or "insidelist.txt" or "bundlemap.map.txt") continue;
-                await using var input = File.OpenRead(file);
-                var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
-                entries.Add($"{name}|{hash}|{new FileInfo(file).Length}|1");
-            }
-        }
-
-        if (File.Exists(fileList))
-        {
-            await using var input = File.OpenRead(fileList);
-            var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
-            entries.Add($"filelist.txt|{hash}|{new FileInfo(fileList).Length}|1");
-        }
-        return $"#version {_version}\n" + string.Join("\n", entries.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal)) +
-               (entries.Count > 0 ? "\n" : string.Empty);
+        var body = entries.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal);
+        var lines = body.ToArray();
+        return $"#version {_version}\\n" + string.Join("\\n", lines) + (lines.Length > 0 ? "\\n" : string.Empty);
     }
 
     private static async Task ServeFileAsync(NetworkStream stream, string path, bool head, string? range, CancellationToken cancellationToken)
