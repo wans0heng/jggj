@@ -216,7 +216,7 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 
         object response = endpoint switch
         {
-            "/getVersion" => new { ret = 0, ts = false, updateUrl = $"http://{host}", version = _version },
+            "/getVersion" => new { ret = 0, ts = false, updateUrl = BuildResourceBaseUrl(host), version = _version },
             "/login" => BuildLoginResponse(uid, server),
             "/roleList" => new
             {
@@ -242,8 +242,17 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         };
 
         WriteGatewayJson(stream, method, 200, response, cancellationToken);
-        ServerLog.Info($"HTTP gateway {method} {endpoint} -> 200 port={(headers.GetValueOrDefault(\"Host\", \"\").EndsWith(\":\" + GatewayPort, StringComparison.Ordinal) ? GatewayPort : Port)} uidLength={uid.Length}");
+        ServerLog.Info($"HTTP gateway {method} {endpoint} -> 200 uidLength={uid.Length}");
         return true;
+    }
+
+    private static string BuildResourceBaseUrl(string requestHost)
+    {
+        var configured = Environment.GetEnvironmentVariable("ZX_RESOURCE_BASE_URL")?.TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(configured)) return configured;
+        var publicIp = Environment.GetEnvironmentVariable("ZX_PUBLIC_IP");
+        if (string.IsNullOrWhiteSpace(publicIp)) publicIp = requestHost.Split(':')[0];
+        return $"http://{publicIp}:{Port}";
     }
 
     private static object BuildLoginResponse(string uid, Dictionary<string, object> server)
