@@ -179,7 +179,7 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         }
     }
 
-    private static bool TryHandleGateway(string method, string path, string target,
+    private bool TryHandleGateway(string method, string path, string target,
         Dictionary<string, string> headers, NetworkStream stream, CancellationToken cancellationToken)
     {
         var endpoint = path.StartsWith("/game/", StringComparison.Ordinal) ? path[5..] : path;
