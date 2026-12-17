@@ -941,3 +941,8 @@ run `49962619428` 的前置 APK 下载、IL2CPP dump 和反汇编均成功；新
 ## 三十七、run 28 后续资源扫描进度
 
 再次轮询 run `49962911710`：步骤 6（ELF callback global slots）成功；步骤 7（runtime inventory）、步骤 8（runtime payload preservation）、步骤 9（UnityFS bundle parse）也均成功。当前步骤 10（Unity asset containers 中的 ClientPatch/login resource scan）正在运行，步骤 11–13 尚未开始，artifact 仍为空。该轮最终报告/产物上传前，暂不将扫描结果视为完整。run `49961007020` 仍停在 PatchEntry/extension extraction，未见新进展。
+
+
+## 三十八、run 28 的 ClientPatch 提取进度（再次轮询）
+
+run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile unique ClientPatch assemblies）现已完成；步骤 12（Extract PatchEntry and extension implementations）正在执行，步骤 13（Upload private report）尚未开始，artifact 仍为空。步骤 6 的 ELF 槽位检查继续保持 success。run `49961007020` 仍在同一个 PatchEntry/extension extraction 步骤，尚未生成 artifact。当前没有可据以确定四个槽位具体指针值的新文件，不能把步骤 success 等同于解析结果已人工核实。
