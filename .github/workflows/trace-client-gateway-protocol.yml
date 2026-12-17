@@ -356,7 +356,7 @@ jobs:
               m=re.match(r"Class (.+)",line.strip())
               if m:
                   t=m.group(1)
-                  if "ClientPatch" in t or "PatchExtension" in t or "PatchEntry" in t:
+                  if re.search(r"(PatchEntry|DiagnosticPatch|AccountDirectoryClient|CharacterSelectionClient|ClientPatch\.Login\.)", t):
                       if t not in types: types.append(t)
           (out/(h+".selected-types.txt")).write_text("\n".join(types))
           for t in types:
@@ -368,14 +368,7 @@ jobs:
           PY
           done
           grep -R -n -E "OnGatewayLogin|RewriteDirectoryUrl|PrepareCharacterQuery|ResolveCharacterSelection|Install\(|Parse\(" output/clientpatch-decompiled > output/clientpatch-decompiled/hook-hits.txt || true
-          mkdir -p output/ilproject-decompiled
-          for IL in output/ilproject-pe-repaired/*ILProject; do
-            [ -f "$IL" ] || continue
-            HASH="$(sha256sum "$IL" | cut -c1-16)"
-            ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
-            ./tools/ilspycmd "$IL" > "output/ilproject-decompiled/$HASH.cs" 2> "output/ilproject-decompiled/$HASH.decompile.log" || true
-            grep -n -E "InitAllMsgType|OnCSLogin|OnSCLogin|OnCSLoginGateway|OnSCLoginGateway|OnSCCharacterQuery|CSLogin|SCLogin|CSCharacterQuery|SCCharacterQuery" "output/ilproject-decompiled/$HASH.cs" > "output/ilproject-decompiled/$HASH.login-hits.txt" || true
-          done
+          # Skip a second full-assembly pass; targeted type extraction above is sufficient.
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
