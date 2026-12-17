@@ -271,7 +271,10 @@ public sealed class MainActivity : Activity
             var days = seconds / 86400L;
             var hours = (seconds % 86400L) / 3600L;
             var minutes = (seconds % 3600L) / 60L;
-            var remainingSeconds = seconds % 60L;\n            _runtime.Text = days > 0\n                ? $"{days}天 {hours:D2}:{minutes:D2}:{remainingSeconds:D2}"\n                : $"{hours:D2}:{minutes:D2}:{remainingSeconds:D2}";
+            var remainingSeconds = seconds % 60L;
+            _runtime.Text = days > 0
+                ? $"{days}天 {hours:D2}:{minutes:D2}:{remainingSeconds:D2}"
+                : $"{hours:D2}:{minutes:D2}:{remainingSeconds:D2}";
         }
         if (_clockTick is not null && _clockHandler is not null)
         {
