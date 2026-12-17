@@ -139,7 +139,7 @@ jobs:
               # their class names do not contain the word "move".
               out += ["", "## Joystick and actor movement type declarations", ""]
               for i,line in enumerate(lines):
-                  if re.search(r"\\b(class|struct)\\b", line) and re.search(r"ETCJoystick|GOEActorEntity", line, re.I):
+                  if re.search(r"\b(class|struct)\b", line) and re.search(r"ETCJoystick|GOEActorEntity", line, re.I):
                       lo,hi=max(0,i-3),min(len(lines),i+180)
                       out.append("\\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
                       out.append("---")
