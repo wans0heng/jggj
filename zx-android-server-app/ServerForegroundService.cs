@@ -20,6 +20,7 @@ public sealed class ServerForegroundService : Service
 
     public static bool IsActive { get; private set; }
     public static long StartedElapsedRealtime { get; private set; }
+    public static string RuntimeStatus { get; private set; } = "已停止";
 
     public override void OnCreate()
     {
@@ -57,7 +58,8 @@ public sealed class ServerForegroundService : Service
         ServerLog.Info(isSystemRestart
             ? "系统回收后正在按用户设置恢复前台服务"
             : "前台服务启动请求已接收");
-        StartForeground(NotificationId, BuildNotification("Host service is starting; game core is not connected"));
+        RuntimeStatus = "正在启动游戏核心";
+        StartForeground(NotificationId, BuildNotification("Starting game core and listeners"));
         _lifetime?.Cancel();
         _lifetime?.Dispose();
         _lifetime = new CancellationTokenSource();
@@ -71,10 +73,14 @@ public sealed class ServerForegroundService : Service
         {
             if (_runtime is not null)
                 await _runtime.StartAsync(cancellationToken);
+            RuntimeStatus = _runtime?.Status ?? "运行时未创建";
+            var manager = GetSystemService(NotificationService) as NotificationManager;
+            manager?.Notify(NotificationId, BuildNotification(RuntimeStatus));
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { RuntimeStatus = "启动已取消"; }
         catch (Exception ex)
         {
+            RuntimeStatus = "启动失败";
             ServerPreferences.SetDesiredRunning(this, false);
             ServerLog.Error("服务启动失败；已关闭自动恢复意图，避免失败后循环重启：" + ex);
             global::Android.Util.Log.Error("ZXServer", ex.ToString());
@@ -86,6 +92,7 @@ public sealed class ServerForegroundService : Service
     {
         IsActive = false;
         StartedElapsedRealtime = 0;
+        RuntimeStatus = "正在停止游戏核心";
         ServerLog.Info("前台服务正在停止");
         _lifetime?.Cancel();
         _lifetime?.Dispose();
@@ -106,6 +113,7 @@ public sealed class ServerForegroundService : Service
         }
         finally
         {
+            RuntimeStatus = "已停止";
             ServerLog.Info("前台服务已停止");
             base.OnDestroy();
         }
@@ -144,10 +152,10 @@ public sealed class ServerForegroundService : Service
     private sealed class RuntimeNetworkCallback : ConnectivityManager.NetworkCallback
     {
         public override void OnAvailable(Network network) =>
-            ServerLog.Network("系统报告网络可用；当前 Host 仅记录状态，真实游戏监听器尚未接入");
+            ServerLog.Network("系统报告网络可用；游戏服务端网络监听器已由运行时管理");
 
         public override void OnLost(Network network) =>
-            ServerLog.Network("系统报告网络连接丢失；真实游戏监听器尚未接入");
+            ServerLog.Network("系统报告网络连接丢失；现有 TCP 连接可能中断");
     }
 
     private void CreateNotificationChannel()
