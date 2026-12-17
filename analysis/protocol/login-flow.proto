@@ -1,0 +1,65 @@
+syntax = "proto2";
+
+package goe.game.message;
+
+// Reverse-engineered from script_lib_ILProject.dll.
+// TCP message IDs are carried by the outer 8-byte frame, not by these Protobuf bodies.
+
+// TCP message ID: 30101
+message CSLogin {
+  optional string snId = 1;
+  optional string serverId = 2;
+  optional string uid = 3;
+  optional string token = 4;
+  optional string version = 5;
+  optional string os = 6;
+  optional string serviceCode = 7;
+  optional string mac = 8;
+  optional int64 seed = 9;
+  optional string deviceId = 10;
+  optional string serviceId = 11;
+  optional string ip = 12;
+  optional string channelUid = 13;
+  optional string deviceUuid = 14;
+  optional string platform = 15;
+  optional string mediaid = 16;
+  optional string language = 17;
+  optional string udid = 18;
+  optional string deviceModel = 19;
+  optional string deviceSys = 20;
+  optional string deviceRam = 21;
+  optional int32 platformOS = 22;
+
+  // WriteTo emits this as field 23 from static GOEGame.ILConst.LOGIN_VIDEO_PATH.
+  // The static value is not yet reliably decoded from the obfuscated #US heap.
+  optional string loginVideoPath = 23;
+}
+
+// TCP message ID: 30102
+message SCLogin {
+  optional int32 resultCode = 1;
+  optional string resultReason = 2;
+  optional int64 banEndTime = 3;
+  optional int64 serverTime = 4;
+  optional int32 timeZone = 5;
+}
+
+// TCP message ID: 30201
+message CSCharacterQuery {
+}
+
+// TCP message ID: 30207
+message CSCharacterLogin {
+  optional int64 id = 1;
+}
+
+// TCP message ID: 30208
+message SCCharacterLogin {
+  optional int32 result = 1;
+  optional int64 banEndTime = 2;
+  optional int32 serverTimeZone = 3;
+}
+
+// SCCharacterQuery (TCP message ID 30202) is intentionally not defined here yet:
+// its repeated characters field is present in metadata, but the nested DCharacter
+// schema and exact repeated-message writer call still need independent verification.
