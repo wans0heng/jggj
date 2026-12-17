@@ -1,0 +1,79 @@
+name: Parse Unity client script bundles
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/parse-unity-client-bundles.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download preserved client payload artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          gh run download 49940255538 --repo wans0heng/jggj --name original-client-gateway-protocol-flow --dir work/payload
+          find work/payload -maxdepth 2 -type f -printf '%p %s bytes\n' | sort
+      - name: Install Unity bundle parser
+        run: |
+          python -m pip install --disable-pip-version-check UnityPy
+      - name: Parse UnityFS bundles and export script-like assets
+        run: |
+          set -e
+          python - <<'PY'
+          import UnityPy, pathlib, re, collections, hashlib, json
+          src=pathlib.Path("work/payload/runtime-payloads")
+          out=pathlib.Path("output")
+          export=out/"exports"
+          export.mkdir(parents=True,exist_ok=True)
+          report=[]
+          needles=[b"SRJ.ILCode",b"ILProject",b"CSLogin",b"OnSCLogin",b"CSAccountReconnect",b"CSPing",b"MsgHandler",b"protobuf"]
+          for bundle in ["script_lib.bundle","config.bundle","a9902510919229aa1a20578c3c96d037.bundle"]:
+              path=src/bundle
+              env=UnityPy.load(str(path))
+              counts=collections.Counter()
+              rows=[]
+              for obj in env.objects:
+                  typ=obj.type.name
+                  counts[typ]+=1
+                  try:
+                      data=obj.read()
+                      name=getattr(data,"m_Name","") or ""
+                      row={"type":typ,"path_id":obj.path_id,"name":str(name)}
+                      raw=None
+                      if typ=="TextAsset":
+                          script=getattr(data,"m_Script",b"")
+                          raw=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                          safe=re.sub(r"[^A-Za-z0-9_.-]+","_",str(name))[:120] or f"textasset_{obj.path_id}"
+                          dest=export/f"{bundle.replace('.bundle','')}_{safe}"
+                          dest.write_bytes(raw)
+                          row["export"]=str(dest)
+                          row["size"]=len(raw)
+                          row["sha256"]=hashlib.sha256(raw).hexdigest()
+                          row["hits"]=[n.decode() for n in needles if n.lower() in raw.lower()]
+                      rows.append(row)
+                  except Exception as e:
+                      rows.append({"type":typ,"path_id":obj.path_id,"error":str(e)[:300]})
+              report.append({"bundle":bundle,"size":path.stat().st_size,"objects":len(env.objects),"type_counts":dict(counts),"rows":rows})
+          (out/"unity-bundle-inventory.json").write_text(json.dumps(report,indent=2,ensure_ascii=False))
+          for item in report:
+              print(item["bundle"],"objects",item["objects"],"types",item["type_counts"])
+              for row in item["rows"]:
+                  if row.get("type")=="TextAsset":
+                      print("TEXT",row.get("name"),row.get("size"),row.get("hits"),row.get("export"))
+          PY
+      - name: Upload parsed bundle inventory and exports
+        uses: actions/upload-artifact@v4
+        with:
+          name: parsed-unity-client-script-bundles
+          path: output/**
+          retention-days: 7
