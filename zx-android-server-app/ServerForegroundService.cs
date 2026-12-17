@@ -1,8 +1,8 @@
-using Android.App;
-using Android.Content;
-using Android.OS;
-using Android.Content.PM;
-using Android.Net;
+using global::Android.App;
+using global::Android.Content;
+using global::Android.OS;
+using global::Android.Content.PM;
+using global::Android.Net;
 
 namespace Zx.Android.Server.App;
 
@@ -77,13 +77,13 @@ public sealed class ServerForegroundService : Service
             var manager = GetSystemService(NotificationService) as NotificationManager;
             manager?.Notify(NotificationId, BuildNotification(RuntimeStatus));
         }
-        catch (OperationCanceledException) { RuntimeStatus = "启动已取消"; }
+        catch (global::System.OperationCanceledException) { RuntimeStatus = "启动已取消"; }
         catch (Exception ex)
         {
             RuntimeStatus = "启动失败";
             ServerPreferences.SetDesiredRunning(this, false);
             ServerLog.Error("服务启动失败；已关闭自动恢复意图，避免失败后循环重启：" + ex);
-            global::Android.Util.Log.Error("ZXServer", ex.ToString());
+            global::global::Android.Util.Log.Error("ZXServer", ex.ToString());
             StopSelf();
         }
     }
