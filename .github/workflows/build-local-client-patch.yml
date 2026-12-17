@@ -102,6 +102,7 @@ jobs:
             Re-signed test APK: uninstall the original client before installing.
             This does not imply the server can complete full game entry.
           prerelease: true
+          overwrite_files: true
           files: |
             output/zx-client-local-test.apk
             output/client-patch-info.txt
