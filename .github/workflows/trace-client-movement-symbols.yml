@@ -1,0 +1,145 @@
+name: Trace Original Client Movement Symbols
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-client-movement-symbols.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 curl
+          mkdir -p tools/il2cppdumper work output
+
+      - name: Download original client APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found in release archive")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=apk.namelist()
+              so=next((n for n in names if n.endswith("lib/arm64-v8a/libil2cpp.so")),None)
+              meta=next((n for n in names if n.endswith("global-metadata.dat")),None)
+              if not so or not meta: raise SystemExit("ARM64 library or metadata missing")
+              pathlib.Path("work/libil2cpp.so").write_bytes(apk.read(so))
+              pathlib.Path("work/global-metadata.dat").write_bytes(apk.read(meta))
+          for p in ["work/client.apk","work/libil2cpp.so","work/global-metadata.dat"]:
+              h=hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
+              pathlib.Path("output/input-sha256.txt").open("a").write(f"{h}  {p}\\n")
+          print("APK entry:",chosen.filename,chosen.file_size)
+          PY
+
+      - name: Install Il2CppDumper
+        run: |
+          set -e
+          curl -fL --retry 3 -o /tmp/il2cppdumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          unzip -q /tmp/il2cppdumper.zip -d tools/il2cppdumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+
+      - name: Dump IL2CPP metadata and extract movement candidates
+        run: |
+          set -e
+          DUMPER="$(find tools/il2cppdumper -maxdepth 2 -type f -name 'Il2CppDumper.dll' | head -n 1)"
+          test -n "$DUMPER"
+          CFG="$(dirname "$DUMPER")/config.json"
+          python3 - "$CFG" <<'PY'
+          import json,sys
+          p=sys.argv[1]
+          try:
+              d=json.load(open(p)); d["RequireAnyKey"]=False
+              json.dump(d,open(p,"w"),indent=2)
+          except Exception as e: print("Config update skipped:",e)
+          PY
+          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/il2cpp > output/dumper.log 2>&1
+          python3 - <<'PY'
+          import pathlib,re,json
+          root=pathlib.Path("output/il2cpp")
+          dump=root/"dump.cs"
+          script=root/"script.json"
+          terms=re.compile(r"move|movement|position|transform|velocity|teleport|sync.?pos|scene.?object|actor.?move|role.?move",re.I)
+          out=["# Original client movement-symbol scan","",
+               "This is a symbol-discovery pass, not proof that any candidate is sent during joystick movement.",""]
+          if dump.exists():
+              lines=dump.read_text(errors="ignore").splitlines()
+              out += ["## dump.cs matching declarations and methods",""]
+              count=0
+              for i,line in enumerate(lines):
+                  if terms.search(line):
+                      lo=max(0,i-3); hi=min(len(lines),i+4)
+                      out.append("\n".join(f"{j+1}: {lines[j][:700]}" for j in range(lo,hi)))
+                      out.append("---")
+                      count+=1
+                      if count>=500: break
+              out += ["",f"Matching windows emitted: {count}",""]
+          if script.exists():
+              data=json.loads(script.read_text(errors="ignore"))
+              out += ["## script.json candidate methods",""]
+              entries=data if isinstance(data,list) else data.get("ScriptMethod",data.get("methods",[]))
+              count=0
+              for item in entries:
+                  name=str(item.get("Name",""))
+                  if terms.search(name):
+                      out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
+                      count+=1
+                      if count>=2000: break
+              out += ["",f"Candidate methods emitted: {count}",""]
+          (pathlib.Path("output/movement-symbol-scan.md")).write_text("\n".join(out))
+          print("\n".join(out[:120]))
+          PY
+
+      - name: Commit movement symbol report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          test -f output/movement-symbol-scan.md || echo "Movement symbol scan did not complete. See workflow logs." > output/movement-symbol-scan.md
+          mkdir -p report
+          cp output/movement-symbol-scan.md report/movement-symbol-scan.md
+          cp output/input-sha256.txt report/input-sha256.txt 2>/dev/null || true
+          python3 - <<'PY'
+          import base64,pathlib
+          for p in pathlib.Path("report").glob("*"):
+              pathlib.Path(str(p)+".b64").write_text(base64.b64encode(p.read_bytes()).decode())
+          PY
+          for FILE in report/*.b64; do
+            [ -f "$FILE" ] || continue
+            NAME="$(basename "$FILE" .b64)"
+            API="repos/${GITHUB_REPOSITORY}/contents/analysis/client-movement-$NAME"
+            CONTENT="$(cat "$FILE")"
+            SHA="$(gh api "${API}?ref=${GITHUB_REF_NAME}" --jq .sha 2>/dev/null || true)"
+            if [ -n "$SHA" ]; then
+              gh api "$API" -X PUT -f message="Update original client movement symbol scan" -f branch="$GITHUB_REF_NAME" -f sha="$SHA" -f content="$CONTENT" >/dev/null
+            else
+              gh api "$API" -X PUT -f message="Add original client movement symbol scan" -f branch="$GITHUB_REF_NAME" -f content="$CONTENT" >/dev/null
+            fi
+          done
