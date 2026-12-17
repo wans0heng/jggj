@@ -43,6 +43,13 @@ object ClientGatewayProtocol {
             "/serverMaintenanceInfo" -> maintenanceInfo()
             else -> JSONObject().put("ret", 404).put("errMsg", "not found")
         }
+        val safeServiceId = params["serviceId"]?.firstOrNull().orEmpty()
+        val safeVersion = params["version"]?.firstOrNull().orEmpty()
+        val tokenLength = body.optString("token").length
+        ServerLog.add(context,
+            "网关 ${session.method} ${endpoint(session.uri)} -> ret=${body.optInt("ret", -1)}" +
+                " uidLength=${uid.length} serviceId=$safeServiceId version=$safeVersion" +
+                " tokenLength=$tokenLength responseKeys=${body.keys().asSequence().toList().joinToString(",")}")
         return json(NanoHTTPD.Response.Status.OK, body)
     }
 
