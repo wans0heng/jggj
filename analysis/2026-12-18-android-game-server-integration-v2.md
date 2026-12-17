@@ -15,7 +15,7 @@ This commit records the second integration pass. The consolidated source package
 ## Source package validation
 - ZIP: `zx-android-game-server-integration-v2.zip`
 - 2,775 entries; ZIP integrity test passed.
-- SHA-256: `fd8fca5be0ceb489a5371cdbab7780753d437d6056c8fc3b641099ad433cb9d5`
+- SHA-256: `fa66982241bd5e276248efb62fff0f4997d42c23bb55f7f7867a8b76bbd87900`
 
 ## Not claimed
 - The source has not been compiled in this environment (no .NET SDK/compiler available).
