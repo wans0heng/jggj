@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.OS;
+using Android.Content.PM;
 
 namespace Zx.Android.Server.App;
 
