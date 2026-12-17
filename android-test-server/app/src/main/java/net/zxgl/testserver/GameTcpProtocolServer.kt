@@ -31,6 +31,7 @@ class GameTcpProtocolServer(
         private const val CS_CHARACTER_QUERY = 30201
         private const val CS_CHARACTER_CREATE = 30203
         private const val CS_CHARACTER_LOGIN = 30207
+        private const val CS_SCENE_OBJECTS_IN_VIEW = 60002
 
         private const val SC_LOGIN = 30102
         private const val SC_CHARACTER_QUERY = 30202
@@ -38,6 +39,8 @@ class GameTcpProtocolServer(
         private const val SC_CHARACTER_LOGIN = 30208
         private const val SC_INIT_ROLE_BASE = 30209
         private const val SC_INIT_ROLE_DETAIL = 30210
+        private const val SC_SCENE_OBJECT_ENTER_VIEW = 60003
+        private const val SC_AFTER_ROLE_ENTER = 60026
 
         private const val TEST_ROLE_ID = 1L
         private const val TEST_ROLE_NAME = "测试角色"
@@ -127,6 +130,12 @@ class GameTcpProtocolServer(
                             send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                             send(output, SC_INIT_ROLE_BASE, scInitRoleBase())
                             send(output, SC_INIT_ROLE_DETAIL, byteArrayOf())
+                        }
+                        CS_SCENE_OBJECTS_IN_VIEW -> {
+                            val roleId = Proto.readVarintField(payload, 1) ?: TEST_ROLE_ID
+                            ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$roleId；当前返回空场景对象列表")
+                            send(output, SC_SCENE_OBJECT_ENTER_VIEW, byteArrayOf())
+                            send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
                         }
                         else -> ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId")
                     }
