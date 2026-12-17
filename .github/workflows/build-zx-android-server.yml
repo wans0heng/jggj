@@ -54,8 +54,11 @@ jobs:
               r'StartAutoSave|AutoSaveLoop|AiLoop|AppContext\.BaseDirectory|'
               r'CancellationToken|StopAsync|Dispose\s*\('
           )
+          from collections import Counter
+          report = []
           files = 0
           hits = 0
+          categories = Counter()
           for root in roots:
               for path in sorted(root.rglob('*.cs')):
                   if any(part in {'bin', 'obj'} for part in path.parts):
@@ -67,12 +70,34 @@ jobs:
                       continue
                   matches = [(i, line.strip()) for i, line in enumerate(lines, 1) if patterns.search(line)]
                   if matches:
-                      print(f'--- {path} ({len(matches)} matching lines) ---')
-                      for line_no, line in matches[:32]:
-                          print(f'{line_no}: {line[:240]}')
+                      report.append(f'--- {path} ({len(matches)} matching lines) ---')
+                      for line_no, line in matches:
+                          report.append(f'{line_no}: {line[:400]}')
                           hits += 1
-          print(f'SOURCE_AUDIT_SUMMARY files={files} matching_lines_shown={hits}')
+                          for category, rx in {
+                              'blocking_accept': r'AcceptSocket\s*\(|AcceptTcpClient\s*\(',
+                              'lifecycle_loop': r'while\s*\(\s*true\s*\)',
+                              'base_directory': r'AppContext\.BaseDirectory',
+                              'cancellation': r'CancellationToken',
+                              'stop_dispose': r'StopAsync|Dispose\s*\(',
+                              'gateway': r'GatewayHost',
+                              'autosave_ai': r'StartAutoSave|AutoSaveLoop|AiLoop',
+                          }.items():
+                              if re.search(rx, line):
+                                  categories[category] += 1
+          summary = f'SOURCE_AUDIT_SUMMARY files={files} matching_lines={hits} categories={dict(categories)}'
+          report.append(summary)
+          Path('server-lifecycle-audit.txt').write_text('\n'.join(report) + '\n', encoding='utf-8')
+          print('\n'.join(report))
           PY
+
+      - name: Upload server lifecycle audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-lifecycle-audit-${ github.run_number }}
+          path: server-lifecycle-audit.txt
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Normalize ZxGame as a server library
         shell: bash
