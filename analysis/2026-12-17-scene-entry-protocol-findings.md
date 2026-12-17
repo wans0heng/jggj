@@ -280,3 +280,20 @@
 - 下载地址：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.6/zx-test-server-app-0.5.6.apk`
 
 注意：0.5.6 的编译通过不等于游戏进入场景。当前仍没有 60001 的发送实现，也没有 DVector3 的字段定义和可验证的主角 StageHumanData。
+
+
+## AOT 结构补充：DVector3 已从 ARM64 dump.cs 恢复
+
+本轮重新下载并检查 artifact `17069961919`（`original-arm64-initallmsgtype-trace`），其中包含该 ARM64 客户端的 `il2cpp/dump.cs` 与 `il2cpp/il2cpp.h`。
+
+`GOEGame.Message.DVector3` 是值类型 `struct`，TypeDefIndex 10743，字段布局：
+- `hasX: bool`，`x_: float`
+- `hasY: bool`，`y_: float`
+- `hasZ: bool`，`z_: float`
+- `memoizedSerializedSize: int`
+
+公开属性为 `X/Y/Z: float`。AOT dump 给出：
+- `WriteTo(ICodedOutputStream)` RVA `0x1487EF8`
+- `MergeFrom(ICodedInputStream)` RVA `0x1488250`
+
+因此 DVector3 的数据结构已确认是三个 float 分量；但 dump.cs 不包含 WriteTo 的具体 protobuf field tag，当前尚不能把字段号 1/2/3 当成已经反汇编验证的事实。下一步应从对应版本的 `libil2cpp.so` 对 RVA 0x1487EF8 做反汇编，确认 X/Y/Z 的 field number 和 wire type。
