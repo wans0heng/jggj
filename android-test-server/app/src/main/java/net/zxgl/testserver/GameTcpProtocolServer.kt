@@ -328,7 +328,7 @@ class GameTcpProtocolServer(
     /**
      * Minimal single-player scene bootstrap. ConfData raw-script SQLite confirms
      * scene 301 = Scene_01_HYC_Final and enterPoint=(1188.5, 51.3000488, 1155.0).
-     * DVector3 tags 1/2/3 remain inferred from AOT property order, not disassembly-confirmed.
+     * DVector3 tags 1/2/3 fixed32 are confirmed by exact-build ARM64 WriteTo/MergeFrom disassembly.
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
     private fun scQuerySceneSubLine(): ByteArray {
