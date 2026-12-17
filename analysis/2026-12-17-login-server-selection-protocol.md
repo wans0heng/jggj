@@ -393,6 +393,8 @@ IL2CPP dump 确认 `GameConfig.SERVER_LIST_HOST` 是所有 URL 模板的第 0 �
 
 `GetLoginUrl` 根据 token 是否为空，分别使用带 token / 不带 token 的模板。其余 URL 模板的参数顺序与 metadata 字符串一致。
 
+`GetServerMaintenanceInfo` 的第四个模板参数 `clientIp` 并不是公开方法参数；ARM64 反汇编显示该方法内部调用本地 IP 获取函数（RVA `0x1892D9C`）并将结果加入格式化参数。
+
 反编译源码还确认了客户端的 URL 分流：
 
 | 请求 | 客户端处理 |
@@ -626,3 +628,16 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 - 否则请求 `getVersion`，版本匹配后才会继续角色登录流程。
 
 维护接口 URL 的 `clientIp={4}` 是 metadata 中的模板参数；当前 dump.cs 方法签名是 `GetServerMaintenanceInfo(int serviceId, int serverId, string uid)`，第四个模板值由 native 方法内部提供，具体来源尚需检查该方法反汇编。
+
+
+### 端口重写的条件说明（重要修正）
+
+前述 `Replace(..., "http://127.0.0.1:19011/...")` 是对完整官方 URL 前缀的字符串替换，不是无条件指定端口。只有当 `GameConfig.SERVER_LIST_HOST` 使生成 URL 以 `https://lb.zxgl.net/game/...` 开头时，才会改到 19011。
+
+当前 `sjkwj/config.txt` 明确给出的值是：
+
+`SERVER_LIST_HOST = http://127.0.0.1:8787/game/`
+
+若运行时实际使用的仍是这个值，则上述 Replace 不会命中，login/getVersion/serverMaintenanceInfo 也会继续走 8787 的 `/game/` 路径；不能仅凭 Replace 源码就认定当前 APK 一定访问 19011。只有在 `SERVER_LIST_HOST` 被其他配置覆盖成官方域名时，才会转成 19011。
+
+另外，当前兼容的 `AccountDirectoryClient.RewriteUrl` 只补齐空的 `uid` query 参数，不改 hostname 或 port。因此它不会把 8787 改成 19011。需要进一步检查启动时 config 加载/覆盖顺序，才能确定实际运行时 base URL。
