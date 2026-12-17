@@ -144,7 +144,7 @@ jobs:
                   match = type_decl.search(line)
                   if match:
                       lo,hi=max(0,i-3),min(len(lines),i+240)
-                      out.append("\\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
+                      out.append("\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
                       out.append("---")
                       found_types += 1
               if not found_types:
@@ -157,7 +157,7 @@ jobs:
                       count = 0
                       for item in entries:
                           name = str(item.get("Name", ""))
-                          if re.search(r"ETCJoystick|Utils\\.Joystick|GOEngine\\.Implement\\.GOEActorEntity|GOEngine\\.Implement\\.GOEEntityMoveTo", name, re.I):
+                          if re.search(r"ETCJoystick|Utils\.Joystick|GOEngine\.Implement\.GOEActorEntity|GOEngine\.Implement\.GOEEntityMoveTo", name, re.I):
                               out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
                               count += 1
                               if count >= 1200: break
@@ -202,7 +202,7 @@ jobs:
                   count = 0
                   for item in entries:
                       name = str(item.get("Name", ""))
-                      if re.search(r"GOEEntityMoveToSync|MoveSyncPacket|MoveTo|OnMove|SendMove|SyncMove|Joystick", name, re.I):
+                      if re.search(r"GOEEntityMoveToSync|MoveSyncPacket|MoveTo|OnMove|SendMove|SyncMove|Joystick|OnJoystick", name, re.I):
                           out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
                           count += 1
                           if count >= 1000: break
