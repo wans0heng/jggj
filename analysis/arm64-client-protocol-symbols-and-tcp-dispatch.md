@@ -480,3 +480,31 @@ The runtime message-definition picture is now split into two proven layers:
 Next, trace the native/managed patch bootstrap that loads the `ClientPatch` TextAsset and invokes `PatchHost.Install`, then recover the core `CSLogin` / `SCLogin` and `SCCharacterQuery` message definitions and the server-selection-to-`NetMod.Connect` handoff.
 
 Evidence: Actions run `49946731206`; artifact `17066214615`; `clientpatch-scan/clientpatch-candidates.json`; `clientpatch-decompiled/unique-assemblies.json`; decompiled `ClientPatch.Login.AccountDirectoryClient`, `CharacterSelectionClient`, `DiagnosticPatch`, and `ClientPatch.Protocol.*`.
+
+
+## AOT runtime-loader entry discovered: ILRuntimeHelper
+
+The recovered original-build `dump.cs` contains a concrete runtime loader, `ILRuntimeHelper` (TypeDef 9682). This is a stronger lead than inferring a loader from the presence of embedded PE files.
+
+Its declared state and methods are:
+
+| Member | RVA | Relevance |
+|---|---:|---|
+| `ILName` constant | — | Exact runtime asset name: `ILProject` |
+| `LoadMetaDataForAotAssemblies` | `0xF07DE4` | Prepares AOT metadata for the runtime |
+| `LoadILRuntimeDll(Action)` | `0xF084A0` | Main dynamic-IL load entry |
+| `LoadFromBundle` | `0xF08514` | Loads the named script asset from a bundle |
+| `FinishLoadDynamicDLL` | `0xF08768` | Finishes the dynamic-assembly load |
+| `LoadDllCorroutine` | `0xF088A4` | Coroutine-based load path |
+| `CreateDllInstance(string fullname)` | `0xF089AC` | Creates an instance from a named runtime type |
+| `InitRuntime` | `0xF08B54` | Initializes the runtime |
+| `Start` | `0xF08B58` | Starts the loader/runtime |
+| `GetMethod(typeName, methodName, paramCount)` | `0xF08BD0` | Resolves a named static runtime method |
+
+The class stores `dllStream`, `pdbStream`, `mDllBytes`, `mPdbBytes`, an `Assembly` reference, and resource loaders for DLL/PDB. The same dump declares `IsILRuntime` and the literal `ILName = "ILProject"`. The extracted Unity bundle's `ILProject` TextAsset is a 12.8 MB binary beginning with an `MZ` marker and containing runtime symbols such as `SRJ.ILCode`, `InitAllMsgType`, `OnCSLogin`, `OnSCLogin`, `OnCSLoginGateway`, `OnSCLoginGateway`, and `OnSCCharacterQuery`.
+
+This establishes that the client has a separate IL runtime path and a named `ILProject` payload. It does **not** yet prove that the `ILProject` payload is the same assembly as the extracted `ClientPatch` PE files, nor that it contains the core protobuf message class definitions; the binary format and bootstrap relationship still need to be resolved.
+
+A new Actions run (`49954660547`) was triggered to disassemble the loader's native methods at `0xF07DE4–0xF09224`. Its output should reveal whether `LoadFromBundle` resolves the `ILProject` TextAsset, how the assembly/runtime is initialized, and where the loaded code enters the patch/bootstrap path.
+
+Evidence: original-build IL2CPP dump, TypeDef 9682; Unity bundle inventory and exported `ILProject` TextAsset; Actions run `49954660547` (in progress at report update).
