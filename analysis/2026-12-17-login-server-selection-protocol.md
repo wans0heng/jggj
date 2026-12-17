@@ -278,3 +278,35 @@ ARM64 原生层的 Il2CppDumper 已成功完成解析（Actions run `49946086015
 - Dumper 原程序在输出完成后会调用 `Console.ReadKey`，无控制台时抛异常。工作流已加输出文件检查并对该后置退出码作容错，保留成功生成的 dump。
 
 下一步从 `dump.cs` 精确定位 `ServerDataMgr`、`GameConfig`、`NetMod`、`TcpClient` 等类的方法 RVA，再把字段访问和 URL 构造逻辑对应到 ARM64 指令。
+
+
+## 十三、ClientPatch.bytes 已在 APK Unity 资源中找到
+
+对 APK 中全部候选 `.assets/.bundle/.bytes` 容器进行扫描后，找到名为 `ClientPatch` 的 TextAsset。原始脚本数据均以 PE/MZ 头 `4D 5A 90 00 03 00 00 00` 开始，说明它们是嵌入的 .NET 程序集，不是普通文本。有效候选如下：
+
+| Bundle 文件 | 原始脚本大小 | SHA-256 |
+|---|---:|---|
+| `05916a93c4...b48fd1a74aacbbe4c878324f401cbbbe.bundle` | 266,752 | `55bc628ba1fc7b22d64e5346a83cdfd6b63eba1b95e44f5214d976ba35df254d` |
+| `45e56708da93_cbbd2f810a608d3453c20a9ca1b77028.bundle` | 394,240 | `fc9fd32cb10817e2f0410971d4f4576dc44992a9569a068c56af21f8f2eb34ee` |
+| `5fb91181da1b_6dcbb00251bec2309b893674dcfe0e03.bundle` | 348,160 | `37220fb8b0dd15fdba230d16f88d3c9c7dbe3c16d0b88186cf8c9ed06a39ac65` |
+| `640b03386db8_bf2f5b107fa7ae2a130313315fed7ca1.bundle` | 393,728 | `30655febe9781b7bc0272d8617aa0641ffee2ae1440bd4642b478e74430bce3b` |
+| `67ef0ec44e0a_67ddf38d16ad03643a0d58b5d1f5f8d7.bundle` | 387,584 | `17893e0dca179e5e27876805f1e8958046ecbc20b6e34b1b000b260e52624559` |
+| `803e501e6f47_patch_lib.bundle` | 395,264 | `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b` |
+| `d855f7238381_5d6a376f57d42c8f0c156de04665f858.bundle` | 395,264 | `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b` |
+
+最后两项 SHA-256 相同，是同一程序集的重复副本。至少存在六个不同版本/变体；不能在反编译前假设它们行为一致。特别是 `patch_lib.bundle` 已明确包含 395,264 字节的 ClientPatch 程序集。
+
+本轮资源扫描 run：`49945312927`，artifact ID：`17066164799`。该 artifact 同时包含全部原始 extra 容器，体积约 1.75 GB；后续工作流已改为只上传扫描导出的 ClientPatch 原始 TextAsset 和报告，避免重复上传整个 APK 资源集。
+
+## 下一步：反编译所有唯一 ClientPatch 变体
+
+按 SHA-256 去重后，逐个反编译六个不同程序集，重点读取：
+- `ClientPatch.PatchEntry.Initialize`
+- `PatchHost.Install(PatchExtension)` 对应的具体扩展类型
+- `OnGatewayLogin`
+- `RewriteDirectoryUrl`
+- `PrepareCharacterQuery`
+- `ResolveCharacterSelection`
+- `Parse`
+
+这将决定网关 JSON 是否被改写、目录 URL 是否被替换、角色查询是否被伪造/过滤，以及是否注册了额外消息类型。
