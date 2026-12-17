@@ -13,9 +13,11 @@ The previous report correctly identified that TCP `CSLogin` trusts caller-suppli
 
 ## CSAccountReconnect (30103) actual behavior
 
-The generated `CSAccountReconnect` message includes identity/session fields, including UID and token-related data. However, `Login.HandleAccountReconnect` reads only:
+The generated `CSAccountReconnect` message explicitly defines a `Token` property (in addition to `Uid`, `HumanId`, `SnId`, `ServerId`, and device/platform fields). However, `Login.HandleAccountReconnect` reads only:
 - `HumanId`
 - `Uid`
+
+It never reads `req.Token` despite the field being present in the generated protocol class.
 
 It then checks:
 - UID is non-empty.
