@@ -21,11 +21,7 @@ public sealed class ServerForegroundService : Service
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
-        var notification = BuildNotification("Host service is starting; game core is not connected");
-        // The manifest declares the specialUse type. Use the compatibility overload
-        // here to avoid binding to a newer enum name across Android workload revisions.
-        StartForeground(NotificationId, notification);
-
+        StartForeground(NotificationId, BuildNotification("Host service is starting; game core is not connected"));
         _lifetime?.Cancel();
         _lifetime?.Dispose();
         _lifetime = new CancellationTokenSource();
@@ -40,10 +36,10 @@ public sealed class ServerForegroundService : Service
             if (_runtime is not null)
                 await _runtime.StartAsync(cancellationToken);
         }
-        catch (OperationCanceledException) { }
+        catch (System.OperationCanceledException) { }
         catch (Exception ex)
         {
-            Android.Util.Log.Error("ZXServer", ex.ToString());
+            global::Android.Util.Log.Error("ZXServer", ex.ToString());
             StopSelf();
         }
     }
@@ -53,7 +49,7 @@ public sealed class ServerForegroundService : Service
         _lifetime?.Cancel();
         _lifetime?.Dispose();
         _lifetime = null;
-        _ = _runtime?.StopAsync();
+        _runtime?.StopAsync().GetAwaiter().GetResult();
         base.OnDestroy();
     }
 
@@ -61,7 +57,7 @@ public sealed class ServerForegroundService : Service
 
     private void CreateNotificationChannel()
     {
-        if (Build.VERSION.SdkInt < BuildVersionCodes.O) return;
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
         var channel = new NotificationChannel(ChannelId, "ZX Server", NotificationImportance.Low)
         {
             Description = "Persistent status for the user-started ZX server"
@@ -72,14 +68,14 @@ public sealed class ServerForegroundService : Service
     private Notification BuildNotification(string message)
     {
 #pragma warning disable CS0618
-        var builder = Build.VERSION.SdkInt >= BuildVersionCodes.O
+        var builder = OperatingSystem.IsAndroidVersionAtLeast(26)
             ? new Notification.Builder(this, ChannelId)
             : new Notification.Builder(this);
 #pragma warning restore CS0618
         return builder
             .SetContentTitle("ZX Game Server")
             .SetContentText(message)
-            .SetSmallIcon(Android.Resource.Drawable.IcMediaPlay)
+            .SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)
             .SetOngoing(true)
             .Build();
     }
