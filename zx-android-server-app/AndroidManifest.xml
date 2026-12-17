@@ -8,5 +8,8 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application android:allowBackup="false"
                android:label="ZX Game Server"
-               android:supportsRtl="true" />
+               android:supportsRtl="true">
+    <activity android:name="net.zxgl.gameserver.MainActivity"
+              android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+  </application>
 </manifest>
