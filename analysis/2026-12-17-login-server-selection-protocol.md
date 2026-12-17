@@ -1120,3 +1120,15 @@ Run 38 artifact（run ID `49965826486`，artifact ID `17075929593`）中的 `ser
 - 元数据槽 `0x32AB5F8` 在函数体中被读取后，返回值经过布尔转换并写入 `ServerData+0x54`，因此 JSON 键 `debug` → `ServerData.isDebug`。
 
 `sid` 虽然是 `0x324B598` 槽内指针匹配到的字符串，但目前没有在字段读取指令中定位该槽的实际用途，**不能**将其映射到 `ServerData.id` 或 `whiteliststatus`。对象 `id`（`+0x10`）在该函数中来自传入的服务器 ID 参数/查找逻辑，而不是目前已证实的 `sid` JSON 读取。剩余字段仍需动态元数据初始化表或运行时观测才能定名。
+
+
+## 四十七、进一步复核 parseServerJson：区服 ID 并非当前已证实的 JSON 键
+
+对 Run 38 的 `server-data-manager-selection.txt` 中 `0xE79200–0xE7957C` 完整函数体重新逐条对照后，确认了一个重要边界：
+
+- `ServerData.id`（对象 `+0x10`）在函数前段由参数 `w21` 提供：先调用 `GetServerData(id)` 查找；若对象不存在则创建对象，并将 `w21` 写入 `+0x10`。因此本函数的这个 ID 值来自调用者参数，不是本函数中已观察到的 JSON indexer 读取。
+- JSON indexer 的字段读取顺序从 `+0x40`（whiteliststatus）开始，后续读取 port、ip、name、platform、status、recommend、debug、maintenanceNotice、type，并在 status 满足条件时再次读取 status。
+- 目前只有 `recommend` 和 `debug` 两个元数据槽既能在 ELF 静态数据中解析成字符串，又能在函数体中定位到对应 indexer 读取及对象写入：`recommend` → `+0x2C`；`debug` → `+0x54`。
+- `sid` 是另一个初始化槽内的有效字符串指针，但在该函数体的字段读取路径中尚未找到对应使用点，不能据此把 `sid` 指派给任何 ServerData 字段。
+
+这项复核进一步收紧了键名映射的证据标准：只有“槽地址在函数体中的实际读取位置 + JSON indexer 调用 + 目标对象写入偏移”三者吻合，才记为已确认字段映射。
