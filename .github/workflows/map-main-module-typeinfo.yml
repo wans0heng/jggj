@@ -60,7 +60,10 @@ jobs:
               if isinstance(v,list):
                   print("ARRAY",k,"count",len(v),"sample",v[:2])
           slots=[0x032852d8,0x03270468,0x032924f8,0x0324c738,0x032a4fb8,0x03278120,0x032a4278,0x03259778,0x03295b68,0x03249de8]
-          print("CREATE_MODULES_FULL_BEGIN")\n          print(open("work/create-modules.txt",errors="replace").read())\n          print("CREATE_MODULES_FULL_END")\n          for x in d.get("ScriptMetadata",[]):
+          print("CREATE_MODULES_FULL_BEGIN")
+          print(open("work/create-modules.txt",errors="replace").read())
+          print("CREATE_MODULES_FULL_END")
+          for x in d.get("ScriptMetadata",[]):
               n=x.get("Name","")
               if any(t in n.lower() for t in ["goegame","module","login","netmod","servermod","role"]):
                   print("META_NAME",x)
@@ -68,7 +71,15 @@ jobs:
               n=x.get("Name","")
               if any(t in n.lower() for t in ["createmodules","netmod","loginmod","rolemod"]):
                   print("META_METHOD",x)
-          dumpfiles=glob.glob("**/dump.cs",recursive=True)\n          if dumpfiles:\n              txt=open(dumpfiles[0],errors="replace").read()\n              print("MODULE_CLASS_DECLARATIONS_BEGIN")\n              for m in re.finditer(r"(?:public|internal|private|protected)?\\s*(?:abstract\\s+|sealed\\s+|partial\\s+)*class\\s+([\\w`<>.]+)[^{\\n]*",txt):\n                  line=m.group(0)\n                  if any(z in line for z in ["GOEModule","IModule"]): print(line[:500])\n              print("MODULE_CLASS_DECLARATIONS_END")\n          for k in ["ScriptMetadata","ScriptMetadataUsage","ScriptMetadataType","ScriptMetadataField","ScriptMetadataMethod"]:
+          dumpfiles=glob.glob("**/dump.cs",recursive=True)
+          if dumpfiles:
+              txt=open(dumpfiles[0],errors="replace").read()
+              print("MODULE_CLASS_DECLARATIONS_BEGIN")
+              for m in re.finditer(r"(?:public|internal|private|protected)?\\s*(?:abstract\\s+|sealed\\s+|partial\\s+)*class\\s+([\\w`<>.]+)[^{\\n]*",txt):
+                  line=m.group(0)
+                  if any(z in line for z in ["GOEModule","IModule"]): print(line[:500])
+              print("MODULE_CLASS_DECLARATIONS_END")
+          for k in ["ScriptMetadata","ScriptMetadataUsage","ScriptMetadataType","ScriptMetadataField","ScriptMetadataMethod"]:
               arr=d.get(k,[])
               print("===== MAP",k,len(arr),"=====")
               for x in arr:
