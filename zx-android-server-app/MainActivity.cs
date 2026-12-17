@@ -235,6 +235,21 @@ public sealed class MainActivity : Activity
         }
     }
 
+    private void HandleLogLine(string line)
+    {
+        _clockHandler?.Post(() => AppendLogLine(line, true));
+    }
+
+    private void AppendLogLine(string line, bool follow)
+    {
+        if (_logText is null) return;
+        _visibleLogs.Enqueue(line);
+        while (_visibleLogs.Count > 200) _visibleLogs.Dequeue();
+        _logText.Text = string.Join(Environment.NewLine, _visibleLogs);
+        if (follow && !_logPaused)
+            _logScroll?.Post(() => _logScroll.FullScroll(FocusSearchDirection.Down));
+    }
+
     private void RefreshServiceState()
     {
         var active = ServerForegroundService.IsActive;
