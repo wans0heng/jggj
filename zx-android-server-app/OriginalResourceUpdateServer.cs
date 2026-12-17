@@ -51,6 +51,8 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         _listener.Stop();
         _gatewayListener.Stop();
         try { if (_acceptLoop is not null) await _acceptLoop.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+        catch (SocketException) { }
         try { if (_gatewayAcceptLoop is not null) await _gatewayAcceptLoop.ConfigureAwait(false); }
         catch (OperationCanceledException) { }
         catch (SocketException) { }
