@@ -387,7 +387,7 @@ class GameTcpProtocolServer(
             string(3, roleData.name)
             bytes(4, direction)
             bytes(5, spawn)
-            int32(6, 1)
+            int32(6, roleData.level)
             int32(8, 1) // EWorldObjectType.HUMAN
             float32(10, 100f)
             float32(11, 100f)
