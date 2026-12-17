@@ -8,6 +8,7 @@ import java.net.Socket
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Passive TCP frame diagnostic endpoint.
@@ -31,6 +32,7 @@ class TcpFrameDiagnosticServer(
     }
 
     private val running = AtomicBoolean(false)
+    private val activeClients = ConcurrentHashMap.newKeySet<Socket>()
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
     private val clients: ExecutorService = Executors.newFixedThreadPool(MAX_CLIENTS)
@@ -55,6 +57,8 @@ class TcpFrameDiagnosticServer(
         if (!running.getAndSet(false)) return
         try { serverSocket?.close() } catch (_: Exception) { }
         serverSocket = null
+        activeClients.toList().forEach { try { it.close() } catch (_: Exception) { } }
+        activeClients.clear()
         clients.shutdownNow()
         ServerLog.add(context, "TCP 帧诊断监听已停止")
     }
@@ -65,6 +69,7 @@ class TcpFrameDiagnosticServer(
                 val client = listener.accept()
                 client.tcpNoDelay = true
                 client.soTimeout = 60_000
+                activeClients.add(client)
                 ServerLog.add(context, "TCP 客户端接入：${client.inetAddress.hostAddress}:${client.port}")
                 clients.execute { handleClient(client) }
             } catch (e: Exception) {
@@ -104,6 +109,7 @@ class TcpFrameDiagnosticServer(
                 }
             }
         }
+        activeClients.remove(socket)
         ServerLog.add(context, "TCP 客户端断开")
     }
 
