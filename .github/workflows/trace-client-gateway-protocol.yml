@@ -207,6 +207,54 @@ jobs:
           out.write_text(json.dumps(rows,indent=2))
           print(json.dumps(rows,indent=2))
           PY
+      - name: Resolve NetMod MethodInfo reference locations
+        run: |
+          set -e
+          python3 -m pip install --disable-pip-version-check pyelftools
+          python3 - <<'PY'
+          from elftools.elf.elffile import ELFFile
+          import pathlib,json,subprocess
+          elfpath=pathlib.Path("work/libil2cpp.so")
+          refs=json.loads(pathlib.Path("output/netmod-methodinfo-pointer-xrefs.json").read_text())
+          out=["# NetMod MethodInfo pointer reference context",""]
+          with elfpath.open("rb") as f:
+              elf=ELFFile(f)
+              sections=list(elf.iter_sections())
+              for item in refs:
+                  out += [f"## {item['name']} MethodInfo={item['methodinfo_va']}",""]
+                  for ref in item["references"]:
+                      off=int(ref["file_offset"],16)
+                      segmatch=None
+                      for seg in elf.iter_segments():
+                          if seg["p_type"]=="PT_LOAD" and seg["p_offset"] <= off < seg["p_offset"]+seg["p_filesz"]:
+                              segmatch=seg
+                              break
+                      secmatch=None
+                      for sec in sections:
+                          if sec["sh_size"] and sec["sh_offset"] <= off < sec["sh_offset"]+sec["sh_size"]:
+                              secmatch=sec
+                              break
+                      out.append(f"- file offset {off:#x}; section={secmatch.name if secmatch else 'unmapped'}")
+                      if segmatch is None:
+                          out.append("  - no PT_LOAD file-backed mapping")
+                          continue
+                      va=int(segmatch["p_vaddr"])+(off-int(segmatch["p_offset"]))
+                      out.append(f"  - mapped VA={va:#x}; segment flags={int(segmatch['p_flags']):#x}")
+                      if int(segmatch["p_flags"]) & 1:
+                          lo=max(int(segmatch["p_vaddr"]),va-0x40)
+                          hi=min(int(segmatch["p_vaddr"])+int(segmatch["p_memsz"]),va+0x48)
+                          p=subprocess.run(["llvm-objdump","-d","--no-show-raw-insn",f"--start-address={lo:#x}",f"--stop-address={hi:#x}",str(elfpath)],capture_output=True,text=True,errors="replace")
+                          out.append("  - executable context:")
+                          out.extend("    "+line for line in p.stdout.splitlines()[-40:])
+                      else:
+                          with elfpath.open("rb") as raw:
+                              raw.seek(max(0,off-32))
+                              blob=raw.read(72)
+                          out.append(f"  - surrounding bytes (from {max(0,off-32):#x}): {blob.hex()}")
+                  out.append("")
+          pathlib.Path("output/netmod-methodinfo-reference-context.txt").write_text("\n".join(out))
+          print("\n".join(out[:100]))
+          PY
       - name: Inventory runtime code and protocol-bearing APK assets
         run: |
           set -e
@@ -543,54 +591,6 @@ jobs:
           pathlib.Path("output/native-login-connect-xrefs.txt").write_text(chr(10).join(out))
           print(chr(10).join(out[:30]))
           print("indirect branch count",len(indirect))
-          PY
-      - name: Resolve NetMod MethodInfo reference locations
-        run: |
-          set -e
-          python3 -m pip install --disable-pip-version-check pyelftools
-          python3 - <<'PY'
-          from elftools.elf.elffile import ELFFile
-          import pathlib,json,subprocess
-          elfpath=pathlib.Path("work/libil2cpp.so")
-          refs=json.loads(pathlib.Path("output/netmod-methodinfo-pointer-xrefs.json").read_text())
-          out=["# NetMod MethodInfo pointer reference context",""]
-          with elfpath.open("rb") as f:
-              elf=ELFFile(f)
-              sections=list(elf.iter_sections())
-              for item in refs:
-                  out += [f"## {item['name']} MethodInfo={item['methodinfo_va']}",""]
-                  for ref in item["references"]:
-                      off=int(ref["file_offset"],16)
-                      segmatch=None
-                      for seg in elf.iter_segments():
-                          if seg["p_type"]=="PT_LOAD" and seg["p_offset"] <= off < seg["p_offset"]+seg["p_filesz"]:
-                              segmatch=seg
-                              break
-                      secmatch=None
-                      for sec in sections:
-                          if sec["sh_size"] and sec["sh_offset"] <= off < sec["sh_offset"]+sec["sh_size"]:
-                              secmatch=sec
-                              break
-                      out.append(f"- file offset {off:#x}; section={secmatch.name if secmatch else 'unmapped'}")
-                      if segmatch is None:
-                          out.append("  - no PT_LOAD file-backed mapping")
-                          continue
-                      va=int(segmatch["p_vaddr"])+(off-int(segmatch["p_offset"]))
-                      out.append(f"  - mapped VA={va:#x}; segment flags={int(segmatch['p_flags']):#x}")
-                      if int(segmatch["p_flags"]) & 1:
-                          lo=max(int(segmatch["p_vaddr"]),va-0x40)
-                          hi=min(int(segmatch["p_vaddr"])+int(segmatch["p_memsz"]),va+0x48)
-                          p=subprocess.run(["llvm-objdump","-d","--no-show-raw-insn",f"--start-address={lo:#x}",f"--stop-address={hi:#x}",str(elfpath)],capture_output=True,text=True,errors="replace")
-                          out.append("  - executable context:")
-                          out.extend("    "+line for line in p.stdout.splitlines()[-40:])
-                      else:
-                          with elfpath.open("rb") as raw:
-                              raw.seek(max(0,off-32))
-                              blob=raw.read(72)
-                          out.append(f"  - surrounding bytes (from {max(0,off-32):#x}): {blob.hex()}")
-                  out.append("")
-          pathlib.Path("output/netmod-methodinfo-reference-context.txt").write_text("\n".join(out))
-          print("\n".join(out[:100]))
           PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
