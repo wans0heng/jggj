@@ -143,6 +143,33 @@ jobs:
           PY
           grep -n -C 2 'List<RoleRow>' ZxGame/GatewayHost.cs
 
+      - name: Fix Android Content namespace resolution
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          runtime = Path('zx-android-server-app/ServerRuntime.cs')
+          source = runtime.read_text(encoding='utf-8')
+          if 'Context' not in source:
+              raise SystemExit('Expected Android Context references in extracted ServerRuntime.cs')
+          if 'using global::Android.Content;' not in source:
+              source = 'using global::Android.Content;\\n' + source
+          runtime.write_text(source, encoding='utf-8')
+
+          service = Path('zx-android-server-app/ServerForegroundService.cs')
+          source = service.read_text(encoding='utf-8')
+          source = source.replace('using Android.Content;', 'using global::Android.Content;')
+          source = source.replace('using Android.App;', 'using global::Android.App;')
+          source = source.replace('using Android.OS;', 'using global::Android.OS;')
+          source = source.replace('using Android.Net;', 'using global::Android.Net;')
+          service.write_text(source, encoding='utf-8')
+
+          print('Applied global Android namespace qualification to extracted app sources')
+          PY
+          grep -n -E 'global::Android.Content|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
+
       - name: Publish arm64 APK
         run: >-
           dotnet publish zx-android-server-app/Zx.Android.Server.App.csproj
