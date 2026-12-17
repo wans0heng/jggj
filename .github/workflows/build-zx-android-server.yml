@@ -149,34 +149,36 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
-          runtime = Path('zx-android-server-app/ServerRuntime.cs')
-          source = runtime.read_text(encoding='utf-8')
-          if 'Context' not in source:
-              raise SystemExit('Expected Android Context references in extracted ServerRuntime.cs')
-          if 'using global::Android.Content;' not in source:
-              source = 'using global::Android.Content;\n' + source
-          runtime.write_text(source, encoding='utf-8')
+          for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
+              path = Path('zx-android-server-app') / name
+              source = path.read_text(encoding='utf-8')
+              # The app namespace is Zx.Android; qualify every Android SDK
+              # namespace reference so the compiler cannot resolve it as Zx.Android.
+              source = re.sub(r'(?<!global::)\\bAndroid\\.', 'global::Android.', source)
+              if name == 'ServerRuntime.cs' and 'Context' in source and 'using global::Android.Content;' not in source:
+                  source = 'using global::Android.Content;\\n' + source
+              path.write_text(source, encoding='utf-8')
+              print(f'Qualified Android SDK references in {path}')
 
-          service = Path('zx-android-server-app/ServerForegroundService.cs')
-          source = service.read_text(encoding='utf-8')
-          source = source.replace('using Android.Content;', 'using global::Android.Content;')
-          source = source.replace('using Android.App;', 'using global::Android.App;')
-          source = source.replace('using Android.OS;', 'using global::Android.OS;')
-          source = source.replace('using Android.Net;', 'using global::Android.Net;')
-          service.write_text(source, encoding='utf-8')
-
-          print('Applied global Android namespace qualification to extracted app sources')
           PY
-          grep -n -E 'global::Android.Content|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
+          grep -n -E 'Android\\.|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
 
       - name: Verify Android namespace patch
         shell: bash
         run: |
           set -euo pipefail
-          grep -q '^using global::Android.Content;' zx-android-server-app/ServerRuntime.cs
-          grep -q 'using global::Android.Content;' zx-android-server-app/ServerForegroundService.cs
-          echo 'Android Content namespace qualification verified'
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
+              source = (Path('zx-android-server-app') / name).read_text(encoding='utf-8')
+              unqualified = re.findall(r'(?<!global::)\\bAndroid\\.', source)
+              if unqualified:
+                  raise SystemExit(f'Unqualified Android SDK namespace remains in {name}: {unqualified}')
+          print('All Android SDK namespace references are globally qualified')
+          PY
 
       - name: Publish arm64 APK
         run: >-
