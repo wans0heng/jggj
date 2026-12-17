@@ -5,6 +5,7 @@ on:
     branches: [zx-android-server-standalone]
     paths:
       - 'zx-android-server-app/**'
+      - 'tests/TcpFrameCodec.Tests/**'
       - '.github/workflows/build-zx-android-server.yml'
   pull_request:
     paths:
