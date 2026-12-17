@@ -28,6 +28,7 @@ class TestServerService : Service() {
     }
 
     private var server: GameResourceHttpServer? = null
+    private var gatewayServer: GatewayHttpServer? = null
     private var gameProtocolServer: GameTcpProtocolServer? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -53,16 +54,21 @@ class TestServerService : Service() {
                 server = GameResourceHttpServer(applicationContext).also {
                     it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 }
+                gatewayServer = GatewayHttpServer(applicationContext).also {
+                    it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                }
                 gameProtocolServer = GameTcpProtocolServer(applicationContext).also { it.start() }
                 isRunning = true
                 serverState = "RUNNING"
                 startedAtEpochMs = System.currentTimeMillis()
                 acquireWakeLock()
-                updateNotification("HTTP 8787 · TCP 游戏协议测试 19012 运行中")
-                ServerLog.add(this, "HTTP 资源服务 0.0.0.0:8787 与 TCP 游戏协议测试 0.0.0.0:19012 启动成功")
+                updateNotification("HTTP 8787 · 网关 19011 · TCP 19012 运行中")
+                ServerLog.add(this, "HTTP 资源服务 8787、登录网关 19011、TCP 游戏协议测试 19012 启动成功")
             } catch (e: Exception) {
                 server?.stop()
                 server = null
+                gatewayServer?.stop()
+                gatewayServer = null
                 gameProtocolServer?.stop()
                 gameProtocolServer = null
                 isRunning = false
@@ -96,6 +102,10 @@ class TestServerService : Service() {
             ServerLog.add(this, "停止 HTTP 服务时发生错误：${e.message}")
         }
         server = null
+        try { gatewayServer?.stop() } catch (e: Exception) {
+            ServerLog.add(this, "停止登录网关时发生错误：${e.message}")
+        }
+        gatewayServer = null
         try { gameProtocolServer?.stop() } catch (e: Exception) {
             ServerLog.add(this, "停止 TCP 游戏协议服务时发生错误：${e.message}")
         }
@@ -146,6 +156,20 @@ class TestServerService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private class GatewayHttpServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 19011) {
+        override fun serve(session: IHTTPSession): Response {
+            val path = session.uri
+            val response = if (ClientGatewayProtocol.handles(path)) {
+                ClientGatewayProtocol.serve(appContext, session)
+            } else {
+                newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json; charset=utf-8",
+                    JSONObject().put("ret", 404).put("errMsg", "gateway endpoint not found").toString())
+            }
+            ServerLog.add(appContext, "GATEWAY ${session.method} $path -> ${response.status.requestStatus}")
+            return response
+        }
+    }
 
     private class GameResourceHttpServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 8787) {
         override fun serve(session: IHTTPSession): Response {
