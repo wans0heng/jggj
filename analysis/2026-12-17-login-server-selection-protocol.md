@@ -377,3 +377,32 @@ ARM64 字符串字面量引用确认以下键：
 ### 服务器列表响应键
 
 `ParseServerConfig` 的反汇编读取 `offset` 和 `serverLists`，当 `serverLists` 类型不正确时会走“服务器列表类型错误”异常分支。`ParseRecommendConfig` 同样使用 `serverLists`。分页接口应返回 `serverLists` 数组，而不是自行命名为 `servers`。
+
+
+## 十五、GameConfig 的 base URL 与端口分流
+
+IL2CPP dump 确认 `GameConfig.SERVER_LIST_HOST` 是所有 URL 模板的第 0 个参数（`{0}`）。对应的 native 方法 RVA：
+
+- `GetVersionUrl()`：`0xF4B220`
+- `GetLoginUrl(uid, serviceId, token)`：`0xF4B310`
+- `GetRoleList(uid, serviceId)`：`0xF4B5E0`
+- `GetRecommendList(uid, serviceId)`：`0xF4B76C`
+- `GetARecommendServer(uid, serviceId)`：`0xF4B8F8`
+- `GetServerListUrl(offset, pageSize, uid, serviceId)`：`0xF4BA84`
+- `GetServerMaintenanceInfo(serviceId, serverId, uid)`：`0xF4BCB0`
+
+`GetLoginUrl` 根据 token 是否为空，分别使用带 token / 不带 token 的模板。其余 URL 模板的参数顺序与 metadata 字符串一致。
+
+反编译源码还确认了客户端的 URL 分流：
+
+| 请求 | 客户端处理 |
+|---|---|
+| 网关 `login` | `GameConfig.GetLoginUrl(...).Replace("https://lb.zxgl.net/game/login", "http://127.0.0.1:19011/login")` |
+| 版本 `getVersion` | Replace 到 `http://127.0.0.1:19011/getVersion` |
+| 维护 `serverMaintenanceInfo` | Replace 到 `http://127.0.0.1:19011/serverMaintenanceInfo` |
+| 角色列表 `roleList` | `PatchHost.DirectoryUrl(GameConfig.GetRoleList(...))` |
+| 推荐服 `recommendServerList` | `PatchHost.DirectoryUrl(GameConfig.GetRecommendList(...))` |
+| 分页服务器列表 `selectServerList` | `PatchHost.DirectoryUrl(GameConfig.GetServerListUrl(...))` |
+| 推荐服务器 `getARecommendServer` | `PatchHost.DirectoryUrl(GameConfig.GetARecommendServer(...))` |
+
+因此，`127.0.0.1:19011` 是登录/版本/维护 API 的单独本地重写目标；`SERVER_LIST_HOST`（当前 config.txt 为 `127.0.0.1:8787/game/`）用于目录/选服 API，且还会经过 `PatchHost.DirectoryUrl`。这两个端口不能合并成一个接口服务。
