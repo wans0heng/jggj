@@ -964,3 +964,27 @@ run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile uni
 - `server-data-manager-selection.txt` 确认 `ServerDataMgr.SetSelectServerData` 的 ARM64 原生入口 RVA 为 `0xE79200`。函数先校验输入对象非空，再通过多次反射属性/字段访问取值，填充服务器配置对象；可见写入包括对象偏移 `+0x10`、`+0x40`、`+0x28`、`+0x20`、`+0x18`。当前反汇编未保留全部反射目标字段名，不能仅凭偏移将它们标注为 IP、端口或服务器 ID。
 
 限制：该 artifact 不含 `netmod-callback-global-slots.json`，也不含原始 `libil2cpp.so` 数据段副本，故无法给出全局槽位 `0x32802F8` / `0x32A9928` 的实际初始指针值。它也没有完整 ILProject 定向 C# 反编译输出，`SetSelectServerData` 的字段语义仍需结合元数据字符串/字段访问器确认。本节只记录已读取证据，不把 Actions 步骤 success 当成分析结果。
+
+
+## 四十一、run 30：NetMod 成功/失败回调全局槽位已完成指针映射
+
+本轮 run `49963528612` 已成功结束（conclusion=success），artifact ID `17074693504`，大小约 62.7 MB。已实际下载并读取其中 `netmod-callback-global-slots.json`，完成此前缺失的槽位值核验：
+
+| TcpClient 回调字段 | NetMod.Init 读取的全局槽位 | 槽位内 64 位值 | 对应 MethodInfo 元数据 | 目标方法 |
+|---|---:|---:|---:|---|
+| `OnSocketConnect`（对象 +0x78） | `0x32802F8` | `0x3373000` | `0x3373000` | `GOEGame.NetMod.onTcpClientConnected`（RVA `0x12CE70C`） |
+| `OnSocketConnectFailed`（对象 +0x80） | `0x32A9928` | `0x3372FF8` | `0x3372FF8` | `GOEGame.NetMod.onTcpClientConnectFailed`（RVA `0x12CE798`） |
+
+数据来自 ELF64 PT_LOAD 映射后的文件内容：
+- VA `0x32802F8` → 文件偏移 `0x32702F8`，原始 8 字节 `00 30 37 03 00 00 00 00`，小端解析为 `0x3373000`。
+- VA `0x32A9928` → 文件偏移 `0x3299928`，原始 8 字节 `F8 2F 37 03 00 00 00 00`，小端解析为 `0x3372FF8`。
+
+因此此前“成功/失败回调各自指向哪个 NetMod 方法”的疑点已经闭合：成功槽位确实指向 `onTcpClientConnected`，失败槽位确实指向 `onTcpClientConnectFailed`，不是反向绑定。该结果只确认 TCP 连接事件回调目标，不代表已确认 `onTcpClientConnected` 的上游订阅者随后一定发送 `CSLogin(30101)`；登录握手发送点仍需继续追踪。
+
+### run 30 其他产物核验
+
+- ClientPatch 的 `PatchEntry`、`DiagnosticPatch` 源码已成功提取，ILSpy 的 PatchEntry 日志为空。
+- ILProject 反编译产物中存在 `HostingServer.*` 类型源码，login-hits 只命中 `CSLogin`、`SCLogin`、`CSCharacterQuery`、`SCCharacterQuery` 的类型清单；本 artifact 没有生成 `LoginMod`、`ServerDataMgr` 或 `NetMod` 的 C# 文件。因此不能把该轮描述成已恢复这些客户端类的完整 C# 实现。
+- 原生反汇编文件 `server-data-manager-selection.txt`、`netmod-connect-callbacks.txt` 和上述 callback JSON 已在 artifact 中实际检查；`ServerDataMgr.SetSelectServerData` 的字段名语义与 `CSLogin` 触发调用链仍是待办。
+
+本轮 artifact 与证据已验证；下一步将围绕 `NetMod.onTcpClientConnected` 的调用者/状态分发继续追踪，并把 `SetSelectServerData` 的反射字段访问还原为 JSON 键名。
