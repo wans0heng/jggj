@@ -46,32 +46,52 @@ jobs:
                   open("work/libil2cpp.so","wb").write(apk.read(name))
               print("APK:",chosen.filename,chosen.file_size)
           PY
-      - name: Disassemble and extract candidate global-slot references
+      - name: Find CSLogin SafeAction field writers and subscribers
         run: |
           set -e
           llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
           python3 - <<'PY'
           import re
           src=open("work/full-disassembly.txt",errors="replace").read().splitlines()
-          targets={"0x324d000":0x3a0,"0x3342000":0x258,"0x3292000":0x390}
-          out=[]
+          target_page="0x324d000"
+          refs=[]
           for i,line in enumerate(src):
               m=re.search(r"adrp\s+(x\d+),\s*(0x[0-9a-fA-F]+)",line)
-              if not m: continue
-              reg=m.group(1); page=m.group(2).lower()
-              if page not in targets: continue
-              off=targets[page]
-              out.append("\n===== ADRP reference at disassembly line %d: %s (expected slot offset 0x%x) ====="%(i+1,line.strip(),off))
-              for j in range(i+1,min(i+9,len(src))):
+              if not m or m.group(2).lower()!=target_page:
+                  continue
+              reg=m.group(1)
+              for j in range(i+1,min(i+10,len(src))):
                   s=src[j]
-                  out.append(s)
-                  if re.search(r"\b(?:b|bl|ret)\b",s) and j>i+1: break
-          open("output/events-net-global-reference-context.txt","w").write("\n".join(out)+"\n")
-          print("Matched ADRP contexts:",len(out))
+                  if re.search(r"\bldr\s+x\d+,\s*\["+re.escape(reg)+r",\s*#0x3a0\]",s):
+                      refs.append((i,j,reg))
+                      break
+          out=[]
+          for n,(i,j,reg) in enumerate(refs,1):
+              # Keep candidates whose local basic-block neighborhood touches the CSLogin field (+0x18)
+              # or SafeAction addition; include a wider function window for manual review.
+              lo=max(0,i-18); hi=min(len(src),j+46)
+              window="\n".join(src[lo:hi])
+              if "#0x18" not in window and "0x15a3194" not in window and "#0x18," not in window:
+                  continue
+              label="(no nearby symbol label)"
+              for k in range(i,-1,-1):
+                  if re.search(r"<[^>]+>:$",src[k].strip()):
+                      label=src[k].strip()
+                      break
+              out.append(f"\n===== candidate {n} function={label} adrp_line={i+1} slot_load_line={j+1} =====")
+              out.extend(src[lo:hi])
+          report="\n".join(out)+"\n"
+          open("output/cslogin-safeaction-candidates.txt","w").write(report)
+          print("Total Events.Net static-slot references:",len(refs))
+          print("Filtered CSLogin/SafeAction candidate windows:",len(out))
+          print("===== BEGIN CANDIDATE WINDOWS =====")
+          print(report[:90000])
+          print("===== END CANDIDATE WINDOWS =====")
           PY
       - name: Upload analysis artifact
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
-          name: events-net-static-field-reference-context
-          path: output/events-net-global-reference-context.txt
+          name: cslogin-safeaction-candidates
+          path: output/cslogin-safeaction-candidates.txt
           retention-days: 7
