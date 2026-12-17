@@ -118,17 +118,14 @@ jobs:
           data[0x94:0x96]=struct.pack("<H",0xE0)
           data[0xF4:0xF8]=struct.pack("<I",16)
           data[0x210:0x214]=struct.pack("<I",0x6334AC)
-          data[0x214:0x218]=struct.pack("<I",0x61887E)
+          data[0x214:0x218]=struct.pack("<I",0x618984)
           data[0x180:0x184]=struct.pack("<I",len(data)-0x200)
           data[0x188:0x18C]=struct.pack("<I",len(data)-0x200)
-          data[0xD0:0xD4]=struct.pack("<I",0xC4E000)
+          data[0xD0:0xD4]=struct.pack("<I",0xC4D000)
           data[0x9C:0xA0]=struct.pack("<I",len(data)-0x200)
           root=data.find(b"BSJB")
           assert root >= 0, "CLR metadata root not found"
-          streams=[(0x20,0x6C,0x3EAFCC),(0x2C,0x3EB038,0x108F20),(0x40,0x4F3F58,0x83FE8),(0x4C,0x577F40,0x10),(0x5C,0x577F50,0xA092E)]
-          for rel,off,size in streams:
-              struct.pack_into("<II",data,root+rel,off,size)
-          print("repaired metadata stream directory at",hex(root))
+          print("preserving original metadata stream directory at",hex(root))
           dst.write_bytes(data)
           print("prepared diagnostic PE",len(data))
           PY
@@ -168,17 +165,14 @@ jobs:
           data[0xF4:0xF8]=struct.pack("<I",16)  # PE32 NumberOfRvaAndSizes; the CLR directory is present at index 14
           # Repair the CLR metadata directory and extend .text over the embedded metadata payload.
           data[0x210:0x214]=struct.pack("<I",0x6334AC)  # metadata RVA for file offset 0x6316AC
-          data[0x214:0x218]=struct.pack("<I",0x61887E)  # metadata root extent inferred from BSJB streams
+          data[0x214:0x218]=struct.pack("<I",0x618984)  # metadata root extent inferred from BSJB streams
           data[0x180:0x184]=struct.pack("<I",len(data)-0x200)  # .text VirtualSize
           data[0x188:0x18C]=struct.pack("<I",len(data)-0x200)  # .text SizeOfRawData
-          data[0xD0:0xD4]=struct.pack("<I",0xC4E000)  # SizeOfImage aligned to .text extent
+          data[0xD0:0xD4]=struct.pack("<I",0xC4D000)  # SizeOfImage aligned to .text extent
           data[0x9C:0xA0]=struct.pack("<I",len(data)-0x200)  # SizeOfCode
           root=data.find(b"BSJB")
           assert root >= 0, "CLR metadata root not found"
-          streams=[(0x20,0x6C,0x3EAFCC),(0x2C,0x3EB038,0x108F20),(0x40,0x4F3F58,0x83FE8),(0x4C,0x577F40,0x10),(0x5C,0x577F50,0xA092E)]
-          for rel,off,size in streams:
-              struct.pack_into("<II",data,root+rel,off,size)
-          print("repaired metadata stream directory at",hex(root))
+          print("preserving original metadata stream directory at",hex(root))
           dst.write_bytes(data)
           print("patched diagnostic copy",len(data))
           PY
