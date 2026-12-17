@@ -56,17 +56,17 @@ jobs:
           targets={"0x324d000":0x3a0,"0x3342000":0x258,"0x3292000":0x390}
           out=[]
           for i,line in enumerate(src):
-              m=re.search(r"adrp\\s+(x\\d+),\\s*(0x[0-9a-fA-F]+)",line)
+              m=re.search(r"adrp\s+(x\d+),\s*(0x[0-9a-fA-F]+)",line)
               if not m: continue
               reg=m.group(1); page=m.group(2).lower()
               if page not in targets: continue
               off=targets[page]
-              out.append("\\n===== ADRP reference at disassembly line %d: %s ====="%(i+1,line.strip()))
+              out.append("\n===== ADRP reference at disassembly line %d: %s (expected slot offset 0x%x) ====="%(i+1,line.strip(),off))
               for j in range(i+1,min(i+9,len(src))):
                   s=src[j]
                   out.append(s)
-                  if re.search(r"\\b(?:b|bl|ret)\\b",s) and j>i+1: break
-          open("output/events-net-global-reference-context.txt","w").write("\\n".join(out)+"\\n")
+                  if re.search(r"\b(?:b|bl|ret)\b",s) and j>i+1: break
+          open("output/events-net-global-reference-context.txt","w").write("\n".join(out)+"\n")
           print("Matched ADRP contexts:",len(out))
           PY
       - name: Upload analysis artifact
