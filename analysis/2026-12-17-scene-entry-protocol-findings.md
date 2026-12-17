@@ -381,3 +381,42 @@
 - 这也解释了为什么 `sqlite3` 的 `integrity_check`、`sqlite_master` 和普通 SELECT 均失败。当前没有证据证明数据库只是缺少索引或单个记录损坏，不能通过猜测页偏移恢复角色表。
 
 因此继续保持结论：`TEST_ROLE_SN=1001` 尚未证实有效；不改成未经证实的 SN，也不发布基于猜测的 APK。要取得有效角色记录，需获得同版本可正常解析的 `config_ConfData` 或完整客户端导出的 `conf_Character` 表数据。`DVector3.WriteTo` 的 protobuf tag 同样仍需原始 ARM64 `libil2cpp.so` 才能按 RVA 0x1487EF8 进行机器码确认。
+
+## 关键突破：恢复到可正常查询的原始 ConfData SQLite（角色与场景配置已实证）
+
+本轮重新检查 GitHub Actions artifact 17066791692（parsed-unity-client-script-bundles）。此前使用的是 config_ConfData_decoded-view，它虽然以 SQLite header 开头，但页结构损坏；本次发现同一归档中的 exports/config_ConfData_raw-script.bin 是可正常读取的原始 SQLite 数据库：PRAGMA integrity_check 返回 ok。此前“配置库无法恢复”的判断仅适用于 decoded-view 文件，不适用于 raw-script 文件，现予以更正。
+
+### conf_Character：有效可创建角色编号
+
+查询 conf_Character 得到 10 条记录，其中 canCreate=1 的记录恰好为：
+
+| sn | classSN | canCreate | sex | chooseSN | modelSN | classstr |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 0 | 1 | 1 | 101031 | 101001 | blade |
+| 2 | 0 | 1 | 0 | 101032 | 101002 | blade |
+
+其余 SN 3–10 的 canCreate=0，对应具体职业角色配置，不应作为新建角色选择项。故 0.5.7 的 TEST_ROLE_SN=1001 确认错误；服务端至少应选用 SN=1（男性）或 SN=2（女性）。角色创建测试建议先统一使用 SN=1，并在 30202、30204、30209、60001 中保持一致。classSN=0 是该两条可创建记录的真实配置值；DSceneRoleStruct.professionSn 与客户端 Human 其他职业字段仍应依据对应协议类型继续核对，不应简单将职业字符串/模型编号混为一谈。
+
+### conf_Scene：301 场景映射和出生点已实证
+
+直接执行 SELECT * FROM conf_Scene WHERE sn=301，得到：
+- name：河阳城
+- asset：Scene_01_HYC_Final
+- navMeshData：navmesh_Scene_01_HYC_Final.bytes
+- wallData：Scene_01_HYC_Wall.prefab
+- enterDirection：0
+- enterPoint BLOB 解码（little-endian float32）：(1188.5, 51.300048828125, 1155.0)
+- revivePoint BLOB 解码：(1194.4169921875, 51.30548858642578, 1097.6209716796875)
+
+这纠正了 0.5.7 之前采用的 (764.984375, 51.3000488, 765.5) 候选出生坐标：该坐标并非 conf_Scene.sn=301 的 enterPoint。后续 60001 的 StageInfo.Position、DSceneRole.Position 和 DSceneObject.Position 应统一改用上述已确认的 enterPoint；方向应进一步确认 enterDirection=0 在客户端中的角度/枚举解释，暂不自行换算成方向向量。
+
+### conf_Param：初始场景再次确认
+
+原始 SQLite 查询确认 INITIAL_SCENE=301、MAIN_SCENE=301；角色选择/创建场景参数分别为 CHOOSEROLE_SCENE=Scene_001_CX_Final 和 CREATEROLE_SCENE1=Scene_001_CX_Final。
+
+### 对 0.5.7 的影响
+
+- 必须将测试角色 SN 从 1001 修正为真实可创建的 1（或 2）；建议先用 1。
+- 必须将 301 场景出生坐标从旧候选值修正为 (1188.5, 51.300048828125, 1155.0)。
+- ConfScene.Get(301) 与 asset Scene_01_HYC_Final 的映射已从有效 SQLite 查询直接确认，不再是候选关联。
+- 本轮只完成配置恢复和证据记录，尚未修改服务端常量、尚未构建新 APK，也未进行真实客户端运行测试。
