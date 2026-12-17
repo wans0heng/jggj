@@ -1178,3 +1178,28 @@ Run 41（run ID `49967155235`）成功，artifact ID `17076993357`，已下载�
 - Connect/Send MethodInfo指针目前只定位到重定位/GOT数据槽，真实调用者仍未找到。
 - 还没有证据证明已定位 `CSLogin(30101)` 的构造与发送点。
 - 下一步优先：修复Unity资产扫描的bytes/string类型错误并为6个ClientPatch哈希建立版本差异；同时改进IL2CPP MethodInfo/GOT使用点追踪，沿NetMod.Connect和NetMod.Send的间接调用路径继续找上游调用者。
+
+
+## 五十、纠正：parseServerJson 的 sid → ServerData.id 已由完整指令链确认
+
+此前第 47 节写道 `sid` 槽未在字段读取路径中使用，因此不能映射到 `ServerData.id`。重新检查 run 38 artifact 的完整指令窗口后，确认该判断遗漏了函数最前面的第一次 JsonData indexer 读取，现正式更正。
+
+目标函数：`ServerDataMgr.parseServerJson(JsonData)`，RVA `0xE79200`。
+
+完整证据链：
+1. `0xE792CC` 加载 metadata usage 槽 VA `0x324B598`。
+2. `0xE792D0` 从槽中读取 JSON key 引用。
+3. `0xE792D8–0xE792E0` 将该 key 传给 JsonData indexer（RVA `0x23E7578`）。
+4. `0xE792F8` 将返回值转成整数，结果进入 `w21`。
+5. `0xE79304–0xE79308` 将该整数传给 `GetServerData(int)`（RVA `0xE795F4`）。
+6. 若对象不存在，`0xE79330` 将 `w21` 写入 ServerData 对象偏移 `+0x10`，该偏移在 dump.cs 中对应 `ServerData.id`。
+
+Run 38 的 `serverdata-json-key-slots.json` 已将槽 `0x324B598` 的指针值 `0x3398B58` 解析为字符串 `sid`。所以三段式证据成立：
+
+**`sid` → JsonData indexer → int 转换 → GetServerData(id) / ServerData.id。**
+
+结论：`sid` 是服务器目录单项 JSON 中的 ID 键，映射到 `ServerData.id`。此前第 47 节“不能将 sid 指派给任何字段”的句子已被本节取代。
+
+其他字段的严格证据等级不变：目前 `recommend` → `ServerData.recommend`、`debug` → `ServerData.isDebug` 也有槽位字符串与函数体写入路径的直接交叉证据；`name/ip/port/platform/whitelistStatus/status/maintenanceNotice/type` 等其余键仍需解析非 file-backed metadata usage 槽，不能只凭字符串池候选定名。
+
+证据来源：run 38 artifact ID `17075929593` 中的 `server-data-manager-selection.txt` 与 `serverdata-json-key-slots.json`；原始 ARM64 Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`。
