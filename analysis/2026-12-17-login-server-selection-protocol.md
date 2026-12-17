@@ -951,3 +951,16 @@ run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile uni
 ## 三十九、修复 PatchEntry 提取阶段长时间不结束的问题
 
 再次检查 run `49962911710` 与 `49961007020`，两者都停在 `Extract PatchEntry and extension implementations`，且 artifact 为空。检查 workflow 后发现该步骤会对 ILProject/ClientPatch 做程序集类型列表和逐类型 ILSpy 反编译，原先没有单次反编译超时和类型数量上限，可能导致长时间运行。已给类型列表命令加超时、给逐类型反编译增加 25/30 秒超时，并限制优先反编译类型数量；PatchEntry 单独保留优先提取并设置 45 秒上限。相关 workflow 修订已提交并回读验证（`dc8af277`、`0bae861e`）。最新触发的 run `49963528612`，当前状态 `in_progress`，将验证有界提取是否能产出完整 artifact。
+
+
+## 四十、run 49960320505 artifact 实际下载核验：PatchEntry 与区服选择原生路径
+
+本轮下载并解压仓库现有 Actions artifact（artifact ID `17073739241`，run `49960320505`，约 52.95 MB），逐项检查反编译源码与 ARM64 反汇编，得到以下结果：
+
+- `PatchEntry.Initialize()` 只有一条安装路径：`PatchHost.Install((PatchExtension)(object)new DiagnosticPatch())`。入口类本身不负责网关 HTTP 登录或 TCP 连接，而是把运行期扩展注册给 PatchHost。
+- `DiagnosticPatch.ApiVersion` 返回 17；`Initialize()` 注册扩展消息回复处理，并初始化 Trade、Market、Bottle、EquipmentSalvage、Blood、EquipmentUpgrade、Dungeon、ShopExchange、Ranking、TaskItem 等模块。它实现 `OnGatewayLogin`、`ResetGatewayLogin`、`RewriteDirectoryUrl`、`PrepareCharacterQuery`、`ResolveCharacterSelection` 等补丁回调，并将目录/角色选择逻辑委托给 `AccountDirectoryClient` 与 `CharacterSelectionClient`。
+- `DiagnosticPatch.Parse` 解析扩展消息 ID 65002、65011、65021、65031、65041、65051、65061、65071、65081、65091、65101。这些属于 ClientPatch 扩展协议 ID，不是基础登录消息 30101/30201。
+- `OnRoleReady()` 在角色就绪后重新注册回复处理并调用各功能模块的 RoleReady；仅在尚未自动发送且 `SendTest()` 成功时触发测试消息。该扩展覆盖登录后的角色就绪阶段，但不替代基础登录握手。
+- `server-data-manager-selection.txt` 确认 `ServerDataMgr.SetSelectServerData` 的 ARM64 原生入口 RVA 为 `0xE79200`。函数先校验输入对象非空，再通过多次反射属性/字段访问取值，填充服务器配置对象；可见写入包括对象偏移 `+0x10`、`+0x40`、`+0x28`、`+0x20`、`+0x18`。当前反汇编未保留全部反射目标字段名，不能仅凭偏移将它们标注为 IP、端口或服务器 ID。
+
+限制：该 artifact 不含 `netmod-callback-global-slots.json`，也不含原始 `libil2cpp.so` 数据段副本，故无法给出全局槽位 `0x32802F8` / `0x32A9928` 的实际初始指针值。它也没有完整 ILProject 定向 C# 反编译输出，`SetSelectServerData` 的字段语义仍需结合元数据字符串/字段访问器确认。本节只记录已读取证据，不把 Actions 步骤 success 当成分析结果。
