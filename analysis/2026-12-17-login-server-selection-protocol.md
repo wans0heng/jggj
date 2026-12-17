@@ -740,3 +740,20 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 该原生函数负责注册 ID 到名称的映射，不会从 `InitAllMsgType` 本身生成 Protobuf 类型或字段定义。实际 Protobuf 解析由独立消息解析器处理；因此这次反汇编确认了注册算法，但没有凭空增加新的消息 ID，也不能代替恢复 ILProject 中的消息定义与 Parser switch。
 
 Artifact：original-arm64-initallmsgtype-trace（ID 17069961919）；修复脚本提交：2f2f544639e537415b58af19cc03a4c90ad88a70。
+
+
+## 二十五、脚本消息目录覆盖与角色握手字段复核（2026-12-17）
+
+从已恢复的 `GOEGame.Message/MsgILDef.cs` 与 `MsgILParser.cs` 逐项统计：
+- `MsgILDef` 共 1,561 个 `public const int` 消息常量，其中 681 个 CS、880 个 SC。
+- `MsgILParser` 有 879 个 `case ID -> new SCMessage()` 分支；879 个分支均能在 MsgILDef 中找到相同 ID/名称。
+- 唯一未出现在 MsgILParser switch 的 SC 常量为 `SCClientPatchTest=65002`；该消息由当前 API 18 ClientPatch 的自定义消息解析路径处理。
+- 因此基础脚本解析器实际覆盖 879/880 个 SC 消息常量。这个统计来自完整反编译文件的逐项正则核对，不表示所有消息均已逐个完成字段审计。
+
+登录握手消息复核：
+- `CSCharacterLogin=30207`：field 1 `id` int64；`IsInitialized` 要求 `hasId=true`，故客户端发送端必须设置角色 ID。
+- `SCCharacterLogin=30208`：field 1 `result` int32 为唯一 required 字段；field 2 `banEndTime` int64、field 3 `serverTimeZone` int32 可选。
+- `SCCharacterQuery=30202`：重复 field 1 `characters`，元素类型 `DCharacter`；外层 `IsInitialized` 始终 true，空列表在 Protobuf 层可解析，但不能据此认定 UI 会允许空角色直接进入。
+- `DCharacter` 本身 `IsInitialized` 始终 true；可选字段中，field 1 `id` int64、field 2 `name` string、field 3 `characterSn` int32、field 4 `profession` int32、field 5 `level` int32、field 14 `lastLoginTime` int64 是角色列表/选择流程最值得优先提供的字段。其余字段包括外观、装备、战力、删除倒计时等。
+
+这次字段复核进一步明确了最小握手请求/响应的序列化约束；但角色列表页面的完整 UI 依赖与创建角色流程仍需继续检查。
