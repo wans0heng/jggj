@@ -82,7 +82,7 @@ jobs:
                       for line in lines[max(0,i-10):min(len(lines),j+12)]: print(line)
           print("WRITE_XREF_CONTEXT_END")
           print("READ_XREF_CONTEXT_BEGIN")
-          for slot in slots:
+          for slot in targets:
               for addr,i,j,op,ins in grouped[slot]:
                   if op in ("ldr","ldur","ldp"):
                       print(f"\n=== SLOT 0x{slot:x} READ {ins} ===")
