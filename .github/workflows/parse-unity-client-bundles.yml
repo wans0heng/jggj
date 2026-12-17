@@ -71,6 +71,34 @@ jobs:
                   if row.get("type")=="TextAsset":
                       print("TEXT",row.get("name"),row.get("size"),row.get("hits"),row.get("export"))
           PY
+      - name: Install .NET decompiler
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Attempt ILProject assembly recovery and decompilation
+        run: |
+          set +e
+          dotnet tool install ilspycmd --tool-path ./tools
+          mkdir -p output/decompiled
+          python - <<'PY'
+          from pathlib import Path
+          import struct
+          src=Path("work/payload/exports/script_lib_ILProject")
+          dst=Path("work/payload/exports/script_lib_ILProject.dll")
+          data=bytearray(src.read_bytes())
+          data[0x3c:0x40]=struct.pack("<I",0x80)
+          data[0x94:0x96]=struct.pack("<H",0xE0)
+          dst.write_bytes(data)
+          print("patched diagnostic copy",len(data))
+          PY
+          ./tools/ilspycmd -p -o output/decompiled work/payload/exports/script_lib_ILProject.dll > output/ilspy-attempt.log 2>&1
+          rc=$?
+          echo "ilspy exit=$rc"
+          cat output/ilspy-attempt.log | tail -120
+          if [ "$rc" -eq 0 ]; then
+            grep -R -n -E "CSLogin|OnSCLogin|CSAccountReconnect|InitAllMsgType|MsgHandler" output/decompiled > output/decompiled-login-protocol-hits.txt || true
+          fi
+          exit 0
       - name: Upload parsed bundle inventory and exports
         uses: actions/upload-artifact@v4
         with:
