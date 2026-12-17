@@ -3,7 +3,7 @@
 ## Files
 
 - Server app: GitHub private prerelease `testserver-v0.5.5`, asset `zx-test-server-app-0.5.5.apk`.
-- Client patch: expected prerelease tag `client-local-test-v1`; the workflow changes only `assets/config.txt` `SERVER_LIST_HOST` to `http://127.0.0.1:8787/game/`. The client-side login rewrite target is `http://127.0.0.1:19011/login`.
+- Client patch: prerelease tag `client-local-test-v1`; the workflow changes only `assets/config.txt` `SERVER_LIST_HOST` to `http://127.0.0.1:8787/game/`. The client-side login rewrite target is `http://127.0.0.1:19011/login`. The patched APK exceeds GitHub's single-asset size limit, so it is published as numbered parts; join them with `cat zx-client-local-test.apk.part-* > zx-client-local-test.apk`, then verify using `sha256sum -c patched-client-sha256.txt`.
 - Server source is maintained in this repository; no source archive is required for the user.
 
 ## Same-device requirement
