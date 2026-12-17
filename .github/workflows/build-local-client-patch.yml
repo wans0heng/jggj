@@ -89,6 +89,16 @@ jobs:
             work/client-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/zx-client-local-test.apk
           sha256sum output/zx-client-local-test.apk | tee output/patched-client-sha256.txt
+          split -b 1900M output/zx-client-local-test.apk output/zx-client-local-test.apk.part-
+          {
+            echo
+            echo "The APK exceeds GitHub's 2 GiB single-asset limit and is split into parts."
+            echo "Join the downloaded parts in the same folder with:"
+            echo "cat zx-client-local-test.apk.part-* > zx-client-local-test.apk"
+            echo "Then verify with: sha256sum -c patched-client-sha256.txt"
+            ls -lh output/zx-client-local-test.apk.part-*
+          } >> output/client-patch-info.txt
+          rm output/zx-client-local-test.apk
       - name: Publish patched client APK
         uses: softprops/action-gh-release@v2
         with:
@@ -102,7 +112,7 @@ jobs:
           prerelease: true
           overwrite_files: true
           files: |
-            output/zx-client-local-test.apk
+            output/zx-client-local-test.apk.part-*
             output/client-patch-info.txt
             output/original-client-sha256.txt
             output/patched-client-sha256.txt
