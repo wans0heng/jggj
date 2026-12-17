@@ -4,7 +4,7 @@ using Android.OS;
 
 namespace Zx.Android.Server.App;
 
-[BroadcastReceiver(Enabled = true, Exported = true)]
+[BroadcastReceiver(Enabled = true, Exported = false)]
 [IntentFilter(new[] { Intent.ActionBootCompleted })]
 public sealed class ServerBootReceiver : BroadcastReceiver
 {
