@@ -295,8 +295,8 @@ public sealed class MainActivity : Activity
     {
         var active = ServerForegroundService.IsActive;
         var runtimeStatus = ServerForegroundService.RuntimeStatus;
-        var runtimeStarting = runtimeStatus.Contains("启动", StringComparison.Ordinal);
-        var runtimeStopping = runtimeStatus.Contains("停止", StringComparison.Ordinal);
+        var runtimeStarting = runtimeStatus.StartsWith("正在启动", StringComparison.Ordinal);
+        var runtimeStopping = runtimeStatus.StartsWith("正在停止", StringComparison.Ordinal);
         if (_serviceTransitionPending)
         {
             var settled = _expectedServiceActive
