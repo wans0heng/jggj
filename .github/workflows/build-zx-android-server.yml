@@ -8,6 +8,7 @@ on:
       - 'ZxGame/**'
       - 'ZxProtocol/**'
       - 'tests/TcpFrameCodec.Tests/**'
+      - 'zx-android-server-integration-resource-update-v8.zip'
       - '.github/workflows/build-zx-android-server.yml'
   pull_request:
     paths:
@@ -27,6 +28,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Extract integrated v8 source package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="zx-android-server-integration-resource-update-v8.zip"
+          test -f "$ARCHIVE"
+          unzip -oq "$ARCHIVE" -d .
+          test -f zx-android-server-app/Zx.Android.Server.App.csproj
+          test -f ZxGame/ZxGame.csproj
+          test -f ZxProtocol/ZxProtocol.csproj
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
