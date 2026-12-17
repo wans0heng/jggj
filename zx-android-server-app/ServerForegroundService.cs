@@ -21,13 +21,16 @@ public sealed class ServerForegroundService : Service
     {
         base.OnCreate();
         CreateNotificationChannel();
-        _runtime = new ServerRuntime(FilesDir?.AbsolutePath ?? throw new InvalidOperationException("App files directory unavailable."));
+        var files = FilesDir?.AbsolutePath ?? throw new InvalidOperationException("App files directory unavailable.");
+        ServerLog.Initialize(Path.Combine(files, "zx-server", "logs"));
+        _runtime = new ServerRuntime(files);
     }
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         IsActive = true;
         StartedElapsedRealtime = SystemClock.ElapsedRealtime();
+        ServerLog.Info("前台服务启动请求已接收");
         StartForeground(NotificationId, BuildNotification("Host service is starting; game core is not connected"));
         _lifetime?.Cancel();
         _lifetime?.Dispose();
@@ -46,6 +49,7 @@ public sealed class ServerForegroundService : Service
         catch (System.OperationCanceledException) { }
         catch (Exception ex)
         {
+            ServerLog.Error("服务启动失败：" + ex);
             global::Android.Util.Log.Error("ZXServer", ex.ToString());
             StopSelf();
         }
@@ -55,10 +59,12 @@ public sealed class ServerForegroundService : Service
     {
         IsActive = false;
         StartedElapsedRealtime = 0;
+        ServerLog.Info("前台服务正在停止");
         _lifetime?.Cancel();
         _lifetime?.Dispose();
         _lifetime = null;
         _runtime?.StopAsync().GetAwaiter().GetResult();
+        ServerLog.Info("前台服务已停止");
         base.OnDestroy();
     }
 
