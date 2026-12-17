@@ -97,18 +97,25 @@ public sealed class MainActivity : Activity
 
         SectionTitle(page, "服务信息", "SERVICE INFO");
         var metrics = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        var tcp = Card(metrics, 14);
-        AddText(tcp, "TCP 游戏端口", 12, Muted, false);
-        _tcpValue = AddText(tcp, "14001", 23, White, true);
-        AddText(tcp, "客户端连接入口", 11, Muted, false);
-        var gateway = Card(metrics, 14);
-        AddText(gateway, "网关端口", 12, Muted, false);
-        _gatewayValue = AddText(gateway, "38880", 23, White, true);
-        AddText(gateway, "登录网关入口", 11, Muted, false);
+        var tcp = Card(metrics, 12);
+        AddText(tcp, "TCP 游戏", 11, Muted, false);
+        _tcpValue = AddText(tcp, "14001", 20, White, true);
+        AddText(tcp, "游戏协议", 10, Muted, false);
+        var gateway = Card(metrics, 12);
+        AddText(gateway, "登录网关", 11, Muted, false);
+        _gatewayValue = AddText(gateway, "38880", 20, White, true);
+        AddText(gateway, "账号/选区", 10, Muted, false);
+        var resource = Card(metrics, 12);
+        AddText(resource, "资源更新", 11, Muted, false);
+        AddText(resource, "8787", 20, Green, true);
+        AddText(resource, "HTTP 下载", 10, Muted, false);
         metrics.AddView(tcp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
-        var metricGap = new View(this);
-        metrics.AddView(metricGap, new LinearLayout.LayoutParams(Dp(10), 1));
+        var gapOne = new View(this);
+        metrics.AddView(gapOne, new LinearLayout.LayoutParams(Dp(6), 1));
         metrics.AddView(gateway, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        var gapTwo = new View(this);
+        metrics.AddView(gapTwo, new LinearLayout.LayoutParams(Dp(6), 1));
+        metrics.AddView(resource, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         page.AddView(metrics);
         Space(page, 10);
 
