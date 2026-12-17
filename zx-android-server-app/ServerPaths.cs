@@ -4,17 +4,19 @@ internal sealed class ServerPaths
 {
     public string Root { get; }
     public string Data { get; }
+    public string Content { get; }
     public string Logs { get; }
     public string InternalBackups { get; }
     public string Updates { get; }
     public string MigrationRecords { get; }
     public string Temp { get; }
-    public string Database => Path.Combine(Data, "zx_game_server.db");
+    public string Database => Path.Combine(Data, "zx.db");
 
     public ServerPaths(string filesDirectory)
     {
         Root = Path.Combine(filesDirectory, "zx-server");
         Data = Path.Combine(Root, "data");
+        Content = Path.Combine(Root, "content");
         Logs = Path.Combine(Root, "logs");
         InternalBackups = Path.Combine(Root, "backups");
         Updates = Path.Combine(Root, "updates");
