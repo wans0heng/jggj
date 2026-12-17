@@ -14,6 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - name: Install tools
         run: |
           set -e
@@ -50,13 +54,17 @@ jobs:
       - name: Verify expected binary and disassemble DVector3
         run: |
           set -euo pipefail
-          BUILD_ID="$(grep -i 'Build ID' output/build-id.txt | head -1 | awk '{print $3}')"
-          echo "Detected Build ID: $BUILD_ID" | tee output/verification.txt
+          BUILD_ID="$(grep -Eo 'Build ID: [0-9a-fA-F]{40}' output/build-id.txt | tail -1 | awk '{print $3}')"
+          if [ -z "$BUILD_ID" ]; then
+            echo "Could not extract GNU Build ID" | tee output/verification.txt
+            exit 1
+          fi
+          printf 'Detected Build ID: %s\\n' "$BUILD_ID" | tee output/verification.txt
           {
             echo "### DVector3 client binary identity"
             echo ""
-            echo "- Detected Build ID: `$BUILD_ID`"
-            echo "- Expected Build ID: `bae1389691c47de697b63f1f1108ba7e33892ecc`"
+            printf -- "- Detected Build ID: %s\\n" "$BUILD_ID"
+            printf -- "- Expected Build ID: %s\\n" "bae1389691c47de697b63f1f1108ba7e33892ecc"
             echo "- APK and libil2cpp SHA-256:"
             cat output/sha256.txt
           } >> "$GITHUB_STEP_SUMMARY"
@@ -71,7 +79,6 @@ jobs:
       - name: Persist trace output in repository
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p analysis/dvector3-run-${{ github.run_id }}
