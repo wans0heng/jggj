@@ -138,11 +138,17 @@ jobs:
               # Capture the joystick component and actor movement class even though
               # their class names do not contain the word "move".
               out += ["", "## Joystick and actor movement type declarations", ""]
+              type_decl = re.compile(r"^\\s*(?:(?:public|private|internal|protected|abstract|sealed|partial|static)\\s+)*(?:class|struct|enum)\\s+(?:[\\w.]+\\.)?(ETCJoystick|GOEActorEntity)\\b")
+              found_types = 0
               for i,line in enumerate(lines):
-                  if "ETCJoystick" in line or "GOEActorEntity" in line:
-                      lo,hi=max(0,i-3),min(len(lines),i+180)
-                      out.append("\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
+                  match = type_decl.search(line)
+                  if match:
+                      lo,hi=max(0,i-3),min(len(lines),i+240)
+                      out.append("\\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
                       out.append("---")
+                      found_types += 1
+              if not found_types:
+                  out.append("Exact ETCJoystick / GOEActorEntity class declaration not found in dump.cs.")
               out += ["", "## Focused joystick and actor movement script methods", ""]
               if script.exists():
                   try:
