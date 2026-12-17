@@ -12,6 +12,14 @@ static void Throws<T>(Action action, string message) where T : Exception
     throw new InvalidOperationException(message);
 }
 
+// Keep the recovered login/character message IDs pinned to the ILProject evidence.
+Assert((uint)KnownMessageIds.CsLogin == 30101, "CSLogin ID mismatch.");
+Assert((uint)KnownMessageIds.ScLogin == 30102, "SCLogin ID mismatch.");
+Assert((uint)KnownMessageIds.CsCharacterQuery == 30201, "CSCharacterQuery ID mismatch.");
+Assert((uint)KnownMessageIds.ScCharacterQuery == 30202, "SCCharacterQuery ID mismatch.");
+Assert((uint)KnownMessageIds.CsCharacterLogin == 30207, "CSCharacterLogin ID mismatch.");
+Assert((uint)KnownMessageIds.ScInitRoleDetailData == 30210, "SCInitRoleDetailData ID mismatch.");
+
 // Empty payload and exact wire bytes.
 var empty = TcpFrameCodec.Encode(0x01020304, ReadOnlySpan<byte>.Empty);
 Assert(empty.Length == 8, "Empty payload frame must be exactly 8 bytes.");
