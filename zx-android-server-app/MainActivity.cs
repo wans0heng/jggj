@@ -18,6 +18,10 @@ public sealed class MainActivity : Activity
     private TextView? _status;
     private TextView? _systemTime;
     private TextView? _runtime;
+    private TextView? _logText;
+    private ScrollView? _logScroll;
+    private readonly Queue<string> _visibleLogs = new();
+    private bool _logPaused;
     private Button? _start;
     private Button? _stop;
     private Handler? _clockHandler;
@@ -136,6 +140,47 @@ public sealed class MainActivity : Activity
         storageNote.SetTextColor(global::Android.Graphics.Color.Rgb(95, 102, 114));
         AddSpaced(layout, storageNote, 0, 0);
 
+        var logTitle = new TextView(this)
+        {
+            Text = "运行日志",
+            TextSize = 17,
+            Typeface = global::Android.Graphics.Typeface.DefaultBold
+        };
+        logTitle.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
+        AddSpaced(layout, logTitle, 22, 8);
+
+        var logActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        var pauseLog = new Button(this) { Text = "暂停滚动" };
+        var clearLog = new Button(this) { Text = "清空显示" };
+        pauseLog.Click += (_, _) =>
+        {
+            _logPaused = !_logPaused;
+            pauseLog.Text = _logPaused ? "继续滚动" : "暂停滚动";
+        };
+        clearLog.Click += (_, _) =>
+        {
+            _visibleLogs.Clear();
+            if (_logText is not null) _logText.Text = "日志显示已清空（文件日志仍保留）";
+        };
+        logActions.AddView(pauseLog, new LinearLayout.LayoutParams(0, Dp(48), 1));
+        logActions.AddView(clearLog, new LinearLayout.LayoutParams(0, Dp(48), 1));
+        AddSpaced(layout, logActions, 0, 6);
+
+        _logScroll = new ScrollView(this);
+        _logScroll.SetBackgroundColor(global::Android.Graphics.Color.Rgb(25, 29, 36));
+        _logText = new TextView(this)
+        {
+            Text = "等待服务日志……",
+            TextSize = 12,
+            Typeface = global::Android.Graphics.Typeface.Monospace
+        };
+        _logText.SetTextColor(global::Android.Graphics.Color.Rgb(220, 226, 235));
+        _logText.SetPadding(Dp(12), Dp(12), Dp(12), Dp(12));
+        _logScroll.AddView(_logText);
+        var logParams = MatchWrap();
+        logParams.Height = Dp(260);
+        layout.AddView(_logScroll, logParams);
+
         scroll.AddView(layout);
         SetContentView(scroll);
 
@@ -148,6 +193,13 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         RefreshServiceState();
+        _visibleLogs.Clear();
+        if (_logText is not null)
+        {
+            _logText.Text = "";
+            foreach (var line in ServerLog.GetRecent(200)) AppendLogLine(line, false);
+        }
+        ServerLog.LineWritten += HandleLogLine;
         TickClock();
     }
 
@@ -155,6 +207,7 @@ public sealed class MainActivity : Activity
     {
         if (_clockTick is not null)
             _clockHandler?.RemoveCallbacks(_clockTick);
+        ServerLog.LineWritten -= HandleLogLine;
         base.OnPause();
     }
 
