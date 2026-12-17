@@ -426,7 +426,7 @@ jobs:
         run: |
           set -e
           python3 - <<'PY'
-          import subprocess,re,pathlib,collections
+          import subprocess,pathlib,collections
           targets={0x12CE18C:"NetMod.Connect",0x12CE70C:"NetMod.onTcpClientConnected",0x12CE798:"NetMod.onTcpClientConnectFailed",0x12CE380:"NetMod.Send",0xE7A7CC:"ServerDataMgr.SetSelectServerData(JsonData)",0xE7AB44:"ServerDataMgr.SetSelectServerJson",0xE79670:"ServerDataMgr.parseServerData"}
           cmd=["llvm-objdump","-d","--no-show-raw-insn","work/libil2cpp.so"]
           proc=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,errors="replace")
@@ -434,7 +434,8 @@ jobs:
           pending=None
           remaining=0
           contexts=[]
-          hits=collections.Counter()\n          indirect=[]
+          hits=collections.Counter()
+          indirect=[]
           for line in proc.stdout:
               stripped=line.rstrip()
               if pending is not None:
@@ -443,9 +444,18 @@ jobs:
                   if remaining<=0:
                       contexts.append(chr(10).join(pending))
                       pending=None
-              m=re.search(r"\\b(?:bl|b)\\s+(?:0x)?([0-9a-fA-F]+)\\b",stripped)
-              if m:
-                  addr=int(m.group(1),16)
+              tokens=stripped.replace(","," ").split()
+              if "blr" in tokens:
+                  indirect.append(stripped)
+              for i,token in enumerate(tokens[:-1]):
+                  if token not in ("bl","b"):
+                      continue
+                  operand=tokens[i+1].split("<",1)[0].strip()
+                  operand=operand.removeprefix("0x")
+                  try:
+                      addr=int(operand,16)
+                  except ValueError:
+                      continue
                   if addr in targets:
                       if pending is not None:
                           contexts.append(chr(10).join(pending))
@@ -457,11 +467,14 @@ jobs:
               contexts.append(chr(10).join(pending))
           err=proc.stderr.read()
           rc=proc.wait()
-          if rc: raise SystemExit(f"llvm-objdump failed: {rc} {err[-1000:]}")
+          if rc:
+              raise SystemExit(f"llvm-objdump failed: {rc} {err[-1000:]}")
           out=["# Direct native branch cross-references","",*(f"- {name}: {hits[a]} direct branch references to 0x{a:x}" for a,name in targets.items()),""]
-          out.extend(contexts)\n          out.extend(["", "# Indirect call sites (blr)", *indirect[:500]])
+          out.extend(contexts)
+          out.extend(["", "# Indirect call sites (blr)", *indirect[:500]])
           pathlib.Path("output/native-login-connect-xrefs.txt").write_text(chr(10).join(out))
           print(chr(10).join(out[:30]))
+          print("indirect branch count",len(indirect))
           PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
