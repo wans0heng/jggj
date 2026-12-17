@@ -138,7 +138,7 @@ jobs:
               # Capture the joystick component and actor movement class even though
               # their class names do not contain the word "move".
               out += ["", "## Joystick and actor movement type declarations", ""]
-              type_decl = re.compile(r"^\\s*(?:(?:public|private|internal|protected|abstract|sealed|partial|static)\\s+)*(?:class|struct|enum)\\s+(?:[\\w.]+\\.)?(ETCJoystick|GOEActorEntity)\\b")
+              type_decl = re.compile(r"^\s*(?:(?:public|private|internal|protected|abstract|sealed|partial|static)\s+)*(?:class|struct|enum)\s+(?:[\w.]+\.)?(ETCJoystick|GOEActorEntity)\b")
               found_types = 0
               for i,line in enumerate(lines):
                   match = type_decl.search(line)
