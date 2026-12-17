@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   trace:
@@ -68,6 +68,20 @@ jobs:
           llvm-objdump -d --demangle --start-address=0x1487ef8 --stop-address=0x1488250 work/libil2cpp.so > output/dvector3-writeto.txt
           llvm-objdump -d --demangle --start-address=0x1488250 --stop-address=0x14885a0 work/libil2cpp.so > output/dvector3-mergefrom.txt
           llvm-objdump -d --demangle --start-address=0x1487e00 --stop-address=0x1487ef8 work/libil2cpp.so > output/dvector3-accessor-neighborhood.txt
+      - name: Persist trace output in repository
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p analysis/dvector3-run-${{ github.run_id }}
+          cp -a output/. analysis/dvector3-run-${{ github.run_id }}/ 2>/dev/null || true
+          printf '\\nRun ID: %s\\nCommit: %s\\n' "${{ github.run_id }}" "${{ github.sha }}" > analysis/dvector3-run-${{ github.run_id }}/run.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/dvector3-run-${{ github.run_id }}
+          git diff --cached --quiet || git commit -m "analysis: preserve DVector3 trace run output"
+          git push
       - name: Upload disassembly
         if: always()
         continue-on-error: true
