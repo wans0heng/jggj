@@ -90,29 +90,12 @@ jobs:
         run: |
           set -e
           python3 - <<'PY'
-          import zipfile, pathlib, re
-          z=zipfile.ZipFile("work/client.apk")
-          names=z.namelist()
-          pathlib.Path("output/apk-runtime-entry-inventory.txt").write_text("\\n".join(
-              f"{i.filename}\\t{i.file_size}" for i in z.infolist()
-              if re.search(r"(managed|assembl|\\.dll$|\\.dat$|\\.bytes$|proto|message|hot.?fix|hybrid|metadata|\\.bundle$)",i.filename,re.I)
-          ))
-          pats=re.compile(rb"InitAllMsgType|MessageBase|CSLogin|CSAccountReconnect|CSPing|CSClientWakeUp|msgTypeMap|GOEGame\\.Message|protobuf|ProtoBuf|Assembly\\.Load|GetTypes|GetFields",re.I)
-          hits=[]
-          for info in z.infolist():
-              if info.is_dir() or info.file_size>80*1024*1024: continue
-              if not re.search(r"(assets/|lib/arm64-v8a/)",info.filename,re.I): continue
-              try: data=z.read(info)
-              except Exception: continue
-              found=[m.start() for m in pats.finditer(data)]
-              if found:
-                  hits.append(f"\\n===== {info.filename} ({info.file_size} bytes) =====")
-                  for off in found[:80]:
-                      lo=max(0,off-100); hi=min(len(data),off+220)
-                      chunk=data[lo:hi].replace(b"\\x00",b" ")
-                      hits.append(f"offset=0x{off:x}: "+chunk.decode("utf-8","replace"))
-          pathlib.Path("output/runtime-protocol-string-hits.txt").write_text("\\n".join(hits) if hits else "No raw byte-string matches in packaged APK entries.")
-          print("entries",len(names),"string-bearing files",sum(1 for x in hits if x.startswith("===== ")))
+          import zipfile,pathlib,re,json
+          with zipfile.ZipFile("work/client.apk") as apk:
+              rows=[{"path":x.filename,"size":x.file_size} for x in apk.infolist() if not x.is_dir() and re.search(r"(managed|assembl|\\.dll$|\\.dat$|\\.bytes$|proto|message|hot.?fix|hybrid|metadata|\\.bundle$|\\.assets(?:\\.split\\d+)?$|\\.resource$)",x.filename,re.I)]
+          pathlib.Path("output/apk-runtime-entry-inventory.txt").write_text("\\n".join(f"{x['path']}\\t{x['size']}" for x in rows))
+          pathlib.Path("output/apk-runtime-entry-inventory.json").write_text(json.dumps(rows,indent=2))
+          print("runtime entries",len(rows))
           PY
       - name: Preserve candidate runtime payloads for structural analysis
         run: |
