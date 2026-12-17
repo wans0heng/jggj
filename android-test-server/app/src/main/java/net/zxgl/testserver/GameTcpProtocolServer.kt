@@ -34,6 +34,7 @@ class GameTcpProtocolServer(
         private const val CS_SCENE_OBJECTS_IN_VIEW = 60002
         private const val CS_QUERY_SCENE_SUB_LINE = 60043
         private const val CS_QUERY_SUB_LINE_LOAD = 60099
+        private const val CS_CLIENT_PATCH_TEST = 65001
 
         private const val SC_LOGIN = 30102
         private const val SC_CHARACTER_QUERY = 30202
@@ -46,6 +47,7 @@ class GameTcpProtocolServer(
         private const val SC_AFTER_ROLE_ENTER = 60026
         private const val SC_QUERY_SCENE_SUB_LINE = 60044
         private const val SC_REFRESH_SUB_LINE_LOAD = 60100
+        private const val SC_CLIENT_PATCH_TEST = 65002
 
         private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
@@ -154,6 +156,12 @@ class GameTcpProtocolServer(
                             ServerLog.add(context, "处理 CSQuerySubLineLoad：返回当前测试线路状态")
                             send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
                         }
+                        CS_CLIENT_PATCH_TEST -> {
+                            val sequence = Proto.readVarintField(payload, 1)?.toInt() ?: 0
+                            val requestText = Proto.readStringField(payload, 2).orEmpty()
+                            ServerLog.add(context, "处理 CSClientPatchTest：sequence=$sequence textLength=${requestText.length}")
+                            send(output, SC_CLIENT_PATCH_TEST, scClientPatchTest(sequence))
+                        }
                         else -> ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId")
                     }
                 }
@@ -260,6 +268,13 @@ class GameTcpProtocolServer(
     /** SCRefreshSubLineLoad(60100): current DSceneSummary. */
     private fun scRefreshSubLineLoad(): ByteArray = Proto.message {
         bytes(1, sceneSummary())
+    }
+
+    /** SCClientPatchTest(65002): echoes sequence and test marker, with positive Unix server time. */
+    private fun scClientPatchTest(sequence: Int): ByteArray = Proto.message {
+        int32(1, sequence)
+        string(2, "test")
+        int64(3, System.currentTimeMillis() / 1000L)
     }
 
     /** DSceneSummary: lineNum=1, load=LIGHT_LOAD(1), isPkLine defaults false. */
