@@ -16,12 +16,14 @@ internal sealed class ServerRuntime
         cancellationToken.ThrowIfCancellationRequested();
         _ = _paths.Database; // Establishes the isolated data location; DB is not opened yet.
         _running = true;
+        ServerLog.Info("Host 运行时已启动；游戏核心尚未接入");
         return Task.CompletedTask;
     }
 
     public Task StopAsync()
     {
         _running = false;
+        ServerLog.Info("Host 运行时已停止");
         return Task.CompletedTask;
     }
 }
