@@ -35,6 +35,7 @@ class GameTcpProtocolServer(
         private const val CS_QUERY_SCENE_SUB_LINE = 60043
         private const val CS_QUERY_SUB_LINE_LOAD = 60099
         private const val CS_CLIENT_PATCH_TEST = 65001
+        private const val CS_GET_MAGIC_INFO = 32901
 
         private const val SC_LOGIN = 30102
         private const val SC_CHARACTER_QUERY = 30202
@@ -48,6 +49,7 @@ class GameTcpProtocolServer(
         private const val SC_QUERY_SCENE_SUB_LINE = 60044
         private const val SC_REFRESH_SUB_LINE_LOAD = 60100
         private const val SC_CLIENT_PATCH_TEST = 65002
+        private const val SC_GET_MAGIC_INFO = 32902
 
         private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
@@ -137,7 +139,7 @@ class GameTcpProtocolServer(
                             ServerLog.add(context, "处理 CSCharacterLogin：roleId=$roleId")
                             send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                             send(output, SC_INIT_ROLE_BASE, scInitRoleBase())
-                            send(output, SC_INIT_ROLE_DETAIL, byteArrayOf())
+                            send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail())
                             send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene())
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
@@ -155,6 +157,10 @@ class GameTcpProtocolServer(
                         CS_QUERY_SUB_LINE_LOAD -> {
                             ServerLog.add(context, "处理 CSQuerySubLineLoad：返回当前测试线路状态")
                             send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
+                        }
+                        CS_GET_MAGIC_INFO -> {
+                            ServerLog.add(context, "处理 CSGetMagicInfo：返回一个已配置的初始技能槽")
+                            send(output, SC_GET_MAGIC_INFO, scGetMagicInfo())
                         }
                         CS_CLIENT_PATCH_TEST -> {
                             val sequence = Proto.readVarintField(payload, 1)?.toInt() ?: 0
@@ -250,6 +256,60 @@ class GameTcpProtocolServer(
     }
 
     /**
+     * SCInitRoleDetailData(30210): generated client IsInitialized requires
+     * non-empty BagList and UseInfoList. SN 203480 exists in the bundled
+     * conf_Item table; main bag type 1 uses conf_Stash.sn=1 (30 slots).
+     */
+    private fun scInitRoleDetail(): ByteArray {
+        val page = Proto.message {
+            int32(1, 0)  // DBagPage.PageId
+            int32(2, 30) // DBagPage.GridNum, conf_Stash.sn=1 spaceNum
+            int32(3, 1)  // DBagPage.UnlockCount
+        }
+        val item = Proto.message {
+            int32(2, 203480) // DItem.Sn
+            int32(3, 1)      // DItem.Num
+            int32(7, 1)      // DItem.BagType: main bag
+            int32(10, 0)     // DItem.PageId
+        }
+        val bag = Proto.message {
+            int32(1, 1)      // DItemBag.Type: main bag
+            bytes(2, page)
+            bytes(3, item)
+        }
+        val useInfo = Proto.message {
+            int32(2, 203480) // DItemUseInfo.Sn
+            int32(3, 0)      // DItemUseInfo.Used
+        }
+        return Proto.message {
+            bytes(1, bag)
+            bytes(10, useInfo)
+        }
+    }
+
+    /**
+     * SCGetMagicInfo(32902): the client requires a non-empty MagicList.
+     * conf_MagicWrapper.sn=101 maps SkillId=1, Level=1 and isInitUnlock=1.
+     */
+    private fun scGetMagicInfo(): ByteArray {
+        val magic = Proto.message {
+            int32(1, 1)  // DMagic.SkillId
+            int32(2, 1)  // DMagic.Level
+            bool(3, true) // DMagic.Unlock
+        }
+        val slot = Proto.message {
+            int32(1, 1)  // DMagicSlot.Loc
+            bytes(2, magic)
+        }
+        val info = Proto.message {
+            bytes(1, slot) // DMagicInfo.MagicSlot
+        }
+        return Proto.message {
+            bytes(1, info) // SCGetMagicInfo.MagicList
+        }
+    }
+
+    /**
      * Minimal single-player scene bootstrap. ConfData raw-script SQLite confirms
      * scene 301 = Scene_01_HYC_Final and enterPoint=(1188.5, 51.3000488, 1155.0).
      * DVector3 tags 1/2/3 remain inferred from AOT property order, not disassembly-confirmed.
@@ -341,7 +401,7 @@ class GameTcpProtocolServer(
             bytes(3, spawn)
             int32(4, 1) // EChangeSceneType.LOGIN
             int32(5, 0)
-            int32(6, 0)
+            bool(6, false)
         }
     }
 
@@ -373,6 +433,7 @@ class GameTcpProtocolServer(
             private val out = java.io.ByteArrayOutputStream()
             fun int32(field: Int, value: Int) = varintField(field, value.toLong())
             fun int64(field: Int, value: Long) = varintField(field, value)
+            fun bool(field: Int, value: Boolean) = varintField(field, if (value) 1L else 0L)
             fun string(field: Int, value: String) = bytes(field, value.toByteArray(Charsets.UTF_8))
             fun bytes(field: Int, value: ByteArray) {
                 tag(field, 2)
