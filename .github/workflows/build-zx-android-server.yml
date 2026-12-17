@@ -159,7 +159,7 @@ jobs:
               for index, line in enumerate(lines):
                   if line.lstrip().startswith('namespace '):
                       continue
-                  lines[index] = re.sub(r'(?<!global::)\\bAndroid\\.', 'global::Android.', line)
+                  lines[index] = re.sub(r'(?<!global::)\bAndroid\.', 'global::Android.', line)
               source = ''.join(lines)
               if name == 'ServerRuntime.cs' and 'Context' in source and 'using global::Android.Content;' not in source:
                   source = 'using global::Android.Content;\n' + source
@@ -179,7 +179,7 @@ jobs:
           for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
               source = (Path('zx-android-server-app') / name).read_text(encoding='utf-8')
               code = '\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('namespace '))
-              unqualified = re.findall(r'(?<!global::)\\bAndroid\\.', code)
+              unqualified = re.findall(r'(?<!global::)\bAndroid\.', code)
               if unqualified:
                   raise SystemExit(f'Unqualified Android SDK namespace remains in {name}: {unqualified}')
               namespace_line = next((line.strip() for line in source.splitlines() if line.lstrip().startswith('namespace ')), '')
