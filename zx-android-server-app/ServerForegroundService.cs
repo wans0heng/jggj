@@ -14,6 +14,9 @@ public sealed class ServerForegroundService : Service
     private CancellationTokenSource? _lifetime;
     private ServerRuntime? _runtime;
 
+    public static bool IsActive { get; private set; }
+    public static long StartedElapsedRealtime { get; private set; }
+
     public override void OnCreate()
     {
         base.OnCreate();
@@ -23,6 +26,8 @@ public sealed class ServerForegroundService : Service
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
+        IsActive = true;
+        StartedElapsedRealtime = SystemClock.ElapsedRealtime();
         StartForeground(NotificationId, BuildNotification("Host service is starting; game core is not connected"));
         _lifetime?.Cancel();
         _lifetime?.Dispose();
@@ -48,6 +53,8 @@ public sealed class ServerForegroundService : Service
 
     public override void OnDestroy()
     {
+        IsActive = false;
+        StartedElapsedRealtime = 0;
         _lifetime?.Cancel();
         _lifetime?.Dispose();
         _lifetime = null;
