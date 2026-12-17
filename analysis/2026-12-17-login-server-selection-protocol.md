@@ -668,3 +668,18 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 `UI_LoginServerList.OnShow` 首先请求 roleList；有我的服务器时显示 MyServerList，没有时切换到推荐服务器列表。用户选中某个 `UIItem_MyServer/UIItem_ServerInfo` 后，调用 `SetSelectServerData(serverData)`，确保当前选择引用的是含 IP/port 的完整对象。
 
 这解释了为什么网关 JSON 里的 `lastLoginServerSId` 主要用于定位/创建选中服务器占位对象，而实际 TCP 连接地址来自 roleList 或 recommendServerList 的服务器条目。按正常 UI 流程，应该先加载/选择服务器资料，再点击进入；只靠网关 JSON 无法构造 TCP IP/port。
+
+
+## 二十一、端到端客户端顺序（合并所有已恢复代码）
+
+1. SDK/账号层拿到 uid、serviceId、token 后调用 `OnCSLoginGateway`，通过 HTTP 请求 `login`。
+2. 网关成功 JSON 返回 `ret/cdk/token/uid` 等字段；客户端保存 ticket，`SetSelectServerData` 按 `lastLoginServerSId` 创建或复用 ServerData 占位对象，PatchHost 保存 gateway uid。
+3. 显示 `UI_LoginServer`。打开服务器列表后，`UI_LoginServerList.OnShow` 请求 `roleList`；`ParseMyServerConfig` 把角色和服务器的 `serverIp/serverPort` 写入 ServerData。没有我的服务器时，UI 切换到推荐列表，`recommendServerList` 的 `serverLists` 也会填充 ServerData。选择某条服务器记录后更新 curServerData。
+4. 点击进入后请求 `serverMaintenanceInfo`。若维护状态不允许且不在白名单，停止；否则请求 `getVersion`。版本不匹配则提示重启；匹配后调用 `ConnectToServer(serverData)`。
+5. `ConnectToServer` 设置 debug 和连接超时，再执行 `Net.Connect(serverData.ip, serverData.port)`。
+6. TCP 建连成功后发送 `CSLogin(30101)`；收到 `SCLogin(30102, resultCode=0)` 后立即发送空 `CSCharacterQuery(30201)`。
+7. 收到 `SCCharacterQuery(30202)` 后由 PatchHost/CharacterSelectionClient 处理默认角色索引；用户确认角色时，再次请求 `getVersion`。
+8. 版本通过后发送 `CSCharacterLogin(30207, id)`；收到成功 `SCCharacterLogin(30208)` 后，服务端还需下发角色基础/详细初始化消息 `SCInitRoleBaseData(30209)`、`SCInitRoleDetailData(30210)`。
+9. 角色进入游戏态后，当前 ClientPatch 会自动发送一次 `CSClientPatchTest(65001)`；建议服务端回 `SCClientPatchTest(65002)`，回显 sequence/text 并填正数 serverTime。
+
+这是客户端代码所证明的正常链路。第 8 步 30209/30210 的精确到达顺序仍需运行时抓包或服务端代码确认；第 9 步是当前 API 18 ClientPatch 的附加诊断，不属于基础协议的登录握手。
