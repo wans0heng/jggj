@@ -88,6 +88,23 @@ jobs:
           summary = f'SOURCE_AUDIT_SUMMARY files={files} matching_lines={hits} categories={dict(categories)}'
           report.append(summary)
           Path('server-lifecycle-audit.txt').write_text('\n'.join(report) + '\n', encoding='utf-8')
+          source_dir = Path('server-lifecycle-source')
+          source_dir.mkdir(exist_ok=True)
+          for relative in [
+              'ZxGame/Program.cs',
+              'ZxGame/ServerHostOptions.cs',
+              'ZxGame/ServerEnvironment.cs',
+              'ZxGame/AutoSave.cs',
+              'ZxGame/GatewayHost.cs',
+              'ZxGame/AdminTool.cs',
+              'ZxGame/RoleDb.cs',
+              'ZxGame/Login.cs',
+              'ZxGame/Scene.cs',
+          ]:
+              source = Path(relative)
+              if source.is_file():
+                  target = source_dir / source.name
+                  target.write_bytes(source.read_bytes())
           print('\n'.join(report))
           PY
 
@@ -95,7 +112,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: server-lifecycle-audit-${{ github.run_number }}
-          path: server-lifecycle-audit.txt
+          path: |
+            server-lifecycle-audit.txt
+            server-lifecycle-source/
           if-no-files-found: error
           retention-days: 14
 
