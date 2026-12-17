@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.OS;
 using Android.Content.PM;
+using Android.Net;
 
 namespace Zx.Android.Server.App;
 
@@ -14,6 +15,8 @@ public sealed class ServerForegroundService : Service
     private const int NotificationId = 4101;
     private CancellationTokenSource? _lifetime;
     private ServerRuntime? _runtime;
+    private ConnectivityManager? _connectivityManager;
+    private RuntimeNetworkCallback? _networkCallback;
 
     public static bool IsActive { get; private set; }
     public static long StartedElapsedRealtime { get; private set; }
@@ -25,6 +28,7 @@ public sealed class ServerForegroundService : Service
         var files = FilesDir?.AbsolutePath ?? throw new InvalidOperationException("App files directory unavailable.");
         ServerLog.Initialize(Path.Combine(files, "zx-server", "logs"));
         _runtime = new ServerRuntime(files);
+        RegisterNetworkMonitor();
     }
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
@@ -32,7 +36,7 @@ public sealed class ServerForegroundService : Service
         if (intent?.Action == ActionStop)
         {
             ServerPreferences.SetDesiredRunning(this, false);
-            ServerLog.Info("用户请求停止服务；已关闭自动恢复意图");
+            ServerLog.Info("用户请求停止服务；本次持续运行意图已清除（开机启动选项独立保留）");
             StopSelf(startId);
             return StartCommandResult.NotSticky;
         }
@@ -85,12 +89,55 @@ public sealed class ServerForegroundService : Service
         _lifetime?.Cancel();
         _lifetime?.Dispose();
         _lifetime = null;
+        if (_connectivityManager is not null && _networkCallback is not null)
+        {
+            try { _connectivityManager.UnregisterNetworkCallback(_networkCallback); }
+            catch (Exception ex) { ServerLog.Warn("注销网络状态监听失败：" + ex.Message); }
+            _networkCallback = null;
+        }
         _runtime?.StopAsync().GetAwaiter().GetResult();
         ServerLog.Info("前台服务已停止");
         base.OnDestroy();
     }
 
     public override IBinder? OnBind(Intent? intent) => null;
+
+    private void RegisterNetworkMonitor()
+    {
+        try
+        {
+            _connectivityManager = GetSystemService(ConnectivityService) as ConnectivityManager;
+            if (_connectivityManager is null) return;
+
+            _networkCallback = new RuntimeNetworkCallback();
+            if (OperatingSystem.IsAndroidVersionAtLeast(24))
+            {
+                _connectivityManager.RegisterDefaultNetworkCallback(_networkCallback);
+            }
+            else
+            {
+                var request = new NetworkRequest.Builder()
+                    .AddCapability(NetCapability.Internet)
+                    .Build();
+                _connectivityManager.RegisterNetworkCallback(request, _networkCallback);
+            }
+            ServerLog.Info("网络状态监听已注册");
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Warn("注册网络状态监听失败：" + ex.Message);
+            _networkCallback = null;
+        }
+    }
+
+    private sealed class RuntimeNetworkCallback : ConnectivityManager.NetworkCallback
+    {
+        public override void OnAvailable(Network network) =>
+            ServerLog.Network("系统报告网络可用；当前 Host 仅记录状态，真实游戏监听器尚未接入");
+
+        public override void OnLost(Network network) =>
+            ServerLog.Network("系统报告网络连接丢失；真实游戏监听器尚未接入");
+    }
 
     private void CreateNotificationChannel()
     {
