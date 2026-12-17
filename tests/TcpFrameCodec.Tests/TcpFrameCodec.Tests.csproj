@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../zx-android-server-app/Protocol/TcpFrameCodec.cs" Link="TcpFrameCodec.cs" />
+    <Compile Include="../zx-android-server-app/Protocol/TcpFrameAccumulator.cs" Link="TcpFrameAccumulator.cs" />
   </ItemGroup>
 </Project>
