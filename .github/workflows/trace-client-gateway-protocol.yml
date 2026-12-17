@@ -246,6 +246,33 @@ jobs:
           set -e
           mkdir -p tools output/clientpatch-decompiled/input output/clientpatch-decompiled/types output/clientpatch-decompiled/sources
           dotnet tool install ilspycmd --tool-path ./tools
+          # Prioritize the core managed game assembly before the slower ClientPatch type walk.
+          mkdir -p output/ilproject-decompiled
+          for IL in output/unity-analysis/exports/*ILProject; do
+            [ -f "$IL" ] || continue
+            HASH="$(sha256sum "$IL" | cut -c1-16)"
+            ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
+            python3 - "$HASH" <<'PY'
+          import pathlib,re,subprocess,sys
+          h=sys.argv[1]
+          root=pathlib.Path("output/ilproject-decompiled")
+          listing=root/(h+".types.txt")
+          selected=[]
+          for line in listing.read_text(errors="replace").splitlines():
+              m=re.match(r"Class (.+)",line.strip())
+              if m and re.search(r"(Login|Character|Message|Msg|TcpClient|NetMod|Server|Gateway)",m.group(1),re.I):
+                  selected.append(m.group(1))
+          selected=list(dict.fromkeys(selected))
+          (root/(h+".selected-types.txt")).write_text("\\n".join(selected))
+          print("ILProject targeted types",h,len(selected))
+          for t in selected:
+              safe=re.sub(r"[^A-Za-z0-9_.+-]+","_",t)
+              p=subprocess.run(["./tools/ilspycmd","-t",t,str(next(pathlib.Path("output/unity-analysis/exports").glob("*ILProject")))],capture_output=True,text=True)
+              (root/(h+"."+safe+".cs")).write_text(p.stdout)
+              (root/(h+"."+safe+".log")).write_text(p.stderr)
+          PY
+            grep -R -n -E "InitAllMsgType|OnCSLogin|OnSCLogin|OnCSLoginGateway|OnSCLoginGateway|OnSCCharacterQuery|CSLogin|SCLogin|CSCharacterQuery|SCCharacterQuery" output/ilproject-decompiled > "output/ilproject-decompiled/$HASH.login-hits.txt" || true
+          done
           python3 - <<'PY'
           import pathlib,hashlib,shutil,json
           src=pathlib.Path("output/clientpatch-scan")
