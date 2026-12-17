@@ -67,7 +67,7 @@ object ClientGatewayProtocol {
         .put("serverName", TEST_SERVER_NAME)
         .put("debug", false)
         .put("serverNum", 1)
-        .put("result", JSONObject().put("status", 0))
+        .put("result", JSONObject().put("status", 1))
 
     private fun roleList(): JSONObject = JSONObject()
         .put("ret", 0)
