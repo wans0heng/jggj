@@ -233,3 +233,13 @@ This is direct evidence that this uploaded client configuration points the game-
 3. It does not add the missing message-definition payload. The current evidence still leaves the `FieldInfo[]` passed to `TcpClient.InitAllMsgType`, its caller/bootstrap, and the concrete login/reconnect/ping message types unresolved.
 4. The next useful client-side target is therefore the bootstrap/reflection path in the matching ARM64 IL2CPP image and the source of the runtime message definitions, not another speculative message-ID list.
 
+
+
+### Classification of two additional ARM64 shared libraries
+
+The same upload's additional native libraries were checked to avoid treating every socket/packet string as the game's gateway protocol:
+
+- `libclient.so` Build ID `1ecf5c4d87badd1760e4f799d0374fad32ce3a5f` exposes Crashpad crash-handler symbols and source strings such as `crashpad_client_linux.cc`, `exception_handler_protocol.cc`, and `socket.cc`. Its visible protocol/socket terms belong to crash reporting, not the GOEGame TCP message layer. It is not evidence for game login packet definitions.
+- `libtcpcore-master.so` Build ID `54896ecdd1737ee3bc17f5181c5d8902019e07a9` exposes Tencent LiteAV/TPPlayer media packet and player-connection symbols (for example `TPPlayerConnectionMgr`, `TPDemuxerPacketQueue`, and `liteav_av_packet_*`). The inspected strings are media-streaming/player internals, not the game's `GOEGame.TcpClient` message protocol.
+
+These libraries are therefore excluded from the login-message-ID analysis unless a later cross-reference demonstrates a direct call path from the game transport into them.
