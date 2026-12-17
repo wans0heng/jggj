@@ -125,6 +125,24 @@ jobs:
           echo '--- Role list properties ---'
           grep -R -n -E 'List<.*RoleRow|IEnumerable<.*RoleRow|GetRoles|LoadRoles' ZxGame --include='*.cs' | head -100 || true
 
+      - name: Fix V8 RoleRow model reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('ZxGame/GatewayHost.cs')
+          source = path.read_text(encoding='utf-8')
+          old = 'new List<RoleDb.RoleRow>()'
+          new = 'new List<RoleRow>()'
+          count = source.count(old)
+          if count != 1:
+              raise SystemExit(f'Expected exactly one stale RoleDb.RoleRow reference, found {count}')
+          path.write_text(source.replace(old, new), encoding='utf-8')
+          print('Fixed GatewayHost fallback list to use ZxGame.RoleRow')
+          PY
+          grep -n -C 2 'List<RoleRow>' ZxGame/GatewayHost.cs
+
       - name: Publish arm64 APK
         run: >-
           dotnet publish zx-android-server-app/Zx.Android.Server.App.csproj
