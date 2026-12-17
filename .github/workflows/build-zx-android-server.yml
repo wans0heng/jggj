@@ -188,6 +188,30 @@ jobs:
           print('All Android SDK namespace references are globally qualified')
           PY
 
+      - name: Fix Android and System type ambiguities
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          activity = Path('zx-android-server-app/MainActivity.cs')
+          source = activity.read_text(encoding='utf-8')
+          source, count = re.subn(r'(?<![\\w:.])Environment\\.', 'global::System.Environment.', source)
+          activity.write_text(source, encoding='utf-8')
+          print(f'Qualified {count} System.Environment references in MainActivity.cs')
+
+          service = Path('zx-android-server-app/ServerForegroundService.cs')
+          source = service.read_text(encoding='utf-8')
+          source, count = re.subn(r'catch \\(OperationCanceledException\\)', 'catch (global::System.OperationCanceledException)', source)
+          if count != 1:
+              raise SystemExit(f'Expected one OperationCanceledException catch, found {count}')
+          service.write_text(source, encoding='utf-8')
+          print('Qualified System.OperationCanceledException in ServerForegroundService.cs')
+          PY
+          grep -n -E 'Environment\\.|OperationCanceledException' zx-android-server-app/MainActivity.cs zx-android-server-app/ServerForegroundService.cs
+
       - name: Publish arm64 APK
         run: >-
           dotnet publish zx-android-server-app/Zx.Android.Server.App.csproj
