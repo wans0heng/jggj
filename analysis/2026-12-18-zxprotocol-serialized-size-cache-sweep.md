@@ -6,7 +6,7 @@ Source: `ZxProtocol-source-only.zip` reopened and edited locally.
 
 ## Findings
 
-A full setter/cache scan of `ZxProtocol/AotDataTypes.cs` found 14 generated data types with properties that mark fields present but did not invalidate `memoizedSerializedSize`:
+A full setter/cache scan of `ZxProtocol/AotDataTypes.cs` found 12 generated data types with properties that mark fields present but did not invalidate `memoizedSerializedSize`:
 
 - DVector2
 - DVector3
