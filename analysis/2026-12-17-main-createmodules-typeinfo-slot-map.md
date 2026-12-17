@@ -172,17 +172,17 @@ A focused extraction from the completed metadata-name output of run `49998579153
 
 | Candidate class | ScriptMetadata address | TypeDefIndex |
 |---|---:|---:|
-| `GridBuildMgr` | `0x3340B108` | 10627 |
-| `AnimationCurveMod` | `0x33408528` | 10641 |
-| `AssetMod` | `0x33408768` | 10643 |
-| `DownloadMod` | `0x33409B30` | 10647 |
-| `InputMod` | `0x3340B030` | 10654 |
-| `MainHeroMod` | `0x3340B688` | 10656 |
-| `NetMod` | `0x3340C268` | 10657 |
-| `ServerTimeMod` | `0x3340D758` | 10664 |
-| `SoundMod` | `0x3340DA80` | 10666 |
-| `TimerMod` | `0x3340E380` | 10668 |
-| `WaterReflectionProbeMod` | `0x3340ED90` | 10670 |
+| `GridBuildMgr` | `0x3340548` | 10627 |
+| `AnimationCurveMod` | `0x333DA28` | 10641 |
+| `AssetMod` | `0x333DC68` | 10643 |
+| `DownloadMod` | `0x333F7B0` | 10647 |
+| `InputMod` | `0x33411B0` | 10654 |
+| `MainHeroMod` | `0x3341C08` | 10656 |
+| `NetMod` | `0x3342268` | 10657 |
+| `ServerTimeMod` | `0x3343758` | 10664 |
+| `SoundMod` | `0x3343A80` | 10666 |
+| `TimerMod` | `0x3344380` | 10668 |
+| `WaterReflectionProbeMod` | `0x3344D90` | 10670 |
 
 The addresses above are converted from the decimal `Address` values printed by Il2CppDumper's `ScriptMetadata` name records. They provide a concrete target set for the next ELF cross-reference/relocation pass, but do not by themselves establish which native global slot points to which class.
 
@@ -191,3 +191,8 @@ The addresses above are converted from the decimal `Address` values printed by I
 A new workflow was committed as `6cb32bfe7680bec72f3d1cf4136a57faac4ceb47` (run `49999527143`). It downloads the original archived APK, extracts ARM64 `libil2cpp.so`, disassembles it, and searches instruction windows for references to all ten corrected global slot addresses. At the time of this note, the run had downloaded the client successfully and was still executing the full disassembly/xref step; no scan results had yet been confirmed. The current scanner covers direct ADRP-to-memory references and may need extension for ADRP+ADD address formation if the binary uses that pattern.
 
 Evidence boundary remains unchanged: these are static metadata and disassembly correlations, not a live client test.
+
+
+### Hex conversion correction
+
+The table in the immediately preceding section was corrected in-place after rechecking decimal-to-hex conversion. The correct hexadecimal ScriptMetadata addresses, in the same class order, are: `0x3340548`, `0x333DA28`, `0x333DC68`, `0x333F7B0`, `0x33411B0`, `0x3341C08`, `0x3342268`, `0x3343758`, `0x3343A80`, `0x3344380`, and `0x3344D90`. In particular, `NetMod_TypeInfo = 0x3342268` agrees with the previously established address. The decimal source values remain unchanged.
