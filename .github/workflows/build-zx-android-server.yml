@@ -325,7 +325,7 @@ jobs:
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK"
 
-      - name: Verify APK package, manifest, ABI and signature
+      - name: Align, sign and verify APK resources and package
         shell: bash
         run: |
           set -euo pipefail
@@ -335,10 +335,48 @@ jobs:
           test -n "$BUILD_TOOLS"
           AAPT="$BUILD_TOOLS/aapt"
           APKSIGNER="$BUILD_TOOLS/apksigner"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
           test -x "$AAPT"
           test -x "$APKSIGNER"
+          test -x "$ZIPALIGN"
           mkdir -p apk-verification
           unzip -t "$APK" | tail -2 | tee apk-verification/zip-integrity.txt
+
+          # Android 11+ rejects APKs whose resources.arsc is compressed.
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as z:
+              item = z.getinfo("resources.arsc")
+              with open(apk, "rb") as f:
+                  f.seek(item.header_offset)
+                  header = f.read(30)
+                  name_len = int.from_bytes(header[26:28], "little")
+                  extra_len = int.from_bytes(header[28:30], "little")
+                  data_offset = item.header_offset + 30 + name_len + extra_len
+              print(f"resources.arsc compression={item.compress_type} data_offset={data_offset} size={item.file_size}")
+              if item.compress_type != zipfile.ZIP_STORED:
+                  raise SystemExit("resources.arsc must be stored without compression")
+              if data_offset % 4:
+                  raise SystemExit("resources.arsc data is not 4-byte aligned")
+          PY
+
+          ALIGNED="${APK%.apk}-aligned.apk"
+          SIGNED="${APK%.apk}-signed.apk"
+          "$ZIPALIGN" -f -P 4 -v 4 "$APK" "$ALIGNED" | tee apk-verification/zipalign.txt
+          "$ZIPALIGN" -c -P 4 -v 4 "$ALIGNED"
+          # Create a CI-only debug key so the published APK has an explicit,
+          # verifiable v1+v2+v3 signature; no production secret is required.
+          keytool -genkeypair -noprompt -keystore apk-verification/ci-debug.keystore \
+            -storepass android -keypass android -alias zx-ci \
+            -dname "CN=ZX CI Debug,O=ZX,C=CN" -keyalg RSA -keysize 2048 -validity 10000
+          "$APKSIGNER" sign --ks apk-verification/ci-debug.keystore \
+            --ks-pass pass:android --key-pass pass:android --ks-key-alias zx-ci \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$SIGNED" "$ALIGNED"
+          mv "$SIGNED" "$APK"
+          rm -f "$ALIGNED"
+
           "$AAPT" dump badging "$APK" | tee apk-verification/manifest-badging.txt
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-verification/signature.txt
           sha256sum "$APK" | tee apk-verification/sha256.txt
