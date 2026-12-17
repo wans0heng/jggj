@@ -547,3 +547,17 @@ These are string-table findings, not decompiled method bodies: they confirm that
 Evidence: local `script_lib_ILProject` export (12,888,064 bytes; SHA-256 `57819cb00849b88267c52544f3ed7366e0b8ad0fc8cd62f1fb1aa3fbe5db4067`); ASCII/UTF-16 string-table extraction. No protocol IDs or schemas are inferred from these strings.
 
 Workflow status at this update: run `49955537160` completed APK extraction, IL2CPP dump, native gateway/server-selection disassembly, runtime inventory, candidate-payload preservation, and UnityFS bundle parsing; its Unity asset scan for embedded ClientPatch/login resources was still in progress. No artifact was available yet.
+
+
+## Expanded ILProject login-to-scene symbol inventory (2026-12-17)
+
+A second focused string-table pass over `script_lib_ILProject` identified the following additional symbols, preserving their exact names as stored in the assembly:
+
+- Login/server-list UI and flow: `OnClickEnterGameBtn`, `LoginPanel_ClickEnterGame`, `LoginPanel_OpenServerList`, `OnRefreshServerList`, `OnRefreshServerListResult`, `Request_ServerList`, `Recv_ServerList`, `Request_MyServerList`, `Recv_MyServerList`, `Request_RecommendServerList`, `Recv_RecommendServerList`, `ServerList_SelectServer`, and `SetSelectServerJson`.
+- Login and gateway callbacks: `StartSDKLogin`, `OnSDKLoginResult`, `OnCSLogin`, `OnSCLogin`, `OnCSLoginGateway`, `OnSCLoginGateway`, `LoginGateWay`, `LoginMod_ConnectServer`, and `TryRuturnToServerList`.
+- Character flow: `OnCSCharacterQuery`, `OnSCCharacterQuery`, `OnCSCharacterLogin`, `OnSCCharacterLogin`, `OnSCQueryRoleInfo`, and `OnSCCharacterCreate`.
+- Post-login initialization and scene transition: `OnSCInitRole`, `OnSCInitRoleBaseData`, `OnSCInitRoleDetailData`, `OnSCAfterRoleEnter`, `OnCSEnterScene`, `OnSCRoleEnterScene`, `StartEnterScene`, `OnRoleAfterEnterScene`, and `AfterEnterSceneActions`.
+
+This expands the trace beyond the earlier login/gateway symbols: the assembly's own symbol inventory explicitly contains server-list request/receive handlers, server selection, character query/login, role initialization, and scene-entry callbacks. These are names recovered from the binary string table, not proof of call order or wire format. Exact class ownership, method bodies, message IDs, protobuf fields, and required server responses remain pending ILSpy output.
+
+Evidence: `script_lib_ILProject` string-table extraction; SHA-256 `57819cb00849b88267c52544f3ed7366e0b8ad0fc8cd62f1fb1aa3fbe5db4067`. Actions run `49955537160` has completed its ClientPatch decompilation stage and is currently executing the subsequent extraction stage; no artifact was yet published when this section was written.
