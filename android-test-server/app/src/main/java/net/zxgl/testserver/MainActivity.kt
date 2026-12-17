@@ -2,6 +2,8 @@ package net.zxgl.testserver
 
 import android.app.Activity
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -121,6 +123,13 @@ class MainActivity : Activity() {
             setTextColor(ink)
         }, LinearLayout.LayoutParams(0, dp(42), 1f))
         logHeader.addView(TextView(this).apply {
+            text = "复制日志"
+            textSize = 13f
+            setTextColor(accent)
+            setPadding(dp(12), dp(8), dp(4), dp(8))
+            setOnClickListener { copyLogs() }
+        })
+        logHeader.addView(TextView(this).apply {
             text = "清空"
             textSize = 13f
             setTextColor(accent)
@@ -227,6 +236,17 @@ class MainActivity : Activity() {
         startButton.alpha = if (running) 0.55f else 1f
         stopButton.isEnabled = running
         stopButton.alpha = if (running) 1f else 0.65f
+    }
+
+    private fun copyLogs() {
+        val logs = ServerLog.getText(applicationContext)
+        if (logs.isBlank()) {
+            Toast.makeText(this, "暂无可复制的日志", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("ZX Test Server Logs", logs))
+        Toast.makeText(this, "已复制完整运行日志", Toast.LENGTH_SHORT).show()
     }
 
     private fun refreshLog() {
