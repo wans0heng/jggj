@@ -216,6 +216,10 @@ public sealed class MainActivity : Activity
         if (_systemTime is not null)
             _systemTime.Text = "系统时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
+        // Service start/stop is asynchronous relative to the button tap.
+        // Polling here keeps the visible controls in sync with OnStartCommand/OnDestroy.
+        RefreshServiceState();
+
         if (_runtime is not null)
         {
             var elapsed = ServerForegroundService.IsActive
