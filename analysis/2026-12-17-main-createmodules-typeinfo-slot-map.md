@@ -196,3 +196,25 @@ Evidence boundary remains unchanged: these are static metadata and disassembly c
 ### Hex conversion correction
 
 The table in the immediately preceding section was corrected in-place after rechecking decimal-to-hex conversion. The correct hexadecimal ScriptMetadata addresses, in the same class order, are: `0x3340548`, `0x333DA28`, `0x333DC68`, `0x333F7B0`, `0x33411B0`, `0x3341C08`, `0x3342268`, `0x3343758`, `0x3343A80`, `0x3344380`, and `0x3344D90`. In particular, `NetMod_TypeInfo = 0x3342268` agrees with the previously established address. The decimal source values remain unchanged.
+
+
+### Preliminary native global-slot xref results (run 49999527143)
+
+The completed first-pass scan succeeded and reported the following total direct ADRP-to-memory xref counts for the ten `Main.createModules()` global slots:
+
+| Global slot | Direct xref count |
+|---:|---:|
+| `0x032852D8` | 35 |
+| `0x03270468` | 9 |
+| `0x032924F8` | 56 |
+| `0x0324C738` | 51 |
+| `0x032A4FB8` | 53 |
+| `0x03278120` | 75 |
+| `0x032A4278` | 11 |
+| `0x03259778` | 8 |
+| `0x03295B68` | 13 |
+| `0x03249DE8` | 24 |
+
+The first-pass report found no direct STR/STUR/STP write xrefs to these slot addresses in its limited ADRP-plus-memory-instruction pattern. This is not proof that the slots are never initialized: initialization may occur through relocations, runtime metadata registration, or address formation using ADRP + ADD followed by a later memory access. The high read counts also include unrelated IL2CPP class-initialization paths; counts alone cannot identify the class. A second run now includes the eleven candidate ScriptMetadata TypeInfo addresses and preserves the report as a workflow artifact. That scan is still in progress at the time of this update.
+
+The first-pass job completed successfully (run 49999527143), but its result is a static xref count only. No Main.createModules() slot-to-class mapping or client runtime success is claimed.
