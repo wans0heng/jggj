@@ -27,8 +27,21 @@
 - 游戏 TCP 监听地址为 `IPAddress.Any`，端口硬编码为 `14001`。
 - 每个连接通过 `Task.Run(() => HandleClient(sock))` 处理。
 - 入口使用同步 `AcceptSocket()` + `while(true)`，当前没有可供 Android Service 正常停止的 CancellationToken/Stop API。
+- `HandleClient()` 本身也有持续读取循环，连接退出依赖 socket 关闭/异常，而不是统一宿主取消令牌。
 
-因此，不能只在 Android Service 中简单启动线程就宣称生命周期已适配。下一步需要把监听器和后台循环改为可取消、可释放的生命周期，并处理 Activity/Service 重启及端口占用。
+### 后台循环与停止能力
+
+本次进一步核对了这些入口：
+
+| 文件 | 当前实现 | Android 适配要求 |
+|---|---|---|
+| `Program.cs` | 主监听 `while(true)` + 同步 `AcceptSocket()` | 保存 listener，提供 Start/StopAsync 与取消令牌 |
+| `Program.cs` | `Task.Run(AiLoop)` | AI 循环接收令牌，停止时 await 退出 |
+| `AutoSave.cs` | `Task.Run(AutoSaveLoop)`，循环持续运行 | 自动存档循环可取消，并在停止前执行最终 flush |
+| `GatewayHost.cs` | 后台 Task 内部循环 accept；有局部 listener.Stop() 处理，但没有完整宿主级 await/状态管理 | 暴露 StartAsync/StopAsync，统一跟随主服务生命周期 |
+| `HandleClient()` | 每连接单独循环 | 服务停止时关闭所有活动 socket，等待连接任务退出 |
+
+所以 Android Service 不能只启动一个后台线程然后假定系统会替它管理服务端。必须先把游戏服改造成可启动、可停止、可等待退出的宿主。
 
 ### Gateway 与管理端
 
@@ -92,12 +105,13 @@ Android 应用包内资源不应作为 SQLite、日志和可变配置的写入�
 
 下一步顺序：
 
-1. 建立 `ServerPaths`，统一数据根目录、只读资源与可写私有目录。
-2. 把数据库文件名切换为独立的 `zx_game_server.db`，不触碰旧 App 数据。
-3. 重构 TCP/Gateway/AI/自动存档为可停止的宿主生命周期。
-4. 建立独立 .NET for Android Host（独立包名、版本 0.1.0、前台服务）。
-5. 单独解决并验证 SQLite Android arm64 native provider。
-6. 通过 CI 构建 APK，再进入设备安装、监听和客户端登录链测试。
+1. 安全导入 `ZxGame`、`ZxProtocol` 源代码和必要的运行时配置数据，排除敏感与构建产物。
+2. 建立 `ServerPaths`，统一数据根目录、只读资源与可写私有目录。
+3. 把数据库文件名切换为独立的 `zx_game_server.db`，不触碰旧 App 数据。
+4. 重构 TCP/Gateway/AI/自动存档/连接处理为可停止的宿主生命周期。
+5. 建立独立 .NET for Android Host（独立包名、版本 0.1.0、前台服务）。
+6. 单独解决并验证 SQLite Android arm64 native provider。
+7. 通过 CI 构建 APK，再进入设备安装、监听和客户端登录链测试。
 
 ## 7. 本轮验证限制
 
