@@ -1,0 +1,14 @@
+\n===== SCInitRoleDetailData =====
+TYPE NOT FOUND
+\n===== SCInitRoleBaseData =====
+TYPE NOT FOUND
+\n===== DHuman =====
+TYPE NOT FOUND
+\n===== DCharacter =====
+TYPE NOT FOUND
+\n===== SCLogin =====
+TYPE NOT FOUND
+\n===== SCCharacterQuery =====
+TYPE NOT FOUND
+\n===== SCCharacterLogin =====
+TYPE NOT FOUND
