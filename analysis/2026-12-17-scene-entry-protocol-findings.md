@@ -369,3 +369,15 @@
 - 当前恢复的 `config_ConfData` 虽包含 `conf_Character` 的建表 SQL，但 SQLite B-tree 页指针/页结构异常，无法可靠查询该表的实际记录；本轮没有找到足够证据证明 SN=1001 有效，也没有依据擅自替换为其他编号。
 
 结论：**0.5.7 的角色 SN=1001 是未验证测试值，不是已确认的客户端有效角色 SN。** 这是当前静态分析中优先级最高的角色初始化风险之一，但代码路径显示无效 SN 会先产生配置缺失/模型数据缺失，不应直接夸大为必然崩溃。下一步需要从同版本完整客户端配置表恢复一条 `canCreate` 为真的角色记录，并同步校正 30202、30204、30209 与 60001 的角色/职业字段。
+
+
+## 配置库原始页进一步检查：conf_Character 记录仍不可安全恢复
+
+本轮对 `config_ConfData` 做了原始 SQLite 页头检查，而不只依赖 SQLite 查询报错：
+
+- 文件头标记为 SQLite 3，页大小字段为 4096，文件长度 37,871,616 bytes（对应 9,246 个 4096-byte 页）。
+- `conf_Character` 的 CREATE TABLE SQL 可从原始字节区读出，字段顺序与 AOT `ConfCharacter` 类型一致；其中明确有 `sn`、`classSN`、`canCreate`、`sex`、`chooseSN`、`modelSN`、`CreateModelSN` 等列。
+- 但 sqlite_master 根页的 B-tree 指针/子页关系无法按标准 SQLite 页结构可靠遍历：页 1 的内页子指针解析会落到文件页数范围之外。故不能将原始字节中偶然出现的 `1001` 或其他 SN 数字认作 `conf_Character.sn` 的记录。
+- 这也解释了为什么 `sqlite3` 的 `integrity_check`、`sqlite_master` 和普通 SELECT 均失败。当前没有证据证明数据库只是缺少索引或单个记录损坏，不能通过猜测页偏移恢复角色表。
+
+因此继续保持结论：`TEST_ROLE_SN=1001` 尚未证实有效；不改成未经证实的 SN，也不发布基于猜测的 APK。要取得有效角色记录，需获得同版本可正常解析的 `config_ConfData` 或完整客户端导出的 `conf_Character` 表数据。`DVector3.WriteTo` 的 protobuf tag 同样仍需原始 ARM64 `libil2cpp.so` 才能按 RVA 0x1487EF8 进行机器码确认。
