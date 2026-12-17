@@ -364,7 +364,7 @@ jobs:
               m=re.match(r"Class (.+)",line.strip())
               if m and re.search(r"(Login|Character|Message|Msg|TcpClient|NetMod|Server|Gateway)",m.group(1),re.I):
                   selected.append(m.group(1))
-          selected=list(dict.fromkeys(selected))
+          selected=list(dict.fromkeys(selected))[:80]
           (root/(h+".selected-types.txt")).write_text("\\n".join(selected))
           print("ILProject targeted types",h,len(selected))
           for t in selected:
