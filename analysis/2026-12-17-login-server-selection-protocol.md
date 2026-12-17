@@ -1090,3 +1090,14 @@ Run 34 的 `native-login-connect-xrefs.txt` 只有 7 条零计数汇总，没有
 ### Run 37 的槽位提取失败原因
 
 Run 37（`49965806555`）已执行到新增的 JSON 元数据槽提取步骤后失败。读取真实 Actions 日志确认：脚本试图读取 `work/il2cpp/script.json`，但 Il2CppDumper 实际将 `script.json` 写在 `output/il2cpp/script.json`。这是 workflow 路径错误，不是 ELF 地址或字符串表数据错误。已将读取路径修正为 `output/il2cpp/script.json` 并回读验证（commit `f67dda34`）；Run 38 是修正后的验证轮次，尚待该步骤产物。
+
+
+## 四十五、run 36：parseServerData 的两个上层调用点已确认
+
+Run 36 artifact（artifact ID `17076248122`）中的全 ELF 直接分支扫描输出 715 行。对两处命中 `0xE79670` 的上下文，结合 dump.cs 的函数边界，确认：
+
+- `ParseServerConfig(JsonData)`（RVA `0xE797D0`）在其区服列表循环中调用 `parseServerData(JsonData)`（RVA `0xE79670`）；返回的 ServerData 对象随后按服务器 ID 写入当前列表/映射结构。
+- `ParseRecommendConfig(JsonData)`（RVA `0xE79BA8`）也在推荐区服列表循环中调用同一 `parseServerData(JsonData)`，并将解析后的 ServerData 参与推荐区服列表和映射更新。
+- 因此分页区服列表与推荐区服列表复用同一条单服务器对象解析路径；实际字段 JSON 键名仍由 `parseServerJson(JsonData)` 的全局元数据槽解析决定。
+
+Run 36 的直接分支计数：`parseServerData` 两处；`NetMod.Connect`、`NetMod.Send`、两个 NetMod TCP 回调、`SetSelectServerData(JsonData)` 和 `SetSelectServerJson` 均为零处直接分支引用。扫描器已输出大量 `blr` 行，但当前 artifact 只保留前 500 条且按地址顺序截取，不能把它们直接当成登录调用链。下一轮改为从 ELF 数据段搜索 NetMod 方法对应的 MethodInfo 指针引用，缩小委托绑定/间接调用范围。
