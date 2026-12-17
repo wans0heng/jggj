@@ -40,6 +40,40 @@ jobs:
           test -f ZxGame/ZxGame.csproj
           test -f ZxProtocol/ZxProtocol.csproj
 
+      - name: Audit imported server lifecycle and path seams
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          roots = [Path('ZxGame'), Path('ZxProtocol')]
+          patterns = re.compile(
+              r'RunServerCore|AcceptSocket|AcceptTcpClient|GatewayHost|'
+              r'StartAutoSave|AutoSaveLoop|AiLoop|AppContext\.BaseDirectory|'
+              r'CancellationToken|StopAsync|Dispose\s*\('
+          )
+          files = 0
+          hits = 0
+          for root in roots:
+              for path in sorted(root.rglob('*.cs')):
+                  if any(part in {'bin', 'obj'} for part in path.parts):
+                      continue
+                  files += 1
+                  try:
+                      lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+                  except OSError:
+                      continue
+                  matches = [(i, line.strip()) for i, line in enumerate(lines, 1) if patterns.search(line)]
+                  if matches:
+                      print(f'--- {path} ({len(matches)} matching lines) ---')
+                      for line_no, line in matches[:32]:
+                          print(f'{line_no}: {line[:240]}')
+                          hits += 1
+          print(f'SOURCE_AUDIT_SUMMARY files={files} matching_lines_shown={hits}')
+          PY
+
       - name: Normalize ZxGame as a server library
         shell: bash
         run: |
