@@ -168,7 +168,7 @@ jobs:
             if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
           names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin"]
           for name in names:
-            lines.append("\\n===== SEARCH "+name+" =====")
+            lines.append("\n===== SEARCH "+name+" =====")
             found=0
             for filename in ["dump.cs","stringliteral.json","script.json","il2cpp.h"]:
               p=root/filename
@@ -176,17 +176,17 @@ jobs:
               text=p.read_text(errors="ignore")
               for m in list(re.finditer(re.escape(name),text,re.I))[:10]:
                 lo=max(0,m.start()-160); hi=min(len(text),m.end()+240)
-                lines.append(f"[{filename}] "+re.sub(r"\\s+"," ",text[lo:hi])[:500])
+                lines.append(f"[{filename}] "+re.sub(r"\s+"," ",text[lo:hi])[:500])
                 found+=1
             if not found: lines.append("NOT FOUND IN DUMP OR METADATA OUTPUT")
           if dump.exists():
             text=dump.read_text(errors="ignore")
-            lines.append("\\n===== PROTOCOL-RELATED TYPE DECLARATIONS =====")
+            lines.append("\n===== PROTOCOL-RELATED TYPE DECLARATIONS =====")
             for line in text.splitlines():
-              if re.search(r"\\b(class|struct)\\s+.*(Message|Login|Role|Character|Human)",line,re.I):
+              if re.search(r"\b(class|struct)\s+.*(Message|Login|Role|Character|Human)",line,re.I):
                 lines.append(line[:500])
                 if len(lines)>500: break
-          out.write_text("\\n".join(lines)+"\\n")
+          out.write_text("\n".join(lines)+"\n")
           print(out.read_text()[:24000])
           PY
 
