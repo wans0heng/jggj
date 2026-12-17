@@ -50,7 +50,7 @@ jobs:
         run: |
           set -e
           llvm-objdump -d --demangle work/libil2cpp.so > work/full.txt
-          for spec in "ctor:0x12bc750:0x12bc82c" "get-inst:0x12bc82c:0x12bc8e8" "add-module:0x12bc8e8:0x12bc95c" "start:0x12bcab4:0x12bce8c" "init:0x12bda8c:0x12bde68" "clear:0x12bde68:0x12be250" "gamestate-change:0x18ac3d8:0x18ac560" "netmod-start:0x12cd954:0x12cdd08" "netmod-connect:0x12ce18c:0x12ce230"; do
+          for spec in "ctor:0x12bc750:0x12bc82c" "get-inst:0x12bc82c:0x12bc8e8" "add-module:0x12bc8e8:0x12bc95c" "start:0x12bcab4:0x12bce8c" "init:0x12bda8c:0x12bde68" "clear:0x12bde68:0x12be250" "gamestate-change:0x18ac3d8:0x18ac560" "create-modules:0x10cadd8:0x10cb3f4" "netmod-start:0x12cd954:0x12cdd08" "netmod-connect:0x12ce18c:0x12ce230"; do
             name="${spec%%:*}"
             rest="${spec#*:}"
             start="${rest%%:*}"
@@ -60,7 +60,7 @@ jobs:
           python3 - <<'PY'
           import re
           lines=open("work/full.txt",errors="replace").read().splitlines()
-          targets={"get_Inst":"12bc82c","AddModule":"12bc8e8","RemoveModule":"12bc95c","ModuleMgr.Start":"12bcab4","ModuleMgr.Init":"12bda8c","ModuleMgr.Clear":"12bde68","GameState.OnStateChange":"18ac3d8"}
+          targets={"get_Inst":"12bc82c","AddModule":"12bc8e8","RemoveModule":"12bc95c","ModuleMgr.Start":"12bcab4","ModuleMgr.Init":"12bda8c","ModuleMgr.Clear":"12bde68","GameState.OnStateChange":"18ac3d8","NetMod.get_Inst":"12cd85c","NetMod..ctor":"12cd7a8","NetMod.Start":"12cd954","GameState.EnterState":"18ac2f0"}
           out=[]
           for name,target in targets.items():
               hits=[i for i,line in enumerate(lines) if re.search(r"\bbl\s+0x"+target+r"\b",line)]
@@ -70,7 +70,7 @@ jobs:
                   out.extend(lines[max(0,i-18):min(len(lines),i+10)])
           open("output/modulemgr-callers.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:2000]))
-          for name in ["ctor","get-inst","add-module","start","init","clear","gamestate-change","netmod-start","netmod-connect"]:
+          for name in ["ctor","get-inst","add-module","start","init","clear","gamestate-change","create-modules","netmod-start","netmod-connect"]:
               print(f"===== METHOD {name} =====")
               print(open(f"output/{name}.txt").read())
           PY
