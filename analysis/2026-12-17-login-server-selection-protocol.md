@@ -448,3 +448,87 @@ ARM64 `ParseMyServerConfig` 进一步确认每个 `roleList[]` 项目包含嵌�
 因此角色列表接口实际需要的是 `roleList` 数组，每项的角色信息放在 `role` 子对象中；服务器连接信息则放在同一项的外层。客户端并不是从角色对象本身读取服务器 IP/端口。
 
 `ParseServerConfig` 读取 `offset` 和 `serverLists`，并用 offset/10 计算页索引后把每项解析为 ServerData；`ParseRecommendConfig` 读取 `serverLists` 数组。
+
+
+## 十七、便于对照服务端实现的 JSON 结构草图
+
+以下只列客户端已读取的键；`...` 表示客户端可能还读取其他字段，不代表可以省略必需数据。
+
+### 服务器分页列表（selectServerList）
+
+```json
+{
+  "offset": 0,
+  "serverLists": [
+    {
+      "sid": 1,
+      "name": "服务器名称",
+      "ip": "主机地址",
+      "port": 18086,
+      "recommend": 1,
+      "serverStatus": 0,
+      "serverLoadStatus": 0,
+      "areaCode": "intl",
+      "whitelistStatus": 0,
+      "maintenanceNotice": "",
+      "type": 0,
+      "debug": false
+    }
+  ]
+}
+```
+
+字段名称来自 `ServerDataMgr.parseServerJson` 的 JSON 字符串引用；其中 `serverLoadStatus` 仅在初始 `serverStatus >= 1` 时覆盖最终 status。
+
+### 最近登录服务器 / 我的服务器（roleList）
+
+```json
+{
+  "ret": 0,
+  "errMsg": "",
+  "serverNum": 1,
+  "roleList": [
+    {
+      "role": {
+        "id": 10001,
+        "accountId": 20001,
+        "profession": 1,
+        "name": "角色名",
+        "level": 1,
+        "headIcon": 1,
+        "isForbid": false,
+        "lastLoginTime": 0,
+        "forbidTime": 0,
+        "forbidReason": ""
+      },
+      "serverId": 1,
+      "serverName": "服务器名称",
+      "serverIp": "主机地址",
+      "serverPort": 18086,
+      "serverStatus": 0,
+      "status": 0
+    }
+  ]
+}
+```
+
+### 网关登录成功响应（部分键）
+
+```json
+{
+  "ret": 0,
+  "cdk": "",
+  "token": "",
+  "ts": 0,
+  "lastLoginServerSId": "1",
+  "serverStatus": 0,
+  "serverName": "服务器名称",
+  "debug": false,
+  "serverNum": 1,
+  "result": {
+    "status": 0
+  }
+}
+```
+
+这些是根据客户端读取路径拼出的结构示意，不是服务端实际抓包样本；字段是否可缺省仍要按各方法的 null 检查逐一验证。实际服务端返回的 IP/端口字段由服务器列表数据填充，不能把示意值照抄到生产配置。
