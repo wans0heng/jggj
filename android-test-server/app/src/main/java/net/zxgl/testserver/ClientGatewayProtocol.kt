@@ -1,0 +1,100 @@
+package net.zxgl.testserver
+
+import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Local HTTP gateway shim for testing the original client against the local TCP
+ * frame diagnostic listener. This deliberately creates one loopback test server
+ * and does not authenticate accounts or persist characters.
+ */
+object ClientGatewayProtocol {
+    private const val TEST_SERVER_ID = 1
+    private const val TEST_SERVER_NAME = "本机协议测试服"
+    private const val TEST_SERVER_HOST = "127.0.0.1"
+    private const val TEST_SERVER_PORT = 19012
+
+    fun handles(path: String): Boolean = path in setOf(
+        "/game/login",
+        "/game/roleList",
+        "/game/getARecommendServer",
+        "/game/recommendServerList",
+        "/game/selectServerList",
+        "/game/serverMaintenanceInfo"
+    )
+
+    fun serve(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) {
+            return json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("ret", 405).put("errMsg", "method not allowed"))
+        }
+        val params = session.parameters
+        val uid = params["uid"]?.firstOrNull().orEmpty()
+        val body = when (session.uri) {
+            "/game/login" -> gatewayLogin(uid)
+            "/game/roleList" -> roleList()
+            "/game/getARecommendServer" -> recommendServer()
+            "/game/recommendServerList" -> recommendServer()
+            "/game/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
+            "/game/serverMaintenanceInfo" -> maintenanceInfo()
+            else -> JSONObject().put("ret", 404).put("errMsg", "not found")
+        }
+        return json(NanoHTTPD.Response.Status.OK, body)
+    }
+
+    private fun gatewayLogin(uid: String): JSONObject = JSONObject()
+        .put("ret", 0)
+        .put("cdk", "")
+        .put("token", "zx-local-test-ticket")
+        .put("uid", uid)
+        .put("ts", false)
+        .put("lastLoginServerSId", TEST_SERVER_ID.toString())
+        .put("serverStatus", 1)
+        .put("serverName", TEST_SERVER_NAME)
+        .put("debug", false)
+        .put("serverNum", 1)
+        .put("result", JSONObject().put("status", 0))
+
+    private fun roleList(): JSONObject = JSONObject()
+        .put("ret", 0)
+        .put("errMsg", "")
+        .put("serverNum", 1)
+        .put("roleList", JSONArray())
+
+    private fun recommendServer(): JSONObject {
+        val server = serverEntry()
+        return JSONObject()
+            .put("ret", 0)
+            .put("serverLists", JSONArray().put(server))
+            .put("server", server)
+    }
+
+    private fun serverPage(offset: Int): JSONObject = JSONObject()
+        .put("ret", 0)
+        .put("offset", offset)
+        .put("serverLists", JSONArray().put(serverEntry()))
+
+    private fun serverEntry(): JSONObject = JSONObject()
+        .put("sid", TEST_SERVER_ID)
+        .put("name", TEST_SERVER_NAME)
+        .put("ip", TEST_SERVER_HOST)
+        .put("port", TEST_SERVER_PORT)
+        .put("recommend", 1)
+        .put("serverStatus", 1)
+        .put("serverLoadStatus", 1)
+        .put("areaCode", "intl")
+        .put("whitelistStatus", 0)
+        .put("maintenanceNotice", "")
+        .put("type", 0)
+        .put("debug", false)
+
+    private fun maintenanceInfo(): JSONObject = JSONObject()
+        .put("ret", 0)
+        .put("inWhiteList", true)
+        .put("serverInfo", JSONObject()
+            .put("serverStatus", 1)
+            .put("maintenanceNotice", ""))
+
+    private fun json(status: NanoHTTPD.Response.IStatus, body: JSONObject): NanoHTTPD.Response =
+        NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString())
+}
