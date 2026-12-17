@@ -46,7 +46,8 @@ The APK locator now accepts any `*.apk` in the publish directory rather than req
 
 - Recent standalone Android build runs repeatedly reported failure. The queried failed jobs had no recorded steps and the job-log endpoint returned 404/BlobNotFound; this does not identify a compiler error and must not be misreported as one.
 - A run was triggered by the first test-project-path correction and failed before any steps were recorded. A second run was queued for the workflow update. Check that second run's conclusion and step logs before claiming the CI repair is green.
-- Among the queried recent runs, the retained CDN trace artifact was the only artifact returned. Several inspected run IDs returned empty artifact lists. Therefore this report does not claim every historical Actions artifact has been downloaded; expired/unavailable artifacts cannot be recovered through the queried artifact API.
+- A successful legacy Android Test Server App run (50069568637, branch `server-0.5.2-client-test-gateway`) completed its Gradle APK build and uploaded `zx-test-server-app-0.5.17.apk` as a private release asset. Its job metadata explicitly records the Actions artifact-upload step as skipped because the repository quota was exhausted. This explains why many successful analysis/build runs have no downloadable Actions artifacts. It is a legacy Kotlin/Gradle app build, not proof that the current .NET 10 standalone app builds.
+- Among the queried recent runs, the retained CDN trace artifact was the only artifact returned. Several inspected run IDs returned empty artifact lists. Therefore this report does not claim every historical Actions artifact has been downloaded; artifacts omitted because of quota or expiry are unavailable through the queried artifact API.
 
 ## Commits
 
