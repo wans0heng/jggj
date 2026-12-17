@@ -246,6 +246,23 @@ jobs:
           set -e
           mkdir -p tools output/clientpatch-decompiled/input output/clientpatch-decompiled/types output/clientpatch-decompiled/sources
           dotnet tool install ilspycmd --tool-path ./tools
+          # Repair the embedded ILRuntime PE header: the DOS stub is 128 bytes,
+          # while e_lfanew is malformed. Only patch when one PE signature is found.
+          python3 - <<'PY'
+          import pathlib,struct
+          for p in pathlib.Path("output/unity-analysis/exports").glob("*ILProject"):
+              b=bytearray(p.read_bytes())
+              if b[:2] != b"MZ": continue
+              off=struct.unpack_from("<I",b,0x3c)[0]
+              if b[off:off+2] == b"PE": continue
+              hits=[i for i in range(64,min(len(b)-4,4096)) if b[i:i+2] == b"PE" and b[i+2:i+4] == bytes(2)]
+              if len(hits)==1:
+                  struct.pack_into("<I",b,0x3c,hits[0])
+                  p.write_bytes(b)
+                  print("repaired ILProject PE header",p.name,"e_lfanew",hits[0])
+              else:
+                  print("could not uniquely locate PE header",p.name,"candidates",hits[:8])
+          PY
           # Prioritize the core managed game assembly before the slower ClientPatch type walk.
           mkdir -p output/ilproject-decompiled
           for IL in output/unity-analysis/exports/*ILProject; do
