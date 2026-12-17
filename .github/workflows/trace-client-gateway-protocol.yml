@@ -161,6 +161,58 @@ jobs:
                   if row.get("type")=="TextAsset":
                       print("TEXT",row.get("name"),row.get("size"),row.get("hits"),row.get("export"))
           PY
+      - name: Scan Unity asset containers for ClientPatch and login resources
+        run: |
+          set -e
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import UnityPy, pathlib, re, json, hashlib, struct
+          root=pathlib.Path("output/runtime-payloads/extra")
+          out=pathlib.Path("output/clientpatch-scan")
+          out.mkdir(parents=True,exist_ok=True)
+          rows=[]
+          for path in sorted(root.glob("*")):
+              if not path.is_file(): continue
+              try:
+                  env=UnityPy.load(str(path))
+              except Exception as e:
+                  rows.append({"file":path.name,"load_error":str(e)[:300]})
+                  continue
+              for obj in env.objects:
+                  try:
+                      typ=obj.type.name
+                      if typ!="TextAsset": continue
+                      data=obj.read()
+                      name=str(getattr(data,"m_Name","") or "")
+                      script=getattr(data,"m_Script",b"")
+                      decoded=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                      rawobj=obj.get_raw_data()
+                      # Unity TextAsset serialized layout: aligned name, int32 script length, exact script bytes.
+                      rawscript=None
+                      try:
+                          n=struct.unpack_from("<i",rawobj,0)[0]
+                          p=(4+n+3)&~3
+                          size=struct.unpack_from("<i",rawobj,p)[0]
+                          p+=4
+                          candidate=rawobj[p:p+size]
+                          if size>=0 and len(candidate)==size: rawscript=candidate
+                      except Exception:
+                          pass
+                      if "patch" not in name.lower() and "clientpatch" not in decoded.lower() and not (rawscript or b"").startswith(b"MZ"):
+                          continue
+                      safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:100] or str(obj.path_id)
+                      base=out/(path.stem+"_"+safe)
+                      base.with_suffix(".raw-object.bin").write_bytes(rawobj)
+                      if rawscript is not None:
+                          base.with_suffix(".raw-script.bin").write_bytes(rawscript)
+                      base.with_suffix(".decoded-view.bin").write_bytes(decoded)
+                      rows.append({"file":path.name,"path_id":obj.path_id,"name":name,"decoded_type":type(script).__name__,"raw_object_size":len(rawobj),"raw_script_size":len(rawscript) if rawscript is not None else None,"raw_script_sha256":hashlib.sha256(rawscript).hexdigest() if rawscript is not None else None,"raw_script_magic":rawscript[:8].hex() if rawscript is not None else None,"raw_object_export":str(base.with_suffix(".raw-object.bin")),"raw_script_export":str(base.with_suffix(".raw-script.bin")) if rawscript is not None else None})
+                  except Exception as e:
+                      rows.append({"file":path.name,"path_id":obj.path_id,"object_error":str(e)[:300]})
+          (out/"clientpatch-candidates.json").write_text(json.dumps(rows,indent=2,ensure_ascii=False))
+          print("ClientPatch/MZ TextAsset candidates:",len(rows))
+          for row in rows: print(row)
+          PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
