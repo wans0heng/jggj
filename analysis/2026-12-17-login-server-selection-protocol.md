@@ -406,3 +406,45 @@ IL2CPP dump 确认 `GameConfig.SERVER_LIST_HOST` 是所有 URL 模板的第 0 �
 | 推荐服务器 `getARecommendServer` | `PatchHost.DirectoryUrl(GameConfig.GetARecommendServer(...))` |
 
 因此，`127.0.0.1:19011` 是登录/版本/维护 API 的单独本地重写目标；`SERVER_LIST_HOST`（当前 config.txt 为 `127.0.0.1:8787/game/`）用于目录/选服 API，且还会经过 `PatchHost.DirectoryUrl`。这两个端口不能合并成一个接口服务。
+
+
+## 十六、roleList API 的完整字段层级
+
+`UI_LoginServerList.LoadMyServerCallback` 确认响应顶层：
+- `ret`：非 0 时读取 `errMsg` 并显示错误。
+- `roleList`：传入 `ServerDataMgr.ParseMyServerConfig`。
+- `serverNum`：转换为整数并写入 `ServerDataMgr.MaxServerCount`。
+
+ARM64 `ParseMyServerConfig` 进一步确认每个 `roleList[]` 项目包含嵌套 `role` 对象：
+
+### `roleList[i].role` 内部键
+
+| JSON 键 | MyServerData 字段 | 类型 |
+|---|---|---|
+| id | RoleId | int64 |
+| accountId | AccountId | int64 |
+| profession | Profession | int32 |
+| name | ActorName | string |
+| level | Level | int32 |
+| headIcon | HeadId | int32 |
+| isForbid | IsForbid | bool |
+| lastLoginTime | LastLoginTime | int64 |
+| forbidTime | ForbidTime | int64 |
+| forbidReason | ForbidReason | string |
+
+`HeadFrameId` 在该解析函数中没有看到赋值指令，不能假设 API 必须提供它。
+
+### `roleList[i]` 外层服务器键
+
+| JSON 键 | ServerData 字段 |
+|---|---|
+| serverId | id |
+| serverName | name |
+| serverIp | ip |
+| serverPort | port |
+| serverStatus | status（初始） |
+| status | 在当前状态条件满足时覆盖 status |
+
+因此角色列表接口实际需要的是 `roleList` 数组，每项的角色信息放在 `role` 子对象中；服务器连接信息则放在同一项的外层。客户端并不是从角色对象本身读取服务器 IP/端口。
+
+`ParseServerConfig` 读取 `offset` 和 `serverLists`，并用 offset/10 计算页索引后把每项解析为 ServerData；`ParseRecommendConfig` 读取 `serverLists` 数组。
