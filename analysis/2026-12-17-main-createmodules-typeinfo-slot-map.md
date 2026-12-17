@@ -121,4 +121,11 @@ The repeated pattern is:
 
 This confirms the ten globals are consumed in the registration sequence, rather than merely appearing as unrelated nearby references. The disassembly alone does not establish the managed class names: the slot-to-TypeInfo metadata join is still required. Do not infer a class name from registration order or from the helper call.
 
-The first extracted callsite is at `0x10CAF30`, with the first slot `0x032852D8`; the remaining callsites follow the corrected ten-slot table above. The dedicated retry for exact address-context extraction is run `49997993303` (commit `30c7133b39a756bac1b561f5c34db5bfcd50661b`), currently processing the disassembly.
+The first extracted callsite is at `0x10CAF30`, with the first slot `0x032852D8`; the remaining callsites follow the corrected ten-slot table above. The dedicated retry for exact address-context extraction is run `49997993303` (commit `30c7133b39a756bac1b561f5c34db5bfcd50661b`), completed successfully. It located all eleven requested address targets: the `Main.createModules` entry plus all ten direct AddModule callsites.
+
+
+## Full-function extraction follow-up
+
+Run `49997993303` completed successfully and confirmed the requested addresses in the disassembly. At the beginning of `Main.createModules()`, before the first `AddModule` call, the routine also loads `0x03259778` and `0x03250DD8` and passes each through helper RVA `0xB5FEDC`. The first address is also present in the corrected ten-slot set (registration-order slot 8); the second address is not one of those ten. These pre-registration operations must be kept distinct from the ten direct AddModule callsites and should not be counted as extra registrations.
+
+The first extraction printed only a short instruction window around each target, so it did not include the entire function body needed to associate each created module object with its TypeInfo. A corrected metadata workflow now uses the corrected ten-slot addresses and dumps the complete `0x10CADD8–0x10CB3F4` function range plus class declarations implementing/deriving from `IModule`/`GOEModule`. Latest corrected run: `49998579153` (commit `81681074216a0aa97b6c756af81b721971c19811`), currently downloading the original client before metadata processing. No module-name mapping is claimed until that output is available and cross-checked.
