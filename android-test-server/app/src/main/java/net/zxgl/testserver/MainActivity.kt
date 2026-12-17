@@ -103,7 +103,7 @@ class MainActivity : Activity() {
         }, matchWrap())
         addGap(content, 14)
         val note = TextView(this).apply {
-            text = "服务地址  http://127.0.0.1:8787\n手机重启后需手动打开本应用并启动服务。"
+            text = "HTTP 资源服务  http://127.0.0.1:8787\nTCP 帧诊断端口 19012（只记录消息 ID，不回游戏协议包）\n手机重启后需手动打开本应用并启动服务。"
             textSize = 12f
             setTextColor(muted)
             setPadding(dp(4), dp(4), dp(4), dp(8))
