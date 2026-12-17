@@ -1,5 +1,6 @@
 package net.zxgl.testserver
 
+import android.content.Context
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,6 +17,7 @@ object ClientGatewayProtocol {
     private const val TEST_SERVER_PORT = 19012
 
     fun handles(path: String): Boolean = path in setOf(
+        "/game/getVersion",
         "/game/login",
         "/game/roleList",
         "/game/getARecommendServer",
@@ -24,13 +26,14 @@ object ClientGatewayProtocol {
         "/game/serverMaintenanceInfo"
     )
 
-    fun serve(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+    fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) {
             return json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("ret", 405).put("errMsg", "method not allowed"))
         }
         val params = session.parameters
         val uid = params["uid"]?.firstOrNull().orEmpty()
         val body = when (session.uri) {
+            "/game/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
             "/game/login" -> gatewayLogin(uid)
             "/game/roleList" -> roleList()
             "/game/getARecommendServer" -> recommendServer()
@@ -40,6 +43,17 @@ object ClientGatewayProtocol {
             else -> JSONObject().put("ret", 404).put("errMsg", "not found")
         }
         return json(NanoHTTPD.Response.Status.OK, body)
+    }
+
+
+    private fun versionInfo(requestedVersion: String, context: Context): JSONObject {
+        val version = requestedVersion.takeIf { it.matches(Regex("[0-9]+(\\.[0-9]+){1,3}")) }
+            ?: ResourceCatalog.version(context)
+        return JSONObject()
+            .put("ret", 0)
+            .put("ts", false)
+            .put("updateUrl", "http://127.0.0.1:8787")
+            .put("version", version)
     }
 
     private fun gatewayLogin(uid: String): JSONObject = JSONObject()
