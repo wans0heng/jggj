@@ -166,7 +166,7 @@ jobs:
           lines.append("IL2CPP dump file sizes:")
           for p in sorted(root.glob("*")):
             if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
-          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin"]
+          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin"]
           for name in names:
             lines.append("\n===== SEARCH "+name+" =====")
             found=0
