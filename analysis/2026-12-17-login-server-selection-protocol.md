@@ -1085,3 +1085,8 @@ Run 34 的 `native-login-connect-xrefs.txt` 只有 7 条零计数汇总，没有
 | 12（条件读取） | `+0x30` | 再次写入 `status` |
 
 第 12 次读取只有在前面写入的 `status >= 1` 时发生，并覆盖 `+0x30` 的先前值。这说明客户端对有状态区服可能再取一个状态值覆盖初始状态；其 JSON 键名仍要由槽位指针解析确定。该表是“读取顺序 → 对象字段”的指令级映射，不是 JSON 键名映射。
+
+
+### Run 37 的槽位提取失败原因
+
+Run 37（`49965806555`）已执行到新增的 JSON 元数据槽提取步骤后失败。读取真实 Actions 日志确认：脚本试图读取 `work/il2cpp/script.json`，但 Il2CppDumper 实际将 `script.json` 写在 `output/il2cpp/script.json`。这是 workflow 路径错误，不是 ELF 地址或字符串表数据错误。已将读取路径修正为 `output/il2cpp/script.json` 并回读验证（commit `f67dda34`）；Run 38 是修正后的验证轮次，尚待该步骤产物。
