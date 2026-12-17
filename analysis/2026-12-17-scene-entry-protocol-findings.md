@@ -259,3 +259,24 @@
 已从 parsed-client-bundles artifact 17066020107 提取 `config_ConfData`，确认文件本身有 SQLite 3 header，大小 37,871,616 字节；但 Python SQLite 在读取 sqlite_master、quick_check 时均报 `database disk image is malformed`。直接字符串区可定位到 `INITIAL_SCENE`、`INITIAL_SCENE301`、`MAIN_SCENE301`，并且附近还出现大量场景 SN 301 相关资源名；这些只证明配置资源中包含相关参数名和场景相关文本，**不能证明 INITIAL_SCENE 的实际参数值等于 301**。
 
 本轮不把 301 写死到服务端。需要先恢复 ConfData 的 SQLite 页/表，或从另一份完整客户端的配置资源和资源索引中交叉验证参数值及 ConfScene 301 的 asset 名称。
+
+
+## 后续复核：INITIAL_SCENE 的实际参数值已定位
+
+对 artifact 17066020107 提取的 `config_ConfData` 做原始页内容扫描后，定位到 `conf_Param` 表的文本数据片段。该表 schema 明确为 `conf_Param(sn TEXT PRIMARY KEY, value TEXT)`；原始记录区连续出现：
+- `MAIN_SCENE301`
+- `INITIAL_SCENE301`
+
+结合该表的两列结构，`INITIAL_SCENE` 对应的 value 为字符串 `301`。因此本轮将 `INITIAL_SCENE=301` 从“仅候选”更正为“配置数据已确认”。
+
+但数据库页结构仍被 SQLite 报告 malformed，暂时无法可靠执行 `SELECT * FROM conf_Scene WHERE sn=301`。`conf_Scene` 表结构已从数据库 schema 字符串恢复，字段包括 `asset`、`enterPoint`、`enterDirection`；数据区能找到多个资源名（例如 `Scene_01_HYC_Final`、`Scene_06_MHSD_Final`、`Scene_05_SWZZ_Final`、`Scene_04_LBS_Final`、`Scene_03_TYS_Final`、`Scene_02_QY_Final`），但目前无法把其中某个资源名可靠地绑定到 SN=301，也无法可靠解出 301 的出生点和方向。不要把这些资源名直接写入 60001。
+
+## 服务端 0.5.6 编译状态
+
+- 代码提交：`ffb80f17c05170ecf01802dc6a45dfcc601bf437`（60002 处理器）
+- 版本提交：`b1f814d559d5ab1723f34b13f029cecadd614a55`（0.5.6 / versionCode 39）
+- GitHub Actions run `49976673030`：`success`
+- Release: `testserver-v0.5.6`，APK `zx-test-server-app-0.5.6.apk`
+- 下载地址：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.6/zx-test-server-app-0.5.6.apk`
+
+注意：0.5.6 的编译通过不等于游戏进入场景。当前仍没有 60001 的发送实现，也没有 DVector3 的字段定义和可验证的主角 StageHumanData。
