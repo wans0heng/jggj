@@ -307,3 +307,31 @@ The APK itself now contains protocol-specific identifiers in Unity data assets, 
 This is not yet a recovered message catalogue: no concrete message-ID values or full protobuf field schemas have been extracted from these strings. The next step is to identify the Unity asset/container format and extract the embedded `ILProject.bytes` / `SRJ.ILCode.dll` and `SRJ.Game.dll` payloads, then inspect their message classes and static integer fields. Do not assign IDs based on the event names or AOT symbols.
 
 Evidence source: successful APK inventory and protocol-string scan, Actions run `49936856035`, artifact ID `17063281453`; files `apk-runtime-entry-inventory.txt` and `runtime-protocol-string-hits.txt`.
+
+
+## Re-uploaded partial client package verification (2026-12-17)
+
+The newly uploaded `sjkwj.zip` was inspected directly. It contains 143 archive entries and is a partial extracted package tree, not a complete APK: there is no `sjkwj/assets/` directory and no `.bytes`, `.bundle`, or game hot-update DLL payload in the archive. It does contain `Metadata/global-metadata.dat`, both ABI library directories, the app config, DEX files, and SDK/resource support files.
+
+Build identity checks for the target ARM64 build:
+- `sjkwj/Metadata/global-metadata.dat`: 9,068,280 bytes; SHA-256 `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`.
+- `sjkwj/lib/arm64-v8a/libil2cpp.so`: 55,188,186 bytes; ELF Build ID `bae1389691c47de697b63f1f1108ba7e33892ecc`; SHA-256 `62f81e117a3c2c8389170ed0af3e5a88d4d42e60bc1abbdc3b9bfd4430bae5dc`.
+
+The metadata hash and ARM64 ELF Build ID exactly match the previously analyzed target. Thus this re-upload does not represent a new client build and all prior ARM64 RVA analysis remains applicable. The metadata itself contains the strings `ILProject.bytes`, `/Res/ScriptLib/ILProject.bytes`, `InitAllMsgType`, `CSLogin`, and `GOEGame.Message`; however, these are metadata references only, not the dynamic assembly payload bytes.
+
+The supplied `sjkwj/config.txt` confirms:
+```ini
+SERVER_LIST_HOST = http://127.0.0.1:8787/game/
+SERVER_FOLDER = test
+PHOTOURL = http://127.0.0.1:8787/game/uploadFile?
+VERSION_CODE = 0.1.251
+SERVER_LIST_FROM_LOCAL = false
+ZONE = 1
+CHANNEL = intl
+PlatformPath = android
+CDN_LIST = http://127.0.0.1:8787/test/
+SERVICE_ID = 4001
+GM = true
+```
+
+This confirms the intended local HTTP/CDN routing configuration in this partial package. It does not establish that the local service is running or that the listed endpoints have working responses. Because this archive omits Unity `assets/bin/Data`, it cannot be used to extract the opaque asset candidates identified by the complete-APK scan. The next protocol-recovery step remains extraction of those Unity data assets (especially the file containing `InitAllMsgType` and `CSLogin`) from a package that actually includes `assets/bin/Data`; no need to re-analyze the identical AOT binary.
