@@ -16,7 +16,7 @@ It also identifies parallel movement event types on `ETCDPad` and `ETCTouchPad`.
 ## Actor-side movement entry points
 
 The same scan lists:
-- `GOEngine.Implement.GOEActorEntity.MoveToDirection(Vector3 moveDir, Vector3 faceDir)` at RVA `0x165F??` (metadata Address 23463192 decimal; use exact RVA after conversion in the next binary pass).
+- `GOEngine.Implement.GOEActorEntity.MoveToDirection(Vector3 moveDir, Vector3 faceDir)` at RVA `0x1660518` (metadata Address 23463192 decimal).
 - `GOEngine.Implement.GOEActorEntity.MoveTo(Vector3 pos, ...)` and path overloads.
 - `GOEngine.Implement.GOEActorEntity.OnSyncMove(Vector3 pos, Vector3 velocity, Vector3 faceDir, int moveType, double svrTime)` at RVA `0x1660828`.
 
