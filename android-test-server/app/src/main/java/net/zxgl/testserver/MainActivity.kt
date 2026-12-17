@@ -103,7 +103,7 @@ class MainActivity : Activity() {
         }, matchWrap())
         addGap(content, 14)
         val note = TextView(this).apply {
-            text = "HTTP 资源与登录网关  http://127.0.0.1:8787\nTCP 游戏协议测试端口 19012（处理登录、角色查询和基础角色初始化）\n目前不含场景、战斗及完整游戏逻辑。手机重启后需手动启动服务。"
+            text = "HTTP 资源服务  http://127.0.0.1:8787\n登录网关端口 19011（适配客户端本地 /login 等路径）\nTCP 游戏协议测试端口 19012（登录与角色初始化测试）\n尚未实现完整场景与游戏逻辑。手机重启后需手动启动服务。"
             textSize = 12f
             setTextColor(muted)
             setPadding(dp(4), dp(4), dp(4), dp(8))
