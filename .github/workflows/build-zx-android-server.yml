@@ -63,6 +63,37 @@ jobs:
           print('ZxGame OutputType normalized to Library')
           PY
 
+      - name: Wire Android app to integrated server projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          app = Path('zx-android-server-app/Zx.Android.Server.App.csproj')
+          tree = ET.parse(app)
+          root = tree.getroot()
+          refs = root.find('ItemGroup')
+          if refs is None:
+              refs = ET.SubElement(root, 'ItemGroup')
+          required = ('../ZxGame/ZxGame.csproj', '../ZxProtocol/ZxProtocol.csproj')
+          existing = {node.attrib.get('Include') for node in root.findall('.//ProjectReference')}
+          for target in required:
+              if target not in existing:
+                  ET.SubElement(refs, 'ProjectReference', {'Include': target})
+          tree.write(app, encoding='utf-8', xml_declaration=True)
+
+          for target in required:
+              resolved = (app.parent / target).resolve()
+              if not resolved.is_file():
+                  raise SystemExit(f'Missing referenced project: {resolved}')
+          print('Android app project references verified:')
+          for target in required:
+              print(f'  {target}')
+          PY
+          dotnet list zx-android-server-app/Zx.Android.Server.App.csproj reference
+
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
