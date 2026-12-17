@@ -70,4 +70,4 @@ The character list response depends on `DCharacter` and its nested types. It mus
 
 ## Build state
 
-The standalone Android build run for commit `2e5441c5da7b396e40600e66c699770f99706d8f` passed workload installation and NuGet restore previously but failed compilation due to a namespace-shadowed Android permission enum. The fix was committed as `2e5441c5da7b396e40600e66c699770f99706d8f`? No — this note intentionally distinguishes the later fix commit; check the linked Actions run for final result. No APK is confirmed by this document.
+The standalone Android build run for commit `319486a01462833814b9723526f481abe0609050` passed workload installation and NuGet restore but failed compilation due to a namespace-shadowed Android permission enum. The correction was committed as `2e5441c5da7b396e40600e66c699770f99706d8f`; its Actions run is `50091747203`. At the time of writing, that run is still in progress. No APK is confirmed by this document.
