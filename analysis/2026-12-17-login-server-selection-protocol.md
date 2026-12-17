@@ -924,3 +924,10 @@ run `49961007020` 仍为 `in_progress`；job `153995987354` 的第 11 步 `Extra
 这两组指令确认了委托构造顺序、槽位 VA、委托构造函数调用点及最终字段写入位置。script.json 中对应的 MethodInfo 元数据项仍为 `onTcpClientConnectFailed`（元数据地址 `0x3372FF8`、方法 RVA `0x12CE798`）与 `onTcpClientConnected`（元数据地址 `0x3373000`、方法 RVA `0x12CE70C`）；但当前 artifact 不含原始 ELF 数据段，尚不能把两个全局槽位的内存初始值与这两个元数据项做最终一一匹配。
 
 为避免猜测，已在 workflow 新增 `Inspect NetMod callback MethodInfo global slots` 步骤：从原始 ELF64 的 PT_LOAD 段映射 VA `0x32802F8`、`0x32A9928`、`0x3372FF8`、`0x3373000`，导出文件偏移和 8 字节初始值（若地址属于零填充段则明确标记）。该步骤由 commit `c5a63d8a6d7e6dff9e0035f69ce76e05f8847462` 触发 run `49962619428`，当前 queued，尚无结果。
+
+
+## 三十五、run 27：ELF 数据段读取步骤的首轮失败与修复（2026-12-17）
+
+run `49962619428` 的前置 APK 下载、IL2CPP dump 和反汇编均成功；新增的 `Inspect NetMod callback MethodInfo global slots` 步骤失败。已读取真实 Actions job log，确认失败原因是 workflow Python 检查 ELF magic 时将字节转义写成了双反斜杠形式，导致对有效 ELF 文件的头部校验失败（日志输出 `expected ELF64 little-endian libil2cpp.so`）。这不是 APK 或 ELF 文件损坏，也没有产生 callback slot 数据文件。
+
+已将检查改为逐字节比较：`b[0] != 0x7f or b[1:4] != b"ELF"`，避免 YAML/Python 字符串转义歧义。修复提交 `657cd7ca65485f7da555f1cbc1d50cedf626ac6a`，回读确认后触发 run `49962911710`，当前 queued。只有该轮成功产出 `netmod-callback-global-slots.json` 后，才会报告全局槽位的真实指针值。
