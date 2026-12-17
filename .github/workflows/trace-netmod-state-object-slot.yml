@@ -79,7 +79,7 @@ jobs:
               out.append(f"\\n===== NetMod state-object candidate reference {n} at RVA {address} =====")
               out.extend(src[lo:hi])
           report="\\n".join(out)+"\\n"
-          open("output/cslogin-safeaction-candidates.txt","w").write(report)
+          open("output/netmod-state-object-slot-refs.txt","w").write(report)
           print("Unique NetMod state-object candidate static-slot references:",len(unique))
           print("===== BEGIN ALL REFERENCE WINDOWS =====")
           print(report[:120000])
@@ -89,6 +89,6 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: cslogin-safeaction-candidates
-          path: output/cslogin-safeaction-candidates.txt
+          name: netmod-state-object-slot-refs
+          path: output/netmod-state-object-slot-refs.txt
           retention-days: 7
