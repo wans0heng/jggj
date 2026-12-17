@@ -22,10 +22,9 @@ public sealed class ServerForegroundService : Service
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         var notification = BuildNotification("Host service is starting; game core is not connected");
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Q)
-            StartForeground(NotificationId, notification, Android.Content.PM.ForegroundService.TypeSpecialUse);
-        else
-            StartForeground(NotificationId, notification);
+        // The manifest declares the specialUse type. Use the compatibility overload
+        // here to avoid binding to a newer enum name across Android workload revisions.
+        StartForeground(NotificationId, notification);
 
         _lifetime?.Cancel();
         _lifetime?.Dispose();
