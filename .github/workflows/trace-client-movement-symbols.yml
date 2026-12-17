@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: server-0.5.2-client-test-gateway
+          persist-credentials: true
+
       - name: Install tools
         run: |
           set -e
@@ -110,39 +116,39 @@ jobs:
           ]
           if not dump.exists():
               out += ["## Il2CppDumper diagnostics", "", "dump.cs was not produced.", ""]
-              log = pathlib.Path("output/dumper.log")
-              if log.exists():
-                  out += ["```text", log.read_text(errors="ignore")[-16000:], "```", ""]
-              listing = pathlib.Path("output/file-list.txt")
-              if listing.exists():
-                  out += ["## Output files", "", "```text", listing.read_text(errors="ignore"), "```", ""]
           else:
               lines = dump.read_text(errors="ignore").splitlines()
-              out += ["## dump.cs matching declarations and methods", ""]
-              count = 0
-              for i, line in enumerate(lines):
-                  if terms.search(line):
-                      lo, hi = max(0, i - 3), min(len(lines), i + 4)
-                      out.append("\n".join(f"{j+1}: {lines[j][:700]}" for j in range(lo, hi)))
-                      out.append("---")
-                      count += 1
-                      if count >= 500:
-                          break
-              out += ["", f"Matching windows emitted: {count}", ""]
+              targets = [i for i,line in enumerate(lines) if re.search(r"GOEEntityMoveToSync|MoveSyncPacket", line, re.I)]
+              out += ["## Focused GOEEntityMoveToSync / MoveSyncPacket evidence", ""]
+              if not targets:
+                  out += ["No exact GOEEntityMoveToSync or MoveSyncPacket declaration found in dump.cs.", ""]
+              for i in targets[:80]:
+                  lo, hi = max(0, i-12), min(len(lines), i+45)
+                  out.append("\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
+                  out.append("---")
+              out += ["", "## Focused movement-related declarations", ""]
+              candidates = []
+              for i,line in enumerate(lines):
+                  if re.search(r"\b(class|struct|enum)\b",line) and terms.search(line):
+                      candidates.append(i)
+              for i in candidates[:120]:
+                  lo,hi=max(0,i-2),min(len(lines),i+30)
+                  out.append("\n".join(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi)))
+                  out.append("---")
+              out += ["", f"Focused type declarations: {len(candidates)}", ""]
           if script.exists():
               try:
                   data = json.loads(script.read_text(errors="ignore"))
                   entries = data if isinstance(data, list) else data.get("ScriptMethod", data.get("methods", []))
-                  out += ["## script.json candidate methods", ""]
+                  out += ["## Focused script.json movement methods", ""]
                   count = 0
                   for item in entries:
                       name = str(item.get("Name", ""))
-                      if terms.search(name):
+                      if re.search(r"GOEEntityMoveToSync|MoveSyncPacket|MoveTo|OnMove|SendMove|SyncMove", name, re.I):
                           out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
                           count += 1
-                          if count >= 2000:
-                              break
-                  out += ["", f"Candidate methods emitted: {count}", ""]
+                          if count >= 1000: break
+                  out += ["", f"Focused methods emitted: {count}", ""]
               except Exception as exc:
                   out += ["script.json parse error: " + str(exc), ""]
           pathlib.Path("output/movement-symbol-scan.md").write_text("\n".join(out))
@@ -151,31 +157,21 @@ jobs:
 
       - name: Commit movement symbol report and diagnostics
         if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          mkdir -p report
+          mkdir -p analysis
           for NAME in movement-symbol-scan.md input-sha256.txt dumper.log dumper-exit-code.txt file-list.txt; do
-            if [ -f "output/$NAME" ]; then cp "output/$NAME" "report/$NAME"; fi
+            if [ -f "output/$NAME" ]; then cp "output/$NAME" "analysis/client-movement-$NAME"; fi
           done
-          if [ ! -f report/movement-symbol-scan.md ]; then
-            echo "Movement scan did not reach report generation. Inspect workflow job logs." > report/movement-symbol-scan.md
+          if [ ! -f analysis/client-movement-movement-symbol-scan.md ]; then
+            echo "Movement scan did not reach report generation. Inspect workflow job logs." > analysis/client-movement-movement-symbol-scan.md
           fi
-          python3 - <<'PY'
-          import base64, pathlib
-          for path in pathlib.Path("report").glob("*"):
-              pathlib.Path(str(path) + ".b64").write_text(base64.b64encode(path.read_bytes()).decode())
-          PY
-          for FILE in report/*.b64; do
-            [ -f "$FILE" ] || continue
-            NAME="$(basename "$FILE" .b64)"
-            API="repos/${GITHUB_REPOSITORY}/contents/analysis/client-movement-$NAME"
-            CONTENT="$(cat "$FILE")"
-            SHA="$(gh api "${API}?ref=${GITHUB_REF_NAME}" --jq .sha 2>/dev/null || true)"
-            if [ -n "$SHA" ]; then
-              gh api "$API" -X PUT -f message="Update original client movement scan diagnostics" -f branch="$GITHUB_REF_NAME" -f sha="$SHA" -f content="$CONTENT" >/dev/null
-            else
-              gh api "$API" -X PUT -f message="Save original client movement scan diagnostics" -f branch="$GITHUB_REF_NAME" -f content="$CONTENT" >/dev/null
-            fi
-          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-movement-*
+          if git diff --cached --quiet; then
+            echo "No diagnostics changed."
+          else
+            git commit -m "Save focused client movement symbol evidence"
+            git push origin HEAD:server-0.5.2-client-test-gateway
+          fi
