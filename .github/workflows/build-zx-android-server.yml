@@ -83,6 +83,17 @@ jobs:
       - name: Restore
         run: dotnet restore zx-android-server-app/Zx.Android.Server.App.csproj
 
+      - name: Inspect V8 role model compile context
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '--- GatewayHost.cs lines 265-290 ---'
+          nl -ba ZxGame/GatewayHost.cs | sed -n '265,290p'
+          echo '--- RoleDb and RoleRow declarations ---'
+          grep -R -n -E 'class RoleDb|record RoleDb|class RoleRow|record RoleRow|struct RoleRow' ZxGame --include='*.cs' || true
+          echo '--- Role list properties ---'
+          grep -R -n -E 'List<.*RoleRow|IEnumerable<.*RoleRow|GetRoles|LoadRoles' ZxGame --include='*.cs' | head -100 || true
+
       - name: Publish arm64 APK
         run: >-
           dotnet publish zx-android-server-app/Zx.Android.Server.App.csproj
