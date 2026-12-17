@@ -23,7 +23,7 @@ public sealed class MainActivity : Activity
     private readonly Queue<string> _visibleLogs = new();
     private bool _logPaused;
     private Button? _start;
-    private Button? _stop;
+    private Button? _stop;\n    private CheckBox? _autoStartAfterBoot;
     private Handler? _clockHandler;
     private Java.Lang.Runnable? _clockTick;
     private float _density = 1f;
@@ -107,7 +107,7 @@ public sealed class MainActivity : Activity
         _start.Click += (_, _) => StartServer();
         _stop.Click += (_, _) => StopServer();
         AddSpaced(layout, _start, 0, 8);
-        AddSpaced(layout, _stop, 0, 18);
+        AddSpaced(layout, _stop, 0, 8);\n\n        _autoStartAfterBoot = new CheckBox(this)\n        {\n            Text = "手机重启后自动启动服务",\n            Checked = ServerPreferences.GetAutoStartAfterBoot(this)\n        };\n        _autoStartAfterBoot.Click += (_, _) =>\n        {\n            ServerPreferences.SetAutoStartAfterBoot(this, _autoStartAfterBoot.Checked);\n            ServerLog.Info(_autoStartAfterBoot.Checked\n                ? "已启用开机自动启动（需系统允许后台启动）"\n                : "已关闭开机自动启动");\n        };\n        AddSpaced(layout, _autoStartAfterBoot, 0, 18);
 
         var infoTitle = new TextView(this)
         {
@@ -338,7 +338,7 @@ public sealed class MainActivity : Activity
 
         try
         {
-            StopService(new Intent(this, typeof(ServerForegroundService)));
+            var stopIntent = new Intent(this, typeof(ServerForegroundService));\n            stopIntent.SetAction(ServerForegroundService.ActionStop);\n            StartService(stopIntent);
         }
         catch (Exception ex)
         {
