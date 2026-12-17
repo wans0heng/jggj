@@ -59,12 +59,12 @@ jobs:
             echo "Could not extract GNU Build ID" | tee output/verification.txt
             exit 1
           fi
-          printf 'Detected Build ID: %s\\n' "$BUILD_ID" | tee output/verification.txt
+          printf 'Detected Build ID: %s\n' "$BUILD_ID" | tee output/verification.txt
           {
             echo "### DVector3 client binary identity"
             echo ""
-            printf -- "- Detected Build ID: %s\\n" "$BUILD_ID"
-            printf -- "- Expected Build ID: %s\\n" "bae1389691c47de697b63f1f1108ba7e33892ecc"
+            printf -- "- Detected Build ID: %s\n" "$BUILD_ID"
+            printf -- "- Expected Build ID: %s\n" "bae1389691c47de697b63f1f1108ba7e33892ecc"
             echo "- APK and libil2cpp SHA-256:"
             cat output/sha256.txt
           } >> "$GITHUB_STEP_SUMMARY"
@@ -78,12 +78,11 @@ jobs:
           llvm-objdump -d --demangle --start-address=0x1487e00 --stop-address=0x1487ef8 work/libil2cpp.so > output/dvector3-accessor-neighborhood.txt
       - name: Persist trace output in repository
         if: always()
-        env:
         run: |
           set -euo pipefail
           mkdir -p analysis/dvector3-run-${{ github.run_id }}
           cp -a output/. analysis/dvector3-run-${{ github.run_id }}/ 2>/dev/null || true
-          printf '\\nRun ID: %s\\nCommit: %s\\n' "${{ github.run_id }}" "${{ github.sha }}" > analysis/dvector3-run-${{ github.run_id }}/run.txt
+          printf '\nRun ID: %s\nCommit: %s\n' "${{ github.run_id }}" "${{ github.sha }}" > analysis/dvector3-run-${{ github.run_id }}/run.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add analysis/dvector3-run-${{ github.run_id }}
