@@ -13,9 +13,12 @@ namespace Zx.Android.Server.App;
 internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 {
     public const int Port = 8787;
+    public const int GatewayPort = 19011;
     private readonly string _root;
     private readonly string _version;
     private readonly TcpListener _listener = new(IPAddress.Any, Port);
+    private readonly TcpListener _gatewayListener = new(IPAddress.Any, GatewayPort);
+    private Task? _gatewayAcceptLoop;
     private CancellationTokenSource? _lifetime;
     private Task? _acceptLoop;
 
@@ -33,8 +36,10 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         if (_lifetime is not null) return;
         _lifetime = new CancellationTokenSource();
         _listener.Start(64);
-        _acceptLoop = AcceptLoopAsync(_lifetime.Token);
-        ServerLog.Info($"原版资源更新 HTTP 已监听 0.0.0.0:{Port}，目录：{_root}，版本：{_version}");
+        _gatewayListener.Start(64);
+        _acceptLoop = AcceptLoopAsync(_listener, false, _lifetime.Token);
+        _gatewayAcceptLoop = AcceptLoopAsync(_gatewayListener, true, _lifetime.Token);
+        ServerLog.Info($"原版资源更新 HTTP 已监听 0.0.0.0:{Port}；原版登录 HTTP 网关已监听 0.0.0.0:{GatewayPort}，目录：{_root}，版本：{_version}");
     }
 
     public async Task StopAsync()
@@ -44,29 +49,32 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         _lifetime = null;
         lifetime.Cancel();
         _listener.Stop();
+        _gatewayListener.Stop();
         try { if (_acceptLoop is not null) await _acceptLoop.ConfigureAwait(false); }
+        try { if (_gatewayAcceptLoop is not null) await _gatewayAcceptLoop.ConfigureAwait(false); }
         catch (OperationCanceledException) { }
         catch (SocketException) { }
         lifetime.Dispose();
         _acceptLoop = null;
-        ServerLog.Info($"原版资源更新 HTTP {Port} 已停止");
+        _gatewayAcceptLoop = null;
+        ServerLog.Info($"资源更新 HTTP {Port} 与登录 HTTP 网关 {GatewayPort} 已停止");
     }
 
     public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
 
-    private async Task AcceptLoopAsync(CancellationToken cancellationToken)
+    private async Task AcceptLoopAsync(TcpListener listener, bool gatewayOnly, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             TcpClient client;
-            try { client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false); }
+            try { client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }
-            _ = HandleClientAsync(client, cancellationToken);
+            _ = HandleClientAsync(client, gatewayOnly, cancellationToken);
         }
     }
 
-    private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
+    private async Task HandleClientAsync(TcpClient client, bool gatewayOnly, CancellationToken cancellationToken)
     {
         using (client)
         {
@@ -100,6 +108,11 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
                 var normalized = NormalizePath(path);
                 if (TryHandleGateway(method, normalized, target, headers, stream, cancellationToken))
                     return;
+                if (gatewayOnly)
+                {
+                    await WriteTextAsync(stream, 404, "Not Found", "gateway endpoint not found", cancellationToken);
+                    return;
+                }
 
                 if (normalized == "/health")
                 {
@@ -168,7 +181,7 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         Dictionary<string, string> headers, NetworkStream stream, CancellationToken cancellationToken)
     {
         var endpoint = path.StartsWith("/game/", StringComparison.Ordinal) ? path[5..] : path;
-        var supported = endpoint is "/login" or "/roleList" or "/getARecommendServer" or
+        var supported = endpoint is "/getVersion" or "/login" or "/roleList" or "/getARecommendServer" or
             "/recommendServerList" or "/selectServerList" or "/serverMaintenanceInfo";
         if (!supported) return false;
         if (method is not ("GET" or "HEAD"))
@@ -201,6 +214,7 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 
         object response = endpoint switch
         {
+            "/getVersion" => new { ret = 0, ts = false, updateUrl = $"http://{host}", version = _version },
             "/login" => BuildLoginResponse(uid, server),
             "/roleList" => new
             {
@@ -226,7 +240,7 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         };
 
         WriteGatewayJson(stream, method, 200, response, cancellationToken);
-        ServerLog.Info($"HTTP gateway {method} {endpoint} -> 200 uidLength={uid.Length}");
+        ServerLog.Info($"HTTP gateway {method} {endpoint} -> 200 port={(headers.GetValueOrDefault(\"Host\", \"\").EndsWith(\":\" + GatewayPort, StringComparison.Ordinal) ? GatewayPort : Port)} uidLength={uid.Length}");
         return true;
     }
 
