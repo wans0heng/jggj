@@ -236,6 +236,55 @@ jobs:
           print("ClientPatch/MZ TextAsset candidates:",len(rows))
           for row in rows: print(row)
           PY
+      - name: Decompile unique ClientPatch assemblies
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Extract PatchEntry and extension implementations
+        run: |
+          set -e
+          mkdir -p tools output/clientpatch-decompiled/input output/clientpatch-decompiled/types output/clientpatch-decompiled/sources
+          dotnet tool install ilspycmd --tool-path ./tools
+          python3 - <<'PY'
+          import pathlib,hashlib,shutil,json
+          src=pathlib.Path("output/clientpatch-scan")
+          dst=pathlib.Path("output/clientpatch-decompiled/input")
+          seen={}
+          for p in sorted(src.glob("*raw-script.bin")):
+              b=p.read_bytes()
+              h=hashlib.sha256(b).hexdigest()
+              if h in seen: continue
+              out=dst/(h+".dll")
+              out.write_bytes(b)
+              seen[h]={"source":str(p),"dll":str(out),"size":len(b)}
+          pathlib.Path("output/clientpatch-decompiled/unique-assemblies.json").write_text(json.dumps(seen,indent=2))
+          print("unique ClientPatch assemblies",len(seen))
+          PY
+          for DLL in output/clientpatch-decompiled/input/*.dll; do
+            HASH="$(basename "$DLL" .dll)"
+            ./tools/ilspycmd -l c "$DLL" > "output/clientpatch-decompiled/types/$HASH.txt" 2> "output/clientpatch-decompiled/types/$HASH.log" || true
+            ./tools/ilspycmd -t ClientPatch.PatchEntry "$DLL" > "output/clientpatch-decompiled/sources/$HASH.PatchEntry.cs" 2> "output/clientpatch-decompiled/sources/$HASH.PatchEntry.log" || true
+            python3 - "$DLL" "output/clientpatch-decompiled/types/$HASH.txt" "output/clientpatch-decompiled/sources" "$HASH" <<'PY'
+          import pathlib,re,subprocess,sys
+          dll=pathlib.Path(sys.argv[1]); listing=pathlib.Path(sys.argv[2]); out=pathlib.Path(sys.argv[3]); h=sys.argv[4]
+          lines=listing.read_text(errors="replace").splitlines() if listing.exists() else []
+          types=[]
+          for line in lines:
+              m=re.match(r"Class (.+)",line.strip())
+              if m:
+                  t=m.group(1)
+                  if "ClientPatch" in t or "PatchExtension" in t or "PatchEntry" in t:
+                      if t not in types: types.append(t)
+          (out/(h+".selected-types.txt")).write_text("\n".join(types))
+          for t in types:
+              if t=="ClientPatch.PatchEntry": continue
+              safe=re.sub(r"[^A-Za-z0-9_.+-]+","_",t)
+              p=subprocess.run(["./tools/ilspycmd","-t",t,str(dll)],capture_output=True,text=True)
+              (out/(h+"."+safe+".cs")).write_text(p.stdout)
+              (out/(h+"."+safe+".log")).write_text(p.stderr)
+          PY
+          done
+          grep -R -n -E "OnGatewayLogin|RewriteDirectoryUrl|PrepareCharacterQuery|ResolveCharacterSelection|Install\(|Parse\(" output/clientpatch-decompiled > output/clientpatch-decompiled/hook-hits.txt || true
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
