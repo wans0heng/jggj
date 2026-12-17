@@ -253,3 +253,16 @@ APK `sjkwj/config.txt` 中当前本地测试配置的 `SERVER_LIST_HOST` 是 `ht
 8. 服务端继续下发 `SCCharacterLogin(30208)` 及角色初始化消息 `SCInitRoleBaseData(30209)`、`SCInitRoleDetailData(30210)`；排队时可能先/期间下发 `SCSendQueueInfo(30105)`。
 
 第 8 步中各初始化消息的先后与是否全部必发，仍需结合服务端运行时或抓包确认；上面是客户端注册和处理器所证明的消息集合，不把未验证的时序当成事实。
+
+
+## 十一、角色选择阶段的 PatchHost 回调
+
+进一步核对 `LoginMod.OnSCCharacterQuery` 与 `UI_ChooseCharacter.OnShow`：
+
+- 收到 `SCCharacterQuery` 后，客户端先调用 `PatchHost.PrepareCharacterQuery(obj, selectRoleId)`。若扩展返回 true，客户端会把 `selectRoleId` 清零，随后继续使用消息对象里的角色列表。
+- 客户端按本地 `selectRoleId` 搜索 `DCharacter.Id`，命中后把对应角色移动到 `CharactersList[0]`。
+- 当前状态为登录态时，角色列表非空进入状态 3（选角）；空列表进入状态 4（创角）。
+- `UI_ChooseCharacter.OnShow(param)` 在显示界面前调用 `PatchHost.CharacterSelection(param)`，扩展可改变初始选中角色索引。
+- `LoadVersionByLogin(roleId)` 先访问 `getVersion`；若 JSON 解析失败，代码会继续发送 `CSCharacterLogin(roleId)`；若 ret>0 则显示错误并停止；若版本不一致则要求重启；否则发送 30207。
+
+因此 `ClientPatch.bytes` 不只是可选的 URL 改写点：它还可能介入角色列表响应和角色选择默认项。要完整复现原客户端的角色选择行为，必须确认该资源是否存在、是否安装扩展，以及扩展是否覆盖这些回调。
