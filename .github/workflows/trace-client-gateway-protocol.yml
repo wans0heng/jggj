@@ -246,26 +246,43 @@ jobs:
           set -e
           mkdir -p tools output/clientpatch-decompiled/input output/clientpatch-decompiled/types output/clientpatch-decompiled/sources
           dotnet tool install ilspycmd --tool-path ./tools
-          # Repair the embedded ILRuntime PE header: the DOS stub is 128 bytes,
-          # while e_lfanew is malformed. Only patch when one PE signature is found.
+          # Repair only two independently verified PE header fields. The real PE
+          # signature is at offset 128; the section table begins at 0x178, which
+          # implies the standard 224-byte PE32 optional header (not 63 bytes).
+          # Preserve the original Unity TextAsset exports and write repaired copies.
           python3 - <<'PY'
-          import pathlib,struct
-          for p in pathlib.Path("output/unity-analysis/exports").glob("*ILProject"):
+          import pathlib,struct,json
+          src=pathlib.Path("output/unity-analysis/exports")
+          dst=pathlib.Path("output/ilproject-pe-repaired")
+          dst.mkdir(parents=True,exist_ok=True)
+          rows=[]
+          for p in src.glob("*ILProject"):
               b=bytearray(p.read_bytes())
-              if b[:2] != b"MZ": continue
-              off=struct.unpack_from("<I",b,0x3c)[0]
-              if b[off:off+2] == b"PE": continue
-              hits=[i for i in range(64,min(len(b)-4,4096)) if b[i:i+2] == b"PE" and b[i+2:i+4] == bytes(2)]
-              if len(hits)==1:
-                  struct.pack_into("<I",b,0x3c,hits[0])
-                  p.write_bytes(b)
-                  print("repaired ILProject PE header",p.name,"e_lfanew",hits[0])
-              else:
-                  print("could not uniquely locate PE header",p.name,"candidates",hits[:8])
+              if b[:2] != b"MZ":
+                  rows.append({"file":p.name,"status":"not-MZ"}); continue
+              old_off=struct.unpack_from("<I",b,0x3c)[0]
+              off=old_off
+              if b[off:off+4] != b"PE\\0\\0":
+                  hits=[i for i in range(64,min(len(b)-4,4096)) if b[i:i+4] == b"PE\\0\\0"]
+                  if len(hits)!=1:
+                      rows.append({"file":p.name,"status":"ambiguous-PE-signature","hits":hits[:8]}); continue
+                  off=hits[0]
+                  struct.pack_into("<I",b,0x3c,off)
+              opt_size=struct.unpack_from("<H",b,off+20)[0]
+              magic=struct.unpack_from("<H",b,off+24)[0]
+              if magic==0x10b and opt_size==63:
+                  struct.pack_into("<H",b,off+20,224)
+                  opt_size=224
+              out=dst/p.name
+              out.write_bytes(b)
+              row={"file":p.name,"status":"patched-copy","original_e_lfanew":old_off,"e_lfanew":off,"optional_magic":hex(magic),"optional_header_size":opt_size,"section_table_offset":off+24+opt_size,"size":len(b)}
+              rows.append(row)
+              print(row)
+          (dst/"repair-manifest.json").write_text(json.dumps(rows,indent=2))
           PY
           # Prioritize the core managed game assembly before the slower ClientPatch type walk.
           mkdir -p output/ilproject-decompiled
-          for IL in output/unity-analysis/exports/*ILProject; do
+          for IL in output/ilproject-pe-repaired/*ILProject; do
             [ -f "$IL" ] || continue
             HASH="$(sha256sum "$IL" | cut -c1-16)"
             ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
