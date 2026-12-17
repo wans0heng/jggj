@@ -18,11 +18,13 @@ The v8 source defines these message IDs and fields:
 
 ## Added test coverage
 
-The v9 test harness adds 10 assertions for:
+The v9 test harness adds 14 assertions for:
 - CSLogin serialization and parsing of UID/token/version/PlatformOS, including expected protobuf tag bytes.
 - SCLogin serialization and parsing of all five declared fields, including int64 values.
 - SCCharacterLogin serialization/parsing of result, ban-end timestamp, and timezone.
 - CSCharacterLogin parsing of the required Id field.
+- CSCharacterCreate serialization/parsing, including nested DCharacterDiy.
+- SCCharacterQuery parsing of repeated nested DCharacter records.
 - Existing empty CSCharacterQuery request contract remains covered.
 
 These tests validate the generated C# message implementation against its own declared wire schema. They do not establish that the client sends these exact values or that HTTP login credentials/token acquisition are correct; that requires captured client traffic or the client implementation.
@@ -30,8 +32,8 @@ These tests validate the generated C# message implementation against its own dec
 ## Bundle
 
 - `ZxProtocol-login-character-tests-v9.zip`
-- Size: 2,050,955 bytes
-- SHA-256: `76b7f3f42f6d38d781bb3dc9d80cd01e98b9a802da60b92ceefc8f6d6d7b3891`
+- Size: 2,051,313 bytes
+- SHA-256: `d16805286a3686e3de00525a67e9e5c3e96d659238e847f5252c8ac4ff163a0e`
 - 1,953 ZIP entries; ZIP integrity check passed.
 
 ## Validation boundary
