@@ -723,3 +723,20 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 - 首次追踪工作流成功完成了原始 ARM64 库和 metadata 提取，但 RVA 提取脚本使用了错误的正则转义，产物中的反汇编文件只有错误提示，不能作为反汇编结论。
 - 已修正 .github/workflows/trace-client-initallmsgtype.yml 的正则，修复提交：2f2f544639e537415b58af19cc03a4c90ad88a70。新的 Actions run 49950618593 已启动；当前状态为下载原始客户端归档，尚未产出新的反汇编结果。
 - 因此目前可以确认函数 RVA，但尚未从这次原生反汇编验证完整反射注册逻辑，也尚未由该函数产出新的消息 ID / 类型映射。此前已知的登录消息 ID 仍按既有证据记录，不能把本次未生成的反汇编当作二次验证。
+
+
+## 二十四、InitAllMsgType 原生 ARM64 反汇编确认（2026-12-17）
+
+修复 RVA 提取正则后，Actions run 49950618593 成功生成反汇编 artifact 17069961919。该 artifact 中 `initallmsgtype-disassembly.txt` 包含真实方法入口 0xFAAA9C，方法范围约到 0xFAAC9C；不再是先前错误的空反汇编。
+
+结合原生指令与 Il2CppDumper 字段布局，可确认：
+- `TcpClient` 实例字段 `msgTypeMap` 位于 +0x10，类型 `Dictionary<int,string>`；`ignoreMsgId` 位于 +0x18，类型 `HashSet<int>`。
+- 参数 x1 是 `FieldInfo[] fields`，参数 x2 是 `List<string> ignoreOutputType`；函数遍历字段数组。
+- 对每个字段调用反射取值，并检查其字段类型是否为 `Int32`；非 Int32 字段不会作为消息 ID 注册。
+- 将静态 Int32 值作为消息 ID；值为 -1 的字段跳过，已经存在于 `msgTypeMap` 的重复 ID 不再添加。
+- 对有效字段，取得字段名并写入 `msgTypeMap`，即注册关系是 `消息 ID -> 静态 Int32 字段名`。
+- 若字段名命中 `ignoreOutputType` 列表，则对应 ID 会加入 `ignoreMsgId`。因此该参数实际是按消息字段名配置“忽略输出/日志”的 ID 列表，而不是改变消息解析类型的白名单。
+
+该原生函数负责注册 ID 到名称的映射，不会从 `InitAllMsgType` 本身生成 Protobuf 类型或字段定义。实际 Protobuf 解析由独立消息解析器处理；因此这次反汇编确认了注册算法，但没有凭空增加新的消息 ID，也不能代替恢复 ILProject 中的消息定义与 Parser switch。
+
+Artifact：original-arm64-initallmsgtype-trace（ID 17069961919）；修复脚本提交：2f2f544639e537415b58af19cc03a4c90ad88a70。
