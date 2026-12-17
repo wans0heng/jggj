@@ -93,6 +93,12 @@ jobs:
           data[0x188:0x18C]=struct.pack("<I",len(data)-0x200)
           data[0xD0:0xD4]=struct.pack("<I",0xC4E000)
           data[0x9C:0xA0]=struct.pack("<I",len(data)-0x200)
+          root=data.find(b"BSJB")
+          assert root >= 0, "CLR metadata root not found"
+          streams=[(0x20,0x6C,0x3EAFCC),(0x2C,0x3EB038,0x108F20),(0x40,0x4F3F58,0x83FE8),(0x4C,0x577F40,0x10),(0x5C,0x577F50,0xA092E)]
+          for rel,off,size in streams:
+              struct.pack_into("<II",data,root+rel,off,size)
+          print("repaired metadata stream directory at",hex(root))
           dst.write_bytes(data)
           print("prepared diagnostic PE",len(data))
           PY
@@ -102,6 +108,8 @@ jobs:
           using System.IO;
           using System.Reflection.PortableExecutable;
           var path = "output/exports/script_lib_ILProject.dll";
+          var raw = File.ReadAllBytes(path);
+          Console.WriteLine("RAW@BSJB="+Convert.ToHexString(raw.AsSpan(0x6316AC,8)));
           using var stream = File.OpenRead(path);
           using var pe = new PEReader(stream);
           var headers = pe.PEHeaders;
@@ -140,6 +148,12 @@ jobs:
           data[0x188:0x18C]=struct.pack("<I",len(data)-0x200)  # .text SizeOfRawData
           data[0xD0:0xD4]=struct.pack("<I",0xC4E000)  # SizeOfImage aligned to .text extent
           data[0x9C:0xA0]=struct.pack("<I",len(data)-0x200)  # SizeOfCode
+          root=data.find(b"BSJB")
+          assert root >= 0, "CLR metadata root not found"
+          streams=[(0x20,0x6C,0x3EAFCC),(0x2C,0x3EB038,0x108F20),(0x40,0x4F3F58,0x83FE8),(0x4C,0x577F40,0x10),(0x5C,0x577F50,0xA092E)]
+          for rel,off,size in streams:
+              struct.pack_into("<II",data,root+rel,off,size)
+          print("repaired metadata stream directory at",hex(root))
           dst.write_bytes(data)
           print("patched diagnostic copy",len(data))
           PY
