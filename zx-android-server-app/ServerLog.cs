@@ -30,6 +30,10 @@ internal static class ServerLog
     public static void Info(string message) => Write("INFO", message);
     public static void Warn(string message) => Write("WARN", message);
     public static void Error(string message) => Write("ERROR", message);
+    public static void Network(string message) => Write("NETWORK", message);
+    public static void Login(string message) => Write("LOGIN", message);
+    public static void Database(string message) => Write("DATABASE", message);
+    public static void Game(string message) => Write("GAME", message);
 
     public static string[] GetRecent(int maximum = 200)
     {
