@@ -862,3 +862,12 @@ Actions run `49960165120`（run number 24）已成功完成，job `153993185968`
 目前可确认：选服对象提供 ip/port → `NetMod.Connect(ip, port)` 原样转交 → `TcpClient.Connect` 保存参数并启动连接 → 成功回调按状态分发委托。尚未闭合的关键一跳是：哪个委托订阅者在何种状态下调用 `LoginMod.OnCSLogin` 并发送 `CSLogin(30101)`。本轮没有新增核心消息 ID，也没有运行时 TCP 抓包或真实登录验证。
 
 下一轮应继续追踪 `NetMod.Init` 中成功/失败委托的绑定对象、登录模块对连接事件的订阅，以及选服确认后触发 `NetMod.Connect` 的上游调用点；目标是把上述状态分发具体映射到 `CSLogin(30101)`，而不是仅凭方法名称推断。
+
+
+## 三十、run 24 产物审计：ILProject 反编译步骤的脚本缺陷与修复（2026-12-17）
+
+对 run 24 artifact 的完整文件清单复核后，发现该轮虽然成功上传了 ClientPatch 反编译源码，但没有生成 `ilproject-decompiled` 目录。其 `ilproject-pe-repaired/repair-manifest.json` 将两份原始 ILProject（`script_lib_ILProject` 与 `a9902510919229aa1a20578c3c96d037_ILProject`）标记为 `ambiguous-PE-signature`，并返回空命中列表。
+
+进一步直接检查 artifact 中的原始字节，确认两份文件均为有效 PE 布局：DOS 头的 `e_lfanew=0x80`，且 `0x80` 处确实是 `PE 00 00`；CLR metadata 签名 `BSJB` 也存在。失败原因不是 ILProject 文件损坏，而是 workflow Python 脚本把 PE 签名比较写成了匹配字面反斜杠的 `b"PE\\\\0\\\\0"`，而不是 Python 空字节转义 `b"PE\\0\\0"`，导致合法签名被误判。
+
+已修复 workflow `.github/workflows/trace-client-gateway-protocol.yml` 中两处 PE 签名比较，并提交 commit `b592bf3623f7880dfb14596006d20b5444b9b2b2`；随后重新 fetch 回读，确认两处比较均已变为正确的 `b"PE\\0\\0"`。该提交会触发下一轮 Actions，目标是重新生成 ILProject 定向反编译结果，从而追踪 LoginMod 与 NetMod 的连接事件订阅。修复提交本身不代表 ILProject 已成功反编译，必须等下一轮 artifact 验证。
