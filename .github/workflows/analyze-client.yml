@@ -159,37 +159,35 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib,re
-          src=pathlib.Path("analysis-output/il2cpp/dump.cs")
+          root=pathlib.Path("analysis-output/il2cpp")
           out=pathlib.Path("analysis-output/protocol-message-schemas.txt")
-          if not src.exists():
-            out.write_text("IL2CPP dump.cs unavailable; schema extraction skipped.\n")
-            raise SystemExit(0)
-          text=src.read_text(errors="ignore")
+          dump=root/"dump.cs"
+          lines=[]
+          lines.append("IL2CPP dump file sizes:")
+          for p in sorted(root.glob("*")):
+            if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
           names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin"]
-          result=[]
           for name in names:
-            matches=list(re.finditer(r"\b(?:class|struct)\s+"+re.escape(name)+r"\b",text))
-            result.append("\n===== "+name+" =====")
-            if not matches:
-              result.append("TYPE NOT FOUND")
-              continue
-            for m in matches[:2]:
-              start=m.start()
-              brace=text.find("{",m.end())
-              if brace<0: continue
-              depth=0; end=brace
-              for i in range(brace,len(text)):
-                if text[i]=="{": depth+=1
-                elif text[i]=="}":
-                  depth-=1
-                  if depth==0:
-                    end=i+1; break
-              block=text[start:end]
-              for line in block.splitlines():
-                if re.search(r"public .*?(?:\{|;)|WriteTo|MergeFrom|MessageID|\[.*Field",line):
-                  result.append(line[:500])
-          out.write_text("\n".join(result)+"\n")
-          print(out.read_text()[:18000])
+            lines.append("\\n===== SEARCH "+name+" =====")
+            found=0
+            for filename in ["dump.cs","stringliteral.json","script.json","il2cpp.h"]:
+              p=root/filename
+              if not p.exists(): continue
+              text=p.read_text(errors="ignore")
+              for m in list(re.finditer(re.escape(name),text,re.I))[:10]:
+                lo=max(0,m.start()-160); hi=min(len(text),m.end()+240)
+                lines.append(f"[{filename}] "+re.sub(r"\\s+"," ",text[lo:hi])[:500])
+                found+=1
+            if not found: lines.append("NOT FOUND IN DUMP OR METADATA OUTPUT")
+          if dump.exists():
+            text=dump.read_text(errors="ignore")
+            lines.append("\\n===== PROTOCOL-RELATED TYPE DECLARATIONS =====")
+            for line in text.splitlines():
+              if re.search(r"\\b(class|struct)\\s+.*(Message|Login|Role|Character|Human)",line,re.I):
+                lines.append(line[:500])
+                if len(lines)>500: break
+          out.write_text("\\n".join(lines)+"\\n")
+          print(out.read_text()[:24000])
           PY
 
       - name: Commit protocol schema report to branch
