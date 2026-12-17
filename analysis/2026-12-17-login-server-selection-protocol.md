@@ -597,3 +597,14 @@ ARM64 `ParseMyServerConfig` 进一步确认每个 `roleList[]` 项目包含嵌�
 
 当前兼容的 DiagnosticPatch 还在 `Parse` 中识别自定义服务端消息 ID：
 `65011, 65021, 65031, 65041, 65051, 65061, 65071, 65081, 65091, 65101)，分别对应交易、药瓶、副本、宝箱、装备回收、市场、装备血炼、商店兑换、帮会通知、装备升级等模块状态；另有 65002 为上面的测试回复。它们是扩展功能消息，不应混进基础登录消息表。基础进入游戏只需优先处理自动发出的 65001/65002。
+
+
+### 确认当前 ClientPatch 的 bundle 来源
+
+`bundlemap.map.txt` 中有明确映射：
+
+`patch_lib.bundle : 5d6a376f57d42c8f0c156de04665f858.bundle`
+
+APK 中对应候选文件为 `d855f7238381_5d6a376f57d42c8f0c156de04665f858.bundle`，其中 ClientPatch 原始程序集 SHA-256 正是 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`。因此它不是仅凭名称猜测的候选，而是 bundlemap 明确标记的 `patch_lib.bundle` 资源，且程序集 API 18 与当前 PatchHost 匹配。
+
+ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `17066214615`。
