@@ -170,6 +170,43 @@ jobs:
           out.write_text(json.dumps(rows,indent=2,ensure_ascii=False))
           print(json.dumps(rows,indent=2,ensure_ascii=False))
           PY
+      - name: Find IL2CPP MethodInfo pointer references for network callbacks
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json,struct,pathlib
+          b=pathlib.Path("work/libil2cpp.so").read_bytes()
+          meta=json.loads(pathlib.Path("output/il2cpp/script.json").read_text())
+          names=("GOEGame.NetMod.Connect","GOEGame.NetMod.Send","GOEGame.NetMod.onTcpClientConnected","GOEGame.NetMod.onTcpClientConnectFailed")
+          methods=[x for x in meta.get("ScriptMetadataMethod",[]) if any(n in x.get("Name","") for n in names)]
+          phoff=struct.unpack_from("<Q",b,32)[0]
+          entsize,num=struct.unpack_from("<HH",b,54)
+          segs=[]
+          for i in range(num):
+              o=phoff+i*entsize
+              typ,flags=struct.unpack_from("<II",b,o)
+              off,va,pa,fs,ms,align=struct.unpack_from("<QQQQQQ",b,o+8)
+              if typ==1: segs.append((off,va,fs,ms))
+          rows=[]
+          for m in methods:
+              target=m["Address"]
+              needle=struct.pack("<Q",target)
+              offsets=[]
+              start=0
+              while True:
+                  found=b.find(needle,start)
+                  if found<0: break
+                  offsets.append(found)
+                  start=found+1
+              refs=[]
+              for off in offsets:
+                  seg=next((s for s in segs if s[0]<=off<s[0]+s[2]),None)
+                  refs.append({"file_offset":hex(off),"va":hex(seg[1]+off-seg[0]) if seg else None})
+              rows.append({"name":m["Name"],"methodinfo_va":hex(target),"method_rva":hex(m.get("MethodAddress",0)),"references":refs})
+          out=pathlib.Path("output/netmod-methodinfo-pointer-xrefs.json")
+          out.write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows,indent=2))
+          PY
       - name: Inventory runtime code and protocol-bearing APK assets
         run: |
           set -e
