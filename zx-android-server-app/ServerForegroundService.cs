@@ -75,7 +75,8 @@ public sealed class ServerForegroundService : Service
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            ServerLog.Error("服务启动失败：" + ex);
+            ServerPreferences.SetDesiredRunning(this, false);
+            ServerLog.Error("服务启动失败；已关闭自动恢复意图，避免失败后循环重启：" + ex);
             global::Android.Util.Log.Error("ZXServer", ex.ToString());
             StopSelf();
         }
@@ -95,9 +96,19 @@ public sealed class ServerForegroundService : Service
             catch (Exception ex) { ServerLog.Warn("注销网络状态监听失败：" + ex.Message); }
             _networkCallback = null;
         }
-        _runtime?.StopAsync().GetAwaiter().GetResult();
-        ServerLog.Info("前台服务已停止");
-        base.OnDestroy();
+        try
+        {
+            _runtime?.StopAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Error("停止运行时发生异常：" + ex);
+        }
+        finally
+        {
+            ServerLog.Info("前台服务已停止");
+            base.OnDestroy();
+        }
     }
 
     public override IBinder? OnBind(Intent? intent) => null;
