@@ -12,6 +12,17 @@ This is a new Android application, independent from the legacy v0.5.16 app.
 
 The legacy app, its package ID, data, database, signing identity, releases and source branch are not reused or modified by this project.
 
+## Storage layout
+
+- Private runtime database: `files/zx-server/data/zx_game_server.db`
+- Private logs: `files/zx-server/logs/`
+- Private backup staging: `files/zx-server/backups/`
+- Update and migration records: `files/zx-server/updates/migration-records/`
+- Temporary work files: `files/zx-server/temp/`
+- User-visible backup destination: public `Download/备份/`
+
+On Android 10+, `DownloadBackupStore` writes through MediaStore into `Download/备份/` without broad storage permission. Backup scheduling, SQLite-consistent snapshotting, restore UI and pre-Android-10 export fallback remain to be implemented. A live SQLite database must be snapshotted with SQLite's backup API (or while safely stopped), not copied blindly during writes.
+
 ## Architecture
 
 - **Android Host**: native Android Activity and user-started foreground Service.
@@ -36,6 +47,7 @@ The foreground service is started only by an explicit tap while the Activity is 
 2. Introduce a single path abstraction for every former `AppContext.BaseDirectory` read/write.
 3. Refactor server loops and socket acceptors to support cancellation and deterministic shutdown.
 4. Verify SQLite native provider loading on Android arm64 before adopting the current SQLite dependency.
-5. Build, install alongside the legacy app, then test HTTP login, TCP login, zone/character selection, scene entry and persistence on a real device.
+5. Implement consistent backup snapshots, automatic/manual backup triggers, restore validation and older-Android export fallback.
+6. Build, install alongside the legacy app, then test HTTP login, TCP login, zone/character selection, scene entry and persistence on a real device.
 
 A successful CI build proves packaging only; it does not prove game-server compatibility or gameplay.
