@@ -1,0 +1,4 @@
+output/dumper-exit-code.txt 2 bytes
+output/dumper.log 349 bytes
+output/file-list.txt 0 bytes
+output/input-sha256.txt 257 bytes
