@@ -43,7 +43,7 @@ internal static class ServerLog
         const string keys = "(?:password|passwd|pwd|token|access_token|refresh_token|authorization|secret|api[_-]?key)";
         return Regex.Replace(
             message,
-            $@"(?i)({keys}\\s*[=:]\\s*[""']?)[^\\s,""'}}]+",
+            $@"(?i)({keys}\s*[=:]\s*[""']?)[^\s,""'}}]+",
             "$1[REDACTED]");
     }
 
