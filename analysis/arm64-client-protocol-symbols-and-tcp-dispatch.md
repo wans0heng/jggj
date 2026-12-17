@@ -651,6 +651,25 @@ Workflow performance correction:
 - Workflow update commit: `197913cb8aa0ec2e26261bbc6f8f921e5d9c8275`.
 
 
+## Correction: authoritative login message IDs (2026-12-17)
+
+The previous appended section titled "Verified login-to-scene message sequence and minimum fields" contains incorrect IDs for CSLogin/SCLogin and CSCharacterQuery/SCCharacterQuery. Do not implement from that table. The authoritative recovered definitions in `analysis/2026-12-17-login-server-selection-protocol.md` establish:
+
+| Direction | Message | ID |
+|---|---|---:|
+| C→S | CSLogin | 30101 |
+| S→C | SCLogin | 30102 |
+| C→S | CSCharacterQuery | 30201 |
+| S→C | SCCharacterQuery | 30202 |
+| C→S | CSCharacterCreate | 30203 |
+| S→C | SCCharacterCreate | 30204 |
+| C→S | CSCharacterLogin | 30207 |
+| S→C | SCCharacterLogin | 30208 |
+| S→C | SCInitRoleBaseData | 30209 |
+| S→C | SCInitRoleDetailData | 30210 |
+
+The incorrect table is retained only as historical audit context and is explicitly superseded by this correction. Use the focused login/server-selection report as the source of truth for IDs and field tags. In particular, 30201 is CSCharacterQuery, not CSLogin.
+
 ## Verified login-to-scene message sequence and minimum fields (2026-12-17)
 
 Cross-checked against the managed LoginMod, MsgILDef and MsgILParser decompilation in `analysis/2026-12-17-login-server-selection-protocol.md`. These recovered IDs supersede the earlier AOT-only note that numeric IDs were unknown.
