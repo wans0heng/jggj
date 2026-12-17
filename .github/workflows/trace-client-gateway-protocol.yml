@@ -441,27 +441,27 @@ jobs:
                   pending.append(stripped)
                   remaining-=1
                   if remaining<=0:
-                      contexts.append("\\n".join(pending))
+                      contexts.append(chr(10).join(pending))
                       pending=None
-              m=re.search(r"\\b(?:bl|b)\\s+0x([0-9a-fA-F]+)",stripped)
+              m=re.search(r"(?:bl|b) +0x([0-9a-fA-F]+)",stripped)
               if m:
                   addr=int(m.group(1),16)
                   if addr in targets:
                       if pending is not None:
-                          contexts.append("\\n".join(pending))
+                          contexts.append(chr(10).join(pending))
                       hits[addr]+=1
                       pending=[f"### xref {targets[addr]} target=0x{addr:x}",*ring,stripped]
                       remaining=20
               ring.append(stripped)
           if pending is not None:
-              contexts.append("\\n".join(pending))
+              contexts.append(chr(10).join(pending))
           err=proc.stderr.read()
           rc=proc.wait()
           if rc: raise SystemExit(f"llvm-objdump failed: {rc} {err[-1000:]}")
           out=["# Direct native branch cross-references","",*(f"- {name}: {hits[a]} direct branch references to 0x{a:x}" for a,name in targets.items()),""]
           out.extend(contexts)
-          pathlib.Path("output/native-login-connect-xrefs.txt").write_text("\\n".join(out))
-          print("\\n".join(out[:30]))
+          pathlib.Path("output/native-login-connect-xrefs.txt").write_text(chr(10).join(out))
+          print(chr(10).join(out[:30]))
           PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
