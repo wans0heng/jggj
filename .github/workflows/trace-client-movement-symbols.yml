@@ -86,12 +86,18 @@ jobs:
               except Exception as exc:
                   print("Config update skipped:", exc)
           PY
+          mkdir -p "$GITHUB_WORKSPACE/output/il2cpp"
           set +e
-          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/il2cpp > output/dumper.log 2>&1
+          dotnet "$DUMPER" "$GITHUB_WORKSPACE/work/libil2cpp.so" "$GITHUB_WORKSPACE/work/global-metadata.dat" "$GITHUB_WORKSPACE/output/il2cpp" > output/dumper.log 2>&1
           DUMP_EXIT=$?
           set -e
           echo "$DUMP_EXIT" > output/dumper-exit-code.txt
-          find output -maxdepth 5 -type f -printf '%p %s bytes\n' | sort > output/file-list.txt
+          {
+            echo "=== output tree ==="
+            find "$GITHUB_WORKSPACE/output" -maxdepth 6 -type f -printf '%p %s bytes\n' | sort
+            echo "=== workspace IL2CPP outputs ==="
+            find "$GITHUB_WORKSPACE" -path "$GITHUB_WORKSPACE/.git" -prune -o -type f \( -name 'dump.cs' -o -name 'script.json' -o -name 'stringliteral.json' -o -name 'il2cpp.h' \) -printf '%p %s bytes\n' -print | sort
+          } > output/file-list.txt
           python3 - <<'PY'
           import pathlib, re, json
           root = pathlib.Path("output/il2cpp")
