@@ -63,7 +63,7 @@ jobs:
           targets={"get_Inst":"12bc82c","AddModule":"12bc8e8","RemoveModule":"12bc95c","ModuleMgr.Start":"12bcab4","ModuleMgr.Init":"12bda8c","ModuleMgr.Clear":"12bde68","GameState.OnStateChange":"18ac3d8"}
           out=[]
           for name,target in targets.items():
-              hits=[i for i,line in enumerate(lines) if re.search(r"\\bbl\\s+0x"+target+r"\\b",line)]
+              hits=[i for i,line in enumerate(lines) if re.search(r"\bbl\s+0x"+target+r"\b",line)]
               out.append(f"===== {name} callsites ({len(hits)}) =====")
               for n,i in enumerate(hits,1):
                   out.append(f"--- {n} ---")
