@@ -1,216 +1,241 @@
 using Android;
 using Android.App;
 using Android.Content;
-using Android.Content.PM;
 using Android.OS;
 using Android.Provider;
 using Android.Views;
 using Android.Widget;
+using Android.Graphics;
+using Android.Graphics.Drawables;
 
 namespace Zx.Android.Server.App;
 
-[Activity(
-    Name = "net.zxgl.gameserver.MainActivity",
-    Label = "ZX Game Server",
-    MainLauncher = true,
-    Exported = true)]
+[Activity(Name = "net.zxgl.gameserver.MainActivity", Label = "ZX Game Server", MainLauncher = true, Exported = true)]
 public sealed class MainActivity : Activity
 {
-    private TextView? _status;
-    private TextView? _systemTime;
-    private TextView? _runtime;
-    private TextView? _logText;
+    private TextView? _status, _systemTime, _runtime, _logText, _tcpValue, _gatewayValue;
     private ScrollView? _logScroll;
     private readonly Queue<string> _visibleLogs = new();
-    private bool _logPaused;
-    private Button? _start;
-    private Button? _stop;
+    private bool _logPaused, _serviceTransitionPending, _expectedServiceActive;
+    private long _serviceTransitionStartedAt;
+    private Button? _start, _stop, _batterySettings;
     private CheckBox? _autoStartAfterBoot;
-    private Button? _batterySettings;
     private Handler? _clockHandler;
     private Java.Lang.Runnable? _clockTick;
     private float _density = 1f;
-    private bool _serviceTransitionPending;
-    private bool _expectedServiceActive;
-    private long _serviceTransitionStartedAt;
+
+    private readonly int Bg = Color.Rgb(12, 17, 29);
+    private readonly int Panel = Color.Rgb(22, 30, 46);
+    private readonly int Muted = Color.Rgb(151, 164, 184);
+    private readonly int White = Color.Rgb(239, 244, 252);
+    private readonly int Blue = Color.Rgb(49, 117, 255);
+    private readonly int Green = Color.Rgb(44, 199, 132);
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         RequestWindowFeature(WindowFeatures.NoTitle);
         base.OnCreate(savedInstanceState);
-
         _density = Resources?.DisplayMetrics?.Density ?? 1f;
         _clockHandler = new Handler(Looper.MainLooper!);
         _clockTick = new Java.Lang.Runnable(TickClock);
-        Window?.SetStatusBarColor(global::Android.Graphics.Color.Rgb(24, 27, 33));
-        Window?.SetNavigationBarColor(global::Android.Graphics.Color.Rgb(24, 27, 33));
 
-        var scroll = new ScrollView(this);
-        scroll.FillViewport = true;
-        scroll.SetBackgroundColor(global::Android.Graphics.Color.Rgb(245, 246, 250));
+        Window?.SetStatusBarColor(Bg);
+        Window?.SetNavigationBarColor(Bg);
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.M)
+            Window!.DecorView!.SystemUiVisibility = 0;
 
-        var layout = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        layout.SetPadding(Dp(20), Dp(24), Dp(20), Dp(28));
+        var root = new ScrollView(this) { FillViewport = true };
+        root.SetBackgroundColor(Bg);
+        var page = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        page.SetPadding(Dp(20), Dp(22), Dp(20), Dp(30));
+        root.AddView(page);
 
-        var title = new TextView(this)
-        {
-            Text = "ZX Game Server",
-            TextSize = 26,
-            Typeface = global::Android.Graphics.Typeface.DefaultBold
-        };
-        title.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
-        layout.AddView(title, MatchWrap());
+        var brandRow = new LinearLayout(this) { Orientation = Orientation.Horizontal, Gravity = GravityFlags.CenterVertical };
+        var brandMark = new TextView(this) { Text = "ZX", TextSize = 19, Gravity = GravityFlags.Center, Typeface = Typeface.DefaultBold };
+        brandMark.SetTextColor(Color.White);
+        brandMark.Background = Rounded(Blue, 14);
+        brandRow.AddView(brandMark, new LinearLayout.LayoutParams(Dp(48), Dp(48)));
+        var brandText = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        brandText.SetPadding(Dp(12), 0, 0, 0);
+        AddText(brandText, "GAME SERVER", 11, Muted, true);
+        AddText(brandText, "服务器控制台", 21, White, true);
+        brandRow.AddView(brandText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        var version = new TextView(this) { Text = "v0.1.0", TextSize = 11, Gravity = GravityFlags.Center };
+        version.SetTextColor(Muted);
+        version.Background = Rounded(Panel, 20);
+        version.SetPadding(Dp(12), Dp(7), Dp(12), Dp(7));
+        brandRow.AddView(version);
+        page.AddView(brandRow);
+        Space(page, 22);
 
-        var version = new TextView(this) { Text = "独立服务端 · 版本 0.1.0", TextSize = 14 };
-        version.SetTextColor(global::Android.Graphics.Color.Rgb(105, 112, 124));
-        AddSpaced(layout, version, 4, 20);
+        var hero = Card(page, 18);
+        var heroTop = new LinearLayout(this) { Orientation = Orientation.Horizontal, Gravity = GravityFlags.CenterVertical };
+        var heroLabel = new TextView(this) { Text = "服务器状态", TextSize = 14 };
+        heroLabel.SetTextColor(Muted);
+        heroTop.AddView(heroLabel, new LinearLayout.LayoutParams(0, Dp(30), 1));
+        var dot = new TextView(this) { Text = "●  LOCAL SERVER", TextSize = 10, Gravity = GravityFlags.Center };
+        dot.SetTextColor(Green);
+        heroTop.AddView(dot);
+        hero.AddView(heroTop);
+        _status = new TextView(this) { Text = "已停止", TextSize = 28, Typeface = Typeface.DefaultBold };
+        _status.SetTextColor(White);
+        hero.AddView(_status);
+        AddText(hero, "启动服务后，核心进程将在此设备后台运行。", 12, Muted, false);
+        Space(page, 14);
 
-        var statusPanel = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        statusPanel.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
-        statusPanel.SetBackgroundColor(global::Android.Graphics.Color.White);
-        var statusTitle = new TextView(this) { Text = "服务运行状态", TextSize = 14 };
-        statusTitle.SetTextColor(global::Android.Graphics.Color.Rgb(105, 112, 124));
-        _status = new TextView(this) { Text = "已停止", TextSize = 20 };
-        _status.SetTextColor(global::Android.Graphics.Color.Rgb(35, 42, 55));
-        statusPanel.AddView(statusTitle, MatchWrap());
-        statusPanel.AddView(_status, MatchWrap());
-        AddSpaced(layout, statusPanel, 0, 14);
-
-        var clockPanel = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        clockPanel.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
-        clockPanel.SetBackgroundColor(global::Android.Graphics.Color.White);
-
-        var clockTitle = new TextView(this)
-        {
-            Text = "时间信息（每秒刷新）",
-            TextSize = 14
-        };
-        clockTitle.SetTextColor(global::Android.Graphics.Color.Rgb(105, 112, 124));
-        _systemTime = new TextView(this)
-        {
-            Text = "系统时间：----/--/-- --:--:--",
-            TextSize = 18,
-            Typeface = global::Android.Graphics.Typeface.Monospace
-        };
-        _systemTime.SetTextColor(global::Android.Graphics.Color.Rgb(35, 42, 55));
-        _runtime = new TextView(this)
-        {
-            Text = "运行时间：00:00:00",
-            TextSize = 18,
-            Typeface = global::Android.Graphics.Typeface.Monospace
-        };
-        _runtime.SetTextColor(global::Android.Graphics.Color.Rgb(35, 42, 55));
-        clockPanel.AddView(clockTitle, MatchWrap());
-        clockPanel.AddView(_systemTime, MatchWrap());
-        clockPanel.AddView(_runtime, MatchWrap());
-        AddSpaced(layout, clockPanel, 0, 20);
-
-        _start = new Button(this) { Text = "启动服务" };
-        _stop = new Button(this) { Text = "停止服务", Enabled = false };
+        var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        _start = ActionButton("启动服务", Blue);
+        _stop = ActionButton("停止服务", Color.Rgb(53, 65, 84));
         _start.Click += (_, _) => StartServer();
         _stop.Click += (_, _) => StopServer();
-        AddSpaced(layout, _start, 0, 8);
-        AddSpaced(layout, _stop, 0, 8);
+        actions.AddView(_start, new LinearLayout.LayoutParams(0, Dp(54), 1));
+        var actionGap = new View(this);
+        actions.AddView(actionGap, new LinearLayout.LayoutParams(Dp(10), 1));
+        actions.AddView(_stop, new LinearLayout.LayoutParams(0, Dp(54), 1));
+        page.AddView(actions);
+        Space(page, 20);
 
-        _autoStartAfterBoot = new CheckBox(this)
-        {
-            Text = "手机重启后自动启动服务",
-            Checked = ServerPreferences.GetAutoStartAfterBoot(this)
-        };
+        SectionTitle(page, "服务信息", "SERVICE INFO");
+        var metrics = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        var tcp = Card(metrics, 14);
+        AddText(tcp, "TCP 游戏端口", 12, Muted, false);
+        _tcpValue = AddText(tcp, "14001", 23, White, true);
+        AddText(tcp, "客户端连接入口", 11, Muted, false);
+        var gateway = Card(metrics, 14);
+        AddText(gateway, "网关端口", 12, Muted, false);
+        _gatewayValue = AddText(gateway, "38880", 23, White, true);
+        AddText(gateway, "登录网关入口", 11, Muted, false);
+        metrics.AddView(tcp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        var metricGap = new View(this);
+        metrics.AddView(metricGap, new LinearLayout.LayoutParams(Dp(10), 1));
+        metrics.AddView(gateway, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        page.AddView(metrics);
+        Space(page, 10);
+
+        var timeCard = Card(page, 14);
+        var timeRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        var timeCol = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        AddText(timeCol, "设备时间", 11, Muted, false);
+        _systemTime = AddText(timeCol, "--:--:--", 15, White, true);
+        var runtimeCol = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        AddText(runtimeCol, "本次运行时长", 11, Muted, false);
+        _runtime = AddText(runtimeCol, "00:00:00", 15, White, true);
+        timeRow.AddView(timeCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        timeRow.AddView(runtimeCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        timeCard.AddView(timeRow);
+        Space(page, 22);
+
+        SectionTitle(page, "运行设置", "PREFERENCES");
+        var settings = Card(page, 14);
+        _autoStartAfterBoot = new CheckBox(this) { Text = "手机重启后自动启动服务", Checked = ServerPreferences.GetAutoStartAfterBoot(this) };
+        _autoStartAfterBoot.SetTextColor(White);
+        _autoStartAfterBoot.ButtonTintList = Android.Content.Res.ColorStateList.ValueOf(Blue);
         _autoStartAfterBoot.Click += (_, _) =>
         {
             ServerPreferences.SetAutoStartAfterBoot(this, _autoStartAfterBoot.Checked);
-            ServerLog.Info(_autoStartAfterBoot.Checked
-                ? "已启用开机自动启动（需系统允许后台启动）"
-                : "已关闭开机自动启动");
+            ServerLog.Info(_autoStartAfterBoot.Checked ? "已启用开机自动启动（需系统允许后台启动）" : "已关闭开机自动启动");
         };
-        AddSpaced(layout, _autoStartAfterBoot, 0, 6);
-
-        _batterySettings = new Button(this) { Text = GetBatteryOptimizationLabel() };
+        settings.AddView(_autoStartAfterBoot);
+        _batterySettings = ActionButton(GetBatteryOptimizationLabel(), Color.Rgb(37, 49, 69));
+        _batterySettings.TextSize = 13;
         _batterySettings.Click += (_, _) => OpenBatteryOptimizationSettings();
-        AddSpaced(layout, _batterySettings, 0, 18);
+        settings.AddView(_batterySettings, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(46)));
+        Space(page, 22);
 
-        var infoTitle = new TextView(this)
-        {
-            Text = "当前版本说明",
-            TextSize = 17,
-            Typeface = global::Android.Graphics.Typeface.DefaultBold
-        };
-        infoTitle.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
-        AddSpaced(layout, infoTitle, 0, 6);
-
-        var note = new TextView(this)
-        {
-            Text = "这是独立的 Android 服务端。当前已接入游戏核心启动流程；账号生产认证及真机登录兼容性仍需验证。",
-            TextSize = 14
-        };
-        note.SetTextColor(global::Android.Graphics.Color.Rgb(95, 102, 114));
-        AddSpaced(layout, note, 0, 20);
-
-        var storageTitle = new TextView(this)
-        {
-            Text = "数据与备份",
-            TextSize = 17,
-            Typeface = global::Android.Graphics.Typeface.DefaultBold
-        };
-        storageTitle.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
-        AddSpaced(layout, storageTitle, 0, 6);
-
-        var storageNote = new TextView(this)
-        {
-            Text = "运行数据保存在应用私有目录。备份目标目录：Download/备份/",
-            TextSize = 14
-        };
-        storageNote.SetTextColor(global::Android.Graphics.Color.Rgb(95, 102, 114));
-        AddSpaced(layout, storageNote, 0, 0);
-
-        var logTitle = new TextView(this)
-        {
-            Text = "运行日志",
-            TextSize = 17,
-            Typeface = global::Android.Graphics.Typeface.DefaultBold
-        };
-        logTitle.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
-        AddSpaced(layout, logTitle, 22, 8);
-
-        var logActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        var pauseLog = new Button(this) { Text = "暂停滚动" };
-        var clearLog = new Button(this) { Text = "清空显示" };
-        pauseLog.Click += (_, _) =>
-        {
-            _logPaused = !_logPaused;
-            pauseLog.Text = _logPaused ? "继续滚动" : "暂停滚动";
-        };
-        clearLog.Click += (_, _) =>
-        {
-            _visibleLogs.Clear();
-            if (_logText is not null) _logText.Text = "日志显示已清空（文件日志仍保留）";
-        };
-        logActions.AddView(pauseLog, new LinearLayout.LayoutParams(0, Dp(48), 1));
-        logActions.AddView(clearLog, new LinearLayout.LayoutParams(0, Dp(48), 1));
-        AddSpaced(layout, logActions, 0, 6);
+        var logHeader = new LinearLayout(this) { Orientation = Orientation.Horizontal, Gravity = GravityFlags.CenterVertical };
+        var logTitle = new TextView(this) { Text = "运行日志", TextSize = 17, Typeface = Typeface.DefaultBold };
+        logTitle.SetTextColor(White);
+        logHeader.AddView(logTitle, new LinearLayout.LayoutParams(0, Dp(32), 1));
+        var pause = SmallButton("暂停");
+        var clear = SmallButton("清空");
+        pause.Click += (_, _) => { _logPaused = !_logPaused; pause.Text = _logPaused ? "继续" : "暂停"; };
+        clear.Click += (_, _) => { _visibleLogs.Clear(); if (_logText is not null) _logText.Text = "日志显示已清空（文件日志仍保留）"; };
+        logHeader.AddView(pause);
+        var smallGap = new View(this);
+        logHeader.AddView(smallGap, new LinearLayout.LayoutParams(Dp(6), 1));
+        logHeader.AddView(clear);
+        page.AddView(logHeader);
+        Space(page, 8);
 
         _logScroll = new ScrollView(this);
-        _logScroll.SetBackgroundColor(global::Android.Graphics.Color.Rgb(25, 29, 36));
-        _logText = new TextView(this)
-        {
-            Text = "等待服务日志……",
-            TextSize = 12,
-            Typeface = global::Android.Graphics.Typeface.Monospace
-        };
-        _logText.SetTextColor(global::Android.Graphics.Color.Rgb(220, 226, 235));
-        _logText.SetPadding(Dp(12), Dp(12), Dp(12), Dp(12));
+        _logScroll.SetBackgroundColor(Panel);
+        _logScroll.Background = Rounded(Panel, 14);
+        _logText = new TextView(this) { Text = "等待服务日志……", TextSize = 11, Typeface = Typeface.Monospace };
+        _logText.SetTextColor(Color.Rgb(196, 211, 231));
+        _logText.SetPadding(Dp(13), Dp(13), Dp(13), Dp(13));
         _logScroll.AddView(_logText);
-        var logParams = MatchWrap();
-        logParams.Height = Dp(260);
-        layout.AddView(_logScroll, logParams);
+        page.AddView(_logScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(220)));
 
-        scroll.AddView(layout);
-        SetContentView(scroll);
+        var footer = new TextView(this) { Text = "ZX GAME SERVER  •  ANDROID HOST", TextSize = 10, Gravity = GravityFlags.Center };
+        footer.SetTextColor(Color.Rgb(91, 106, 128));
+        var footerParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(44));
+        footerParams.TopMargin = Dp(12);
+        page.AddView(footer, footerParams);
 
-        if (OperatingSystem.IsAndroidVersionAtLeast(33) &&
-            CheckSelfPermission(Manifest.Permission.PostNotifications) != Permission.Granted)
+        SetContentView(root);
+        if (OperatingSystem.IsAndroidVersionAtLeast(33) && CheckSelfPermission(Manifest.Permission.PostNotifications) != Android.Content.PM.Permission.Granted)
             RequestPermissions([Manifest.Permission.PostNotifications], 100);
+    }
+
+    private LinearLayout Card(LinearLayout parent, int radius)
+    {
+        var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        card.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
+        card.Background = Rounded(Panel, radius);
+        return card;
+    }
+
+    private TextView AddText(LinearLayout parent, string text, float size, int color, bool bold)
+    {
+        var view = new TextView(this) { Text = text, TextSize = size };
+        view.SetTextColor(color);
+        if (bold) view.Typeface = Typeface.DefaultBold;
+        var p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+        p.BottomMargin = Dp(4);
+        parent.AddView(view, p);
+        return view;
+    }
+
+    private void SectionTitle(LinearLayout parent, string title, string subtitle)
+    {
+        var row = new LinearLayout(this) { Orientation = Orientation.Horizontal, Gravity = GravityFlags.CenterVertical };
+        var left = new TextView(this) { Text = title, TextSize = 17, Typeface = Typeface.DefaultBold };
+        left.SetTextColor(White);
+        row.AddView(left, new LinearLayout.LayoutParams(0, Dp(34), 1));
+        var right = new TextView(this) { Text = subtitle, TextSize = 9 };
+        right.SetTextColor(Muted);
+        row.AddView(right);
+        parent.AddView(row);
+        Space(parent, 8);
+    }
+
+    private Button ActionButton(string text, int color)
+    {
+        var b = new Button(this) { Text = text, TextSize = 15, AllCaps = false };
+        b.SetTextColor(Color.White);
+        b.Background = Rounded(color, 14);
+        return b;
+    }
+
+    private Button SmallButton(string text)
+    {
+        var b = new Button(this) { Text = text, TextSize = 11, AllCaps = false };
+        b.SetTextColor(Color.Rgb(197, 210, 229));
+        b.Background = Rounded(Color.Rgb(37, 49, 69), 10);
+        return b;
+    }
+
+    private GradientDrawable Rounded(int color, int radius)
+    {
+        var d = new GradientDrawable();
+        d.SetColor(color);
+        d.SetCornerRadius(Dp(radius));
+        return d;
+    }
+
+    private void Space(LinearLayout parent, int height)
+    {
+        parent.AddView(new View(this), new LinearLayout.LayoutParams(1, Dp(height)));
     }
 
     protected override void OnResume()
@@ -230,33 +255,21 @@ public sealed class MainActivity : Activity
 
     protected override void OnPause()
     {
-        if (_clockTick is not null)
-            _clockHandler?.RemoveCallbacks(_clockTick);
+        if (_clockTick is not null) _clockHandler?.RemoveCallbacks(_clockTick);
         ServerLog.LineWritten -= HandleLogLine;
         base.OnPause();
     }
 
     private void TickClock()
     {
-        if (_systemTime is not null)
-            _systemTime.Text = "系统时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
-        // Service start/stop is asynchronous relative to the button tap.
-        // Polling here keeps the visible controls in sync with OnStartCommand/OnDestroy.
+        if (_systemTime is not null) _systemTime.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         RefreshServiceState();
-
         if (_runtime is not null)
         {
-            var elapsed = ServerForegroundService.IsActive
-                ? Math.Max(0L, SystemClock.ElapsedRealtime() - ServerForegroundService.StartedElapsedRealtime)
-                : 0L;
-            var totalSeconds = elapsed / 1000L;
-            var hours = totalSeconds / 3600L;
-            var minutes = (totalSeconds % 3600L) / 60L;
-            var seconds = totalSeconds % 60L;
-            _runtime.Text = $"运行时间：{hours:D2}:{minutes:D2}:{seconds:D2}";
+            var elapsed = ServerForegroundService.IsActive ? Math.Max(0L, SystemClock.ElapsedRealtime() - ServerForegroundService.StartedElapsedRealtime) : 0L;
+            var seconds = elapsed / 1000L;
+            _runtime.Text = $"{seconds / 3600L:D2}:{(seconds % 3600L) / 60L:D2}:{seconds % 60L:D2}";
         }
-
         if (_clockTick is not null && _clockHandler is not null)
         {
             _clockHandler.RemoveCallbacks(_clockTick);
@@ -264,49 +277,30 @@ public sealed class MainActivity : Activity
         }
     }
 
-    private void HandleLogLine(string line)
-    {
-        _clockHandler?.Post(() => AppendLogLine(line, true));
-    }
+    private void HandleLogLine(string line) => _clockHandler?.Post(() => AppendLogLine(line, true));
 
     private void AppendLogLine(string line, bool follow)
     {
         if (_logText is null) return;
         _visibleLogs.Enqueue(line);
         while (_visibleLogs.Count > 200) _visibleLogs.Dequeue();
-        _logText.Text = string.Join(global::System.Environment.NewLine, _visibleLogs);
-        if (follow && !_logPaused)
-            _logScroll?.Post(() => _logScroll.FullScroll(FocusSearchDirection.Down));
+        _logText.Text = string.Join(Environment.NewLine, _visibleLogs);
+        if (follow && !_logPaused) _logScroll?.Post(() => _logScroll.FullScroll(FocusSearchDirection.Down));
     }
 
     private void RefreshServiceState()
     {
         var active = ServerForegroundService.IsActive;
-
-        // Android starts/stops services asynchronously. Keep both buttons locked
-        // while the requested transition is pending, rather than allowing a
-        // second tap before OnStartCommand/OnDestroy updates IsActive.
         if (_serviceTransitionPending)
         {
-            if (active == _expectedServiceActive)
-            {
-                _serviceTransitionPending = false;
-            }
-            else if (global::System.Environment.TickCount64 - _serviceTransitionStartedAt > 15000)
-            {
-                // Recover the UI if Android rejects the request or the service
-                // never reaches the requested state.
-                _serviceTransitionPending = false;
-            }
+            if (active == _expectedServiceActive) _serviceTransitionPending = false;
+            else if (Environment.TickCount64 - _serviceTransitionStartedAt > 15000) _serviceTransitionPending = false;
         }
-
         if (_status is not null)
         {
-            _status.Text = _serviceTransitionPending
-                ? (_expectedServiceActive ? "正在启动服务…" : "正在停止服务…")
-                : active ? ServerForegroundService.RuntimeStatus : "已停止";
+            _status.Text = _serviceTransitionPending ? (_expectedServiceActive ? "正在启动…" : "正在停止…") : active ? ServerForegroundService.RuntimeStatus : "已停止";
+            _status.SetTextColor(active ? Green : White);
         }
-
         if (_start is not null) _start.Enabled = !_serviceTransitionPending && !active;
         if (_stop is not null) _stop.Enabled = !_serviceTransitionPending && active;
     }
@@ -315,18 +309,12 @@ public sealed class MainActivity : Activity
     {
         var power = GetSystemService(PowerService) as PowerManager;
         if (power is null) return "电池优化设置";
-        var exempt = power.IsIgnoringBatteryOptimizations(PackageName);
-        return exempt ? "电池优化：系统已豁免" : "电池优化：查看系统设置";
+        return power.IsIgnoringBatteryOptimizations(PackageName) ? "电池优化：系统已豁免" : "电池优化：查看系统设置";
     }
 
     private void OpenBatteryOptimizationSettings()
     {
-        try
-        {
-            var intent = new Intent(Settings.ActionIgnoreBatteryOptimizationSettings);
-            StartActivity(intent);
-            ServerLog.Info("已打开系统电池优化设置；是否豁免由用户自行决定");
-        }
+        try { StartActivity(new Intent(Settings.ActionIgnoreBatteryOptimizationSettings)); ServerLog.Info("已打开系统电池优化设置；是否豁免由用户自行决定"); }
         catch (Exception ex)
         {
             ServerLog.Warn("无法打开电池优化设置：" + ex.Message);
@@ -337,62 +325,30 @@ public sealed class MainActivity : Activity
 
     private int Dp(int value) => (int)(value * _density + 0.5f);
 
-    private LinearLayout.LayoutParams MatchWrap() =>
-        new(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
-
-    private void AddSpaced(LinearLayout parent, View view, int top, int bottom)
-    {
-        var parameters = MatchWrap();
-        parameters.TopMargin = Dp(top);
-        parameters.BottomMargin = Dp(bottom);
-        parent.AddView(view, parameters);
-    }
-
     private void StartServer()
     {
         if (_serviceTransitionPending || ServerForegroundService.IsActive) return;
-
-        _serviceTransitionPending = true;
-        _expectedServiceActive = true;
-        _serviceTransitionStartedAt = global::System.Environment.TickCount64;
+        _serviceTransitionPending = true; _expectedServiceActive = true; _serviceTransitionStartedAt = Environment.TickCount64;
         RefreshServiceState();
-
         try
         {
             var intent = new Intent(this, typeof(ServerForegroundService));
-            if (OperatingSystem.IsAndroidVersionAtLeast(26))
-                StartForegroundService(intent);
-            else
-                StartService(intent);
+            if (OperatingSystem.IsAndroidVersionAtLeast(26)) StartForegroundService(intent); else StartService(intent);
         }
-        catch (Exception ex)
-        {
-            _serviceTransitionPending = false;
-            ServerLog.Error("提交启动请求失败：" + ex);
-            RefreshServiceState();
-        }
+        catch (Exception ex) { _serviceTransitionPending = false; ServerLog.Error("提交启动请求失败：" + ex); RefreshServiceState(); }
     }
 
     private void StopServer()
     {
         if (_serviceTransitionPending || !ServerForegroundService.IsActive) return;
-
-        _serviceTransitionPending = true;
-        _expectedServiceActive = false;
-        _serviceTransitionStartedAt = global::System.Environment.TickCount64;
+        _serviceTransitionPending = true; _expectedServiceActive = false; _serviceTransitionStartedAt = Environment.TickCount64;
         RefreshServiceState();
-
         try
         {
-            var stopIntent = new Intent(this, typeof(ServerForegroundService));
-            stopIntent.SetAction(ServerForegroundService.ActionStop);
-            StartService(stopIntent);
+            var intent = new Intent(this, typeof(ServerForegroundService));
+            intent.SetAction(ServerForegroundService.ActionStop);
+            StartService(intent);
         }
-        catch (Exception ex)
-        {
-            _serviceTransitionPending = false;
-            ServerLog.Error("提交停止请求失败：" + ex);
-            RefreshServiceState();
-        }
+        catch (Exception ex) { _serviceTransitionPending = false; ServerLog.Error("提交停止请求失败：" + ex); RefreshServiceState(); }
     }
 }
