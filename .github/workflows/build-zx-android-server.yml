@@ -197,16 +197,19 @@ jobs:
 
           activity = Path('zx-android-server-app/MainActivity.cs')
           source = activity.read_text(encoding='utf-8')
+          source = source.replace('global::System.global::System.Environment.', 'global::System.Environment.')
           source = source.replace('Environment.', 'global::System.Environment.')
           source = source.replace('global::System.global::System.Environment.', 'global::System.Environment.')
           activity.write_text(source, encoding='utf-8')
-          print('Qualified System.Environment references in MainActivity.cs')
 
           service = Path('zx-android-server-app/ServerForegroundService.cs')
           source = service.read_text(encoding='utf-8')
-          source = source.replace('catch (OperationCanceledException)', 'catch (global::System.OperationCanceledException)')
+          source = source.replace('global::System.OperationCanceledException', '__SYSTEM_OCE__')
+          source = source.replace('OperationCanceledException', 'global::System.OperationCanceledException')
+          source = source.replace('__SYSTEM_OCE__', 'global::System.OperationCanceledException')
           service.write_text(source, encoding='utf-8')
-          print('Qualified System.OperationCanceledException in ServerForegroundService.cs')
+
+          print('Applied fully qualified System.Environment and System.OperationCanceledException names')
           PY
           grep -n -E 'Environment|OperationCanceledException' zx-android-server-app/MainActivity.cs zx-android-server-app/ServerForegroundService.cs
 
