@@ -94,7 +94,7 @@ jobs:
       - name: Upload server lifecycle audit
         uses: actions/upload-artifact@v4
         with:
-          name: server-lifecycle-audit-${ github.run_number }}
+          name: server-lifecycle-audit-${{ github.run_number }}
           path: server-lifecycle-audit.txt
           if-no-files-found: error
           retention-days: 14
