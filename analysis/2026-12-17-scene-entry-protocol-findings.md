@@ -434,3 +434,17 @@ GitHub Actions 自动构建已触发：
 - run 49978957056：由版本号变更触发，Gradle setup 阶段运行中。
 
 由于两次连续 push 触发了两个工作流，最终只以版本提交 9e8037810dc3a1eeba73287718c908678ebe8095 对应的 run 49978957056 的 APK 版本为 0.5.8。构建尚未结束，本报告不宣称 APK 已发布或客户端已运行通过。
+## 0.5.9 职业编号纠正：DCharacter.Profession / DHuman.Profession 不是 classSN
+
+继续沿着客户端实际调用链检查后，确认 0.5.8 的 TEST_PROFESSION=1 仍不合适。协议反编译源码显示：
+- DCharacter.Profession 是 DCharacter 的 field 4；SCCharacterQuery 的 field 1 是 repeated DCharacter。
+- DHuman.Profession 同样是 field 4；HeroMod.InitRoleBaseData 将它赋给 HeroMod.ProfessionSn，并立即调用 ConfTransJob.Get(ProfessionSn)。
+- DSceneRoleStruct.ProfessionSn 是场景角色结构中的职业编号；ActorHuman.SetProfessionSn 同样调用 ConfTransJob.Get(professionSn)。因此这些职业字段应使用 conf_TransJob.sn，而不是 conf_Character.classSN。
+
+有效 ConfData 中 conf_Character.sn=1 的 transJob BLOB 解码为 3 个职业 SN：[1001, 1102, 1103]。客户端 UI_CreateCharacter.OnRefreshTrans 明确按 conf.transJob 数组创建选项，并默认 SelectByIndex(0)，也就是第一个职业 1001。conf_TransJob 中 sn=1001 的记录存在，basicJob=1、transNum=1、camp=0。因此新建 SN=1 角色后，首选职业应为 1001；这比 1 更符合客户端的角色创建默认路径。
+
+已将服务端 TEST_PROFESSION 从 1 改为 1001。此常量同时用于 SCCharacterQuery 的 DCharacter field4、SCCharacterCreate 的 DCharacter field4、SCInitRoleBaseData 的 DHuman field4，以及 SCRoleEnterScene 的 DSceneRoleStruct.ProfessionSn。角色 SN 仍为 1，模型/性别由 conf_Character.sn=1 解析。
+
+版本更新为 0.5.9 / versionCode 42。提交：fb8d3aeda8cef0cfccfb033553a377c054429145（职业修正）、506573f111c1f20d4b477f55d11311cc3169eb93（版本号）、781d7461cbcc191613c1aa17aaebc327bbe9961a（触发最终构建）。最终构建 run 49979355679，目标 head SHA 506573f111c1f20d4b477f55d11311cc3169eb93；当前仍在运行。
+
+注意：这次职业值 1001 是由角色配置 transJob[0] 与客户端默认选项逻辑共同支持的强证据，但尚未在真实客户端运行中验证服务端返回后最终人物模型/职业 UI 表现。
