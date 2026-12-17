@@ -179,11 +179,11 @@ jobs:
           ./tools/ilspycmd -l c output/exports/script_lib_ILProject.dll > output/type-list.txt 2> output/type-list.log
           echo "type-list exit=$?"
           cat output/type-list.log | tail -80
-          for TYPE in GOEGame.Login GOEGame.NetMod GOEGame.TcpClient NetMod TcpClient; do
+          for TYPE in GOEGame.LoginMod GOEGame.Message.MsgILDef GOEGame.Message.MsgILParser GOEGame.Message.CSLogin GOEGame.Message.SCLogin GOEGame.Message.CSAccountReconnect GOEGame.Message.SCAccountReconnectResult GOEGame.Message.CSCharacterQuery GOEGame.Message.SCCharacterQuery GOEGame.Message.DCharacter GOEGame.Message.CSCharacterLogin GOEGame.Message.SCCharacterLogin GOEGame.Login.UI_LoginServer GOEGame.Login.UI_LoginServerList GOEGame.Login.UIItem_ServerInfo GOEGame.Login.UIItem_MyServer GOEGame.Login.UIItem_ServerList GOEGame.ILNetworkMod; do
             SAFE="$(echo "$TYPE" | tr '.+' '__')"
             ./tools/ilspycmd -t "$TYPE" output/exports/script_lib_ILProject.dll > "output/decompiled/$SAFE.cs" 2> "output/decompiled/$SAFE.log"
             echo "$TYPE exit=$?"
-            tail -30 "output/decompiled/$SAFE.log"
+            tail -15 "output/decompiled/$SAFE.log"
           done
           grep -R -n -E "CSLogin|OnSCLogin|CSAccountReconnect|InitAllMsgType|MsgHandler|LoginGateWay" output/decompiled > output/decompiled-login-protocol-hits.txt || true
           exit 0
