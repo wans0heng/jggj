@@ -42,13 +42,13 @@ jobs:
       - name: Patch only SERVER_LIST_HOST in config.txt
         run: |
           set -e
-          unzip -q work/original/client.apk -d work/unpacked
-          test -f work/unpacked/assets/config.txt
+          cp work/original/client.apk work/client-unsigned.apk
+          mkdir -p work/patch/assets
+          unzip -p work/original/client.apk assets/config.txt > work/patch/assets/config.txt
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("work/unpacked/assets/config.txt")
-          raw=p.read_text()
-          lines=raw.splitlines()
+          p=Path("work/patch/assets/config.txt")
+          lines=p.read_text().splitlines()
           found=0
           out=[]
           for line in lines:
@@ -73,11 +73,10 @@ jobs:
       - name: Repack, align and sign patched client
         run: |
           set -e
-          rm -rf work/unpacked/META-INF
-          cd work/unpacked
-          zip -qr ../client-unsigned.apk . -x 'lib/*/*.so'
-          find lib -type f -name '*.so' -print0 | xargs -0 -r zip -0 -q ../client-unsigned.apk
+          cd work/patch
+          zip -u ../client-unsigned.apk assets/config.txt
           cd ../..
+          zip -d work/client-unsigned.apk 'META-INF/*' >/dev/null || true
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -f 4 work/client-unsigned.apk work/client-aligned.apk
           keytool -genkeypair -v -keystore work/client-test-signing.jks \
