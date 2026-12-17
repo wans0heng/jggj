@@ -13,4 +13,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <AndroidAsset Include="../ZxGame/data/**/*" Link="data/%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="../ZxGame/s2c_template.txt" Link="s2c_template.txt" />
+  </ItemGroup>
 </Project>
