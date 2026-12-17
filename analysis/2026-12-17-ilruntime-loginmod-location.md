@@ -2,11 +2,21 @@
 
 ## 新发现：登录业务不只在 libil2cpp.so
 
-在已保存的客户端分析归档 `netmod-connect-callback-analysis` 中，找到 ILRuntime 程序集：
+在已保存的客户端分析归档 `netmod-connect-callback-analysis` 中，找到两份 ILRuntime 程序集：
 
 - `ilproject-pe-repaired/script_lib_ILProject`
+  - SHA-256：`aecc4ac7d9ecc4a0855f0a12bc170d1b1a8a74918e96c6f60a4ade1d9f2e556f`
 - `ilproject-pe-repaired/a9902510919229aa1a20578c3c96d037_ILProject`
-- 对应类型清单：`ilproject-decompiled/77eb65ae9af4eecc.types.txt`、`ilproject-decompiled/aecc4ac7d9ecc4a0.types.txt`
+  - SHA-256：`77eb65ae9af4eeccc41b566dd36954028d6362aef235b27f49f4867a5b7089d6`
+
+对应类型清单：
+
+- `ilproject-decompiled/77eb65ae9af4eecc.types.txt`
+- `ilproject-decompiled/aecc4ac7d9ecc4a0.types.txt`
+
+两份程序集的类型清单均包含 `GOEGame.LoginMod`。第二份比第一份多出15个 `GOEGame.PcMountFlight.*` / `GOEGame.MaintenanceReconnect` 类型；两份程序集不是字节级相同，不能随意把其中一份当成另一份的完全替代品。
+
+## LoginMod 类型证据
 
 类型清单明确包含：
 
@@ -23,7 +33,7 @@
 
 ## LoginMod 相关字符串证据
 
-对 `script_lib_ILProject` 的 UTF-16 字符串进行本地扫描，发现以下连续登录流程标识：
+对两份程序集的 UTF-16 字符串进行本地扫描，均发现以下登录流程标识：
 
 - 登录 API URL：`https://lb.zxgl.net/game/login`
 - 本地替换 URL：`http://127.0.0.1:19011/login`
@@ -54,7 +64,7 @@
 
 ## 下一步优先级
 
-1. 对 `script_lib_ILProject` 和另一份 `*_ILProject` 做 .NET/ILRuntime MethodDef 与 IL 方法体解析，优先定位 `GOEGame.LoginMod` 的 `Start`、`OnCSLogin`、`SCLogin`、`ConnectServer`。
+1. 对两份 ILRuntime 程序集做 .NET/ILRuntime MethodDef 与 IL 方法体解析，优先定位 `GOEGame.LoginMod` 的 `Start`、`OnCSLogin`、`SCLogin`、`ConnectServer`。
 2. 确认 LoginMod 是否订阅 `GOEGame.Events.Net.CSLogin`，以及事件回调是否构造/发送登录协议。
 3. 把 ILRuntime 回调链与原生 `NetMod.Send -> TcpClient.Send`、帧编码链对齐，确认 30101 的消息号和 protobuf 字段。
 4. 保留当前全量 native delegate-writer 扫描结果作交叉验证；不要仅凭字符串命中修改客户端补丁。
