@@ -838,3 +838,27 @@ artifact 同时包含 `server-data-manager-selection.txt`（ARM64 原生反汇�
 结合 `ServerData` 布局（ip 偏移 `0x20`、port 偏移 `0x28`），已确认客户端 TCP 连接最终使用的参数形态就是选中服务器对象的 IP 字符串和端口整数。不过 `LoginMod` 的 ILProject 调用点没有在本轮产物中恢复，故尚不能声称已从源代码层证明具体调用处读取这两个字段；下一轮将专门反汇编 NetMod.Connect、连接成功/失败回调，并继续追踪调用桥接与选服状态切换。
 
 本轮没有新增登录消息 ID，也没有运行时连接/登录抓包。服务端仍需提供与当前选服返回数据一致的 ip/port，并实现此前确认的 TCP 握手消息。
+
+
+## 二十九、Actions run 24：NetMod TCP 连接回调与 PatchEntry 入口复核（2026-12-17）
+
+Actions run `49960165120`（run number 24）已成功完成，job `153993185968` 全部步骤成功；artifact `17073177380`（`original-client-gateway-protocol-flow`，52,873,004 bytes，SHA-256 `591d55357e38e1fc3b721d139c95c0fd452fcb4435e61cc45d4100988c6eb57f`）已下载并检查。本轮新增可读文件包括 `netmod-connect-lifecycle.txt`、`server-data-manager-selection.txt` 和六份 PatchEntry 定向反编译源码。
+
+### PatchEntry 实际入口
+
+六个唯一 ClientPatch 程序集的 `PatchEntry.Initialize()` 反编译结果一致：均调用 `PatchHost.Install(new DiagnosticPatch())`。这证明每个候选程序集都以 DiagnosticPatch 作为安装入口；结合第二十八节已确认当前 bundle map 指向 SHA-256 `17b1635f…bb19b` 的变体，当前资源映射目标也具有该安装入口。但这仍是静态程序集证据，不代表设备运行时已验证 PatchHost 成功加载并执行。
+
+### TCP Connect 与连接成功回调
+
+本轮 ARM64 反汇编复核了以下链路：
+
+- `NetMod.Connect(string ip, int port)` RVA `0x12CE18C` 从 NetMod 实例偏移 `0x18` 取出 TcpClient 实例，然后将原始参数继续交给 `TcpClient.Connect(string ip, int port)` RVA `0xFACC74`；该包装层没有改写 ip/port。
+- `TcpClient.Connect` 入口按 AArch64 调用约定接收 x1=ip 字符串、w2=port，并将其分别保存到 TcpClient 对象偏移 `0x90`、`0x98`，随后进入连接状态/异步连接处理。此项与第二十八节的 ServerData ip/port 字段布局相互吻合。
+- `NetMod.onTcpClientConnected()` RVA `0x12CE70C` 会先清零 NetMod 的重连计数，然后根据当前状态值选择两个回调槽位之一（对象偏移 `0x18` 或 `0x20`）并调用对应委托。由此确认连接成功后存在状态相关的回调分发；但本轮反汇编没有直接证明该委托的具体订阅者就是 `LoginMod.OnCSLogin`，也没有在该方法内看到直接构造/发送 `CSLogin(30101)` 的指令。
+- `NetMod.onTcpClientConnectFailed()` RVA `0x12CE798` 是独立失败回调，包含重连计数/延迟处理路径；它不能作为成功登录的证据。
+
+### 当前结论与未闭合点
+
+目前可确认：选服对象提供 ip/port → `NetMod.Connect(ip, port)` 原样转交 → `TcpClient.Connect` 保存参数并启动连接 → 成功回调按状态分发委托。尚未闭合的关键一跳是：哪个委托订阅者在何种状态下调用 `LoginMod.OnCSLogin` 并发送 `CSLogin(30101)`。本轮没有新增核心消息 ID，也没有运行时 TCP 抓包或真实登录验证。
+
+下一轮应继续追踪 `NetMod.Init` 中成功/失败委托的绑定对象、登录模块对连接事件的订阅，以及选服确认后触发 `NetMod.Connect` 的上游调用点；目标是把上述状态分发具体映射到 `CSLogin(30101)`，而不是仅凭方法名称推断。
