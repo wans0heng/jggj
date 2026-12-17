@@ -1,8 +1,8 @@
 namespace Zx.Android.Server.App.Protocol;
 
 /// <summary>
-/// Message identifiers explicitly recovered from the original client.
-/// This is a verified subset, not the complete InitAllMsgType registry.
+/// Message identifiers recovered from the original ILProject dynamic assembly.
+/// This enum is the login/character-flow subset, not the full 1,559-entry registry.
 /// </summary>
 internal enum KnownMessageIds : uint
 {
@@ -12,6 +12,7 @@ internal enum KnownMessageIds : uint
     ScAccountReconnectResult = 30104,
     ScSendQueueInfo = 30105,
     CsCancelLoginLineUp = 30106,
+    CsHostingLogin = 30107,
 
     CsCharacterQuery = 30201,
     ScCharacterQuery = 30202,
@@ -23,5 +24,21 @@ internal enum KnownMessageIds : uint
     ScCharacterLogin = 30208,
     ScInitRoleBaseData = 30209,
     ScInitRoleDetailData = 30210,
-    ScKick = 30216
+    ScQueryAllHumans = 30214,
+    ScKick = 30216,
+    CsRandomName = 30217,
+    ScRandomName = 30218,
+    CsRoleLogout = 30219,
+    ScRoleLogout = 30220,
+    CsAccountLogout = 30221,
+    ScAccountLogout = 30222,
+    CsRefreshWhenDaySpan = 30223,
+    ScRefreshWhenDaySpan = 30224,
+    CsCharacterDeleteCancel = 30225,
+    ScCharacterDeleteCancel = 30226,
+    CsClientWakeUp = 30227,
+    CsDownloadAward = 30228,
+    ScDownloadAward = 30229,
+    ScVersionChange = 30230,
+    CsResetRegistrationId = 30231
 }
