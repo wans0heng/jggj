@@ -7,7 +7,7 @@ on:
       - ".github/workflows/analyze-client.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   analyze-client:
@@ -161,13 +161,13 @@ jobs:
           src=pathlib.Path("analysis-output/il2cpp/dump.cs")
           out=pathlib.Path("analysis-output/protocol-message-schemas.txt")
           if not src.exists():
-            out.write_text("IL2CPP dump.cs unavailable; schema extraction skipped.\\n")
+            out.write_text("IL2CPP dump.cs unavailable; schema extraction skipped.\n")
             raise SystemExit(0)
           text=src.read_text(errors="ignore")
           names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin"]
           result=[]
           for name in names:
-            matches=list(re.finditer(r"\\b(?:class|struct)\\s+"+re.escape(name)+r"\\b",text))
+            matches=list(re.finditer(r"\b(?:class|struct)\s+"+re.escape(name)+r"\b",text))
             result.append("\\n===== "+name+" =====")
             if not matches:
               result.append("TYPE NOT FOUND")
@@ -185,11 +185,28 @@ jobs:
                     end=i+1; break
               block=text[start:end]
               for line in block.splitlines():
-                if re.search(r"public .*?(?:\\{|;)|WriteTo|MergeFrom|MessageID|\\[.*Field",line):
+                if re.search(r"public .*?(?:\{|;)|WriteTo|MergeFrom|MessageID|\[.*Field",line):
                   result.append(line[:500])
-          out.write_text("\\n".join(result)+"\\n")
+          out.write_text("\n".join(result)+"\n")
           print(out.read_text()[:18000])
           PY
+
+      - name: Commit protocol schema report to branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p analysis-output
+          test -f analysis-output/protocol-message-schemas.txt || echo "Protocol schema extraction unavailable." > analysis-output/protocol-message-schemas.txt
+          CONTENT="$(base64 -w0 analysis-output/protocol-message-schemas.txt)"
+          API="repos/${GITHUB_REPOSITORY}/contents/analysis/client-protocol-message-schemas.txt"
+          SHA="$(gh api "${API}?ref=${GITHUB_REF_NAME}" --jq .sha 2>/dev/null || true)"
+          if [ -n "$SHA" ]; then
+            gh api "$API" -X PUT -f message="Update extracted client protocol message schemas" -f branch="$GITHUB_REF_NAME" -f sha="$SHA" -f content="$CONTENT" >/dev/null
+          else
+            gh api "$API" -X PUT -f message="Add extracted client protocol message schemas" -f branch="$GITHUB_REF_NAME" -f content="$CONTENT" >/dev/null
+          fi
 
       - name: Create compact client analysis report
         if: always()
@@ -232,7 +249,8 @@ jobs:
             analysis-output/jadx-run.log
             analysis-output/il2cpp-dumper.log
             analysis-output/il2cpp-file-list.txt
-            analysis-output/il2cpp-relevant-symbols.txt\n            analysis-output/protocol-message-schemas.txt
+            analysis-output/il2cpp-relevant-symbols.txt
+            analysis-output/protocol-message-schemas.txt
             analysis-output/il2cpp/dump.cs
             analysis-output/il2cpp/stringliteral.json
             analysis-output/il2cpp/script.json
