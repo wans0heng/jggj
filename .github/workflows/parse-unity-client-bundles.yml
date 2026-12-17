@@ -111,7 +111,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import struct
-          src=Path("output/exports/script_lib_ILProject")
+          src=Path("output/exports/script_lib_ILProject_raw-script.bin")
           dst=Path("output/exports/script_lib_ILProject.dll")
           data=bytearray(src.read_bytes())
           data[0x3c:0x40]=struct.pack("<I",0x80)
@@ -160,7 +160,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import struct
-          src=Path("output/exports/script_lib_ILProject")
+          src=Path("output/exports/script_lib_ILProject_raw-script.bin")
           dst=Path("output/exports/script_lib_ILProject.dll")
           data=bytearray(src.read_bytes())
           data[0x3c:0x40]=struct.pack("<I",0x80)
