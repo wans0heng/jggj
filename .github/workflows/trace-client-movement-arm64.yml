@@ -1,0 +1,100 @@
+name: Trace Original Client Movement ARM64 Methods
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-client-movement-arm64.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: server-0.5.2-client-test-gateway
+          persist-credentials: true
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip llvm
+      - name: Download exact client binary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              entries=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not entries: raise SystemExit("APK not found")
+              with z.open(max(entries,key=lambda x:x.file_size)) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(name))
+          PY
+          sha256sum work/client.apk work/libil2cpp.so | tee output/sha256.txt
+          llvm-readelf -n work/libil2cpp.so | tee output/build-id.txt
+      - name: Verify build and disassemble movement sync methods
+        run: |
+          set -euo pipefail
+          BUILD_ID="$(grep -Eo 'Build ID: [0-9a-fA-F]{40}' output/build-id.txt | tail -1 | awk '{print $3}')"
+          echo "Detected Build ID: $BUILD_ID" | tee output/verification.txt
+          EXPECTED="bae1389691c47de697b63f1f1108ba7e33892ecc"
+          if [ "$BUILD_ID" != "$EXPECTED" ]; then
+            echo "Build ID mismatch; skipping all RVA disassembly." | tee -a output/verification.txt
+            exit 0
+          fi
+          echo "Exact Build ID match." | tee -a output/verification.txt
+          disasm() {
+            name="$1"; start="$2"; end="$3"
+            llvm-objdump -d --demangle --start-address="$start" --stop-address="$end" work/libil2cpp.so > "output/$name.txt"
+          }
+          disasm goe-entity-move-sync-on-sync-move 0x1d919f4 0x1d91b2c
+          disasm goe-entity-move-sync-on-sync-stop 0x1d91b2c 0x1d91c80
+          disasm goe-entity-move-sync-dequeue 0x1d90300 0x1d91428
+          disasm goe-entity-move-sync-dequeue-packet 0x1d91388 0x1d91428
+          disasm goe-entity-move-sync-jump 0x1d91428 0x1d91760
+          disasm goe-actor-entity-on-sync-move 0x1660828 0x16609a0
+          {
+            echo "### Movement method disassembly"
+            echo ""
+            echo "- Build ID: $BUILD_ID"
+            echo "- SHA-256:"
+            cat output/sha256.txt
+            echo "- Disassembled methods are based on script.json addresses from the same IL2CPP dump."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Persist disassembly in repository
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p analysis/client-movement-arm64-run-${{ github.run_id }}
+          cp -a output/. analysis/client-movement-arm64-run-${{ github.run_id }}/ 2>/dev/null || true
+          printf 'Run ID: %s\nCommit: %s\n' "${{ github.run_id }}" "${{ github.sha }}" > analysis/client-movement-arm64-run-${{ github.run_id }}/run.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-movement-arm64-run-${{ github.run_id }}
+          git diff --cached --quiet || git commit -m "analysis: preserve client movement ARM64 disassembly"
+          for attempt in 1 2 3; do
+            git fetch origin server-0.5.2-client-test-gateway
+            git rebase origin/server-0.5.2-client-test-gateway
+            if git push origin HEAD:server-0.5.2-client-test-gateway; then exit 0; fi
+            sleep 2
+          done
+          exit 1
