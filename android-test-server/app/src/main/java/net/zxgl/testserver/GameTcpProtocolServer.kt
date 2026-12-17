@@ -39,9 +39,11 @@ class GameTcpProtocolServer(
         private const val SC_CHARACTER_LOGIN = 30208
         private const val SC_INIT_ROLE_BASE = 30209
         private const val SC_INIT_ROLE_DETAIL = 30210
+        private const val SC_ROLE_ENTER_SCENE = 60001
         private const val SC_SCENE_OBJECT_ENTER_VIEW = 60003
         private const val SC_AFTER_ROLE_ENTER = 60026
 
+        private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
         private const val TEST_ROLE_NAME = "测试角色"
         private const val TEST_ROLE_SN = 1001
@@ -130,6 +132,7 @@ class GameTcpProtocolServer(
                             send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                             send(output, SC_INIT_ROLE_BASE, scInitRoleBase())
                             send(output, SC_INIT_ROLE_DETAIL, byteArrayOf())
+                            send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene())
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
                             val roleId = Proto.readVarintField(payload, 1) ?: TEST_ROLE_ID
@@ -221,6 +224,74 @@ class GameTcpProtocolServer(
             int32(7, 0)
             int32(8, 1)
             int32(9, 1)
+        }
+    }
+
+    /**
+     * Minimal single-player scene bootstrap for the locally restored client resources.
+     * Scene 301 is read from conf_Param INITIAL_SCENE; the spawn point is extracted
+     * from the Scene_01_HYC_Final ConfScene row. DVector3 is encoded as X/Y/Z float
+     * fields 1/2/3, matching the AOT struct property order.
+     */
+    private fun scRoleEnterScene(): ByteArray {
+        val spawn = Proto.message {
+            float32(1, 764.984375f)
+            float32(2, 51.3000488f)
+            float32(3, 765.5f)
+        }
+        val direction = Proto.message {
+            float32(1, 0f)
+            float32(2, 0f)
+            float32(3, 1f)
+        }
+        val sceneObject = Proto.message {
+            int64(1, TEST_ROLE_ID)
+            // Sn intentionally omitted: ActorHero.InitHeroData fills it from HeroMod.CharacterSn.
+            string(3, TEST_ROLE_NAME)
+            bytes(4, direction)
+            bytes(5, spawn)
+            int32(6, 1)
+            int32(8, 1) // EWorldObjectType.HUMAN
+            float32(10, 100f)
+            float32(11, 100f)
+            float32(14, 0f)
+            float32(15, 100f)
+            float32(16, 5f)
+            float32(22, 100f)
+            float32(23, 100f)
+        }
+        val sceneRoleStruct = Proto.message {
+            bytes(1, sceneObject)
+            int32(13, 0) // EPKMode.PEACE
+            int32(16, TEST_PROFESSION)
+            int32(25, 0)
+        }
+        val sceneRole = Proto.message {
+            float32(1, 100f)
+            float32(2, 0f)
+            float32(4, spawn)
+            bytes(5, sceneRoleStruct)
+            float32(8, 0f)
+            float32(9, 0f)
+            float32(10, 5f)
+            float32(11, 100f)
+            bytes(12, direction)
+            float32(13, 5f)
+        }
+        val stage = Proto.message {
+            int64(1, 1L)
+            int32(2, TEST_SCENE_SN)
+            bytes(3, spawn)
+            bytes(4, direction)
+            int32(5, 1)
+        }
+        return Proto.message {
+            bytes(1, stage)
+            bytes(2, sceneRole)
+            bytes(3, spawn)
+            int32(4, 1) // EChangeSceneType.LOGIN
+            int32(5, 0)
+            int32(6, 0)
         }
     }
 
