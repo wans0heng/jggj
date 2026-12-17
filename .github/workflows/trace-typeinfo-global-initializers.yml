@@ -7,13 +7,16 @@ on:
       - ".github/workflows/trace-typeinfo-global-initializers.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   trace:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 6.0.x
@@ -45,45 +48,62 @@ jobs:
           llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
           python3 - <<'PY' > work/typeinfo-xrefs.txt
           import re,collections
-          slots=[0x32852d8,0x3270468,0x32924f8,0x324c738,0x32a4fb8,0x3278120,0x32a4278,0x3259778,0x3295b68,0x3249de8]
-          metadata=[0x3340548,0x333da28,0x333dc68,0x333f7b0,0x33411b0,0x3341c08,0x3342268,0x3343758,0x3343a80,0x3344380,0x3344d90]
-          targets=slots+metadata
+          targets={
+            0x32852d8:"createModules slot 1",0x3270468:"createModules slot 2",
+            0x32924f8:"createModules slot 3",0x324c738:"createModules slot 4",
+            0x32a4fb8:"createModules slot 5",0x3278120:"createModules slot 6",
+            0x32a4278:"createModules slot 7",0x3259778:"createModules slot 8",
+            0x3295b68:"createModules slot 9",0x3249de8:"createModules slot 10",
+            0x3340548:"GridBuildMgr_TypeInfo",0x333da28:"AnimationCurveMod_TypeInfo",
+            0x333dc68:"AssetMod_TypeInfo",0x333f7b0:"DownloadMod_TypeInfo",
+            0x33411b0:"InputMod_TypeInfo",0x3341c08:"MainHeroMod_TypeInfo",
+            0x3342268:"NetMod_TypeInfo",0x3343758:"ServerTimeMod_TypeInfo",
+            0x3343a80:"SoundMod_TypeInfo",0x3344380:"TimerMod_TypeInfo",
+            0x3344d90:"WaterReflectionProbeMod_TypeInfo"}
           lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
-          refs=[]
+          refs=[]; seen=set()
           for i,line in enumerate(lines):
-              m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
+              m=re.search(r'\\badrp\\s+(x\\d+),\\s*(?:#)?(0x[0-9a-fA-F]+)',line)
               if not m: continue
-              reg=m.group(1); page=int(m.group(2),16)
-              for j in range(i+1,min(i+14,len(lines))):
-                  q=re.search(r'\b(ldr|str|ldur|stur|ldp|stp)\s+.*?\['+reg+r',\s*(?:#)?(0x[0-9a-fA-F]+)?\]',lines[j])
-                  if q:
-                      off=int(q.group(2),16) if q.group(2) else 0
-                      addr=page+off
+              reg=m.group(1); regs={reg:int(m.group(2),16)}
+              for j in range(i+1,min(i+24,len(lines))):
+                  text=lines[j]
+                  a=re.search(r'\\badd\\s+(x\\d+),\\s*(x\\d+),\\s*#?(0x[0-9a-fA-F]+|[0-9]+)',text)
+                  if a and a.group(2) in regs:
+                      imm=int(a.group(3),0); regs[a.group(1)]=regs[a.group(2)]+imm
+                      continue
+                  q=re.search(r'\\b(ldr|str|ldur|stur|ldp|stp)\\s+.*?\\[(x\\d+)(?:,\\s*#?(0x[0-9a-fA-F]+|[0-9]+))?\\]',text)
+                  if q and q.group(2) in regs:
+                      off=int(q.group(3),0) if q.group(3) else 0
+                      addr=regs[q.group(2)]+off
                       if addr in targets:
-                          refs.append((addr,i,j,q.group(1),lines[j].strip()))
+                          key=(addr,j,q.group(1))
+                          if key not in seen:
+                              seen.add(key); refs.append((addr,i,j,q.group(1),text.strip()))
           grouped=collections.defaultdict(list)
           for item in refs: grouped[item[0]].append(item)
-          print("SLOT_XREF_COUNTS")
-          for slot in targets: print(f"0x{slot:x}",len(grouped[slot]))
-          print("WRITE_XREF_CONTEXT_BEGIN")
-          for slot in targets:
-              for addr,i,j,op,ins in grouped[slot]:
+          out=[]
+          out.append("IL2CPP TypeInfo/global-slot xrefs (ADRP + ADD + memory tracking)")
+          out.append("Targets: 10 Main.createModules slots + 11 candidate TypeInfo metadata globals.")
+          out.append("\\nCOUNTS")
+          for addr,name in targets.items():
+              out.append(f"0x{addr:x} {name}: {len(grouped[addr])}")
+          out.append("\\nWRITE XREFS")
+          for addr,name in targets.items():
+              for _,i,j,op,ins in grouped[addr]:
                   if op in ("str","stur","stp"):
-                      print(f"\n=== SLOT 0x{slot:x} WRITE {ins} ===")
                       fn=next((lines[k] for k in range(i,-1,-1) if re.search(r'<.*>:$',lines[k])), "function label unavailable")
-                      print(fn)
-                      for line in lines[max(0,i-10):min(len(lines),j+12)]: print(line)
-          print("WRITE_XREF_CONTEXT_END")
-          print("READ_XREF_CONTEXT_BEGIN")
-          for slot in targets:
-              for addr,i,j,op,ins in grouped[slot]:
+                      out.extend([f"\\n[{name} @ 0x{addr:x}] {fn}",*lines[max(0,i-8):min(len(lines),j+10)]])
+          out.append("\\nREAD XREFS")
+          for addr,name in targets.items():
+              for _,i,j,op,ins in grouped[addr]:
                   if op in ("ldr","ldur","ldp"):
-                      print(f"\n=== SLOT 0x{slot:x} READ {ins} ===")
                       fn=next((lines[k] for k in range(i,-1,-1) if re.search(r'<.*>:$',lines[k])), "function label unavailable")
-                      print(fn)
-                      for line in lines[max(0,i-4):min(len(lines),j+5)]: print(line)
-          print("READ_XREF_CONTEXT_END")
-          PY
+                      out.extend([f"\\n[{name} @ 0x{addr:x}] {fn}",*lines[max(0,i-3):min(len(lines),j+4)]])
+          open("work/typeinfo-xrefs.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:28]))
+          print(f"\\nReport saved: work/typeinfo-xrefs.txt ({len(out)} lines)")
+
       - name: Upload TypeInfo cross-reference report
         if: always()
         uses: actions/upload-artifact@v4
