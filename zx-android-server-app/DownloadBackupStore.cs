@@ -16,7 +16,7 @@ internal sealed class DownloadBackupStore
             ?? throw new InvalidOperationException("ContentResolver is unavailable.");
     }
 
-    public async Task<Android.Net.Uri> SaveAsync(
+    public async Task<global::Android.Net.Uri> SaveAsync(
         Stream source,
         string fileName,
         string mimeType = "application/octet-stream",
