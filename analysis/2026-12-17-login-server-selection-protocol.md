@@ -931,3 +931,8 @@ run `49961007020` 仍为 `in_progress`；job `153995987354` 的第 11 步 `Extra
 run `49962619428` 的前置 APK 下载、IL2CPP dump 和反汇编均成功；新增的 `Inspect NetMod callback MethodInfo global slots` 步骤失败。已读取真实 Actions job log，确认失败原因是 workflow Python 检查 ELF magic 时将字节转义写成了双反斜杠形式，导致对有效 ELF 文件的头部校验失败（日志输出 `expected ELF64 little-endian libil2cpp.so`）。这不是 APK 或 ELF 文件损坏，也没有产生 callback slot 数据文件。
 
 已将检查改为逐字节比较：`b[0] != 0x7f or b[1:4] != b"ELF"`，避免 YAML/Python 字符串转义歧义。修复提交 `657cd7ca65485f7da555f1cbc1d50cedf626ac6a`，回读确认后触发 run `49962911710`，当前 queued。只有该轮成功产出 `netmod-callback-global-slots.json` 后，才会报告全局槽位的真实指针值。
+
+
+## 三十六、run 28 的 ELF 回调槽位检查已通过（数据待 artifact）
+
+修复后的 run `49962911710` 已通过第 6 步 `Inspect NetMod callback MethodInfo global slots`，说明 ELF64 文件头校验和 PT_LOAD 地址映射脚本至少已成功执行。当前 job 进入第 8 步 `Preserve candidate runtime payloads for structural analysis`；第 6 步的标准输出尚无法通过 Actions job-log API 读取（日志服务返回 BlobNotFound），且 workflow 尚未到 artifact 上传阶段。因此目前只能确认“检查步骤通过”，不能提前断言四个 VA 的实际指针值或成功/失败回调映射。待 artifact 生成后读取 `netmod-callback-global-slots.json` 核对。
