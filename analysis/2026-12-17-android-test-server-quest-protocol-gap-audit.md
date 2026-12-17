@@ -39,3 +39,19 @@ Once those are known, quest state should be role-scoped and committed transactio
 ## Scope and confidence
 
 This is a static source audit of the current Android test-server branch and a cross-check against existing IL reports. It is not a runtime client test. No Android server source or APK was modified.
+
+
+## Addendum: exact quest message IDs confirmed from generated getter IL
+
+Cross-checked against `analysis/2026-12-17-quest-finish-message-id-and-sync-path.md`:
+
+| Message | Direction / role | Message ID | Confirmed shape |
+|---|---|---:|---|
+| `CSFinishQuestGoal` | HostingServer -> upstream game server | 61202 | Properties: `QuestSn`, `GoalSn`, `ObjectId`, `Progress` |
+| `SCUpdateQuestGoal` | server -> client | 9856 | Contains `GoalList`; elements are `DQuestGoalUpdate`, exposing `QuestSn` and `GoalList` |
+
+The IDs are decoded from generated `get_MessageID` method bodies, not inferred from names. They are not protobuf field numbers.
+
+The `CSFinishQuestGoal` send path is confirmed to enqueue the message through `SceneManager.SendMsgToServer`. Its receiver, validation, and persistence behavior remain unknown. `SCUpdateQuestGoal` is client-facing, but its producer, nested field layout, protobuf tags, and callback behavior remain unknown.
+
+No numeric IDs have yet been verified for `CSAcceptQuest`, `CSSubmitQuest`, or `CSQueryQuestList`. The Android test server still has no handlers for these messages. Do not implement handlers based on guessed IDs or confuse HostingServer internal IDs 35020/35021 with client protocol IDs.
