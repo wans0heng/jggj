@@ -79,6 +79,14 @@ jobs:
           disasm etc-joystick-update 0x1b3f99c 0x1b3fb9c
           disasm etc-joystick-force-reset 0x1b40930 0x1b40b30
           disasm goe-actor-entity-move-to-direction 0x1660518 0x1660718
+          # Utils.Joystick adapter: constructor wires ETCJoystick events to managed handlers.
+          disasm utils-joystick-constructor 0x210748c 0x2107844
+          disasm utils-joystick-move-end 0x2107844 0x2107858
+          disasm utils-joystick-move-start 0x2107858 0x210786c
+          disasm utils-joystick-move 0x210786c 0x21078e4
+          disasm utils-joystick-touch-start 0x21078e4 0x21078f8
+          disasm utils-joystick-touch-up 0x21078f8 0x2107970
+          disasm utils-joystick-destroy 0x2107970 0x2107a40
           {
             echo "### Movement method disassembly"
             echo ""
