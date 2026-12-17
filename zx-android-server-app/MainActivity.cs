@@ -27,6 +27,9 @@ public sealed class MainActivity : Activity
     private Handler? _clockHandler;
     private Java.Lang.Runnable? _clockTick;
     private float _density = 1f;
+    private bool _serviceTransitionPending;
+    private bool _expectedServiceActive;
+    private long _serviceTransitionStartedAt;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -257,10 +260,33 @@ public sealed class MainActivity : Activity
     private void RefreshServiceState()
     {
         var active = ServerForegroundService.IsActive;
+
+        // Android starts/stops services asynchronously. Keep both buttons locked
+        // while the requested transition is pending, rather than allowing a
+        // second tap before OnStartCommand/OnDestroy updates IsActive.
+        if (_serviceTransitionPending)
+        {
+            if (active == _expectedServiceActive)
+            {
+                _serviceTransitionPending = false;
+            }
+            else if (global::System.Environment.TickCount64 - _serviceTransitionStartedAt > 15000)
+            {
+                // Recover the UI if Android rejects the request or the service
+                // never reaches the requested state.
+                _serviceTransitionPending = false;
+            }
+        }
+
         if (_status is not null)
-            _status.Text = active ? "Host 已启动（游戏核心未接入）" : "已停止";
-        if (_start is not null) _start.Enabled = !active;
-        if (_stop is not null) _stop.Enabled = active;
+        {
+            _status.Text = _serviceTransitionPending
+                ? (_expectedServiceActive ? "正在启动服务…" : "正在停止服务…")
+                : active ? "Host 已启动（游戏核心未接入）" : "已停止";
+        }
+
+        if (_start is not null) _start.Enabled = !_serviceTransitionPending && !active;
+        if (_stop is not null) _stop.Enabled = !_serviceTransitionPending && active;
     }
 
     private int Dp(int value) => (int)(value * _density + 0.5f);
@@ -278,17 +304,47 @@ public sealed class MainActivity : Activity
 
     private void StartServer()
     {
-        var intent = new Intent(this, typeof(ServerForegroundService));
-        if (OperatingSystem.IsAndroidVersionAtLeast(26))
-            StartForegroundService(intent);
-        else
-            StartService(intent);
+        if (_serviceTransitionPending || ServerForegroundService.IsActive) return;
+
+        _serviceTransitionPending = true;
+        _expectedServiceActive = true;
+        _serviceTransitionStartedAt = global::System.Environment.TickCount64;
         RefreshServiceState();
+
+        try
+        {
+            var intent = new Intent(this, typeof(ServerForegroundService));
+            if (OperatingSystem.IsAndroidVersionAtLeast(26))
+                StartForegroundService(intent);
+            else
+                StartService(intent);
+        }
+        catch (Exception ex)
+        {
+            _serviceTransitionPending = false;
+            ServerLog.Error("提交启动请求失败：" + ex);
+            RefreshServiceState();
+        }
     }
 
     private void StopServer()
     {
-        StopService(new Intent(this, typeof(ServerForegroundService)));
+        if (_serviceTransitionPending || !ServerForegroundService.IsActive) return;
+
+        _serviceTransitionPending = true;
+        _expectedServiceActive = false;
+        _serviceTransitionStartedAt = global::System.Environment.TickCount64;
         RefreshServiceState();
+
+        try
+        {
+            StopService(new Intent(this, typeof(ServerForegroundService)));
+        }
+        catch (Exception ex)
+        {
+            _serviceTransitionPending = false;
+            ServerLog.Error("提交停止请求失败：" + ex);
+            RefreshServiceState();
+        }
     }
 }
