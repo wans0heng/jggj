@@ -162,7 +162,7 @@ jobs:
                   lines[index] = re.sub(r'(?<!global::)\\bAndroid\\.', 'global::Android.', line)
               source = ''.join(lines)
               if name == 'ServerRuntime.cs' and 'Context' in source and 'using global::Android.Content;' not in source:
-                  source = 'using global::Android.Content;\\n' + source
+                  source = 'using global::Android.Content;\n' + source
               path.write_text(source, encoding='utf-8')
               print(f'Qualified Android SDK references in {path}, preserving namespace declaration')
 
@@ -178,7 +178,7 @@ jobs:
           import re
           for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
               source = (Path('zx-android-server-app') / name).read_text(encoding='utf-8')
-              code = '\\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('namespace '))
+              code = '\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('namespace '))
               unqualified = re.findall(r'(?<!global::)\\bAndroid\\.', code)
               if unqualified:
                   raise SystemExit(f'Unqualified Android SDK namespace remains in {name}: {unqualified}')
