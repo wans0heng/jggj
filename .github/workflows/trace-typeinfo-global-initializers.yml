@@ -39,13 +39,22 @@ jobs:
                   hit=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
                   open("work/libil2cpp.so","wb").write(apk.read(hit))
           PY
+      - name: Upload TypeInfo cross-reference report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: typeinfo-global-xrefs
+          path: work/typeinfo-xrefs.txt
+          if-no-files-found: warn
       - name: Disassemble and correlate TypeInfo slots
         run: |
           set -e
           llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
-          python3 - <<'PY'
+          python3 - <<'PY' > work/typeinfo-xrefs.txt
           import re,collections
           slots=[0x32852d8,0x3270468,0x32924f8,0x324c738,0x32a4fb8,0x3278120,0x32a4278,0x3259778,0x3295b68,0x3249de8]
+          metadata=[0x3340548,0x333da28,0x333dc68,0x333f7b0,0x33411b0,0x3341c08,0x3342268,0x3343758,0x3343a80,0x3344380,0x3344d90]
+          targets=slots+metadata
           lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
           refs=[]
           for i,line in enumerate(lines):
@@ -57,14 +66,14 @@ jobs:
                   if q:
                       off=int(q.group(2),16) if q.group(2) else 0
                       addr=page+off
-                      if addr in slots:
+                      if addr in targets:
                           refs.append((addr,i,j,q.group(1),lines[j].strip()))
           grouped=collections.defaultdict(list)
           for item in refs: grouped[item[0]].append(item)
           print("SLOT_XREF_COUNTS")
-          for slot in slots: print(f"0x{slot:x}",len(grouped[slot]))
+          for slot in targets: print(f"0x{slot:x}",len(grouped[slot]))
           print("WRITE_XREF_CONTEXT_BEGIN")
-          for slot in slots:
+          for slot in targets:
               for addr,i,j,op,ins in grouped[slot]:
                   if op in ("str","stur","stp"):
                       print(f"\n=== SLOT 0x{slot:x} WRITE {ins} ===")
