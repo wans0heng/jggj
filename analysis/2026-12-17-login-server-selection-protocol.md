@@ -1008,3 +1008,24 @@ run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile uni
 因此，之前对 RVA `0xE79200` 反汇编的分析实际针对单条服务器 JSON 解析函数 `parseServerJson`，不能直接归属给设置当前选中服务器的 `SetSelectServerData(JsonData)`。后续需要单独导出 `0xE7A7CC`（JSON 入口）、`0xE7AB44`（选中服务器 JSON 设置）以及 `0xE79670`（服务器数据对象解析）三个函数的完整指令窗口，再按 IL2CPP metadata usage / JsonData 字符串访问还原字段键名。
 
 本次校正来自 artifact 中带方法名的 dump.cs 索引，不是对运行逻辑的猜测。旧段落中把 `0xE79200` 关联为 `SetSelectServerData` 的描述应以本节映射为准。
+
+
+## 四十三、NetMod.onTcpClientConnected 的状态分发逻辑（run 30 原始 ARM64 指令复核）
+
+重新逐条检查 artifact 中 RVA `0x12CE70C` 的函数体，确认该方法本身不是直接构造或发送 `CSLogin(30101)` 的简单包装函数，而是先清理 NetMod 的重连计数，再根据一个上层网络状态值选择回调委托：
+
+- `0x12CE748`：将 NetMod 对象 `+0x20` 清零（该字段在 dump.cs 中为 `reconnectTimes`）。
+- `0x12CE750–0x12CE770`：从全局对象链读取状态整数到 `w10`。
+- `0x12CE770–0x12CE778`：计算 `w10 - 2` 并与 2 比较；无符号范围判断使状态值 2、3、4 进入第一分支。
+- `0x12CE77C–0x12CE780`：第一分支把委托对象地址设为状态对象 `+0x18`。
+- `0x12CE784`：其他状态选择状态对象 `+0x20`。
+- `0x12CE788–0x12CE794`：以空参数调用所选委托（尾分支到通用委托 Invoke 路径 `0x15A32A4`）。
+
+这把成功连接后的下一跳进一步缩小为“上层状态对象的两个回调之一”，但当前反汇编窗口尚未将状态对象的具体类型、状态枚举名称和两个委托的订阅者映射出来。因此不能将状态 2/3/4 擅自命名为登录态，也不能断言该分支就是 `CSLogin` 发送点。
+
+下一步重点：
+1. 利用新增的全 ELF 直接分支交叉引用扫描，找出谁调用 `NetMod.Connect`、`NetMod.Send` 和 `onTcpClientConnected`；同时注意委托调用不一定表现为对目标方法的直接 BL。
+2. 从 `0x12CE70C` 的全局对象引用反向映射 IL2CPP metadata usage，识别状态对象和 `+0x18/+0x20` 两个回调的字段名。
+3. 沿委托构造 / 订阅点继续追踪，确认其中哪一个最终进入 `LoginMod.OnCSLogin` 或调用 `Events.Net.CSLogin`。
+
+本节依据 run 30 artifact 的 `netmod-connect-callbacks.txt` 指令窗口与 dump.cs 字段定义；没有把尚未识别的状态字段或委托订阅者写成既定事实。
