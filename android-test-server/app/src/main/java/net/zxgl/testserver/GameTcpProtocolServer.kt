@@ -46,7 +46,7 @@ class GameTcpProtocolServer(
         private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
         private const val TEST_ROLE_NAME = "测试角色"
-        private const val TEST_ROLE_SN = 1001
+        private const val TEST_ROLE_SN = 1 // conf_Character.sn=1, canCreate=1, male
         private const val TEST_PROFESSION = 1
     }
 
@@ -228,16 +228,15 @@ class GameTcpProtocolServer(
     }
 
     /**
-     * Minimal single-player scene bootstrap for the locally restored client resources.
-     * Scene 301 is read from conf_Param INITIAL_SCENE; the spawn point is extracted
-     * from the Scene_01_HYC_Final ConfScene row. DVector3 is encoded as X/Y/Z float
-     * fields 1/2/3, matching the AOT struct property order.
+     * Minimal single-player scene bootstrap. ConfData raw-script SQLite confirms
+     * scene 301 = Scene_01_HYC_Final and enterPoint=(1188.5, 51.3000488, 1155.0).
+     * DVector3 tags 1/2/3 remain inferred from AOT property order, not disassembly-confirmed.
      */
     private fun scRoleEnterScene(): ByteArray {
         val spawn = Proto.message {
-            float32(1, 764.984375f)
+            float32(1, 1188.5f)
             float32(2, 51.3000488f)
-            float32(3, 765.5f)
+            float32(3, 1155.0f)
         }
         val direction = Proto.message {
             float32(1, 0f)
