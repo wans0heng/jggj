@@ -286,6 +286,14 @@ jobs:
           PY
           done
           grep -R -n -E "OnGatewayLogin|RewriteDirectoryUrl|PrepareCharacterQuery|ResolveCharacterSelection|Install\(|Parse\(" output/clientpatch-decompiled > output/clientpatch-decompiled/hook-hits.txt || true
+          mkdir -p output/ilproject-decompiled
+          for IL in output/unity-analysis/exports/*ILProject; do
+            [ -f "$IL" ] || continue
+            HASH="$(sha256sum "$IL" | cut -c1-16)"
+            ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
+            ./tools/ilspycmd "$IL" > "output/ilproject-decompiled/$HASH.cs" 2> "output/ilproject-decompiled/$HASH.decompile.log" || true
+            grep -n -E "InitAllMsgType|OnCSLogin|OnSCLogin|OnCSLoginGateway|OnSCLoginGateway|OnSCCharacterQuery|CSLogin|SCLogin|CSCharacterQuery|SCCharacterQuery" "output/ilproject-decompiled/$HASH.cs" > "output/ilproject-decompiled/$HASH.login-hits.txt" || true
+          done
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
