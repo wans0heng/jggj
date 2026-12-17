@@ -40,6 +40,29 @@ jobs:
           test -f ZxGame/ZxGame.csproj
           test -f ZxProtocol/ZxProtocol.csproj
 
+      - name: Normalize ZxGame as a server library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          path = Path('ZxGame/ZxGame.csproj')
+          tree = ET.parse(path)
+          root = tree.getroot()
+          matches = root.findall('.//OutputType')
+          if not matches:
+              group = root.find('PropertyGroup')
+              if group is None:
+                  group = ET.SubElement(root, 'PropertyGroup')
+              ET.SubElement(group, 'OutputType').text = 'Library'
+          else:
+              for node in matches:
+                  node.text = 'Library'
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          print('ZxGame OutputType normalized to Library')
+          PY
+
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
