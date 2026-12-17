@@ -29,17 +29,31 @@ jobs:
           mkdir -p work output
           curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while b:=src.read(8*1024*1024): dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  hit=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(hit))
+          PY
+      - name: Disassemble and correlate TypeInfo slots
+        run: |
+          set -e
+          llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
+          python3 - <<'PY'
           import re,collections
           slots=[0x32852d8,0x3270468,0x32924f8,0x324c738,0x32a4fb8,0x3278120,0x32a4278,0x3259778,0x3295b68,0x3249de8]
           lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
           refs=[]
           for i,line in enumerate(lines):
-              m=re.search(r'\\badrp\\s+(x\\d+),\\s*(?:#)?(0x[0-9a-fA-F]+)',line)
+              m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
               if not m: continue
               reg=m.group(1); page=int(m.group(2),16)
               for j in range(i+1,min(i+14,len(lines))):
-                  # Track direct memory operands based on the ADRP register.
-                  q=re.search(r'\\b(ldr|str|ldur|stur|ldp|stp)\\s+.*?\\['+reg+r',\\s*(?:#)?(0x[0-9a-fA-F]+)?\\]',lines[j])
+                  q=re.search(r'\b(ldr|str|ldur|stur|ldp|stp)\s+.*?\['+reg+r',\s*(?:#)?(0x[0-9a-fA-F]+)?\]',lines[j])
                   if q:
                       off=int(q.group(2),16) if q.group(2) else 0
                       addr=page+off
@@ -53,8 +67,7 @@ jobs:
           for slot in slots:
               for addr,i,j,op,ins in grouped[slot]:
                   if op in ("str","stur","stp"):
-                      print(f"\\n=== SLOT 0x{slot:x} WRITE {ins} ===")
-                      # Include nearest preceding function label and instruction context.
+                      print(f"\n=== SLOT 0x{slot:x} WRITE {ins} ===")
                       fn=next((lines[k] for k in range(i,-1,-1) if re.search(r'<.*>:$',lines[k])), "function label unavailable")
                       print(fn)
                       for line in lines[max(0,i-10):min(len(lines),j+12)]: print(line)
@@ -63,51 +76,9 @@ jobs:
           for slot in slots:
               for addr,i,j,op,ins in grouped[slot]:
                   if op in ("ldr","ldur","ldp"):
-                      print(f"\\n=== SLOT 0x{slot:x} READ {ins} ===")
+                      print(f"\n=== SLOT 0x{slot:x} READ {ins} ===")
                       fn=next((lines[k] for k in range(i,-1,-1) if re.search(r'<.*>:$',lines[k])), "function label unavailable")
                       print(fn)
                       for line in lines[max(0,i-4):min(len(lines),j+5)]: print(line)
           print("READ_XREF_CONTEXT_END")
-          PY
-      - name: Disassemble and correlate TypeInfo slots
-        run: |
-          set -e
-          llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
-          python3 - <<'PY'
-          import re
-          slots=[0x32852d8,0x3270468,0x32924f8,0x324c738,0x32a4fb8,0x3278120,0x32a4278,0x3259778,0x3295b68,0x3249de8]
-          pages={x & ~0xfff for x in slots}
-          lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
-          refs=[]
-          for i,line in enumerate(lines):
-              m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
-              if not m: continue
-              reg=m.group(1); page=int(m.group(2),16)
-              for j in range(i+1,min(i+12,len(lines))):
-                  # Match only an LDR using the same ADRP base register.
-                  q=re.search(r'\bldr\s+x\d+,\s*\['+reg+r',\s*(?:#)?(0x[0-9a-fA-F]+)\]',lines[j])
-                  if q:
-                      addr=page+int(q.group(1),16)
-                      if addr in slots:
-                          refs.append((addr,i,j))
-                      # Keep scanning the short window; the first LDR may be unrelated.
-          out=open("output/typeinfo-global-xrefs.txt","w")
-          for addr,i,j in refs:
-              out.write(f"\n===== SLOT 0x{addr:x} =====\n")
-              for line in lines[max(0,i-18):min(len(lines),j+18)]: out.write(line+"\n")
-          out.close()
-          print("EXACT_SLOT_REFS",len(refs))
-          for addr,i,j in refs:
-              print(f"SLOT 0x{addr:x} at disasm lines {i}-{j}")
-          print("REPORT_BEGIN")
-          print(open("output/typeinfo-global-xrefs.txt").read()[:100000])
-          print("REPORT_END")
-          print("CREATE_MODULES_CONTEXT_BEGIN")
-          for target in [0x10cadd8,0x10caf30,0x10cafa8,0x10cb020,0x10cb098,0x10cb110,0x10cb188,0x10cb200,0x10cb278,0x10cb2f0,0x10cb368]:
-              pat=re.compile(r'^\s*'+format(target,'x')+r':')
-              hits=[i for i,line in enumerate(lines) if pat.search(line)]
-              for i in hits[:3]:
-                  print(f"TARGET 0x{target:x} line {i}")
-                  for line in lines[max(0,i-8):min(len(lines),i+14)]: print(line)
-          print("CREATE_MODULES_CONTEXT_END")
           PY
