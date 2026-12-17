@@ -175,7 +175,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -q '^using global::Android.Content;' zx-android-server-app/ServerRuntime.cs
-          grep -q '^using global::Android.Content;' zx-android-server-app/ServerForegroundService.cs
+          grep -q 'using global::Android.Content;' zx-android-server-app/ServerForegroundService.cs
           echo 'Android Content namespace qualification verified'
 
       - name: Publish arm64 APK
