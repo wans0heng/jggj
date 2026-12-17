@@ -243,3 +243,49 @@ The same upload's additional native libraries were checked to avoid treating eve
 - `libtcpcore-master.so` Build ID `54896ecdd1737ee3bc17f5181c5d8902019e07a9` exposes Tencent LiteAV/TPPlayer media packet and player-connection symbols (for example `TPPlayerConnectionMgr`, `TPDemuxerPacketQueue`, and `liteav_av_packet_*`). The inspected strings are media-streaming/player internals, not the game's `GOEGame.TcpClient` message protocol.
 
 These libraries are therefore excluded from the login-message-ID analysis unless a later cross-reference demonstrates a direct call path from the game transport into them.
+
+
+## Critical discovery: ILRuntime dynamic assembly loader and startup callback chain
+
+A direct scan of the matching `dump.cs`, its string-literal table, and original ARM64 native code identifies the runtime component missing from the AOT-only message search.
+
+### ILRuntimeHelper and its payload
+
+`ILRuntimeHelper` is TypeDef 9682. Its fields include:
+- `dllStream` at `+0x18`, `pdbStream` at `+0x20`;
+- `mDllBytes` at `+0x28`, `mPdbBytes` at `+0x30`;
+- `assembly` at `+0x38`;
+- `mLoadFinishAction` at `+0x40`;
+- `dllLoader` at `+0x48`, `pdbLoader` at `+0x50`;
+- constant `ILName = "ILProject"`.
+
+Its associated string-literal table contains these exact resource names/paths:
+- `ILProject.bytes`
+- `/../Bin/Res/ILProject.bytes`
+- `/Res/ScriptLib/ILProject.bytes`
+- `资源加载失败 ILProject`
+
+The supplied ZIP does not include these payload files or an `assets/` directory, so the actual bytes of `ILProject.bytes` are still missing.
+
+### Native loading path
+
+The original ARM64 bodies confirm this call chain:
+
+1. `ILRuntimeHelper.LoadILRuntimeDll(Action callback)`, RVA `0xF084A0`, stores the completion callback at `this+0x40`, invokes `LoadMetaDataForAotAssemblies` at `0xF07DE4`, and branches to `LoadFromBundle` at `0xF08514`.
+2. `LoadFromBundle()`, RVA `0xF08514`, obtains `IProjectResource` through `get_ResMgr` at `0x17D7E14` and issues an asynchronous resource load through `IProjectResource.LoadAssetAsync(name, type, callback, priority)`. The callback `<LoadFromBundle>b__15_0(string name, Object obj)` at `0xF08E10` handles the returned asset and stores the loaded DLL bytes in the helper's `mDllBytes` field.
+3. `FinishLoadDynamicDLL()`, RVA `0xF08768`, consumes the loaded bytes and completes the dynamic assembly/runtime setup path. The helper also exposes `CreateDllInstance(string fullname)`, `GetMethod(typeName, methodName, paramCount)`, and `Start()`.
+4. The engine startup path calls the loader: `OnEngineReady()` is RVA `0x10CABD8` and tail-branches to `ILRuntimeHelper.LoadILRuntimeDll` at `0xF084A0`.
+5. The completion callback `OnILAssemblyLoadFinish()`, RVA `0x10CB3F4`, calls `ILRuntimeHelper.Start()` at `0xF08B58`. The dynamic IL project is therefore part of the ordinary engine startup sequence, not merely an unused helper class.
+
+### Why this changes the protocol search
+
+The AOT image contains abstract `GOEGame.Message.MessageBase` and the parser/transport bridge, but no concrete AOT subclasses. It also contains an active startup path that loads `ILProject.bytes` as a resource and starts the ILRuntime project after loading. This makes `ILProject.bytes` the primary missing artifact to inspect for concrete message definitions, static message-ID fields, and the caller that supplies `FieldInfo[]` to `TcpClient.InitAllMsgType`.
+
+Evidence boundary: the loader and startup callback chain are directly confirmed. The conclusion that the concrete GOEGame login messages and the `InitAllMsgType` reflection inputs are inside `ILProject.bytes` is the strongest current hypothesis, but it is not proven until that payload is examined. The two resource-path strings are confirmed literals; the exact runtime branch choosing between them has not yet been resolved.
+
+Evidence pointers:
+- `ILRuntimeHelper` TypeDef 9682; `ILRuntimeHelper.<LoadDllCorroutine>d__14` TypeDef 9681.
+- `LoadILRuntimeDll`: RVA `0xF084A0`; `LoadFromBundle`: `0xF08514`; `FinishLoadDynamicDLL`: `0xF08768`; asset callback: `0xF08E10`; `Start`: `0xF08B58`.
+- `OnEngineReady`: RVA `0x10CABD8`; `OnILAssemblyLoadFinish`: `0x10CB3F4`; callback-to-start call at `0x10CB578`.
+- `IProjectResource.LoadAssetAsync`: TypeDef 8434, interface method slot 6.
+- String literals at `0x3380690`, `0x3380740`, `0x33878D8`, and `0x339BD10`.
