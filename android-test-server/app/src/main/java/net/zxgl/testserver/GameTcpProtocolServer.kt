@@ -32,6 +32,8 @@ class GameTcpProtocolServer(
         private const val CS_CHARACTER_CREATE = 30203
         private const val CS_CHARACTER_LOGIN = 30207
         private const val CS_SCENE_OBJECTS_IN_VIEW = 60002
+        private const val CS_QUERY_SCENE_SUB_LINE = 60043
+        private const val CS_QUERY_SUB_LINE_LOAD = 60099
 
         private const val SC_LOGIN = 30102
         private const val SC_CHARACTER_QUERY = 30202
@@ -42,6 +44,8 @@ class GameTcpProtocolServer(
         private const val SC_ROLE_ENTER_SCENE = 60001
         private const val SC_SCENE_OBJECT_ENTER_VIEW = 60003
         private const val SC_AFTER_ROLE_ENTER = 60026
+        private const val SC_QUERY_SCENE_SUB_LINE = 60044
+        private const val SC_REFRESH_SUB_LINE_LOAD = 60100
 
         private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
@@ -140,6 +144,16 @@ class GameTcpProtocolServer(
                             send(output, SC_SCENE_OBJECT_ENTER_VIEW, byteArrayOf())
                             send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
                         }
+                        CS_QUERY_SCENE_SUB_LINE -> {
+                            val sceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
+                            val page = Proto.readVarintField(payload, 2) ?: 0L
+                            ServerLog.add(context, "处理 CSQuerySceneSubLine：sceneSn=$sceneSn page=$page；返回单条测试线路")
+                            send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine())
+                        }
+                        CS_QUERY_SUB_LINE_LOAD -> {
+                            ServerLog.add(context, "处理 CSQuerySubLineLoad：返回当前测试线路状态")
+                            send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
+                        }
                         else -> ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId")
                     }
                 }
@@ -232,6 +246,28 @@ class GameTcpProtocolServer(
      * scene 301 = Scene_01_HYC_Final and enterPoint=(1188.5, 51.3000488, 1155.0).
      * DVector3 tags 1/2/3 remain inferred from AOT property order, not disassembly-confirmed.
      */
+    /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
+    private fun scQuerySceneSubLine(): ByteArray {
+        val summary = sceneSummary()
+        return Proto.message {
+            int32(1, TEST_SCENE_SN)
+            bytes(2, summary)
+            int32(3, 1)
+            int32(4, 0)
+        }
+    }
+
+    /** SCRefreshSubLineLoad(60100): current DSceneSummary. */
+    private fun scRefreshSubLineLoad(): ByteArray = Proto.message {
+        bytes(1, sceneSummary())
+    }
+
+    /** DSceneSummary: lineNum=1, load=LIGHT_LOAD(1), isPkLine defaults false. */
+    private fun sceneSummary(): ByteArray = Proto.message {
+        int32(1, 1)
+        int32(2, 1)
+    }
+
     private fun scRoleEnterScene(): ByteArray {
         val spawn = Proto.message {
             float32(1, 1188.5f)
