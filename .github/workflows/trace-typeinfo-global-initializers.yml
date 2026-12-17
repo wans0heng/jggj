@@ -49,29 +49,24 @@ jobs:
           pages={x & ~0xfff for x in slots}
           lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
           adrp=[]
-          hits=[]
+          page_hits=[]
           for i,line in enumerate(lines):
               m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
               if not m: continue
               reg=m.group(1); page=int(m.group(2),16)
-              if len(adrp)<20: adrp.append(line)
-              for j in range(i+1,min(i+7,len(lines))):
-                  q=re.search(r'\bldr\s+x\d+,\s*\['+reg+r',\s*(?:#)?(0x[0-9a-fA-F]+)\]',lines[j])
-                  if q:
-                      addr=page+int(q.group(1),16)
-                      if addr in slots or page in pages:
-                          hits.append((addr,i,j,page))
-                      break
+              if len(adrp)<30: adrp.append(line)
+              if page in pages:
+                  page_hits.append((page,reg,i))
           out=open("output/typeinfo-global-xrefs.txt","w")
-          for addr,i,j,page in hits:
-              out.write(f"\n===== ADRP_PAGE 0x{page:x} TARGET 0x{addr:x} =====\n")
-              for line in lines[max(0,i-12):min(len(lines),j+8)]: out.write(line+"\n")
+          for page,reg,i in page_hits:
+              out.write(f"\n===== ADRP_PAGE 0x{page:x} REG {reg} =====\n")
+              for line in lines[max(0,i-5):min(len(lines),i+14)]: out.write(line+"\n")
           out.close()
           print("ADRP_SAMPLE",*adrp,sep="\n")
-          print("PAGE_MATCHES",len(hits))
-          for x in hits[:160]:
-              print(f"PAGE 0x{x[3]:x} -> 0x{x[0]:x} at disasm lines {x[1]}-{x[2]}")
+          print("TARGET_PAGE_ADRPS",len(page_hits))
+          for page,reg,i in page_hits[:300]:
+              print(f"PAGE 0x{page:x} REG {reg} at disasm line {i}")
           print("REPORT_BEGIN")
-          print(open("output/typeinfo-global-xrefs.txt").read()[:50000])
+          print(open("output/typeinfo-global-xrefs.txt").read()[:100000])
           print("REPORT_END")
           PY
