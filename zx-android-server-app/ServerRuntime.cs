@@ -13,6 +13,7 @@ internal sealed class ServerRuntime : IHostRuntime
     private readonly ServerPaths _paths;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private int _state; // 0 stopped, 1 starting, 2 running, 3 stopping
+    private OriginalResourceUpdateServer? _resourceUpdate;
 
     public ServerRuntime(string filesDirectory) => _paths = new ServerPaths(filesDirectory);
 
@@ -55,13 +56,31 @@ internal sealed class ServerRuntime : IHostRuntime
                 EnableAdmin = false
             };
 
-            ServerLog.Info("正在启动 ZxGame 核心：TCP 14001 / Gateway 38880");
-            await ZxGame.Program.StartServerAsync(options, cancellationToken).ConfigureAwait(false);
+            var resourceRoot = Environment.GetEnvironmentVariable("ZX_RESOURCE_DIR");
+            if (string.IsNullOrWhiteSpace(resourceRoot)) resourceRoot = _paths.Content;
+            var resourceVersion = Environment.GetEnvironmentVariable("ZX_RESOURCE_VERSION");
+            _resourceUpdate = new OriginalResourceUpdateServer(resourceRoot, resourceVersion);
+            _resourceUpdate.Start();
+
+            try
+            {
+                ServerLog.Info("正在启动 ZxGame 核心：TCP 14001 / Gateway 38880 / Resource HTTP 8787");
+                await ZxGame.Program.StartServerAsync(options, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                await _resourceUpdate.StopAsync().ConfigureAwait(false);
+                _resourceUpdate = null;
+                throw;
+            }
+
             Volatile.Write(ref _state, 2);
-            ServerLog.Info("ZxGame 核心已就绪；监听器和基础配置初始化完成");
+            ServerLog.Info($"服务端已就绪：资源更新 HTTP 8787（{resourceRoot}）、TCP 14001、Gateway 38880");
         }
         catch
         {
+            try { if (_resourceUpdate is not null) await _resourceUpdate.StopAsync().ConfigureAwait(false); } catch (Exception stopError) { ServerLog.Warn("回滚资源更新 HTTP 失败：" + stopError.Message); }
+            _resourceUpdate = null;
             Volatile.Write(ref _state, 0);
             throw;
         }
@@ -81,10 +100,15 @@ internal sealed class ServerRuntime : IHostRuntime
                 return;
 
             Volatile.Write(ref _state, 3);
-            ServerLog.Info("正在停止 ZxGame 核心并释放 TCP/Gateway/会话资源");
+            ServerLog.Info("正在停止资源更新 HTTP、ZxGame TCP/Gateway 和会话资源");
+            if (_resourceUpdate is not null)
+            {
+                await _resourceUpdate.StopAsync().ConfigureAwait(false);
+                _resourceUpdate = null;
+            }
             await ZxGame.Program.StopServerAsync().ConfigureAwait(false);
             Volatile.Write(ref _state, 0);
-            ServerLog.Info("ZxGame 核心已停止");
+            ServerLog.Info("ZxGame 核心和资源更新服务已停止");
         }
         catch
         {
