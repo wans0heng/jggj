@@ -138,7 +138,7 @@ jobs:
               # Capture the joystick component and actor movement class even though
               # their class names do not contain the word "move".
               out += ["", "## Joystick and actor movement type declarations", ""]
-              type_decl = re.compile(r"^\s*(?:(?:public|private|internal|protected|abstract|sealed|partial|static)\s+)*(?:class|struct|enum)\s+(?:[\w.]+\.)?(ETCJoystick|GOEActorEntity)\b")
+              type_decl = re.compile(r"^\s*(?:(?:public|private|internal|protected|abstract|sealed|partial|static)\s+)*(?:class|struct|enum)\s+(?:[\w.]+\.)?(ETCJoystick|GOEActorEntity|Joystick)\b")
               found_types = 0
               for i,line in enumerate(lines):
                   match = type_decl.search(line)
@@ -157,7 +157,7 @@ jobs:
                       count = 0
                       for item in entries:
                           name = str(item.get("Name", ""))
-                          if re.search(r"ETCJoystick|GOEngine\\.Implement\\.GOEActorEntity|GOEngine\\.Implement\\.GOEEntityMoveTo", name, re.I):
+                          if re.search(r"ETCJoystick|Utils\\.Joystick|GOEngine\\.Implement\\.GOEActorEntity|GOEngine\\.Implement\\.GOEEntityMoveTo", name, re.I):
                               out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
                               count += 1
                               if count >= 1200: break
@@ -202,7 +202,7 @@ jobs:
                   count = 0
                   for item in entries:
                       name = str(item.get("Name", ""))
-                      if re.search(r"GOEEntityMoveToSync|MoveSyncPacket|MoveTo|OnMove|SendMove|SyncMove", name, re.I):
+                      if re.search(r"GOEEntityMoveToSync|MoveSyncPacket|MoveTo|OnMove|SendMove|SyncMove|Joystick", name, re.I):
                           out.append(f"- {name} | Address={item.get('Address')} | Signature={item.get('Signature')}")
                           count += 1
                           if count >= 1000: break
