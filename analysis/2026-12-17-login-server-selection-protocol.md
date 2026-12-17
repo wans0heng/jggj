@@ -209,3 +209,11 @@ APK `sjkwj/config.txt` 中当前本地测试配置的 `SERVER_LIST_HOST` 是 `ht
 - 把网关 JSON 的必要键、选服 HTTP 返回结构、选中服 IP/port 与 TCP connect 之间连起来。
 - 根据已确认的协议生成可直接用于服务端的登录与选角消息定义，并对照运行时抓包验证。
 - 保持本报告与原始导出 artifact 一起作为 GitHub 项目记录；不要猜测未恢复的字段名或消息 ID。
+
+
+## 九、可复现源码产物
+
+- 完整 ILProject 反编译产物：Actions run `49944186086`，artifact ID `17065253225`。
+- 按类型逐个反编译的登录协议源码产物：Actions run `49945091938`，artifact ID `17066193400`。此轮对 `GOEGame.LoginMod`、`GOEGame.Message.MsgILDef`、`MsgILParser`、登录消息类型、`DCharacter`、选服 UI 和 `ILNetworkMod` 的逐类型反编译全部成功，目标文件的 ILSpy 日志均为空。
+- 逐类型提取使用真实类型名，例如 `GOEGame.LoginMod`，而不是命名空间猜测 `GOEGame.Login`。
+- 下一轮提取工作流 commit：`22b710dc9bec1ef9acce99fdb324ca9769590422`。
