@@ -344,3 +344,15 @@
 - 首次 0.5.7 构建 run `49977630859` 在 Kotlin 编译阶段失败：`DSceneRole.Position` 是嵌套 DVector3 消息，误用了 `float32(4, spawn)`。
 - 已修正为 `bytes(4, spawn)`，修复提交 `360ec92c2b98dfc24ace4b0bc5f0292d7fa86837`。
 - 修复后的构建 run `49977799974` 已启动，等待 Kotlin 编译和 APK 发布结果。
+
+
+### 0.5.7 修复后构建结果
+
+- 修复后 Actions run `49977799974`：`success`
+- 代码构建提交：`360ec92c2b98dfc24ace4b0bc5f0292d7fa86837`
+- APK 已发布：`zx-test-server-app-0.5.7.apk`
+- 文件大小：898,550 bytes
+- Release: `https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.7`
+- APK: `https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.7/zx-test-server-app-0.5.7.apk`
+
+这表示 Android/Kotlin 编译和 APK 发布成功；不表示真实客户端已成功加载 301 场景或显示主角。运行时验证仍是下一关。
