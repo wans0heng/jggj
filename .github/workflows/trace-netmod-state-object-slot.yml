@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/workflows/trace-netmod-state-object-static-fields.yml"
+      - ".github/workflows/trace-netmod-state-object-slot.yml"
 
 permissions:
   contents: read
