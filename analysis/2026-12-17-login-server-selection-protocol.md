@@ -310,3 +310,70 @@ ARM64 原生层的 Il2CppDumper 已成功完成解析（Actions run `49946086015
 - `Parse`
 
 这将决定网关 JSON 是否被改写、目录 URL 是否被替换、角色查询是否被伪造/过滤，以及是否注册了额外消息类型。
+
+
+## 十四、ServerDataMgr 原生 JSON 字段已确认
+
+Il2CppDumper 的 `dump.cs` 已定位 `GOEGame.ServerDataMgr` 和 `ServerData`。方法 RVA：
+
+| 方法 | RVA |
+|---|---:|
+| `parseServerJson(JsonData)` | `0xE79200` |
+| `parseServerData(JsonData)` | `0xE79670` |
+| `ParseServerConfig(JsonData)` | `0xE797D0` |
+| `ParseRecommendConfig(JsonData)` | `0xE79BA8` |
+| `ParseMyServerConfig(JsonData)` | `0xE79DCC` |
+| `GetSelectServerData()` | `0xE7A7C4` |
+| `SetSelectServerData(JsonData)` | `0xE7A7CC` |
+| `SetSelectServerJson(JsonData)` | `0xE7AB44` |
+
+### ServerData 字段布局
+
+| 字段 | 类型 | 对象偏移 |
+|---|---|---:|
+| id | int | 0x10 |
+| name | string | 0x18 |
+| ip | string | 0x20 |
+| port | int | 0x28 |
+| recommend | int | 0x2C |
+| status | int | 0x30 |
+| platform | string | 0x38 |
+| whiteliststatus | int | 0x40 |
+| maintenanceNotice | string | 0x48 |
+| type | int | 0x50 |
+| isDebug | bool | 0x54 |
+
+### parseServerJson 使用的 JSON 键
+
+ARM64 字符串字面量引用确认以下键：
+
+- `sid` → `ServerData.id`
+- `name` → `ServerData.name`
+- `ip` → `ServerData.ip`
+- `port` → `ServerData.port`
+- `recommend` → `ServerData.recommend`
+- `serverStatus` → 初始 `ServerData.status`
+- `serverLoadStatus` → 当 `serverStatus >= 1` 时覆盖 `ServerData.status`
+- `areaCode` → `ServerData.platform`
+- `whitelistStatus` → `ServerData.whiteliststatus`
+- `maintenanceNotice` → `ServerData.maintenanceNotice`
+- `type` → `ServerData.type`
+- `debug` → `ServerData.isDebug`
+
+这与之前 CDN 推荐服 JSON 中出现的 `sid/ip/port/recommend/status` 相吻合，但这里确认了客户端真正读取的完整字段名；其中 `status` 与 `serverStatus/serverLoadStatus` 不是同一个键。
+
+### SetSelectServerData(JsonData) 使用的网关 JSON 键
+
+反汇编确认它读取：
+- `lastLoginServerSId`：定位/复用最后登录服务器记录。
+- `serverStatus`：更新选中服务器状态。
+- `serverName`：更新选中服务器名称。
+- `debug`：更新选中服务器的 debug 标记。
+- `serverNum`：更新 `ServerDataMgr.MaxServerCount`。
+- `result`：继续读取其内部的 `status`；当当前状态值达到相应条件时，内部 `result.status` 会覆盖选中服务器状态。
+
+因此，网关响应不只是简单的 `ret/cdk/token`；`SetSelectServerData` 还要求处理 `lastLoginServerSId/serverStatus/serverName/debug/serverNum/result.status` 这组服务器选择数据。实际返回 JSON 是否所有键都必需，仍取决于客户端分支和 null 检查，不能把每个键都标记成必填。
+
+### 服务器列表响应键
+
+`ParseServerConfig` 的反汇编读取 `offset` 和 `serverLists`，当 `serverLists` 类型不正确时会走“服务器列表类型错误”异常分支。`ParseRecommendConfig` 同样使用 `serverLists`。分页接口应返回 `serverLists` 数组，而不是自行命名为 `servers`。
