@@ -349,7 +349,7 @@ jobs:
           done
           grep -R -n -E "OnGatewayLogin|RewriteDirectoryUrl|PrepareCharacterQuery|ResolveCharacterSelection|Install\(|Parse\(" output/clientpatch-decompiled > output/clientpatch-decompiled/hook-hits.txt || true
           mkdir -p output/ilproject-decompiled
-          for IL in output/unity-analysis/exports/*ILProject; do
+          for IL in output/ilproject-pe-repaired/*ILProject; do
             [ -f "$IL" ] || continue
             HASH="$(sha256sum "$IL" | cut -c1-16)"
             ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
