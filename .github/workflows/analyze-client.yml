@@ -153,6 +153,44 @@ jobs:
           fi
           exit 0
 
+      - name: Extract login and role protocol schemas
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          src=pathlib.Path("analysis-output/il2cpp/dump.cs")
+          out=pathlib.Path("analysis-output/protocol-message-schemas.txt")
+          if not src.exists():
+            out.write_text("IL2CPP dump.cs unavailable; schema extraction skipped.\\n")
+            raise SystemExit(0)
+          text=src.read_text(errors="ignore")
+          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin"]
+          result=[]
+          for name in names:
+            matches=list(re.finditer(r"\\b(?:class|struct)\\s+"+re.escape(name)+r"\\b",text))
+            result.append("\\n===== "+name+" =====")
+            if not matches:
+              result.append("TYPE NOT FOUND")
+              continue
+            for m in matches[:2]:
+              start=m.start()
+              brace=text.find("{",m.end())
+              if brace<0: continue
+              depth=0; end=brace
+              for i in range(brace,len(text)):
+                if text[i]=="{": depth+=1
+                elif text[i]=="}":
+                  depth-=1
+                  if depth==0:
+                    end=i+1; break
+              block=text[start:end]
+              for line in block.splitlines():
+                if re.search(r"public .*?(?:\\{|;)|WriteTo|MergeFrom|MessageID|\\[.*Field",line):
+                  result.append(line[:500])
+          out.write_text("\\n".join(result)+"\\n")
+          print(out.read_text()[:18000])
+          PY
+
       - name: Create compact client analysis report
         if: always()
         run: |
@@ -194,7 +232,7 @@ jobs:
             analysis-output/jadx-run.log
             analysis-output/il2cpp-dumper.log
             analysis-output/il2cpp-file-list.txt
-            analysis-output/il2cpp-relevant-symbols.txt
+            analysis-output/il2cpp-relevant-symbols.txt\n            analysis-output/protocol-message-schemas.txt
             analysis-output/il2cpp/dump.cs
             analysis-output/il2cpp/stringliteral.json
             analysis-output/il2cpp/script.json
