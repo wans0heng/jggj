@@ -30,7 +30,7 @@ jobs:
         run: |
           set -e
           python - <<'PY'
-          import UnityPy, pathlib, re, collections, hashlib, json
+          import UnityPy, pathlib, re, collections, hashlib, json, struct
           src=pathlib.Path("work/payload/runtime-payloads")
           out=pathlib.Path("output")
           export=out/"exports"
@@ -52,14 +52,44 @@ jobs:
                       raw=None
                       if typ=="TextAsset":
                           script=getattr(data,"m_Script",b"")
-                          raw=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                          row["script_type"]=type(script).__name__
                           safe=re.sub(r"[^A-Za-z0-9_.-]+","_",str(name))[:120] or f"textasset_{obj.path_id}"
-                          dest=export/f"{bundle.replace('.bundle','')}_{safe}"
+                          # Preserve the serialized object before any text decoding/re-encoding.
+                          objraw=obj.get_raw_data()
+                          rawobjdest=export/f"{bundle.replace('.bundle','')}_{safe}_raw-object.bin"
+                          rawobjdest.write_bytes(objraw)
+                          row["raw_object_export"]=str(rawobjdest)
+                          row["raw_object_size"]=len(objraw)
+                          # Unity TextAsset layout: aligned name string, int32 script length, then exact script bytes.
+                          p=0
+                          raw_script=None
+                          try:
+                              name_len=struct.unpack_from("<i",objraw,p)[0]
+                              p=4+name_len
+                              p=(p+3)&~3
+                              script_len=struct.unpack_from("<i",objraw,p)[0]
+                              p+=4
+                              candidate=objraw[p:p+script_len]
+                              if script_len>=0 and len(candidate)==script_len:
+                                  raw_script=candidate
+                          except Exception as e:
+                              row["raw_script_parse_error"]=str(e)[:200]
+                          if raw_script is not None:
+                              exactdest=export/f"{bundle.replace('.bundle','')}_{safe}_raw-script.bin"
+                              exactdest.write_bytes(raw_script)
+                              row["raw_script_export"]=str(exactdest)
+                              row["raw_script_size"]=len(raw_script)
+                              row["raw_script_sha256"]=hashlib.sha256(raw_script).hexdigest()
+                              row["raw_script_magic"]=raw_script[:8].hex()
+                              row["raw_script_hits"]=[n.decode() for n in needles if n.lower() in raw_script.lower()]
+                          # Keep the prior UnityPy-decoded view for comparison only.
+                          raw=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                          dest=export/f"{bundle.replace('.bundle','')}_{safe}_decoded-view"
                           dest.write_bytes(raw)
-                          row["export"]=str(dest)
-                          row["size"]=len(raw)
-                          row["sha256"]=hashlib.sha256(raw).hexdigest()
-                          row["hits"]=[n.decode() for n in needles if n.lower() in raw.lower()]
+                          row["decoded_view_export"]=str(dest)
+                          row["decoded_view_size"]=len(raw)
+                          row["decoded_view_sha256"]=hashlib.sha256(raw).hexdigest()
+                          row["decoded_view_hits"]=[n.decode() for n in needles if n.lower() in raw.lower()]
                       rows.append(row)
                   except Exception as e:
                       rows.append({"type":typ,"path_id":obj.path_id,"error":str(e)[:300]})
