@@ -649,3 +649,30 @@ Workflow performance correction:
 - The decompilation step previously repeated a full ILProject decompilation after already listing and extracting targeted types, and walked every ClientPatch class in six assemblies.
 - Updated the workflow to focus ClientPatch extraction on `PatchEntry`, `DiagnosticPatch`, `AccountDirectoryClient`, `CharacterSelectionClient`, and `ClientPatch.Login.*`, and removed the duplicate full-assembly ILProject pass.
 - Workflow update commit: `197913cb8aa0ec2e26261bbc6f8f921e5d9c8275`.
+
+
+## Verified login-to-scene message sequence and minimum fields (2026-12-17)
+
+Cross-checked against the managed LoginMod, MsgILDef and MsgILParser decompilation in `analysis/2026-12-17-login-server-selection-protocol.md`. These recovered IDs supersede the earlier AOT-only note that numeric IDs were unknown.
+
+| Direction | Message | ID | Confirmed client-side constraint |
+|---|---|---:|---|
+| C→S | CSLogin | 30201 | Current non-SDK path fills channel, account UID, HTTP login ticket, service ID, server ID, version, OS, seed and device UUID. |
+| S→C | SCCharacterQuery | 30202 | Repeated field 1 `characters` of DCharacter. Empty list sends the UI to character creation. |
+| C→S | CSCharacterCreate | 30203 | Fields 1 name string, 2 characterSn int32, 3 characterDiy message, 4 faceId int32, 5 hairId int32. |
+| S→C | SCCharacterCreate | 30204 | Field 1 result int32 required; success also needs field 2 character with usable id/name/level and valid characterSn/profession. |
+| C→S | CSCharacterLogin | 30207 | Field 1 id int64 required. |
+| S→C | SCCharacterLogin | 30208 | Field 1 result int32 required; normal success is result=0. |
+| S→C | SCInitRoleBaseData | 30209 | Human must be present; id/name/level are read unconditionally. characterSn/profession and server-time fields support correct initialization. |
+| S→C | SCInitRoleDetailData | 30210 | Empty detail message passes the outer protobuf initialization check and sets IsInitRole, but does not guarantee all gameplay modules have sufficient data. |
+
+Additional verified constraints:
+- DCharacter fields 1 id int64, 2 name string, 3 characterSn int32, 4 profession int32, 5 level int32 and 14 lastLoginTime int64 are key list/selection fields.
+- After 30208 success, the client waits for 30209 and 30210; 30209 initializes base role data and advances login state; 30210 sets `LoginMod.IsInitRole=true`.
+- CSResetRegistrationId=30231 may follow 30210 when a push registration ID exists; it is not a game-entry prerequisite.
+- The script message directory has 1,561 constants (681 CS, 880 SC), and the base parser has 879 SC branches. SCClientPatchTest=65002 is the only SC constant outside that parser and is handled by ClientPatch.
+- ClientPatch extension IDs 65001/65002 are distinct from the ordinary login protocol IDs above.
+
+Shortest existing-character server path: HTTP bootstrap/login → server selection → TCP connect → 30201 login exchange → 30202 character query → 30207/30208 character login → 30209/30210 role initialization. For accounts without a pre-created character, implement 30203/30204 creation before character login.
+
+Evidence boundary: these IDs and listed fields come from managed script definitions and handlers. The exact SCLogin response schema, full nested role initialization data, and server-side acceptance rules still require further audit; this table is not a complete production server schema.
