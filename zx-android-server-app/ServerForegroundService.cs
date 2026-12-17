@@ -14,7 +14,7 @@ public sealed class ServerForegroundService : Service
     private const string ChannelId = "zx_server_runtime";
     private const int NotificationId = 4101;
     private CancellationTokenSource? _lifetime;
-    private ServerRuntime? _runtime;
+    private IHostRuntime? _runtime;
     private ConnectivityManager? _connectivityManager;
     private RuntimeNetworkCallback? _networkCallback;
 
@@ -98,7 +98,7 @@ public sealed class ServerForegroundService : Service
         }
         try
         {
-            _runtime?.StopAsync().GetAwaiter().GetResult();
+            _runtime?.StopAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
         catch (Exception ex)
         {
