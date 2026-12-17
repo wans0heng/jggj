@@ -387,33 +387,31 @@ jobs:
                   continue
               for obj in env.objects:
                   try:
-                      typ=obj.type.name
-                      if typ!="TextAsset": continue
-                      data=obj.read()
-                      name=str(getattr(data,"m_Name","") or "")
-                      script=getattr(data,"m_Script",b"")
-                      decoded=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                      if obj.type.name!="TextAsset": continue
+                      # Avoid UnityPy's TextAsset typetree decoder: affected bundles
+                      # raise "a bytes-like object is required, not 'str'".
                       rawobj=obj.get_raw_data()
-                      # Unity TextAsset serialized layout: aligned name, int32 script length, exact script bytes.
-                      rawscript=None
-                      try:
-                          n=struct.unpack_from("<i",rawobj,0)[0]
-                          p=(4+n+3)&~3
-                          size=struct.unpack_from("<i",rawobj,p)[0]
-                          p+=4
-                          candidate=rawobj[p:p+size]
-                          if size>=0 and len(candidate)==size: rawscript=candidate
-                      except Exception:
-                          pass
-                      if "patch" not in name.lower() and "clientpatch" not in decoded.lower() and not (rawscript or b"").startswith(b"MZ"):
+                      if not isinstance(rawobj,(bytes,bytearray,memoryview)):
+                          raise TypeError("get_raw_data did not return bytes")
+                      rawobj=bytes(rawobj)
+                      if len(rawobj)<8: continue
+                      name_len=struct.unpack_from("<i",rawobj,0)[0]
+                      if name_len<0 or name_len>4096 or 4+name_len>len(rawobj): continue
+                      name_bytes=rawobj[4:4+name_len]
+                      name=name_bytes.decode("utf-8","replace")
+                      p=(4+name_len+3)&~3
+                      if p+4>len(rawobj): continue
+                      size=struct.unpack_from("<i",rawobj,p)[0]
+                      p+=4
+                      if size<0 or size>len(rawobj)-p: continue
+                      rawscript=rawobj[p:p+size]
+                      if "patch" not in name.lower() and b"clientpatch" not in rawscript.lower() and not rawscript.startswith(b"MZ"):
                           continue
                       safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:100] or str(obj.path_id)
                       base=out/(path.stem+"_"+safe)
                       base.with_suffix(".raw-object.bin").write_bytes(rawobj)
-                      if rawscript is not None:
-                          base.with_suffix(".raw-script.bin").write_bytes(rawscript)
-                      base.with_suffix(".decoded-view.bin").write_bytes(decoded)
-                      rows.append({"file":path.name,"path_id":obj.path_id,"name":name,"decoded_type":type(script).__name__,"raw_object_size":len(rawobj),"raw_script_size":len(rawscript) if rawscript is not None else None,"raw_script_sha256":hashlib.sha256(rawscript).hexdigest() if rawscript is not None else None,"raw_script_magic":rawscript[:8].hex() if rawscript is not None else None,"raw_object_export":str(base.with_suffix(".raw-object.bin")),"raw_script_export":str(base.with_suffix(".raw-script.bin")) if rawscript is not None else None})
+                      base.with_suffix(".raw-script.bin").write_bytes(rawscript)
+                      rows.append({"file":path.name,"path_id":obj.path_id,"name":name,"raw_object_size":len(rawobj),"raw_script_size":len(rawscript),"raw_script_sha256":hashlib.sha256(rawscript).hexdigest(),"raw_script_magic":rawscript[:8].hex(),"raw_object_export":str(base.with_suffix(".raw-object.bin")),"raw_script_export":str(base.with_suffix(".raw-script.bin"))})
                   except Exception as e:
                       rows.append({"file":path.name,"path_id":obj.path_id,"object_error":str(e)[:300]})
           (out/"clientpatch-candidates.json").write_text(json.dumps(rows,indent=2,ensure_ascii=False))
