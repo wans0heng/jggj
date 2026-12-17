@@ -88,6 +88,9 @@ jobs:
               "assets/bin/Data/64957174a03a84346ad19ce977aa9572",
               "assets/bin/Data/globalgamemanagers.assets.split0",
               "assets/a9902510919229aa1a20578c3c96d037.bundle",
+              "assets/script_lib.bundle",
+              "assets/config.bundle",
+              "assets/bundlemap.map.txt",
           }
           out=pathlib.Path("output/runtime-payloads")
           out.mkdir(parents=True,exist_ok=True)
