@@ -90,6 +90,7 @@ jobs:
           "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
 
       - name: Decompile Android DEX code with JADX
+        if: false
         continue-on-error: true
         timeout-minutes: 35
         run: |
