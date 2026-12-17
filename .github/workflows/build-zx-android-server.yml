@@ -154,13 +154,17 @@ jobs:
           for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
               path = Path('zx-android-server-app') / name
               source = path.read_text(encoding='utf-8')
-              # The app namespace is Zx.Android; qualify every Android SDK
-              # namespace reference so the compiler cannot resolve it as Zx.Android.
-              source = re.sub(r'(?<!global::)\bAndroid\.', 'global::Android.', source)
+              # Preserve the app's namespace declaration; qualify SDK references only.
+              lines = source.splitlines(keepends=True)
+              for index, line in enumerate(lines):
+                  if line.lstrip().startswith('namespace '):
+                      continue
+                  lines[index] = re.sub(r'(?<!global::)\\bAndroid\\.', 'global::Android.', line)
+              source = ''.join(lines)
               if name == 'ServerRuntime.cs' and 'Context' in source and 'using global::Android.Content;' not in source:
-                  source = 'using global::Android.Content;\n' + source
+                  source = 'using global::Android.Content;\\n' + source
               path.write_text(source, encoding='utf-8')
-              print(f'Qualified Android SDK references in {path}')
+              print(f'Qualified Android SDK references in {path}, preserving namespace declaration')
 
           PY
           grep -n -E 'Android\.|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
@@ -174,9 +178,13 @@ jobs:
           import re
           for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
               source = (Path('zx-android-server-app') / name).read_text(encoding='utf-8')
-              unqualified = re.findall(r'(?<!global::)\bAndroid\.', source)
+              code = '\\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('namespace '))
+              unqualified = re.findall(r'(?<!global::)\\bAndroid\\.', code)
               if unqualified:
                   raise SystemExit(f'Unqualified Android SDK namespace remains in {name}: {unqualified}')
+              namespace_line = next((line.strip() for line in source.splitlines() if line.lstrip().startswith('namespace ')), '')
+              if namespace_line != 'namespace Zx.Android.Server.App;':
+                  raise SystemExit(f'Unexpected app namespace in {name}: {namespace_line}')
           print('All Android SDK namespace references are globally qualified')
           PY
 
