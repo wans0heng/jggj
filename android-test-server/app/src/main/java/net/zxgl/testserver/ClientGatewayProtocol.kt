@@ -6,9 +6,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Local HTTP gateway shim for testing the original client against the local TCP
- * frame diagnostic listener. This deliberately creates one loopback test server
- * and does not authenticate accounts or persist characters.
+ * Local HTTP gateway shim. The client patch redirects selected API calls to
+ * 127.0.0.1:19011 using short paths (for example /login), while the bundled
+ * SERVER_LIST_HOST path can still reach the /game/* aliases on port 8787.
+ * This is a test gateway only; it does not authenticate platform accounts.
  */
 object ClientGatewayProtocol {
     private const val TEST_SERVER_ID = 1
@@ -16,15 +17,15 @@ object ClientGatewayProtocol {
     private const val TEST_SERVER_HOST = "127.0.0.1"
     private const val TEST_SERVER_PORT = 19012
 
-    fun handles(path: String): Boolean = path in setOf(
-        "/game/getVersion",
-        "/game/login",
-        "/game/roleList",
-        "/game/getARecommendServer",
-        "/game/recommendServerList",
-        "/game/selectServerList",
-        "/game/serverMaintenanceInfo"
+    private val endpointPaths = setOf(
+        "/getVersion", "/login", "/roleList", "/getARecommendServer",
+        "/recommendServerList", "/selectServerList", "/serverMaintenanceInfo"
     )
+
+    private fun endpoint(path: String): String =
+        if (path.startsWith("/game/")) path.removePrefix("/game") else path
+
+    fun handles(path: String): Boolean = endpoint(path) in endpointPaths
 
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) {
@@ -32,14 +33,14 @@ object ClientGatewayProtocol {
         }
         val params = session.parameters
         val uid = params["uid"]?.firstOrNull().orEmpty()
-        val body = when (session.uri) {
-            "/game/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
-            "/game/login" -> gatewayLogin(uid)
-            "/game/roleList" -> roleList()
-            "/game/getARecommendServer" -> recommendServer()
-            "/game/recommendServerList" -> recommendServer()
-            "/game/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
-            "/game/serverMaintenanceInfo" -> maintenanceInfo()
+        val body = when (endpoint(session.uri)) {
+            "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
+            "/login" -> gatewayLogin(uid)
+            "/roleList" -> roleList()
+            "/getARecommendServer" -> recommendServer()
+            "/recommendServerList" -> recommendServer()
+            "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
+            "/serverMaintenanceInfo" -> maintenanceInfo()
             else -> JSONObject().put("ret", 404).put("errMsg", "not found")
         }
         return json(NanoHTTPD.Response.Status.OK, body)
