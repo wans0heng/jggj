@@ -2,9 +2,6 @@ name: Trace Original ARM64 TcpClient InitAllMsgType
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/trace-client-initallmsgtype.yml"
 
 permissions:
   contents: read
