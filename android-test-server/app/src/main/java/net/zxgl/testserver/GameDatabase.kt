@@ -1,0 +1,258 @@
+package net.zxgl.testserver
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * Private, device-local persistence for the protocol test server.
+ *
+ * SQLite is the source of truth. Callers receive success only after the
+ * surrounding transaction has committed.
+ */
+class GameDatabase(context: Context) : SQLiteOpenHelper(
+    context.applicationContext,
+    DATABASE_NAME,
+    null,
+    DATABASE_VERSION
+) {
+    companion object {
+        private const val DATABASE_NAME = "zx_test_server.db"
+        private const val DATABASE_VERSION = 1
+        private const val DEFAULT_SERVER_ID = 1
+        private const val DEFAULT_ROLE_NAME = "测试角色"
+        private const val DEFAULT_ROLE_SN = 1
+        private const val DEFAULT_PROFESSION = 1001
+    }
+
+    data class Account(
+        val id: Long,
+        val uid: String
+    )
+
+    data class Role(
+        val id: Long,
+        val accountId: Long,
+        val serverId: Int,
+        val name: String,
+        val characterSn: Int,
+        val profession: Int,
+        val level: Int
+    )
+
+    init {
+        setWriteAheadLoggingEnabled(true)
+    }
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE accounts (
+                account_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_uid TEXT NOT NULL UNIQUE,
+                created_at INTEGER NOT NULL,
+                last_login_at INTEGER NOT NULL,
+                status INTEGER NOT NULL DEFAULT 1
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE roles (
+                role_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                account_id INTEGER NOT NULL,
+                server_id INTEGER NOT NULL,
+                role_name TEXT NOT NULL,
+                character_sn INTEGER NOT NULL,
+                profession INTEGER NOT NULL,
+                level INTEGER NOT NULL DEFAULT 1,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                last_login_at INTEGER NOT NULL DEFAULT 0,
+                state_version INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(account_id) REFERENCES accounts(account_id) ON DELETE CASCADE,
+                UNIQUE(account_id, server_id, role_name)
+            )"""
+        )
+        db.execSQL("CREATE INDEX idx_roles_account_server ON roles(account_id, server_id)")
+        db.execSQL(
+            """CREATE TABLE role_state (
+                role_id INTEGER PRIMARY KEY,
+                schema_version INTEGER NOT NULL DEFAULT 1,
+                payload BLOB,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE role_inventory (
+                item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                role_id INTEGER NOT NULL,
+                bag_type INTEGER NOT NULL,
+                page_id INTEGER NOT NULL DEFAULT 0,
+                item_sn INTEGER NOT NULL,
+                item_count INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                UNIQUE(role_id, bag_type, page_id, item_sn)
+            )"""
+        )
+        db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Keep migrations explicit. Never drop player data during an upgrade.
+        if (oldVersion < 2 && newVersion >= 2) {
+            // Version 2 migration will be added alongside its schema change.
+        }
+    }
+
+    fun loginOrCreateAccount(uid: String): Account {
+        require(uid.isNotBlank()) { "客户端 UID 不能为空" }
+        require(uid.length <= 256) { "客户端 UID 长度超出限制" }
+        require(uid.none { it.isISOControl() }) { "客户端 UID 包含非法字符" }
+
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                """INSERT OR IGNORE INTO accounts(client_uid, created_at, last_login_at, status)
+                   VALUES(?, ?, ?, 1)""",
+                arrayOf(uid, now, now)
+            )
+            db.execSQL(
+                "UPDATE accounts SET last_login_at = ?, status = 1 WHERE client_uid = ?",
+                arrayOf(now, uid)
+            )
+            val account = db.rawQuery(
+                "SELECT account_id, client_uid FROM accounts WHERE client_uid = ? LIMIT 1",
+                arrayOf(uid)
+            ).use { cursor ->
+                check(cursor.moveToFirst()) { "账号建档后无法读取" }
+                Account(cursor.getLong(0), cursor.getString(1))
+            }
+            db.setTransactionSuccessful()
+            return account
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun findAccount(uid: String): Account? {
+        if (uid.isBlank() || uid.length > 256) return null
+        return readableDatabase.rawQuery(
+            "SELECT account_id, client_uid FROM accounts WHERE client_uid = ? LIMIT 1",
+            arrayOf(uid)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
+    fun listRoles(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): List<Role> {
+        val result = ArrayList<Role>()
+        readableDatabase.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+               FROM roles WHERE account_id = ? AND server_id = ? ORDER BY role_id""",
+            arrayOf(accountId.toString(), serverId.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += Role(
+                    cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                    cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+                )
+            }
+        }
+        return result
+    }
+
+    /**
+     * Compatibility bootstrap for the existing one-role protocol stub.
+     * It creates one default role per account/server, then always reads it
+     * back from SQLite so IDs remain stable across process restarts.
+     */
+    fun ensureDefaultRole(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): Role {
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
+            if (existing != null) {
+                db.setTransactionSuccessful()
+                return existing
+            }
+            val values = ContentValues().apply {
+                put("account_id", accountId)
+                put("server_id", serverId)
+                put("role_name", DEFAULT_ROLE_NAME)
+                put("character_sn", DEFAULT_ROLE_SN)
+                put("profession", DEFAULT_PROFESSION)
+                put("level", 1)
+                put("created_at", now)
+                put("updated_at", now)
+            }
+            val id = db.insertOrThrow("roles", null, values)
+            db.insertOrThrow("role_state", null, ContentValues().apply {
+                put("role_id", id)
+                put("schema_version", 1)
+                put("updated_at", now)
+            })
+            val role = findRoleById(db, id) ?: error("角色创建后无法读取")
+            db.setTransactionSuccessful()
+            return role
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun findOwnedRole(accountId: Long, roleId: Long, serverId: Int = DEFAULT_SERVER_ID): Role? =
+        readableDatabase.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+               FROM roles WHERE role_id = ? AND account_id = ? AND server_id = ? LIMIT 1""",
+            arrayOf(roleId.toString(), accountId.toString(), serverId.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Role(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+            )
+        }
+
+    fun markRoleLogin(roleId: Long) {
+        val now = System.currentTimeMillis()
+        writableDatabase.execSQL(
+            "UPDATE roles SET last_login_at = ?, updated_at = ? WHERE role_id = ?",
+            arrayOf(now, now, roleId)
+        )
+    }
+
+    private fun findRoleByName(
+        db: SQLiteDatabase,
+        accountId: Long,
+        serverId: Int,
+        name: String
+    ): Role? = db.rawQuery(
+        """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+           FROM roles WHERE account_id = ? AND server_id = ? AND role_name = ? LIMIT 1""",
+        arrayOf(accountId.toString(), serverId.toString(), name)
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else Role(
+            cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+            cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+        )
+    }
+
+    private fun findRoleById(db: SQLiteDatabase, id: Long): Role? =
+        db.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+               FROM roles WHERE role_id = ? LIMIT 1""",
+            arrayOf(id.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Role(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+            )
+        }
+}
