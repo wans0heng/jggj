@@ -45,7 +45,7 @@ class GameTcpProtocolServer(
 
         private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
-        private const val TEST_ROLE_NAME = "测试角色"
+        private const val TEST_ROLE_NAME = "测试角色" // local single-role protocol validation
         private const val TEST_ROLE_SN = 1 // conf_Character.sn=1, canCreate=1, male
         private const val TEST_PROFESSION = 1001 // conf_Character.sn=1 transJob[0], conf_TransJob.sn=1001
     }
