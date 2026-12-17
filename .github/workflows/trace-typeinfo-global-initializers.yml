@@ -1,0 +1,76 @@
+name: Trace IL2CPP TypeInfo Global Initializers
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-typeinfo-global-initializers.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+      - name: Download original client
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while b:=src.read(8*1024*1024): dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  hit=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(hit))
+          PY
+      - name: Disassemble and correlate TypeInfo slots
+        run: |
+          set -e
+          llvm-objdump -d --print-imm-hex --demangle work/libil2cpp.so > work/full-disassembly.txt
+          python3 - <<'PY'
+          import re
+          slots=[0x328502d8,0x32700468,0x329204f8,0x324c0738,0x32a40fb8,0x32780120,0x32a40278,0x32590778,0x32950b68,0x32500dd8]
+          pages={x & ~0xfff for x in slots}
+          lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
+          hits=[]
+          for i,line in enumerate(lines):
+              m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
+              if not m: continue
+              reg=m.group(1); page=int(m.group(2),16)
+              if page not in pages: continue
+              for j in range(i+1,min(i+5,len(lines))):
+                  q=re.search(r'\bldr\s+x\d+,\s*\['+reg+r',\s*(?:#)?(0x[0-9a-fA-F]+)\]',lines[j])
+                  if q:
+                      addr=page+int(q.group(1),16)
+                      if addr in slots:
+                          hits.append((addr,i,j))
+                      break
+          out=open("output/typeinfo-global-xrefs.txt","w")
+          for slot,i,j in hits:
+              out.write(f"\n===== SLOT 0x{slot:x} =====\n")
+              for line in lines[max(0,i-18):min(len(lines),j+10)]: out.write(line+"\n")
+          out.close()
+          print("SLOT_XREFS",len(hits))
+          for slot in slots:
+              n=sum(1 for x in hits if x[0]==slot)
+              print(f"0x{slot:x}: {n} ADRP/LDR references")
+          print("REPORT_BEGIN")
+          print(open("output/typeinfo-global-xrefs.txt").read()[:45000])
+          print("REPORT_END")
+          PY
