@@ -65,7 +65,12 @@ object ClientGatewayProtocol {
     }
 
     private fun gatewayLogin(context: Context, uid: String): JSONObject {
-        val account = GameDatabase(context).use { it.loginOrCreateAccount(uid) }
+        val database = GameDatabase(context)
+        val account = try {
+            database.loginOrCreateAccount(uid)
+        } finally {
+            database.close()
+        }
         val response = JSONObject()
             .put("ret", 0)
             .put("cdk", "")
