@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: local-client-patch
+  cancel-in-progress: true
+
 jobs:
   patch-client:
     runs-on: ubuntu-latest
