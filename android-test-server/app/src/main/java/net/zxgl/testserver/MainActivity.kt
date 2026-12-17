@@ -65,7 +65,7 @@ class MainActivity : Activity() {
             setTextColor(ink)
         })
         content.addView(TextView(this).apply {
-            text = "诛仙归来 · 原版资源更新服务"
+            text = "诛仙归来 · 本地登录与协议测试服务"
             textSize = 14f
             setTextColor(muted)
             setPadding(0, dp(5), 0, dp(20))
