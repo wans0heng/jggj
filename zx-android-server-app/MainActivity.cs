@@ -1,7 +1,6 @@
 using Android;
 using Android.App;
 using Android.Content;
-using Android.Content.PM;
 using Android.OS;
 using Android.Widget;
 
@@ -22,7 +21,6 @@ public sealed class MainActivity : Activity
 
         var layout = new LinearLayout(this) { Orientation = Orientation.Vertical };
         layout.SetPadding(32, 48, 32, 32);
-
         var title = new TextView(this) { Text = "ZX Game Server · 0.1.0", TextSize = 22 };
         _status = new TextView(this) { Text = "状态：已停止", TextSize = 16 };
         var start = new Button(this) { Text = "启动服务" };
@@ -35,7 +33,6 @@ public sealed class MainActivity : Activity
 
         start.Click += (_, _) => StartServer();
         stop.Click += (_, _) => StopServer();
-
         layout.AddView(title);
         layout.AddView(_status);
         layout.AddView(start);
@@ -43,17 +40,15 @@ public sealed class MainActivity : Activity
         layout.AddView(note);
         SetContentView(layout);
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
+        if (OperatingSystem.IsAndroidVersionAtLeast(33) &&
             CheckSelfPermission(Manifest.Permission.PostNotifications) != Permission.Granted)
-        {
             RequestPermissions([Manifest.Permission.PostNotifications], 100);
-        }
     }
 
     private void StartServer()
     {
         var intent = new Intent(this, typeof(ServerForegroundService));
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+        if (OperatingSystem.IsAndroidVersionAtLeast(26))
             StartForegroundService(intent);
         else
             StartService(intent);
