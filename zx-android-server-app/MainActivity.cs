@@ -3,6 +3,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Android.Provider;
 using Android.Views;
 using Android.Widget;
 
@@ -25,6 +26,7 @@ public sealed class MainActivity : Activity
     private Button? _start;
     private Button? _stop;
     private CheckBox? _autoStartAfterBoot;
+    private Button? _batterySettings;
     private Handler? _clockHandler;
     private Java.Lang.Runnable? _clockTick;
     private float _density = 1f;
@@ -122,7 +124,11 @@ public sealed class MainActivity : Activity
                 ? "已启用开机自动启动（需系统允许后台启动）"
                 : "已关闭开机自动启动");
         };
-        AddSpaced(layout, _autoStartAfterBoot, 0, 18);
+        AddSpaced(layout, _autoStartAfterBoot, 0, 6);
+
+        _batterySettings = new Button(this) { Text = GetBatteryOptimizationLabel() };
+        _batterySettings.Click += (_, _) => OpenBatteryOptimizationSettings();
+        AddSpaced(layout, _batterySettings, 0, 18);
 
         var infoTitle = new TextView(this)
         {
@@ -211,6 +217,7 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         RefreshServiceState();
+        if (_batterySettings is not null) _batterySettings.Text = GetBatteryOptimizationLabel();
         _visibleLogs.Clear();
         if (_logText is not null)
         {
@@ -302,6 +309,30 @@ public sealed class MainActivity : Activity
 
         if (_start is not null) _start.Enabled = !_serviceTransitionPending && !active;
         if (_stop is not null) _stop.Enabled = !_serviceTransitionPending && active;
+    }
+
+    private string GetBatteryOptimizationLabel()
+    {
+        var power = GetSystemService(PowerService) as PowerManager;
+        if (power is null) return "电池优化设置";
+        var exempt = power.IsIgnoringBatteryOptimizations(PackageName);
+        return exempt ? "电池优化：系统已豁免" : "电池优化：查看系统设置";
+    }
+
+    private void OpenBatteryOptimizationSettings()
+    {
+        try
+        {
+            var intent = new Intent(Settings.ActionIgnoreBatteryOptimizationSettings);
+            StartActivity(intent);
+            ServerLog.Info("已打开系统电池优化设置；是否豁免由用户自行决定");
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Warn("无法打开电池优化设置：" + ex.Message);
+            try { StartActivity(new Intent(Settings.ActionSettings)); }
+            catch (Exception fallback) { ServerLog.Error("无法打开系统设置：" + fallback.Message); }
+        }
     }
 
     private int Dp(int value) => (int)(value * _density + 0.5f);
