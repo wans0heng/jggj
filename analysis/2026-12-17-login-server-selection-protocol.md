@@ -532,3 +532,68 @@ ARM64 `ParseMyServerConfig` 进一步确认每个 `roleList[]` 项目包含嵌�
 ```
 
 这些是根据客户端读取路径拼出的结构示意，不是服务端实际抓包样本；字段是否可缺省仍要按各方法的 null 检查逐一验证。实际服务端返回的 IP/端口字段由服务器列表数据填充，不能把示意值照抄到生产配置。
+
+
+## 十八、ClientPatch 实际加载和登录扩展行为已反编译
+
+### Host 加载条件
+
+`GOEGame.Patching.PatchHost` 源码确认：
+- 资源名：`ClientPatch.bytes`
+- 程序集名：`ClientPatch`
+- 入口类型：`ClientPatch.PatchEntry`
+- 入口方法：静态公开 `Initialize()`
+- Host API 版本：18
+- 加载超时：15 秒
+- `PatchHost.Install` 要求扩展的 `ApiVersion == 18`，否则拒绝安装。
+
+`patch_lib.bundle` 中找到的程序集 SHA-256 为 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`，其 `PatchEntry.Initialize` 创建并安装 `DiagnosticPatch`，`DiagnosticPatch.ApiVersion == 18)，与 Host 完全匹配。其他候选变体分别出现 API 17、11、9，不能直接视为当前 Host 会加载的版本。
+
+### AccountDirectoryClient：网关 UID 如何传给目录接口
+
+`DiagnosticPatch.OnGatewayLogin(json)` 调用 `AccountDirectoryClient.OnGatewayLogin`：
+1. 清空旧 gatewayUID。
+2. 解析网关 JSON。
+3. 只有 `ret` 的字符串值为 `"0"` 且存在 `uid` 时，保存并 Trim 该 UID。
+4. `RewriteDirectoryUrl(url)` 只在 URL 有 query 且包含 `uid=` 参数时处理；若原 uid 解码后为空，才把 gatewayUID URL-encode 后填进去。
+5. 若 URL 中已有非空 uid，则原样返回，不覆盖。
+
+因此当前兼容的网关 JSON 成功响应还应包含 `uid`。这是 PatchHost 的目录 URL 补全逻辑，不是 `CSLogin.uid` 字段的替代；两个 UID 传递路径要区分。
+
+### CharacterSelectionClient：默认角色选择规则
+
+- `PrepareQuery(message, roleID)` 只接受 `SCCharacterQuery`，保存原先选中的 roleID 并返回 true。
+- 该 true 会使原始 `LoginMod.OnSCCharacterQuery` 把 selectRoleId 清零，避免基础逻辑先移动角色列表。
+- `ResolveIndex(param)` 随后选择：
+  1. 如果 param 已是有效列表索引，保留 param；
+  2. 否则查找保存的 roleID，命中就返回该角色索引；
+  3. 未命中则选未删除角色中 `LastLoginTime` 最大的一个；
+  4. 没有可用角色时返回索引 0。
+- 回调执行后会清空暂存的 selectedRoleID。
+
+### ClientPatch 自带的登录后诊断消息
+
+`DiagnosticPatch.OnRoleReady()` 在角色进入游戏场景后，如果当前状态为游戏态、已完成角色进入、HumanID>0、TCP 状态为 4 且 `Net.Send` 可用，会自动发送一次 `CSClientPatchTest (65001)`。发送间隔限制 6 秒，等待回复 10 秒；超时只记录日志，不会回滚角色登录。
+
+`CSClientPatchTest (65001)`：
+
+| 字段号 | 字段 | 类型 | 默认值 |
+|---:|---|---|---|
+| 1 | Sequence | int32 | 0 |
+| 2 | Text | string | `"test"` |
+| 3 | PatchVersion | string | `"1.7.1"` |
+
+`SCClientPatchTest (65002)`：
+
+| 字段号 | 字段 | 类型 |
+|---:|---|---|
+| 1 | Sequence | int32 |
+| 2 | Text | string |
+| 3 | ServerTime | int64 |
+
+回复校验必须满足：Sequence 与请求一致、Text 为 `"test"`、ServerTime>0。服务端可回显 Sequence/Text，并填入正数服务器时间。该消息不是基础登录阶段的必需握手，但如果不响应，客户端会记录 `test reply timeout`。
+
+### 其他扩展消息
+
+当前兼容的 DiagnosticPatch 还在 `Parse` 中识别自定义服务端消息 ID：
+`65011, 65021, 65031, 65041, 65051, 65061, 65071, 65081, 65091, 65101)，分别对应交易、药瓶、副本、宝箱、装备回收、市场、装备血炼、商店兑换、帮会通知、装备升级等模块状态；另有 65002 为上面的测试回复。它们是扩展功能消息，不应混进基础登录消息表。基础进入游戏只需优先处理自动发出的 65001/65002。
