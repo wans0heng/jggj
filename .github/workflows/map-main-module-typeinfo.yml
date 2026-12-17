@@ -46,7 +46,8 @@ jobs:
         run: |
           set -e
           find work/dumper -maxdepth 2 -type f | head -30
-          dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump || true\n          test -f work/dump/script.json
+          dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump || true
+          find work/dump -maxdepth 2 -type f | head -40
           llvm-objdump -d --demangle --start-address=0x10cadd8 --stop-address=0x10cb3f4 work/libil2cpp.so > work/create-modules.txt
           python3 - <<'PY'
           import json,re,glob,os
