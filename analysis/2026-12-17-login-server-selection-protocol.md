@@ -988,3 +988,23 @@ run `49962911710` 的步骤 10（Unity asset scan）和步骤 11（Decompile uni
 - 原生反汇编文件 `server-data-manager-selection.txt`、`netmod-connect-callbacks.txt` 和上述 callback JSON 已在 artifact 中实际检查；`ServerDataMgr.SetSelectServerData` 的字段名语义与 `CSLogin` 触发调用链仍是待办。
 
 本轮 artifact 与证据已验证；下一步将围绕 `NetMod.onTcpClientConnected` 的调用者/状态分发继续追踪，并把 `SetSelectServerData` 的反射字段访问还原为 JSON 键名。
+
+
+## 四十二、区服解析方法 RVA 校正：区分 parseServerJson 与 SetSelectServerData
+
+进一步对 run 30 artifact 的 `login-connect-callchain-index.txt` 方法索引逐行核对，发现前一节/早期记录中曾把 `0xE79200` 误称为 `SetSelectServerData(JsonData)`。现更正为以下准确映射：
+
+| 方法 | RVA |
+|---|---:|
+| `ServerDataMgr.parseServerJson(JsonData)` | `0xE79200` |
+| `ServerDataMgr.parseServerData(JsonData)` | `0xE79670` |
+| `ServerDataMgr.ParseServerConfig(JsonData)` | `0xE797D0` |
+| `ServerDataMgr.GetSelectServerData()` | `0xE7A7C4` |
+| `ServerDataMgr.SetSelectServerData(JsonData)` | `0xE7A7CC` |
+| `ServerDataMgr.SetSelectServerJson(JsonData)` | `0xE7AB44` |
+| `ServerDataMgr.SetSelectServerData(ServerData)` | `0xE7AB68` |
+| `ServerDataMgr.GetServerData(int)` | `0xE795F4` |
+
+因此，之前对 RVA `0xE79200` 反汇编的分析实际针对单条服务器 JSON 解析函数 `parseServerJson`，不能直接归属给设置当前选中服务器的 `SetSelectServerData(JsonData)`。后续需要单独导出 `0xE7A7CC`（JSON 入口）、`0xE7AB44`（选中服务器 JSON 设置）以及 `0xE79670`（服务器数据对象解析）三个函数的完整指令窗口，再按 IL2CPP metadata usage / JsonData 字符串访问还原字段键名。
+
+本次校正来自 artifact 中带方法名的 dump.cs 索引，不是对运行逻辑的猜测。旧段落中把 `0xE79200` 关联为 `SetSelectServerData` 的描述应以本节映射为准。
