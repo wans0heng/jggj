@@ -352,7 +352,7 @@ jobs:
           for IL in output/ilproject-pe-repaired/*ILProject; do
             [ -f "$IL" ] || continue
             HASH="$(sha256sum "$IL" | cut -c1-16)"
-            ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
+            timeout 120s ./tools/ilspycmd -l c "$IL" > "output/ilproject-decompiled/$HASH.types.txt" 2> "output/ilproject-decompiled/$HASH.types.log" || true
             python3 - "$HASH" "$IL" <<'PY'
           import pathlib,re,subprocess,sys
           h=sys.argv[1]
@@ -369,7 +369,10 @@ jobs:
           print("ILProject targeted types",h,len(selected))
           for t in selected:
               safe=re.sub(r"[^A-Za-z0-9_.+-]+","_",t)
-              p=subprocess.run(["./tools/ilspycmd","-t",t,str(il)],capture_output=True,text=True)
+              try: p=subprocess.run(["./tools/ilspycmd","-t",t,str(il)],capture_output=True,text=True,timeout=30)
+              except subprocess.TimeoutExpired as e:
+                  (root/(h+"."+safe+".log")).write_text("TIMEOUT after 30s")
+                  continue
               (root/(h+"."+safe+".cs")).write_text(p.stdout)
               (root/(h+"."+safe+".log")).write_text(p.stderr)
           PY
@@ -392,8 +395,8 @@ jobs:
           PY
           for DLL in output/clientpatch-decompiled/input/*.dll; do
             HASH="$(basename "$DLL" .dll)"
-            ./tools/ilspycmd -l c "$DLL" > "output/clientpatch-decompiled/types/$HASH.txt" 2> "output/clientpatch-decompiled/types/$HASH.log" || true
-            ./tools/ilspycmd -t ClientPatch.PatchEntry "$DLL" > "output/clientpatch-decompiled/sources/$HASH.PatchEntry.cs" 2> "output/clientpatch-decompiled/sources/$HASH.PatchEntry.log" || true
+            timeout 90s ./tools/ilspycmd -l c "$DLL" > "output/clientpatch-decompiled/types/$HASH.txt" 2> "output/clientpatch-decompiled/types/$HASH.log" || true
+            timeout 45s ./tools/ilspycmd -t ClientPatch.PatchEntry "$DLL" > "output/clientpatch-decompiled/sources/$HASH.PatchEntry.cs" 2> "output/clientpatch-decompiled/sources/$HASH.PatchEntry.log" || true
             python3 - "$DLL" "output/clientpatch-decompiled/types/$HASH.txt" "output/clientpatch-decompiled/sources" "$HASH" <<'PY'
           import pathlib,re,subprocess,sys
           dll=pathlib.Path(sys.argv[1]); listing=pathlib.Path(sys.argv[2]); out=pathlib.Path(sys.argv[3]); h=sys.argv[4]
@@ -406,10 +409,13 @@ jobs:
                   if re.search(r"(PatchEntry|DiagnosticPatch|AccountDirectoryClient|CharacterSelectionClient|ClientPatch\.Login\.)", t):
                       if t not in types: types.append(t)
           (out/(h+".selected-types.txt")).write_text("\n".join(types))
-          for t in types:
+          for t in types[:60]:
               if t=="ClientPatch.PatchEntry": continue
               safe=re.sub(r"[^A-Za-z0-9_.+-]+","_",t)
-              p=subprocess.run(["./tools/ilspycmd","-t",t,str(dll)],capture_output=True,text=True)
+              try: p=subprocess.run(["./tools/ilspycmd","-t",t,str(dll)],capture_output=True,text=True,timeout=25)
+              except subprocess.TimeoutExpired:
+                  (out/(h+"."+safe+".log")).write_text("TIMEOUT after 25s")
+                  continue
               (out/(h+"."+safe+".cs")).write_text(p.stdout)
               (out/(h+"."+safe+".log")).write_text(p.stderr)
           PY
