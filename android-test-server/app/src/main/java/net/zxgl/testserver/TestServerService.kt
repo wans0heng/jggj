@@ -28,6 +28,7 @@ class TestServerService : Service() {
     }
 
     private var server: GameResourceHttpServer? = null
+    private var tcpDiagnosticServer: TcpFrameDiagnosticServer? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
@@ -52,15 +53,18 @@ class TestServerService : Service() {
                 server = GameResourceHttpServer(applicationContext).also {
                     it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 }
+                tcpDiagnosticServer = TcpFrameDiagnosticServer(applicationContext).also { it.start() }
                 isRunning = true
                 serverState = "RUNNING"
                 startedAtEpochMs = System.currentTimeMillis()
                 acquireWakeLock()
-                updateNotification("资源服务运行中 · 端口 8787")
-                ServerLog.add(this, "原版资源 HTTP 服务启动成功，监听 0.0.0.0:8787")
+                updateNotification("HTTP 8787 · TCP 诊断 19012 运行中")
+                ServerLog.add(this, "HTTP 资源服务 0.0.0.0:8787 与 TCP 帧诊断 0.0.0.0:19012 启动成功")
             } catch (e: Exception) {
                 server?.stop()
                 server = null
+                tcpDiagnosticServer?.stop()
+                tcpDiagnosticServer = null
                 isRunning = false
                 serverState = "STOPPED"
                 startedAtEpochMs = 0L
@@ -92,6 +96,10 @@ class TestServerService : Service() {
             ServerLog.add(this, "停止 HTTP 服务时发生错误：${e.message}")
         }
         server = null
+        try { tcpDiagnosticServer?.stop() } catch (e: Exception) {
+            ServerLog.add(this, "停止 TCP 诊断服务时发生错误：${e.message}")
+        }
+        tcpDiagnosticServer = null
         isRunning = false
         serverState = "STOPPED"
         startedAtEpochMs = 0L
