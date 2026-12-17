@@ -1063,3 +1063,25 @@ Run 34 的 `native-login-connect-xrefs.txt` 只有 7 条零计数汇总，没有
 ### 下一步
 
 已在 workflow 增加 `Resolve ServerData JSON metadata key slots` 步骤，从原始 ELF 读取上述槽位的 64 位初始值，并尝试与 `ScriptString.Address` 匹配；输出为 `serverdata-json-key-slots.json`。修正后的脚本使用 `output/il2cpp/script.json` 作为字符串表来源，提交 `f67dda34` 已回读验证。目标是把 `ServerData.id/name/ip/port/status/recommend/whiteliststatus/maintenanceNotice/type/isDebug` 的对象字段布局，落实到实际 JSON 键名，而不是凭字段名猜测。
+
+
+### `parseServerJson` 的字段写入顺序（已由指令直接确认）
+
+逐条对照 RVA `0xE79200` 的指令与 `ServerData` 的 dump.cs 字段偏移，可以确认其 JSON 读取结果按以下顺序写入对象（这里只给出写入偏移，不提前命名 JSON 键）：
+
+| 读取序号 | 写入对象偏移 | dump.cs 字段 |
+|---:|---:|---|
+| 1 | `+0x10` | `id` |
+| 2 | `+0x40` | `whiteliststatus` |
+| 3 | `+0x28` | `port` |
+| 4 | `+0x20` | `ip` |
+| 5 | `+0x18` | `name` |
+| 6 | `+0x38` | `platform` |
+| 7 | `+0x30` | `status` |
+| 8 | `+0x2C` | `recommend` |
+| 9 | `+0x54` | `isDebug` |
+| 10 | `+0x48` | `maintenanceNotice` |
+| 11 | `+0x50` | `type` |
+| 12（条件读取） | `+0x30` | 再次写入 `status` |
+
+第 12 次读取只有在前面写入的 `status >= 1` 时发生，并覆盖 `+0x30` 的先前值。这说明客户端对有状态区服可能再取一个状态值覆盖初始状态；其 JSON 键名仍要由槽位指针解析确定。该表是“读取顺序 → 对象字段”的指令级映射，不是 JSON 键名映射。
