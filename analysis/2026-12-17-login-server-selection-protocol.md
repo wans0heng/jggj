@@ -814,3 +814,27 @@ artifact 同时包含 `server-data-manager-selection.txt`（ARM64 原生反汇�
 - GameConfig 的目录请求 URL 由 `SERVER_LIST_HOST` 与 metadata 中的模板拼接；登录、角色列表、推荐列表、分页选服、维护查询分别对应本报告第十五节所列 RVA。维护查询内部还会获取本机 IP 作为 `clientIp` 参数。
 
 本轮没有恢复新的 TCP 消息 ID，也没有运行时登录抓包；现有 30101/30102、30201/30202、30207/30208、30209/30210 定义保持不变。下一项最有价值的工作是追踪 Unity 资源加载逻辑，确认六个 ClientPatch 变体的实际选择条件，并把网关返回的选服数据一路追到 NetMod.Connect(ip, port) 的参数来源。
+
+
+## 二十八、当前 APK 的 ClientPatch 运行时映射确认与 TCP Connect 参数入口（2026-12-17）
+
+本轮直接核对 run 23 artifact 中的 `runtime-payloads/bundlemap.map.txt`、`runtime-payloads/asset-candidate-manifest.json` 和 `clientpatch-scan/clientpatch-candidates.json`，把当前运行资源与六个候选程序集关联起来：
+
+- bundle map 原文包含 `patch_lib.bundle:5d6a376f57d42c8f0c156de04665f858.bundle:260491:0`。
+- APK 资源清单确认 `assets/patch_lib.bundle` 与 `assets/5d6a376f57d42c8f0c156de04665f858.bundle` 的文件 SHA-256 相同，均为 `9c010bec1c64d0f168e4d12ea11e379cdfbdd12d9f1153e88d7843516bbcc5ba`，大小 260,491 bytes。
+- 两个容器中的 `ClientPatch` TextAsset 原始脚本 SHA-256 均为 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`，大小 395,264 bytes。
+- 这份程序集反编译出的 `PatchEntry.Initialize` 会安装 `DiagnosticPatch`；其实现包含 `OnGatewayLogin`、`RewriteDirectoryUrl`、`PrepareCharacterQuery`、`ResolveCharacterSelection`，与此前确认的 UID 缓存和角色选择逻辑一致。
+
+因此，当前 APK 的 bundle map 明确指向的 patch_lib 资源对应 SHA 为 `17b1635f…bb19b` 的 ClientPatch 变体；其他五个变体属于扫描到的候选资源，不能再视为当前 patch_lib 映射目标。这个结论确认的是资源映射目标，不等同于设备运行时已完成加载/执行验证。
+
+### TCP Connect 参数入口
+
+从 `dump.cs` 确认 `GOEGame.NetMod.Connect(string ip, int port)` RVA 为 `0x12CE18C`，它把两个参数交给 `GOEGame.TcpClient.Connect(string ip, int port)`（RVA `0xFACC74`）。在 ARM64 入口处：
+- x0 为 TcpClient 实例；
+- x1 为 ip 字符串；
+- w2 为 port；
+- 函数将 ip 引用写入 TcpClient 对象偏移 `0x90`，port 写入偏移 `0x98`，随后启动连接状态处理和异步连接流程。
+
+结合 `ServerData` 布局（ip 偏移 `0x20`、port 偏移 `0x28`），已确认客户端 TCP 连接最终使用的参数形态就是选中服务器对象的 IP 字符串和端口整数。不过 `LoginMod` 的 ILProject 调用点没有在本轮产物中恢复，故尚不能声称已从源代码层证明具体调用处读取这两个字段；下一轮将专门反汇编 NetMod.Connect、连接成功/失败回调，并继续追踪调用桥接与选服状态切换。
+
+本轮没有新增登录消息 ID，也没有运行时连接/登录抓包。服务端仍需提供与当前选服返回数据一致的 ip/port，并实现此前确认的 TCP 握手消息。
