@@ -641,3 +641,13 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 若运行时实际使用的仍是这个值，则上述 Replace 不会命中，login/getVersion/serverMaintenanceInfo 也会继续走 8787 的 `/game/` 路径；不能仅凭 Replace 源码就认定当前 APK 一定访问 19011。只有在 `SERVER_LIST_HOST` 被其他配置覆盖成官方域名时，才会转成 19011。
 
 另外，当前兼容的 `AccountDirectoryClient.RewriteUrl` 只补齐空的 `uid` query 参数，不改 hostname 或 port。因此它不会把 8787 改成 19011。需要进一步检查启动时 config 加载/覆盖顺序，才能确定实际运行时 base URL。
+
+
+### ParseConfig / ParseVersionConfig 对 SERVER_LIST_HOST 的影响
+
+补充检查原生 `GameConfig.ParseConfig`（RVA `0xF49B74`）与 `ParseVersionConfig`（RVA `0xF4ABD8`）：
+- `ParseConfig(configTxt)` 确实读取 `SERVER_LIST_HOST` 键并写入静态字段 `GameConfig.SERVER_LIST_HOST`（字段偏移 0x0）。
+- `ParseVersionConfig(jsonStr)` 读取 `ret`、`version`、`updateUrl`；成功时更新 `VERSION_SHOW` 和 `UpdateUrl`，没有更新 `SERVER_LIST_HOST` 的指令。
+- 因此就当前已提供的 `config.txt` 而言，`SERVER_LIST_HOST=http://127.0.0.1:8787/game/` 会作为 URL builder 的实际 base host 保留；`Replace("https://lb.zxgl.net/game/...", "http://127.0.0.1:19011/...")` 不会命中，除非其他启动路径在 ParseConfig 后另行改写该静态字段（目前尚未发现这种写入）。
+
+这把端口结论收紧为：在当前配置未被其他代码覆盖的前提下，登录、版本、维护和目录 URL 都从 8787/game/ 起始；19011 只是官方域名配置下的条件替换目标，不能视为当前 APK 一定会访问的端口。
