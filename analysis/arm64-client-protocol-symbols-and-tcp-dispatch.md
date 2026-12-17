@@ -519,3 +519,14 @@ The two exported Unity TextAssets named `ILProject` are both PE/MZ binaries, but
 Both contain the distinctive runtime symbols `InitAllMsgType`, `OnCSLogin`, `OnSCLogin`, `OnCSLoginGateway`, `OnSCLoginGateway`, and `OnSCCharacterQuery`. The two binaries therefore represent distinct ILProject builds/variants with overlapping login-path symbols; they must not be silently treated as identical.
 
 The workflow has been extended to run ILSpy against both exported `ILProject` PE files and extract class/type listings plus source hits for the core login, gateway-login, character-query, and message-registration methods. This is the next direct path to recover core message IDs and field schemas, rather than infer them from the AOT dump or ClientPatch extension protocol.
+
+
+## ILProject decompilation workflow correction (2026-12-17)
+
+The first targeted decompilation workflow revision moved core ILProject processing ahead of the slower ClientPatch per-type extraction. It enumerates classes with ILSpy, selects names matching login, character, message, parser, TCP, network-module, server, or gateway terms, and exports each selected type separately. A follow-up correction ensures that each ILProject variant is passed to ILSpy using its own input path (rather than accidentally reusing the first assembly path).
+
+Workflow commits:
+- `ec99c8db5724f2eb555f18d6d1e7a737922adb7d` — prioritize ILProject type/source extraction before ClientPatch extraction.
+- `bdb9832c0c6643143e2df33a7307c9d5fd6c38e9` — correct per-assembly input-path handling.
+
+Validation status at report update: run `49955537160` (the corrected workflow revision) had completed tool installation and was processing the original APK download/metadata extraction; no ILProject source output or artifact was yet available. The immediately preceding run `49955514488` had completed APK download and IL2CPP dump generation and was still in native disassembly. Consequently, no new core login message ID, protobuf field number, or login call sequence is claimed in this update.
