@@ -96,10 +96,10 @@ class TestServerService : Service() {
             ServerLog.add(this, "停止 HTTP 服务时发生错误：${e.message}")
         }
         server = null
-        try { tcpDiagnosticServer?.stop() } catch (e: Exception) {
-            ServerLog.add(this, "停止 TCP 诊断服务时发生错误：${e.message}")
+        try { gameProtocolServer?.stop() } catch (e: Exception) {
+            ServerLog.add(this, "停止 TCP 游戏协议服务时发生错误：${e.message}")
         }
-        tcpDiagnosticServer = null
+        gameProtocolServer = null
         isRunning = false
         serverState = "STOPPED"
         startedAtEpochMs = 0L
