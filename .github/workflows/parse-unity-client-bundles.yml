@@ -94,6 +94,8 @@ jobs:
           data[0x214:0x218]=struct.pack("<I",0x61887E)  # metadata root extent inferred from BSJB streams
           data[0x180:0x184]=struct.pack("<I",len(data)-0x200)  # .text VirtualSize
           data[0x188:0x18C]=struct.pack("<I",len(data)-0x200)  # .text SizeOfRawData
+          data[0xD0:0xD4]=struct.pack("<I",0xC4E000)  # SizeOfImage aligned to .text extent
+          data[0x9C:0xA0]=struct.pack("<I",len(data)-0x200)  # SizeOfCode
           dst.write_bytes(data)
           print("patched diagnostic copy",len(data))
           PY
