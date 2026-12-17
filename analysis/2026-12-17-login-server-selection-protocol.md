@@ -715,3 +715,11 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 ### 角色初始化后的额外客户端请求
 
 收到 30210 后，若 `GameSDK.Rid` 非空，客户端会发送 `CSResetRegistrationId (30231)`，字段 1 `RegistrationId` string。该请求用于上传 JPush Registration ID，不是角色登录成功的前置条件。
+
+
+## 二十三、ARM64 InitAllMsgType 原生追踪进度（2026-12-17）
+
+- 原始 APK 的 Il2CppDumper 输出再次确认 GOEGame.TcpClient.InitAllMsgType(FieldInfo[] fields, List<string> ignoreOutputType) 位于 RVA 0xFAAA9C；同一类型字段还确认了 msgTypeMap、ignoreMsgId、mReceivePackageIL 等运行时结构。
+- 首次追踪工作流成功完成了原始 ARM64 库和 metadata 提取，但 RVA 提取脚本使用了错误的正则转义，产物中的反汇编文件只有错误提示，不能作为反汇编结论。
+- 已修正 .github/workflows/trace-client-initallmsgtype.yml 的正则，修复提交：2f2f544639e537415b58af19cc03a4c90ad88a70。新的 Actions run 49950618593 已启动；当前状态为下载原始客户端归档，尚未产出新的反汇编结果。
+- 因此目前可以确认函数 RVA，但尚未从这次原生反汇编验证完整反射注册逻辑，也尚未由该函数产出新的消息 ID / 类型映射。此前已知的登录消息 ID 仍按既有证据记录，不能把本次未生成的反汇编当作二次验证。
