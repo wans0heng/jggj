@@ -61,7 +61,12 @@ jobs:
           echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
           DUMPER="$(find tools/il2cppdumper -maxdepth 2 -name 'Il2CppDumper.dll' -print -quit)"
           if [ -z "$DUMPER" ]; then echo "Il2CppDumper.dll missing"; find tools/il2cppdumper -maxdepth 2 -type f; exit 1; fi
+          set +e
           dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/il2cpp
+          DUMPER_STATUS=$?
+          set -e
+          if [ ! -f output/il2cpp/dump.cs ]; then echo "Il2CppDumper did not produce dump.cs (exit=$DUMPER_STATUS)"; exit 1; fi
+          echo "Il2CppDumper output recovered; ignoring post-generation console ReadKey exit=$DUMPER_STATUS"
           python3 - <<'PY'
           import pathlib,re
           p=pathlib.Path("output/il2cpp/dump.cs")
