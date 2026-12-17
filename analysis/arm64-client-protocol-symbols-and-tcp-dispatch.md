@@ -402,3 +402,81 @@ The native-library scan found protobuf implementation strings in `lib/arm64-v8a/
 - Continue the server-selection trace from the selected server record to the exact `NetMod.Connect(ip, port)` arguments; do not infer host/port fields from display labels.
 
 Evidence: GitHub Actions run `49936856035`, successful job `153914482443`, artifact `17063281453`; files `apk-runtime-entry-inventory.txt` and `runtime-protocol-string-hits.txt`.
+
+
+## Confirmed embedded ClientPatch assemblies and login/role-selection hooks
+
+A later successful run of the same workflow, `49946731206` (job `153948197317`), completed the Unity TextAsset extraction and ILSpy decompilation stages. Its artifact is `original-client-gateway-protocol-flow` (artifact ID `17066214615`, 55,870,771 bytes).
+
+### Runtime assembly recovery
+
+The Unity asset scan found TextAssets named `ClientPatch` in seven bundle candidates. They contain PE assemblies (raw-script magic `MZ 90 00`), with six distinct SHA-256 values after deduplication:
+
+| SHA-256 prefix | Size | Decompiled `PatchExtension.ApiVersion` |
+|---|---:|---:|
+| `55bc628ba1fc` | 266,752 | 9 |
+| `37220fb8b0dd` | 348,160 | 11 |
+| `17893e0dca17` | 387,584 | 17 |
+| `30655febe978` | 393,728 | 18 |
+| `fc9fd32cb108` | 394,240 | 18 |
+| `17b1635fb6fa` | 395,264 | 18 |
+
+The two bundle candidates `803e501e6f47_patch_lib.bundle` and `d855f7238381_5d6a376f57d42c8f0c156de04665f858.bundle` contain identical ClientPatch payload bytes (same SHA-256), so they are not separate assembly versions.
+
+This corrects the earlier narrow inventory statement: there is no conventional executable game DLL listed under the APK's Managed directory, **but executable ClientPatch assemblies are embedded as Unity TextAsset payloads in asset bundles**. The project also has `HybridCLR.Runtime.dll` in its IL2CPP DummyDll set and an `ILProject` TextAsset with `SRJ.ILCode`/login symbols. This is strong evidence for an embedded managed-patch path, although the exact loader/bootstrap call chain has not yet been recovered.
+
+### Directly recovered login and directory behavior
+
+The decompiled `ClientPatch.Login.AccountDirectoryClient` implements:
+
+- `OnGatewayLogin(json)`: resets its cached UID, parses JSON, and stores `uid` only when the JSON contains `ret` equal to `0` and contains the `uid` key.
+- `RewriteUrl(url)`: if a gateway UID has been cached, scans the query string for the `uid` parameter. If that parameter is empty, it inserts the URL-escaped cached gateway UID; if a non-empty UID is already present, it leaves the URL unchanged.
+- `DiagnosticPatch.OnGatewayLogin` delegates to this method; `DiagnosticPatch.RewriteDirectoryUrl` delegates to `RewriteUrl`; `ResetGatewayLogin` clears the cached UID.
+
+This is a confirmed bridge between the gateway-login JSON response and subsequent account-directory HTTP requests. It does not by itself reveal the gateway login endpoint or the TCP login message ID.
+
+### Directly recovered role-selection behavior
+
+The decompiled `ClientPatch.Login.CharacterSelectionClient` implements:
+
+- `PrepareQuery(message, roleID)` accepts only an object that is `GOEGame.Message.SCCharacterQuery`; it caches the supplied role ID and returns true.
+- `ResolveIndex(param)` reads and clears that cached role ID, then examines `LoginMod.Inst.CharacterList`.
+- If the supplied parameter is already a valid list index, it is retained.
+- Otherwise, it searches the character list for the cached role ID and returns that role's list index.
+- If no cached role ID matches, it falls back to the first non-deleted character with the latest `LastLoginTime`; if none qualifies, it returns index 0.
+- `DiagnosticPatch.PrepareCharacterQuery` and `ResolveCharacterSelection` expose these helpers through the patch-host hook API.
+
+This recovers the role-ID-to-character-list-index translation used by the patch hook. It does not establish the core `SCCharacterQuery` numeric message ID or the full character-entry protocol.
+
+### ClientPatch protocol IDs are separate from core login IDs
+
+The decompiled ClientPatch assembly defines its own concrete `MessageBase` subclasses and a custom parser switch. The recovered extension message pairs are:
+
+| Feature | Client → server | Server → client |
+|---|---:|---:|
+| ClientPatch diagnostic test | 65001 | 65002 |
+| Player trade | 65010 | 65011 |
+| Potion bottle | 65020 | 65021 |
+| Dungeon room | 65030 | 65031 |
+| Treasure box | 65040 | 65041 |
+| Equipment salvage | 65050 | 65051 |
+| Market | 65060 | 65061 |
+| Equipment blood | 65070 | 65071 |
+| Shop exchange | 65080 | 65081 |
+| Union notice | 65090 | 65091 |
+| Equipment upgrade | 65100 | 65101 |
+
+The server-response classes expose protobuf fields through `MergeFrom(ICodedInputStream)` and `WriteTo(ICodedOutputStream)`. For example, `SCClientPatchTest` has message ID 65002 and fields `Sequence`, `Text`, and `ServerTime`. The diagnostic patch's `Parse` override handles the response IDs above; it also registers handler ID 65002 through `MsgHandler.RegIL`.
+
+**Important distinction:** these 65001–65101 IDs are confirmed for the embedded ClientPatch feature protocol. They are not the missing core game login/reconnect/ping IDs and must not be used as substitutes.
+
+### Updated conclusion
+
+The runtime message-definition picture is now split into two proven layers:
+
+1. **Embedded ClientPatch layer:** recovered and decompiled; contains working `PatchExtension` hooks, account UID propagation, role-selection index resolution, and a separate set of concrete protobuf message classes/IDs.
+2. **Core game login layer:** still unresolved; `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp` remain event/callback names, not recovered message classes or numeric IDs. The AOT dump still has no concrete core `MessageBase` subclasses.
+
+Next, trace the native/managed patch bootstrap that loads the `ClientPatch` TextAsset and invokes `PatchHost.Install`, then recover the core `CSLogin` / `SCLogin` and `SCCharacterQuery` message definitions and the server-selection-to-`NetMod.Connect` handoff.
+
+Evidence: Actions run `49946731206`; artifact `17066214615`; `clientpatch-scan/clientpatch-candidates.json`; `clientpatch-decompiled/unique-assemblies.json`; decompiled `ClientPatch.Login.AccountDirectoryClient`, `CharacterSelectionClient`, `DiagnosticPatch`, and `ClientPatch.Protocol.*`.
