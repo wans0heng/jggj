@@ -145,7 +145,7 @@ jobs:
           set -e
           python3 -m pip install --disable-pip-version-check UnityPy
           python3 - <<'PY'
-          import UnityPy, pathlib, re, collections, hashlib, json
+          import UnityPy, pathlib, re, collections, hashlib, json, struct
           src=pathlib.Path("output/runtime-payloads")
           out=pathlib.Path("output/unity-analysis")
           exp=out/"exports"
@@ -165,14 +165,34 @@ jobs:
                       name=getattr(data,"m_Name","") or ""
                       row={"type":typ,"path_id":obj.path_id,"name":str(name)}
                       if typ=="TextAsset":
-                          script=getattr(data,"m_Script",b"")
-                          raw=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                          # Avoid round-tripping binary TextAsset payloads through a decoded
+                          # Python string: invalid UTF-8 bytes may become literal '?'.
+                          # Recover the exact script byte range from Unity's serialized object.
+                          rawobj=obj.get_raw_data()
+                          raw=None
+                          raw_source="serialized-object"
+                          try:
+                              name_len=struct.unpack_from("<i",rawobj,0)[0]
+                              script_len_pos=(4+name_len+3)&~3
+                              script_len=struct.unpack_from("<i",rawobj,script_len_pos)[0]
+                              script_start=script_len_pos+4
+                              candidate=rawobj[script_start:script_start+script_len]
+                              if script_len>=0 and len(candidate)==script_len:
+                                  raw=candidate
+                          except Exception:
+                              pass
+                          if raw is None:
+                              script=getattr(data,"m_Script",b"")
+                              raw=script.encode("utf-8","replace") if isinstance(script,str) else bytes(script)
+                              raw_source="decoded-fallback"
                           safe=re.sub(r"[^A-Za-z0-9_.-]+","_",str(name))[:120] or f"textasset_{obj.path_id}"
                           dest=exp/f"{bundle.replace('.bundle','')}_{safe}"
                           dest.write_bytes(raw)
                           row["export"]=str(dest)
                           row["size"]=len(raw)
                           row["sha256"]=hashlib.sha256(raw).hexdigest()
+                          row["raw_source"]=raw_source
+                          row["magic"]=raw[:8].hex()
                           row["hits"]=[n.decode() for n in needles if n.lower() in raw.lower()]
                       rows.append(row)
                   except Exception as e:
