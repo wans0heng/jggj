@@ -1,0 +1,77 @@
+name: Trace Events.Net Static Field References
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-events-net-static-fields.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+      - name: Download original client and extract ARM64 library
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found in release archive")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(name))
+              print("APK:",chosen.filename,chosen.file_size)
+          PY
+      - name: Disassemble and extract candidate global-slot references
+        run: |
+          set -e
+          llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
+          python3 - <<'PY'
+          import re
+          src=open("work/full-disassembly.txt",errors="replace").read().splitlines()
+          targets={"0x324d000":0x3a0,"0x3342000":0x258,"0x3292000":0x390}
+          out=[]
+          for i,line in enumerate(src):
+              m=re.search(r"adrp\\s+(x\\d+),\\s*(0x[0-9a-fA-F]+)",line)
+              if not m: continue
+              reg=m.group(1); page=m.group(2).lower()
+              if page not in targets: continue
+              off=targets[page]
+              out.append("\\n===== ADRP reference at disassembly line %d: %s ====="%(i+1,line.strip()))
+              for j in range(i+1,min(i+9,len(src))):
+                  s=src[j]
+                  out.append(s)
+                  if re.search(r"\\b(?:b|bl|ret)\\b",s) and j>i+1: break
+          open("output/events-net-global-reference-context.txt","w").write("\\n".join(out)+"\\n")
+          print("Matched ADRP contexts:",len(out))
+          PY
+      - name: Upload analysis artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: events-net-static-field-reference-context
+          path: output/events-net-global-reference-context.txt
+          retention-days: 7
