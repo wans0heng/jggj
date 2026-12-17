@@ -448,3 +448,40 @@ GitHub Actions 自动构建已触发：
 版本更新为 0.5.9 / versionCode 42。提交：fb8d3aeda8cef0cfccfb033553a377c054429145（职业修正）、506573f111c1f20d4b477f55d11311cc3169eb93（版本号）、781d7461cbcc191613c1aa17aaebc327bbe9961a（触发最终构建）。最终构建 run 49979355679，目标 head SHA 506573f111c1f20d4b477f55d11311cc3169eb93；当前仍在运行。
 
 注意：这次职业值 1001 是由角色配置 transJob[0] 与客户端默认选项逻辑共同支持的强证据，但尚未在真实客户端运行中验证服务端返回后最终人物模型/职业 UI 表现。
+
+## 0.5.9 构建发布完成与场景握手代码复核
+
+### 构建与发布结果
+
+- Actions run：49979355679，目标提交 `506573f111c1f20d4b477f55d11311cc3169eb93`，结论 `success`。
+- APK 签名构建、版本文件名处理、私有 Release 上传均成功；Actions artifact 因仓库配额耗尽跳过，不影响 Release APK。
+- Release：`testserver-v0.5.9`。
+- APK：`zx-test-server-app-0.5.9.apk`，898,526 bytes。
+- SHA-256：`cf62bce88b29bc2294928cc397e640d100277b7f817c1bbf2cffa13e823f01a5`。
+- 下载地址：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.9/zx-test-server-app-0.5.9.apk`。
+
+该结果只验证构建、签名与发布，不等于真实客户端登录或进入游戏成功。
+
+### 60003 空响应是否会阻止主角创建：静态调用链核对
+
+复核当前客户端反编译代码：
+- `ActorMgr.OnEnterScene` 在 GameState 5 且 `SceneMod.SceneRole != null` 时，直接创建 `ActorHero`，并调用 `Hero.InitHeroData(SceneMod.Inst.SceneRole.Roles)`、`Hero.Create()` 和 `GOERoot.Scene.SetHero`。因此主角对象来自 60001 的 `SCRoleEnterScene.Roles`，不是必须依赖 60003 再创建一次。
+- `ActorMgr.OnSCSceneObjectEnter`（60003）只遍历 `RolesList` 和 `UnitsList` 创建其他可见角色/NPC/怪物/采集物；列表为空时不会创建额外对象，但不会撤销已由 OnEnterScene 创建的主角。
+- `SceneMod.AfterRoleEnter`（60026）设置 `IsAfterRoleEnter=true`，按 loadingType 触发场景可见逻辑，随后请求子线路信息并调用 `PatchHost.RoleReady()`。
+
+所以当前 60003 空消息在“仅让本地测试角色出现”的最小链路上有代码依据，不能单独认定为阻塞点；它的明确限制是不会生成其他玩家/NPC/怪物等场景对象。
+
+### 60026 后仍未实现的后续消息
+
+客户端 `SceneMod.AfterRoleEnter` 会调用 `OnCSQuerySubLineLoad()`，发送 `CSQuerySubLineLoad`；而当前服务端 `GameTcpProtocolServer.handle` 只处理 30101、30201、30203、30207、60002，其他消息仅记录“暂未实现”。另外，SceneMod 也注册了 60044（`SCQuerySceneSubLine`）与 60100（`SCRefreshSubLineLoad`）响应。
+
+这意味着 0.5.9 的场景入口后续子线路/线路状态同步尚未闭环。它是否影响基础单人场景停留，需结合对应消息的客户端调用条件和实机日志验证；目前不应为了补齐而猜测 Protobuf 字段。下一步优先从协议源码定位 `CSQuerySubLineLoad`、`SCQuerySceneSubLine`、`SCRefreshSubLineLoad` 的字段定义及客户端消费条件，再决定最小合法响应。
+
+### 当前阻塞/风险清单
+
+1. `DVector3` X/Y/Z 的 protobuf field tag 1/2/3 仍是属性顺序推断，尚未对同版本 ARM64 `libil2cpp.so` 的 `WriteTo` 做机器码确认。
+2. 60026 后的子线路请求（CSQuerySubLineLoad）未处理，60044/60100 也未响应。
+3. 尚无真实客户端运行日志，无法证明 30208/30209/30210 后客户端接受 60001、成功加载 Scene_01_HYC_Final、显示主角。
+4. 60003 返回空列表仅适用于最小单人测试，不包含任何场景 NPC/怪物/其他角色。
+
+本次只更新分析记录，没有对已发布的 0.5.9 APK 作未经验证的代码改动，也没有生成猜测性的 0.5.10。
