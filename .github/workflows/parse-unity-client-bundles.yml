@@ -102,31 +102,26 @@ jobs:
           dst.write_bytes(data)
           print("prepared diagnostic PE",len(data))
           PY
-          dotnet new console --framework net8.0 --output output/pecheck --no-restore
-          cat > output/pecheck/Program.cs <<'CS'
-          using System;
-          using System.IO;
-          using System.Reflection.PortableExecutable;
-          var path = "output/exports/script_lib_ILProject.dll";
-          var raw = File.ReadAllBytes(path);
-          Console.WriteLine("RAW@BSJB="+Convert.ToHexString(raw.AsSpan(0x6316AC,8)));
-          using var stream = File.OpenRead(path);
-          using var pe = new PEReader(stream);
-          var headers = pe.PEHeaders;
-          Console.WriteLine($"PE={headers.PEHeader?.Magic} sections={headers.SectionHeaders.Length}");
-          foreach (var sh in headers.SectionHeaders) {
-            Console.WriteLine($"SECTION {sh.Name} VA=0x{sh.VirtualAddress:X} VS=0x{sh.VirtualSize:X} RAW=0x{sh.PointerToRawData:X} RS=0x{sh.SizeOfRawData:X}");
-          }
-          var cor = headers.CorHeader;
-          Console.WriteLine($"COR={(cor == null ? "null" : "present")}");
-          if (cor != null) {
-            Console.WriteLine($"Metadata RVA=0x{cor.MetadataDirectory.RelativeVirtualAddress:X} size=0x{cor.MetadataDirectory.Size:X}");
-            var block = pe.GetSectionData(cor.MetadataDirectory.RelativeVirtualAddress);
-            Console.WriteLine("Metadata bytes="+Convert.ToHexString(block.GetContent(0,8).ToArray()));
-          }
-          CS
-          dotnet run --project output/pecheck > output/pe-reader-diagnostic.txt 2>&1
-          cat output/pe-reader-diagnostic.txt
+          python - <<'PY'
+          from pathlib import Path
+          import struct
+          data=Path("output/exports/script_lib_ILProject.dll").read_bytes()
+          pe=struct.unpack_from("<I",data,0x3c)[0]
+          opt=pe+24
+          section_table=opt+struct.unpack_from("<H",data,pe+20)[0]
+          n=struct.unpack_from("<H",data,pe+6)[0]
+          clr_rva=struct.unpack_from("<I",data,0x210)[0]
+          print("PE header",hex(pe),"sections",n,"CLR metadata RVA",hex(clr_rva))
+          for i in range(n):
+              off=section_table+i*40
+              name=data[off:off+8].rstrip(b"\\0").decode(errors="replace")
+              vs,va,rs,rp=struct.unpack_from("<IIII",data,off+8)
+              print(name,"VA",hex(va),"VS",hex(vs),"RAW",hex(rp),"RS",hex(rs))
+              if va <= clr_rva < va+max(vs,rs):
+                  raw=rp+(clr_rva-va)
+                  print("mapped raw offset",hex(raw),"bytes",data[raw:raw+8].hex())
+          print("actual BSJB offset",hex(data.find(b"BSJB")))
+          PY
       - name: Attempt ILProject assembly recovery and decompilation
         run: |
           set +e
