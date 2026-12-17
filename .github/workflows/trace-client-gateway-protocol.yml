@@ -83,24 +83,38 @@ jobs:
         run: |
           set -e
           python3 - <<'PY'
-          import zipfile, pathlib, hashlib
-          targets = {
-              "assets/bin/Data/64957174a03a84346ad19ce977aa9572",
-              "assets/bin/Data/globalgamemanagers.assets.split0",
-              "assets/a9902510919229aa1a20578c3c96d037.bundle",
-              "assets/script_lib.bundle",
-              "assets/config.bundle",
-              "assets/bundlemap.map.txt",
-          }
+          import zipfile, pathlib, hashlib, re, json
           out=pathlib.Path("output/runtime-payloads")
-          out.mkdir(parents=True,exist_ok=True)
+          extra=out/"extra"
+          extra.mkdir(parents=True,exist_ok=True)
+          manifest=[]
           with zipfile.ZipFile("work/client.apk") as apk:
-              names=set(apk.namelist())
-              for name in sorted(targets & names):
-                  data=apk.read(name)
-                  dest=out/name.rsplit("/",1)[-1]
+              for info in apk.infolist():
+                  name=info.filename
+                  if info.is_dir(): continue
+                  # Preserve the known protocol-bearing files under their historical names.
+                  if name in {
+                      "assets/bin/Data/64957174a03a84346ad19ce977aa9572",
+                      "assets/bin/Data/globalgamemanagers.assets.split0",
+                      "assets/a9902510919229aa1a20578c3c96d037.bundle",
+                      "assets/script_lib.bundle",
+                      "assets/config.bundle",
+                      "assets/bundlemap.map.txt",
+                  }:
+                      data=apk.read(name)
+                      dest=out/name.rsplit("/",1)[-1]
+                  elif name.startswith("assets/") and re.search(r"(\.assets(?:\.split\d+)?|\.resource|\.bundle|\.bytes)$",name,re.I):
+                      data=apk.read(name)
+                      digest=hashlib.sha256(name.encode()).hexdigest()[:12]
+                      dest=extra/(digest+"_"+name.rsplit("/",1)[-1])
+                  else:
+                      continue
+                  dest.parent.mkdir(parents=True,exist_ok=True)
                   dest.write_bytes(data)
+                  manifest.append({"apk_path":name,"saved_path":str(dest),"size":len(data),"sha256":hashlib.sha256(data).hexdigest()})
                   print(name,len(data),hashlib.sha256(data).hexdigest())
+          (out/"asset-candidate-manifest.json").write_text(json.dumps(manifest,indent=2))
+          print("preserved candidate files:",len(manifest))
           PY
       - name: Parse UnityFS script and config bundles
         run: |
