@@ -289,3 +289,21 @@ Evidence pointers:
 - `OnEngineReady`: RVA `0x10CABD8`; `OnILAssemblyLoadFinish`: `0x10CB3F4`; callback-to-start call at `0x10CB578`.
 - `IProjectResource.LoadAssetAsync`: TypeDef 8434, interface method slot 6.
 - String literals at `0x3380690`, `0x3380740`, `0x33878D8`, and `0x339BD10`.
+
+
+## APK runtime asset inventory: protocol-bearing IL project evidence
+
+The completed original-APK scan (GitHub Actions run `49936856035`, artifact `original-client-gateway-protocol-flow`) adds an important lead beyond the AOT dump:
+
+- The APK contains opaque Unity data files under `assets/bin/Data/`, including `64957174a03a84346ad19ce977aa9572` (1,780,752 bytes), `78bcab141370e438198d6c504e3c1bd8` (733,200 bytes), `838be495485574e10a60fdd2d7c7906e` (1,124,372 bytes), and `globalgamemanagers.assets.split0` (1,048,576 bytes). These are candidates for Unity serialized/runtime payloads; the inventory alone does not establish their exact asset type.
+- String extraction from the 1.78 MB opaque data file at `assets/bin/Data/64957174a03a84346ad19ce977aa9572` finds the runtime identifiers `InitAllMsgType`, `MessageBase`, `ignoreOutputType`, `msgTypeMap`, `ignoreMsgId`, `MSG_LEN_BIT_COUNT`, `MSG_ID_BIT_COUNT`, `MSG_HEAD_BIT_COUNT`, `ENCRYPT`, and `bRC4KeyReaded`. The same file's extracted names include `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp`.
+- Extracted serialized type/assembly records from `globalgamemanagers.assets.split0` include `SRJ.ILCode.dll`, `SRJ.Game.dll`, namespace `GOEGame.Message`, type `MessageBase`, interface `IMessageBase`, and `Google.ProtocolBuffers`. These records are consistent with the previously confirmed ILRuntime loader and the game's protobuf message layer.
+- Other opaque data files also contain reflection-related identifiers such as `GetFields`, `GetField`, and `GetValue`, but these strings alone do not identify the exact loader callsite or prove that a particular file is the `ILProject.bytes` payload.
+
+### Updated conclusion and next extraction target
+
+The APK itself now contains protocol-specific identifiers in Unity data assets, so the earlier conclusion that the required protocol material was simply absent from the APK must be narrowed: it is absent from the AOT type hierarchy, but protocol/runtime metadata is present in opaque Unity data files. The leading candidates are the 1.78 MB `64957174...` data file and the serialized assembly/type records in `globalgamemanagers.assets.split0`.
+
+This is not yet a recovered message catalogue: no concrete message-ID values or full protobuf field schemas have been extracted from these strings. The next step is to identify the Unity asset/container format and extract the embedded `ILProject.bytes` / `SRJ.ILCode.dll` and `SRJ.Game.dll` payloads, then inspect their message classes and static integer fields. Do not assign IDs based on the event names or AOT symbols.
+
+Evidence source: successful APK inventory and protocol-string scan, Actions run `49936856035`, artifact ID `17063281453`; files `apk-runtime-entry-inventory.txt` and `runtime-protocol-string-hits.txt`.
