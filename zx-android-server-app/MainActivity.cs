@@ -164,7 +164,7 @@ public sealed class MainActivity : Activity
         _logText.SetTextColor(Color.Rgb(196, 211, 231));
         _logText.SetPadding(Dp(13), Dp(13), Dp(13), Dp(13));
         _logScroll.AddView(_logText);
-        page.AddView(_logScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(220)));
+        page.AddView(_logScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(260)));
 
         var footer = new TextView(this) { Text = "ZX GAME SERVER  •  ANDROID HOST", TextSize = 10, Gravity = GravityFlags.Center };
         footer.SetTextColor(Color.Rgb(91, 106, 128));
@@ -262,13 +262,13 @@ public sealed class MainActivity : Activity
 
     private void TickClock()
     {
-        if (_systemTime is not null) _systemTime.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        if (_systemTime is not null) _systemTime.Text = DateTime.Now.ToString("yyyy-MM-dd ddd HH:mm:ss");
         RefreshServiceState();
         if (_runtime is not null)
         {
             var elapsed = ServerForegroundService.IsActive ? Math.Max(0L, SystemClock.ElapsedRealtime() - ServerForegroundService.StartedElapsedRealtime) : 0L;
             var seconds = elapsed / 1000L;
-            _runtime.Text = $"{seconds / 3600L:D2}:{(seconds % 3600L) / 60L:D2}:{seconds % 60L:D2}";
+            var days = seconds / 86400L;\n            var hours = (seconds % 86400L) / 3600L;\n            var minutes = (seconds % 3600L) / 60L;\n            var remainingSeconds = seconds % 60L;\n            _runtime.Text = days > 0\n                ? $"{days}天 {hours:D2}:{minutes:D2}:{remainingSeconds:D2}"\n                : $"{hours:D2}:{minutes:D2}:{remainingSeconds:D2}";
         }
         if (_clockTick is not null && _clockHandler is not null)
         {
