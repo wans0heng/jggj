@@ -52,6 +52,14 @@ jobs:
           set -euo pipefail
           BUILD_ID="$(grep -i 'Build ID' output/build-id.txt | head -1 | awk '{print $3}')"
           echo "Detected Build ID: $BUILD_ID" | tee output/verification.txt
+          {
+            echo "### DVector3 client binary identity"
+            echo ""
+            echo "- Detected Build ID: `$BUILD_ID`"
+            echo "- Expected Build ID: `bae1389691c47de697b63f1f1108ba7e33892ecc`"
+            echo "- APK and libil2cpp SHA-256:"
+            cat output/sha256.txt
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$BUILD_ID" != "bae1389691c47de697b63f1f1108ba7e33892ecc" ]; then
             echo "Build ID mismatch; RVA disassembly intentionally skipped. Preserve identity report for source-asset investigation." | tee -a output/verification.txt
             exit 0
@@ -62,8 +70,10 @@ jobs:
           llvm-objdump -d --demangle --start-address=0x1487e00 --stop-address=0x1487ef8 work/libil2cpp.so > output/dvector3-accessor-neighborhood.txt
       - name: Upload disassembly
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dvector3-protobuf-writer-trace
           path: output/*
           retention-days: 7
+          if-no-files-found: warn
