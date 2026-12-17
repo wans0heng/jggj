@@ -60,6 +60,14 @@ jobs:
               if isinstance(v,list):
                   print("ARRAY",k,"count",len(v),"sample",v[:2])
           slots=[0x328502d8,0x32700468,0x329204f8,0x324c0738,0x32a40fb8,0x32780120,0x32a40278,0x32590778,0x32950b68,0x32500dd8]
+          for x in d.get("ScriptMetadata",[]):
+              n=x.get("Name","")
+              if any(t in n.lower() for t in ["goegame","module","login","netmod","servermod","role"]):
+                  print("META_NAME",x)
+          for x in d.get("ScriptMetadataMethod",[]):
+              n=x.get("Name","")
+              if any(t in n.lower() for t in ["createmodules","netmod","loginmod","rolemod"]):
+                  print("META_METHOD",x)
           for k in ["ScriptMetadata","ScriptMetadataUsage","ScriptMetadataType","ScriptMetadataField","ScriptMetadataMethod"]:
               arr=d.get(k,[])
               print("===== MAP",k,len(arr),"=====")
