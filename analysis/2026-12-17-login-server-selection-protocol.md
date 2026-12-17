@@ -1,0 +1,211 @@
+# 2026-12-17 客户端登录、选服、角色选择协议恢复
+
+## 本轮结果
+
+已从 UnityFS 的 `script_lib.bundle` 提取出未经过 UTF-8 重编码的原始 TextAsset，并修复 PE/CLR 头后用 ILSpy 成功生成大部分 ILProject 源码。可复现的完整反编译产物来自 Actions run `49944186086`，artifact `17065253225`。原始程序集 SHA-256：
+
+`aecc4ac7d9ecc4a0855f0a12bc170d1b1a8a74918e96c6f60a4ade1d9f2e556f`
+
+虽然 ILSpy 的整项目模式最后仍报告部分类型枚举时的 `Read out of bounds`，但已经生成了登录流程、登录消息、角色消息和选服 UI 等关键源码。本报告所列内容均来自这些生成源码和 APK 的 `global-metadata.dat` 字符串。
+
+## 一、已确认的登录消息 ID
+
+来自 `GOEGame.Message.MsgILDef`：
+
+| 方向 | 消息 | ID |
+|---|---|---:|
+| C→S | CSLogin | 30101 |
+| S→C | SCLogin | 30102 |
+| C→S | CSAccountReconnect | 30103 |
+| S→C | SCAccountReconnectResult | 30104 |
+| S→C | SCSendQueueInfo | 30105 |
+| C→S | CSCancelLoginLineUp | 30106 |
+| C→S | CSCharacterQuery | 30201 |
+| S→C | SCCharacterQuery | 30202 |
+| C→S | CSCharacterCreate | 30203 |
+| S→C | SCCharacterCreate | 30204 |
+| C→S | CSCharacterDelete | 30205 |
+| S→C | SCCharacterDelete | 30206 |
+| C→S | CSCharacterLogin | 30207 |
+| S→C | SCCharacterLogin | 30208 |
+| S→C | SCInitRoleBaseData | 30209 |
+| S→C | SCInitRoleDetailData | 30210 |
+| S→C | SCKick | 30216 |
+
+`MsgILParser` 的 switch 也将 30102、30104、30105、30202、30204、30206、30208 等 ID 映射到对应 SC 消息类型。
+
+## 二、CSLogin（30101）字段结构
+
+来自 `GOEGame.Message.CSLogin.WriteTo/MergeFrom`：
+
+| Protobuf 字段号 | 字段 | 类型 |
+|---:|---|---|
+| 1 | snId | string |
+| 2 | serverId | string |
+| 3 | uid | string |
+| 4 | token | string |
+| 5 | version | string |
+| 6 | os | string |
+| 7 | serviceCode | string |
+| 8 | mac | string |
+| 9 | seed | int64 |
+| 10 | deviceId | string |
+| 11 | serviceId | string |
+| 12 | ip | string |
+| 13 | channelUid | string |
+| 14 | deviceUuid | string |
+| 15 | platform | string |
+| 16 | mediaid | string |
+| 17 | language | string |
+| 18 | udid | string |
+| 19 | deviceModel | string |
+| 20 | deviceSys | string |
+| 21 | deviceRam | string |
+| 22 | platformOS | int32 |
+| 23 | LOGIN_VIDEO_PATH | string（仅常量非空时写入） |
+
+客户端 `LoginMod.OnCSLogin()` 当前反编译结果显示 SDK 分支条件为常量 `false`，实际走非 SDK 分支，先设置：
+- `SnId = GameConfig.CHANNEL`
+- `Uid = LoginMod.Account`
+- `Token = PlayerPrefs["login.ticket"]`
+- `DeviceId = ""`
+- `ServiceId = GameConfig.SERVICE_ID`
+
+随后统一设置：
+- `Mac`：设备 MAC 为空则传空字符串
+- `Version = GameConfig.VERSION_SHOW`
+- `ServerId = selectedServer.id.ToString()`
+- `Os = SystemInfo.operatingSystem`
+- `Seed = DateTime.Now.Ticks`
+- `ChannelUid = GetChannelUid()`
+- `DeviceUuid = GetOrCreateDeviceId(SnId)`
+
+最后发送 `Net.Send(CSLogin)` 并启动登录超时计时器。非 SDK 分支没有显式设置字段 7、12、15–22；字段 8、9、13、14 会由后续公共代码设置。字段 23 由消息类在常量非空时附加。
+
+## 三、SCLogin（30102）响应
+
+| Protobuf 字段号 | 字段 | 类型 |
+|---:|---|---|
+| 1 | resultCode | int32 |
+| 2 | resultReason | string |
+| 3 | banEndTime | int64 |
+| 4 | serverTime | int64 |
+| 5 | timeZone | int32 |
+
+`LoginMod.OnSCLogin` 的行为：
+- `resultCode == 0`：更新服务器时间，然后立即发送空消息 `CSCharacterQuery (30201)`。
+- `resultCode == 35013`：关闭连接并显示维护提示。
+- `resultCode == 35005`：清除选服状态、移除连接并返回登录 UI。
+- `35009/35010` 且有封禁结束时间：显示带时间的服务器通知。
+- 其他非零结果：显示服务器错误通知。
+
+## 四、角色列表和角色登录
+
+### CSCharacterQuery / SCCharacterQuery
+
+- `CSCharacterQuery`：ID 30201，无字段，发送空 Protobuf body。
+- `SCCharacterQuery`：ID 30202，字段 1 为 repeated `DCharacter`。
+
+### DCharacter 字段
+
+来自 `GOEGame.Message.DCharacter.WriteTo/MergeFrom`：
+
+| 字段号 | 字段 | 类型 |
+|---:|---|---|
+| 1 | id | int64 |
+| 2 | name | string |
+| 3 | characterSn | int32 |
+| 4 | profession | int32 |
+| 5 | level | int32 |
+| 6 | surviveTime | int64 |
+| 7 | diy | DCharacterDiy message |
+| 8 | combatPoint | int64 |
+| 9 | equips | repeated int32 |
+| 10 | exteriors | repeated DExterior |
+| 11 | exteriorPrioritys | repeated DExteriorPrioriry |
+| 12 | dressSelect | DDressSelect message |
+| 14 | lastLoginTime | int64 |
+| 15 | deleteOverTime | int64 |
+| 19 | wearShowPriority | DWearShowPriority message |
+| 20 | weaponRefineLv | int32 |
+| 21 | backSkinSn | int32 |
+| 22 | aureoleSn | int32 |
+| 23 | magicTitleSn | int32 |
+| 24 | aureoleWeaponSn | int32 |
+| 25 | faceId | int32 |
+| 26 | hairId | int32 |
+| 27 | equipInfos | repeated DEquipInfo |
+| 28 | fashionVisible | bool |
+
+字段 13、16–18 在当前类的序列化实现中没有使用，不应自行补齐。
+
+### CSCharacterLogin / SCCharacterLogin
+
+- `CSCharacterLogin (30207)`：字段 1 `id`，int64，必填。
+- `SCCharacterLogin (30208)`：
+  - 字段 1 `result` int32（必填）
+  - 字段 2 `banEndTime` int64
+  - 字段 3 `serverTimeZone` int32
+
+角色选择后 `LoginMod.OnCSCharacterLogin(id)` 先初始化红点模块和该角色 DB，再发送 `CSCharacterLogin`。角色列表响应到达后，客户端保存 `CharactersList`；若本地 `selectRoleId` 命中某角色，会将该角色移到列表首位。选择角色前还会调用 `getVersion`，并检查返回版本是否等于 `GameConfig.VERSION_SHOW`。
+
+## 五、网关 HTTP 登录与选服 UI 流程
+
+### 网关登录请求
+
+`LoginMod.OnCSLoginGateway(uid, serviceId, token)`：
+1. 调用 `PatchHost.ResetGatewayLogin()`。
+2. 设置 `Account = uid`。
+3. 调用 `GameConfig.GetLoginUrl(uid, serviceId, token)`。
+4. 将原 URL 前缀 `https://lb.zxgl.net/game/login` 替换为 `http://127.0.0.1:19011/login`。
+5. 用 `Main.LoadWebFile` 请求并回调 `OnSCLoginGateway`。
+
+`OnSCLoginGateway` 解析 JSON 的 `ret`：
+- `ret > 0`：按 103、104、35013 或通用错误处理。
+- `ret <= 0`：设置 `IsLoginGW=true`，读取 `cdk` 写入 `GameConfig.cdkCallbackUrl`，读取 `token` 写入 PlayerPrefs 的 `login.ticket`，将完整 JSON 交给 `ServerDataMgr.SetSelectServerData(val)` 和 `PatchHost.GatewayLogin(json)`，最后显示服务器登录 UI；若有 `ts` 字段则读取。
+
+因此，网关 JSON 成功响应至少明确涉及 `ret`、`cdk`、`token`，并可选 `ts`；服务器连接数据由 `SetSelectServerData(val)` 进一步读取，具体字段仍需追踪该 IL2CPP 类实现。
+
+### 服务器列表 UI
+
+`UI_LoginServerList`：
+- 进入服务器列表时请求 `GetRoleList(uid, serviceId)`，响应读取 `ret`、`errMsg`、`roleList`、`serverNum`。
+- 推荐服列表调用 `GetRecommendList(uid, serviceId)`，读取 `serverLists`。
+- 选择服务器分页时调用 `GetServerListUrl(offset, pageSize, uid, serviceId)`，响应交给 `ServerDataMgr.ParseServerConfig`。
+- `UIItem_ServerInfo` 点击服务器后调用 `SetSelectServerData(serverData)`，关闭列表并刷新选服 UI。
+- `UI_LoginServer.OnClickEnterBtn` 要求已有选中服务器且用户协议已同意，然后调用 `OnCSGetServerMaintenanceInfo(serverData.id)`。
+
+## 六、从 global-metadata.dat 确认的 HTTP URL 模板
+
+以下是元数据字符串池中的原始模板（参数顺序按模板保留）：
+
+- `getVersion?serviceId={1}&version={2}`
+- `login?serviceId={1}&uid={2}&version={3}`
+- `login?serviceId={1}&uid={2}&version={3}&token={4}`
+- `getARecommendServer?serviceId={1}&uid={2}&version={3}`
+- `roleList?serviceId={1}&uid={2}&version={3}`
+- `serverMaintenanceInfo?serviceId={1}&serverId={2}&uid={3}&clientIp={4}`
+- `recommendServerList?serviceId={1}&uid={2}&version={3}`
+- `selectServerList?serviceId={1}&offset={2}&pageSize={3}&uid={4}&version={5}`
+
+CDN 资源 URL 字符串：
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/version.json`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json`
+- `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/servers-{2}.json`
+
+APK `sjkwj/config.txt` 中当前本地测试配置的 `SERVER_LIST_HOST` 是 `http://127.0.0.1:8787/game/`。这与 LoginMod 中显式替换登录/维护/版本 URL 到 `127.0.0.1:19011` 是两个不同配置路径，不应混为一个端口。
+
+## 七、当前尚未解决的关键点
+
+1. `ServerDataMgr.SetSelectServerData(JsonData)`、`ParseRecommendConfig`、`ParseServerConfig` 是 IL2CPP/native 侧实现，尚未从 ILProject 源码中恢复。需要通过 ARM64 `libil2cpp.so` + `global-metadata.dat` 定位方法和字段，确认网关 JSON 里的 IP、端口、sid、name、status 等键。
+2. `GameConfig` URL builder 也属于 native/IL2CPP 侧，当前 URL 模板已从 metadata 确认，但还需定位参数格式化实现，确认 base host、serviceId、uid、version 和 offset/pageSize 的实际拼接。
+3. `PatchHost` 会异步加载 `ClientPatch.bytes` 并反射加载 `ClientPatch.PatchEntry.Initialize`；其扩展可以覆盖 `OnGatewayLogin`、`RewriteDirectoryUrl`、`PrepareCharacterQuery`、`ResolveCharacterSelection` 和 `Parse`。必须从 Unity 资源中继续找出 `ClientPatch.bytes`，因为它可能改变网关数据、HTTP URL 或角色列表处理。
+4. 原生 TCP 消息头仍按已确认的 8 字节 framing：4 字节大端总长度 + 4 字节大端消息 ID + Protobuf body。当前已确认登录消息 ID 和 Protobuf 字段，尚未完成服务端实际响应数据的运行时验证。
+
+## 八、后续任务
+
+- 从 Unity 资源清单/所有 assets 中定位 `ClientPatch.bytes`，提取并反编译它。
+- 用 Il2CppDumper 或 metadata/RVA 分析恢复 `ServerDataMgr`、`GameConfig` 的 native 方法。
+- 把网关 JSON 的必要键、选服 HTTP 返回结构、选中服 IP/port 与 TCP connect 之间连起来。
+- 根据已确认的协议生成可直接用于服务端的登录与选角消息定义，并对照运行时抓包验证。
+- 保持本报告与原始导出 artifact 一起作为 GitHub 项目记录；不要猜测未恢复的字段名或消息 ID。
