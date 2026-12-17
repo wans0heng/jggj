@@ -60,6 +60,38 @@ message SCCharacterLogin {
   optional int32 serverTimeZone = 3;
 }
 
-// SCCharacterQuery (TCP message ID 30202) is intentionally not defined here yet:
-// its repeated characters field is present in metadata, but the nested DCharacter
-// schema and exact repeated-message writer call still need independent verification.
+// TCP message ID: 30202
+message SCCharacterQuery {
+  repeated DCharacter characters = 1;
+}
+
+// Nested role summary type used by SCCharacterQuery. This is deliberately partial:
+// primitive fields below are verified from DCharacter.WriteTo; nested/repeated
+// members at tags 7, 9, 10, 11, 12, 19 and 27 remain unresolved.
+message DCharacter {
+  optional int64 id = 1;
+  optional string name = 2;
+  optional int32 characterSn = 3;
+  optional int32 profession = 4;
+  optional int32 level = 5;
+  optional int64 surviveTime = 6;
+  // tag 7: nested diy message (type not yet recovered)
+  optional int64 combatPoint = 8;
+  // tag 9: repeated equips (element type not yet recovered)
+  // tag 10: repeated exteriors (element type not yet recovered)
+  // tag 11: repeated exteriorPrioritys (element type not yet recovered)
+  // tag 12: nested dressSelect message (type not yet recovered)
+  optional int64 lastLoginTime = 14;
+  optional int64 deleteOverTime = 15;
+  // tags 16-18: no serialized fields in this build
+  // tag 19: nested wearShowPriority message (type not yet recovered)
+  optional int32 weaponRefineLv = 20;
+  optional int32 backSkinSn = 21;
+  optional int32 aureoleSn = 22;
+  optional int32 magicTitleSn = 23;
+  optional int32 aureoleWeaponSn = 24;
+  optional int32 faceId = 25;
+  optional int32 hairId = 26;
+  // tag 27: repeated equipInfos (element type not yet recovered)
+  optional bool fashionVisible = 28;
+}
