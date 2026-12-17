@@ -245,7 +245,7 @@ public sealed class MainActivity : Activity
         if (_logText is null) return;
         _visibleLogs.Enqueue(line);
         while (_visibleLogs.Count > 200) _visibleLogs.Dequeue();
-        _logText.Text = string.Join(Environment.NewLine, _visibleLogs);
+        _logText.Text = string.Join(global::System.Environment.NewLine, _visibleLogs);
         if (follow && !_logPaused)
             _logScroll?.Post(() => _logScroll.FullScroll(FocusSearchDirection.Down));
     }
