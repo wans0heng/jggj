@@ -91,6 +91,7 @@ jobs:
           llvm-objdump -d --demangle --start-address=0xF4B220 --stop-address=0xF4C0D8 work/libil2cpp.so > output/gameconfig-api-url-builders.txt
           llvm-objdump -d --demangle --start-address=0x12BF13C --stop-address=0x12BF700 work/libil2cpp.so > output/protobuf-message-parser.txt
           llvm-objdump -d --demangle --start-address=0xFAD4E4 --stop-address=0xFAE994 work/libil2cpp.so > output/tcp-frame-integer-codec.txt
+          llvm-objdump -d --demangle --start-address=0xF07DE4 --stop-address=0xF09224 work/libil2cpp.so > output/ilruntime-helper-bootstrap.txt
       - name: Inventory runtime code and protocol-bearing APK assets
         run: |
           set -e
