@@ -79,7 +79,12 @@ jobs:
               json.dump(d,open(p,"w"),indent=2)
           except Exception as e: print("Config update skipped:",e)
           PY
+          set +e
           dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/il2cpp > output/dumper.log 2>&1
+          DUMP_EXIT=$?
+          set -e
+          echo "$DUMP_EXIT" > output/dumper-exit-code.txt
+          find output -maxdepth 4 -type f -printf '%p %s bytes\\n' | sort > output/file-list.txt
           python3 - <<'PY'
           import pathlib,re,json
           root=pathlib.Path("output/il2cpp")
@@ -88,7 +93,13 @@ jobs:
           terms=re.compile(r"move|movement|position|transform|velocity|teleport|sync.?pos|scene.?object|actor.?move|role.?move",re.I)
           out=["# Original client movement-symbol scan","",
                "This is a symbol-discovery pass, not proof that any candidate is sent during joystick movement.",""]
-          if dump.exists():
+          if not dump.exists():
+    out += ["## Il2CppDumper diagnostics","", "dump.cs was not produced.", ""]
+    log=pathlib.Path("output/dumper.log")
+    if log.exists(): out += ["```text", log.read_text(errors="ignore")[-12000:], "```", ""]
+    fl=pathlib.Path("output/file-list.txt")
+    if fl.exists(): out += ["## Output files", "", "```text", fl.read_text(errors="ignore"), "```", ""]
+if dump.exists():
               lines=dump.read_text(errors="ignore").splitlines()
               out += ["## dump.cs matching declarations and methods",""]
               count=0
@@ -126,6 +137,9 @@ jobs:
           mkdir -p report
           cp output/movement-symbol-scan.md report/movement-symbol-scan.md
           cp output/input-sha256.txt report/input-sha256.txt 2>/dev/null || true
+          cp output/dumper.log report/dumper.log 2>/dev/null || true
+          cp output/dumper-exit-code.txt report/dumper-exit-code.txt 2>/dev/null || true
+          cp output/file-list.txt report/file-list.txt 2>/dev/null || true
           python3 - <<'PY'
           import base64,pathlib
           for p in pathlib.Path("report").glob("*"):
