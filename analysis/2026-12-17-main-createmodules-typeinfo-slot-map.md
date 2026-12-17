@@ -133,3 +133,34 @@ Run `49997993303` completed successfully (job `154117158845`). Its disassembly c
 Run `49998579153` completed successfully (job `154119084916`). It dumped the complete `Main.createModules()` range and the concrete `GOEModule` class declarations. It did not resolve the ten slot names because its parsed JSON had zero `ScriptMetadataUsage`, `ScriptMetadataType`, and `ScriptMetadataField` entries. Therefore the ten module names remain unresolved, despite the available candidate class inventory.
 
 Evidence remains static only; no runtime login or in-game entry is demonstrated.
+
+
+## Registration object construction pattern and candidate inventory (2026-12-17)
+
+A line-by-line extraction of the complete disassembly from successful run `49998579153` confirms the same structure repeats for all ten registrations:
+
+1. Load a TypeInfo global slot into `x21`.
+2. Load `[x21]` (the `Il2CppClass*`) and inspect class initialization flags at offsets `+0x133` and `+0xE0`.
+3. If the class requires initialization, call conditional helper RVA `0xB5FF8C`.
+4. Read the class static-fields pointer at `[class + 0xB8]`, then the first pointer in that static-fields block into `x1`.
+5. Call `ModuleMgr.AddModule()` at RVA `0x12BC8E8`, with manager in `x0`, the static-field object in `x1`, and `x2 = xzr`.
+
+This corrects the overly vague earlier wording that described `x1` as coming from a manager/list object chain: the disassembly specifically shows it coming from the TypeInfo class's static-fields block. The repeated helper at `0xB5FF8C` is conditional class initialization, while the earlier `0xB5FEDC` calls in the function are a separate initialization/helper sequence.
+
+The dump lists these concrete subclasses of `GOEModule`:
+
+- `GridBuildMgr` (TypeDefIndex 10627)
+- `AnimationCurveMod` (10641)
+- `AssetMod` (10643)
+- `DownloadMod` (10647)
+- `InputMod` (10654)
+- `MainHeroMod` (10656)
+- `NetMod` (10657)
+- `ServerTimeMod` (10664)
+- `SoundMod` (10666)
+- `TimerMod` (10668)
+- `WaterReflectionProbeMod` (10670)
+
+There are eleven concrete subclasses in the dump but only ten direct `AddModule()` calls in `Main.createModules()`. This inventory therefore narrows the possible names but does not prove which ten are registered by this method, nor the slot-to-name order. Do not assume one specific class is the omitted one: a subclass may be instantiated/registered elsewhere or not registered at all.
+
+Static disassembly establishes the static-field-object path and class-init checks. Exact TypeInfo-slot-to-class mapping still needs a reliable metadata/global mapping. No client runtime trace or successful game entry is established.
