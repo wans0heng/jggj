@@ -164,3 +164,98 @@
 ## 交付边界
 
 当前没有创建新的 APK，也没有完成真实客户端场景测试。本报告是基于已下载的原始反编译 artifact 完成的协议分析记录。
+
+
+## 本轮从实际反编译源补充的精确字段与枚举
+
+以下内容来自本轮解压的 artifact 17065253225 中对应类的 `WriteTo` 实现，而不是根据消息名称推测。
+
+### DSceneRole
+
+| 字段号 | 类型 | 用途 |
+|---:|---|---|
+| 1 | float | hp |
+| 2 | float | xp |
+| 3 | float | shield |
+| 4 | DVector3 | position |
+| 5 | bytes | stageHumanData（序列化后的 DSceneRoleStruct） |
+| 6 | DMotion | motion |
+| 7 | DQingGong | qingGong |
+| 8 | float | hpRecoverSpeed |
+| 9 | float | xpRecoverSpeed |
+| 10 | float | speed |
+| 11 | float | mp |
+| 12 | DVector3 | direction |
+| 13 | float | mountSpeed |
+
+主角的关键是 field 5 必须是可被 `ActorFactory.ParseSceneRoleStruct` 成功解析的 Protobuf bytes；field 4/12 用于出生坐标和朝向。
+
+### DSceneRoleStruct
+
+| 字段号 | 类型 | 用途 |
+|---:|---|---|
+| 1 | DSceneObject | Base |
+| 2 | int64 | teamId |
+| 3 | DUnionSceneInfo | unionInfo |
+| 5 | int32 | peculiarTitleLevel |
+| 6 | DHumanModel | model |
+| 7 | int32 | headFrame |
+| 8 | int32 | headIcon |
+| 9 | int64 | power |
+| 10 | int32 | rewardOwnerSign |
+| 13 | EPKMode | pkMode |
+| 14 | int32 | evil |
+| 16 | int32 | professionSn |
+| 17 | repeated int64 | dropOwnerUnits |
+| 18 | int32 | supplies |
+| 21 | bool | signinLabel |
+| 22 | int32 | privilegeLevel |
+| 23 | int64 | monthCard |
+| 24 | int32 | pkModeSelected |
+| 25 | bool | isServerHosting |
+
+### DSceneObject（DSceneRoleStruct.Base）
+
+| 字段号 | 类型 | 用途 |
+|---:|---|---|
+| 1 | int64 | id |
+| 2 | int32 | sn |
+| 3 | string | name |
+| 4 | DVector3 | direction |
+| 5 | DVector3 | position |
+| 6 | int32 | level |
+| 7 | DMotion | motion |
+| 8 | EWorldObjectType | sceneObjectType |
+| 10 | float | hp |
+| 11 | float | maxHp |
+| 12 | int32 | faction |
+| 13 | repeated DAura | aura |
+| 14 | float | xp |
+| 15 | float | maxXp |
+| 16 | float | speed |
+| 17 | float | shield |
+| 18 | int64 | ownerId |
+| 19 | DOwnerAbstract | owner |
+| 20 | bool | inCombat |
+| 21 | repeated DDynamicBlock | blocks |
+| 22 | float | mp |
+| 23 | float | maxMp |
+| 24 | int32 | vigor |
+
+`EWorldObjectType.HUMAN = 1`，可作为主角 Base.SceneObjectType 的枚举值。该值是代码中明确定义的枚举，不是服务端测试时臆造的常量。
+
+### 场景变更类型
+
+`EChangeSceneType.LOGIN = 1`。`SCRoleEnterScene.ChangeType` 可使用此枚举值表达登录进入场景；`NORMAL=0`。实际服务端选值仍需与当前登录路径运行验证。
+
+### 60003 与 60026 的准确职责边界
+
+- 60003 的 `SCSceneObjectEnterView` field 1 是 repeated `DSceneRole`，field 2 是 repeated `DSceneUnit`。ActorMgr 只遍历并创建其中的其他 HUMAN/NPC/怪物/采集物；主角本身由 Unity 场景进入回调 `ActorMgr.OnEnterScene` 从 60001 的 `SceneRole.Roles` 创建。
+- 60026 的 `SCAfterRoleEnter` 可选字段：field 2 `inBoss` bool、field 3 `unionWar` DUnionWarInfo、field 4 repeated int32 `disableNavBlocks`。处理器会设置 `IsAfterRoleEnter=true`、调用分线查询和 `PatchHost.RoleReady()`。
+- 因此最小单人测试阶段，60003 可以先返回空的合法消息（不表示完整场景内容）；但 60001 的主角 `Roles` 和其 `StageHumanData` 不能省略。60026 也应明确回包，才能触发后续 RoleReady 路径。
+
+## ConfData 现状复核
+
+已从 parsed-client-bundles artifact 17066020107 提取 `config_ConfData`，确认文件本身有 SQLite 3 header，大小 37,871,616 字节；但 Python SQLite 在读取 sqlite_master、quick_check 时均报 `database disk image is malformed`。直接字符串区可定位到 `INITIAL_SCENE`、`INITIAL_SCENE301`、`MAIN_SCENE301`，并且附近还出现大量场景 SN 301 相关资源名；这些只证明配置资源中包含相关参数名和场景相关文本，**不能证明 INITIAL_SCENE 的实际参数值等于 301**。
+
+本轮不把 301 写死到服务端。需要先恢复 ConfData 的 SQLite 页/表，或从另一份完整客户端的配置资源和资源索引中交叉验证参数值及 ConfScene 301 的 asset 名称。
