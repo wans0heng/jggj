@@ -284,7 +284,7 @@ public sealed class MainActivity : Activity
         if (_logText is null) return;
         _visibleLogs.Enqueue(line);
         while (_visibleLogs.Count > 200) _visibleLogs.Dequeue();
-        _logText.Text = string.Join(Environment.NewLine, _visibleLogs);
+        _logText.Text = string.Join(global::System.Environment.NewLine, _visibleLogs);
         if (follow && !_logPaused) _logScroll?.Post(() => _logScroll.FullScroll(FocusSearchDirection.Down));
     }
 
@@ -294,7 +294,7 @@ public sealed class MainActivity : Activity
         if (_serviceTransitionPending)
         {
             if (active == _expectedServiceActive) _serviceTransitionPending = false;
-            else if (Environment.TickCount64 - _serviceTransitionStartedAt > 15000) _serviceTransitionPending = false;
+            else if (global::System.Environment.TickCount64 - _serviceTransitionStartedAt > 15000) _serviceTransitionPending = false;
         }
         if (_status is not null)
         {
@@ -328,7 +328,7 @@ public sealed class MainActivity : Activity
     private void StartServer()
     {
         if (_serviceTransitionPending || ServerForegroundService.IsActive) return;
-        _serviceTransitionPending = true; _expectedServiceActive = true; _serviceTransitionStartedAt = Environment.TickCount64;
+        _serviceTransitionPending = true; _expectedServiceActive = true; _serviceTransitionStartedAt = global::System.Environment.TickCount64;
         RefreshServiceState();
         try
         {
@@ -341,7 +341,7 @@ public sealed class MainActivity : Activity
     private void StopServer()
     {
         if (_serviceTransitionPending || !ServerForegroundService.IsActive) return;
-        _serviceTransitionPending = true; _expectedServiceActive = false; _serviceTransitionStartedAt = Environment.TickCount64;
+        _serviceTransitionPending = true; _expectedServiceActive = false; _serviceTransitionStartedAt = global::System.Environment.TickCount64;
         RefreshServiceState();
         try
         {
