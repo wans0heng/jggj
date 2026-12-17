@@ -777,3 +777,8 @@ HTTP 网关成功响应的客户端消费逻辑也已确认：`ret <= 0` 时设�
 - `SCCharacterQuery=30202` 返回空列表会进入创角界面，不会直接进游戏；返回一个或多个 DCharacter 才会进入选角界面。
 
 该发现补足了首次账号登录路径：服务端若不预置角色，就必须实现 30203/30204 创角握手；只支持已有角色账号不能覆盖首次登录用户。
+
+
+### 角色登录成功码再确认
+
+`LoginMod.OnSCCharacterLogin` 的实际分支是 `if (Result <= 0) return;`，只有 Result>0 才按封禁/异常错误码处理。因此 `SCCharacterLogin(30208)` 的正常成功响应应为 `result=0`；该 handler 本身不会在 result=0 时启动场景，而是等待后续 `SCInitRoleBaseData(30209)` 和 `SCInitRoleDetailData(30210)`。其中 30209 handler 进入游戏态（States 5）并初始化角色基础数据；30210 handler 最后设置 `LoginMod.IsInitRole=true`。这进一步确认 30209/30210 才是进入游戏的初始化关键消息。
