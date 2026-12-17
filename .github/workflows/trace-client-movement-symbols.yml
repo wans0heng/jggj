@@ -159,6 +159,25 @@ jobs:
                   except Exception as exc:
                       out += ["Focused joystick/actor script scan error: " + str(exc), ""]
 
+              # Resolve indirect ARM64 branch targets observed in joystick handlers.
+              out += ["", "## Joystick ARM64 call-target method lookup", ""]
+              target_addresses = {18404704, 22598552, 37956608, 28537400, 28534192, 28537124}
+              if script.exists():
+                  try:
+                      data = json.loads(script.read_text(errors="ignore"))
+                      entries = data if isinstance(data, list) else data.get("ScriptMethod", data.get("methods", []))
+                      for item in entries:
+                          try:
+                              address = int(str(item.get("Address", "0")), 0)
+                          except Exception:
+                              try: address = int(item.get("Address", 0))
+                              except Exception: continue
+                          if address in target_addresses:
+                              out.append(f"- {item.get('Name')} | Address={address} | Signature={item.get('Signature')}")
+                  except Exception as exc:
+                      out.append("Call-target lookup error: " + str(exc))
+              out += ["", ""]
+
               out += ["", "## Focused movement-related declarations", ""]
               candidates = []
               for i,line in enumerate(lines):
