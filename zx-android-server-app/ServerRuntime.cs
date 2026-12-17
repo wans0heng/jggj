@@ -1,4 +1,4 @@
-using Android.Content.Res;
+using global::Android.Content.Res;
 using System.Net;
 using System.Net.NetworkInformation;
 
@@ -112,7 +112,7 @@ internal sealed class ServerRuntime : IHostRuntime
 
         try
         {
-            var assets = Android.App.Application.Context.Assets
+            var assets = global::Android.App.Application.Context.Assets
                 ?? throw new InvalidOperationException("Android AssetManager unavailable.");
             CopyAssetDirectory(assets, string.Empty, staging);
 
