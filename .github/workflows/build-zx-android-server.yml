@@ -5,11 +5,16 @@ on:
     branches: [zx-android-server-standalone]
     paths:
       - 'zx-android-server-app/**'
+      - 'ZxGame/**'
+      - 'ZxProtocol/**'
       - 'tests/TcpFrameCodec.Tests/**'
       - '.github/workflows/build-zx-android-server.yml'
   pull_request:
     paths:
       - 'zx-android-server-app/**'
+      - 'ZxGame/**'
+      - 'ZxProtocol/**'
+      - 'tests/TcpFrameCodec.Tests/**'
       - '.github/workflows/build-zx-android-server.yml'
   workflow_dispatch:
 
@@ -18,7 +23,6 @@ permissions:
 
 jobs:
   build-android:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -52,16 +56,27 @@ jobs:
           -p:AndroidPackageFormat=apk
           -r android-arm64
 
-      - name: Locate signed APK
+      - name: Locate APK
         id: apk
         shell: bash
         run: |
-          APK="$(find zx-android-server-app/bin/Release/net10.0-android/android-arm64/publish -maxdepth 1 -type f -name '*-Signed.apk' -print -quit)"
+          set -euo pipefail
+          APK="$(find zx-android-server-app/bin/Release/net10.0-android/android-arm64/publish -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK"
 
+      - name: Upload APK artifact for pull requests
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zx-android-server-arm64-pr-${{ github.event.number }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Publish APK release asset
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: zx-android-server-0.1.0-build-${{ github.run_number }}
