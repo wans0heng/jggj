@@ -176,13 +176,16 @@ jobs:
           dst.write_bytes(data)
           print("patched diagnostic copy",len(data))
           PY
-          ./tools/ilspycmd -p -o output/decompiled output/exports/script_lib_ILProject.dll > output/ilspy-attempt.log 2>&1
-          rc=$?
-          echo "ilspy exit=$rc"
-          cat output/ilspy-attempt.log | tail -120
-          if [ "$rc" -eq 0 ]; then
-            grep -R -n -E "CSLogin|OnSCLogin|CSAccountReconnect|InitAllMsgType|MsgHandler" output/decompiled > output/decompiled-login-protocol-hits.txt || true
-          fi
+          ./tools/ilspycmd -l c output/exports/script_lib_ILProject.dll > output/type-list.txt 2> output/type-list.log
+          echo "type-list exit=$?"
+          cat output/type-list.log | tail -80
+          for TYPE in GOEGame.Login GOEGame.NetMod GOEGame.TcpClient NetMod TcpClient; do
+            SAFE="$(echo "$TYPE" | tr '.+' '__')"
+            ./tools/ilspycmd -t "$TYPE" output/exports/script_lib_ILProject.dll > "output/decompiled/$SAFE.cs" 2> "output/decompiled/$SAFE.log"
+            echo "$TYPE exit=$?"
+            tail -30 "output/decompiled/$SAFE.log"
+          done
+          grep -R -n -E "CSLogin|OnSCLogin|CSAccountReconnect|InitAllMsgType|MsgHandler|LoginGateWay" output/decompiled > output/decompiled-login-protocol-hits.txt || true
           exit 0
       - name: Upload parsed bundle inventory and exports
         uses: actions/upload-artifact@v4
