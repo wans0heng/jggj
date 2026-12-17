@@ -141,7 +141,7 @@ public sealed class MainActivity : Activity
 
         var note = new TextView(this)
         {
-            Text = "这是独立的 Android Host 测试版本。当前仅包含服务托管框架，游戏核心、登录和角色功能尚未接入。",
+            Text = "这是独立的 Android 服务端。当前已接入游戏核心启动流程；账号生产认证及真机登录兼容性仍需验证。",
             TextSize = 14
         };
         note.SetTextColor(global::Android.Graphics.Color.Rgb(95, 102, 114));
@@ -304,7 +304,7 @@ public sealed class MainActivity : Activity
         {
             _status.Text = _serviceTransitionPending
                 ? (_expectedServiceActive ? "正在启动服务…" : "正在停止服务…")
-                : active ? "Host 已启动（游戏核心未接入）" : "已停止";
+                : active ? ServerForegroundService.RuntimeStatus : "已停止";
         }
 
         if (_start is not null) _start.Enabled = !_serviceTransitionPending && !active;
