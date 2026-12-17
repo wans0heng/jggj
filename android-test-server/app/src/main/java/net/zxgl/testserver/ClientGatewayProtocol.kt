@@ -35,8 +35,8 @@ object ClientGatewayProtocol {
         val uid = params["uid"]?.firstOrNull().orEmpty()
         val body = when (endpoint(session.uri)) {
             "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
-            "/login" -> gatewayLogin(uid)
-            "/roleList" -> roleList()
+            "/login" -> gatewayLogin(context, uid)
+            "/roleList" -> roleList(context, uid)
             "/getARecommendServer" -> recommendServer()
             "/recommendServerList" -> recommendServer()
             "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
@@ -64,12 +64,13 @@ object ClientGatewayProtocol {
             .put("version", version)
     }
 
-    private fun gatewayLogin(uid: String): JSONObject {
+    private fun gatewayLogin(context: Context, uid: String): JSONObject {
+        val account = GameDatabase(context).use { it.loginOrCreateAccount(uid) }
         val response = JSONObject()
             .put("ret", 0)
             .put("cdk", "")
             .put("token", "zx-local-test-ticket")
-            .put("uid", uid)
+            .put("uid", account.uid)
             .put("ts", false)
             .put("lastLoginServerSId", TEST_SERVER_ID.toString())
             .put("serverStatus", 1)
@@ -91,11 +92,32 @@ object ClientGatewayProtocol {
         return response
     }
 
-    private fun roleList(): JSONObject = JSONObject()
-        .put("ret", 0)
-        .put("errMsg", "")
-        .put("serverNum", 1)
-        .put("roleList", JSONArray())
+    private fun roleList(context: Context, uid: String): JSONObject {
+        val db = GameDatabase(context)
+        return try {
+            val account = db.findAccount(uid)
+            val roles = JSONArray()
+            if (account != null) {
+                db.listRoles(account.id, TEST_SERVER_ID).forEach { role ->
+                    roles.put(JSONObject()
+                        .put("roleId", role.id)
+                        .put("id", role.id)
+                        .put("name", role.name)
+                        .put("characterSn", role.characterSn)
+                        .put("profession", role.profession)
+                        .put("level", role.level)
+                        .put("sid", TEST_SERVER_ID))
+                }
+            }
+            JSONObject()
+                .put("ret", 0)
+                .put("errMsg", "")
+                .put("serverNum", 1)
+                .put("roleList", roles)
+        } finally {
+            db.close()
+        }
+    }
 
     private fun recommendServer(): JSONObject {
         val server = serverEntry()
