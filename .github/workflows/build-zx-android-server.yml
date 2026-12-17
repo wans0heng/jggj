@@ -170,6 +170,14 @@ jobs:
           PY
           grep -n -E 'global::Android.Content|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
 
+      - name: Verify Android namespace patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q '^using global::Android.Content;' zx-android-server-app/ServerRuntime.cs
+          grep -q '^using global::Android.Content;' zx-android-server-app/ServerForegroundService.cs
+          echo 'Android Content namespace qualification verified'
+
       - name: Publish arm64 APK
         run: >-
           dotnet publish zx-android-server-app/Zx.Android.Server.App.csproj
