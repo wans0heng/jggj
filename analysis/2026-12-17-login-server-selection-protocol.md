@@ -871,3 +871,15 @@ Actions run `49960165120`（run number 24）已成功完成，job `153993185968`
 进一步直接检查 artifact 中的原始字节，确认两份文件均为有效 PE 布局：DOS 头的 `e_lfanew=0x80`，且 `0x80` 处确实是 `PE 00 00`；CLR metadata 签名 `BSJB` 也存在。失败原因不是 ILProject 文件损坏，而是 workflow Python 脚本把 PE 签名比较写成了匹配字面反斜杠的 `b"PE\\\\0\\\\0"`，而不是 Python 空字节转义 `b"PE\\0\\0"`，导致合法签名被误判。
 
 已修复 workflow `.github/workflows/trace-client-gateway-protocol.yml` 中两处 PE 签名比较，并提交 commit `b592bf3623f7880dfb14596006d20b5444b9b2b2`；随后重新 fetch 回读，确认两处比较均已变为正确的 `b"PE\\0\\0"`。该提交会触发下一轮 Actions，目标是重新生成 ILProject 定向反编译结果，从而追踪 LoginMod 与 NetMod 的连接事件订阅。修复提交本身不代表 ILProject 已成功反编译，必须等下一轮 artifact 验证。
+
+
+## 三十一、run 25：NetMod 初始化时绑定 TcpClient 成功/失败委托（2026-12-17）
+
+对 run 25 的 `netmod-connect-lifecycle.txt` 与 `login-connect-callchain-index.txt` 做了二次核对，补充确认：
+
+- `TcpClient` 有两个 Action 属性：`OnSocketConnect`（对象偏移 `0x78`）和 `OnSocketConnectFailed`（偏移 `0x80`）；`SessionIndex` 位于 `0x88`，`mIP` 位于 `0x90`，`mPort` 位于 `0x98`。
+- `NetMod.Init()`（RVA `0x12CD8C8`）在初始化过程中构造委托对象，并分别写入 TcpClient 的 `0x78` 和 `0x80` 两个回调槽位。这证明成功/失败回调不是临时查找，而是在 NetMod 初始化阶段绑定到 TcpClient。
+- `TcpClient.NetStatus` 枚举值已从 dump.cs 确认：None=0、Connect=1、ConnectTimeout=2、Connected=3、Network=4、Close=5、Exception=6、ErrorBeginConnect=7、ErrorEndConnect=8、ErrorBeginRead=9、ErrorEndRead=10、ErrorBeginWrite=11、ErrorEndWrite=12。
+- `NetMod.onTcpClientConnected()`（RVA `0x12CE70C`）读取当前 NetMod 状态，并在两组回调字段（偏移 `0x18` / `0x20`）中选择一个执行；这两个字段属于 NetMod 的状态回调分发槽，不是 TcpClient 的 Action 属性本身。
+
+本轮静态证据仍未解析出 `NetMod.Init` 构造的两个委托各自指向的具体方法名，也未直接证明成功回调最终发送 `CSLogin(30101)`。因此仍需通过修复后的 ILProject 定向反编译，或对委托构造时加载的 MethodInfo 指针做元数据映射，确认具体订阅者与登录发送点。
