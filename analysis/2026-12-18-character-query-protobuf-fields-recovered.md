@@ -42,15 +42,24 @@ Therefore the verified outer schema is:
 | 26 | hairId | WriteInt32 | int32 |
 | 28 | fashionVisible | WriteBool | bool |
 
-The metadata field list also contains these non-primitive members, whose nested element/message types still need to be recovered:
+Additional nested schemas were recovered from the referenced WriteTo methods:
 
-- tag 7: `diy_`
-- tag 9: repeated `equips_`
-- tag 10: repeated `exteriors_`
-- tag 11: repeated `exteriorPrioritys_`
-- tag 12: `dressSelect_`
-- tag 19: `wearShowPriority_`
-- tag 27: repeated `equipInfos_`
+| DCharacter tag | Field | Recovered type |
+|---:|---|---|
+| 7 | diy | `DCharacterDiy`, with `diyData` string at tag 1 |
+| 9 | equips | repeated int32 via `WriteInt32Array` |
+| 11 | exteriorPrioritys | repeated `DExteriorPrioriry`, fields pos int32 tag 1 and priority int32 tag 2 |
+| 12 | dressSelect | `DDressSelect`, avatar/avatarFrame/chatFrame int32 tags 1/2/3 |
+| 27 | equipInfos | repeated `DEquipInfo` |
+
+`DEquipInfo` fields recovered: quality, equipScore, totalScore, refineLv and serialTimes (int32 tags 1–5); rockSnList (repeated int32 tag 6 via `WriteInt32Array`); elementSn and elementLv (int32 tags 7/8); randomAttr (nested repeated message tag 9, type still unresolved); serialElementTimes (int32 tag 10).
+
+Two referenced types are external TypeRefs and their definitions are not present in this ILProject assembly:
+
+- tag 10: repeated `DExterior`
+- tag 19: `DIntKeyIntValue`
+
+The .proto file includes the nested types that are fully recovered and leaves the two external types and the DEquipInfo.randomAttr type as comments rather than assigning guessed definitions.
 
 The primitive tag/type mappings above are read from the `WriteTo` IL and resolved MemberRef method names. Unknown nested members are not assigned guessed placeholder types.
 
