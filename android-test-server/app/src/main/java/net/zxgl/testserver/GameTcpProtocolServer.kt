@@ -269,7 +269,7 @@ class GameTcpProtocolServer(
         val sceneRole = Proto.message {
             float32(1, 100f)
             float32(2, 0f)
-            float32(4, spawn)
+            bytes(4, spawn)
             bytes(5, sceneRoleStruct)
             float32(8, 0f)
             float32(9, 0f)
