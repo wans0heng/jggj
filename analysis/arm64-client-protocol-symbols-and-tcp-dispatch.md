@@ -561,3 +561,18 @@ A second focused string-table pass over `script_lib_ILProject` identified the fo
 This expands the trace beyond the earlier login/gateway symbols: the assembly's own symbol inventory explicitly contains server-list request/receive handlers, server selection, character query/login, role initialization, and scene-entry callbacks. These are names recovered from the binary string table, not proof of call order or wire format. Exact class ownership, method bodies, message IDs, protobuf fields, and required server responses remain pending ILSpy output.
 
 Evidence: `script_lib_ILProject` string-table extraction; SHA-256 `57819cb00849b88267c52544f3ed7366e0b8ad0fc8cd62f1fb1aa3fbe5db4067`. Actions run `49955537160` has completed its ClientPatch decompilation stage and is currently executing the subsequent extraction stage; no artifact was yet published when this section was written.
+
+
+## Core login/character protobuf type names found in ILProject (2026-12-17)
+
+A focused scan of the generated-message diagnostic strings in `script_lib_ILProject` recovered explicit core protocol type names. The binary contains the following exact `Type:<name> has uninitialized fields` strings:
+
+- Account login: `CSLogin`, `SCLogin`.
+- Character list: `CSCharacterQuery`, `SCCharacterQuery`.
+- Character entry: `CSCharacterLogin`, `SCCharacterLogin`.
+- Role initialization: `SCInitRoleBaseData`, `SCInitRoleDetailData`.
+- Scene entry: `SCRoleEnterScene`, `SCAfterRoleEnter`.
+
+This is stronger than callback-name evidence: these are concrete generated-message type names referenced by the assembly's own uninitialized-field diagnostics. It establishes that the dynamic assembly includes message types for the account-login, character-query, character-login, role-init, and scene-entry stages. It still does not recover their numeric message IDs, field tags/types, required-field defaults, or server-side response contents. Gateway login types are also present as method/callback names (`CSLoginGateway`/`SCLoginGateway`), but their concrete generated message definitions must be confirmed from ILSpy output rather than inferred from the callback names.
+
+Evidence: `script_lib_ILProject` string-table offsets for `Type:CSLogin has uninitialized fields` (12000128), `Type:SCLogin has uninitialized fields` (12000204), character query/login types (12073611–12074277), role init types (12074371, 12074561), and scene-entry types (12133793, 12136229); SHA-256 `57819cb00849b88267c52544f3ed7366e0b8ad0fc8cd62f1fb1aa3fbe5db4067`.
