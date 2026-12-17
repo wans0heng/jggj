@@ -61,7 +61,17 @@ jobs:
           APK_NAME="zx-test-server-app-${VERSION_NAME}.apk"
           cp android-test-server/app/build/outputs/apk/debug/app-debug.apk "android-test-server/app/build/outputs/apk/debug/${APK_NAME}"
           echo "version=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - name: Publish APK as private test release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: testserver-v${{ steps.apk.outputs.version }}
+          name: ZX Test Server App v${{ steps.apk.outputs.version }}
+          body: Automated private test build. Not a complete game server.
+          prerelease: true
+          files: android-test-server/app/build/outputs/apk/debug/zx-test-server-app-${{ steps.apk.outputs.version }}.apk
+      - name: Actions artifact upload disabled (repository quota exhausted)
+        if: false
+        uses: actions/upload-artifact@v4
         with:
           name: zx-test-server-app-${{ steps.apk.outputs.version }}
           path: android-test-server/app/build/outputs/apk/debug/zx-test-server-app-${{ steps.apk.outputs.version }}.apk
