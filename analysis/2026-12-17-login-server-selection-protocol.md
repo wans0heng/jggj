@@ -936,3 +936,8 @@ run `49962619428` 的前置 APK 下载、IL2CPP dump 和反汇编均成功；新
 ## 三十六、run 28 的 ELF 回调槽位检查已通过（数据待 artifact）
 
 修复后的 run `49962911710` 已通过第 6 步 `Inspect NetMod callback MethodInfo global slots`，说明 ELF64 文件头校验和 PT_LOAD 地址映射脚本至少已成功执行。当前 job 进入第 8 步 `Preserve candidate runtime payloads for structural analysis`；第 6 步的标准输出尚无法通过 Actions job-log API 读取（日志服务返回 BlobNotFound），且 workflow 尚未到 artifact 上传阶段。因此目前只能确认“检查步骤通过”，不能提前断言四个 VA 的实际指针值或成功/失败回调映射。待 artifact 生成后读取 `netmod-callback-global-slots.json` 核对。
+
+
+## 三十七、run 28 后续资源扫描进度
+
+再次轮询 run `49962911710`：步骤 6（ELF callback global slots）成功；步骤 7（runtime inventory）、步骤 8（runtime payload preservation）、步骤 9（UnityFS bundle parse）也均成功。当前步骤 10（Unity asset containers 中的 ClientPatch/login resource scan）正在运行，步骤 11–13 尚未开始，artifact 仍为空。该轮最终报告/产物上传前，暂不将扫描结果视为完整。run `49961007020` 仍停在 PatchEntry/extension extraction，未见新进展。
