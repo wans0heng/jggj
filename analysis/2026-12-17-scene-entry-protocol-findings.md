@@ -356,3 +356,16 @@
 - APK: `https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.7/zx-test-server-app-0.5.7.apk`
 
 这表示 Android/Kotlin 编译和 APK 发布成功；不表示真实客户端已成功加载 301 场景或显示主角。运行时验证仍是下一关。
+
+
+## 0.5.7 角色 SN / 模型配置核查（新增）
+
+本轮检查 0.5.7 当前服务端代码与客户端 ARM64 AOT dump：
+
+- 服务端测试常量 `TEST_ROLE_SN = 1001`，同时被用于角色查询、角色创建响应和 30209 的 Human.CharacterSn。
+- AOT dump 确认客户端存在 `ConfCharacter` 配置类，其配置表名为 `conf_Character`，字段包含 `sn`、`classSN`、`sex`、`chooseSN`、`modelSN` 等；`ConfCharacter.Get(int)` 用于按 SN 查找。
+- `HeroMod.InitRoleBaseData` 在收到 Human.CharacterSn 后调用 `ConfCharacter.Get`。若返回 null，客户端会记录“无效的SN”错误，且不会设置角色的 ModelSn、Sex、ClassSn。
+- `ActorHuman.InitSceneRole` 再次按场景对象 SN 调用 `ConfCharacter.Get`；仅在配置存在时才设置 ModelConf、Sex、ClassSn。因此 1001 是否存在，直接影响主角模型初始化。
+- 当前恢复的 `config_ConfData` 虽包含 `conf_Character` 的建表 SQL，但 SQLite B-tree 页指针/页结构异常，无法可靠查询该表的实际记录；本轮没有找到足够证据证明 SN=1001 有效，也没有依据擅自替换为其他编号。
+
+结论：**0.5.7 的角色 SN=1001 是未验证测试值，不是已确认的客户端有效角色 SN。** 这是当前静态分析中优先级最高的角色初始化风险之一，但代码路径显示无效 SN 会先产生配置缺失/模型数据缺失，不应直接夸大为必然崩溃。下一步需要从同版本完整客户端配置表恢复一条 `canCreate` 为真的角色记录，并同步校正 30202、30204、30209 与 60001 的角色/职业字段。
