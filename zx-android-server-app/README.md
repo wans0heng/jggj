@@ -28,6 +28,7 @@ On Android 10+, `DownloadBackupStore` writes through MediaStore into `Download/å
 - **Android Host**: native Android Activity and user-started foreground Service.
 - **Runtime boundary**: `IHostRuntime`, `ServerRuntime` and `ServerPaths`; Android lifecycle code depends on the interface, while the placeholder implementation remains separate from the future game core.
 - **TCP frame envelope**: `Protocol/TcpFrameCodec.cs` implements the source-confirmed 8-byte big-endian length/message-ID header and 8..262144-byte frame bounds. It is not yet wired to sockets or protobuf message handlers.
+- **Recovered protocol inventory**: `Protocol/KnownMessageIds.cs` contains the verified login/character subset. The original `script_lib_ILProject.dll` metadata yielded 1,559 unique `GOEGame.Message` IDs and message field-name inventories; see `../analysis/2026-12-18-ilproject-message-id-registry-recovered.md`. Protobuf field tags and handlers are still being recovered.
 - **Game core**: planned integration of the supplied C# `ZxGame` and `ZxProtocol` sources after platform/API compatibility work.
 - **Gateway**: separately hosted component; not started by this skeleton.
 - **Persistence**: app-private storage only; never share the old app's database.
