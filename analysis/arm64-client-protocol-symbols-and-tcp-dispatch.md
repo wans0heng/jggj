@@ -335,3 +335,15 @@ GM = true
 ```
 
 This confirms the intended local HTTP/CDN routing configuration in this partial package. It does not establish that the local service is running or that the listed endpoints have working responses. Because this archive omits Unity `assets/bin/Data`, it cannot be used to extract the opaque asset candidates identified by the complete-APK scan. The next protocol-recovery step remains extraction of those Unity data assets (especially the file containing `InitAllMsgType` and `CSLogin`) from a package that actually includes `assets/bin/Data`; no need to re-analyze the identical AOT binary.
+
+
+## Follow-up triage of all protocol-string scan sections
+
+The saved scan artifact was re-parsed by source-file section rather than treating all string hits as one undifferentiated result:
+
+- `assets/bin/Data/64957174a03a84346ad19ce977aa9572` is the only opaque Unity data file in this scan that contains the complete cluster `InitAllMsgType`, `msgTypeMap`, `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp`. These are names/symbol strings; the scan does not expose associated static integer values or class bodies.
+- `assets/bin/Data/globalgamemanagers.assets.split0` contains repeated serialized records for `SRJ.ILCode.dll`, `SRJ.GOEngine.dll`, `SRJ.Game.dll`, `GOEGame.Message`, `IMessageBase`, and `Google.ProtocolBuffers`. This is the strongest corroboration that the Unity data carries assembly/type metadata for the dynamic game layer, but it is not itself proof that the split file contains executable IL bytes.
+- `assets/a9902510919229aa1a20578c3c96d037.bundle` (6,433,532 bytes) contains a small set of game-like identifiers including `qSyncPos` and `csPingS`. These are only isolated strings in the scan output; capitalization and surrounding bytes do not justify mapping `csPingS` to the `CSPing` event or treating it as a message ID.
+- Other opaque data files show only generic reflection/runtime terms such as `GetFields`, `GetField`, `GetValue`, `MessageBase`, or `IMessageBase`; they are lower-priority until a structural reference links them to the ILRuntime resource.
+
+The scan therefore narrows the next target to extracting the object/container structure and embedded payloads from `64957174...` plus the assembly/type records associated with `globalgamemanagers.assets.split0`. It still does not yield concrete message IDs, protobuf field numbers, or serialized login request layouts.
