@@ -79,9 +79,29 @@ jobs:
           pathlib.Path("output/runtime-protocol-string-hits.txt").write_text("\\n".join(hits) if hits else "No raw byte-string matches in packaged APK entries.")
           print("entries",len(names),"string-bearing files",sum(1 for x in hits if x.startswith("===== ")))
           PY
+      - name: Preserve candidate runtime payloads for structural analysis
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib
+          targets = {
+              "assets/bin/Data/64957174a03a84346ad19ce977aa9572",
+              "assets/bin/Data/globalgamemanagers.assets.split0",
+              "assets/a9902510919229aa1a20578c3c96d037.bundle",
+          }
+          out=pathlib.Path("output/runtime-payloads")
+          out.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=set(apk.namelist())
+              for name in sorted(targets & names):
+                  data=apk.read(name)
+                  dest=out/name.rsplit("/",1)[-1]
+                  dest.write_bytes(data)
+                  print(name,len(data),hashlib.sha256(data).hexdigest())
+          PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
           name: original-client-gateway-protocol-flow
-          path: output/*
+          path: output/**
           retention-days: 7
