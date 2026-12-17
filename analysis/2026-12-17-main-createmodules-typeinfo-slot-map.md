@@ -112,20 +112,24 @@ The prior values in the original table were incorrect and must not be used. The 
 
 A separate successful disassembly workflow (run `49993149390`, job `154101387889`) extracted the instruction windows around all ten direct calls to `ModuleMgr.AddModule()` at RVA `0x12BC8E8`.
 
-The repeated pattern is:
+The exact disassembly from run `49997993303` shows the direct `ModuleMgr.AddModule()` call at each listed callsite, targeting RVA `0x12BC8E8`. Immediately before each call, the code prepares the manager in `x0`, loads the module object into `x1` from the manager/list-related object chain, and sets `x2 = xzr`.
 
-1. Load the next module's TypeInfo indirection slot into `x0`.
-2. Call helper RVA `0xB5FEDC` (the same helper is used at each registration point).
-3. Load the module-manager object and its current module-list field.
-4. Pass the manager as `x0`, the module object as `x1`, and `xzr` as `x2` to `ModuleMgr.AddModule()`.
-
-This confirms the ten globals are consumed in the registration sequence, rather than merely appearing as unrelated nearby references. The disassembly alone does not establish the managed class names: the slot-to-TypeInfo metadata join is still required. Do not infer a class name from registration order or from the helper call.
+Correction to the earlier interpretation: the conditional helper visible near these callsites is RVA `0xB5FF8C`, not `0xB5FEDC`. It is not the `AddModule` call itself. The ten global slots are loaded in the registration sequence, but this instruction window alone does not establish their managed class names. Do not infer a class name from registration order or from the nearby helper.
 
 The first extracted callsite is at `0x10CAF30`, with the first slot `0x032852D8`; the remaining callsites follow the corrected ten-slot table above. The dedicated retry for exact address-context extraction is run `49997993303` (commit `30c7133b39a756bac1b561f5c34db5bfcd50661b`), completed successfully. It located all eleven requested address targets: the `Main.createModules` entry plus all ten direct AddModule callsites.
 
 
 ## Full-function extraction follow-up
 
-Run `49997993303` completed successfully and confirmed the requested addresses in the disassembly. At the beginning of `Main.createModules()`, before the first `AddModule` call, the routine also loads `0x03259778` and `0x03250DD8` and passes each through helper RVA `0xB5FEDC`. The first address is also present in the corrected ten-slot set (registration-order slot 8); the second address is not one of those ten. These pre-registration operations must be kept distinct from the ten direct AddModule callsites and should not be counted as extra registrations.
+Run `49997993303` completed successfully and confirmed the requested callsite windows. A subsequent full-function/metadata run `49998579153` (commit `81681074216a0aa97b6c756af81b721971c19811`) also completed successfully. It dumped the full `0x10CADD8–0x10CB3F4` function range and enumerated concrete classes deriving from `GOEModule`, including `NetMod`, `ServerTimeMod`, `SoundMod`, and `TimerMod`.
 
-The first extraction printed only a short instruction window around each target, so it did not include the entire function body needed to associate each created module object with its TypeInfo. A corrected metadata workflow now uses the corrected ten-slot addresses and dumps the complete `0x10CADD8–0x10CB3F4` function range plus class declarations implementing/deriving from `IModule`/`GOEModule`. Latest corrected run: `49998579153` (commit `81681074216a0aa97b6c756af81b721971c19811`), currently downloading the original client before metadata processing. No module-name mapping is claimed until that output is available and cross-checked.
+However, the emitted Il2CppDumper JSON reports `ScriptMetadataUsage count 0`, `ScriptMetadataType count 0`, and `ScriptMetadataField count 0`. Thus this run did not produce the metadata-usage bridge needed to map the ten native global slots to exact managed class names. The class list is candidate inventory only; no slot-to-class mapping is claimed. Next step is to resolve each slot through ELF data/relocations and IL2CPP runtime metadata structures, or correlate the module object construction and constructor targets in the full function with the managed class method map.
+
+
+## Exact-callsite correction and metadata-run result (2026-12-17)
+
+Run `49997993303` completed successfully (job `154117158845`). Its disassembly confirms that the ten direct calls at the addresses listed above each branch to `ModuleMgr.AddModule()` RVA `0x12BC8E8`. The nearby conditional helper call is `0xB5FF8C`; the previous text incorrectly named `0xB5FEDC` as the repeated helper. This correction is important: the helper is not the AddModule target.
+
+Run `49998579153` completed successfully (job `154119084916`). It dumped the complete `Main.createModules()` range and the concrete `GOEModule` class declarations. It did not resolve the ten slot names because its parsed JSON had zero `ScriptMetadataUsage`, `ScriptMetadataType`, and `ScriptMetadataField` entries. Therefore the ten module names remain unresolved, despite the available candidate class inventory.
+
+Evidence remains static only; no runtime login or in-game entry is demonstrated.
