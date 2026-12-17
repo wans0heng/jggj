@@ -19,7 +19,7 @@ jobs:
           set -e
           sudo apt-get update
           sudo apt-get install -y unzip python3 llvm
-      - name: Download original APK
+      - name: Download original APK and extract native metadata
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -40,8 +40,41 @@ jobs:
                       if not b: break
                       dst.write(b)
               with zipfile.ZipFile("work/client.apk") as apk:
-                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
-                  open("work/libil2cpp.so","wb").write(apk.read(name))
+                  lib=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  meta=next(n for n in apk.namelist() if n.endswith("Managed/Metadata/global-metadata.dat"))
+                  open("work/libil2cpp.so","wb").write(apk.read(lib))
+                  open("work/global-metadata.dat","wb").write(apk.read(meta))
+                  print("native library",lib)
+                  print("metadata",meta)
+          PY
+      - name: Dump IL2CPP methods and locate login/server data code
+        run: |
+          set -e
+          mkdir -p tools/il2cppdumper output/il2cpp
+          curl -fL --retry 3 -o /tmp/il2cppdumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          unzip -q /tmp/il2cppdumper.zip -d tools/il2cppdumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          DUMPER="$(find tools/il2cppdumper -maxdepth 2 -name 'Il2CppDumper.dll' -print -quit)"
+          if [ -z "$DUMPER" ]; then echo "Il2CppDumper.dll missing"; find tools/il2cppdumper -maxdepth 2 -type f; exit 1; fi
+          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/il2cpp
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("output/il2cpp/dump.cs")
+          if not p.exists():
+              print("dump.cs not found; outputs:",[str(x) for x in pathlib.Path("output/il2cpp").rglob("*") if x.is_file()])
+              raise SystemExit(0)
+          lines=p.read_text(errors="ignore").splitlines()
+          names=["ServerDataMgr","SetSelectServerData","ParseServerConfig","ParseRecommendConfig","GameConfig","GetLoginUrl","GetServerListUrl","GetRecommendList","GetRoleList","GetARecommendServer","GetVersionUrl","GetServerMaintenanceInfo","InitAllMsgType","NetMod","TcpClient","MsgHandler"]
+          out=[]
+          for i,line in enumerate(lines):
+              if any(n in line for n in names):
+                  lo=max(0,i-5);hi=min(len(lines),i+8)
+                  out.append("\\n".join(f"{j+1}: {lines[j]}" for j in range(lo,hi)))
+          pathlib.Path("output/il2cpp-login-server-method-context.txt").write_text("\\n\\n".join(out) if out else "No named method hits in dump.cs")
+          print("method context blocks",len(out))
           PY
       - name: Disassemble gateway transport and server selection methods
         run: |
