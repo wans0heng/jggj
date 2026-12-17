@@ -420,3 +420,17 @@
 - 必须将 301 场景出生坐标从旧候选值修正为 (1188.5, 51.300048828125, 1155.0)。
 - ConfScene.Get(301) 与 asset Scene_01_HYC_Final 的映射已从有效 SQLite 查询直接确认，不再是候选关联。
 - 本轮只完成配置恢复和证据记录，尚未修改服务端常量、尚未构建新 APK，也未进行真实客户端运行测试。
+## 0.5.8 修正已提交并触发构建
+
+基于上面的有效 raw-script SQLite 查询，本轮已修改服务端测试代码：
+- TEST_ROLE_SN 从无效/未证实的 1001 改为 conf_Character 中 canCreate=1 的男性角色 SN=1。
+- 场景 301 的统一出生坐标改为 enterPoint=(1188.5, 51.300048828125, 1155.0)。该 spawn 对象同时用于 StageInfo.Position、DSceneRole.Position、DSceneObject.Position，避免三处位置不一致。
+- DVector3 的 protobuf 字段号 1/2/3 仍是基于 AOT 属性顺序的推断；enterDirection=0 的方向转换也未臆测更改。TEST_PROFESSION=1 暂时保留，待 Human / DSceneRoleStruct 对应字段与配置映射进一步核实。
+
+版本更新为 0.5.8 / versionCode 41。代码提交：434c94e63dee058b01d986d2157d43514c91586b；版本提交：9e8037810dc3a1eeba73287718c908678ebe8095。
+
+GitHub Actions 自动构建已触发：
+- run 49978950895：由服务端代码变更触发，checkout 阶段仍在运行；
+- run 49978957056：由版本号变更触发，Gradle setup 阶段运行中。
+
+由于两次连续 push 触发了两个工作流，最终只以版本提交 9e8037810dc3a1eeba73287718c908678ebe8095 对应的 run 49978957056 的 APK 版本为 0.5.8。构建尚未结束，本报告不宣称 APK 已发布或客户端已运行通过。
