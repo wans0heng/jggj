@@ -1,0 +1,275 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Zx.Android.Server.App;
+
+/// <summary>
+/// Small HTTP/1.1 host for the original game's resource updater.
+/// It intentionally stays separate from the TCP game listener and login gateway.
+/// </summary>
+internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
+{
+    public const int Port = 8787;
+    private readonly string _root;
+    private readonly string _version;
+    private readonly TcpListener _listener = new(IPAddress.Any, Port);
+    private CancellationTokenSource? _lifetime;
+    private Task? _acceptLoop;
+
+    public OriginalResourceUpdateServer(string resourceRoot, string? version = null)
+    {
+        _root = Path.GetFullPath(resourceRoot);
+        _version = string.IsNullOrWhiteSpace(version) ? "0.1.251" : version.Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(_version, @"^[0-9]+(\.[0-9]+){1,3}$"))
+            throw new ArgumentException("资源版本号格式无效。", nameof(version));
+        Directory.CreateDirectory(_root);
+    }
+
+    public void Start()
+    {
+        if (_lifetime is not null) return;
+        _lifetime = new CancellationTokenSource();
+        _listener.Start(64);
+        _acceptLoop = AcceptLoopAsync(_lifetime.Token);
+        ServerLog.Info($"原版资源更新 HTTP 已监听 0.0.0.0:{Port}，目录：{_root}，版本：{_version}");
+    }
+
+    public async Task StopAsync()
+    {
+        var lifetime = _lifetime;
+        if (lifetime is null) return;
+        _lifetime = null;
+        lifetime.Cancel();
+        _listener.Stop();
+        try { if (_acceptLoop is not null) await _acceptLoop.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+        catch (SocketException) { }
+        lifetime.Dispose();
+        _acceptLoop = null;
+        ServerLog.Info($"原版资源更新 HTTP {Port} 已停止");
+    }
+
+    public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
+
+    private async Task AcceptLoopAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            TcpClient client;
+            try { client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+            catch (ObjectDisposedException) { break; }
+            _ = HandleClientAsync(client, cancellationToken);
+        }
+    }
+
+    private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
+    {
+        using (client)
+        {
+            try
+            {
+                client.NoDelay = true;
+                await using var stream = client.GetStream();
+                using var reader = new StreamReader(stream, Encoding.ASCII, false, 4096, leaveOpen: true);
+                var requestLine = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(requestLine)) return;
+                var parts = requestLine.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 3) { await WriteTextAsync(stream, 400, "Bad Request", "bad request", cancellationToken); return; }
+                var method = parts[0].ToUpperInvariant();
+                var target = parts[1];
+                var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                while (true)
+                {
+                    var line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+                    if (string.IsNullOrEmpty(line)) break;
+                    var colon = line.IndexOf(':');
+                    if (colon > 0) headers[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+                }
+
+                if (method is not ("GET" or "HEAD"))
+                {
+                    await WriteTextAsync(stream, 405, "Method Not Allowed", "method not allowed", cancellationToken);
+                    return;
+                }
+
+                var path = Uri.UnescapeDataString(target.Split('?', 2)[0]);
+                var normalized = NormalizePath(path);
+                if (normalized is "/version.json" or "/getVersion" or "/game/getVersion")
+                {
+                    var host = Environment.GetEnvironmentVariable("ZX_RESOURCE_BASE_URL")?.TrimEnd('/');
+                    if (string.IsNullOrWhiteSpace(host))
+                    {
+                        var requestHost = headers.GetValueOrDefault("Host", $"127.0.0.1:{Port}");
+                        var scheme = headers.GetValueOrDefault("X-Forwarded-Proto", "http").Split(',')[0].Trim();
+                        if (scheme is not ("http" or "https")) scheme = "http";
+                        host = $"{scheme}://{requestHost}";
+                    }
+                    var json = JsonSerializer.Serialize(new { ret = 0, ts = false, updateUrl = host, version = _version });
+                    await WriteBytesAsync(stream, 200, "OK", "application/json; charset=utf-8",
+                        Encoding.UTF8.GetBytes(json), method == "HEAD", null, cancellationToken);
+                    ServerLog.Info($"资源更新 {method} {path} -> 200 version={_version}");
+                    return;
+                }
+
+                if (normalized == "/update.txt")
+                {
+                    var manifest = await BuildUpdateManifestAsync(cancellationToken).ConfigureAwait(false);
+                    await WriteBytesAsync(stream, 200, "OK", "text/plain; charset=utf-8",
+                        Encoding.UTF8.GetBytes(manifest), method == "HEAD", null, cancellationToken);
+                    ServerLog.Info($"资源更新 {method} {path} -> 200 manifest");
+                    return;
+                }
+
+                var relative = normalized.TrimStart('/');
+                if (relative.Length == 0) relative = "index.html";
+                var file = ResolveFile(relative);
+                if (file is null)
+                {
+                    await WriteTextAsync(stream, 404, "Not Found", "not found", cancellationToken);
+                    ServerLog.Info($"资源更新 {method} {path} -> 404");
+                    return;
+                }
+
+                await ServeFileAsync(stream, file, method == "HEAD", headers.GetValueOrDefault("Range"), cancellationToken).ConfigureAwait(false);
+                ServerLog.Info($"资源更新 {method} {path} -> {(headers.ContainsKey("Range") ? "206/416" : "200")} bytes={new FileInfo(file).Length}");
+            }
+            catch (OperationCanceledException) { }
+            catch (IOException ex) { ServerLog.Warn("资源 HTTP 连接中断：" + ex.Message); }
+            catch (Exception ex) { ServerLog.Error("资源 HTTP 请求失败：" + ex); }
+        }
+    }
+
+    private static string NormalizePath(string path)
+    {
+        if (path.StartsWith("/test/", StringComparison.Ordinal)) return path[5..];
+        if (path.StartsWith("/game/", StringComparison.Ordinal) && path != "/game/getVersion") return path[5..];
+        return path;
+    }
+
+    private string? ResolveFile(string relative)
+    {
+        if (relative.Contains('\\') || relative.Contains(':') || relative.Split('/').Any(x => x is "" or "." or ".."))
+            return null;
+        var candidate = Path.GetFullPath(Path.Combine(_root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!candidate.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
+            !string.Equals(candidate, _root, StringComparison.Ordinal)) return null;
+        var current = _root;
+        foreach (var segment in relative.Split('/'))
+        {
+            current = Path.Combine(current, segment);
+            if (!File.Exists(current) && !Directory.Exists(current)) return null;
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return null;
+        }
+        return File.Exists(candidate) ? candidate : null;
+    }
+
+    private async Task<string> BuildUpdateManifestAsync(CancellationToken cancellationToken)
+    {
+        var entries = new List<string>();
+        var fileList = Path.Combine(_root, "filelist.txt");
+        if (File.Exists(fileList))
+        {
+            foreach (var line in await File.ReadAllLinesAsync(fileList, cancellationToken).ConfigureAwait(false))
+                if (!string.IsNullOrWhiteSpace(line)) entries.Add(line.Trim());
+        }
+        else
+        {
+            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
+                var name = Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/');
+                if (name is "filelist.txt" or "update.txt" or "version.json" or "recommend.json" or "insidelist.txt" or "bundlemap.map.txt") continue;
+                await using var input = File.OpenRead(file);
+                var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
+                entries.Add($"{name}|{hash}|{new FileInfo(file).Length}|1");
+            }
+        }
+
+        if (File.Exists(fileList))
+        {
+            await using var input = File.OpenRead(fileList);
+            var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
+            entries.Add($"filelist.txt|{hash}|{new FileInfo(fileList).Length}|1");
+        }
+        return $"#version {_version}\n" + string.Join("\n", entries.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal)) +
+               (entries.Count > 0 ? "\n" : string.Empty);
+    }
+
+    private static async Task ServeFileAsync(NetworkStream stream, string path, bool head, string? range, CancellationToken cancellationToken)
+    {
+        var info = new FileInfo(path);
+        var length = info.Length;
+        long start = 0, count = length;
+        var status = 200;
+        var reason = "OK";
+        if (!string.IsNullOrWhiteSpace(range))
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(range.Trim(), @"^bytes=(\d*)-(\d*)$");
+            if (!match.Success) { await RangeErrorAsync(stream, length, cancellationToken); return; }
+            var first = match.Groups[1].Value;
+            var last = match.Groups[2].Value;
+            if (first.Length == 0)
+            {
+                if (!long.TryParse(last, out var suffix) || suffix <= 0 || length == 0) { await RangeErrorAsync(stream, length, cancellationToken); return; }
+                start = Math.Max(0, length - suffix);
+            }
+            else if (!long.TryParse(first, out start)) { await RangeErrorAsync(stream, length, cancellationToken); return; }
+            var end = last.Length == 0 ? length - 1 : long.TryParse(last, out var parsedEnd) ? parsedEnd : -1;
+            if (length == 0 || start < 0 || start >= length || end < start) { await RangeErrorAsync(stream, length, cancellationToken); return; }
+            end = Math.Min(end, length - 1);
+            count = end - start + 1;
+            status = 206;
+            reason = "Partial Content";
+        }
+
+        var header = new StringBuilder()
+            .Append($"HTTP/1.1 {status} {reason}\r\n")
+            .Append("Content-Type: application/octet-stream\r\n")
+            .Append($"Content-Length: {count}\r\n")
+            .Append("Accept-Ranges: bytes\r\n")
+            .Append("Cache-Control: public, max-age=60\r\n")
+            .Append("Connection: close\r\n");
+        if (status == 206) header.Append($"Content-Range: bytes {start}-{start + count - 1}/{length}\r\n");
+        header.Append("\r\n");
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(header.ToString()), cancellationToken).ConfigureAwait(false);
+        if (head) return;
+        await using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, useAsync: true);
+        input.Seek(start, SeekOrigin.Begin);
+        var buffer = new byte[64 * 1024];
+        while (count > 0)
+        {
+            var read = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, count)), cancellationToken).ConfigureAwait(false);
+            if (read <= 0) break;
+            await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            count -= read;
+        }
+    }
+
+    private static Task RangeErrorAsync(NetworkStream stream, long length, CancellationToken cancellationToken) =>
+        WriteTextAsync(stream, 416, "Range Not Satisfiable", string.Empty, cancellationToken,
+            new Dictionary<string, string> { ["Content-Range"] = $"bytes */{length}", ["Accept-Ranges"] = "bytes" });
+
+    private static Task WriteTextAsync(NetworkStream stream, int status, string reason, string body,
+        CancellationToken cancellationToken, Dictionary<string, string>? extra = null) =>
+        WriteBytesAsync(stream, status, reason, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(body), false, extra, cancellationToken);
+
+    private static async Task WriteBytesAsync(NetworkStream stream, int status, string reason, string contentType,
+        byte[] body, bool head, Dictionary<string, string>? extra, CancellationToken cancellationToken)
+    {
+        var header = new StringBuilder()
+            .Append($"HTTP/1.1 {status} {reason}\r\n")
+            .Append($"Content-Type: {contentType}\r\n")
+            .Append($"Content-Length: {body.Length}\r\n")
+            .Append("Connection: close\r\n");
+        if (extra is not null)
+            foreach (var pair in extra) header.Append($"{pair.Key}: {pair.Value}\r\n");
+        header.Append("\r\n");
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(header.ToString()), cancellationToken).ConfigureAwait(false);
+        if (!head && body.Length > 0) await stream.WriteAsync(body, cancellationToken).ConfigureAwait(false);
+    }
+}
