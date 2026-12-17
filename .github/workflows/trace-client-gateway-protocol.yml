@@ -139,6 +139,37 @@ jobs:
           pathlib.Path("output/netmod-callback-global-slots.json").write_text(json.dumps(rows,indent=2))
           print(json.dumps(rows,indent=2))
           PY
+      - name: Resolve ServerData JSON metadata key slots
+        run: |
+          set -e
+          python3 - <<'PY'
+          import struct,pathlib,json
+          b=pathlib.Path("work/libil2cpp.so").read_bytes()
+          meta=json.loads(pathlib.Path("work/il2cpp/script.json").read_text())
+          strings={x["Address"]:x["Value"] for x in meta.get("ScriptString",[])}
+          targets=[0x3279C48,0x324B598,0x32AB5F8,0x328B3E8,0x32A00BD0,0x329608B0,0x32AC0B48,0x32930DA8,0x32570F70,0x32640E70,0x32720FA8,0x325909F8,0x327A05F8,0x32A30660]
+          phoff=struct.unpack_from("<Q",b,32)[0]
+          entsize,num=struct.unpack_from("<HH",b,54)
+          segs=[]
+          for i in range(num):
+              o=phoff+i*entsize
+              typ,flags=struct.unpack_from("<II",b,o)
+              off,va,pa,fs,ms,align=struct.unpack_from("<QQQQQQ",b,o+8)
+              if typ==1: segs.append((off,va,fs,ms))
+          rows=[]
+          for va in targets:
+              s=next((x for x in segs if x[1]<=va<x[1]+x[3]),None)
+              row={"slot_va":hex(va)}
+              if s and va-s[1]+8<=s[2]:
+                  off=s[0]+va-s[1]
+                  value=struct.unpack_from("<Q",b,off)[0]
+                  row.update(file_offset=hex(off),raw=b[off:off+8].hex(),value=hex(value),string_value=strings.get(value))
+              else: row["note"]="not file-backed"
+              rows.append(row)
+          out=pathlib.Path("output/serverdata-json-key-slots.json")
+          out.write_text(json.dumps(rows,indent=2,ensure_ascii=False))
+          print(json.dumps(rows,indent=2,ensure_ascii=False))
+          PY
       - name: Inventory runtime code and protocol-bearing APK assets
         run: |
           set -e
