@@ -4,7 +4,7 @@ using Android.OS;
 
 namespace Zx.Android.Server.App;
 
-[Service(Name = "net.zxgl.gameserver.ServerForegroundService", Exported = false, StopWithTask = false)]
+[Service(Name = "net.zxgl.gameserver.ServerForegroundService", Exported = false)]
 public sealed class ServerForegroundService : Service
 {
     private const string ChannelId = "zx_server_runtime";
