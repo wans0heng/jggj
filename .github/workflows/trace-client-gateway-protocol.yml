@@ -434,7 +434,7 @@ jobs:
           pending=None
           remaining=0
           contexts=[]
-          hits=collections.Counter()
+          hits=collections.Counter()\n          indirect=[]
           for line in proc.stdout:
               stripped=line.rstrip()
               if pending is not None:
@@ -443,7 +443,7 @@ jobs:
                   if remaining<=0:
                       contexts.append(chr(10).join(pending))
                       pending=None
-              m=re.search(r"(?:bl|b) +0x([0-9a-fA-F]+)",stripped)
+              m=re.search(r"\\b(?:bl|b)\\s+(?:0x)?([0-9a-fA-F]+)\\b",stripped)
               if m:
                   addr=int(m.group(1),16)
                   if addr in targets:
@@ -459,7 +459,7 @@ jobs:
           rc=proc.wait()
           if rc: raise SystemExit(f"llvm-objdump failed: {rc} {err[-1000:]}")
           out=["# Direct native branch cross-references","",*(f"- {name}: {hits[a]} direct branch references to 0x{a:x}" for a,name in targets.items()),""]
-          out.extend(contexts)
+          out.extend(contexts)\n          out.extend(["", "# Indirect call sites (blr)", *indirect[:500]])
           pathlib.Path("output/native-login-connect-xrefs.txt").write_text(chr(10).join(out))
           print(chr(10).join(out[:30]))
           PY
