@@ -266,3 +266,15 @@ APK `sjkwj/config.txt` 中当前本地测试配置的 `SERVER_LIST_HOST` 是 `ht
 - `LoadVersionByLogin(roleId)` 先访问 `getVersion`；若 JSON 解析失败，代码会继续发送 `CSCharacterLogin(roleId)`；若 ret>0 则显示错误并停止；若版本不一致则要求重启；否则发送 30207。
 
 因此 `ClientPatch.bytes` 不只是可选的 URL 改写点：它还可能介入角色列表响应和角色选择默认项。要完整复现原客户端的角色选择行为，必须确认该资源是否存在、是否安装扩展，以及扩展是否覆盖这些回调。
+
+
+## 十二、IL2CPP 原生元数据转储进展
+
+ARM64 原生层的 Il2CppDumper 已成功完成解析（Actions run `49946086015` 的步骤 4 已成功）：
+- Metadata Version：27，自动调整为 IL2CPP 27.1
+- CodeRegistration：`0x323F3A8`
+- MetadataRegistration：`0x3240820`
+- 日志有 `WARNING: find JNI_OnLoad` 和 `ERROR: This file may be protected`，但随后继续完成 `Dumping`、`Generate struct`、`Generate dummy dll`。
+- Dumper 原程序在输出完成后会调用 `Console.ReadKey`，无控制台时抛异常。工作流已加输出文件检查并对该后置退出码作容错，保留成功生成的 dump。
+
+下一步从 `dump.cs` 精确定位 `ServerDataMgr`、`GameConfig`、`NetMod`、`TcpClient` 等类的方法 RVA，再把字段访问和 URL 构造逻辑对应到 ARM64 指令。
