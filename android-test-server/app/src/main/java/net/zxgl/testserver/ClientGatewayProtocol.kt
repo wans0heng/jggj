@@ -90,18 +90,26 @@ object ClientGatewayProtocol {
         .put("serverLists", JSONArray().put(serverEntry()))
 
     private fun serverEntry(): JSONObject = JSONObject()
+        // Include common identifier aliases while the exact JSON-to-id parameter
+        // mapping in ParseServerConfig is still being verified from native code.
+        .put("id", TEST_SERVER_ID)
+        .put("serverId", TEST_SERVER_ID)
         .put("sid", TEST_SERVER_ID)
         .put("name", TEST_SERVER_NAME)
         .put("ip", TEST_SERVER_HOST)
         .put("port", TEST_SERVER_PORT)
         .put("recommend", 1)
+        .put("status", 1)
         .put("serverStatus", 1)
         .put("serverLoadStatus", 1)
+        .put("platform", "android")
         .put("areaCode", "intl")
+        .put("whiteliststatus", 0)
         .put("whitelistStatus", 0)
         .put("maintenanceNotice", "")
         .put("type", 0)
         .put("debug", false)
+        .put("isDebug", false)
 
     private fun maintenanceInfo(): JSONObject = JSONObject()
         .put("ret", 0)
