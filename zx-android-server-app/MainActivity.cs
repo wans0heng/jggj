@@ -102,9 +102,9 @@ public sealed class MainActivity : Activity
         _tcpValue = AddText(tcp, "14001", 20, White, true);
         AddText(tcp, "游戏协议", 10, Muted, false);
         var gateway = Card(metrics, 12);
-        AddText(gateway, "登录网关", 11, Muted, false);
+        AddText(gateway, "核心网关 TCP", 11, Muted, false);
         _gatewayValue = AddText(gateway, "38880", 20, White, true);
-        AddText(gateway, "账号/选区", 10, Muted, false);
+        AddText(gateway, "游戏会话", 10, Muted, false);
         var resource = Card(metrics, 12);
         AddText(resource, "资源更新", 11, Muted, false);
         AddText(resource, "8787", 20, Green, true);
@@ -117,6 +117,7 @@ public sealed class MainActivity : Activity
         metrics.AddView(gapTwo, new LinearLayout.LayoutParams(Dp(6), 1));
         metrics.AddView(resource, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         page.AddView(metrics);
+        AddText(page, "HTTP 登录/选区网关：19011    ·    HTTP 资源更新：8787", 11, Muted, false);
         Space(page, 10);
 
         var timeCard = Card(page, 14);
