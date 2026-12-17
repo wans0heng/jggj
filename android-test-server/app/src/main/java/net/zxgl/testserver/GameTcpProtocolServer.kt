@@ -112,6 +112,7 @@ class GameTcpProtocolServer(
             val input = client.getInputStream()
             val output = client.getOutputStream()
             var activeAccountId: Long? = null
+            var activeRoleId: Long? = null
             try {
                 while (running.get() && !client.isClosed) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
@@ -128,6 +129,7 @@ class GameTcpProtocolServer(
                             val uid = Proto.readStringField(payload, 3).orEmpty()
                             val account = database.loginOrCreateAccount(uid)
                             activeAccountId = account.id
+                            activeRoleId = null // a new account login invalidates any prior role session on this socket
                             ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
                             send(output, SC_LOGIN, scLogin())
                         }
@@ -149,8 +151,10 @@ class GameTcpProtocolServer(
                             val role = database.findOwnedRole(accountId, roleId)
                             ServerLog.add(context, "处理 CSCharacterLogin：accountId=$accountId roleId=$roleId owned=${role != null}")
                             if (role == null) {
+                                activeRoleId = null
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
                             } else {
+                                activeRoleId = role.id
                                 database.markRoleLogin(role.id)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
@@ -159,10 +163,17 @@ class GameTcpProtocolServer(
                             }
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
-                            val roleId = Proto.readVarintField(payload, 1) ?: TEST_ROLE_ID
-                            ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$roleId；当前返回空场景对象列表")
-                            send(output, SC_SCENE_OBJECT_ENTER_VIEW, byteArrayOf())
-                            send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
+                            val loggedInRoleId = activeRoleId
+                            val requestedRoleId = Proto.readVarintField(payload, 1)
+                            if (loggedInRoleId == null) {
+                                ServerLog.add(context, "拒绝 CSSceneObjectsInView：当前 TCP 会话尚未成功登录角色")
+                            } else if (requestedRoleId == null || requestedRoleId != loggedInRoleId) {
+                                ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
+                            } else {
+                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId；当前返回空场景对象列表")
+                                send(output, SC_SCENE_OBJECT_ENTER_VIEW, byteArrayOf())
+                                send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
+                            }
                         }
                         CS_QUERY_SCENE_SUB_LINE -> {
                             val sceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
