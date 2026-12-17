@@ -18,7 +18,7 @@ The v8 source defines these message IDs and fields:
 
 ## Added test coverage
 
-The v9 test harness adds source-level regression cases for:
+The v9 test harness adds 10 assertions for:
 - CSLogin serialization and parsing of UID/token/version/PlatformOS, including expected protobuf tag bytes.
 - SCLogin serialization and parsing of all five declared fields, including int64 values.
 - SCCharacterLogin serialization/parsing of result, ban-end timestamp, and timezone.
@@ -27,6 +27,13 @@ The v9 test harness adds source-level regression cases for:
 
 These tests validate the generated C# message implementation against its own declared wire schema. They do not establish that the client sends these exact values or that HTTP login credentials/token acquisition are correct; that requires captured client traffic or the client implementation.
 
+## Bundle
+
+- `ZxProtocol-login-character-tests-v9.zip`
+- Size: 2,050,955 bytes
+- SHA-256: `76b7f3f42f6d38d781bb3dc9d80cd01e98b9a802da60b92ceefc8f6d6d7b3891`
+- 1,953 ZIP entries; ZIP integrity check passed.
+
 ## Validation boundary
 
-The archive was modified and its ZIP integrity/static contents can be checked locally. No .NET SDK/compiler is available in this environment, so the C# test harness has not been compiled or executed. Do not interpret authored tests as passing runtime tests. The full protocol source still has not been imported into the repository project tree.
+Static inspection confirms the new test cases are present in `zxproto-tests/Program.cs`. No .NET SDK/compiler is available in this environment, so the C# test harness has not been compiled or executed. Do not interpret authored tests as passing runtime tests. The full protocol source still has not been imported into the repository project tree.
