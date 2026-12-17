@@ -38,7 +38,7 @@ internal sealed class ServerRuntime : IHostRuntime
         if (previous == 0)
         {
             Volatile.Write(ref _state, 0);
-            return;
+            return Task.CompletedTask;
         }
 
         try
