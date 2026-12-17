@@ -268,7 +268,10 @@ public sealed class MainActivity : Activity
         {
             var elapsed = ServerForegroundService.IsActive ? Math.Max(0L, SystemClock.ElapsedRealtime() - ServerForegroundService.StartedElapsedRealtime) : 0L;
             var seconds = elapsed / 1000L;
-            var days = seconds / 86400L;\n            var hours = (seconds % 86400L) / 3600L;\n            var minutes = (seconds % 3600L) / 60L;\n            var remainingSeconds = seconds % 60L;\n            _runtime.Text = days > 0\n                ? $"{days}天 {hours:D2}:{minutes:D2}:{remainingSeconds:D2}"\n                : $"{hours:D2}:{minutes:D2}:{remainingSeconds:D2}";
+            var days = seconds / 86400L;
+            var hours = (seconds % 86400L) / 3600L;
+            var minutes = (seconds % 3600L) / 60L;
+            var remainingSeconds = seconds % 60L;\n            _runtime.Text = days > 0\n                ? $"{days}天 {hours:D2}:{minutes:D2}:{remainingSeconds:D2}"\n                : $"{hours:D2}:{minutes:D2}:{remainingSeconds:D2}";
         }
         if (_clockTick is not null && _clockHandler is not null)
         {
@@ -291,18 +294,37 @@ public sealed class MainActivity : Activity
     private void RefreshServiceState()
     {
         var active = ServerForegroundService.IsActive;
+        var runtimeStatus = ServerForegroundService.RuntimeStatus;
+        var runtimeStarting = runtimeStatus.Contains("启动", StringComparison.Ordinal);
+        var runtimeStopping = runtimeStatus.Contains("停止", StringComparison.Ordinal);
         if (_serviceTransitionPending)
         {
-            if (active == _expectedServiceActive) _serviceTransitionPending = false;
-            else if (global::System.Environment.TickCount64 - _serviceTransitionStartedAt > 15000) _serviceTransitionPending = false;
+            var settled = _expectedServiceActive
+                ? active && !runtimeStarting && !runtimeStopping
+                : !active;
+            if (settled || global::System.Environment.TickCount64 - _serviceTransitionStartedAt > 30000)
+                _serviceTransitionPending = false;
         }
+        var busy = _serviceTransitionPending || runtimeStarting || runtimeStopping;
         if (_status is not null)
         {
-            _status.Text = _serviceTransitionPending ? (_expectedServiceActive ? "正在启动…" : "正在停止…") : active ? ServerForegroundService.RuntimeStatus : "已停止";
-            _status.SetTextColor(active ? Green : White);
+            _status.Text = _serviceTransitionPending
+                ? (_expectedServiceActive ? "正在启动…" : "正在停止…")
+                : active ? runtimeStatus : "已停止";
+            _status.SetTextColor(active && !busy ? Green : White);
         }
-        if (_start is not null) _start.Enabled = !_serviceTransitionPending && !active;
-        if (_stop is not null) _stop.Enabled = !_serviceTransitionPending && active;
+        if (_start is not null)
+        {
+            _start.Enabled = !busy && !active;
+            _start.Text = busy && _expectedServiceActive ? "正在启动…" : "启动服务";
+            _start.Alpha = _start.Enabled ? 1f : 0.55f;
+        }
+        if (_stop is not null)
+        {
+            _stop.Enabled = !busy && active;
+            _stop.Text = busy && !_expectedServiceActive ? "正在停止…" : "停止服务";
+            _stop.Alpha = _stop.Enabled ? 1f : 0.55f;
+        }
     }
 
     private string GetBatteryOptimizationLabel()
