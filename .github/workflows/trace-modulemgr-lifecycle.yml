@@ -1,0 +1,83 @@
+name: Trace ModuleMgr Registration and Lifecycle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-modulemgr-lifecycle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+      - name: Download original client ARM64 library
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(name))
+              print("APK:",chosen.filename,"size:",chosen.file_size)
+          PY
+      - name: Disassemble ModuleMgr lifecycle and scan direct callers
+        run: |
+          set -e
+          llvm-objdump -d --demangle work/libil2cpp.so > work/full.txt
+          for spec in "ctor:0x12bc750:0x12bc82c" "get-inst:0x12bc82c:0x12bc8e8" "add-module:0x12bc8e8:0x12bc95c" "start:0x12bcab4:0x12bce8c" "init:0x12bda8c:0x12bde68" "clear:0x12bde68:0x12be250" "gamestate-change:0x18ac3d8:0x18ac560" "netmod-start:0x12cd954:0x12cdd08" "netmod-connect:0x12ce18c:0x12ce230"; do
+            name="${spec%%:*}"
+            rest="${spec#*:}"
+            start="${rest%%:*}"
+            end="${rest##*:}"
+            llvm-objdump -d --demangle --start-address="$start" --stop-address="$end" work/libil2cpp.so > "output/$name.txt"
+          done
+          python3 - <<'PY'
+          import re
+          lines=open("work/full.txt",errors="replace").read().splitlines()
+          targets={"get_Inst":"12bc82c","AddModule":"12bc8e8","RemoveModule":"12bc95c","ModuleMgr.Start":"12bcab4","ModuleMgr.Init":"12bda8c","ModuleMgr.Clear":"12bde68","GameState.OnStateChange":"18ac3d8"}
+          out=[]
+          for name,target in targets.items():
+              hits=[i for i,line in enumerate(lines) if re.search(r"\\bbl\\s+0x"+target+r"\\b",line)]
+              out.append(f"===== {name} callsites ({len(hits)}) =====")
+              for n,i in enumerate(hits,1):
+                  out.append(f"--- {n} ---")
+                  out.extend(lines[max(0,i-18):min(len(lines),i+10)])
+          open("output/modulemgr-callers.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:2000]))
+          for name in ["ctor","get-inst","add-module","start","init","clear","gamestate-change","netmod-start","netmod-connect"]:
+              print(f"===== METHOD {name} =====")
+              print(open(f"output/{name}.txt").read())
+          PY
+      - name: Upload analysis artifact
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: modulemgr-registration-lifecycle
+          path: output/*
+          retention-days: 7
