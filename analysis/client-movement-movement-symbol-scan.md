@@ -31877,6 +31877,17 @@ This is symbol discovery only; a candidate name does not prove runtime joystick 
 Joystick/actor methods emitted: 39
 
 
+## Joystick ARM64 call-target method lookup
+
+- UnityEngine.Vector2$$get_zero | Address=37956608 | Signature=UnityEngine_Vector2_o UnityEngine_Vector2__get_zero (const MethodInfo* method);
+- UnityEngine.RectTransform$$set_anchoredPosition | Address=18404704 | Signature=void UnityEngine_RectTransform__set_anchoredPosition (UnityEngine_RectTransform_o* __this, UnityEngine_Vector2_o value, const MethodInfo* method);
+- UnityEngine.Events.UnityEvent$$Invoke | Address=22598552 | Signature=void UnityEngine_Events_UnityEvent__Invoke (UnityEngine_Events_UnityEvent_o* __this, const MethodInfo* method);
+- ETCAxis$$UpdateAxis | Address=28534192 | Signature=void ETCAxis__UpdateAxis (ETCAxis_o* __this, float realValue, bool isOnDrag, int32_t type, bool deltaTime, const MethodInfo* method);
+- ETCAxis$$DoGravity | Address=28537124 | Signature=void ETCAxis__DoGravity (ETCAxis_o* __this, const MethodInfo* method);
+- ETCBase$$SetAnchorPosition | Address=28537400 | Signature=void ETCBase__SetAnchorPosition (ETCBase_o* __this, const MethodInfo* method);
+
+
+
 ## Focused movement-related declarations
 
 2030: 
