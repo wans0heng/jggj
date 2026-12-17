@@ -28,6 +28,17 @@ Il2CppDumper's `dump.cs` declaration for private struct `GOEEntityMoveToSync.Mov
 
 The packet is a local client movement/interpolation queue record. This is not itself proof of the TCP/protobuf wire message schema.
 
+## Movement component state corroboration
+
+The same `GOEEntityMoveToSync` type declaration also shows:
+- `mPacket` (current packet) at object offset `0x98`.
+- `mBuffer` (MoveSyncPacketBuffer) at object offset `0xE8`.
+- `mNetworkDelayCompensation` at `0xF0`.
+- `mLastPacketTimestamp` at `0x58`, `mPlaybackSpeed` at `0x60`.
+- `MaxExtrapolationTimeSeconds = 0.45000002`, `LagThreshold = 0.4`, and `MaxPlaybackSpeedMultiplier = 2`.
+
+Together with the sorted packet queue and timestamp-based dequeue, these fields strongly characterize a time-buffered interpolation/extrapolation component. They do not establish the source or direction of the packets.
+
 ## ARM64 cross-check
 
 - `GOEEntityMoveToSync.OnSyncMove` at RVA `0x1d919f4` receives the Vector3/Vector3/Vector3/int/double parameter set, constructs a MoveSyncPacket via `0x182d74c`, then calls `0x182da48`, which the metadata names as `MoveSyncPacketBuffer.Enqueue`.
