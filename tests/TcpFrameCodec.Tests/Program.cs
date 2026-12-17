@@ -45,4 +45,21 @@ Throws<ArgumentOutOfRangeException>(() => TcpFrameCodec.Encode(1, new byte[TcpFr
 var maximum = TcpFrameCodec.Encode(1, new byte[TcpFrameCodec.MaximumFrameLength - TcpFrameCodec.HeaderLength]);
 Assert(maximum.Length == TcpFrameCodec.MaximumFrameLength, "Maximum legal frame length mismatch.");
 
+// Stream accumulator: fragmented frame across several socket reads.
+var accumulator = new TcpFrameAccumulator();
+accumulator.Append(encoded.AsSpan(0, 3));
+Assert(!accumulator.TryReadFrame(out _, out _), "Fragmented prefix must wait.");
+accumulator.Append(encoded.AsSpan(3, 4));
+Assert(!accumulator.TryReadFrame(out _, out _), "Incomplete header must wait.");
+accumulator.Append(encoded.AsSpan(7));
+Assert(accumulator.TryReadFrame(out var streamId, out var streamPayload), "Completed fragmented frame should decode.");
+Assert(streamId == 30101 && streamPayload.SequenceEqual(payload), "Fragmented stream frame mismatch.");
+Assert(accumulator.BufferedByteCount == 0, "Accumulator should be empty after consuming frame.");
+
+// One socket read containing two complete frames should yield two messages.
+accumulator.Append(combined);
+Assert(accumulator.TryReadFrame(out var coalescedId1, out _) && coalescedId1 == 30101, "Accumulator first coalesced frame mismatch.");
+Assert(accumulator.TryReadFrame(out var coalescedId2, out var coalescedPayload2) && coalescedId2 == 30201 && coalescedPayload2.SequenceEqual(new byte[] { 0xAA }), "Accumulator second coalesced frame mismatch.");
+Assert(!accumulator.TryReadFrame(out _, out _), "No extra frame should remain.");
+
 Console.WriteLine("PASS: TCP frame codec tests");
