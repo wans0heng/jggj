@@ -72,6 +72,13 @@ jobs:
           disasm goe-entity-move-sync-dequeue-packet 0x1d91388 0x1d91428
           disasm goe-entity-move-sync-jump 0x1d91428 0x1d91760
           disasm goe-actor-entity-on-sync-move 0x1660828 0x16609a0
+          # On-screen joystick input processing and the actor's local movement entry point.
+          disasm etc-joystick-pointer-down 0x1b40474 0x1b40594
+          disasm etc-joystick-drag 0x1b40594 0x1b40738
+          disasm etc-joystick-end-drag 0x1b40738 0x1b40930
+          disasm etc-joystick-update 0x1b3f99c 0x1b3fb9c
+          disasm etc-joystick-force-reset 0x1b40930 0x1b40b30
+          disasm goe-actor-entity-move-to-direction 0x1660518 0x1660718
           {
             echo "### Movement method disassembly"
             echo ""
