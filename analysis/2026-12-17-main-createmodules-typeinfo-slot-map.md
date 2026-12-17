@@ -30,16 +30,16 @@ The ten TypeInfo indirection globals loaded between registration calls are:
 
 | Registration order | Global slot |
 |---:|---:|
-| 1 | `0x328502D8` |
-| 2 | `0x32700468` |
-| 3 | `0x329204F8` |
-| 4 | `0x324C0738` |
-| 5 | `0x32A40FB8` |
-| 6 | `0x32780120` |
-| 7 | `0x32A40278` |
-| 8 | `0x32590778` |
-| 9 | `0x32950B68` |
-| 10 | `0x32500DD8` |
+| 1 | `0x032852D8` |
+| 2 | `0x03270468` |
+| 3 | `0x032924F8` |
+| 4 | `0x0324C738` |
+| 5 | `0x032A4FB8` |
+| 6 | `0x03278120` |
+| 7 | `0x032A4278` |
+| 8 | `0x03259778` |
+| 9 | `0x03295B68` |
+| 10 | `0x03249DE8` |
 
 These are global pointer/TypeInfo indirection slots used by the registration sequence. Their class names have not yet been proven from these addresses alone; do not label them as specific modules until the indirection is joined to metadata usage.
 
@@ -88,3 +88,21 @@ This corroborates the prior NetMod mapping but does not yet prove which of the t
 ## Evidence boundary
 
 This is static analysis of the archived client binary and metadata. No runtime device trace, real server connection, or successful game entry is established by this report.
+
+
+## Address correction (2026-12-17 follow-up)
+
+A re-audit of the original AddModule callsite disassembly found that the earlier global-slot table had a hexadecimal digit-placement error. The effective addresses must be calculated as the ADRP page target plus the LDR byte offset. The corrected ten addresses, in registration order, are:
+
+1. `0x032852D8` (ADRP `0x03285000` + LDR `0x2D8`)
+2. `0x03270468` (ADRP `0x03270000` + LDR `0x468`)
+3. `0x032924F8` (ADRP `0x03292000` + LDR `0x4F8`)
+4. `0x0324C738` (ADRP `0x0324C000` + LDR `0x738`)
+5. `0x032A4FB8` (ADRP `0x032A4000` + LDR `0xFB8`)
+6. `0x03278120` (ADRP `0x03278000` + LDR `0x120`)
+7. `0x032A4278` (ADRP `0x032A4000` + LDR `0x278`)
+8. `0x03259778` (ADRP `0x03259000` + LDR `0x778`)
+9. `0x03295B68` (ADRP `0x03295000` + LDR `0xB68`)
+10. `0x03249DE8` (ADRP `0x03249000` + LDR `0xDE8`)
+
+The prior values in the original table were incorrect and must not be used. The workflow's target-page list has been updated to these corrected values. This address correction does not yet resolve the module class names; that still requires mapping the TypeInfo pointer slots to metadata entries.
