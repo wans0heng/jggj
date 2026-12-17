@@ -297,3 +297,43 @@
 - `MergeFrom(ICodedInputStream)` RVA `0x1488250`
 
 因此 DVector3 的数据结构已确认是三个 float 分量；但 dump.cs 不包含 WriteTo 的具体 protobuf field tag，当前尚不能把字段号 1/2/3 当成已经反汇编验证的事实。下一步应从对应版本的 `libil2cpp.so` 对 RVA 0x1487EF8 做反汇编，确认 X/Y/Z 的 field number 和 wire type。
+
+
+## 进一步提取：河阳城场景资源与出生坐标候选
+
+从 `conf_Scene` 原始数据区定位到名为“河阳城”和“河阳城副本”的记录片段，两者均指向：
+- scene asset: `Scene_01_HYC_Final`
+- navmesh: `navmesh_Scene_01_HYC_Final.bytes`
+- wall: `Scene_01_HYC_Wall.prefab`
+
+对应记录中可读出一组相同的进入坐标：
+- X = 764.984375
+- Y = 51.3000488
+- Z = 765.5
+
+以及一组复活坐标约为：
+- X = 764.9865
+- Y = 51.51384
+- Z = 764.9911
+
+由于 SQLite 页损坏，仍不能通过正式 SQL 查询把“河阳城”记录的主键直接与 SN=301 对照。由于 `INITIAL_SCENE=301`、`MAIN_SCENE=301` 均已定位，且河阳城记录指向 `Scene_01_HYC_Final`，0.5.7 将此作为单人测试场景候选配置使用；这属于基于配置关联的实现假设，不是已完成数据库主键校验的事实。
+
+## 服务端 0.5.7 场景入口实现
+
+0.5.7 增量：
+- 在 30207 角色登录成功后，按顺序发送 30208、30209、30210，然后发送 60001。
+- 60001 携带 StageInfo.Sn=301、主角 DSceneRole，以及序列化的 DSceneRoleStruct / DSceneObject。
+- DSceneObject 的 Base.Sn 有意省略为 0，让客户端 `ActorHero.InitHeroData` 按代码逻辑回填 `HeroMod.CharacterSn`，避免场景角色 SN 与 30209 Human.CharacterSn 不一致。
+- 60002 仍由服务端回空 60003，随后回 60026。
+- DVector3 AOT 结构已确认包含 X/Y/Z 三个 float；其 protobuf tag 暂按字段 1/2/3 编码，尚未对 WriteTo RVA 做机器码反汇编确认。
+- 角色出生方向暂用 (0,0,1) 测试值，仍需客户端运行验证。
+
+构建：
+- 代码提交 `8b059dd8ba18bcce562bff89a3233b9a49719252`
+- 版本提交 `6f54c078027a6723dc00ed5bdb7e0a1bd7ca6294`
+- 版本名 `0.5.7` / versionCode `40`
+- Actions run `49977630859`：构建排队中（以最终 run 结果为准）。
+
+## 交付与验证边界
+
+0.5.6 APK 已构建成功，但没有 60001。0.5.7 才首次加入 60001 场景入口数据。即使 0.5.7 编译成功，也只证明 APK 可构建；仍需真实客户端验证 ConfScene.Get(301)、场景资源加载、角色模型加载及 60002/60003/60026 链路。未完成这些验证前，不称为“已经进入游戏”。
