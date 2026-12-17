@@ -347,3 +347,24 @@ The saved scan artifact was re-parsed by source-file section rather than treatin
 - Other opaque data files show only generic reflection/runtime terms such as `GetFields`, `GetField`, `GetValue`, `MessageBase`, or `IMessageBase`; they are lower-priority until a structural reference links them to the ILRuntime resource.
 
 The scan therefore narrows the next target to extracting the object/container structure and embedded payloads from `64957174...` plus the assembly/type records associated with `globalgamemanagers.assets.split0`. It still does not yield concrete message IDs, protobuf field numbers, or serialized login request layouts.
+
+
+## Login-handler symbol neighborhood recovered from the 1.78 MB Unity data file
+
+A second pass over the exact string-hit offsets in `assets/bin/Data/64957174a03a84346ad19ce977aa9572` exposes a useful login-related symbol cluster:
+
+- At file offset `0x162FD6`, the extracted symbol neighborhood contains `OnSCLogin`, `CSLogin`, `WM_Login`, `LT_Login`, `UseThirdLogin`, `bReLogin`, `LT_SwitchLogin`, and `ReturnToLogin`.
+- At `0x17259B`, the same file contains `CSAccountReconnect` and nearby network-reconnect/UI symbols including `OnNetworkReconnect`, `UI_NetworkReconnect`, and `ErrorBeginConnect`.
+- At `0x15BA80`, the symbol neighborhood includes `CSPing`; the earlier `0x1DCD86) metadata/string neighborhood contains the event names `CSLogin`, `CSAccountReconnect`, `CSPing`, and `CSClientWakeUp`.
+
+These names suggest distinct layers that must not be conflated:
+1. `CSLogin` / `CSAccountReconnect` / `CSPing` appear as network event/message identifiers.
+2. `OnSCLogin` appears to name a server-login response handler.
+3. `WM_Login` and `LT_Login` are separate login-related symbols and are not established as wire message IDs.
+4. `ReturnToLogin`, `UseThirdLogin`, and `LT_SwitchLogin` are client flow/control symbols.
+
+The scan is a strings-only view of the opaque file. It does not show class ownership, method bodies, static field values, or Protobuf field numbers. In particular, the spelling `OnSCLogin` is a strong search anchor for the next structural extraction, not proof of the response message's concrete class name or numeric ID.
+
+### Updated extraction priority
+
+Prioritize recovering the managed type/method metadata or embedded IL payload surrounding offsets `0x162FD6` and `0x17259B` in the 1.78 MB data file. Resolve declaring types and method bodies for `OnSCLogin`, `CSLogin`, and `CSAccountReconnect`, then trace their message classes to the `InitAllMsgType(FieldInfo[])` registration input. Keep all message IDs and payload schemas marked unresolved until those field values and serializers are extracted.
