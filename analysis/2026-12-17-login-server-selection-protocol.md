@@ -1152,3 +1152,29 @@ Run 40（run ID `49966323583`，artifact ID `17076987096`）的 `netmod-methodin
 这构成了“MethodInfo 指针 → 全局委托槽 → TcpClient 回调字段”的独立交叉验证。Connect 和 Send 的第二个引用槽分别为 `0x326C980`、`0x327FAD8`，目前还没有足够的反汇编上下文给它们命名；四个方法各自第一个低文件偏移引用（`0x43D090` 等）也暂不归类。**这些指针引用本身不等于找到了 Connect/Send 的业务调用者，更不能据此认定 CSLogin 的发送入口已定位。**
 
 Run 40 同时重新验证了 ServerData 元数据槽结果：静态文件映像可读的三个槽仍分别解析为 `sid`、`debug`、`recommend`，其余槽位位于非 file-backed 区域，无法由当前静态扫描直接还原。
+
+## 四十九、run 41：NetMod MethodInfo 引用定位完成，引用落在重定位/GOT 数据而非直接调用指令
+
+Run 41（run ID `49967155235`）成功，artifact ID `17076993357`，已下载并检查。新增文件 `netmod-methodinfo-reference-context.txt` 给出四个方法的引用位置所属 ELF section：
+
+| 方法 | MethodInfo VA | 引用位置 | section | 结论 |
+|---|---:|---:|---|---|
+| `NetMod.Connect` | `0x3372fd0` | file `0x43d090` / VA `0x43d090`；file `0x325c980` / VA `0x326c980` | `.rela.dyn` / `.got` | 是重定位/GOT数据引用，不是当前扫描器找到的BL调用点 |
+| `NetMod.Send` | `0x3372ff0` | file `0x476198` / VA `0x476198`；file `0x326fad8` / VA `0x327fad8` | `.rela.dyn` / `.got` | 同上 |
+| `NetMod.onTcpClientConnectFailed` | `0x3372ff8` | file `0x4f35c8` / VA `0x4f35c8`；file `0x3299928` / VA `0x32a9928` | `.rela.dyn` / `.got` | 与此前失败回调委托槽映射一致 |
+| `NetMod.onTcpClientConnected` | `0x3373000` | file `0x4779f8` / VA `0x4779f8`；file `0x32702f8` / VA `0x32802f8` | `.rela.dyn` / `.got` | 与此前成功回调委托槽映射一致 |
+
+关键修正：这次上下文提取没有得到Connect/Send的可执行指令调用点。两个候选地址 `0x326c980`、`0x327fad8` 都是 `.got` 中的数据槽；`0x43d090`、`0x476198` 位于 `.rela.dyn`。因此不能把它们称为业务调用者，也不能据此认定CSLogin发送入口。回调两个GOT槽继续与此前TcpClient对象字段+0x78/+0x80的委托目标交叉吻合。
+
+### Run 41 的 ClientPatch 资源扫描结果
+
+扫描并去重后发现6个不同SHA256的ClientPatch程序集，大小分别为266752、348160、387584、393728、394240、395264字节。多个版本均含 `PatchEntry.Initialize -> PatchHost.Install(new DiagnosticPatch())`，并能定位到网关UID缓存、目录URL改写、角色查询准备/角色选择等扩展入口。当前扫描结果证明资源中存在多个版本，不能将不同哈希版本当作同一构建；需要按资源来源和程序集哈希分别比较。
+
+扫描输出 `clientpatch-scan/clientpatch-candidates.json` 中出现大量 `object_error: a bytes-like object is required, not 'str'`，说明部分Unity资产对象解码存在工具兼容性问题。这些错误不能解释为资源中没有更多ClientPatch；后续需修复扫描器对象读取/解码路径后重扫。
+
+### 当前判断
+
+- NetMod成功/失败回调委托目标已确认。
+- Connect/Send MethodInfo指针目前只定位到重定位/GOT数据槽，真实调用者仍未找到。
+- 还没有证据证明已定位 `CSLogin(30101)` 的构造与发送点。
+- 下一步优先：修复Unity资产扫描的bytes/string类型错误并为6个ClientPatch哈希建立版本差异；同时改进IL2CPP MethodInfo/GOT使用点追踪，沿NetMod.Connect和NetMod.Send的间接调用路径继续找上游调用者。
