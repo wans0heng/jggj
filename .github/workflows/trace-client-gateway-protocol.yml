@@ -147,7 +147,7 @@ jobs:
           b=pathlib.Path("work/libil2cpp.so").read_bytes()
           meta=json.loads(pathlib.Path("output/il2cpp/script.json").read_text())
           strings={x["Address"]:x["Value"] for x in meta.get("ScriptString",[])}
-          targets=[0x3279C48,0x324B598,0x32AB5F8,0x328B3E8,0x32A00BD0,0x329608B0,0x32AC0B48,0x32930DA8,0x32570F70,0x32640E70,0x32720FA8,0x325909F8,0x327A05F8,0x32A30660]
+          targets=[0x3279C48,0x324B598,0x32AB5F8,0x328B3E8,0x32A00BD0,0x329608B0,0x32AC0B48,0x32930DA8,0x32570F70,0x32640E70,0x32720FA8,0x325909F8,0x327A05F8]
           phoff=struct.unpack_from("<Q",b,32)[0]
           entsize,num=struct.unpack_from("<HH",b,54)
           segs=[]
