@@ -8,7 +8,7 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application android:allowBackup="false"
                android:label="ZX Game Server v0.2.0"
-               android:icon="@android:drawable/sym_def_app_icon"
+               android:icon="@drawable/ic_server_launcher"
                android:supportsRtl="true">
     <activity android:name="net.zxgl.gameserver.MainActivity"
               android:label="ZX Game Server v0.2.0"
