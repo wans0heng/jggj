@@ -68,3 +68,16 @@ The three Start/Dispose subscription sites above instead operate on the separate
 ## Evidence limits
 
 This is static ARM64/IL2CPP evidence only. It does not prove a live TCP connection, that the client invokes `CSLogin`, or that the test server's `30102` reply is accepted.
+
+
+## Delegate MethodInfo slots (addresses recovered, names unresolved)
+
+The three delegate-construction sequences in `Start()` load the third argument from these global slots before calling the common helper at `0x16FDBF0`:
+
+| Delegate creation call site | MethodInfo pointer slot | Call |
+| --- | --- | --- |
+| `0x12CDBD0` | `0x329DCE8` | `0x16FDBF0` |
+| `0x12CDC18` | `0x32663C8` | `0x16FDBF0` |
+| `0x12CDC60` | `0x328B960` | `0x16FDBF0` |
+
+These are the next concrete targets for metadata-usage resolution. The method names are intentionally left unresolved: the current `script.json` dump does not directly map these runtime global-slot VAs to a named method. Do not infer the callback names from the SafeAction field offsets.
