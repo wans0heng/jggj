@@ -651,3 +651,20 @@ ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `170662146
 - 因此就当前已提供的 `config.txt` 而言，`SERVER_LIST_HOST=http://127.0.0.1:8787/game/` 会作为 URL builder 的实际 base host 保留；`Replace("https://lb.zxgl.net/game/...", "http://127.0.0.1:19011/...")` 不会命中，除非其他启动路径在 ParseConfig 后另行改写该静态字段（目前尚未发现这种写入）。
 
 这把端口结论收紧为：在当前配置未被其他代码覆盖的前提下，登录、版本、维护和目录 URL 都从 8787/game/ 起始；19011 只是官方域名配置下的条件替换目标，不能视为当前 APK 一定会访问的端口。
+
+
+## 二十、网关选中服务器与 IP/端口填充的先后关系
+
+`SetSelectServerData(JsonData)` 通过 `lastLoginServerSId` 调用 `GetServerData(id)`。若 map 中尚无该 ID，会创建一个 ServerData 占位对象，并填入 id、serverName、serverStatus、debug；该方法本身不从网关 JSON 填 IP/port。
+
+随后 `ParseMyServerConfig(roleList)` 对每个角色项读取外层 `serverId`，再次调用 `GetServerData(serverId)`。如果之前由网关创建了相同 ID 的占位对象，就会复用该对象并填入：
+- `serverName` → name
+- `serverIp` → ip
+- `serverPort` → port
+- `serverStatus/status` → status
+
+因此 `curServerData` 若指向同一个对象，也会随着 roleList 解析而得到 IP/port。若账号没有角色，则服务器列表 UI 走推荐服列表；`ParseRecommendConfig(serverLists)` 会把推荐列表里的服务器资料写入 ServerData map。
+
+`UI_LoginServerList.OnShow` 首先请求 roleList；有我的服务器时显示 MyServerList，没有时切换到推荐服务器列表。用户选中某个 `UIItem_MyServer/UIItem_ServerInfo` 后，调用 `SetSelectServerData(serverData)`，确保当前选择引用的是含 IP/port 的完整对象。
+
+这解释了为什么网关 JSON 里的 `lastLoginServerSId` 主要用于定位/创建选中服务器占位对象，而实际 TCP 连接地址来自 roleList 或 recommendServerList 的服务器条目。按正常 UI 流程，应该先加载/选择服务器资料，再点击进入；只靠网关 JSON 无法构造 TCP IP/port。
