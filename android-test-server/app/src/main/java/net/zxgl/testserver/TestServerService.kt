@@ -166,7 +166,7 @@ class TestServerService : Service() {
         private fun route(session: IHTTPSession): Response {
             val path = session.uri
             val method = session.method
-            if (ClientGatewayProtocol.handles(path)) return ClientGatewayProtocol.serve(session)
+            if (ClientGatewayProtocol.handles(path)) return ClientGatewayProtocol.serve(appContext, session)
             if (OriginalUpdateProtocol.handles(path)) return OriginalUpdateProtocol.serve(appContext, session)
             if (method == Method.GET && (path == "/" || path == "/game" || path == "/health")) {
                 return json(Response.Status.OK, JSONObject().put("ok", true)
