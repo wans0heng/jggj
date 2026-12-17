@@ -98,6 +98,9 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 
                 var path = Uri.UnescapeDataString(target.Split('?', 2)[0]);
                 var normalized = NormalizePath(path);
+                if (TryHandleGateway(method, normalized, target, headers, stream, cancellationToken))
+                    return;
+
                 if (normalized == "/health")
                 {
                     await WriteBytesAsync(stream, 200, "OK", "application/json; charset=utf-8",
@@ -159,6 +162,114 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
             catch (IOException ex) { ServerLog.Warn("资源 HTTP 连接中断：" + ex.Message); }
             catch (Exception ex) { ServerLog.Error("资源 HTTP 请求失败：" + ex); }
         }
+    }
+
+    private static bool TryHandleGateway(string method, string path, string target,
+        Dictionary<string, string> headers, NetworkStream stream, CancellationToken cancellationToken)
+    {
+        var endpoint = path.StartsWith("/game/", StringComparison.Ordinal) ? path[5..] : path;
+        var supported = endpoint is "/login" or "/roleList" or "/getARecommendServer" or
+            "/recommendServerList" or "/selectServerList" or "/serverMaintenanceInfo";
+        if (!supported) return false;
+        if (method is not ("GET" or "HEAD"))
+        {
+            WriteTextAsync(stream, 405, "Method Not Allowed", "method not allowed", cancellationToken).GetAwaiter().GetResult();
+            return true;
+        }
+
+        var query = ParseQuery(target);
+        var uid = query.GetValueOrDefault("uid", "a12580");
+        if (string.IsNullOrWhiteSpace(uid) || uid.Length > 256 || uid.Any(char.IsControl))
+        {
+            WriteGatewayJson(stream, method, 400, new { ret = 1, errMsg = "invalid uid" }, cancellationToken);
+            return true;
+        }
+
+        var host = headers.GetValueOrDefault("Host", $"127.0.0.1:{Port}");
+        var publicIp = Environment.GetEnvironmentVariable("ZX_PUBLIC_IP");
+        if (string.IsNullOrWhiteSpace(publicIp)) publicIp = host.Split(':')[0];
+        var serverPort = 14001;
+        var server = new Dictionary<string, object>
+        {
+            ["id"] = 1, ["serverId"] = 1, ["sid"] = 1,
+            ["name"] = "本机测试服", ["ip"] = publicIp, ["port"] = serverPort,
+            ["recommend"] = 1, ["status"] = 1, ["serverStatus"] = 1,
+            ["serverLoadStatus"] = 1, ["platform"] = "android", ["areaCode"] = "intl",
+            ["whiteliststatus"] = 0, ["whitelistStatus"] = 0,
+            ["maintenanceNotice"] = "", ["type"] = 0, ["debug"] = false, ["isDebug"] = false
+        };
+
+        object response = endpoint switch
+        {
+            "/login" => BuildLoginResponse(uid, server),
+            "/roleList" => new
+            {
+                ret = 0, errMsg = "", serverNum = 1,
+                roleList = Array.Empty<object>()
+            },
+            "/getARecommendServer" or "/recommendServerList" => new
+            {
+                ret = 0, serverLists = new[] { server }, server
+            },
+            "/selectServerList" => new
+            {
+                ret = 0,
+                offset = int.TryParse(query.GetValueOrDefault("offset"), out var offset) ? offset : 0,
+                serverLists = new[] { server }
+            },
+            "/serverMaintenanceInfo" => new
+            {
+                ret = 0, inWhiteList = true,
+                serverInfo = new { serverStatus = 1, maintenanceNotice = "" }
+            },
+            _ => new { ret = 404, errMsg = "not found" }
+        };
+
+        WriteGatewayJson(stream, method, 200, response, cancellationToken);
+        ServerLog.Info($"HTTP gateway {method} {endpoint} -> 200 uidLength={uid.Length}");
+        return true;
+    }
+
+    private static object BuildLoginResponse(string uid, Dictionary<string, object> server)
+    {
+        var issued = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var response = new Dictionary<string, object>
+        {
+            ["ret"] = 0, ["cdk"] = "", ["token"] = token, ["uid"] = uid,
+            ["ts"] = false, ["lastLoginServerSId"] = "1",
+            ["serverStatus"] = 1, ["serverName"] = "本机测试服",
+            ["debug"] = false, ["serverNum"] = 1,
+            ["result"] = new { status = 1 },
+            ["issuedAt"] = issued
+        };
+        foreach (var pair in server) response[pair.Key] = pair.Value;
+        return response;
+    }
+
+    private static Dictionary<string, string> ParseQuery(string target)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var question = target.IndexOf('?');
+        if (question < 0 || question == target.Length - 1) return result;
+        foreach (var item in target[(question + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = item.Split('=', 2);
+            var key = Uri.UnescapeDataString(pair[0].Replace('+', ' '));
+            var value = pair.Length > 1 ? Uri.UnescapeDataString(pair[1].Replace('+', ' ')) : "";
+            if (!result.ContainsKey(key)) result[key] = value;
+        }
+        return result;
+    }
+
+    private static void WriteGatewayJson(NetworkStream stream, string method, int status, object body,
+        CancellationToken cancellationToken)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(body);
+        WriteBytesAsync(stream, status, status == 200 ? "OK" : "Bad Request",
+            "application/json; charset=utf-8", bytes, method == "HEAD", null, cancellationToken)
+            .GetAwaiter().GetResult();
     }
 
     private static string NormalizePath(string path)
