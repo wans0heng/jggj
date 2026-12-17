@@ -34,13 +34,13 @@
 
 早期区服分析摘要曾把多个字符串池候选直接写成完整 JSON 键映射；随后 run 38 的槽位与函数体交叉核对收紧了结论。后续实施必须以更严格的交叉核对为准：
 
-**目前在 `parseServerJson` 中完成“元数据槽字符串 → 函数体读取位置 → JsonData indexer → ServerData 字段写入”三段式验证的只有：**
-- `recommend` → `ServerData.recommend`（+0x2C）
-- `debug` → `ServerData.isDebug`（+0x54）
+**目前已完成“元数据槽字符串 → 函数体读取位置 → JsonData indexer → ServerData 字段写入”四段式验证的字段：**
+- `sid` → `ServerData.id`（+0x10）：函数开头读取 sid、转 int、传入 GetServerData，并写入 id。
+- `recommend` → `ServerData.recommend`（+0x2C）。
+- `debug` → `ServerData.isDebug`（+0x54）。
 
 以下不能宣称已完成映射：
-- `sid` 虽在静态槽位中匹配到字符串，但尚未在该函数体中定位其实际使用点，不能宣称 `sid → ServerData.id`。
-- `ServerData.id`（+0x10）在 `parseServerJson` 前段由参数传入，随后用于 `GetServerData(id)` 查找/创建；不是该函数中已证实的 JSON indexer 读取。
+- `sid → ServerData.id` 已在后续完整指令复核中确认；此前“sid 未使用”的判断已被纠正，详见 `2026-12-17-parse-server-json-sid-id-confirmation.md`。
 - `name/ip/port/platform/status/whitelistStatus/maintenanceNotice/type/serverStatus/serverLoadStatus` 目前仍是字符串池或调用链中的候选键/外层接口键，尚未全部完成槽位与字段写入的直接交叉证明。
 - `serverStatus` 和 `serverLoadStatus` 的早期描述应视为候选语义，除非对应读取槽和指令再次得到验证。
 
@@ -72,7 +72,7 @@
 - `status`、`serverStatus`、`serverLoadStatus`
 - `areaCode`、`whitelistStatus`、`maintenanceNotice`、`type`
 
-其中只有 `recommend`、`debug` 已达到上述三段式字段映射证据标准；其他键先保留为兼容候选，不据此宣称客户端必然解析成功。当前实现没有明显缺失已确认的这两个单项字段。
+其中 `sid`、`recommend`、`debug` 已达到上述指令级字段映射证据标准；其他键先保留为兼容候选，不据此宣称客户端必然解析成功。当前实现没有明显缺失已确认的这两个单项字段。
 
 网关响应已有 `lastLoginServerSId/serverStatus/serverName/debug/serverNum/result.status/uid`。目录接口已有 `serverLists` 与 `offset`。这些实现与当前已恢复的接口形状一致，但仍未经过真实客户端运行时验证。
 
