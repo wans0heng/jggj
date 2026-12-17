@@ -106,6 +106,9 @@ jobs:
           using var pe = new PEReader(stream);
           var headers = pe.PEHeaders;
           Console.WriteLine($"PE={headers.PEHeader?.Magic} sections={headers.SectionHeaders.Length}");
+          foreach (var sh in headers.SectionHeaders) {
+            Console.WriteLine($"SECTION {sh.Name} VA=0x{sh.VirtualAddress:X} VS=0x{sh.VirtualSize:X} RAW=0x{sh.PointerToRawData:X} RS=0x{sh.SizeOfRawData:X}");
+          }
           var cor = headers.CorHeader;
           Console.WriteLine($"COR={(cor == null ? "null" : "present")}");
           if (cor != null) {
