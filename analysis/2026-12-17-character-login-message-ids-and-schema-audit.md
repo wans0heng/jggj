@@ -20,13 +20,13 @@ The repaired ILProject assembly `a9902510919229aa1a20578c3c96d037_ILProject` con
 | CSCharacterCreate | 0x75FB | 30203 |
 | SCCharacterCreate | 0x75FC | 30204 |
 | CSCharacterDelete | 0x75FD | 30205 |
-| SCCharacterDelete | 0x75E? | See note below |
+| SCCharacterDelete | 0x75FE | 30206 |
 | CSCharacterLogin | 0x75FF | 30207 |
 | SCCharacterLogin | 0x7600 | 30208 |
 | SCInitRoleBaseData | 0x7601 | 30209 |
 | SCInitRoleDetailData | 0x7602 | 30210 |
 
-The 30205–30206 pair is present in the same class range; the exact SCCharacterDelete constant should be copied from its getter dump before being used in a server implementation. The IDs directly relevant to the currently implemented query/create/login flow are confirmed as above.
+The CSCharacterDelete/SCCharacterDelete pair is confirmed as 30205/30206. The IDs directly relevant to the currently implemented query/create/login flow are confirmed as above.
 
 ## Message field schemas confirmed from WriteTo IL
 
