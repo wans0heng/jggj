@@ -11,19 +11,19 @@ internal sealed class ServerRuntime : IHostRuntime
         ? "Host service active — game core not integrated"
         : "Stopped";
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
         if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
-            return;
+            return Task.CompletedTask;
 
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
             _ = _paths.Database; // Establishes the isolated data location; DB is not opened yet.
-            await Task.Yield();
             cancellationToken.ThrowIfCancellationRequested();
             Volatile.Write(ref _state, 2);
             ServerLog.Info("Host 运行时已启动；游戏核心尚未接入");
+            return Task.CompletedTask;
         }
         catch
         {
@@ -32,7 +32,7 @@ internal sealed class ServerRuntime : IHostRuntime
         }
     }
 
-    public async Task StopAsync(CancellationToken cancellationToken)
+    public Task StopAsync(CancellationToken cancellationToken)
     {
         var previous = Interlocked.Exchange(ref _state, 3);
         if (previous == 0)
@@ -44,8 +44,8 @@ internal sealed class ServerRuntime : IHostRuntime
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await Task.Yield();
             ServerLog.Info("Host 运行时已停止");
+            return Task.CompletedTask;
         }
         finally
         {
