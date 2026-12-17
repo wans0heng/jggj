@@ -156,14 +156,14 @@ jobs:
               source = path.read_text(encoding='utf-8')
               # The app namespace is Zx.Android; qualify every Android SDK
               # namespace reference so the compiler cannot resolve it as Zx.Android.
-              source = re.sub(r'(?<!global::)\\bAndroid\\.', 'global::Android.', source)
+              source = re.sub(r'(?<!global::)\bAndroid\.', 'global::Android.', source)
               if name == 'ServerRuntime.cs' and 'Context' in source and 'using global::Android.Content;' not in source:
-                  source = 'using global::Android.Content;\\n' + source
+                  source = 'using global::Android.Content;\n' + source
               path.write_text(source, encoding='utf-8')
               print(f'Qualified Android SDK references in {path}')
 
           PY
-          grep -n -E 'Android\\.|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
+          grep -n -E 'Android\.|Context' zx-android-server-app/ServerRuntime.cs zx-android-server-app/ServerForegroundService.cs
 
       - name: Verify Android namespace patch
         shell: bash
@@ -174,7 +174,7 @@ jobs:
           import re
           for name in ('ServerRuntime.cs', 'ServerForegroundService.cs'):
               source = (Path('zx-android-server-app') / name).read_text(encoding='utf-8')
-              unqualified = re.findall(r'(?<!global::)\\bAndroid\\.', source)
+              unqualified = re.findall(r'(?<!global::)\bAndroid\.', source)
               if unqualified:
                   raise SystemExit(f'Unqualified Android SDK namespace remains in {name}: {unqualified}')
           print('All Android SDK namespace references are globally qualified')
