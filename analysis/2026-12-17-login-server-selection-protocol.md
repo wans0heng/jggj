@@ -608,3 +608,21 @@ ARM64 `ParseMyServerConfig` 进一步确认每个 `roleList[]` 项目包含嵌�
 APK 中对应候选文件为 `d855f7238381_5d6a376f57d42c8f0c156de04665f858.bundle`，其中 ClientPatch 原始程序集 SHA-256 正是 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`。因此它不是仅凭名称猜测的候选，而是 bundlemap 明确标记的 `patch_lib.bundle` 资源，且程序集 API 18 与当前 PatchHost 匹配。
 
 ClientPatch 反编译产物：Actions run `49946731206`，artifact ID `17066214615`。
+
+
+## 十九、维护状态检查的实际响应结构
+
+`LoginMod.OnCSGetServerMaintenanceInfo(serverId)` 在进入 TCP 登录前执行：
+- 生成 `GameConfig.GetServerMaintenanceInfo(serviceId, serverId, Account)` URL。
+- 将 `https://lb.zxgl.net/game/serverMaintenanceInfo` 替换为 `http://127.0.0.1:19011/serverMaintenanceInfo`。
+- 再调用 `PatchHost.DirectoryUrl(url)`，因此 ClientPatch 的 gateway UID 补全逻辑也会应用于该请求。
+- 请求成功后才继续 `getVersion` 检查。
+
+响应 JSON：
+- 顶层 `ret`：若大于 0，读取 `errMsg` 并显示。
+- 顶层 `inWhiteList`：可选 bool，缺省按 false。
+- 顶层 `serverInfo`：对象，客户端读取其中 `serverStatus` 和可选 `maintenanceNotice`。
+- 若 `serverInfo.serverStatus == 0` 且 `inWhiteList == false`，显示维护通知并停止继续连接。
+- 否则请求 `getVersion`，版本匹配后才会继续角色登录流程。
+
+维护接口 URL 的 `clientIp={4}` 是 metadata 中的模板参数；当前 dump.cs 方法签名是 `GetServerMaintenanceInfo(int serviceId, int serverId, string uid)`，第四个模板值由 native 方法内部提供，具体来源尚需检查该方法反汇编。
