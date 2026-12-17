@@ -18,10 +18,10 @@ Starting at file offset `0xAADB6A`, consecutive strings include:
 - `CSFinishQuestGoal` (`0xAADB8C`)
 - `DoFinishQuestGoal` (`0xAADB9E`)
 - `questGoal` (`0xAADBB0`)
-- `nextGoal` (`0xAAD BBA`; exact offset `0xAAD BBA` without the space is `0xAAD BBA`)
+- `nextGoal` (`0xAAD BBA` as printed in the initial extraction; offset needs revalidation)
 - `m_txtGoal` (`0xAADBC3`)
-- `get_NowGoal` (`0xAADB CD`; exact offset `0xAADBCD`)
-- `set_NowGoal` (`0xAADB D9`; exact offset `0xAADBD9`)
+- `get_NowGoal` (`0xAADBCD`)
+- `set_NowGoal` (`0xAADBD9`)
 - `isShowGoal` (`0xAADBE5`)
 
 The same cluster is followed by team-goal methods:
