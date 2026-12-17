@@ -1,0 +1,333 @@
+package net.zxgl.testserver
+
+import android.content.Context
+import java.io.EOFException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Minimal, explicitly test-only implementation of the client's first game-login
+ * protocol sequence. It is not a production game server and does not implement
+ * world/scene simulation, combat, inventory, or persistence.
+ */
+class GameTcpProtocolServer(
+    private val context: Context,
+    private val port: Int = DEFAULT_PORT
+) {
+    companion object {
+        const val DEFAULT_PORT = 19012
+        private const val HEADER_SIZE = 8
+        private const val MAX_FRAME_SIZE = 0x40000
+        private const val MAX_CLIENTS = 8
+
+        private const val CS_LOGIN = 30101
+        private const val CS_CHARACTER_QUERY = 30201
+        private const val CS_CHARACTER_CREATE = 30203
+        private const val CS_CHARACTER_LOGIN = 30207
+
+        private const val SC_LOGIN = 30102
+        private const val SC_CHARACTER_QUERY = 30202
+        private const val SC_CHARACTER_CREATE = 30204
+        private const val SC_CHARACTER_LOGIN = 30208
+        private const val SC_INIT_ROLE_BASE = 30209
+        private const val SC_INIT_ROLE_DETAIL = 30210
+
+        private const val TEST_ROLE_ID = 1L
+        private const val TEST_ROLE_NAME = "测试角色"
+        private const val TEST_ROLE_SN = 1001
+        private const val TEST_PROFESSION = 1
+    }
+
+    private val running = AtomicBoolean(false)
+    private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
+    private var listener: ServerSocket? = null
+
+    @Synchronized
+    fun start() {
+        if (running.get()) return
+        val server = ServerSocket()
+        server.reuseAddress = true
+        server.bind(java.net.InetSocketAddress("0.0.0.0", port), MAX_CLIENTS)
+        listener = server
+        running.set(true)
+        Thread({ acceptLoop(server) }, "zx-game-tcp-accept").apply {
+            isDaemon = true
+            start()
+        }
+        ServerLog.add(context, "TCP 游戏协议测试服已启动：0.0.0.0:$port")
+    }
+
+    @Synchronized
+    fun stop() {
+        if (!running.getAndSet(false)) return
+        try { listener?.close() } catch (_: Exception) { }
+        listener = null
+        sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
+        sockets.clear()
+        workers.shutdownNow()
+        ServerLog.add(context, "TCP 游戏协议测试服已停止")
+    }
+
+    private fun acceptLoop(server: ServerSocket) {
+        while (running.get()) {
+            try {
+                val socket = server.accept()
+                socket.tcpNoDelay = true
+                socket.soTimeout = 120_000
+                sockets.add(socket)
+                ServerLog.add(context, "游戏 TCP 接入：${socket.inetAddress.hostAddress}:${socket.port}")
+                workers.execute { handle(socket) }
+            } catch (e: Exception) {
+                if (running.get()) ServerLog.add(context, "TCP accept 异常：${e.message}")
+                break
+            }
+        }
+    }
+
+    private fun handle(socket: Socket) {
+        socket.use { client ->
+            val input = client.getInputStream()
+            val output = client.getOutputStream()
+            try {
+                while (running.get() && !client.isClosed) {
+                    val lengthBytes = readExactOrEof(input, 4) ?: break
+                    val frameLength = uint32(lengthBytes, 0)
+                    if (frameLength < HEADER_SIZE || frameLength > MAX_FRAME_SIZE) {
+                        throw IllegalArgumentException("非法帧长度：$frameLength")
+                    }
+                    val header = readExact(input, 4)
+                    val messageId = uint32(header, 0).toInt()
+                    val payload = readExact(input, (frameLength - HEADER_SIZE).toInt())
+                    ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
+                    when (messageId) {
+                        CS_LOGIN -> {
+                            val uid = Proto.readStringField(payload, 3).orEmpty()
+                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length}")
+                            send(output, SC_LOGIN, scLogin())
+                        }
+                        CS_CHARACTER_QUERY -> {
+                            ServerLog.add(context, "处理 CSCharacterQuery：返回一个本地测试角色")
+                            send(output, SC_CHARACTER_QUERY, scCharacterQuery())
+                        }
+                        CS_CHARACTER_CREATE -> {
+                            ServerLog.add(context, "处理 CSCharacterCreate：返回测试角色创建成功")
+                            send(output, SC_CHARACTER_CREATE, scCharacterCreate())
+                        }
+                        CS_CHARACTER_LOGIN -> {
+                            val roleId = Proto.readVarintField(payload, 1) ?: TEST_ROLE_ID
+                            ServerLog.add(context, "处理 CSCharacterLogin：roleId=$roleId")
+                            send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
+                            send(output, SC_INIT_ROLE_BASE, scInitRoleBase())
+                            send(output, SC_INIT_ROLE_DETAIL, byteArrayOf())
+                        }
+                        else -> ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId")
+                    }
+                }
+            } catch (e: Exception) {
+                if (running.get()) ServerLog.add(context, "TCP 会话结束：${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+        sockets.remove(socket)
+        ServerLog.add(context, "游戏 TCP 客户端断开")
+    }
+
+    private fun send(output: OutputStream, messageId: Int, payload: ByteArray) {
+        val frameLength = HEADER_SIZE + payload.size
+        val header = ByteBuffer.allocate(HEADER_SIZE).order(ByteOrder.BIG_ENDIAN)
+            .putInt(frameLength).putInt(messageId).array()
+        output.write(header)
+        output.write(payload)
+        output.flush()
+        ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
+    }
+
+    private fun scLogin(): ByteArray = Proto.message {
+        int32(1, 0)
+        string(2, "")
+        int64(3, 0)
+        int64(4, System.currentTimeMillis() / 1000L)
+        int32(5, 0)
+    }
+
+    private fun scCharacterQuery(): ByteArray {
+        val role = Proto.message {
+            int64(1, TEST_ROLE_ID)
+            string(2, TEST_ROLE_NAME)
+            int32(3, TEST_ROLE_SN)
+            int32(4, TEST_PROFESSION)
+            int32(5, 1)
+            int64(6, 0)
+            int64(14, 0)
+        }
+        return Proto.message { bytes(1, role) }
+    }
+
+    private fun scCharacterCreate(): ByteArray {
+        val role = Proto.message {
+            int64(1, TEST_ROLE_ID)
+            string(2, TEST_ROLE_NAME)
+            int32(3, TEST_ROLE_SN)
+            int32(4, TEST_PROFESSION)
+            int32(5, 1)
+        }
+        return Proto.message {
+            int32(1, 0)
+            bytes(2, role)
+        }
+    }
+
+    private fun scCharacterLogin(): ByteArray = Proto.message {
+        int32(1, 0)
+        int64(2, 0)
+        int32(3, 0)
+    }
+
+    private fun scInitRoleBase(): ByteArray {
+        val human = Proto.message {
+            int64(1, TEST_ROLE_ID)
+            string(2, TEST_ROLE_NAME)
+            int32(3, TEST_ROLE_SN)
+            int32(4, TEST_PROFESSION)
+            int32(5, 1)
+            int64(8, System.currentTimeMillis() / 1000L)
+            float32(11, 100f)
+            float32(12, 100f)
+            float32(13, 0f)
+        }
+        return Proto.message {
+            bytes(1, human)
+            int64(2, System.currentTimeMillis() / 1000L)
+            int64(3, System.currentTimeMillis() / 1000L)
+            int32(4, 0)
+            int32(5, 1)
+            int32(6, 1)
+            int32(7, 0)
+            int32(8, 1)
+            int32(9, 1)
+        }
+    }
+
+    private fun readExactOrEof(input: InputStream, size: Int): ByteArray? {
+        val result = ByteArray(size)
+        var offset = 0
+        while (offset < size) {
+            val n = input.read(result, offset, size - offset)
+            if (n < 0) {
+                if (offset == 0) return null
+                throw EOFException("帧长度字段不完整")
+            }
+            offset += n
+        }
+        return result
+    }
+
+    private fun readExact(input: InputStream, size: Int): ByteArray =
+        readExactOrEof(input, size) ?: throw EOFException("TCP 帧内容不完整")
+
+    private fun uint32(bytes: ByteArray, offset: Int): Long =
+        ((bytes[offset].toLong() and 0xffL) shl 24) or
+        ((bytes[offset + 1].toLong() and 0xffL) shl 16) or
+        ((bytes[offset + 2].toLong() and 0xffL) shl 8) or
+        (bytes[offset + 3].toLong() and 0xffL)
+
+    private object Proto {
+        class Writer {
+            private val out = java.io.ByteArrayOutputStream()
+            fun int32(field: Int, value: Int) = varintField(field, value.toLong())
+            fun int64(field: Int, value: Long) = varintField(field, value)
+            fun string(field: Int, value: String) = bytes(field, value.toByteArray(Charsets.UTF_8))
+            fun bytes(field: Int, value: ByteArray) {
+                tag(field, 2)
+                writeVarint(value.size.toLong())
+                out.write(value)
+            }
+            fun float32(field: Int, value: Float) {
+                tag(field, 5)
+                val b = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array()
+                out.write(b)
+            }
+            private fun varintField(field: Int, value: Long) {
+                tag(field, 0)
+                writeVarint(value)
+            }
+            private fun tag(field: Int, wire: Int) = writeVarint(((field shl 3) or wire).toLong())
+            private fun writeVarint(input: Long) {
+                var value = input
+                while (value and -128L != 0L) {
+                    out.write(((value and 0x7fL) or 0x80L).toInt())
+                    value = value ushr 7
+                }
+                out.write(value.toInt())
+            }
+            fun toByteArray(): ByteArray = out.toByteArray()
+        }
+
+        fun message(block: Writer.() -> Unit): ByteArray =
+            Writer().apply(block).toByteArray()
+
+        fun readStringField(data: ByteArray, wanted: Int): String? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen
+                        val n = len.toInt()
+                        if (n < 0 || p + n > data.size) return null
+                        if (field == wanted) return String(data, p, n, Charsets.UTF_8)
+                        p += n
+                    }
+                    5 -> p += 4
+                    else -> return null
+                }
+            }
+            return null
+        }
+
+        fun readVarintField(data: ByteArray, wanted: Int): Long? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> {
+                        val (value, end) = readVarint(data, p); p = end
+                        if (field == wanted) return value
+                    }
+                    1 -> p += 8
+                    2 -> {
+                        val (len, end) = readVarint(data, p); p = end + len.toInt()
+                    }
+                    5 -> p += 4
+                    else -> return null
+                }
+                if (p > data.size) return null
+            }
+            return null
+        }
+
+        private fun readVarint(data: ByteArray, start: Int): Pair<Long, Int> {
+            var result = 0L
+            var shift = 0
+            var p = start
+            while (p < data.size && shift < 64) {
+                val b = data[p++].toInt() and 0xff
+                result = result or ((b and 0x7f).toLong() shl shift)
+                if (b and 0x80 == 0) return result to p
+                shift += 7
+            }
+            throw IllegalArgumentException("protobuf varint 非法")
+        }
+    }
+}
