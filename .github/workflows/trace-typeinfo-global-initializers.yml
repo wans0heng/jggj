@@ -48,24 +48,27 @@ jobs:
           slots=[0x32852d8,0x3270468,0x32924f8,0x324c738,0x32a4fb8,0x3278120,0x32a4278,0x3259778,0x3295b68,0x3249de8]
           pages={x & ~0xfff for x in slots}
           lines=open("work/full-disassembly.txt",errors="replace").read().splitlines()
-          adrp=[]
-          page_hits=[]
+          refs=[]
           for i,line in enumerate(lines):
-              m=re.search(r'\badrp\s+(x\d+),\s*(?:#)?(0x[0-9a-fA-F]+)',line)
+              m=re.search(r'\\badrp\\s+(x\\d+),\\s*(?:#)?(0x[0-9a-fA-F]+)',line)
               if not m: continue
               reg=m.group(1); page=int(m.group(2),16)
-              if len(adrp)<30: adrp.append(line)
-              if page in pages:
-                  page_hits.append((page,reg,i))
+              for j in range(i+1,min(i+8,len(lines))):
+                  # Match only an LDR using the same ADRP base register.
+                  q=re.search(r'\\bldr\\s+x\\d+,\\s*\\['+reg+r',\\s*(?:#)?(0x[0-9a-fA-F]+)\\]',lines[j])
+                  if q:
+                      addr=page+int(q.group(1),16)
+                      if addr in slots:
+                          refs.append((addr,i,j))
+                      break
           out=open("output/typeinfo-global-xrefs.txt","w")
-          for page,reg,i in page_hits:
-              out.write(f"\n===== ADRP_PAGE 0x{page:x} REG {reg} =====\n")
-              for line in lines[max(0,i-5):min(len(lines),i+14)]: out.write(line+"\n")
+          for addr,i,j in refs:
+              out.write(f"\\n===== SLOT 0x{addr:x} =====\\n")
+              for line in lines[max(0,i-18):min(len(lines),j+18)]: out.write(line+"\\n")
           out.close()
-          print("ADRP_SAMPLE",*adrp,sep="\n")
-          print("TARGET_PAGE_ADRPS",len(page_hits))
-          for page,reg,i in page_hits[:300]:
-              print(f"PAGE 0x{page:x} REG {reg} at disasm line {i}")
+          print("EXACT_SLOT_REFS",len(refs))
+          for addr,i,j in refs:
+              print(f"SLOT 0x{addr:x} at disasm lines {i}-{j}")
           print("REPORT_BEGIN")
           print(open("output/typeinfo-global-xrefs.txt").read()[:100000])
           print("REPORT_END")
