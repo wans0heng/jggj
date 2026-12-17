@@ -168,7 +168,7 @@ jobs:
           result=[]
           for name in names:
             matches=list(re.finditer(r"\b(?:class|struct)\s+"+re.escape(name)+r"\b",text))
-            result.append("\\n===== "+name+" =====")
+            result.append("\n===== "+name+" =====")
             if not matches:
               result.append("TYPE NOT FOUND")
               continue
@@ -235,7 +235,7 @@ jobs:
           find analysis-output -maxdepth 2 -type f -printf '%p %s bytes\n' | sort > analysis-output/report-file-list.txt
 
       - name: Upload private client analysis
-        if: always()
+        if: false
         uses: actions/upload-artifact@v4
         with:
           name: original-client-analysis
