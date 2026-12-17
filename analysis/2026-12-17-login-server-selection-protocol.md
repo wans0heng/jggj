@@ -757,3 +757,23 @@ Artifact：original-arm64-initallmsgtype-trace（ID 17069961919）；修复脚�
 - `DCharacter` 本身 `IsInitialized` 始终 true；可选字段中，field 1 `id` int64、field 2 `name` string、field 3 `characterSn` int32、field 4 `profession` int32、field 5 `level` int32、field 14 `lastLoginTime` int64 是角色列表/选择流程最值得优先提供的字段。其余字段包括外观、装备、战力、删除倒计时等。
 
 这次字段复核进一步明确了最小握手请求/响应的序列化约束；但角色列表页面的完整 UI 依赖与创建角色流程仍需继续检查。
+
+
+## 二十六、实际 CSLogin 填充方式与首次创角分支（2026-12-17）
+
+从 LoginMod.OnCSLogin 的反编译源码确认，SDK 分支在当前程序集里是字面常量 `false`，实际执行的是非 SDK 登录分支：
+- `CSLogin.snId = GameConfig.CHANNEL`。
+- `uid = LoginMod.Account`（由网关登录调用时传入的 uid）。
+- `token = PlayerPrefs["login.ticket"]`（由成功的 HTTP login JSON 的 `token` 字段写入）。
+- `deviceId = ""`，`serviceId = GameConfig.SERVICE_ID`。
+- 分支外继续填充 `mac`（无 MAC 时空字符串）、`version = VERSION_SHOW`、`serverId = 当前选择区服 id 字符串`、`os = SystemInfo.operatingSystem`、`seed = DateTime.Now.Ticks`、`channelUid = GetChannelUid()`（反射读取 PlatformSDK.qdUid，取不到为空）、`deviceUuid = GetOrCreateDeviceId(snId)`（持久化生成的设备标识）。
+- 该非 SDK 分支没有设置 SDK 专用的 udid/platform/platformOS/mediaid/language/deviceModel/deviceSys/deviceRam/ip/serviceCode 等字段。CSLogin 的消息字段均可选；上述字段才是当前代码路径实际发送的重点。
+
+HTTP 网关成功响应的客户端消费逻辑也已确认：`ret <= 0` 时设置 `IsLoginGW=true`；`cdk` 写入 `GameConfig.cdkCallbackUrl`；`token` 写入 PlayerPrefs `login.ticket`（缺失则空字符串）；整个 JSON 交给 `ServerDataMgr.SetSelectServerData` 和 `PatchHost.GatewayLogin`；随后显示服务器登录 UI。这里并没有在 LoginMod 里直接强制读取 uid 字段，uid 由调用时传入的 Account 保存；ClientPatch 的 GatewayLogin 另行读取成功响应中的 uid 用于 URL 补齐。
+
+首次登录/无角色分支：`OnSCCharacterQuery` 将 `characters` 缺失视为空列表；当前登录态下列表 Count>0 进入 States 3（选角），Count==0 进入 States 4（创角）。因此如果要支持新账号，服务端不能只做角色查询和角色登录，还必须支持创角：
+- `CSCharacterCreate=30203` 字段：1 name string、2 characterSn int32、3 characterDiy message、4 faceId int32、5 hairId int32；客户端构造请求时都会赋值这些属性。
+- `SCCharacterCreate=30204`：field 1 result int32 是 required；field 2 character 为 DCharacter。客户端 `result != 0` 显示错误；`result == 0` 时会立即访问 `Character.Id`、`Character.Name`、`Character.Level`，把角色加入本地列表并调用 `LoadVersionByLogin(Character.Id)`。因此成功响应必须携带可用的 Character 对象，至少含 id/name/level，且应含有效 characterSn/profession 以便后续选角模型初始化。
+- `SCCharacterQuery=30202` 返回空列表会进入创角界面，不会直接进游戏；返回一个或多个 DCharacter 才会进入选角界面。
+
+该发现补足了首次账号登录路径：服务端若不预置角色，就必须实现 30203/30204 创角握手；只支持已有角色账号不能覆盖首次登录用户。
