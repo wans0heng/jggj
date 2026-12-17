@@ -10,7 +10,7 @@ using Android.Graphics.Drawables;
 
 namespace Zx.Android.Server.App;
 
-[Activity(Name = "net.zxgl.gameserver.MainActivity", Label = "ZX Game Server", MainLauncher = true, Exported = true)]
+[Activity(Name = "net.zxgl.gameserver.MainActivity", Label = "ZX Game Server v0.2.0", MainLauncher = true, Exported = true)]
 public sealed class MainActivity : Activity
 {
     private TextView? _status, _systemTime, _runtime, _logText, _tcpValue, _gatewayValue;
@@ -60,7 +60,7 @@ public sealed class MainActivity : Activity
         AddText(brandText, "GAME SERVER", 11, Muted, true);
         AddText(brandText, "服务器控制台", 21, White, true);
         brandRow.AddView(brandText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
-        var version = new TextView(this) { Text = "v0.1.0", TextSize = 11, Gravity = GravityFlags.Center };
+        var version = new TextView(this) { Text = "v0.2.0", TextSize = 11, Gravity = GravityFlags.Center };
         version.SetTextColor(Muted);
         version.Background = Rounded(Panel, 20);
         version.SetPadding(Dp(12), Dp(7), Dp(12), Dp(7));
