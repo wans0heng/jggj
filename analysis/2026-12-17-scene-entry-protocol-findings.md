@@ -485,3 +485,20 @@ GitHub Actions 自动构建已触发：
 4. 60003 返回空列表仅适用于最小单人测试，不包含任何场景 NPC/怪物/其他角色。
 
 本次只更新分析记录，没有对已发布的 0.5.9 APK 作未经验证的代码改动，也没有生成猜测性的 0.5.10。
+
+
+## 0.5.10：补齐客户端子线路握手（构建中）
+
+根据反编译协议源码，本轮确认并实现了两个客户端主动请求：
+
+- `CSQuerySceneSubLine`，消息 ID 60043：请求字段为 sceneSn=1、page=2、pageSize=3。服务端回 `SCQuerySceneSubLine`（60044），字段为 sceneSn=1、subLine repeated=2、lineCount=3、page=4。测试响应固定返回 sceneSn=301、单条线路摘要、lineCount=1、page=0。
+- `CSQuerySubLineLoad`，消息 ID 60099：客户端消息没有任何字段（WriteTo 为空）。服务端回 `SCRefreshSubLineLoad`（60100），field 1 为 DSceneSummary。
+- `DSceneSummary` 字段已从客户端源码确认：lineNum=1、load=2（枚举 ESceneLoad.LIGHT_LOAD=1）、isPkLine=3。测试响应设置 lineNum=1、load=1、isPkLine 默认 false。该线路号与 60001 的 StageInfo.LineNum=1 保持一致。
+
+上述消息号、字段号、枚举值均来自协议类的 WriteTo/MergeFrom 实现，不是按字段顺序猜测。服务端代码已更新：
+- TCP 协议实现提交：`fa59c61ed47bc43a83feabf674f1d59cd1fb7607`
+- 版本号提交：`2fca906dd38f6a7b17abfb8b28b8dcf2cc53c419`
+- versionName：`0.5.10`；versionCode：`43`
+- 对应 Actions run：`49979854408`，当前 queued；另一个只包含协议代码、未包含版本号更新的 run `49979845057` 不作为最终 0.5.10 构建依据。
+
+本次更新已 fetch 回读确认 GitHub 文件 SHA。等待 versionCode 43 / versionName 0.5.10 对应的 Actions run 完成后，再核对 Release 资产和 APK SHA-256。当前尚未发布 0.5.10，也没有声称客户端已实机进入场景。
