@@ -88,6 +88,7 @@ jobs:
           data=bytearray(src.read_bytes())
           data[0x3c:0x40]=struct.pack("<I",0x80)
           data[0x94:0x96]=struct.pack("<H",0xE0)
+          data[0xF4:0xF8]=struct.pack("<I",16)  # PE32 NumberOfRvaAndSizes; the CLR directory is present at index 14
           dst.write_bytes(data)
           print("patched diagnostic copy",len(data))
           PY
