@@ -64,7 +64,7 @@ internal sealed class ServerRuntime : IHostRuntime
 
             try
             {
-                ServerLog.Info("正在启动 ZxGame 核心：TCP 14001 / Gateway 38880 / Resource HTTP 8787");
+                ServerLog.Info("正在启动 ZxGame 核心：TCP 14001 / Core Gateway TCP 38880 / Login HTTP 19011 / Resource HTTP 8787");
                 await ZxGame.Program.StartServerAsync(options, cancellationToken).ConfigureAwait(false);
             }
             catch
@@ -75,7 +75,7 @@ internal sealed class ServerRuntime : IHostRuntime
             }
 
             Volatile.Write(ref _state, 2);
-            ServerLog.Info($"服务端已就绪：资源更新 HTTP 8787（{resourceRoot}）、TCP 14001、Gateway 38880");
+            ServerLog.Info($"服务端已就绪：资源更新 HTTP 8787（{resourceRoot}）、登录 HTTP 19011、TCP 14001、核心 Gateway TCP 38880");
         }
         catch
         {
