@@ -106,3 +106,19 @@ A re-audit of the original AddModule callsite disassembly found that the earlier
 10. `0x03249DE8` (ADRP `0x03249000` + LDR `0xDE8`)
 
 The prior values in the original table were incorrect and must not be used. The workflow's target-page list has been updated to these corrected values. This address correction does not yet resolve the module class names; that still requires mapping the TypeInfo pointer slots to metadata entries.
+
+
+## AddModule callsite instruction audit
+
+A separate successful disassembly workflow (run `49993149390`, job `154101387889`) extracted the instruction windows around all ten direct calls to `ModuleMgr.AddModule()` at RVA `0x12BC8E8`.
+
+The repeated pattern is:
+
+1. Load the next module's TypeInfo indirection slot into `x0`.
+2. Call helper RVA `0xB5FEDC` (the same helper is used at each registration point).
+3. Load the module-manager object and its current module-list field.
+4. Pass the manager as `x0`, the module object as `x1`, and `xzr` as `x2` to `ModuleMgr.AddModule()`.
+
+This confirms the ten globals are consumed in the registration sequence, rather than merely appearing as unrelated nearby references. The disassembly alone does not establish the managed class names: the slot-to-TypeInfo metadata join is still required. Do not infer a class name from registration order or from the helper call.
+
+The first extracted callsite is at `0x10CAF30`, with the first slot `0x032852D8`; the remaining callsites follow the corrected ten-slot table above. The dedicated retry for exact address-context extraction is run `49997993303` (commit `30c7133b39a756bac1b561f5c34db5bfcd50661b`), currently processing the disassembly.
