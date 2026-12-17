@@ -1,0 +1,48 @@
+using Zx.Android.Server.App.Protocol;
+
+static void Assert(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
+
+static void Throws<T>(Action action, string message) where T : Exception
+{
+    try { action(); }
+    catch (T) { return; }
+    throw new InvalidOperationException(message);
+}
+
+// Empty payload and exact wire bytes.
+var empty = TcpFrameCodec.Encode(0x01020304, ReadOnlySpan<byte>.Empty);
+Assert(empty.Length == 8, "Empty payload frame must be exactly 8 bytes.");
+Assert(empty.SequenceEqual(new byte[] { 0, 0, 0, 8, 1, 2, 3, 4 }), "Header must be big-endian.");
+
+// Round trip a representative payload.
+var payload = new byte[] { 0x08, 0x96, 0x01, 0x12, 0x03, 0x61, 0x62, 0x63 };
+var encoded = TcpFrameCodec.Encode(30101, payload);
+Assert(TcpFrameCodec.TryDecode(encoded, out var id, out var decoded, out var consumed), "Complete frame should decode.");
+Assert(id == 30101, "Message ID mismatch.");
+Assert(decoded.SequenceEqual(payload), "Payload mismatch.");
+Assert(consumed == encoded.Length, "Consumed byte count mismatch.");
+
+// Partial header and partial body must wait for more bytes.
+Assert(!TcpFrameCodec.TryDecode(encoded.AsSpan(0, 7), out _, out _, out _), "Partial header must not decode.");
+Assert(!TcpFrameCodec.TryDecode(encoded.AsSpan(0, encoded.Length - 1), out _, out _, out _), "Partial body must not decode.");
+
+// Two coalesced frames must be independently consumable.
+var second = TcpFrameCodec.Encode(30201, new byte[] { 0xAA });
+var combined = encoded.Concat(second).ToArray();
+Assert(TcpFrameCodec.TryDecode(combined, out var firstId, out _, out var firstConsumed), "First coalesced frame missing.");
+Assert(firstId == 30101 && firstConsumed == encoded.Length, "First frame boundary mismatch.");
+Assert(TcpFrameCodec.TryDecode(combined.AsSpan(firstConsumed), out var secondId, out var secondPayload, out var secondConsumed), "Second coalesced frame missing.");
+Assert(secondId == 30201 && secondPayload.SequenceEqual(new byte[] { 0xAA }) && secondConsumed == second.Length, "Second frame mismatch.");
+
+// Invalid lengths are rejected; maximum accepted length is exact.
+Throws<InvalidDataException>(() => TcpFrameCodec.TryDecode(new byte[] { 0, 0, 0, 7, 0, 0, 0, 1 }, out _, out _, out _), "Length below 8 must throw.");
+Throws<InvalidDataException>(() => TcpFrameCodec.TryDecode(new byte[] { 0, 4, 0, 1, 0, 0, 0, 1 }, out _, out _, out _), "Length above 262144 must throw.");
+Throws<ArgumentOutOfRangeException>(() => TcpFrameCodec.Encode(1, new byte[TcpFrameCodec.MaximumFrameLength - TcpFrameCodec.HeaderLength + 1]), "Oversized payload must throw.");
+
+var maximum = TcpFrameCodec.Encode(1, new byte[TcpFrameCodec.MaximumFrameLength - TcpFrameCodec.HeaderLength]);
+Assert(maximum.Length == TcpFrameCodec.MaximumFrameLength, "Maximum legal frame length mismatch.");
+
+Console.WriteLine("PASS: TCP frame codec tests");
