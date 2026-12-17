@@ -32,12 +32,12 @@ public sealed class MainActivity : Activity
         _density = Resources?.DisplayMetrics?.Density ?? 1f;
         _clockHandler = new Handler(Looper.MainLooper!);
         _clockTick = new Java.Lang.Runnable(TickClock);
-        Window?.SetStatusBarColor(Android.Graphics.Color.Rgb(24, 27, 33));
-        Window?.SetNavigationBarColor(Android.Graphics.Color.Rgb(24, 27, 33));
+        Window?.SetStatusBarColor(global::Android.Graphics.Color.Rgb(24, 27, 33));
+        Window?.SetNavigationBarColor(global::Android.Graphics.Color.Rgb(24, 27, 33));
 
         var scroll = new ScrollView(this);
         scroll.FillViewport = true;
-        scroll.SetBackgroundColor(Android.Graphics.Color.Rgb(245, 246, 250));
+        scroll.SetBackgroundColor(global::Android.Graphics.Color.Rgb(245, 246, 250));
 
         var layout = new LinearLayout(this) { Orientation = Orientation.Vertical };
         layout.SetPadding(Dp(20), Dp(24), Dp(20), Dp(28));
@@ -46,50 +46,50 @@ public sealed class MainActivity : Activity
         {
             Text = "ZX Game Server",
             TextSize = 26,
-            Typeface = Android.Graphics.Typeface.DefaultBold
+            Typeface = global::Android.Graphics.Typeface.DefaultBold
         };
-        title.SetTextColor(Android.Graphics.Color.Rgb(30, 36, 48));
+        title.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
         layout.AddView(title, MatchWrap());
 
         var version = new TextView(this) { Text = "独立服务端 · 版本 0.1.0", TextSize = 14 };
-        version.SetTextColor(Android.Graphics.Color.Rgb(105, 112, 124));
+        version.SetTextColor(global::Android.Graphics.Color.Rgb(105, 112, 124));
         AddSpaced(layout, version, 4, 20);
 
         var statusPanel = new LinearLayout(this) { Orientation = Orientation.Vertical };
         statusPanel.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
-        statusPanel.SetBackgroundColor(Android.Graphics.Color.White);
+        statusPanel.SetBackgroundColor(global::Android.Graphics.Color.White);
         var statusTitle = new TextView(this) { Text = "服务运行状态", TextSize = 14 };
-        statusTitle.SetTextColor(Android.Graphics.Color.Rgb(105, 112, 124));
+        statusTitle.SetTextColor(global::Android.Graphics.Color.Rgb(105, 112, 124));
         _status = new TextView(this) { Text = "已停止", TextSize = 20 };
-        _status.SetTextColor(Android.Graphics.Color.Rgb(35, 42, 55));
+        _status.SetTextColor(global::Android.Graphics.Color.Rgb(35, 42, 55));
         statusPanel.AddView(statusTitle, MatchWrap());
         statusPanel.AddView(_status, MatchWrap());
         AddSpaced(layout, statusPanel, 0, 14);
 
         var clockPanel = new LinearLayout(this) { Orientation = Orientation.Vertical };
         clockPanel.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
-        clockPanel.SetBackgroundColor(Android.Graphics.Color.White);
+        clockPanel.SetBackgroundColor(global::Android.Graphics.Color.White);
 
         var clockTitle = new TextView(this)
         {
             Text = "时间信息（每秒刷新）",
             TextSize = 14
         };
-        clockTitle.SetTextColor(Android.Graphics.Color.Rgb(105, 112, 124));
+        clockTitle.SetTextColor(global::Android.Graphics.Color.Rgb(105, 112, 124));
         _systemTime = new TextView(this)
         {
             Text = "系统时间：----/--/-- --:--:--",
             TextSize = 18,
-            Typeface = Android.Graphics.Typeface.Monospace
+            Typeface = global::Android.Graphics.Typeface.Monospace
         };
-        _systemTime.SetTextColor(Android.Graphics.Color.Rgb(35, 42, 55));
+        _systemTime.SetTextColor(global::Android.Graphics.Color.Rgb(35, 42, 55));
         _runtime = new TextView(this)
         {
             Text = "运行时间：00:00:00",
             TextSize = 18,
-            Typeface = Android.Graphics.Typeface.Monospace
+            Typeface = global::Android.Graphics.Typeface.Monospace
         };
-        _runtime.SetTextColor(Android.Graphics.Color.Rgb(35, 42, 55));
+        _runtime.SetTextColor(global::Android.Graphics.Color.Rgb(35, 42, 55));
         clockPanel.AddView(clockTitle, MatchWrap());
         clockPanel.AddView(_systemTime, MatchWrap());
         clockPanel.AddView(_runtime, MatchWrap());
@@ -106,9 +106,9 @@ public sealed class MainActivity : Activity
         {
             Text = "当前版本说明",
             TextSize = 17,
-            Typeface = Android.Graphics.Typeface.DefaultBold
+            Typeface = global::Android.Graphics.Typeface.DefaultBold
         };
-        infoTitle.SetTextColor(Android.Graphics.Color.Rgb(30, 36, 48));
+        infoTitle.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
         AddSpaced(layout, infoTitle, 0, 6);
 
         var note = new TextView(this)
@@ -116,16 +116,16 @@ public sealed class MainActivity : Activity
             Text = "这是独立的 Android Host 测试版本。当前仅包含服务托管框架，游戏核心、登录和角色功能尚未接入。",
             TextSize = 14
         };
-        note.SetTextColor(Android.Graphics.Color.Rgb(95, 102, 114));
+        note.SetTextColor(global::Android.Graphics.Color.Rgb(95, 102, 114));
         AddSpaced(layout, note, 0, 20);
 
         var storageTitle = new TextView(this)
         {
             Text = "数据与备份",
             TextSize = 17,
-            Typeface = Android.Graphics.Typeface.DefaultBold
+            Typeface = global::Android.Graphics.Typeface.DefaultBold
         };
-        storageTitle.SetTextColor(Android.Graphics.Color.Rgb(30, 36, 48));
+        storageTitle.SetTextColor(global::Android.Graphics.Color.Rgb(30, 36, 48));
         AddSpaced(layout, storageTitle, 0, 6);
 
         var storageNote = new TextView(this)
@@ -133,7 +133,7 @@ public sealed class MainActivity : Activity
             Text = "运行数据保存在应用私有目录。备份目标目录：Download/备份/",
             TextSize = 14
         };
-        storageNote.SetTextColor(Android.Graphics.Color.Rgb(95, 102, 114));
+        storageNote.SetTextColor(global::Android.Graphics.Color.Rgb(95, 102, 114));
         AddSpaced(layout, storageNote, 0, 0);
 
         scroll.AddView(layout);
