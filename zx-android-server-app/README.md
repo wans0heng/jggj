@@ -27,6 +27,7 @@ On Android 10+, `DownloadBackupStore` writes through MediaStore into `Download/å
 
 - **Android Host**: native Android Activity and user-started foreground Service.
 - **Runtime boundary**: `IHostRuntime`, `ServerRuntime` and `ServerPaths`; Android lifecycle code depends on the interface, while the placeholder implementation remains separate from the future game core.
+- **TCP frame envelope**: `Protocol/TcpFrameCodec.cs` implements the source-confirmed 8-byte big-endian length/message-ID header and 8..262144-byte frame bounds. It is not yet wired to sockets or protobuf message handlers.
 - **Game core**: planned integration of the supplied C# `ZxGame` and `ZxProtocol` sources after platform/API compatibility work.
 - **Gateway**: separately hosted component; not started by this skeleton.
 - **Persistence**: app-private storage only; never share the old app's database.
