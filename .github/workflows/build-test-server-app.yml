@@ -71,7 +71,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.apk_name }}
-              android-test-server/app/build/outputs/apk/debug/SHA256SUMS.txt
+            android-test-server/app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Actions artifact upload disabled (repository quota exhausted)
         if: false
         uses: actions/upload-artifact@v4
