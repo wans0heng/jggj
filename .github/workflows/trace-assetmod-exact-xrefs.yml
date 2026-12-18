@@ -61,7 +61,15 @@ jobs:
           dumper_exit=$?
           set -e
           echo "Il2CppDumper exit=$dumper_exit (it may exit 134 after generating output because it calls Console.ReadKey in a non-interactive runner)"
-          test -s work/dump/dump.cs
+          dump_cs="$(find work -type f -name dump.cs -size +0c -print -quit)"
+          if [ -z "$dump_cs" ]; then
+            echo "Il2CppDumper did not produce a non-empty dump.cs"
+            find work -maxdepth 4 -type f -printf '%p %s bytes\\n' | sort | tail -80
+            exit 1
+          fi
+          mkdir -p work/dump
+          if [ "$dump_cs" != "work/dump/dump.cs" ]; then cp "$dump_cs" work/dump/dump.cs; fi
+          echo "Using generated metadata dump: $dump_cs"
           if ! aarch64-linux-gnu-objdump -d work/libil2cpp.so > work/disassembly.txt 2>work/objdump.err; then
             echo "GNU AArch64 objdump failed; trying LLVM fallback"
             cat work/objdump.err
