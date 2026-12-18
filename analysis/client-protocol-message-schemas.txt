@@ -495,48 +495,48 @@ NOT FOUND IN DUMP OR METADATA OUTPUT
 ===== FULL CLIENT TYPE DECLARATIONS =====
 
 --- TYPE TcpClient ---
-p
-p
+pu
+pr
 
 --- TYPE GameClient ---
 TYPE DECLARATION NOT FOUND
 
 --- TYPE ServiceRequest ---
-i
+in
 
 --- TYPE ServiceResponse ---
-i
+in
 
 --- TYPE PreLoginCallback ---
-p
-p
+pr
+pu
 
 --- TYPE LoginCallback ---
-p
-p
+pr
+pr
 
 --- TYPE GetRoleInfoListCallback ---
-p
-p
+pr
+pu
 
 --- TYPE WMOneLoginSuccessResult ---
-p
+pu
 
 --- TYPE WMOneUserRoleInfo ---
-p
+pu
 
 --- TYPE MessageBase ---
-p
-p
+pu
+pu
 
 --- TYPE IMessageBase ---
-p
+pu
 
 --- TYPE DVector3 ---
-p
+pu
 
 --- TYPE DVector2 ---
-p
+pu
 
 ===== RELEVANT METHODS IN script.json =====
 tem_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_C50FF4* method);", "TypeSignature": "viii" }, { "Address": 12915288, "Name": "System.Array.InternalEnumerator\u003CDictionary.Entry\u003Cint, TcpClient.MsgLogInfo\u003E\u003E$$.ctor", "Signature": "void System_Array_InternalEnumerator_Dictionary_Entry_int__TcpClient_MsgLogInfo_____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_C51258* method);", "TypeSignature": "viii" }, { "Address": 12915904, "Name": "System.Array.InternalEnumerator\u003CDictionary.Entry\u003CInt32Enum, bool\u003E\u003E$$.ctor", "Signature": "void System_Array_InternalEnumerator_Dictionary_Entry_Int32Enum__bool_____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_C514C0* method);", "TypeSignature": "viii" }, { "Address": 12916476, "Name": "System.Array.InternalEnumerator\u003CDictionary.Entry\u003CInt32Enum, int\u003E\u003E$$.ctor", "Signature": "void System_Array_InternalEnumerator_Dictionary_Entry_Int32Enum__int
