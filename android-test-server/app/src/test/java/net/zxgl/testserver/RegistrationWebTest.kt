@@ -46,6 +46,15 @@ class RegistrationWebTest {
     }
 
     @Test
+    fun acceptsShorterAccountAndPasswordLengths() {
+        val form = RegistrationWeb.parseFormParameters(
+            mapOf("username" to listOf("abc"), "password" to listOf("123456"), "confirm" to listOf("123456"))
+        )
+        assertEquals("abc", form["username"])
+        assertEquals("123456", form["password"])
+    }
+
+    @Test
     fun rejectsEmptyAndOversizedBodies() {
         assertThrows(IllegalArgumentException::class.java) {
             RegistrationWeb.parseFormBody("")
