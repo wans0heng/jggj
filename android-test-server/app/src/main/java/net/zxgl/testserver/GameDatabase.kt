@@ -672,6 +672,16 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         arrayOf(roleId.toString(), currencyKey.toString())
     ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
 
+    fun setCurrency(roleId: Long, currencyKey: Int, value: Long) {
+        val db = writableDatabase
+        db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+            put("role_id", roleId)
+            put("currency_key", currencyKey)
+            put("amount", value.coerceAtLeast(0L))
+            put("updated_at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
     fun addCurrency(roleId: Long, currencyKey: Int, delta: Long): Long {
         if (delta <= 0L) return getCurrency(roleId, currencyKey)
         val db = writableDatabase
@@ -741,6 +751,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
             )
         }
+    }
+
+    fun updateRoleLevel(roleId: Long, level: Int) {
+        writableDatabase.update("roles", ContentValues().apply {
+            put("level", level.coerceAtLeast(1))
+            put("updated_at", System.currentTimeMillis())
+        }, "role_id = ?", arrayOf(roleId.toString()))
     }
 
     private fun findRoleByName(
