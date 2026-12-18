@@ -134,6 +134,7 @@ class GameTcpProtocolServer(
         private const val SC_UPDATE_HP = 61306
         private const val SC_REVIVE = 61322
         private const val SC_CHANGE_POSITION = 60010
+        private const val SC_ADJUST_POS = 60106
         private const val SC_GAME_OBJECT_TRIGGER = 60018
         private const val SC_START_QING_GONG = 60020
         private const val SC_SYNC_POSITION = 60101
@@ -643,13 +644,26 @@ class GameTcpProtocolServer(
                                 currentY = 51.3000488f
                                 currentZ = 1155.0f
                                 database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
-                                val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
-                                val position = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
-                                send(output, SC_CHANGE_POSITION, Proto.message {
-                                    int64(1, roleId)
-                                    bytes(2, direction)
-                                    bytes(3, position)
-                                })
+                                val reviveX = currentX
+                                val reviveY = currentY
+                                val reviveZ = currentZ
+                                Thread {
+                                    try {
+                                        Thread.sleep(500L)
+                                        val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
+                                        val position = Proto.message { float32(1, reviveX); float32(2, reviveY); float32(3, reviveZ) }
+                                        send(output, SC_CHANGE_POSITION, Proto.message {
+                                            int64(1, roleId)
+                                            bytes(2, direction)
+                                            bytes(3, position)
+                                        })
+                                        send(output, SC_ADJUST_POS, Proto.message {
+                                            bytes(1, position)
+                                            bytes(2, direction)
+                                            float64(3, System.currentTimeMillis().toDouble())
+                                        })
+                                    } catch (_: Exception) { }
+                                }.start()
                             }
                             ServerLog.add(context, "CSRevive：roleId=$roleId type=$reviveType hp=$currentHp mp=$currentMp")
                         }
@@ -1523,6 +1537,11 @@ class GameTcpProtocolServer(
             fun float32(field: Int, value: Float) {
                 tag(field, 5)
                 val b = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array()
+                out.write(b)
+            }
+            fun float64(field: Int, value: Double) {
+                tag(field, 1)
+                val b = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putDouble(value).array()
                 out.write(b)
             }
             private fun varintField(field: Int, value: Long) {
