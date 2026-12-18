@@ -777,3 +777,12 @@
 - 当前客户端补丁只改配置并重签；资源更新分析工作流能追踪IL2CPP下载链，不是ILRuntime C#工程构建链。当前可见Actions artifacts中未找到历史ILProject归档的可用副本。
 - 详细报告：analysis/2026-12-19-ilruntime-runtime-loader-followup.md，报告提交 0f863f16c298ae5ff459dfba7bd537249a53a02a。
 - 本轮静态证据复核与文档提交；无APK构建、无真机验证、无业务代码修改。
+
+
+### 2026-12-19：Main.createModules TypeInfo 映射路径复核
+- 查回原始十槽映射报告：Main.createModules 的十个AddModule注册点分别使用0x032852D8、0x03270468、0x032924F8、0x0324C738、0x032A4FB8、0x03278120、0x032A4278、0x03259778、0x03295B68、0x03249DE8（采用已纠正地址）。
+- 指令级报告确认每个槽经Il2CppClass静态字段块取出首个对象指针，再作为x1传给ModuleMgr.AddModule；不是直接new对象。
+- 已知11个GOEModule候选类及ScriptMetadata地址，但没有证据把其中任一类映射到十个注册槽；不能推断哪一个候选类未注册。
+- 旧xrefs扫描不解析ELF relocation/BSS/IL2CPP metadata-usage，Il2CppDumper输出的ScriptMetadataUsage等表为0，因此无法完成映射。下一步改从ELF注册结构、静态字段布局和类静态构造器三方交叉验证。
+- 详细报告：analysis/2026-12-19-main-createmodules-typeinfo-mapping-review.md，提交55ccd8b872b871ff2f4bec751bedef5c331e9ea1。
+- 本轮仅复核与文档；无新Actions运行、无业务代码修改、无APK构建、无真机登录。
