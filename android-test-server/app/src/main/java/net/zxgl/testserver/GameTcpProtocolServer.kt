@@ -223,7 +223,7 @@ class GameTcpProtocolServer(
                 val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
                     .filter { it.spawnSn.toLong() !in deadMonsterIds }
                 val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f).map { it.spawnSn.toLong() }.toSet()
-                val removeIds = sentMonsterIds.filter { it !in visibleKeep || it in deadMonsterIds }
+                val removeIds = sentMonsterIds.filter { it !in visibleKeep }
                 if (removeIds.isNotEmpty()) {
                     send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(removeIds))
                     sentMonsterIds.removeAll(removeIds.toSet())
