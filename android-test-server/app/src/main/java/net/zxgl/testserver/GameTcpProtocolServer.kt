@@ -34,6 +34,8 @@ class GameTcpProtocolServer(
         private const val CS_PING = 30311
         private const val CS_CHARACTER_QUERY = 30201
         private const val CS_CHARACTER_CREATE = 30203
+        private const val CS_CHARACTER_DELETE = 30205
+        private const val CS_CHARACTER_DELETE_CANCEL = 30225
         private const val CS_CHARACTER_LOGIN = 30207
         private const val CS_SCENE_OBJECTS_IN_VIEW = 60002
         private const val CS_QUERY_SCENE_SUB_LINE = 60043
@@ -47,6 +49,8 @@ class GameTcpProtocolServer(
         private const val SC_PONG = 30312
         private const val SC_CHARACTER_QUERY = 30202
         private const val SC_CHARACTER_CREATE = 30204
+        private const val SC_CHARACTER_DELETE = 30206
+        private const val SC_CHARACTER_DELETE_CANCEL = 30226
         private const val SC_CHARACTER_LOGIN = 30208
         private const val SC_INIT_ROLE_BASE = 30209
         private const val SC_INIT_ROLE_DETAIL = 30210
@@ -188,6 +192,7 @@ class GameTcpProtocolServer(
                         }
                         CS_CHARACTER_QUERY -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
+                            database.purgeExpiredDeletes(System.currentTimeMillis())
                             database.ensureDefaultRole(accountId)
                             val roles = database.listRoles(accountId)
                             ServerLog.add(context, "处理 CSCharacterQuery：accountId=$accountId roles=${roles.size}")
@@ -214,6 +219,40 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_CREATE, scCharacterCreate(role))
                             }
                         }
+                        CS_CHARACTER_DELETE -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("删除角色前尚未完成账号登录")
+                            val roleId = Proto.readVarintField(payload, 1) ?: 0L
+                            val role = database.findOwnedRole(accountId, roleId)
+                            if (role == null || role.deleteOverTime > 0L || role.level < 1) {
+                                ServerLog.add(context, "忽略 CSCharacterDelete：roleId=$roleId owned=${role != null} deleteOverTime=${role?.deleteOverTime ?: 0L}")
+                            } else {
+                                val surviveTime = System.currentTimeMillis() + 7L * 24L * 60L * 60L * 1000L
+                                if (database.markRoleDelete(accountId, roleId, surviveTime)) {
+                                    val response = Proto.message {
+                                        int32(1, 0)
+                                        int64(2, roleId)
+                                        int64(3, surviveTime)
+                                    }
+                                    send(output, SC_CHARACTER_DELETE, response)
+                                    ServerLog.add(context, "CSCharacterDelete 成功：roleId=$roleId surviveTime=$surviveTime")
+                                }
+                            }
+                        }
+                        CS_CHARACTER_DELETE_CANCEL -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("取消删除角色前尚未完成账号登录")
+                            val roleId = Proto.readVarintField(payload, 1) ?: 0L
+                            val role = database.findOwnedRole(accountId, roleId)
+                            if (role == null || role.deleteOverTime <= 0L) {
+                                ServerLog.add(context, "忽略 CSCharacterDeleteCancel：roleId=$roleId owned=${role != null}")
+                            } else if (database.cancelRoleDelete(accountId, roleId)) {
+                                val response = Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, 0)
+                                }
+                                send(output, SC_CHARACTER_DELETE_CANCEL, response)
+                                ServerLog.add(context, "CSCharacterDeleteCancel 成功：roleId=$roleId")
+                            }
+                        }
                         CS_CHARACTER_LOGIN -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
                             val roleId = Proto.readVarintField(payload, 1) ?: 0L
@@ -222,6 +261,9 @@ class GameTcpProtocolServer(
                             if (role == null) {
                                 activeRoleId = null
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
+                            } else if (role.deleteOverTime > 0L) {
+                                activeRoleId = null
+                                ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId")
                             } else {
                                 activeRoleId = role.id
                                 database.markRoleLogin(role.id)
@@ -315,6 +357,7 @@ class GameTcpProtocolServer(
                 int64(14, roleData.lastLoginAt)
                 if (roleData.faceId != 0) int32(25, roleData.faceId)
                 if (roleData.hairId != 0) int32(26, roleData.hairId)
+                if (roleData.deleteOverTime != 0L) int64(15, roleData.deleteOverTime)
             })
         }
     }
@@ -334,6 +377,7 @@ class GameTcpProtocolServer(
             int64(14, roleData.lastLoginAt)
             if (roleData.faceId != 0) int32(25, roleData.faceId)
             if (roleData.hairId != 0) int32(26, roleData.hairId)
+            if (roleData.deleteOverTime != 0L) int64(15, roleData.deleteOverTime)
         }
         return Proto.message {
             int32(1, 0)

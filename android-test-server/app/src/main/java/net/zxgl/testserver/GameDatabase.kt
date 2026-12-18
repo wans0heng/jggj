@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -42,7 +42,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val faceId: Int,
         val hairId: Int,
         val characterDiy: String,
-        val lastLoginAt: Long
+        val lastLoginAt: Long,
+        val deleteOverTime: Long
     )
 
     init {
@@ -76,6 +77,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 face_id INTEGER NOT NULL DEFAULT 0,
                 hair_id INTEGER NOT NULL DEFAULT 0,
                 character_diy TEXT NOT NULL DEFAULT '',
+                delete_over_time INTEGER NOT NULL DEFAULT 0,
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL,
                 last_login_at INTEGER NOT NULL DEFAULT 0,
@@ -116,6 +118,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE roles ADD COLUMN face_id INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE roles ADD COLUMN hair_id INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE roles ADD COLUMN character_diy TEXT NOT NULL DEFAULT ''")
+        }
+        if (oldVersion < 3 && newVersion >= 3) {
+            db.execSQL("ALTER TABLE roles ADD COLUMN delete_over_time INTEGER NOT NULL DEFAULT 0")
         }
     }
 
@@ -164,7 +169,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     fun listRoles(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): List<Role> {
         val result = ArrayList<Role>()
         readableDatabase.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
                FROM roles WHERE account_id = ? AND server_id = ? ORDER BY role_id""",
             arrayOf(accountId.toString(), serverId.toString())
         ).use { cursor ->
@@ -172,7 +177,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 result += Role(
                     cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
                     cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
-                    cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10)
+                    cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
                 )
             }
         }
@@ -221,14 +226,14 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     fun findOwnedRole(accountId: Long, roleId: Long, serverId: Int = DEFAULT_SERVER_ID): Role? =
         readableDatabase.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
                FROM roles WHERE role_id = ? AND account_id = ? AND server_id = ? LIMIT 1""",
             arrayOf(roleId.toString(), accountId.toString(), serverId.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Role(
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
                 cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
-                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10)
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
             )
         }
 
@@ -280,6 +285,37 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Starts the seven-day deletion grace period only for a role owned by this account. */
+    fun markRoleDelete(accountId: Long, roleId: Long, overTime: Long): Boolean {
+        val values = ContentValues().apply {
+            put("delete_over_time", overTime)
+            put("updated_at", System.currentTimeMillis())
+        }
+        return writableDatabase.update(
+            "roles", values,
+            "role_id = ? AND account_id = ? AND server_id = ? AND level >= 1 AND delete_over_time <= 0",
+            arrayOf(roleId.toString(), accountId.toString(), DEFAULT_SERVER_ID.toString())
+        ) == 1
+    }
+
+    /** Cancels a pending deletion for a role owned by this account. */
+    fun cancelRoleDelete(accountId: Long, roleId: Long): Boolean {
+        val values = ContentValues().apply {
+            put("delete_over_time", 0)
+            put("updated_at", System.currentTimeMillis())
+        }
+        return writableDatabase.update(
+            "roles", values,
+            "role_id = ? AND account_id = ? AND server_id = ? AND delete_over_time > 0",
+            arrayOf(roleId.toString(), accountId.toString(), DEFAULT_SERVER_ID.toString())
+        ) == 1
+    }
+
+    /** Permanently purges expired deletions; foreign keys cascade role state and inventory. */
+    fun purgeExpiredDeletes(nowMs: Long): Int = writableDatabase.delete(
+        "roles", "delete_over_time > 0 AND delete_over_time <= ?", arrayOf(nowMs.toString())
+    )
+
     fun markRoleLogin(roleId: Long) {
         val now = System.currentTimeMillis()
         writableDatabase.execSQL(
@@ -291,14 +327,14 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     fun findRoleById(roleId: Long): Role? {
         if (roleId <= 0L) return null
         return readableDatabase.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
                FROM roles WHERE role_id = ? LIMIT 1""",
             arrayOf(roleId.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Role(
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
                 cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
-                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10)
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
             )
         }
     }
@@ -309,27 +345,27 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         serverId: Int,
         name: String
     ): Role? = db.rawQuery(
-        """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at
+        """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
            FROM roles WHERE account_id = ? AND server_id = ? AND role_name = ? LIMIT 1""",
         arrayOf(accountId.toString(), serverId.toString(), name)
     ).use { cursor ->
         if (!cursor.moveToFirst()) null else Role(
             cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
             cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
-            cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10)
+            cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
         )
     }
 
     private fun findRoleById(db: SQLiteDatabase, id: Long): Role? =
         db.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
                FROM roles WHERE role_id = ? LIMIT 1""",
             arrayOf(id.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Role(
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
                 cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
-                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10)
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
             )
         }
 }
