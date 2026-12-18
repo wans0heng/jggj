@@ -3,6 +3,8 @@ package net.zxgl.testserver
 import android.content.Context
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 /** Standalone local registration page and registration endpoint. */
 object RegistrationWeb {
@@ -19,11 +21,18 @@ object RegistrationWeb {
             NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, false, "请使用 POST 提交注册信息"
         )
         return try {
+            val contentType = session.headers["content-type"]?.substringBefore(';')?.trim()?.lowercase()
+            if (contentType != "application/x-www-form-urlencoded") {
+                return json(NanoHTTPD.Response.Status.UNSUPPORTED_MEDIA_TYPE, false, "注册请求格式错误，请刷新页面后重试")
+            }
             val files = HashMap<String, String>()
             session.parseBody(files)
-            val username = session.parameters["username"]?.firstOrNull()?.trim().orEmpty()
-            val password = session.parameters["password"]?.firstOrNull().orEmpty()
-            val confirm = session.parameters["confirm"]?.firstOrNull().orEmpty()
+            val rawBody = files["postData"]
+                ?: throw IllegalArgumentException("注册请求内容为空，请刷新页面后重试")
+            val form = parseFormBody(rawBody)
+            val username = form["username"]?.trim().orEmpty()
+            val password = form["password"].orEmpty()
+            val confirm = form["confirm"].orEmpty()
             if (password != confirm) return json(NanoHTTPD.Response.Status.BAD_REQUEST, false, "两次输入的密码不一致")
             val db = GameDatabase(context)
             val created = try {
@@ -44,11 +53,33 @@ object RegistrationWeb {
         }
     }
 
+    internal fun parseFormBody(rawBody: String): Map<String, String> {
+        require(rawBody.toByteArray(StandardCharsets.UTF_8).size <= 4096) { "注册请求过大，请刷新页面后重试" }
+        require(rawBody.isNotBlank()) { "注册请求内容为空，请刷新页面后重试" }
+        val values = LinkedHashMap<String, String>()
+        rawBody.split('&').forEach { part ->
+            if (part.isEmpty()) return@forEach
+            val separator = part.indexOf('=')
+            val rawKey = if (separator >= 0) part.substring(0, separator) else part
+            val rawValue = if (separator >= 0) part.substring(separator + 1) else ""
+            val key = URLDecoder.decode(rawKey, StandardCharsets.UTF_8.name())
+            val value = URLDecoder.decode(rawValue, StandardCharsets.UTF_8.name())
+            require(key in setOf("username", "password", "confirm")) { "注册请求包含未知字段" }
+            require(!values.containsKey(key)) { "注册请求字段重复，请刷新页面后重试" }
+            values[key] = value
+        }
+        require(values.keys.containsAll(setOf("username", "password", "confirm"))) { "注册信息不完整，请检查后重试" }
+        return values
+    }
+
     private fun json(status: NanoHTTPD.Response.IStatus, ok: Boolean, message: String) =
         response(status, "application/json; charset=utf-8", JSONObject().put("ok", ok).put("message", message).toString())
 
     private fun response(status: NanoHTTPD.Response.IStatus, mime: String, body: String) =
-        NanoHTTPD.newFixedLengthResponse(status, mime, body)
+        NanoHTTPD.newFixedLengthResponse(status, mime, body).apply {
+            addHeader("Cache-Control", "no-store")
+            addHeader("X-Content-Type-Options", "nosniff")
+        }
 
     private val PAGE = """
 <!doctype html>
