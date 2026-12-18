@@ -1,6 +1,6 @@
 package net.zxgl.testserver
 
-import android.util.Base64
+import java.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -32,8 +32,8 @@ internal object WebAccountAuth {
         var spec: PBEKeySpec? = null
         return try {
             if (saltBase64.isNullOrBlank() || expectedHashBase64.isNullOrBlank()) return false
-            salt = Base64.decode(saltBase64, Base64.NO_WRAP)
-            expected = Base64.decode(expectedHashBase64, Base64.NO_WRAP)
+            salt = Base64.getDecoder().decode(saltBase64)
+            expected = Base64.getDecoder().decode(expectedHashBase64)
             if (salt.size != SALT_BYTES || expected.size != HASH_BITS / 8) return false
             spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, HASH_BITS)
             actual = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -43,7 +43,7 @@ internal object WebAccountAuth {
             false
         } finally {
             spec?.clearPassword()
-            password.fill('\u0000')
+            password.fill('\\u0000')
             salt?.fill(0)
             expected?.fill(0)
             actual?.fill(0)
@@ -60,7 +60,7 @@ internal object WebAccountAuth {
             derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         } finally {
             spec?.clearPassword()
-            password.fill('\u0000')
+            password.fill('\\u0000')
             salt.fill(0)
             derived?.fill(0)
         }
@@ -70,13 +70,17 @@ internal object WebAccountAuth {
         require(ttlMillis in 1..(60 * 60 * 1000L)) { "ticket lifetime out of range" }
         val tokenBytes = ByteArray(TICKET_BYTES).also { SecureRandom().nextBytes(it) }
         return try {
-            val token = Base64.encodeToString(tokenBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes)
             val digest = MessageDigest.getInstance("SHA-256").digest(tokenBytes)
-            IssuedTicket(
-                rawToken = token,
-                tokenDigest = Base64.encodeToString(digest, Base64.NO_WRAP),
-                expiresAtMillis = Math.addExact(nowMillis, ttlMillis)
-            )
+            try {
+                IssuedTicket(
+                    rawToken = token,
+                    tokenDigest = Base64.getEncoder().encodeToString(digest),
+                    expiresAtMillis = Math.addExact(nowMillis, ttlMillis)
+                )
+            } finally {
+                digest.fill(0)
+            }
         } finally {
             tokenBytes.fill(0)
         }
@@ -85,7 +89,7 @@ internal object WebAccountAuth {
     fun digestPresentedTicket(rawToken: String): String? {
         if (rawToken.length !in 40..64) return null
         val decoded = try {
-            Base64.decode(rawToken, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            Base64.getUrlDecoder().decode(rawToken)
         } catch (_: IllegalArgumentException) {
             return null
         }
@@ -95,7 +99,11 @@ internal object WebAccountAuth {
         }
         return try {
             val digest = MessageDigest.getInstance("SHA-256").digest(decoded)
-            Base64.encodeToString(digest, Base64.NO_WRAP)
+            try {
+                Base64.getEncoder().encodeToString(digest)
+            } finally {
+                digest.fill(0)
+            }
         } finally {
             decoded.fill(0)
         }
