@@ -786,3 +786,5 @@
 - 旧xrefs扫描不解析ELF relocation/BSS/IL2CPP metadata-usage，Il2CppDumper输出的ScriptMetadataUsage等表为0，因此无法完成映射。下一步改从ELF注册结构、静态字段布局和类静态构造器三方交叉验证。
 - 详细报告：analysis/2026-12-19-main-createmodules-typeinfo-mapping-review.md，提交55ccd8b872b871ff2f4bec751bedef5c331e9ea1。
 - 本轮仅复核与文档；无新Actions运行、无业务代码修改、无APK构建、无真机登录。
+
+- 2026-12-19补充：重新核对原始完整xrefs文件，较早摘要计数（35/9/56/51/53/75/11/8/13/24）与后续完整扫描计数（38/15/55/51/55/72/13/9/14/43）来自不同扫描口径/版本；当前以完整文件的后续计数为准，但两套计数均不是slot-to-class证明。扫描器仅有限窗口跟踪ADRP/ADD/部分内存指令，不建模完整控制流、ELF relocation或BSS初始化。已在报告中纠正计数口径，提交a8357799c314d4bfcbc9de12d56ef8ea19761176。
