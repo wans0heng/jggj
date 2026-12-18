@@ -318,6 +318,20 @@ jobs:
                             "--stop-address=0xfae8c0",str(lib)],
                            capture_output=True,text=True)
           lines.append(p.stdout[:30000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # Expand the outbound pipeline too: protobuf serialization and outer
+          # framing are separate operations in this client.
+          for label,start,stop in [
+              ("TcpClient Send",0xfad044,0xfad430),
+              ("TcpClient WriteBuffer",0xface18,0xfad044),
+              ("TcpClient PushPackage",0xfaed1c,0xfaedbc),
+              ("TcpClient BeginWrite",0xfad540,0xfad860),
+          ]:
+            lines += ["", "===== "+label+" extended implementation =====",
+                      f"Address: 0x{start:x}..0x{stop:x}"]
+            p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{start:x}",
+                              f"--stop-address=0x{stop:x}",str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:30000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
           # ReceivePayload is a short IL2CPP thunk; its branch target is also disassembled directly.
           extra_addr=0x9690c0
           lines += ["", "===== GOEGame.TcpClient$ReceivePayload implementation thunk target =====",
