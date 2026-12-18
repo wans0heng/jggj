@@ -137,3 +137,20 @@
 处理决定：本轮只补充审计，不擅自改变 30101 成功/失败响应协议，避免在没有客户端失败码与重试行为证据时造成无法登录。当前网关和 TCP 端口只能用于隔离私人测试网络；不得公开到公网，也不得把网页注册密码当成已经受游戏登录保护。
 
 下一项代码工作：先从客户端实际抓包或登录 UI/SDK 接入点确认，客户端是否能在发送 /login 前完成独立密码认证、并安全携带短期服务端会话凭证；若不能，需要先完成客户端合法接入。生产方案应有密码验证、失败限流、随机短期会话凭证、会话绑定及过期撤销测试，不能把密码放入 GET query 或日志。
+
+
+### 2026-12-19：当前分支账号密码网关与 TCP 票据链复核（更正旧实现描述）
+
+本轮重新读取当前分支 `ClientGatewayProtocol.kt`、`CSLoginIdentity.kt`、`GameTcpProtocolServer.kt` 和 `GameDatabase.kt`。当前代码已不同于本文件前面记录的早期固定测试票据实现，准确状态如下：
+
+1. HTTP `/login`（含 `/game/login` alias）只接受 POST `application/x-www-form-urlencoded`，严格要求唯一的 `username` 与 `password` 字段；账号规则为3–16位字母/数字/下划线，密码6–32位。GET 返回405，不再按 query UID 自动建档。
+2. 服务端按 web_username 查询凭据，使用 PBKDF2 验证密码；未知账号执行 dummy PBKDF2。认证成功后签发随机短期票据，数据库保存票据 SHA-256 摘要；失败响应不返回 UID。
+3. HTTP `/roleList` 只接受 Authorization Bearer 票据，解析票据摘要并确认未撤销、未过期后，按票据关联 accountId 返回角色；不再以任意 query UID 查询角色。
+4. TCP `30101 CSLogin` 读取 field 3 UID 和 field 4 ticket。当前 handler 调用 `consumeAuthTicket`，要求票据有效、未过期、未使用且票据绑定 UID 与 field 3 一致；通过才设置 activeAccountId 并返回30102。失败则拒绝并关闭连接。票据在首次 TCP 登录时原子消费。
+5. TCP `30103 CSAccountReconnect` 当前明确拒绝，直到实现同等强度的服务端认证票据重连；没有恢复 UID 免密入口。
+6. 原版客户端历史日志仍显示它向 `/login` 发 GET，query 含 serviceId、uid、version、token。当前服务端要求 POST username/password，因此原版客户端与当前认证接口不兼容；旧 SDK token 的签发方、签名、audience、expiry 验证合同尚未证实，不能直接当作服务端票据。
+7. 因此当前服务端账号密码认证和票据校验基础已经实现，但没有证据表明原版客户端能提交网页账号密码、取得此服务端票据并把票据正确带入 TCP field 4。不能宣称原版客户端账号密码登录已完成，也不能通过重新开放 GET UID 免密来制造兼容。
+
+**下一步**：继续从原版客户端 IL2CPP/ILRuntime 登录请求构造、响应解析和 SDK callback handoff 证据中确认可接入点；若客户端没有可用账号密码入口，需要合法的客户端侧接入/补丁，让密码经 HTTPS POST 认证、将返回的服务端票据写入后续 CSLogin field 4，并以 field 3 的可信 UID 与票据绑定值一致。不得把密码放入 URL/TCP 明文字段，不得把未经验证的 SDK token 当票据。
+
+本轮仅静态读取当前分支并更正审计文档；未修改认证代码、未触发 CI、未构建 APK、未做真机登录测试。
