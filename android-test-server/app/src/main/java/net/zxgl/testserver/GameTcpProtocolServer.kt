@@ -1558,6 +1558,19 @@ class GameTcpProtocolServer(
         int32(2, 1)
     }
 
+    /** DHumanModel field 1 contains the real equipped slot list for 60001/60003. */
+    private fun scHumanModel(roleId: Long): ByteArray = Proto.message {
+        database.listEquipment(roleId).forEach { equipped ->
+            bytes(1, Proto.message {
+                int32(1, equipped.slotId)
+                int32(2, 1)
+                int64(3, equipped.itemId)
+                int32(4, equipped.itemSn)
+                int32(5, equipped.refineLevel)
+            })
+        }
+    }
+
     private fun scRoleEnterScene(roleData: GameDatabase.Role, sceneSn: Int, x: Float, y: Float, z: Float): ByteArray {
         val spawn = Proto.message {
             float32(1, x)
@@ -1589,6 +1602,7 @@ class GameTcpProtocolServer(
             bytes(1, sceneObject)
             int32(13, 0) // EPKMode.PEACE
             int32(16, roleData.profession)
+            bytes(6, scHumanModel(roleData.id))
             int32(25, 0)
         }
         val sceneRole = Proto.message {
