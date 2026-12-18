@@ -101,3 +101,13 @@ The saved report `analysis/client-protocol-message-schemas.txt` confirms that th
 - The dump itself was generated successfully (about 21.3 MB `dump.cs`, 41.9 MB `il2cpp.h`, 57.3 MB `script.json`, 1.3 MB string-literal index).
 
 This reinforces the protocol compatibility boundary: message IDs and schemas recovered from the separate uploaded C# source archive remain useful candidates, but are not yet verified as the protocol types compiled into this exact APK. Next analysis should trace actual message-type registration, registry population and callers (including reflection/delegate paths), rather than assuming the old C# definitions are active.
+
+
+## 2026-12-18 follow-up: fixed IL2CPP method-name matching
+
+A review of `.github/workflows/analyze-client.yml` found that the targeted-disassembly step compared method names using a single-dollar separator, while the actual Il2CppDumper `script.json` symbols use the double-dollar form (for example, `GOEGame.TcpClient$$InitAllMsgType`). This caused the earlier targeted report to say `Target matches: 0` even though the method index contained those methods.
+
+Fixed the workflow to normalize `$$` to `$` for matching while preserving the original symbol name in report output.
+- Fix commit: `8b8884afe22078755f93655e2f19a385bdf33aa6`
+- Run 52 (`50304841261`) was started before this fix and therefore cannot validate it; at the time of the check it was still processing the 250-bundle scan.
+- A subsequent workflow run on the fix commit is required to confirm that targeted disassembly now finds and emits the registration/parser methods.
