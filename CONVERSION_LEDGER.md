@@ -622,3 +622,13 @@
 - 新报告：`analysis/2026-12-19-android-sdk-login-callback-evidence.md`。
 - 工作流限制：仓库有 `.github/workflows/map-sdk-login-methods.yml`（workflow_dispatch），但当前连接的 GitHub 工具没有启动 workflow 的动作；旧运行 `50231655771` 的 artifact 已不可取回。本轮仅复核已提交的 JADX/IL2CPP 文本提取，不声称重新运行分析或解出方法体。
 - 状态：仅静态报告与台账提交；没有改动认证行为、没有构建 APK、没有触发 CI、没有新增真机登录验证。下一步继续追 Unity/ILRuntime 回调消费者、GET URL 参数构造、网关响应解析，以及 `OnCSLogin.Token` 的赋值来源。
+
+
+### 2026-12-19：登录 URL 双模板与 SDK 切换账号回调盘点
+
+- 从 `analysis/client-login-role-stringliterals.txt` 确认客户端字符串表同时包含无 token 模板 `login?serviceId=...&uid=...&version=...` 与追加 token 的模板 `login?serviceId=...&uid=...&version=...&token=...`；同时存在 `getARecommendServer`、`recommendServerList`、`roleList`、`selectServerList`、`serverMaintenanceInfo` 等接口模板。
+- 字符串表另含 `OnSDKLoginFinish` 与 `OnSDKSwitchLoginFinish` 两套回调诊断格式，字段包括 result/code/message/UID/token/userName。结合 JADX 已确认的 `BaseSDK.Login -> XYSdk.login -> onLoginSuccess(XYUserInfo) -> Unity JSON token`，可确认 SDK 初次登录与切换账号是需要分别追踪的生命周期路径。
+- 用户真机脱敏日志观察到的请求是 token-bearing 形态，四个参数各一次；这与 token 模板一致，但字符串表不能证明运行时分支选择条件，也不能证明请求 token 的实际来源或可信验证方式。
+- 完整报告：`analysis/2026-12-19-login-url-variants-sdk-callback-inventory.md`。
+- 下一步仍是解析 ILRuntime `GOEGame.LoginMod` 方法体，定位 SDK 登录/切换账号回调消费者、GET URL 构造分支、响应 token 保存和 `OnCSLogin.Token` 赋值链。服务端不恢复 UID 免密，也不接受未经验证的任意 SDK token。
+- 状态：仅静态文本提取与脱敏设备日志对照；无服务端代码改动、无 APK 构建、无 CI、无新增真机登录验证。
