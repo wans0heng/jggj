@@ -121,5 +121,14 @@
 
 ### 本轮确认的剩余任务域差异
 - 原始 `ZxGame/data/quests.tsv` 有 392 条任务，`quest_rewards.tsv` 有 659 条奖励记录；当前 Kotlin `QuestCatalog.kt` 仅含 11 条开篇任务。当前任务数据覆盖不能标为完整。
-- 原始 `Quest.cs` 在寻访类目标完成后有延迟重发 FINISHED 状态，并在目标类型为 1 时延迟自动提交/接续；当前 Kotlin 的 `advanceQuest` 尚未逐项复刻这一自动提交时序。
+- 原始 `Quest.cs` 在目标完成后延迟 600ms 重发 FINISHED 状态，并在目标类型为 1 时再延迟 400ms 自动提交/接续。Kotlin 已新增相同的延迟重发与 NPC 目标自动提交路径，提交前会重新读取数据库并确认任务仍处于同一 FINISHED 状态。
 - 以上两项继续保持未完成，不以本轮经验奖励修正替代整体任务系统转换。
+
+
+### 2026-12-19 任务完成时序补转
+
+- 原始依据：`ZxGame/Quest.cs:QuestAdvance`，完成目标后立即发送 FINISHED；延迟 600ms 再次发送；仅 `GoalType == 1` 时再等待 400ms，在角色仍停留于同一 FINISHED 任务时调用 `DoSubmit`。
+- Kotlin：`GameTcpProtocolServer.kt` 新增 `scheduleQuestCompletion`，通过 `advanceQuest` 完成回调触发；异步阶段重新读取任务状态，避免玩家已手动提交/切换任务后重复发奖。
+- NPC 对话与 CSFinishQuestGoal、击杀目标完成路径均接入 FINISHED 重发；仅 NPC 对话目标自动提交，与 C# 条件一致。
+- 提交：`54871d4d80b7e223d289112cc331909ae6b7f8fb`。
+- 状态：等待 CI 和 APK build；未做真实客户端回归。
