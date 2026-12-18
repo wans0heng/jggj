@@ -132,3 +132,38 @@
 - NPC 对话与 CSFinishQuestGoal、击杀目标完成路径均接入 FINISHED 重发；仅 NPC 对话目标自动提交，与 C# 条件一致。
 - 提交：`54871d4d80b7e223d289112cc331909ae6b7f8fb`。
 - 状态：等待 CI 和 APK build；未做真实客户端回归。
+
+
+## 2026-12-19：完整任务配置与奖励数据接入
+
+原始依据：
+- `ZxGame/QuestData.cs`：任务字段、`Need` 计算规则、`FirstMain` 排序、`NextOf` 主线链构建、奖励字典读取。
+- `ZxGame/data/quests.tsv`：392 条任务配置（187 条主线、205 条支线）。
+- `ZxGame/data/quest_rewards.tsv`：659 条奖励配置，521 个物品奖励引用。
+- `ZxGame/data/items.tsv`：奖励物品品质与叠加上限；对原始物品表中不存在的奖励物品，按 C# `GiveItem` 的缺省值 quality=0、overlap=999 处理。
+
+本轮修改：
+- 新增 Android assets：`data/quests.tsv.gz.b64`、`data/quest_rewards.tsv.gz.b64`，内容为原始 TSV 的 gzip+Base64 资源。
+- 重写 `QuestCatalog.kt`：启动时读取完整数据，保留 questSn/name/type/preQuest/goalSn/goalType/goalNum/npcSn/monSn/killCount/rewardSn/priority；奖励解析 exp/copper/items；奖励物品的 quality/overlap 与 C# `GiveItem` 对齐。
+- 按原版字典行为构建索引：`bySn` 后值覆盖、`nextByPre` 只保留第一个主线子任务、`FirstMain` 按 priority 再按 sn 排序。
+- `Need` 规则严格按原版：仅 `GoalType == 2` 使用 `max(1, KillCount)`，其它类型为 1。
+- `GameTcpProtocolServer.start()` 在打开 TCP 监听前加载任务资源，资源缺失/行数不符时 fail-fast，避免空任务表运行。
+- 新增 `QuestCatalogTest` 覆盖任务字段、击杀目标 Need、奖励字段和物品元数据。
+
+数据核验：
+- 392 条 questSn 均唯一；659 条 reward questSn 均唯一。
+- 15 种 GoalType 存在。当前服务端对 NPC 对话（1）、击杀（2）有专门事件路径；其它 GoalType 可通过通用 CSFinishQuestGoal 入口推进，但尚未证明其所有客户端触发方式都已复刻。
+- 奖励配置有 34 种不同物品，其中 30 种在 items.tsv 找到元数据；其余 4 种按原版缺省物品元数据处理。
+
+相关提交：
+- 数据资源：`ba59b61e223b6c1daca7e4f5b41f78978ea16dc7`（随后已将资源存储形式修正为 Base64 文本）。
+- 完整任务目录：`9a7d28ebd2dd4de6a087eed09504fc1d622f6c23`。
+- 解析索引修正：`28363c2d991883f4b6a8c702af430c8ec98c30e3`。
+- 解析测试：`cf4c82d0bf246232ae916c08f940f4d45a968654`。
+- 服务启动加载：`1ef6c9448a4cab730be6de516a69d32bd664f7d4`。
+
+状态：代码、资源、测试均已提交；最新 CI run 50367776629 与签名 APK build run 50367776803 正在执行。尚未获得该提交的通过结果，也尚未做真实游戏客户端任务链回归。
+
+## RoleDb / 管理工具审计（待移植）
+
+原始 `ZxGame/RoleDb.cs` 还包含全局角色列表、按 UID 列表、角色改名、删除保护期清理、礼品码表初始化/批量生成/列表/禁用/核销；`ZxGame/AdminTool.cs` 暴露相应管理 API。当前 Kotlin `GameDatabase.kt` 已有账号内角色列表、创建/删除标记/取消/到期清理、登录状态和角色数据等基础能力，但未发现 giftcodes 表、礼品码管理 API 或完整的 AdminTool 管理端点；角色改名与全局 UID 维度列表也未证明等价。此域继续标记为未完成，不将角色登录/删除实现误记为 RoleDb 全量移植。
