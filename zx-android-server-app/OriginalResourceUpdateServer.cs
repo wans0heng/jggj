@@ -98,6 +98,8 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 
                 var path = Uri.UnescapeDataString(target.Split('?', 2)[0]);
                 var normalized = NormalizePath(path);
+                var queryKeys = ParseQuery(target).Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase);
+                ServerLog.Info($"HTTP request {method} {path} queryKeys=[{string.Join(",", queryKeys)}] host={headers.GetValueOrDefault("Host", "-")} range={headers.GetValueOrDefault("Range", "-")}");
                 if (TryHandleGateway(method, normalized, target, headers, stream, cancellationToken))
                     return;
                 if (normalized == "/health")
@@ -126,8 +128,21 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
                     return;
                 }
 
-                if (normalized == "/filelist.txt")
+                if (normalized is "/filelist.txt" or "/insidelist.txt" or "/bundlemap.map.txt" or "/recommend.json")
                 {
+                    var suppliedPath = ResolveFile(normalized.TrimStart('/'));
+                    if (suppliedPath is not null)
+                    {
+                        await ServeFileAsync(stream, suppliedPath, method == "HEAD", headers.GetValueOrDefault("Range"), cancellationToken).ConfigureAwait(false);
+                        ServerLog.Info($"资源更新 {method} {path} -> 200 supplied-list bytes={new FileInfo(suppliedPath).Length}");
+                        return;
+                    }
+                    if (normalized is "/insidelist.txt" or "/bundlemap.map.txt" or "/recommend.json")
+                    {
+                        await WriteTextAsync(stream, 404, "Not Found", "resource list not deployed", cancellationToken);
+                        ServerLog.Warn($"资源更新缺少客户端清单：{normalized} root={_root}");
+                        return;
+                    }
                     var fileListText = await BuildFileListAsync(cancellationToken).ConfigureAwait(false);
                     await WriteBytesAsync(stream, 200, "OK", "text/plain; charset=utf-8",
                         Encoding.UTF8.GetBytes(fileListText), method == "HEAD", null, cancellationToken);
