@@ -13,12 +13,9 @@ namespace Zx.Android.Server.App;
 internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 {
     public const int Port = 8787;
-    public const int GatewayPort = 19011;
     private readonly string _root;
     private readonly string _version;
     private readonly TcpListener _listener = new(IPAddress.Any, Port);
-    private readonly TcpListener _gatewayListener = new(IPAddress.Any, GatewayPort);
-    private Task? _gatewayAcceptLoop;
     private CancellationTokenSource? _lifetime;
     private Task? _acceptLoop;
 
@@ -36,10 +33,8 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         if (_lifetime is not null) return;
         _lifetime = new CancellationTokenSource();
         _listener.Start(64);
-        _gatewayListener.Start(64);
-        _acceptLoop = AcceptLoopAsync(_listener, false, _lifetime.Token);
-        _gatewayAcceptLoop = AcceptLoopAsync(_gatewayListener, true, _lifetime.Token);
-        ServerLog.Info($"原版资源更新 HTTP 已监听 0.0.0.0:{Port}；原版登录 HTTP 网关已监听 0.0.0.0:{GatewayPort}，目录：{_root}，版本：{_version}");
+        _acceptLoop = AcceptLoopAsync(_listener, _lifetime.Token);
+        ServerLog.Info($"原版 HTTP 网关与资源更新统一监听 0.0.0.0:{Port}，目录：{_root}，版本：{_version}");
     }
 
     public async Task StopAsync()
@@ -49,22 +44,17 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         _lifetime = null;
         lifetime.Cancel();
         _listener.Stop();
-        _gatewayListener.Stop();
         try { if (_acceptLoop is not null) await _acceptLoop.ConfigureAwait(false); }
-        catch (OperationCanceledException) { }
-        catch (SocketException) { }
-        try { if (_gatewayAcceptLoop is not null) await _gatewayAcceptLoop.ConfigureAwait(false); }
         catch (OperationCanceledException) { }
         catch (SocketException) { }
         lifetime.Dispose();
         _acceptLoop = null;
-        _gatewayAcceptLoop = null;
-        ServerLog.Info($"资源更新 HTTP {Port} 与登录 HTTP 网关 {GatewayPort} 已停止");
+        ServerLog.Info($"HTTP 网关与资源更新服务 {Port} 已停止");
     }
 
     public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
 
-    private async Task AcceptLoopAsync(TcpListener listener, bool gatewayOnly, CancellationToken cancellationToken)
+    private async Task AcceptLoopAsync(TcpListener listener, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -72,11 +62,11 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
             try { client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }
-            _ = HandleClientAsync(client, gatewayOnly, cancellationToken);
+            _ = HandleClientAsync(client, cancellationToken);
         }
     }
 
-    private async Task HandleClientAsync(TcpClient client, bool gatewayOnly, CancellationToken cancellationToken)
+    private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
     {
         using (client)
         {
@@ -110,12 +100,6 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
                 var normalized = NormalizePath(path);
                 if (TryHandleGateway(method, normalized, target, headers, stream, cancellationToken))
                     return;
-                if (gatewayOnly)
-                {
-                    await WriteTextAsync(stream, 404, "Not Found", "gateway endpoint not found", cancellationToken);
-                    return;
-                }
-
                 if (normalized == "/health")
                 {
                     await WriteBytesAsync(stream, 200, "OK", "application/json; charset=utf-8",
@@ -250,8 +234,24 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
     {
         var configured = Environment.GetEnvironmentVariable("ZX_RESOURCE_BASE_URL")?.TrimEnd('/');
         if (!string.IsNullOrWhiteSpace(configured)) return configured;
+        var hostName = requestHost;
+        if (hostName.StartsWith("[", StringComparison.Ordinal))
+        {
+            var close = hostName.IndexOf(']');
+            if (close > 0) hostName = hostName[..(close + 1)];
+        }
+        else if (hostName.Contains(':'))
+        {
+            hostName = hostName[..hostName.LastIndexOf(':')];
+        }
+
+        // The legacy client is configured with 127.0.0.1:8787. Preserve loopback
+        // for its CDN base URL instead of replacing it with the server's LAN IP.
+        if (IPAddress.TryParse(hostName, out var address) && IPAddress.IsLoopback(address))
+            return $"http://{requestHost}";
+
         var publicIp = Environment.GetEnvironmentVariable("ZX_PUBLIC_IP");
-        if (string.IsNullOrWhiteSpace(publicIp)) publicIp = requestHost.Split(':')[0];
+        if (string.IsNullOrWhiteSpace(publicIp)) publicIp = hostName;
         return $"http://{publicIp}:{Port}";
     }
 
