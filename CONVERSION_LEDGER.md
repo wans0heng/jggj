@@ -900,3 +900,11 @@
 - 详细报告：`analysis/2026-12-19-assetmod-xref-method-ownership-run5.md`，提交 `278c779f02375d3b6f46943fd530e32f5971b686`；原始上下文：`analysis/2026-12-19-assetmod-exact-xref-method-context.md`。
 - 下一步分析Main.createModules完整方法体，追踪AssetMod TypeInfo读取后的helper调用、对象分配、字段写入及ModuleMgr注册；同时跟踪AssetMod静态字段和资源加载入口。
 - 本轮仅静态分析与文档记录；未修改服务端认证/游戏协议业务代码、未构建APK、未部署、未真机登录测试。
+
+
+### 2026-12-19：AssetMod createModules 调用链的下一轮精确提取
+- 在Run #5已将AssetMod三处引用定位到 `Main.createModules()` 后，复核已有 `.github/workflows/trace-modulemgr-lifecycle.yml`：它已按精确RVA导出完整 `0x10CADD8–0x10CB3F4` 方法、ModuleMgr.AddModule实现及调用者、NetMod/模块生命周期方法，并上传artifact。
+- 为避免只看7处引用附近的短窗口，新增 `Summarize AssetMod references inside Main.createModules` 步骤：从完整createModules反汇编中提取三处AssetMod xref前后指令，并列出所有直接调用 `ModuleMgr.AddModule`（RVA 0x12BC8E8）的指令，输出artifact文件 `assetmod-createModules-summary.md`。
+- 工作流修改提交：`0b8eb8003a338979de294166e28a8e130cea7771`。push将触发新一轮静态提取；待Actions产物核对后再判断AssetMod是否实际加入ModuleMgr，不能仅凭TypeInfo读取下结论。
+- 详细方法归属报告：`analysis/2026-12-19-assetmod-xref-method-ownership-run5.md`，提交 `278c779f02375d3b6f46943fd530e32f5971b686`。
+- 本轮未修改服务端认证/游戏协议代码，没有构建APK、部署或真机登录测试。
