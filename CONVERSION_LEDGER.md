@@ -788,3 +788,12 @@
 - 本轮仅复核与文档；无新Actions运行、无业务代码修改、无APK构建、无真机登录。
 
 - 2026-12-19补充：重新核对原始完整xrefs文件，较早摘要计数（35/9/56/51/53/75/11/8/13/24）与后续完整扫描计数（38/15/55/51/55/72/13/9/14/43）来自不同扫描口径/版本；当前以完整文件的后续计数为准，但两套计数均不是slot-to-class证明。扫描器仅有限窗口跟踪ADRP/ADD/部分内存指令，不建模完整控制流、ELF relocation或BSS初始化。已在报告中纠正计数口径，提交a8357799c314d4bfcbc9de12d56ef8ea19761176。
+
+
+### 2026-12-19：原版客户端 ELF / Metadata 注册结构提取成功
+- 新增 GitHub Actions 工作流 `.github/workflows/inspect-il2cpp-elf-registration.yml`，从 release asset 885431640 下载原版客户端归档，提取 arm64-v8a/libil2cpp.so 与 global-metadata.dat；本次 run 50408473537（run #1）全部步骤成功，报告已自动提交。
+- ELF 确认为 ELF64/AArch64 DYN；包含可写 LOAD 段、.data/.bss、.rela.dyn 340,522 条记录。动态符号可见 il2cpp_class_from_type、il2cpp_class_get_static_field_data 等API。这为后续追踪静态字段初始化与全局注册结构提供了基础，但当前报告仅展示重定位记录的有限摘要，尚未完成槽位反向映射。
+- Metadata 文件大小 9,068,280 bytes，SHA-256 `4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd`，magic `0xFAB11BAF`，version 27。
+- 关键限制：报告没有证明十个 Main.createModules TypeInfo槽分别对应哪些类，也没有识别AssetMod/DownloadMod的实际程序集加载路径；不能将“ELF提取成功”写成“模块映射完成”。
+- 报告：`analysis/2026-12-19-il2cpp-elf-registration-inspection.md`；workflow commit `725963aab042c18bc3cee2377094e192294bfc2d`；run: https://github.com/wans0heng/jggj/actions/runs/50408473537。
+- 本轮为二进制静态结构提取和台账更新；没有修改认证/游戏业务代码，没有构建APK或进行真机登录验证。
