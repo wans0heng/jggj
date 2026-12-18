@@ -297,6 +297,34 @@ class ProtoWireRuntimeTest {
     }
 
     @Test
+    fun byteStringReaderWriterMatchesSourceImmutableByteFieldContract() {
+        val original = byteArrayOf(4, 5, 6)
+        val value = ProtoByteString.copyFrom(original)
+        original[0] = 99
+
+        val writer = ProtoWireRuntime.Writer()
+        writer.byteString(1, value)
+        writer.byteString(2, null)
+        writer.byteStringArray(3, listOf(value, ProtoByteString.Empty))
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        assertEquals(10L, reader.readTag())
+        val decoded = reader.readByteString()
+        assertEquals(ProtoByteString.copyFrom(byteArrayOf(4, 5, 6)), decoded)
+        val exported = decoded.toByteArray()
+        exported[0] = 88
+        assertEquals(4.toByte(), decoded[0])
+
+        assertEquals(18L, reader.readTag())
+        assertTrue(reader.readByteString().isEmpty)
+        assertEquals(26L, reader.readTag())
+        assertEquals(listOf(ProtoByteString.copyFrom(byteArrayOf(4, 5, 6))), reader.readByteStringArray(26L))
+        assertEquals(26L, reader.readTag())
+        assertTrue(reader.readByteStringArray(26L).single().isEmpty)
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
     fun writerWriteToFlushesDestinationLikeDotNetStream() {
         var flushed = false
         val destination = object : java.io.ByteArrayOutputStream() {
