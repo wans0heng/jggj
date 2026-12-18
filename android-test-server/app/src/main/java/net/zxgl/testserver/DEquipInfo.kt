@@ -24,16 +24,36 @@ class DEquipInfo {
     var hasSerialElementTimes=false
         private set
 
-    var Quality:Int get()=qualityValue; set(v){qualityValue=v;hasQuality=true}
-    var EquipScore:Int get()=equipScoreValue; set(v){equipScoreValue=v;hasEquipScore=true}
-    var TotalScore:Int get()=totalScoreValue; set(v){totalScoreValue=v;hasTotalScore=true}
-    var RefineLv:Int get()=refineLvValue; set(v){refineLvValue=v;hasRefineLv=true}
-    var SerialTimes:Int get()=serialTimesValue; set(v){serialTimesValue=v;hasSerialTimes=true}
-    var ElementSn:Int get()=elementSnValue; set(v){elementSnValue=v;hasElementSn=true}
-    var ElementLv:Int get()=elementLvValue; set(v){elementLvValue=v;hasElementLv=true}
-    var SerialElementTimes:Int get()=serialElementTimesValue; set(v){serialElementTimesValue=v;hasSerialElementTimes=true}
-    var RockSnListList:MutableList<Int>? get()=rockSnValue; set(v){rockSnValue=v}
-    var RandomAttrList:MutableList<DIntKeyIntValue>? get()=randomAttrValue; set(v){randomAttrValue=v}
+    var Quality: Int
+        get() = qualityValue
+        set(v) { qualityValue=v;hasQuality=true }
+    var EquipScore: Int
+        get() = equipScoreValue
+        set(v) { equipScoreValue=v;hasEquipScore=true }
+    var TotalScore: Int
+        get() = totalScoreValue
+        set(v) { totalScoreValue=v;hasTotalScore=true }
+    var RefineLv: Int
+        get() = refineLvValue
+        set(v) { refineLvValue=v;hasRefineLv=true }
+    var SerialTimes: Int
+        get() = serialTimesValue
+        set(v) { serialTimesValue=v;hasSerialTimes=true }
+    var ElementSn: Int
+        get() = elementSnValue
+        set(v) { elementSnValue=v;hasElementSn=true }
+    var ElementLv: Int
+        get() = elementLvValue
+        set(v) { elementLvValue=v;hasElementLv=true }
+    var SerialElementTimes: Int
+        get() = serialElementTimesValue
+        set(v) { serialElementTimesValue=v;hasSerialElementTimes=true }
+    var RockSnListList: MutableList<Int>?
+        get() = rockSnValue
+        set(v) { rockSnValue=v }
+    var RandomAttrList: MutableList<DIntKeyIntValue>?
+        get() = randomAttrValue
+        set(v) { randomAttrValue=v }
 
     val isInitialized:Boolean get()=true
     val serializedSize:Int get()=encodedSize()
