@@ -44,6 +44,11 @@ for token, label in [
     ('id = 61012', "Kotlin 源码协议目录含 SCCastFire"),
     ('id = 61367', "Kotlin 源码协议目录含 CSChangeDirection"),
     ('v(4, "actualMagicSn")', "61001 field 4 名称正确"),
+    ('Message(60009, "CSSynchronizePosition"', "60009 同步位置协议已迁移"),
+    ('Message(60102, "CSCharacterControllerMoveInput"', "60102 摇杆移动协议已迁移"),
+    ('Message(60104, "CSCharacterControllerMoveStop"', "60104 移动停止协议已迁移"),
+    ('Field(5, "clientTime", WireType.FIXED64)', "60102 clientTime 为 fixed64"),
+    ('Field(4, "clientTime", WireType.FIXED64)', "60104 clientTime 为 fixed64"),
     ('m(3, "casterPosition", "DVector3")', "61011 field 3 为施法位置"),
     ('m(4, "casterDirection", "DVector3")', "61011 field 4 为施法方向"),
 ]:
