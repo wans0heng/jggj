@@ -410,3 +410,6 @@
 
 
 - 验证补充（2026-12-19）：签名 APK 工作流 `50383198928` 已成功，提交 `c535c04fa38760cbf2ef639f24ab22aad406454b`，更新了 `testserver-v0.5.21` 测试 Release，APK 文件为 `zx.server0.5.21.apk`。完整单元测试工作流 `50383198976` 编译成功，75 项测试中只有既有的 `MoveSyncProtocolTest.echoesOnlyClientMovementFieldsAndAddsRoleAndServerTime` 在第 27 行失败；日志没有报告注册测试失败，但此前未单独运行注册测试。为明确隔离注册验证，已修改 `.github/workflows/android-test-server-ci.yml`，先单独执行 `RegistrationWebTest`，再执行完整测试套件。待新一轮 CI 返回后记录单独测试结论。APK 构建成功不等同于完整单元测试通过，也不等同于真机浏览器注册验收。
+
+
+- 60103 回归修复（2026-12-19）：新 CI `50383540663` 中 `RegistrationWebTest` 独立任务成功，完整测试唯一失败为 `MoveSyncProtocolTest.echoesOnlyClientMovementFieldsAndAddsRoleAndServerTime`。回查完整客户端协议生成代码：60102 的字段1..4分别为 pos/velocity/faceDir/moveType；60103 的字段1为 roleId，字段2..5才是上述四项，字段6为 server time。此前 Kotlin 将客户端字段原编号原样复制，导致60103 field1出现 roleId 与 pos 的 wire-type 冲突。已修复 `MoveSyncProtocol.kt` 将客户端字段1..4映射到输出字段2..5，并调整测试验证字段编号、值和过滤 field5 客户端附加内容。提交：`7647cf1`、`dcbcffb`、`5f8a167`。待新 CI 确认。注意：原 C# `Build60001.BuildMoveSync` 的 raw copy 也存在相同的字段编号冲突；Android 端按协议定义修复，不照搬该处缺陷。
