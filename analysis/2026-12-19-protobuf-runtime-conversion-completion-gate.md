@@ -228,3 +228,49 @@ Android Test Server CI #37（run `50348395386`）最终结论：**success**。
 - 新增测试覆盖 ByteString 标量字段、重复字段逐项 unpacked、null/Empty 编码为空 length-delimited 字段，以及读写防御性复制。实现提交：`a0ea82231a3da7a81bcc85838f832cd343043df3`；测试提交：`c9f3fee0750b6117cf556d87af678757d40f9f5d`。
 - 注意：新增适配已提交但尚未经过下一轮 CI；也尚未把真实 C# 消息类整体迁移或接入 TCP handler。当前仍属于 protobuf runtime API 迁移阶段，不得标记整批协议消息迁移完成。
 - APK workflow #367 仍因永久签名 keystore 密码错误失败；CI #40 的 Debug APK 构建成功，不能混淆两种构建结果。
+
+
+## CI #42 通过与首个 ByteString 消息类迁移（2026-12-19）
+
+### Runtime ByteString 适配验证
+- CI #42（run `50351715256`，提交 `c9f3fee0750b6117cf556d87af678757d40f9f5d`）最终 success。
+- 静态协议检查、`:app:testDebugUnitTest`、Debug APK 构建、测试 APK artifact 上传全部成功。
+- 因此 `readByteString/readByteStringArray/byteString/byteStringArray` 适配及对应 JUnit 测试已通过自动化验证；尚无设备端验证。
+
+### 首个真实消息类：DFriendInvite
+已直接对照原始文件 `ZxProtocol/Messages/DFriendInvite.cs`，将该嵌套数据对象迁移到：
+`android-test-server/app/src/main/java/net/zxgl/testserver/DFriendInvite.kt`
+
+源字段与 Kotlin 对应关系：
+| C# 字段 | tag | wire type | 默认值 | Kotlin |
+|---|---:|---|---|---|
+| Icon | 1 | length-delimited | ByteString.Empty | ProtoByteString.Empty |
+| RoleName | 2 | length-delimited UTF-8 | "" | String |
+| RoleId | 3 | varint int64 | 0 | Long |
+| ServerName | 4 | length-delimited UTF-8 | "" | String |
+| UnionName | 5 | length-delimited UTF-8 | "" | String |
+| Power | 6 | varint int64 | 0 | Long |
+| BindTime | 7 | varint int32 | 0 | Int |
+
+已迁移的实际行为：
+- 字段 presence 标志与默认值分离；显式写入空字符串/空 ByteString仍保留 presence。
+- WriteTo按源代码字段编号顺序写入。
+- MergeFrom按原始精确 tag 解析，重复标量字段后值覆盖前值。
+- Reset清空presence并恢复源默认值。
+- SerializedSize按字段presence逐项计算，并与实际Writer.position对照测试。
+- 原始 C# 类没有 MessageID；本次没有伪造消息ID，也没有把它注册为独立TCP消息。
+
+新增测试文件：
+`android-test-server/app/src/test/java/net/zxgl/testserver/DFriendInviteTest.kt`
+覆盖七个字段的读写往返、ByteString内容、默认值/presence、Reset、重复标量字段覆盖和序列化长度一致性。
+
+提交：
+- Kotlin消息类：`9246b295d59c3f5c0d70cfd9ac3b72645af4ca20`
+- JUnit测试：`c57b95b4fcc655cfd97f26abce8f1dd0e8a5d084`
+
+### 当前验证状态
+- CI #42：ByteString runtime适配测试通过。
+- DFriendInvite新消息类测试：随CI #371运行中，尚未取得最终结论。
+- DFriendInvite尚未接入任何现有业务路径，也未做设备验证。
+- 未知字段/错误 wire type 当前由Kotlin迁移类显式拒绝；原始C#输入接口本身没有通用SkipField方法，未知字段兼容性尚需结合真实协议样本进一步验证。
+- 下一步必须先确认CI #371结果并修复其发现的问题；在此之前不开始第二个消息类。
