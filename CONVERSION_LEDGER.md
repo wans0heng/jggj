@@ -632,3 +632,14 @@
 - 完整报告：`analysis/2026-12-19-login-url-variants-sdk-callback-inventory.md`。
 - 下一步仍是解析 ILRuntime `GOEGame.LoginMod` 方法体，定位 SDK 登录/切换账号回调消费者、GET URL 构造分支、响应 token 保存和 `OnCSLogin.Token` 赋值链。服务端不恢复 UID 免密，也不接受未经验证的任意 SDK token。
 - 状态：仅静态文本提取与脱敏设备日志对照；无服务端代码改动、无 APK 构建、无 CI、无新增真机登录验证。
+
+
+## 2026-12-19 上传源码.zip：登录与重连身份链对照
+
+- 已读取用户上传归档中的 `ZxGame/Login.cs`、`ZxProtocol/Messages/CSLogin.cs`、`CSAccountReconnect.cs`，并与 Kotlin `ClientGatewayProtocol.kt`、`GameTcpProtocolServer.kt` 对照。
+- 原始 C# 30101：UID field 3、Token field 4；`HandleCSLogin` 不验证 Token，UID 缺失时使用 `guest`，随后直接返回登录成功。
+- 原始 C# 30103：UID field 3、Token field 4、HumanId field 12；重连只按 UID + HumanId/角色属主校验，不验证 Token。
+- Kotlin 当前 30101 使用服务端短期票据校验；30103 暂时拒绝旧式 UID 免密重连；角色查询和角色进入都依赖已认证 accountId。
+- 结论：不能照搬原始 C# 30101/30103 的认证入口；Kotlin 当前封闭方向正确，但需后续实现安全票据重连和客户端交接兼容。
+- 详细证据：`analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。
+- 安全处理：归档含 `gateway.pfx`、数据库和构建产物；未上传这些二进制/凭据，只提交文本分析。
