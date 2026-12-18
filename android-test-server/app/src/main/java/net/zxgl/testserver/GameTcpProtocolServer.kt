@@ -181,6 +181,9 @@ class GameTcpProtocolServer(
 
     private val running = AtomicBoolean(false)
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+    // One live TCP connection per role. Conditional removal prevents a replaced socket
+    // from overwriting the newer session's state when its worker exits.
+    private val onlineRoleSockets = ConcurrentHashMap<Long, Socket>()
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
@@ -255,6 +258,8 @@ class GameTcpProtocolServer(
             val output = client.getOutputStream()
             var activeAccountId: Long? = null
             var activeRoleId: Long? = null
+            // Kept after CSAccountLogout clears activeRoleId so disconnect persistence can finish.
+            var boundRoleId: Long? = null
             var closeAfterLogout = false
             var questBootstrapSent = false
             var currentSceneSn = TEST_SCENE_SN
@@ -624,6 +629,8 @@ class GameTcpProtocolServer(
                                 val validRole = checkNotNull(ownedRole)
                                 activeAccountId = validAccount.id
                                 activeRoleId = validRole.id
+                                bindOnlineRole(validRole.id, client)
+                                boundRoleId = validRole.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(validRole.id)
                                 database.ensureQuestState(validRole.id)
@@ -636,9 +643,10 @@ class GameTcpProtocolServer(
                                 currentXp = database.getCurrency(validRole.id, 1104).toFloat()
                                 val reconnectEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(validRole.id))
                                 maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (reconnectEquipmentBonus[10] ?: 0f)
-                                currentHp = maxHp
                                 maxMp = 120f
-                                currentMp = maxMp
+                                val restoredVitals = restoreRoleVitals(validRole.id)
+                                currentHp = restoredVitals?.first?.coerceIn(0f, maxHp) ?: maxHp
+                                currentMp = restoredVitals?.second?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
@@ -687,6 +695,7 @@ class GameTcpProtocolServer(
                         CS_ACCOUNT_LOGOUT -> {
                             // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
                             val roleId = activeRoleId
+                            // boundRoleId intentionally remains until this socket's finally block.
                             activeRoleId = null
                             activeAccountId = null
                             send(output, SC_ACCOUNT_LOGOUT, Proto.message { int32(1, 0) })
@@ -770,6 +779,8 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId")
                             } else {
                                 activeRoleId = role.id
+                                bindOnlineRole(role.id, client)
+                                boundRoleId = role.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
                                 database.ensureQuestState(role.id)
@@ -787,9 +798,10 @@ class GameTcpProtocolServer(
                                 currentXp = database.getCurrency(role.id, 1104).toFloat()
                                 val loginEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(role.id))
                                 maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (loginEquipmentBonus[10] ?: 0f)
-                                currentHp = maxHp
                                 maxMp = 120f
-                                currentMp = maxMp
+                                val restoredVitals = restoreRoleVitals(role.id)
+                                currentHp = restoredVitals?.first?.coerceIn(0f, maxHp) ?: maxHp
+                                currentMp = restoredVitals?.second?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
@@ -1318,10 +1330,42 @@ class GameTcpProtocolServer(
                 }
             } catch (e: Exception) {
                 if (running.get()) ServerLog.add(context, "TCP 会话结束：${e.javaClass.simpleName}: ${e.message}")
+            } finally {
+                // Only the currently registered socket may persist. A superseded connection
+                // must never write stale HP/MP, XP, level or position over the new session.
+                val roleId = boundRoleId
+                if (roleId != null && onlineRoleSockets.remove(roleId, client)) {
+                    try {
+                        database.updateRoleLevel(roleId, currentLevel)
+                        database.setCurrency(roleId, 1104, currentXp.toLong().coerceAtLeast(0L))
+                        database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                        database.saveRoleData(roleId, "core_progress", "${currentHp.coerceAtLeast(0f)},${currentMp.coerceAtLeast(0f)}")
+                        ServerLog.add(context, "角色断线状态已保存：roleId=$roleId level=$currentLevel xp=$currentXp scene=$currentSceneSn")
+                    } catch (e: Exception) {
+                        ServerLog.add(context, "角色断线存档失败：roleId=$roleId ${e.message}")
+                    }
+                }
             }
         }
         sockets.remove(socket)
         ServerLog.add(context, "游戏 TCP 客户端断开")
+    }
+
+    private fun bindOnlineRole(roleId: Long, socket: Socket) {
+        val previous = onlineRoleSockets.put(roleId, socket)
+        if (previous != null && previous !== socket) {
+            ServerLog.add(context, "同角色新连接接管：roleId=$roleId，关闭旧连接")
+            try { previous.close() } catch (_: Exception) { }
+        }
+    }
+
+    private fun restoreRoleVitals(roleId: Long): Pair<Float, Float>? {
+        val saved = database.loadRoleData(roleId, "core_progress") ?: return null
+        val values = saved.split(',', limit = 2)
+        if (values.size != 2) return null
+        val hp = values[0].toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: return null
+        val mp = values[1].toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: return null
+        return hp to mp
     }
 
     private fun send(output: OutputStream, messageId: Int, payload: ByteArray) {
