@@ -554,3 +554,16 @@
 
 - CI #197（run `50391021322`）在编译阶段发现本次替换时 Kotlin 字符清理字面量转义错误（`Unsupported escape sequence`，两处）。协议静态检查已通过；注册专项测试未能开始执行，故本轮不能评价认证单测结果。
 - 已将密码数组清理改为等价且无转义歧义的 `password.fill(0.toChar())`，提交：`d810288f2315016604a617e0d20e17a0a6123c97`。等待该提交后续 CI；此前签名 APK #527 结果仍需单独核对。
+
+
+### 2026-12-19：网页密码票据接入 TCP 30101（首轮实现，待 CI）
+
+- Android Test Server CI #198（run 50391223906，提交 d810288f2315016604a617e0d20e17a0a6123c97）已全部通过：协议静态检查、注册专项测试、完整单元测试、Debug APK 构建和 artifact 上传。Artifact zx-server-0.5.21-ci-198，SHA-256 07beeb3bd3bce08cff745b2e4045827ce6336cc9104b16e917ee45748690baf6，预计有效期至 2027-01-17。
+- 同一提交签名构建 #528（run 50391224050）成功，更新私有 Release testserver-v0.5.21。APK zx.server0.5.21.apk SHA-256 d7f8f2f147500e79a62ba18fd35689c057f64ea1d1d4465b3aff6e59fc644ec3。该 APK 仅包含 Base64/JVM 测试修复，不包含下面的 TCP 票据接入改动。
+- 根据同版客户端 CSLogin 协议定义，30101 field 3 为 UID、field 4 为 Token；客户端 OnSCLoginGateway 成功路径会把网关响应的 token 存入 PlayerPrefs login.ticket。运行日志亦证明 30101 field 4 为字符串凭据字段。尚未证明所有客户端版本都把该值原样送入 CSLogin field 4，因此必须以实际客户端运行日志验证。
+- 新增 TcpLoginTicket.kt：把 field 4 票据解码为 SHA-256 摘要，通过数据库回调核验 field 3 UID 绑定；guest、缺失/畸形票据和 UID 不匹配均拒绝。
+- GameDatabase 新增事务式 consumeAuthTicket(tokenDigest, expectedUid, now)：要求票据未撤销、未过期、账号启用、UID 一致，并在同一事务中将票据标记 revoked，防止同一短期票据开启第二条 TCP 登录会话。HTTP /roleList 可在 TCP 消费前使用同一票据。
+- GameTcpProtocolServer 的 30101 现要求 field 4 为上述一次性票据，成功后绑定 accountId 并返回 30102；无效/过期/已使用/UID 不匹配时关闭连接，不返回成功响应。裸 UID 登录仍不可用。
+- 30103 继续拒绝：已恢复的原始 CSAccountReconnect 仅确认 field 3 UID、field 12 HumanId，没有已确认的客户端票据字段；不能把 30101 field 4 的语义臆测套到 30103。需要另行设计客户端可传递的重连凭证。
+- 本节 TCP 改动提交：8ce0d67f2bbf413c46c986941b693d4288f798e1（数据库消费）、32f1513c07fb1a9bafca40f69ab00e09c139d2e0（UID 绑定）、b7e4c1310100f5ca003f8a57029de018ebcc1c83（认证桥接）、1c1ec63a857c882194b6d75e6be55bcf22792d4e（测试）、d5cdfd391550fb6043a5907b896e0c41e487a448（TCP 接入）。
+- 验证边界：以上 TCP 改动尚未取得 CI 结果、尚未生成包含该改动的新 APK，也未在原版客户端验证 login.ticket 是否到达 30101 field 4。不可宣称已能真机登录；30103 重连仍关闭。
