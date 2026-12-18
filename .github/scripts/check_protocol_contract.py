@@ -60,10 +60,10 @@ for token, label in [
 import re
 
 def message_block(message_id: int) -> str:
-    match = re.search(rf'Message\\({message_id},\\s*"[^"]+"', catalog)
+    match = re.search(rf'Message\({message_id},\s*"[^"]+"', catalog)
     require(match is not None, f"Kotlin 协议目录包含消息 {message_id}")
     start = match.start()
-    next_message = re.search(r'\\n\\s*Message\\(', catalog[match.end():])
+    next_message = re.search(r'\n\s*Message\(', catalog[match.end():])
     end = match.end() + next_message.start() if next_message else len(catalog)
     return catalog[start:end]
 
