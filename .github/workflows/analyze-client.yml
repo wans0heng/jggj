@@ -245,6 +245,52 @@ jobs:
           fi
           exit 0
 
+      - name: Enumerate game message hierarchy and MessageID overrides
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path("analysis-output/il2cpp")
+          dump=root/"dump.cs"
+          out=pathlib.Path("analysis-output/client-message-hierarchy.txt")
+          if not dump.exists():
+            out.write_text("dump.cs unavailable; IL2CPP metadata extraction did not produce a type dump.\\n")
+            raise SystemExit(0)
+          lines=dump.read_text(errors="ignore").splitlines()
+          # Il2CppDumper emits one TypeDefIndex marker on each type declaration.
+          headers=[i for i,line in enumerate(lines) if "TypeDefIndex:" in line and re.search(r"\\b(class|struct|interface)\\b",line)]
+          report=[
+            "# Current APK GOEGame.Message hierarchy",
+            "Source: original APK ARM64 IL2CPP metadata dump.cs",
+            "This is static metadata only; it does not prove runtime loading or server compatibility.",
+            "Type declarations scanned: "+str(len(headers)),
+          ]
+          selected=[]
+          for pos,i in enumerate(headers):
+            start=i
+            # Include namespace and attributes immediately preceding the declaration.
+            while start>0 and i-start<5 and (lines[start-1].startswith("// Namespace:") or lines[start-1].startswith("[") or lines[start-1].strip()==""):
+              start-=1
+            end=headers[pos+1] if pos+1<len(headers) else min(len(lines),i+500)
+            block=lines[start:end]
+            decl=lines[i]
+            ns=next((x.split(":",1)[1].strip() for x in reversed(lines[max(0,i-5):i]) if x.startswith("// Namespace:")),"")
+            # Preserve all game-message namespace types and any explicit MessageBase descendants.
+            if ns=="GOEGame.Message" or re.search(r":\\s*(?:GOEGame\\.Message\\.)?MessageBase\\b|IMessageBase",decl):
+              selected.append((ns,decl,block))
+          report.append("Selected message-related declarations: "+str(len(selected)))
+          for ns,decl,block in selected:
+            report += ["", "===== "+(ns or "(namespace unresolved)")+" =====", decl]
+            # Keep declarations, fields, constructors, message ID accessors, protobuf read/write methods.
+            for line in block:
+              if line==decl: continue
+              if re.search(r"MessageID|\.ctor|static |readonly |const |WriteTo|MergeFrom|Builder|ParseFrom|Serialize|GetType|TypeDefIndex|Slot:|private .*;|public .*;",line):
+                report.append(line[:700])
+          out.write_text("\\n".join(report)+"\\n")
+          print("Wrote",out,"types",len(selected),"bytes",out.stat().st_size)
+          PY
+
       - name: Extract login and role protocol schemas
         if: always()
         run: |
@@ -793,6 +839,7 @@ jobs:
           cp analysis-output/il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-index.txt 2>/dev/null || true
           cp analysis-output/il2cpp-network-helper-disassembly.txt analysis/client-il2cpp-network-helper-disassembly.txt 2>/dev/null || true
           cp analysis-output/client-login-server-flow-disassembly.txt analysis/client-login-server-flow-disassembly.txt 2>/dev/null || true
+          cp analysis-output/client-message-hierarchy.txt analysis/client-message-hierarchy.txt 2>/dev/null || true
           cp analysis-output/apk-runtime-payload-index.txt analysis/client-apk-runtime-payload-index.txt 2>/dev/null || true
           cp analysis-output/runtime-payload-inspection.md analysis/client-runtime-payload-inspection.md 2>/dev/null || true
           git config user.name "github-actions[bot]"
