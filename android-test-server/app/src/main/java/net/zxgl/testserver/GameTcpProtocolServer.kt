@@ -13,6 +13,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicInteger
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
@@ -106,6 +108,7 @@ class GameTcpProtocolServer(
         private const val CS_QUERY_SUB_LINE_LOAD = 60099
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
+        private const val CS_MAGIC_EQUIP = 32907
         private const val CS_QUERY_QUEST_LIST = 32801
         private const val CS_QUERY_ATTRIBUTES = 61350
         private const val CS_NPC_DIALOG = 61201
@@ -763,7 +766,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyExpSnapshot(role.id))
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 // SyncFullState sends the unlocked skill snapshot after bag/currency state.
-                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo())
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
@@ -1154,8 +1157,21 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "拒绝 CSGetMagicInfo：角色记录不存在 roleId=$roleId")
                                 } else {
                                     ServerLog.add(context, "处理 CSGetMagicInfo：roleId=$roleId，返回已配置的初始技能槽")
-                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo())
+                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 }
+                            }
+                        }
+                        CS_MAGIC_EQUIP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("技能装配前尚未登录角色")
+                            val requested = Proto.readRepeatedInt32Field(payload, 1)
+                            val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
+                            val result = handleMagicEquip(roleId, currentLevel, group, requested)
+                            send(output, 32908, scMagicEquipAck(roleId, group, result))
+                            if (result == 0) {
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                ServerLog.add(context, "技能装配保存：roleId=$roleId group=$group skills=$requested")
+                            } else {
+                                ServerLog.add(context, "技能装配拒绝：roleId=$roleId group=$group result=$result skills=$requested")
                             }
                         }
                         CS_CLIENT_PATCH_TEST -> {
@@ -1371,29 +1387,92 @@ class GameTcpProtocolServer(
         bytes(1, Proto.message { int32(1, currencyKey); int64(2, value) })
         if (currencyKey == 1104 && delta > 0L) int64(5, delta)
     }
+    private data class MagicDef(val sn: Int, val skillId: Int, val requireLevel: Int)
+
+    // Initial source-verified subset from the uploaded magic.tsv. Unknown SNs are rejected,
+    // never accepted on the basis of a client-supplied value.
+    private val magicDefs = mapOf(
+        101 to MagicDef(101, 1, 0),
+        1201 to MagicDef(1201, 12, 1), 1202 to MagicDef(1202, 12, 2),
+        1203 to MagicDef(1203, 12, 3), 1204 to MagicDef(1204, 12, 5),
+        1205 to MagicDef(1205, 12, 7), 1206 to MagicDef(1206, 12, 10),
+        1207 to MagicDef(1207, 12, 13),
+        1301 to MagicDef(1301, 13, 4), 1302 to MagicDef(1302, 13, 7),
+        1303 to MagicDef(1303, 13, 9), 1304 to MagicDef(1304, 13, 11),
+        1305 to MagicDef(1305, 13, 13), 1306 to MagicDef(1306, 13, 15),
+        1307 to MagicDef(1307, 13, 17),
+        1401 to MagicDef(1401, 14, 3), 1402 to MagicDef(1402, 14, 5),
+        1403 to MagicDef(1403, 14, 7), 1404 to MagicDef(1404, 14, 9),
+        1405 to MagicDef(1405, 14, 11), 1406 to MagicDef(1406, 14, 13),
+        1407 to MagicDef(1407, 14, 15), 1408 to MagicDef(1408, 14, 17),
+        1501 to MagicDef(1501, 15, 6), 1502 to MagicDef(1502, 15, 8),
+        1503 to MagicDef(1503, 15, 10), 1504 to MagicDef(1504, 15, 12),
+        1505 to MagicDef(1505, 15, 14), 1506 to MagicDef(1506, 15, 15),
+        1507 to MagicDef(1507, 15, 16)
+    )
+    private val magicSlotLimit = 10
+
+    private fun loadMagicEquipGroups(roleId: Long): JSONObject {
+        val raw = database.loadRoleData(roleId, "magic_equip") ?: return JSONObject()
+        return try { JSONObject(raw).optJSONObject("Slots") ?: JSONObject() } catch (_: Exception) { JSONObject() }
+    }
+
+    private fun magicEquipList(roleId: Long, group: Int = 0): List<Int> {
+        val slots = loadMagicEquipGroups(roleId)
+        val primary = slots.optJSONArray(group.toString())
+        if (primary != null && primary.length() > 0) return (0 until primary.length()).map { primary.optInt(it) }
+        val keys = slots.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+        for (key in keys) {
+            val list = slots.optJSONArray(key) ?: continue
+            if (list.length() > 0) return (0 until list.length()).map { list.optInt(it) }
+        }
+        return emptyList()
+    }
+
+    private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
+        if (group < 0) return 3
+        if (sns.size > magicSlotLimit) return 3
+        if (sns.distinct().size != sns.size) return 2
+        if (sns.any { sn -> magicDefs[sn]?.let { it.requireLevel <= roleLevel } != true }) return 1
+        val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
+            put(group.toString(), JSONArray().also { array -> sns.forEach(array::put) })
+        })
+        return if (database.saveRoleData(roleId, "magic_equip", root.toString())) 0 else 3
+    }
+
+    private fun magicSlotsBytes(roleId: Long, sns: List<Int>, outerField: Int): ByteArray {
+        val chunks = sns.mapIndexed { loc, sn ->
+            val def = magicDefs[sn] ?: MagicDef(sn, sn, 0)
+            val magic = Proto.message {
+                int32(1, def.skillId)
+                int32(2, database.getMagicLevel(roleId, sn))
+                bool(3, true)
+                int32(4, sn)
+                bool(5, false)
+            }
+            Proto.message { int32(1, loc); bytes(2, magic) }
+        }
+        return Proto.message { chunks.forEach { bytes(outerField, it) } }
+    }
+
+    private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
+        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group), 2) else ByteArray(0)
+        return Proto.message {
+            int32(1, result)
+            if (slots.isNotEmpty()) raw(slots)
+            int32(3, group)
+        }
+    }
+
     /**
      * SCGetMagicInfo(32902): SCGetMagicInfo.field1 is repeated DMagicSlot directly.
      * Match the reference Magic.cs default loadout: loc0 -> skill 1/wrapper 101,
      * loc1 -> skill 12/wrapper 1201. Do not wrap slots in an extra DMagicInfo.
      */
-    private fun scGetMagicInfo(): ByteArray {
-        fun slot(loc: Int, skillId: Int, wrapperSn: Int): ByteArray {
-            val magic = Proto.message {
-                int32(1, skillId)
-                int32(2, 1)
-                bool(3, true)
-                int32(4, wrapperSn)
-                bool(5, false)
-            }
-            return Proto.message {
-                int32(1, loc)
-                bytes(2, magic)
-            }
-        }
-        return Proto.message {
-            bytes(1, slot(0, 1, 101))
-            bytes(1, slot(1, 12, 1201))
-        }
+    private fun scGetMagicInfo(roleId: Long): ByteArray {
+        val sns = magicEquipList(roleId)
+        if (sns.isNotEmpty()) return magicSlotsBytes(roleId, sns, 1)
+        return magicSlotsBytes(roleId, listOf(101, 1201), 1)
     }
 
     /**
