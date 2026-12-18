@@ -495,48 +495,762 @@ NOT FOUND IN DUMP OR METADATA OUTPUT
 ===== FULL CLIENT TYPE DECLARATIONS =====
 
 --- TYPE TcpClient ---
-pu
-pr
+public class TcpClient : IDisposable // TypeDefIndex: 3174
+{
+	// Fields
+	private Socket m_ClientSocket; // 0x10
+	private bool m_Active; // 0x18
+	private NetworkStream m_DataStream; // 0x20
+	private AddressFamily m_Family; // 0x28
+	private bool m_CleanedUp; // 0x2C
+
+	// Properties
+	public Socket Client { get; set; }
+	public int ReceiveTimeout { set; }
+	public int SendTimeout { set; }
+	public bool NoDelay { set; }
+
+	// Methods
+
+	// RVA: 0x11AC380 Offset: 0x11AC380 VA: 0x11AC380
+	public void .ctor(AddressFamily family) { }
+
+	// RVA: 0x11AC51C Offset: 0x11AC51C VA: 0x11AC51C
+	public Socket get_Client() { }
+
+	// RVA: 0x11AC524 Offset: 0x11AC524 VA: 0x11AC524
+	public void set_Client(Socket value) { }
+
+	// RVA: 0x11AC52C Offset: 0x11AC52C VA: 0x11AC52C
+	public IAsyncResult BeginConnect(string host, int port, AsyncCallback requestCallback, object state) { }
+
+	// RVA: 0x11AC5A4 Offset: 0x11AC5A4 VA: 0x11AC5A4
+	public void EndConnect(IAsyncResult asyncResult) { }
+
+	// RVA: 0x11AC608 Offset: 0x11AC608 VA: 0x11AC608
+	public NetworkStream GetStream() { }
+
+	// RVA: 0x11AC740 Offset: 0x11AC740 VA: 0x11AC740
+	public void Close() { }
+
+	// RVA: 0x11AC7EC Offset: 0x11AC7EC VA: 0x11AC7EC Slot: 5
+	protected virtual void Dispose(bool disposing) { }
+
+	// RVA: 0x11AC990 Offset: 0x11AC990 VA: 0x11AC990 Slot: 4
+	public void Dispose() { }
+
+	// RVA: 0x11AC9A0 Offset: 0x11AC9A0 VA: 0x11AC9A0 Slot: 1
+	protected override void Finalize() { }
+
+	// RVA: 0x11ACA14 Offset: 0x11ACA14 VA: 0x11ACA14
+	public void set_ReceiveTimeout(int value) { }
+
+	// RVA: 0x11ACA38 Offset: 0x11ACA38 VA: 0x11ACA38
+	public void set_SendTimeout(int value) { }
+
+	// RVA: 0x11ACA5C Offset: 0x11ACA5C VA: 0x11ACA5C
+	public void set_NoDelay(bool value) { }
+
+	// RVA: 0x11AC4A8 Offset: 0x11AC4A8 VA: 0x11AC4A8
+	private void initialize() { }
+}
+
+// Namespace: System.Net.Sockets
+
+private class TcpClient.ByteStream // TypeDefIndex: 10688
+{
+	// Fields
+	private byte[] mBuffer; // 0x10
+	private int mPosition; // 0x18
+	private int mLength; // 0x1C
+	private int mBufferSize; // 0x20
+
+	// Properties
+	public int AvailableLength { get; }
+
+	// Methods
+
+	// RVA: 0x10C18FC Offset: 0x10C18FC VA: 0x10C18FC
+	public int get_AvailableLength() { }
+
+	// RVA: 0x10C1904 Offset: 0x10C1904 VA: 0x10C1904
+	public void .ctor(int size = 65536) { }
+
+	// RVA: 0x10C1974 Offset: 0x10C1974 VA: 0x10C1974
+	public void Init() { }
+
+	// RVA: 0x10C197C Offset: 0x10C197C VA: 0x10C197C
+	public void AddBuffer(byte[] data, int length) { }
+
+	// RVA: 0x10C1A14 Offset: 0x10C1A14 VA: 0x10C1A14
+	public ArraySegment<byte> Peek(int count) { }
+
+	// RVA: 0x10C1ACC Offset: 0x10C1ACC VA: 0x10C1ACC
+	public ArraySegment<byte> ReadZeroCopy(int count) { }
+
+	// RVA: 0x10C1B98 Offset: 0x10C1B98 VA: 0x10C1B98
+	public void Rebuild() { }
+
+	// RVA: 0x10C1BE0 Offset: 0x10C1BE0 VA: 0x10C1BE0 Slot: 3
+	public override string ToString() { }
+}
+
+// Namespace: 
+
 
 --- TYPE GameClient ---
 TYPE DECLARATION NOT FOUND
 
 --- TYPE ServiceRequest ---
-in
+internal class ServiceRequest : ServiceMessage, IDisposable // TypeDefIndex: 7776
+{
+	// Fields
+	private bool _disposed; // 0x20
+	private readonly IDictionary<string, string> _parameters; // 0x28
+	[CompilerGeneratedAttribute] // RVA: 0x992FF8 Offset: 0x992FF8 VA: 0x992FF8
+	private Uri <Endpoint>k__BackingField; // 0x30
+	[CompilerGeneratedAttribute] // RVA: 0x993008 Offset: 0x993008 VA: 0x993008
+	private string <ResourcePath>k__BackingField; // 0x38
+	[CompilerGeneratedAttribute] // RVA: 0x993018 Offset: 0x993018 VA: 0x993018
+	private HttpMethod <Method>k__BackingField; // 0x40
+	[CompilerGeneratedAttribute] // RVA: 0x993028 Offset: 0x993028 VA: 0x993028
+	private bool <UseChunkedEncoding>k__BackingField; // 0x44
+	[CompilerGeneratedAttribute] // RVA: 0x993038 Offset: 0x993038 VA: 0x993038
+	private bool <ParametersInUri>k__BackingField; // 0x45
+
+	// Properties
+	public Uri Endpoint { get; set; }
+	public string ResourcePath { get; set; }
+	public HttpMethod Method { get; set; }
+	public IDictionary<string, string> Parameters { get; }
+	public bool IsRepeatable { get; }
+	public bool UseChunkedEncoding { get; set; }
+	public bool ParametersInUri { get; set; }
+
+	// Methods
+
+	[CompilerGeneratedAttribute] // RVA: 0x9963B0 Offset: 0x9963B0 VA: 0x9963B0
+	// RVA: 0x10177F0 Offset: 0x10177F0 VA: 0x10177F0
+	public Uri get_Endpoint() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9963C0 Offset: 0x9963C0 VA: 0x9963C0
+	// RVA: 0x10177F8 Offset: 0x10177F8 VA: 0x10177F8
+	public void set_Endpoint(Uri value) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9963D0 Offset: 0x9963D0 VA: 0x9963D0
+	// RVA: 0x1017800 Offset: 0x1017800 VA: 0x1017800
+	public string get_ResourcePath() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9963E0 Offset: 0x9963E0 VA: 0x9963E0
+	// RVA: 0x1017808 Offset: 0x1017808 VA: 0x1017808
+	public void set_ResourcePath(string value) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9963F0 Offset: 0x9963F0 VA: 0x9963F0
+	// RVA: 0x1017810 Offset: 0x1017810 VA: 0x1017810
+	public HttpMethod get_Method() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x996400 Offset: 0x996400 VA: 0x996400
+	// RVA: 0x1017818 Offset: 0x1017818 VA: 0x1017818
+	public void set_Method(HttpMethod value) { }
+
+	// RVA: 0x1017820 Offset: 0x1017820 VA: 0x1017820
+	public IDictionary<string, string> get_Parameters() { }
+
+	// RVA: 0x1015774 Offset: 0x1015774 VA: 0x1015774
+	public bool get_IsRepeatable() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x996410 Offset: 0x996410 VA: 0x996410
+	// RVA: 0x1017828 Offset: 0x1017828 VA: 0x1017828
+	public bool get_UseChunkedEncoding() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x996420 Offset: 0x996420 VA: 0x996420
+	// RVA: 0x1017830 Offset: 0x1017830 VA: 0x1017830
+	public void set_UseChunkedEncoding(bool value) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x996430 Offset: 0x996430 VA: 0x996430
+	// RVA: 0x101783C Offset: 0x101783C VA: 0x101783C
+	public bool get_ParametersInUri() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x996440 Offset: 0x996440 VA: 0x996440
+	// RVA: 0x1017844 Offset: 0x1017844 VA: 0x1017844
+	public void set_ParametersInUri(bool value) { }
+
+	// RVA: 0x1017850 Offset: 0x1017850 VA: 0x1017850
+	public string BuildRequestUri() { }
+
+	// RVA: 0x1017530 Offset: 0x1017530 VA: 0x1017530
+	public Stream BuildRequestContent() { }
+
+	// RVA: 0x10179BC Offset: 0x10179BC VA: 0x10179BC
+	private bool IsParameterInUri() { }
+
+	// RVA: 0x100A28C Offset: 0x100A28C VA: 0x100A28C Slot: 7
+	public void Dispose() { }
+
+	// RVA: 0x1017A08 Offset: 0x1017A08 VA: 0x1017A08 Slot: 8
+	protected virtual void Dispose(bool disposing) { }
+
+	// RVA: 0x1007BA0 Offset: 0x1007BA0 VA: 0x1007BA0
+	public void .ctor() { }
+}
+
+// Namespace: Aliyun.OSS.Commands
+
 
 --- TYPE ServiceResponse ---
-in
+internal abstract class ServiceResponse : ServiceMessage, IDisposable // TypeDefIndex: 7623
+{
+	// Properties
+	public abstract HttpStatusCode StatusCode { get; }
+	public abstract Exception Failure { get; }
+
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 8
+	public abstract HttpStatusCode get_StatusCode();
+
+	// RVA: -1 Offset: -1 Slot: 9
+	public abstract Exception get_Failure();
+
+	// RVA: 0x1017A84 Offset: 0x1017A84 VA: 0x1017A84 Slot: 10
+	public virtual bool IsSuccessful() { }
+
+	// RVA: 0x1017AAC Offset: 0x1017AAC VA: 0x1017AAC Slot: 11
+	public virtual void EnsureSuccessful() { }
+
+	// RVA: 0xFF9DCC Offset: 0xFF9DCC VA: 0xFF9DCC Slot: 7
+	public void Dispose() { }
+
+	// RVA: 0x1017B38 Offset: 0x1017B38 VA: 0x1017B38 Slot: 12
+	protected virtual void Dispose(bool disposing) { }
+
+	// RVA: 0x1017B3C Offset: 0x1017B3C VA: 0x1017B3C
+	protected void .ctor() { }
+}
+
+// Namespace: Aliyun.OSS.Common.Communication
+
 
 --- TYPE PreLoginCallback ---
-pr
-pu
+private sealed class PreLoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8097
+{
+	// Fields
+	public PreLoginCallback <>4__this; // 0x10
+	public AndroidJavaObject fatigueBaseInfo; // 0x18
+
+	// Methods
+
+	// RVA: 0x2273E78 Offset: 0x2273E78 VA: 0x2273E78
+	public void .ctor() { }
+
+	// RVA: 0x2283024 Offset: 0x2283024 VA: 0x2283024
+	internal void <getFatigueManageBaseInfo>b__0() { }
+}
+
+// Namespace: WMOnePlugin
+
+public class PreLoginCallback : AndroidJavaProxy // TypeDefIndex: 8098
+{
+	// Fields
+	private WMOneFetchAntiAddictionInfoCallback callback; // 0x20
+
+	// Methods
+
+	// RVA: 0x2273C4C Offset: 0x2273C4C VA: 0x2273C4C
+	internal void .ctor(WMOneFetchAntiAddictionInfoCallback callback) { }
+
+	// RVA: 0x2273CDC Offset: 0x2273CDC VA: 0x2273CDC
+	internal void getFatigueManageBaseInfo(AndroidJavaObject fatigueBaseInfo) { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA2945C Offset: 0xA2945C VA: 0xA2945C
+
 
 --- TYPE LoginCallback ---
-pr
-pr
+private sealed class LoginCallback.<>c__DisplayClass1_0 // TypeDefIndex: 8114
+{
+	// Fields
+	public WMOneLoginSuccessResult model; // 0x10
+
+	// Methods
+
+	// RVA: 0x2270F64 Offset: 0x2270F64 VA: 0x2270F64
+	public void .ctor() { }
+
+	// RVA: 0x22826F0 Offset: 0x22826F0 VA: 0x22826F0
+	internal void <onLoginSucceed>b__0() { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA294CC Offset: 0xA294CC VA: 0xA294CC
+
+private sealed class LoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8115
+{
+	// Fields
+	public WMOneLoginFailResult model; // 0x10
+
+	// Methods
+
+	// RVA: 0x22716D0 Offset: 0x22716D0 VA: 0x22716D0
+	public void .ctor() { }
+
+	// RVA: 0x228276C Offset: 0x228276C VA: 0x228276C
+	internal void <onLoginFailed>b__0() { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA294DC Offset: 0xA294DC VA: 0xA294DC
+
 
 --- TYPE GetRoleInfoListCallback ---
-pr
-pu
+private sealed class GetRoleInfoListCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8104
+{
+	// Fields
+	public GetRoleInfoListCallback <>4__this; // 0x10
+	public int code; // 0x18
+	public string msg; // 0x20
+	public List<WMOneUserRoleInfo> wmOneUserRoleInfos; // 0x28
+
+	// Methods
+
+	// RVA: 0x226EB94 Offset: 0x226EB94 VA: 0x226EB94
+	public void .ctor() { }
+
+	// RVA: 0x2281F30 Offset: 0x2281F30 VA: 0x2281F30
+	internal void <onGetUserRoleInfo>b__0() { }
+}
+
+// Namespace: WMOnePlugin
+
+public class GetRoleInfoListCallback : AndroidJavaProxy // TypeDefIndex: 8105
+{
+	// Fields
+	private WMOneRedeemCodeGetUserRoleInfoCallback callback; // 0x20
+
+	// Methods
+
+	// RVA: 0x226E54C Offset: 0x226E54C VA: 0x226E54C
+	internal void .ctor(WMOneRedeemCodeGetUserRoleInfoCallback callback) { }
+
+	// RVA: 0x226E5DC Offset: 0x226E5DC VA: 0x226E5DC
+	internal void onGetUserRoleInfo(int code, string msg, AndroidJavaObject roleInfos) { }
+}
+
+// Namespace: WMOnePlugin
+
 
 --- TYPE WMOneLoginSuccessResult ---
-pu
+public class WMOneLoginSuccessResult // TypeDefIndex: 8202
+{
+	// Fields
+	public string userId; // 0x10
+	public string token; // 0x18
+	public bool isNewUser; // 0x20
+	public long prevLoginTime; // 0x28
+
+	// Methods
+
+	// RVA: 0x2271204 Offset: 0x2271204 VA: 0x2271204
+	public void .ctor() { }
+}
+
+// Namespace: WMOnePlugin
+
 
 --- TYPE WMOneUserRoleInfo ---
-pu
+public class WMOneUserRoleInfo // TypeDefIndex: 8213
+{
+	// Fields
+	public string userId; // 0x10
+	public string roleId; // 0x18
+	public string roleName; // 0x20
+	public string serverId; // 0x28
+	public string serverName; // 0x30
+	public string lastLoginTime; // 0x38
+	public int level; // 0x40
+	public int gender; // 0x44
+	public int occupation; // 0x48
+
+	// Methods
+
+	// RVA: 0x226EB9C Offset: 0x226EB9C VA: 0x226EB9C
+	public void .ctor() { }
+
+	[JsonConstructorAttribute] // RVA: 0xA297C0 Offset: 0xA297C0 VA: 0xA297C0
+	[PreserveAttribute] // RVA: 0xA297C0 Offset: 0xA297C0 VA: 0xA297C0
+	// RVA: 0x2280228 Offset: 0x2280228 VA: 0x2280228
+	public void .ctor(string userId, string roleId, string roleName, string serverId, string serverName, string lastLoginTime, int level, int gender, int occupation) { }
+}
+
+// Namespace: WMOnePlugin
+
 
 --- TYPE MessageBase ---
-pu
-pu
+public abstract class MessageBase // TypeDefIndex: 1724
+{
+	// Fields
+	private static byte[] header; // 0x0
+	private int _type; // 0x10
+	private NtlmFlags _flags; // 0x14
+
+	// Properties
+	public NtlmFlags Flags { get; set; }
+	public int Type { get; }
+
+	// Methods
+
+	// RVA: 0x22429C8 Offset: 0x22429C8 VA: 0x22429C8
+	protected void .ctor(int messageType) { }
+
+	// RVA: 0x22429F4 Offset: 0x22429F4 VA: 0x22429F4
+	public NtlmFlags get_Flags() { }
+
+	// RVA: 0x22429FC Offset: 0x22429FC VA: 0x22429FC
+	public void set_Flags(NtlmFlags value) { }
+
+	// RVA: 0x2242A04 Offset: 0x2242A04 VA: 0x2242A04
+	public int get_Type() { }
+
+	// RVA: 0x2242A0C Offset: 0x2242A0C VA: 0x2242A0C
+	protected byte[] PrepareMessage(int messageSize) { }
+
+	// RVA: 0x2242B20 Offset: 0x2242B20 VA: 0x2242B20 Slot: 4
+	protected virtual void Decode(byte[] message) { }
+
+	// RVA: 0x2242CBC Offset: 0x2242CBC VA: 0x2242CBC
+	protected bool CheckHeader(byte[] message) { }
+
+	// RVA: -1 Offset: -1 Slot: 5
+	public abstract byte[] GetBytes();
+
+	// RVA: 0x2242DF4 Offset: 0x2242DF4 VA: 0x2242DF4
+	private static void .cctor() { }
+}
+
+// Namespace: Mono.Security.Protocol.Ntlm
+
+public abstract class MessageBase : IMessage // TypeDefIndex: 10754
+{
+	// Properties
+	public virtual uint MessageID { get; }
+
+	// Methods
+
+	// RVA: 0x10D6B0C Offset: 0x10D6B0C VA: 0x10D6B0C Slot: 7
+	public virtual uint get_MessageID() { }
+
+	// RVA: -1 Offset: -1 Slot: 8
+	public abstract void WriteTo(ICodedOutputStream output);
+
+	// RVA: -1 Offset: -1 Slot: 9
+	public abstract void MergeFrom(ICodedInputStream input);
+
+	// RVA: -1 Offset: -1 Slot: 10
+	public abstract void Reset();
+
+	// RVA: 0x10D6B14 Offset: 0x10D6B14 VA: 0x10D6B14
+	protected void .ctor() { }
+}
+
+// Namespace: GOEGame.Message
+public interface IMessage // TypeDefIndex: 10755
+{
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract void WriteTo(ICodedOutputStream output);
+
+	// RVA: -1 Offset: -1 Slot: 1
+	public abstract void MergeFrom(ICodedInputStream input);
+
+	// RVA: -1 Offset: -1 Slot: 2
+	public abstract void Reset();
+}
+
+// Namespace: GOEGame.Message
+
 
 --- TYPE IMessageBase ---
-pu
+public abstract class IMessageBase // TypeDefIndex: 8335
+{
+	// Properties
+	public virtual uint MessageID { get; }
+
+	// Methods
+
+	// RVA: 0x17E20D4 Offset: 0x17E20D4 VA: 0x17E20D4 Slot: 4
+	public virtual uint get_MessageID() { }
+
+	// RVA: -1 Offset: -1 Slot: 5
+	public abstract void WriteTo(ICodedOutputStream s);
+
+	// RVA: -1 Offset: -1 Slot: 6
+	public abstract void MergeFrom(ICodedInputStream s);
+
+	// RVA: -1 Offset: -1 Slot: 7
+	public abstract uint BytesSize();
+
+	// RVA: 0x17E20DC Offset: 0x17E20DC VA: 0x17E20DC
+	protected void .ctor() { }
+}
+
+// Namespace: Google.ProtocolBuffers
+public interface IMessageLite // TypeDefIndex: 8336
+{
+	// Properties
+	public abstract bool IsInitialized { get; }
+	public abstract int SerializedSize { get; }
+	public abstract IMessageLite WeakDefaultInstanceForType { get; }
+
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract bool get_IsInitialized();
+
+	// RVA: -1 Offset: -1 Slot: 1
+	public abstract void WriteTo(ICodedOutputStream output);
+
+	// RVA: -1 Offset: -1 Slot: 2
+	public abstract void WriteDelimitedTo(Stream output);
+
+	// RVA: -1 Offset: -1 Slot: 3
+	public abstract int get_SerializedSize();
+
+	// RVA: -1 Offset: -1 Slot: 4
+	public abstract bool Equals(object other);
+
+	// RVA: -1 Offset: -1 Slot: 5
+	public abstract int GetHashCode();
+
+	// RVA: -1 Offset: -1 Slot: 6
+	public abstract string ToString();
+
+	// RVA: -1 Offset: -1 Slot: 7
+	public abstract ByteString ToByteString();
+
+	// RVA: -1 Offset: -1 Slot: 8
+	public abstract byte[] ToByteArray();
+
+	// RVA: -1 Offset: -1 Slot: 9
+	public abstract void WriteTo(Stream output);
+
+	// RVA: -1 Offset: -1 Slot: 10
+	public abstract IBuilderLite WeakCreateBuilderForType();
+
+	// RVA: -1 Offset: -1 Slot: 11
+	public abstract IBuilderLite WeakToBuilder();
+
+	// RVA: -1 Offset: -1 Slot: 12
+	public abstract IMessageLite get_WeakDefaultInstanceForType();
+}
+
+// Namespace: Google.ProtocolBuffers
+public interface IMessageLite<TMessage> : IMessageLite // TypeDefIndex: 8337
+{
+	// Properties
+	public abstract TMessage DefaultInstanceForType { get; }
+
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract TMessage get_DefaultInstanceForType();
+	/* GenericInstMethod :
+	|
+	|-RVA: -1 Offset: -1
+	|-IMessageLite<object>.get_DefaultInstanceForType
+	*/
+}
+
+// Namespace: Google.ProtocolBuffers
+public interface IMessageLite<TMessage, TBuilder> : IMessageLite<TMessage>, IMessageLite // TypeDefIndex: 8338
+{
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract TBuilder CreateBuilderForType();
+	/* GenericInstMethod :
+	|
+	|-RVA: -1 Offset: -1
+	|-IMessageLite<object, object>.CreateBuilderForType
+	*/
+
+	// RVA: -1 Offset: -1 Slot: 1
+	public abstract TBuilder ToBuilder();
+	/* GenericInstMethod :
+	|
+	|-RVA: -1 Offset: -1
+	|-IMessageLite<object, object>.ToBuilder
+	*/
+}
+
+// Namespace: Google.ProtocolBuffers
+public interface IRpcServerStub : IDisposable // TypeDefIndex: 8339
+{
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract IMessageLite CallMethod(string methodName, ICodedInputStream input, ExtensionRegistry registry);
+}
+
+// Namespace: Google.ProtocolBuffers
+public interface IRpcDispatch // TypeDefIndex: 8340
+{
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract TMessage CallMethod<TMessage, TBuilder>(string method, IMessageLite request, IBuilderLite<TMessage, TBuilder> response);
+	/* GenericInstMethod :
+	|
+	|-RVA: -1 Offset: -1
+	|-IRpcDispatch.CallMethod<object, object>
+	*/
+}
+
+// Namespace: Google.ProtocolBuffers
+
 
 --- TYPE DVector3 ---
-pu
+public struct DVector3 : IMessage // TypeDefIndex: 10743
+{
+	// Fields
+	private bool hasX; // 0x0
+	private float x_; // 0x4
+	private bool hasY; // 0x8
+	private float y_; // 0xC
+	private bool hasZ; // 0x10
+	private float z_; // 0x14
+	private int memoizedSerializedSize; // 0x18
+
+	// Properties
+	public bool HasX { get; }
+	public float X { get; set; }
+	public bool HasY { get; }
+	public float Y { get; set; }
+	public bool HasZ { get; }
+	public float Z { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+
+	// Methods
+
+	// RVA: 0x1487E90 Offset: 0x1487E90 VA: 0x1487E90
+	public bool get_HasX() { }
+
+	// RVA: 0x1487E98 Offset: 0x1487E98 VA: 0x1487E98
+	public float get_X() { }
+
+	// RVA: 0x1487EA0 Offset: 0x1487EA0 VA: 0x1487EA0
+	public void set_X(float value) { }
+
+	// RVA: 0x1487EB0 Offset: 0x1487EB0 VA: 0x1487EB0
+	public bool get_HasY() { }
+
+	// RVA: 0x1487EB8 Offset: 0x1487EB8 VA: 0x1487EB8
+	public float get_Y() { }
+
+	// RVA: 0x1487EC0 Offset: 0x1487EC0 VA: 0x1487EC0
+	public void set_Y(float value) { }
+
+	// RVA: 0x1487ED0 Offset: 0x1487ED0 VA: 0x1487ED0
+	public bool get_HasZ() { }
+
+	// RVA: 0x1487ED8 Offset: 0x1487ED8 VA: 0x1487ED8
+	public float get_Z() { }
+
+	// RVA: 0x1487EE0 Offset: 0x1487EE0 VA: 0x1487EE0
+	public void set_Z(float value) { }
+
+	// RVA: 0x1487EF0 Offset: 0x1487EF0 VA: 0x1487EF0
+	public bool get_IsInitialized() { }
+
+	// RVA: 0x1487EF8 Offset: 0x1487EF8 VA: 0x1487EF8 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+
+	// RVA: 0x14880F4 Offset: 0x14880F4 VA: 0x14880F4 Slot: 6
+	public void Reset() { }
+
+	// RVA: 0x148810C Offset: 0x148810C VA: 0x148810C
+	public int get_SerializedSize() { }
+
+	// RVA: 0x1488124 Offset: 0x1488124 VA: 0x1488124
+	private int CalcSerializedSize() { }
+
+	// RVA: 0x1488244 Offset: 0x1488244 VA: 0x1488244
+	public void ClearSerializedSize() { }
+
+	// RVA: 0x1488250 Offset: 0x1488250 VA: 0x1488250 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+}
+
+// Namespace: GOEGame.Message
+
 
 --- TYPE DVector2 ---
-pu
+public sealed class DVector2 : IMessage // TypeDefIndex: 10742
+{
+	// Fields
+	private bool hasX; // 0x10
+	private float x_; // 0x14
+	private bool hasY; // 0x18
+	private float y_; // 0x1C
+	private int memoizedSerializedSize; // 0x20
+
+	// Properties
+	public bool HasX { get; }
+	public float X { get; set; }
+	public bool HasY { get; }
+	public float Y { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+
+	// Methods
+
+	// RVA: 0x14879B8 Offset: 0x14879B8 VA: 0x14879B8
+	public void .ctor() { }
+
+	// RVA: 0x14879C8 Offset: 0x14879C8 VA: 0x14879C8
+	public bool get_HasX() { }
+
+	// RVA: 0x14879D0 Offset: 0x14879D0 VA: 0x14879D0
+	public float get_X() { }
+
+	// RVA: 0x14879D8 Offset: 0x14879D8 VA: 0x14879D8
+	public void set_X(float value) { }
+
+	// RVA: 0x14879E8 Offset: 0x14879E8 VA: 0x14879E8
+	public bool get_HasY() { }
+
+	// RVA: 0x14879F0 Offset: 0x14879F0 VA: 0x14879F0
+	public float get_Y() { }
+
+	// RVA: 0x14879F8 Offset: 0x14879F8 VA: 0x14879F8
+	public void set_Y(float value) { }
+
+	// RVA: 0x1487A08 Offset: 0x1487A08 VA: 0x1487A08
+	public bool get_IsInitialized() { }
+
+	// RVA: 0x1487A10 Offset: 0x1487A10 VA: 0x1487A10 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+
+	// RVA: 0x1487B84 Offset: 0x1487B84 VA: 0x1487B84 Slot: 6
+	public void Reset() { }
+
+	// RVA: 0x1487B98 Offset: 0x1487B98 VA: 0x1487B98
+	public int get_SerializedSize() { }
+
+	// RVA: 0x1487BB0 Offset: 0x1487BB0 VA: 0x1487BB0
+	private int CalcSerializedSize() { }
+
+	// RVA: 0x1487C90 Offset: 0x1487C90 VA: 0x1487C90
+	public void ClearSerializedSize() { }
+
+	// RVA: 0x1487C9C Offset: 0x1487C9C VA: 0x1487C9C Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+}
+
+// Namespace: GOEGame.Message
+
 
 ===== RELEVANT METHODS IN script.json =====
 tem_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_C50FF4* method);", "TypeSignature": "viii" }, { "Address": 12915288, "Name": "System.Array.InternalEnumerator\u003CDictionary.Entry\u003Cint, TcpClient.MsgLogInfo\u003E\u003E$$.ctor", "Signature": "void System_Array_InternalEnumerator_Dictionary_Entry_int__TcpClient_MsgLogInfo_____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_C51258* method);", "TypeSignature": "viii" }, { "Address": 12915904, "Name": "System.Array.InternalEnumerator\u003CDictionary.Entry\u003CInt32Enum, bool\u003E\u003E$$.ctor", "Signature": "void System_Array_InternalEnumerator_Dictionary_Entry_Int32Enum__bool_____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_C514C0* method);", "TypeSignature": "viii" }, { "Address": 12916476, "Name": "System.Array.InternalEnumerator\u003CDictionary.Entry\u003CInt32Enum, int\u003E\u003E$$.ctor", "Signature": "void System_Array_InternalEnumerator_Dictionary_Entry_Int32Enum__int
@@ -909,18 +1623,150 @@ NO CLASS DECLARATION
 NO CLASS DECLARATION
 
 --- GetRoleInfoListCallback ---
-p
-p
+private sealed class GetRoleInfoListCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8104
+{
+	// Fields
+	public GetRoleInfoListCallback <>4__this; // 0x10
+	public int code; // 0x18
+	public string msg; // 0x20
+	public List<WMOneUserRoleInfo> wmOneUserRoleInfos; // 0x28
+
+	// Methods
+
+	// RVA: 0x226EB94 Offset: 0x226EB94 VA: 0x226EB94
+	public void .ctor() { }
+
+	// RVA: 0x2281F30 Offset: 0x2281F30 VA: 0x2281F30
+	internal void <onGetUserRoleInfo>b__0() { }
+}
+
+// Namespace: WMOnePlugin
+
+public class GetRoleInfoListCallback : AndroidJavaProxy // TypeDefIndex: 8105
+{
+	// Fields
+	private WMOneRedeemCodeGetUserRoleInfoCallback callback; // 0x20
+
+	// Methods
+
+	// RVA: 0x226E54C Offset: 0x226E54C VA: 0x226E54C
+	internal void .ctor(WMOneRedeemCodeGetUserRoleInfoCallback callback) { }
+
+	// RVA: 0x226E5DC Offset: 0x226E5DC VA: 0x226E5DC
+	internal void onGetUserRoleInfo(int code, string msg, AndroidJavaObject roleInfos) { }
+}
+
+// Namespace: WMOnePlugin
+
 
 --- LoginCallback ---
-p
-p
-p
-p
+private sealed class LoginCallback.<>c__DisplayClass1_0 // TypeDefIndex: 8114
+{
+	// Fields
+	public WMOneLoginSuccessResult model; // 0x10
+
+	// Methods
+
+	// RVA: 0x2270F64 Offset: 0x2270F64 VA: 0x2270F64
+	public void .ctor() { }
+
+	// RVA: 0x22826F0 Offset: 0x22826F0 VA: 0x22826F0
+	internal void <onLoginSucceed>b__0() { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA294CC Offset: 0xA294CC VA: 0xA294CC
+
+private sealed class LoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8115
+{
+	// Fields
+	public WMOneLoginFailResult model; // 0x10
+
+	// Methods
+
+	// RVA: 0x22716D0 Offset: 0x22716D0 VA: 0x22716D0
+	public void .ctor() { }
+
+	// RVA: 0x228276C Offset: 0x228276C VA: 0x228276C
+	internal void <onLoginFailed>b__0() { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA294DC Offset: 0xA294DC VA: 0xA294DC
+
+private sealed class LoginCallback.<>c__DisplayClass3_0 // TypeDefIndex: 8116
+{
+	// Fields
+	public WMOneLoginFailResult model; // 0x10
+
+	// Methods
+
+	// RVA: 0x2271984 Offset: 0x2271984 VA: 0x2271984
+	public void .ctor() { }
+
+	// RVA: 0x22827E8 Offset: 0x22827E8 VA: 0x22827E8
+	internal void <onLoginCancelled>b__0() { }
+}
+
+// Namespace: WMOnePlugin
+
+public class LoginCallback : AndroidJavaProxy // TypeDefIndex: 8117
+{
+	// Methods
+
+	// RVA: 0x2270CC0 Offset: 0x2270CC0 VA: 0x2270CC0
+	public void .ctor() { }
+
+	// RVA: 0x2270D3C Offset: 0x2270D3C VA: 0x2270D3C
+	public void onLoginSucceed(string userId, string token) { }
+
+	// RVA: 0x227120C Offset: 0x227120C VA: 0x227120C
+	public void onLoginFailed(string msg) { }
+
+	// RVA: 0x227180C Offset: 0x227180C VA: 0x227180C
+	public void onLoginCancelled() { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA294EC Offset: 0xA294EC VA: 0xA294EC
+[Serializable]
+
 
 --- PreLoginCallback ---
-p
-p
+private sealed class PreLoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8097
+{
+	// Fields
+	public PreLoginCallback <>4__this; // 0x10
+	public AndroidJavaObject fatigueBaseInfo; // 0x18
+
+	// Methods
+
+	// RVA: 0x2273E78 Offset: 0x2273E78 VA: 0x2273E78
+	public void .ctor() { }
+
+	// RVA: 0x2283024 Offset: 0x2283024 VA: 0x2283024
+	internal void <getFatigueManageBaseInfo>b__0() { }
+}
+
+// Namespace: WMOnePlugin
+
+public class PreLoginCallback : AndroidJavaProxy // TypeDefIndex: 8098
+{
+	// Fields
+	private WMOneFetchAntiAddictionInfoCallback callback; // 0x20
+
+	// Methods
+
+	// RVA: 0x2273C4C Offset: 0x2273C4C VA: 0x2273C4C
+	internal void .ctor(WMOneFetchAntiAddictionInfoCallback callback) { }
+
+	// RVA: 0x2273CDC Offset: 0x2273CDC VA: 0x2273CDC
+	internal void getFatigueManageBaseInfo(AndroidJavaObject fatigueBaseInfo) { }
+}
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0xA2945C Offset: 0xA2945C VA: 0xA2945C
+
 
 ===== ROLE / LOGIN UI METHOD NAME HITS =====
 UI_LoginServer: 0 hits
