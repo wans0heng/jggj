@@ -68,3 +68,25 @@ These are strong facts about the uploaded source archive and its associated prot
 - No complete current-APK message registry or character-query/create/login schema recovered yet.
 - No proof of successful original-client login, role creation, character login, or entry into the game world.
 - Successful GitHub Actions analysis/build steps are not substitutes for device interoperability testing.
+
+
+## 2026-12-18 follow-up: completed full-bundle scan (Run 51)
+
+GitHub Actions Run 50304776595 completed successfully. All listed analysis steps completed successfully, including APK download, Unity bundle static inspection, JADX, IL2CPP metadata dump, protocol-schema extraction, TCP/protobuf helper disassembly, and client login/server-selection flow analysis.
+
+Important scope/result details:
+- The APK index contains 2,247 `.bundle` entries.
+- The UnityPy pass inspected at most the 250 largest bundles, not all 2,247. The report aggregates 250 AssetBundle objects.
+- The aggregate metadata lists 293 TextAsset objects, but the scan saved **no non-empty TextAsset payloads** for static follow-up. Therefore this pass did not recover a hot-update DLL or a usable embedded protocol schema.
+- The scan was metadata/raw-byte inspection only; no embedded code was executed.
+- Actions artifacts list for Run 51 is empty. The persistent text reports were committed to the branch instead.
+- Reports now present include:
+  - [TCP/protobuf method index](client-il2cpp-network-helper-index.txt)
+  - [TCP/protobuf ARM64 disassembly](client-il2cpp-network-helper-disassembly.txt)
+  - [Login/server-selection IL2CPP disassembly](client-login-server-flow-disassembly.txt)
+  - [APK runtime payload index](client-apk-runtime-payload-index.txt)
+  - [Unity bundle static inspection](client-runtime-payload-inspection.md)
+  - [IL2CPP protocol message schema search](client-protocol-message-schemas.txt)
+  - [Targeted IL2CPP disassembly](client-il2cpp-targeted-disassembly.txt)
+
+Interpretation: the scan materially improves coverage of Unity bundle metadata but does not prove the old uploaded C# protocol assembly is loaded by this APK. The next useful step is to narrow the 293 TextAsset records and the 250 inspected bundles by exact object byte lengths/hashes, then inspect client-side server-list JSON parsing and message registration paths. Do not treat the current scan as proof that every bundle was inspected or that the runtime protocol was recovered.
