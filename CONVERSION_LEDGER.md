@@ -890,3 +890,13 @@
 - 已修订工作流：递归查找实际生成的非空 `dump.cs`，输出文件清单诊断，并统一复制到后续分析使用的路径。提交：`c8fe413a3e6f2ab460292589c142e560957fcec7`。
 - 修复后需重新运行确认。当前尚无新的方法归属报告；7处AssetMod GOT精确读取仍只证明槽位被读取，未证明具体方法、AssetMod构造或ILRuntime加载路径。
 - 本轮仅修复静态分析CI；没有修改服务端认证/协议业务代码，没有构建APK、部署或真机登录测试。
+
+
+### 2026-12-19：AssetMod 七处精确引用的方法归属（Run #5）
+- GitHub Actions Run #5（50412911937）成功，原始客户端和Il2CppDumper输出处理完成；报告列出七处AssetMod TypeInfo GOT读取点的dump.cs方法归属及机器码上下文。
+- 三处引用（0x10CAE04、0x10CB2F4、0x10CB324）落在 `Main.createModules()`（RVA 0x10CADD8）函数范围内，下一方法从0x10CB3F4开始。
+- 两处引用（0x10EBD24、0x10EBD38）落在 `AssetMod.get_Inst()`（RVA 0x10EBD0C）内；两处引用（0x10EC160、0x10EC174）落在 `AssetMod..cctor()`（RVA 0x10EC148）内。反汇编可见各自函数序言、返回指令及相邻方法边界。
+- 这证明AssetMod TypeInfo在主模块创建方法中被引用，并有单例getter与静态构造代码；但仍未证明createModules将AssetMod实例注册进ModuleMgr，也未证明其加载script_lib_ILProject。不能将其擅自增加为已映射的第11个ModuleMgr槽。
+- 详细报告：`analysis/2026-12-19-assetmod-xref-method-ownership-run5.md`，提交 `278c779f02375d3b6f46943fd530e32f5971b686`；原始上下文：`analysis/2026-12-19-assetmod-exact-xref-method-context.md`。
+- 下一步分析Main.createModules完整方法体，追踪AssetMod TypeInfo读取后的helper调用、对象分配、字段写入及ModuleMgr注册；同时跟踪AssetMod静态字段和资源加载入口。
+- 本轮仅静态分析与文档记录；未修改服务端认证/游戏协议业务代码、未构建APK、未部署、未真机登录测试。
