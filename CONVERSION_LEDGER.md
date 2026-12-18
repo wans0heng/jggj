@@ -654,3 +654,5 @@
 - 发现并修复 Kotlin 账号边界不一致：注册/登录表单接受 3–16 位用户名，但 `GameDatabase.findWebCredentials` 原先只查 4–24 位，导致合法的 3 位账号（例如 abc）永远查不到，密码正确也无法登录。提交 `c4edcf72546c9d530a4a1cb89b8572d59a6440b9` 将查找规则统一为 3–16 位。
 - `ClientGatewayProtocol.parseLoginBody` 内还留有旧的 4–24 / 8–72 校验，但当前 NanoHTTPD 正式路径使用 `parseLoginParameters(session.parameters)`；该旧解析方法未见调用。后续应删除死代码或统一规则，避免误用。
 - 本次仅修复用户名查询边界；未改动安全策略、未恢复 UID 免密、未改变 30103 关闭状态。
+
+- 后续同步修正 `ClientGatewayProtocol.parseLoginBody` 中未使用的旧解析器限制：用户名统一为 3–16 位，密码统一为 6–32 位，提交 `2301af5d169ecac0dac111a46ac17465a84a8f27`。当前 NanoHTTPD 正式请求路径仍使用 `session.parameters` 解析。
