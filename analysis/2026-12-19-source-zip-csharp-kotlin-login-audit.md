@@ -125,3 +125,32 @@
 
 - 直接读取归档 `ZxGame/Program.cs`、`Login.cs`、`RoleDb.cs`，以及 `CSCharacterLogin.cs`、`SCCharacterLogin.cs`、`CSQueryRoleInfo.cs`、`SCQueryRoleInfo.cs` 等协议类。
 - 本次未取得可供 ILRuntime 解码的客户端程序集，因此没有声称已反编译 `LoginMod` 方法体；未修改认证代码、未构建 APK、未运行真机测试。
+
+
+## 2026-12-19 继续对照：30202/30204/30208 protobuf 字段结构
+
+### 30202 角色列表
+
+- 原版 `SCCharacterQuery` 的 30202 消息以 field 1 重复嵌入 `DCharacter`；空列表时消息体可以为空。
+- 原版 `DCharacter` 已确认关键字段：1=id(int64)、2=name(string)、3=characterSn(int32)、4=profession(int32)、5=level(int32)、6=surviveTime(int64)、7=diy(DCharacterDiy)、8=combatPoint、9=equips、10=exteriors、11=exteriorPrioritys、12=dressSelect、14=lastLoginTime、15=deleteOverTime、19=wearShowPriority、20=weaponRefineLv、21=backSkinSn、22=aureoleSn、23=magicTitleSn、24=aureoleWeaponSn、25=faceId、26=hairId、27=equipInfos、28=fashionVisible。
+- 当前 Kotlin `scCharacterQuery` 同样以 field 1 重复嵌入 DCharacter，并写入 id/name/characterSn/profession/level/surviveTime/diy/lastLoginTime/faceId/hairId/deleteOverTime。已覆盖角色选择列表最关键的身份、职业、等级、外观和删除保护期字段；未实现的外观/装备扩展字段在当前角色数据库模型中也未完整持久化，不能宣称 28 个字段完全等价。
+
+### 30204 创建角色
+
+- 原版 `CSCharacterCreate` 字段：1=name、2=characterSn、3=CharacterDiy 子消息、4=faceId、5=hairId。子消息 `DCharacterDiy` 的 field 1 是 diyData。
+- 原版 handler 只读取 name 与 characterSn（缺省 1），设置会话 CharName/ProfessionSn，再由 `RoleDb.Create(uid,name,sn)` 创建；它没有把请求的 DIY、faceId、hairId 传入 RoleDb.Create。
+- 原版 `SCCharacterCreate`：field 1=result，field 2=嵌入 DCharacter。重名返回 result=1；成功返回 result=0 和角色对象。
+- Kotlin 当前 30203 解析上述五个字段，并将 DIY/faceId/hairId 存入数据库；30204 的 result + DCharacter 字段结构与原版一致。这里属于有意扩展持久化：对旧客户端只要它提供可识别的 DCharacter 字段，协议可兼容；但这不是与旧 C# handler 完全相同的行为。若追求逐字段严格复刻，应确认客户端实际是否发送这些可选字段以及创建后是否依赖其回显。
+
+### 30207 / 30208 进入角色
+
+- 原版 `CSCharacterLogin` field 1 是 int64 roleId。`SCCharacterLogin` field 1=result、field 2=banEndTime(int64)、field 3=serverTimeZone(int32)。
+- Kotlin 30207 读取 field 1，先要求 activeAccountId，再以 accountId + roleId 查询角色；不存在返回 30208 result=1，删除保护期内拒绝，拥有者通过后进入初始化流程。成功 30208 发送 result=0、field2=0、field3=8。
+- 角色属主验证在 Kotlin 查询时已经由 `findOwnedRole(accountId, roleId)` 限定，避免 C# 旧版曾经出现的跨 UID 角色进入问题。该行为比“先按 roleId 取角色再比 UID”更早收敛到授权查询，语义等价且更安全。
+
+### 当前阶段结论
+
+- 30202 角色列表的重复消息和关键字段布局一致；不是完整 DCharacter 全字段实现。
+- 30204 外层 result/character 布局一致；Kotlin 比原 C# handler 多保存 DIY/face/hair，可视为扩展，尚需客户端实测确认。
+- 30207/30208 的核心字段一致；Kotlin 以已认证 accountId 做数据库归属过滤，认证边界优于原版。
+- 这轮只做静态字段/handler对照，没有改代码、触发 CI、生成 APK 或真机测试。
