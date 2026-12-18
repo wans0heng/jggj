@@ -388,7 +388,9 @@ jobs:
               for child in value: walk(child)
           walk(data)
           targets=("GOEGame.TcpClient$InitAllMsgType",
+                   "GOEGame.TcpClient$.cctor",
                    "GOEGame.Message.MsgParser$Parse",
+                   "GOEGame.Message.MsgParser$.cctor",
                    "GOEGame.TcpClient$WriteBuffer",
                    "GOEGame.TcpClient$ReceivePayload",
                    "GOEGame.TcpClient$DealMessage",
