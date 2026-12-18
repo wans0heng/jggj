@@ -49,20 +49,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ci-output
-          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk ci-output/zx.server0.5.19.apk
+          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk ci-output/zx.server0.5.20.apk
           cd ci-output
-          sha256sum zx.server0.5.19.apk > SHA256SUMS.txt
+          sha256sum zx.server0.5.20.apk > SHA256SUMS.txt
           {
             echo "Build: ${GITHUB_RUN_NUMBER}"
             echo "Commit: ${GITHUB_SHA}"
             echo "Signing: Android debug key (CI test only)"
-            echo "Version: 0.5.19 (versionCode 71)"
+            echo "Version: 0.5.20 (versionCode 72)"
           } > BUILD_INFO.txt
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: zx-server-0.5.19-ci-${{ github.run_number }}
+          name: zx-server-0.5.20-ci-${{ github.run_number }}
           path: ci-output/*
           if-no-files-found: error
           retention-days: 30
