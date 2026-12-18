@@ -643,3 +643,14 @@
 - 结论：不能照搬原始 C# 30101/30103 的认证入口；Kotlin 当前封闭方向正确，但需后续实现安全票据重连和客户端交接兼容。
 - 详细证据：`analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。
 - 安全处理：归档含 `gateway.pfx`、数据库和构建产物；未上传这些二进制/凭据，只提交文本分析。
+
+
+## 2026-12-19 源码.zip 深入对照：网关模拟登录与用户名边界修复
+
+- 原始 C# `ZxGame/Program.cs` 启动的是进程内 `GatewayHost.Start()`，监听 TCP 38880；注释说明独立 `ZxGateway` 曾因启动器只拉起 ZxGame 而未启动，所以集成进程内网关。
+- `GatewayHost.Respond` 的 GET `/login` 从 query 读取 UID（缺省 `a12580`），拼接 `zxlt2|...` 模拟 Token 并返回 `ret=0`；GET `/rolelist` 固定返回空数组。独立 `ZxGateway/Program.cs` 也实现同类模拟逻辑。它们均不是账号密码认证。
+- C# `Login.cs` 的 30101 解析 UID field 3 / Token field 4，但不校验 Token 即返回成功；30103 只做 UID + HumanId/角色属主检查，未验证 Token。
+- Kotlin `ClientGatewayProtocol.kt` 已改为 POST username/password、PBKDF2 验证并签发短期票据；`TcpLoginTicket` 将 field 4 当作本服务签发票据，field 3 仅作为账号 UID 声明并与票据绑定。HTTP roleList可在 TCP 首次消费前验证票据；TCP 登录原子消费票据。
+- 发现并修复 Kotlin 账号边界不一致：注册/登录表单接受 3–16 位用户名，但 `GameDatabase.findWebCredentials` 原先只查 4–24 位，导致合法的 3 位账号（例如 abc）永远查不到，密码正确也无法登录。提交 `c4edcf72546c9d530a4a1cb89b8572d59a6440b9` 将查找规则统一为 3–16 位。
+- `ClientGatewayProtocol.parseLoginBody` 内还留有旧的 4–24 / 8–72 校验，但当前 NanoHTTPD 正式路径使用 `parseLoginParameters(session.parameters)`；该旧解析方法未见调用。后续应删除死代码或统一规则，避免误用。
+- 本次仅修复用户名查询边界；未改动安全策略、未恢复 UID 免密、未改变 30103 关闭状态。
