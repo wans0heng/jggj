@@ -53,7 +53,7 @@ class GiftCodeManagerActivity : Activity() {
         inputs.addView(days, LinearLayout.LayoutParams(0, dp(50), 1f))
         create.addView(inputs)
         note = EditText(this).apply {
-            hint = "备注（可选）"; textSize = 14f; singleLine = true
+            hint = "备注（可选）"; textSize = 14f; setSingleLine(true)
             setTextColor(ink); setHintTextColor(muted); setPadding(dp(12), 0, dp(12), 0)
             background = shape(Color.rgb(246, 248, 250), 10)
         }
