@@ -803,3 +803,11 @@
 - 在原 ELF 提取工作流中新增 pyelftools + Capstone 阶段：按十个 Main.createModules 全局槽地址定位其所属 ELF section/file offset，查找落在槽位上的直接 RELA 重定位，并扫描可执行段中目标页匹配的 AArch64 ADRP 指令及其后续指令窗口。
 - 新工作流提交：`17059d152bfbb5f9e4003e561a9db9c1f4abeefa`。自动 push run `50409229568` 已排队，尚未产生新报告；本次不得提前宣称槽位已映射。
 - 此方法先解决“槽位落在哪个section、是否存在直接重定位、哪些指令页引用可能相关”的证据链；ADRP同页只是候选引用，后续仍须分析ADD/LDR偏移、寄存器流、metadata TypeInfo usage和静态字段初始化，才能确认类型映射。
+
+
+### 2026-12-19：IL2CPP 十槽扫描器性能修订
+- 复核 run 50409588118（run #3）：APK/ELF/Metadata提取步骤成功；扫描步骤被GitHub runner shutdown signal取消，未生成新报告或artifact。日志未显示Python异常，不能将其归因于Capstone解析错误。
+- 将扫描器改为流式遍历可执行段，不再把整段反汇编结果全部物化为列表；只在命中目标ADRP页时解码局部指令窗口，减少内存占用。
+- 修订提交：8dcd10f74094cd93127db8366fb548ce71151531。
+- 新run：50410024510（run #4），当前queued；待其完成后核对槽位所属section、直接重定位和ADRP候选。即使扫描成功，同页ADRP仍只是候选，必须进一步核对ADD/LDR偏移与数据流。
+- 仍无模块槽位到具体TypeInfo类的已确认映射；没有修改服务端业务代码、没有构建APK、没有真机登录验证。
