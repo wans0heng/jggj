@@ -321,7 +321,7 @@ jobs:
           dump=root/'dump.cs'
           if dump.exists():
             lines += ['', '## Matching IL2CPP declarations']
-            pat=re.compile(r'(?m)^.{0,220}\\b(?:class|struct|enum)\\s+[^\\n]+')
+            pat=re.compile(r'(?m)^.{0,220}\b(?:class|struct|enum|interface)\s+[^\r\n]+')
             seen=set()
             for m in pat.finditer(dump.read_text(errors='ignore')):
               line=m.group(0).strip()
