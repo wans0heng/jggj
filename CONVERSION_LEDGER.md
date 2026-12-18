@@ -572,3 +572,5 @@
 - TCP 票据接入后验证更新：Android Test Server CI #203（run 50391649269）的协议静态检查、注册专项测试和完整单元测试均已通过；完整单测包含 TcpLoginTicketTest。检查时 Debug APK 构建步骤仍在执行，artifact 上传尚未完成。
 - 同一代码提交签名构建 #533（run 50391649318）已成功，私有 Release testserver-v0.5.21 已更新为包含 TCP 30101 票据校验的 APK。APK SHA-256：3bc37775967e8a308bdc5a6d89a3e93efd58b41210d05356c206388de9e9bfad。
 - 真机兼容性仍未验收：客户端 OnSCLoginGateway 会保存响应 token 为 login.ticket，OnCSLogin 会设置 CSLogin.Token，但两者赋值来源的直接数据流尚未闭环。新服务端要求 field 4 是网页登录签发的一次性票据；若客户端实际发送 SDK Token 而非 login.ticket，将被拒绝。下一步应继续客户端 OnCSLogin.Token 来源追踪并在必要时修改客户端补丁，不得通过放宽服务端 UID 登录来绕过。
+
+- CI #203 最终完成（run 50391649269）：协议检查、注册专项、完整单测、Debug APK 构建及 artifact 上传全部成功。Artifact zx-server-0.5.21-ci-203，SHA-256 8d7ec3c60a71c7cab579b1bc241ac2ba892b44dd740536624f232b51d12c41e6，有效期至 2027-01-17。
