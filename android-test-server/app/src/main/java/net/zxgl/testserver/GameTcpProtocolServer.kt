@@ -124,6 +124,7 @@ class GameTcpProtocolServer(
         private const val SC_MAGIC_EFFECT = 61013
         private const val SC_LEVELUP = 30301
         private const val SC_UPDATE_SCENE_OBJECT_ATTR = 60013
+        private const val SC_SCENE_ROLE_UPDATE = 60025
         private const val SC_MONSTER_DROP_AWARD = 60041
         private const val SC_PICKUP_DROP_ITEM = 60097
         private const val SC_UPDATE_XP = 61307
@@ -291,7 +292,7 @@ class GameTcpProtocolServer(
                     database.updateRoleLevel(roleId, currentLevel)
                     send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                     send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId) })
-                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel))
+                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
                     send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
                 }
                 database.setCurrency(roleId, 1104, currentXp.toLong())
@@ -832,10 +833,22 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "穿戴装备：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId equipped=${after.size}")
                             }
                             if (changed > 0) {
+                                val equippedNow = database.listEquipment(roleId)
                                 val touched = itemIds.mapNotNull { id ->
-                                    database.listEquipment(roleId).firstOrNull { it.itemId == id }?.slotId
+                                    equippedNow.firstOrNull { it.itemId == id }?.slotId
                                 }
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
+                                val bonus = EquipmentAttributeCatalog.bonus(context, equippedNow)
+                                synchronized(stateLock) {
+                                    maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (bonus[10] ?: 0f)
+                                    currentHp = minOf(currentHp, maxHp)
+                                }
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
+                                })
+                                send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
                             } else {
                                 ServerLog.add(context, "CSPutOnEquipment：没有装备成功 roleId=$roleId itemIds=$itemIds")
                             }
@@ -906,7 +919,7 @@ class GameTcpProtocolServer(
                         CS_QUERY_ATTRIBUTES -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询角色属性前尚未登录角色")
                             val level = database.findRoleById(roleId)?.level ?: 1
-                            send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level))
+                            send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
                             ServerLog.add(context, "CSQueryAttributes：roleId=$roleId level=$level -> 33 attributes")
                         }
                         CS_QUERY_QUEST_LIST -> {
@@ -1307,9 +1320,9 @@ class GameTcpProtocolServer(
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
     /** SCQueryAttributes(61351): source-backed DIntKeyFloatValue entries. */
-    private fun roleAttributes(level: Int): List<Pair<Int, Float?>> {
+    private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
         val hp = 150f + maxOf(0, level - 1) * 30f
-        return listOf(
+        val base = listOf(
             10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
             110 to 120f, 120 to 75f, 150 to 100f, 160 to 0f, 170 to 15000f,
             180 to 0f, 270 to 5f, 280 to null, 510 to null, 650 to 1f,
@@ -1317,6 +1330,8 @@ class GameTcpProtocolServer(
             1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f, 1160 to 100f,
             1170 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f, 1290 to 0f, 1300 to 0f
         )
+        val bonus = roleId?.let { EquipmentAttributeCatalog.bonus(context, database.listEquipment(it)) }.orEmpty()
+        return base.map { (key, value) -> key to value?.plus(bonus[key] ?: 0f) }
     }
 
     private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
@@ -1324,14 +1339,14 @@ class GameTcpProtocolServer(
         if (value != null) float32(2, value)
     }
 
-    private fun scQueryAttributes(level: Int): ByteArray = Proto.message {
-        roleAttributes(level).forEach { (key, value) -> bytes(1, attributeEntry(key, value)) }
+    private fun scQueryAttributes(level: Int, roleId: Long? = null): ByteArray = Proto.message {
+        roleAttributes(level, roleId).forEach { (key, value) -> bytes(1, attributeEntry(key, value)) }
     }
 
     private fun scUpdateSceneObjectAttr(roleId: Long, level: Int): ByteArray = Proto.message {
         int64(1, roleId)
         int32(2, 1)
-        roleAttributes(level).forEach { (key, value) -> bytes(3, attributeEntry(key, value)) }
+        roleAttributes(level, roleId).forEach { (key, value) -> bytes(3, attributeEntry(key, value)) }
         bool(4, false)
     }
 
@@ -1604,6 +1619,12 @@ class GameTcpProtocolServer(
     }
 
     /** DHumanModel field 1 contains the real equipped slot list for 60001/60003. */
+    /** SCSceneRoleUpdate(60025): f1 role ID, f2 role struct containing only HumanModel. */
+    private fun scSceneRoleUpdate(roleId: Long): ByteArray = Proto.message {
+        int64(1, roleId)
+        bytes(2, Proto.message { bytes(6, scHumanModel(roleId)) })
+    }
+
     private fun scHumanModel(roleId: Long): ByteArray = Proto.message {
         database.listEquipment(roleId).forEach { equipped ->
             bytes(1, Proto.message {
