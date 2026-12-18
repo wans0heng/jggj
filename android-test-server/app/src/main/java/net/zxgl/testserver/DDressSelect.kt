@@ -32,7 +32,7 @@ class DDressSelect {
         if (hasAvatarFrame) it.int32(2, avatarFrameValue)
         if (hasChatFrame) it.int32(3, chatFrameValue)
     }.toByteArray()
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) when (reader.readTag() ?: return) {
             8L -> { avatarValue = reader.readInt32(); hasAvatar = true }
             16L -> { avatarFrameValue = reader.readInt32(); hasAvatarFrame = true }
