@@ -179,3 +179,14 @@
 - 提交：`d40a8260a0144b3c4af4be8dc401b5a37967106c`。
 - 验证状态：代码已提交，等待 GitHub CI 编译/测试。当前工程只有本地 JUnit 依赖，没有 Android SQLite 测试运行环境，因此本批尚无数据库行为单元测试证据。
 - 范围说明：本次只移植 RoleDb 礼品码存储/操作层；AdminTool 的 HTTP 路由与 JSON 管理端点尚未移植，客户端礼品码兑换协议也未在原始 AdminTool 注释中实现（原版注明由 GM 代核销）。
+
+
+### 2026-12-19：Android 本地礼包码管理页面
+
+- 新增 `GiftCodeManagerActivity.kt`：独立礼包码中心页面，采用卡片式布局、状态标签与筛选。
+- 页面功能：输入数量/有效天数/备注并生成；生成后展示卡号并支持批量复制；列表查看有效期、备注和使用角色 ID；支持复制单个卡号、二次确认后禁用。
+- 主页面新增“礼包码管理”入口；Manifest 注册为 `exported=false` 的内部 Activity。
+- 数据读写复用 `GameDatabase.generateGiftCodes/listGiftCodes/disableGiftCode`，没有开放 HTTP 管理接口。
+- 提交：`0f4a865f70ff4423ad6588abab756f912f9a6bf9`（页面）、`680f0917426b99e54df088e427370521d7323103`（主页入口）、`685b2a6f39f4f7fee9b5d44a03afa07ac13bba1b`（Manifest）。
+- 验证状态：代码已提交；最新 Android CI 与签名 APK 构建正在排队/执行，尚未以成功构建作为验收结论。未做真机 UI 回归。
+- 范围说明：当前页面提供生成、列表、复制、禁用；核销仍由游戏服务端业务流程/GM流程完成，尚未接入礼包奖励发放。
