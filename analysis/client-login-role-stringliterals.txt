@@ -1,4 +1,5 @@
-String literal UI/login/role candidates: 144
+String literal UI/login/role candidates: 157
+0x337FED8 | , serverId=
 0x337FF60 | , zone name: 
 0x3380048 | ,prevLoginTime: 
 0x3380810 | /usr/share/zoneinfo
@@ -30,6 +31,7 @@ String literal UI/login/role candidates: 144
 0x3386C60 | GameSDKListenterLoginSuccess
 0x3386C70 | GameSDKLogin
 0x3386EE8 | GetPrevLoginTime
+0x3395D38 | getRolesWithServerId
 0x3395D78 | getTimezoneOffset
 0x3387958 | IPreLoginCallback getFatigueManageBaseInfo fatigueBaseInfo=
 0x3389138 | Kind property of dateTime is Local but the sourceTimeZone does not equal TimeZoneInfo.Local
@@ -64,7 +66,11 @@ String literal UI/login/role candidates: 144
 0x338CDB8 | ScanLoginCallback iScanLoginCallback success=
 0x338CDC0 | ScanLoginCallback onScanResult codeType=
 0x338CB30 | SERVER_LIST_HOST
+0x338D090 | ServerID
+0x3398850 | serverId
+0x3398858 | serverIp
 0x3398860 | serverLists
+0x3398880 | serverPort
 0x338CC10 | SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones
 0x3398CC8 | sourceTimeZone
 0x338CD20 | SYSTEM\CurrentControlSet\Control\TimeZoneInformation
@@ -80,13 +86,16 @@ String literal UI/login/role candidates: 144
 0x338FE68 | TrackEventRoleLoginError roleParam:
 0x3399610 | trackEventRoleLogout
 0x3399E48 | wanmeiGameGetServerListEvent
+0x3391318 | WM_Pay productId:{0},productName:{1},gameServerId:{2}
 0x3391830 | ZONE
 0x339A880 | {0} 角色部件 {1} 组件错误
+0x339AA48 | {0}getARecommendServer?serviceId={1}&uid={2}&version={3}
 0x339AA60 | {0}login?serviceId={1}&uid={2}&version={3}
 0x339AA68 | {0}login?serviceId={1}&uid={2}&version={3}&token={4}
 0x339AA78 | {0}recommendServerList?serviceId={1}&uid={2}&version={3}
 0x339AA80 | {0}roleList?serviceId={1}&uid={2}&version={3}
 0x339AA88 | {0}selectServerList?serviceId={1}&offset={2}&pageSize={3}&uid={4}&version={5}
+0x339AA90 | {0}serverMaintenanceInfo?serviceId={1}&serverId={2}&uid={3}&clientIp={4}
 0x339AB20 | {0}无效的角色部件 {1}
 0x339B1C8 | 【切换账号完成】 OnSDKSwitchLoginFinish:result =  {0},code = {1},MSG = {2},UID = {3},token = {4},userName = {5}
 0x339B1E0 | 【初始化完成】 OnSDKLoginFinish:service_Id =  
@@ -130,8 +139,18 @@ String literal UI/login/role candidates: 144
 0x3396FC8 | mAccountType
 0x338A338 | Mono unable to convert account to SID: 
 0x3397B10 | onesdkLogout
+0x3398278 | recommend
 0x338CAE0 | SDKShowCancelAccount
 0x338DBA0 | SwitchAccount
+0x338F0C0 | The policy for handling any errors and irregularities that crop up during deserialization. Resilient is the recommended option, as it will always try to recover as much data as possible from a corrupt serialization stream.
+
+0x338F2F8 | The serialization format of the data in specially serialized Unity objects. Binary is recommended for builds; JSON has the benefit of being human-readable but has significantly worse performance.
+
+With the special editor-only node format, the serialized data will be formatted in such a way that, if the asset is saved with Unity's text format (Edit -> Project Settings -> Editor -> Asset Serialization -> Mode), the data will be mergeable when using version control systems. This makes the custom serialized data a lot less fragile, but comes at a performance cost during serialization and deserialization. The node format is recommended in the editor.
+
+This setting can be overridden on a per-instance basis.
+
+0x3390E08 | Use this to determine the criticality of the events that are logged by the serialization system. Recommended value is to log only errors, and to log warnings and errors when you suspect issues in the system.
 0x339B2D8 | 【注销账号完成】 OnSDKLogoutFinish:result =  {0},code = {1},MSG = {2}
 0x339B2F8 | 【登出账号完成】OneSDK OnSDKLogoutFinish:result =  {0}
 0x339B7C0 | 开始请求服务器版本信息
