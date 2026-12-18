@@ -285,8 +285,9 @@ class GameTcpProtocolServer(
                 while (currentXp >= expForLevel(currentLevel) && guard++ < 30) {
                     currentXp -= expForLevel(currentLevel).toFloat()
                     currentLevel++
+                    val equipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
                     synchronized(stateLock) {
-                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
+                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (equipmentBonus[10] ?: 0f)
                         currentHp = maxHp
                     }
                     database.updateRoleLevel(roleId, currentLevel)
