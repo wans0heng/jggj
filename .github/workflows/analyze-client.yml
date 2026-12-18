@@ -187,7 +187,7 @@ jobs:
           if dump.exists():
             text=dump.read_text(errors="ignore")
             targets=["TcpClient","GameClient","ServiceRequest","ServiceResponse","PreLoginCallback","LoginCallback","GetRoleInfoListCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","MessageBase","IMessageBase","DVector3","DVector2"]
-            lines.append("\\n===== FULL CLIENT TYPE DECLARATIONS =====")
+            lines.append("\n===== FULL CLIENT TYPE DECLARATIONS =====")
             for target in targets:
               lines.append("\\n--- TYPE "+target+" ---")
               pattern=r"(?m)^.{0,160}\b(?:class|struct)\s+"+re.escape(target)+r"(?:\b|[.<])[^\n]*TypeDefIndex:\s*\d+[^\n]*"
@@ -201,7 +201,7 @@ jobs:
                 nxt=re.search(r"(?m)^.{0,160}\b(?:class|struct)\s+[^\n]*TypeDefIndex:\s*\d+",tail[1:])
                 chunk=tail[:nxt.start()+1] if nxt else tail[:14000]
                 lines.append(chunk[:14000])
-            lines.append("\\n===== RELEVANT METHODS IN script.json =====")
+            lines.append("\n===== RELEVANT METHODS IN script.json =====")
             script=root/"script.json"
             if script.exists():
               raw=script.read_text(errors="ignore")
