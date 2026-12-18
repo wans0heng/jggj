@@ -569,7 +569,8 @@ class GameTcpProtocolServer(
                                 currentZ = savedPosition?.z ?: 1155.0f
                                 currentLevel = validRole.level
                                 currentXp = database.getCurrency(validRole.id, 1104).toFloat()
-                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
+                                val reconnectEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(validRole.id))
+                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (reconnectEquipmentBonus[10] ?: 0f)
                                 currentHp = maxHp
                                 maxMp = 120f
                                 currentMp = maxMp
@@ -703,7 +704,8 @@ class GameTcpProtocolServer(
                                 currentZ = savedPosition?.z ?: 1155.0f
                                 currentLevel = role.level
                                 currentXp = database.getCurrency(role.id, 1104).toFloat()
-                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
+                                val loginEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(role.id))
+                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (loginEquipmentBonus[10] ?: 0f)
                                 currentHp = maxHp
                                 maxMp = 120f
                                 currentMp = maxMp
