@@ -12,7 +12,7 @@ class SCCharacterCreate {
     val serializedSize:Int get()=ProtoWireRuntime.Writer().also{writeTo(it)}.position
     private fun writeTo(w:ProtoWireRuntime.Writer){if(hasResult)w.int32(1,resultValue);if(hasCharacter){val b=characterValue!!.toByteArray();w.messageHeader(2,b.size);w.raw(b)}}
     fun toByteArray():ByteArray{check(isInitialized);return ProtoWireRuntime.Writer().also{writeTo(it)}.toByteArray()}
-    fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:break){
+    internal fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:break){
         8L->{resultValue=r.readInt32();hasResult=true}
         18L->{hasCharacter=true;val n=r.pushLimit(r.readRawVarint32().toInt());val m=DCharacter();m.mergeFrom(r);r.popLimit(n);characterValue=m}
         else->{}
