@@ -257,7 +257,7 @@ jobs:
           lines.append("IL2CPP dump file sizes:")
           for p in sorted(root.glob("*")):
             if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
-          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin","TcpClient","GameClient","MessageBase","ServiceRequest","ServiceResponse","GetRoleInfoListCallback","LoginCallback","PreLoginCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","IMessage","CodedInputStream","CodedOutputStream"]
+          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin","TcpClient","GameClient","MessageBase","ServiceRequest","ServiceResponse","GetRoleInfoListCallback","LoginCallback","PreLoginCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","ServerData","ServerDataMgr","MyServerData","IMessage","CodedInputStream","CodedOutputStream"]
           for name in names:
             lines.append("\n===== SEARCH "+name+" =====")
             found=0
@@ -272,7 +272,7 @@ jobs:
             if not found: lines.append("NOT FOUND IN DUMP OR METADATA OUTPUT")
           if dump.exists():
             text=dump.read_text(errors="ignore")
-            targets=["TcpClient","GameClient","ServiceRequest","ServiceResponse","PreLoginCallback","LoginCallback","GetRoleInfoListCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","MessageBase","IMessageBase","DVector3","DVector2"]
+            targets=["TcpClient","GameClient","ServiceRequest","ServiceResponse","PreLoginCallback","LoginCallback","GetRoleInfoListCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","MessageBase","IMessageBase","DVector3","DVector2","ServerData","ServerDataMgr","MyServerData"]
             lines.append("\n===== FULL CLIENT TYPE DECLARATIONS =====")
             for target in targets:
               lines.append("\n--- TYPE "+target+" ---")
@@ -300,7 +300,7 @@ jobs:
                         "UI_ChooseRole","LoginGateway","LoginMod","RoleMod","RoleManager",
                         "Character","Role","Request_ServerList","Recv_ServerList",
                         "Request_MyServerList","GetRoleInfoListCallback","LoginCallback",
-                        "PreLoginCallback"]
+                        "PreLoginCallback","ServerData","ServerDataMgr","MyServerData"]
           if dump.exists():
             dump_text=dump.read_text(errors="ignore")
             lines.append("\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
@@ -336,7 +336,7 @@ jobs:
               if not isinstance(values,list):
                 values=[]
               candidates=[]
-              exact=re.compile(r"(login|logout|server.?list|select.?server|create.?role|choose.?role|character.?create|role.?list|enter.?game|gateway|realm|zone|account|角色|选区|服务器|登录|创建角色)",re.I)
+              exact=re.compile(r"(login|logout|server.?list|select.?server|server.?data|server.?config|serverid|server_id|serverip|server_ip|serverport|server_port|recommend|my.?server|zone.?id|create.?role|choose.?role|character.?create|role.?list|enter.?game|gateway|realm|zone|account|角色|选区|服务器|登录|创建角色)",re.I)
               for item in values:
                 if isinstance(item,dict):
                   value=str(item.get("value",""))
