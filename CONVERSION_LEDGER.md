@@ -48,3 +48,8 @@
 ### 2026-12-19 验证更正：重复 int32 列表
 
 对照原始 `ZxProtocol/ProtoRuntime/CodedInputStream.cs` 的 `ReadInt32Array`、`ZxProtocol/ProtoRuntime/CodedOutputStream.cs` 的 `WriteInt32Array`，以及 `ZxProtocol/Messages/DEquipInfo.cs`、`DCharacter.cs` 的 `MergeFrom`：原实现每次遇到 unpacked 重复字段都会重新 new 列表，因此多次 unpacked occurrence 最终只保留最后一个值；单个 packed occurrence 则读取完整列表。此前 `CharacterProtocolPortTest` 对 unpacked 数据要求累积全部元素，测试断言与原始 C# 不符。已在 commit `87271fce0a3bf462db39fdb9e40c7981d64780d9` 修正测试期望，并增加 DEquipInfo packed 输入验证；未修改协议实现。当前该修正尚未取得新的 CI 运行结果，不能标记为验证通过。
+
+
+### 2026-12-19 角色嵌套往返测试长度断言更正
+
+已检查本地原始 C# 文件：`ZxProtocol/ProtoRuntime/CodedOutputStream.cs` 的 `WriteInt32Array` 对每个元素分别调用 `WriteInt32`（unpacked）；`ZxProtocol/ProtoRuntime/CodedInputStream.cs` 的 `ReadInt32Array` 对每次字段读取追加到传入集合；`ZxProtocol/Messages/DCharacter.cs` 与 `DEquipInfo.cs` 在每次重复字段 occurrence 前重新创建 List。因此解析多个 unpacked occurrence 后只保留最后一个元素是源代码的既有行为。Kotlin 测试此前错误地要求 parse 后 serializedSize 等于原始输入长度。已在 commit `2859a060834a973e3a1c0100adfa132b13978bb1` 改为验证解析对象的 `serializedSize` 等于其重新编码长度，并验证因原始 C# 列表替换语义导致重新编码长度小于原输入。该测试修改等待 CI 验证；没有改动协议实现。
