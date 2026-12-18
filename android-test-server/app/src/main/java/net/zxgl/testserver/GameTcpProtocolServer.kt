@@ -709,8 +709,9 @@ class GameTcpProtocolServer(
                             val hairId = (Proto.readVarintField(payload, 5) ?: 0L).toInt()
                             // Bundled conf_Character marks only SN 1 and 2 as creatable;
                             // both start with profession/transfer-job 1001.
-                            // Original C# ToDCharacter maps Profession to the stored CharacterSn/ProfessionSn value.
-                            val profession = if (characterSn == 1 || characterSn == 2) characterSn else 0
+                            // Original C# RoleDb.Create stores the requested CharacterSn as ProfessionSn;
+                            // ToDCharacter returns that same value in both CharacterSn and Profession.
+                            val profession = characterSn
                             val role = if (profession > 0) {
                                 database.createRole(accountId, name, characterSn, profession, faceId, hairId, diyData)
                             } else null
