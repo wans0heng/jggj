@@ -1433,27 +1433,10 @@ class GameTcpProtocolServer(
     }
     private data class MagicDef(val sn: Int, val skillId: Int, val requireLevel: Int)
 
-    // Initial source-verified subset from the uploaded magic.tsv. Unknown SNs are rejected,
-    // never accepted on the basis of a client-supplied value.
-    private val magicDefs = mapOf(
-        101 to MagicDef(101, 1, 0),
-        1201 to MagicDef(1201, 12, 1), 1202 to MagicDef(1202, 12, 2),
-        1203 to MagicDef(1203, 12, 3), 1204 to MagicDef(1204, 12, 5),
-        1205 to MagicDef(1205, 12, 7), 1206 to MagicDef(1206, 12, 10),
-        1207 to MagicDef(1207, 12, 13),
-        1301 to MagicDef(1301, 13, 4), 1302 to MagicDef(1302, 13, 7),
-        1303 to MagicDef(1303, 13, 9), 1304 to MagicDef(1304, 13, 11),
-        1305 to MagicDef(1305, 13, 13), 1306 to MagicDef(1306, 13, 15),
-        1307 to MagicDef(1307, 13, 17),
-        1401 to MagicDef(1401, 14, 3), 1402 to MagicDef(1402, 14, 5),
-        1403 to MagicDef(1403, 14, 7), 1404 to MagicDef(1404, 14, 9),
-        1405 to MagicDef(1405, 14, 11), 1406 to MagicDef(1406, 14, 13),
-        1407 to MagicDef(1407, 14, 15), 1408 to MagicDef(1408, 14, 17),
-        1501 to MagicDef(1501, 15, 6), 1502 to MagicDef(1502, 15, 8),
-        1503 to MagicDef(1503, 15, 10), 1504 to MagicDef(1504, 15, 12),
-        1505 to MagicDef(1505, 15, 14), 1506 to MagicDef(1506, 15, 15),
-        1507 to MagicDef(1507, 15, 16)
-    )
+    // Full source-exported magic.tsv catalog (1,815 rows); unknown SNs remain rejected.
+    private fun magicDef(sn: Int): MagicDef? =
+        MagicCatalog.get(context, sn)?.let { MagicDef(it.sn, it.skillId, it.requireLevel) }
+
     private val magicSlotLimit = 10
 
     private fun loadMagicEquipGroups(roleId: Long): JSONObject {
@@ -1477,7 +1460,7 @@ class GameTcpProtocolServer(
         if (group < 0) return 3
         if (sns.size > magicSlotLimit) return 3
         if (sns.distinct().size != sns.size) return 2
-        if (sns.any { sn -> magicDefs[sn]?.let { it.requireLevel <= roleLevel } != true }) return 1
+        if (sns.any { sn -> magicDef(sn)?.let { it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
@@ -1486,7 +1469,7 @@ class GameTcpProtocolServer(
 
     private fun magicSlotsBytes(roleId: Long, sns: List<Int>, outerField: Int): ByteArray {
         val chunks = sns.mapIndexed { loc, sn ->
-            val def = magicDefs[sn] ?: MagicDef(sn, sn, 0)
+            val def = magicDef(sn) ?: MagicDef(sn, sn, 0)
             val magic = Proto.message {
                 int32(1, def.skillId)
                 int32(2, database.getMagicLevel(roleId, sn))
