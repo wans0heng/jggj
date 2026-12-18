@@ -310,6 +310,14 @@ jobs:
             # Il2CppDumper Address is an RVA in this output format.
             p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x180:x}",str(lib)],capture_output=True,text=True)
             lines.append(p.stdout[:14000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # Extend the receive parser beyond the short per-method window: the first
+          # 0x180 bytes contain the header checks, while the continuation consumes frames.
+          lines += ["", "===== GOEGame.TcpClient$ReceivePayload extended implementation =====",
+                    "Address: 0xfae52c..0xfae8c0"]
+          p=subprocess.run([objdump,"-d","-C","--start-address=0xfae52c",
+                            "--stop-address=0xfae8c0",str(lib)],
+                           capture_output=True,text=True)
+          lines.append(p.stdout[:30000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
           # ReceivePayload is a short IL2CPP thunk; its branch target is also disassembled directly.
           extra_addr=0x9690c0
           lines += ["", "===== GOEGame.TcpClient$ReceivePayload implementation thunk target =====",
