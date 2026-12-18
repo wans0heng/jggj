@@ -10,7 +10,7 @@ class SCCharacterDeleteCancel {
     val isInitialized:Boolean get()=true
     val serializedSize:Int get()=ProtoWireRuntime.Writer().also{if(hasRoleId)it.int64(1,roleIdValue);if(hasResult)it.int32(2,resultValue)}.position
     fun toByteArray()=ProtoWireRuntime.Writer().also{if(hasRoleId)it.int64(1,roleIdValue);if(hasResult)it.int32(2,resultValue)}.toByteArray()
-    fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:return){8L->{roleIdValue=r.readInt64();hasRoleId=true};16L->{resultValue=r.readInt32();hasResult=true};else->{}}}
+    internal fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:return){8L->{roleIdValue=r.readInt64();hasRoleId=true};16L->{resultValue=r.readInt32();hasResult=true};else->{}}}
     fun clearSerializedSize(){}
     fun reset(){hasRoleId=false;hasResult=false}
     companion object{fun parseFrom(b:ByteArray)=SCCharacterDeleteCancel().also{it.mergeFrom(ProtoWireRuntime.Reader(b))}}
