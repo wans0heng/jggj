@@ -223,3 +223,12 @@
 - 注册创建本地账号记录。**当前仍未将网页账号与客户端 SDK 返回的 uid/token 认证链路打通**；不能据此宣称注册后已可直接进入游戏。需继续确认客户端实际登录身份来源并实现安全绑定。
 - 注册页明确提示当前 HTTP 仅适合可信私人局域网测试，禁止重复使用其他网站密码；正式公网部署前必须提供 HTTPS、速率限制和账号验证机制。
 - 本次改动等待 Android CI 编译/测试；尚未进行设备浏览器实测。
+
+
+### 2026-12-19：账号角色页编译修复与数据库版本显示同步
+
+- 最新 CI run 50373479445 的失败点并非 protobuf 测试断言：Kotlin 编译器报 AccountRoleManagerActivity.kt:60 Unresolved reference 'singleLine'，导致单元测试任务在编译阶段失败，APK 构建步骤被跳过。
+- 已将账号与角色页面的 EditText 配置由不存在的 singleLine 属性改为 Android API setSingleLine(true)。
+- 同步修正 DatabaseManagerActivity.kt 中硬编码的数据库版本显示：schema 已升级至 v12，页面原先仍显示 v11，现更新为 v12；表数量仍为 11（新增的是列，不是表）。
+- 修复提交：6529d240fb4bb5d32062531b8c4c45921361f320；版本显示提交：0169d7eb8322616522616ab9cefaac6a0315ad14。
+- 状态：代码已推送，等待这两个新提交触发的 CI 与 APK 构建；未宣称构建成功或真机验证完成。
