@@ -1,11 +1,9 @@
 package net.zxgl.testserver
 
 /**
- * Source-derived protocol schema metadata from the uploaded ZxProtocol C# project.
- *
- * This catalog intentionally describes wire contracts only. It does not replace
- * the existing packet handlers or change runtime behavior. Each entry records
- * the original C# message and the field layout read from its WriteTo method.
+ * Wire-schema metadata converted from ZxProtocol C# MessageBase/WriteTo methods.
+ * This catalog is descriptive only; runtime handlers remain unchanged until
+ * each migrated module has passed regression and device tests.
  */
 internal object SourceProtocolContract {
     enum class WireType { VARINT, LENGTH_DELIMITED }
@@ -14,7 +12,8 @@ internal object SourceProtocolContract {
         val number: Int,
         val name: String,
         val wireType: WireType,
-        val nestedType: String? = null
+        val nestedType: String? = null,
+        val repeated: Boolean = false
     )
 
     data class Message(
@@ -24,57 +23,77 @@ internal object SourceProtocolContract {
         val fields: List<Field>
     )
 
-    private fun v(number: Int, name: String) =
-        Field(number, name, WireType.VARINT)
+    private fun v(number: Int, name: String, repeated: Boolean = false) =
+        Field(number, name, WireType.VARINT, repeated = repeated)
 
-    private fun m(number: Int, name: String, nestedType: String) =
-        Field(number, name, WireType.LENGTH_DELIMITED, nestedType)
+    private fun m(number: Int, name: String, nestedType: String, repeated: Boolean = false) =
+        Field(number, name, WireType.LENGTH_DELIMITED, nestedType, repeated)
 
     val messages: Map<Int, Message> = listOf(
-        Message(
-            id = 61001,
-            sourceType = "CSMagicCast",
-            sourcePath = "ZxProtocol/Messages/CSMagicCast.cs",
-            fields = listOf(
-                v(1, "magicSn"),
-                m(2, "magicTarget", "DMagciTarget"),
-                m(3, "casterDirection", "DVector3"),
-                v(4, "actualMagicSn"),
-                v(5, "isPrepare"),
-                m(6, "casterPosition", "DVector3")
-            )
-        ),
-        Message(
-            id = 61011,
-            sourceType = "CSCastFire",
-            sourcePath = "ZxProtocol/Messages/CSCastFire.cs",
-            fields = listOf(
-                v(1, "magicSn"),
-                m(2, "castTarget", "DMagciTarget"),
-                m(3, "casterPosition", "DVector3"),
-                m(4, "casterDirection", "DVector3")
-            )
-        ),
-        Message(
-            id = 61012,
-            sourceType = "SCCastFire",
-            sourcePath = "ZxProtocol/Messages/SCCastFire.cs",
-            fields = listOf(
-                v(1, "id"),
-                v(2, "magicSn"),
-                m(3, "castTarget", "DMagciTarget"),
-                m(4, "casterPosition", "DVector3")
-            )
-        ),
-        Message(
-            id = 61367,
-            sourceType = "CSChangeDirection",
-            sourcePath = "ZxProtocol/Messages/CSChangeDirection.cs",
-            fields = listOf(
-                m(1, "direction", "DVector3")
-            )
-        )
+        Message(30101, "CSLogin", "ZxProtocol/Messages/CSLogin.cs", listOf(
+            m(1, "snId", "string"), m(2, "serverId", "string"),
+            m(3, "uid", "string"), m(4, "token", "string"),
+            m(5, "version", "string"), m(6, "os", "string"),
+            m(7, "serviceCode", "string"), m(8, "mac", "string"),
+            v(9, "seed"), m(10, "deviceId", "string"),
+            m(11, "serviceId", "string"), m(12, "ip", "string"),
+            m(13, "channelUid", "string"), m(14, "deviceUuid", "string"),
+            m(15, "platform", "string"), m(16, "mediaid", "string"),
+            m(17, "language", "string"), m(18, "udid", "string"),
+            m(19, "deviceModel", "string"), m(20, "deviceSys", "string"),
+            m(21, "deviceRam", "string"), v(22, "platformOS")
+        )),
+        Message(30102, "SCLogin", "ZxProtocol/Messages/SCLogin.cs", listOf(
+            v(1, "resultCode"), m(2, "resultReason", "string"),
+            v(3, "banEndTime"), v(4, "serverTime"), v(5, "timeZone")
+        )),
+        Message(30201, "CSCharacterQuery", "ZxProtocol/Messages/CSCharacterQuery.cs", emptyList()),
+        Message(30202, "SCCharacterQuery", "ZxProtocol/Messages/SCCharacterQuery.cs", listOf(
+            m(1, "characters", "DCharacter", repeated = true)
+        )),
+        Message(30207, "CSCharacterLogin", "ZxProtocol/Messages/CSCharacterLogin.cs", listOf(
+            v(1, "id")
+        )),
+        Message(30208, "SCCharacterLogin", "ZxProtocol/Messages/SCCharacterLogin.cs", listOf(
+            v(1, "result"), v(2, "banEndTime"), v(3, "serverTimeZone")
+        )),
+        Message(61001, "CSMagicCast", "ZxProtocol/Messages/CSMagicCast.cs", listOf(
+            v(1, "magicSn"), m(2, "magicTarget", "DMagciTarget"),
+            m(3, "casterDirection", "DVector3"), v(4, "actualMagicSn"),
+            v(5, "isPrepare"), m(6, "casterPosition", "DVector3")
+        )),
+        Message(61011, "CSCastFire", "ZxProtocol/Messages/CSCastFire.cs", listOf(
+            v(1, "magicSn"), m(2, "castTarget", "DMagciTarget"),
+            m(3, "casterPosition", "DVector3"), m(4, "casterDirection", "DVector3")
+        )),
+        Message(61012, "SCCastFire", "ZxProtocol/Messages/SCCastFire.cs", listOf(
+            v(1, "id"), v(2, "magicSn"), m(3, "castTarget", "DMagciTarget"),
+            m(4, "casterPosition", "DVector3")
+        )),
+        Message(61367, "CSChangeDirection", "ZxProtocol/Messages/CSChangeDirection.cs", listOf(
+            m(1, "direction", "DVector3")
+        ))
     ).associateBy { it.id }
+
+    /** Nested data object used by SCCharacterQuery. Field numbers follow DCharacter.WriteTo. */
+    val dataTypes: Map<String, List<Field>> = mapOf(
+        "DCharacter" to listOf(
+            v(1, "id"), m(2, "name", "string"),
+            v(3, "characterSn"), v(4, "profession"), v(5, "level"),
+            v(6, "surviveTime"), m(7, "diy", "DCharacterDiy"),
+            v(8, "combatPoint"), v(9, "equips", repeated = true),
+            m(10, "exteriors", "DExterior", repeated = true),
+            m(11, "exteriorPrioritys", "DExteriorPrioriry", repeated = true),
+            m(12, "dressSelect", "DDressSelect"),
+            v(14, "lastLoginTime"), v(15, "deleteOverTime"),
+            m(19, "wearShowPriority", "DWearShowPriority"),
+            v(20, "weaponRefineLv"), v(21, "backSkinSn"),
+            v(22, "aureoleSn"), v(23, "magicTitleSn"),
+            v(24, "aureoleWeaponSn"), v(25, "faceId"), v(26, "hairId"),
+            m(27, "equipInfos", "DEquipInfo", repeated = true),
+            v(28, "fashionVisible")
+        )
+    )
 
     fun message(id: Int): Message? = messages[id]
 }
