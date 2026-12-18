@@ -19,12 +19,22 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 10
+        private const val DATABASE_VERSION = 11
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
         private const val DEFAULT_PROFESSION = 1001
     }
+
+    data class GiftCode(
+        val card: String,
+        val createdAt: Long,
+        val expireAt: Long,
+        val disabled: Boolean,
+        val usedBy: Long,
+        val usedAt: Long,
+        val note: String
+    )
 
     data class Account(
         val id: Long,
@@ -186,6 +196,18 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL(
+            """CREATE TABLE giftcodes (
+                card TEXT PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                expire_at INTEGER NOT NULL,
+                disabled INTEGER NOT NULL DEFAULT 0,
+                used_by INTEGER NOT NULL DEFAULT 0,
+                used_at INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT ''
+            )"""
+        )
+
+        db.execSQL(
             """CREATE TABLE role_quest (
                 role_id INTEGER PRIMARY KEY,
                 quest_sn INTEGER NOT NULL,
@@ -290,6 +312,20 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     updated_at INTEGER NOT NULL,
                     PRIMARY KEY(role_id, magic_sn),
                     FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+
+        if (oldVersion < 11 && newVersion >= 11) {
+            db.execSQL(
+                """CREATE TABLE giftcodes (
+                    card TEXT PRIMARY KEY,
+                    created_at INTEGER NOT NULL,
+                    expire_at INTEGER NOT NULL,
+                    disabled INTEGER NOT NULL DEFAULT 0,
+                    used_by INTEGER NOT NULL DEFAULT 0,
+                    used_at INTEGER NOT NULL DEFAULT 0,
+                    note TEXT NOT NULL DEFAULT ''
                 )"""
             )
         }
@@ -487,6 +523,101 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     fun purgeExpiredDeletes(nowMs: Long): Int = writableDatabase.delete(
         "roles", "delete_over_time > 0 AND delete_over_time <= ?", arrayOf(nowMs.toString())
     )
+
+
+    /** Creates the source-compatible CDK table if it is not present. */
+    fun initGiftCodeTable() {
+        writableDatabase.execSQL(
+            """CREATE TABLE IF NOT EXISTS giftcodes (
+                card TEXT PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                expire_at INTEGER NOT NULL,
+                disabled INTEGER NOT NULL DEFAULT 0,
+                used_by INTEGER NOT NULL DEFAULT 0,
+                used_at INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT ''
+            )"""
+        )
+    }
+
+    /** Generates 1..500 ZX-prefixed codes, each valid for 1..365 days. */
+    fun generateGiftCodes(count: Int, days: Int, note: String): List<GiftCode> {
+        val made = ArrayList<GiftCode>()
+        val now = System.currentTimeMillis()
+        val expireAt = now + days.coerceIn(1, 365) * 86_400_000L
+        val db = writableDatabase
+        for (i in 0 until count.coerceIn(1, 500)) {
+            try {
+                val card = "ZX" + java.util.UUID.randomUUID().toString()
+                    .replace("-", "").take(12).uppercase(java.util.Locale.ROOT)
+                val values = ContentValues().apply {
+                    put("card", card)
+                    put("created_at", now)
+                    put("expire_at", expireAt)
+                    put("disabled", 0)
+                    put("used_by", 0L)
+                    put("used_at", 0L)
+                    put("note", note)
+                }
+                db.insertOrThrow("giftcodes", null, values)
+                made += GiftCode(card, now, expireAt, false, 0L, 0L, note)
+            } catch (_: Exception) {
+                // Source RoleDb.GcGenerate returns any rows generated before a failure.
+                break
+            }
+        }
+        return made
+    }
+
+    fun listGiftCodes(limit: Int): List<GiftCode> {
+        val result = ArrayList<GiftCode>()
+        readableDatabase.rawQuery(
+            """SELECT card, created_at, expire_at, disabled, used_by, used_at, note
+               FROM giftcodes ORDER BY created_at DESC LIMIT ?""",
+            arrayOf(limit.coerceIn(1, 500).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += GiftCode(
+                    cursor.getString(0),
+                    cursor.getLong(1),
+                    cursor.getLong(2),
+                    cursor.getLong(3) != 0L,
+                    cursor.getLong(4),
+                    cursor.getLong(5),
+                    cursor.getString(6)
+                )
+            }
+        }
+        return result
+    }
+
+    fun disableGiftCode(card: String): Boolean {
+        val values = ContentValues().apply { put("disabled", 1) }
+        return writableDatabase.update("giftcodes", values, "card = ?", arrayOf(card)) > 0
+    }
+
+    /** One-time redemption marker; an empty string is success, matching RoleDb.GcRedeem. */
+    fun redeemGiftCode(card: String, roleId: Long): String {
+        val row = readableDatabase.rawQuery(
+            "SELECT expire_at, disabled, used_by FROM giftcodes WHERE card = ?",
+            arrayOf(card)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return "卡号不存在"
+            Triple(cursor.getLong(0), cursor.getLong(1), cursor.getLong(2))
+        }
+        if (row.second != 0L) return "卡号已禁用"
+        if (row.third != 0L) return "卡号已被使用"
+        if (row.first > 0L && row.first < System.currentTimeMillis()) return "卡号已过期"
+
+        val values = ContentValues().apply {
+            put("used_by", roleId)
+            put("used_at", System.currentTimeMillis())
+        }
+        return if (writableDatabase.update(
+                "giftcodes", values, "card = ? AND used_by = 0", arrayOf(card)
+            ) > 0
+        ) "" else "卡号已被使用"
+    }
 
     fun markRoleLogin(roleId: Long) {
         val now = System.currentTimeMillis()
