@@ -1361,9 +1361,10 @@ class GameTcpProtocolServer(
     }
 
     /**
-     * SCInitRoleDetailData(30210): generated client IsInitialized requires
-     * non-empty BagList and UseInfoList. SN 203480 exists in the bundled
-     * conf_Item table; main bag type 1 uses conf_Stash.sn=1 (30 slots).
+     * SCInitRoleDetailData(30210): field numbers and initial bag descriptors
+     * are aligned with the uploaded C# protocol implementation. Its
+     * IsInitialized check validates present nested entries but does not
+     * require BagList or UseInfoList to be non-empty.
      */
     private fun scInitRoleDetail(roleId: Long): ByteArray {
         // Match the four initial DItemBag descriptors in ZxGame/Build60001.cs.
