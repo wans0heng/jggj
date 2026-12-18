@@ -44,3 +44,10 @@ Reviewed `android-test-server/app/src/main/java/net/zxgl/testserver/ClientGatewa
 - Token-bearing login path runtime usage: not yet confirmed.
 - Exact server-entry field mapping from current APK: pending focused native disassembly.
 - Real client HTTP login / server selection: not yet verified on device.
+
+
+## Analysis efficiency change
+
+- Updated `.github/workflows/analyze-client.yml` in commit `aab0722b951d0eed386837e42fe9a34f33895b96` to skip the broad Unity runtime Bundle scan by default for this focused protocol-recovery workflow. The earlier scan examined 250 large bundles and found no non-empty TextAsset payloads.
+- The already-running run `50307805036` was created from the previous workflow revision and is still executing that older scan step; the skip applies to subsequent workflow runs, not retroactively to the active run.
+- Focus is now limited to current-APK HTTP server parser methods and the TCP login/role message registration chain.
