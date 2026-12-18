@@ -309,6 +309,48 @@ jobs:
           print(out.read_text()[:24000])
           PY
 
+      - name: Extract login and role symbols from IL2CPP dump
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json,re,pathlib
+          root=pathlib.Path('analysis-output/il2cpp')
+          out=pathlib.Path('analysis-output/client-login-role-symbols.txt')
+          terms=re.compile(r'login|logout|server|gateway|realm|zone|role|character|player|enter.?game|select',re.I)
+          lines=['# Client login / server selection / role symbol index']
+          dump=root/'dump.cs'
+          if dump.exists():
+            lines += ['', '## Matching IL2CPP declarations']
+            pat=re.compile(r'(?m)^.{0,220}\\b(?:class|struct|enum)\\s+[^\\n]+')
+            seen=set()
+            for m in pat.finditer(dump.read_text(errors='ignore')):
+              line=m.group(0).strip()
+              if terms.search(line) and line not in seen:
+                seen.add(line); lines.append(line[:700])
+                if len(seen)>=1800: break
+          script=root/'script.json'
+          if script.exists():
+            data=json.loads(script.read_text(errors='ignore')); entries=[]
+            def walk(v):
+              if isinstance(v,dict):
+                if isinstance(v.get('Name'),str) and isinstance(v.get('Address'),int): entries.append(v)
+                for x in v.values():
+                  if isinstance(x,(dict,list)): walk(x)
+              elif isinstance(v,list):
+                for x in v: walk(x)
+            walk(data)
+            lines += ['', '## Matching native methods (RVA / signature)']
+            seen=set()
+            for e in entries:
+              name=e['Name']
+              if name.startswith(('GOEGame.','WMOnePlugin.')) and terms.search(name) and name not in seen:
+                seen.add(name); lines.append('{} | RVA=0x{:x} | {}'.format(name,e['Address'],e.get('Signature','')))
+            lines.append('Unique matching methods: {}'.format(len(seen)))
+          else:
+            lines.append('script.json unavailable')
+          out.write_text('\n'.join(lines)+'\n')
+          print('Wrote',out,'bytes',out.stat().st_size)
+          PY
       - name: Disassemble message registration and TCP methods
         if: always()
         continue-on-error: true
@@ -518,11 +560,12 @@ jobs:
           test -f analysis-output/protocol-message-schemas.txt || echo "Protocol schema extraction unavailable." > analysis-output/protocol-message-schemas.txt
           cp analysis-output/protocol-message-schemas.txt analysis/client-protocol-message-schemas.txt
           cp analysis-output/client-login-role-stringliterals.txt analysis/client-login-role-stringliterals.txt 2>/dev/null || true
+          cp analysis-output/client-login-role-symbols.txt analysis/client-login-role-symbols.txt 2>/dev/null || true
           cp analysis-output/jadx-relevant.txt analysis/client-jadx-relevant.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp analysis-output/il2cpp-targeted-disassembly.txt analysis/client-il2cpp-targeted-disassembly.txt 2>/dev/null || true
-          git add analysis/client-protocol-message-schemas.txt analysis/client-login-role-stringliterals.txt analysis/client-jadx-relevant.txt analysis/client-il2cpp-targeted-disassembly.txt
+          git add analysis/client-protocol-message-schemas.txt analysis/client-login-role-stringliterals.txt analysis/client-login-role-symbols.txt analysis/client-jadx-relevant.txt analysis/client-il2cpp-targeted-disassembly.txt
           if ! git diff --cached --quiet; then
             git commit -m "Save extracted client login and role analysis"
             git fetch origin "${GITHUB_REF_NAME}"
