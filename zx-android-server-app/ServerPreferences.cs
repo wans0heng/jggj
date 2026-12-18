@@ -8,6 +8,7 @@ internal static class ServerPreferences
     private const string DesiredRunningKey = "desired_running";
     private const string AutoStartAfterBootKey = "auto_start_after_boot";
     private const string ResourceDirectoryKey = "resource_directory";
+    private const string ResourceVersionKey = "resource_version";
 
     private static ISharedPreferences Get(Context context) =>
         context.GetSharedPreferences(PreferencesName, FileCreationMode.Private)!;
@@ -29,4 +30,10 @@ internal static class ServerPreferences
 
     public static void SetResourceDirectory(Context context, string path) =>
         Get(context).Edit()!.PutString(ResourceDirectoryKey, path).Apply();
+
+    public static string GetResourceVersion(Context context) =>
+        Get(context).GetString(ResourceVersionKey, "0.1.251") ?? "0.1.251";
+
+    public static void SetResourceVersion(Context context, string version) =>
+        Get(context).Edit()!.PutString(ResourceVersionKey, version).Apply();
 }
