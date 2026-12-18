@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 12
+        private const val DATABASE_VERSION = 13
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -94,6 +94,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 status INTEGER NOT NULL DEFAULT 1
             )"""
         )
+        db.execSQL(
+            """CREATE TABLE auth_tickets (
+                token_digest TEXT PRIMARY KEY,
+                account_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
         db.execSQL(
             """CREATE TABLE roles (
                 role_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -340,6 +351,20 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             db.execSQL("CREATE UNIQUE INDEX idx_accounts_web_username ON accounts(web_username)")
         }
 
+        if (oldVersion < 13 && newVersion >= 13) {
+            db.execSQL(
+                """CREATE TABLE auth_tickets (
+                    token_digest TEXT PRIMARY KEY,
+                    account_id INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    revoked INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY(account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
+        }
+
     }
 
     /** Creates a web-registered account. Passwords are stored only as PBKDF2 hashes. */
@@ -383,6 +408,71 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             hash?.fill(0)
         }
     }
+
+    data class WebCredentials(
+        val account: Account,
+        val saltBase64: String?,
+        val hashBase64: String?,
+        val enabled: Boolean
+    )
+
+    /** Fetches password verifier material by registered username, never by client-supplied UID. */
+    fun findWebCredentials(username: String): WebCredentials? {
+        if (!username.matches(Regex("[A-Za-z0-9_]{4,24}"))) return null
+        return readableDatabase.rawQuery(
+            """SELECT account_id, client_uid, password_salt, password_hash, status
+               FROM accounts WHERE web_username = ? LIMIT 1""",
+            arrayOf(username)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else WebCredentials(
+                Account(cursor.getLong(0), cursor.getString(1)),
+                cursor.getString(2), cursor.getString(3), cursor.getInt(4) == 1
+            )
+        }
+    }
+
+    /** Stores only the SHA-256 digest of an opaque login ticket. */
+    fun storeAuthTicket(accountId: Long, tokenDigest: String, createdAt: Long, expiresAt: Long): Boolean {
+        if (accountId <= 0L || tokenDigest.isBlank() || expiresAt <= createdAt) return false
+        val values = ContentValues().apply {
+            put("token_digest", tokenDigest)
+            put("account_id", accountId)
+            put("created_at", createdAt)
+            put("expires_at", expiresAt)
+            put("revoked", 0)
+        }
+        return writableDatabase.insertWithOnConflict(
+            "auth_tickets", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    /** Resolves a ticket to its account only while unrevoked, unexpired, and enabled. */
+    fun resolveAuthTicket(tokenDigest: String, nowMillis: Long): Account? {
+        if (tokenDigest.isBlank()) return null
+        return readableDatabase.rawQuery(
+            """SELECT a.account_id, a.client_uid
+               FROM auth_tickets t JOIN accounts a ON a.account_id = t.account_id
+               WHERE t.token_digest = ? AND t.revoked = 0 AND t.expires_at > ? AND a.status = 1
+               LIMIT 1""",
+            arrayOf(tokenDigest, nowMillis.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
+    fun revokeAuthTicket(tokenDigest: String): Boolean {
+        val values = ContentValues().apply { put("revoked", 1) }
+        return writableDatabase.update("auth_tickets", values, "token_digest = ?", arrayOf(tokenDigest)) == 1
+    }
+
+    fun revokeAccountTickets(accountId: Long): Int {
+        val values = ContentValues().apply { put("revoked", 1) }
+        return writableDatabase.update("auth_tickets", values, "account_id = ?", arrayOf(accountId.toString()))
+    }
+
+    fun purgeExpiredAuthTickets(nowMillis: Long): Int = writableDatabase.delete(
+        "auth_tickets", "expires_at <= ? OR revoked != 0", arrayOf(nowMillis.toString())
+    )
 
     fun findAccount(uid: String): Account? {
         if (uid.isBlank() || uid.length > 256) return null
