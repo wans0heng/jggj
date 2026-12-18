@@ -729,3 +729,14 @@
 - Added `ClientGatewayPaginationTest.kt` for valid parameters and missing/duplicate/malformed/negative/oversized cases.
 - This is a minimal one-server paging implementation. The exact client's offset interpretation and any response page metadata remain unproven; no total/page metadata was invented.
 - Code commit: `2d19f9c35ba9cf2cf78efa7e9c44feb78008f1ab`; test commit: `5d9b7c600aaedb6d94f82e518832b017ff43c54f`.
+
+
+## 2026-12-19：选服响应与 TCP CSLogin 触发边界复核
+- 同构建 ILRuntime 记录确认 OnSCLoginGateway ret=0 后写入 PlayerPrefs login.ticket，将完整 JSON 根对象交给 ServerDataMgr.SetSelectServerData(JsonData)，随后调用 PatchHost.GatewayLogin。
+- 当前网关 loginResponse 已将 serverEntry 全字段平铺到登录 JSON 根对象；包含 ServerData 的 sid/name/ip/port/recommend/status/platform/whiteliststatus/maintenanceNotice/type/isDebug 等字段及兼容别名。此前报告中“登录根对象缺少服务器记录”仅适用于早期版本，不适用于当前分支代码。
+- NetMod.Connect(ip,port) 转发 TcpClient.Connect；NetMod.Send 在连接允许分支转发 TcpClient.Send。NetMod.onTcpClientConnected 根据 GameState.CurrentState：LOGIN/SWITCHROLES/CREATEROLE触发CSLogin.SafeInvoke，INIT/PRELOAD/NORMAL触发CSAccountReconnect.SafeInvoke。
+- ILRuntime LoginMod.Start 订阅 Events.Net.CSLogin 到 LoginMod.OnCSLogin；OnCSLogin构造CSLogin，field3=Uid、field4=Token，并调用 Functions.Net.Send。
+- 尚未证明 native CSLogin.SafeAction 与 ILRuntime事件订阅的委托绑定关系、选服后状态迁移至LOGIN、真机实际发送30101。不能仅凭静态调用链宣称TCP登录成功。
+- CI run 50404035530（run #214）最新仍in_progress，job 155513502247 in_progress，artifact为空；没有构建成功/APK证据。
+- 详细报告：analysis/2026-12-19-server-selection-connect-cslogin-boundary-review.md。
+- 本轮静态复核和文档提交；没有修改业务代码、没有APK构建或真机验证。
