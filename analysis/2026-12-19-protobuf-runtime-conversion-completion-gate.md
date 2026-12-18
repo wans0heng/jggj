@@ -274,3 +274,19 @@ Android Test Server CI #37（run `50348395386`）最终结论：**success**。
 - DFriendInvite尚未接入任何现有业务路径，也未做设备验证。
 - 未知字段/错误 wire type 当前由Kotlin迁移类显式拒绝；原始C#输入接口本身没有通用SkipField方法，未知字段兼容性尚需结合真实协议样本进一步验证。
 - 下一步必须先确认CI #371结果并修复其发现的问题；在此之前不开始第二个消息类。
+
+
+## DFriendInvite Reset 语义复核与修正（2026-12-19）
+
+在准备下一个消息类前，重新逐行比对原始 `DFriendInvite.cs`，发现首次 Kotlin 版本的 `reset()` 除清除 presence 外还重置了 backing values；原始 C# 的 `Reset()` 实际只清除七个 `has*` 标志，不清空字段存储值。该差异会影响 Reset 后直接读取属性的行为。
+
+已修正：
+- Kotlin `reset()` 现在只清除 presence flags，保留原字段值；
+- 更新测试，明确验证 Reset 后 `hasRoleName=false`、但 `roleName` 仍保留旧值；
+- 修正提交：`563642abea974795b753e8aa70979379044b8991`；
+- 测试提交：`2d5dce016d27a0d40d498e1e8c2a094e2019f52a`；
+- 修正后CI #46（run `50352459371`）排队中，尚未验证通过。
+
+正式APK workflow #371（run `50352164426`）已失败：Kotlin编译成功，失败仍在 `:app:packageDebug`，根因为原有正式 keystore 密码不正确。签名密钥未更换。此失败与CI #44成功的测试/Debug构建流程分开记录。
+
+在CI #46确认修正通过前，第二个消息类迁移暂不开始。
