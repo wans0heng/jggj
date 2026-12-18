@@ -924,3 +924,14 @@
 - 在确认AssetMod为第十一个ModuleMgr注册模块后，扩展 `.github/workflows/trace-modulemgr-lifecycle.yml` 的精确反汇编目标，新增 `AssetMod.get_Inst()`（0x10EBD0C–0x10EBD70）和 `AssetMod..cctor()`（0x10EC148–0x10EC1A4），输出分别保存为 `assetmod-get-inst.txt` 与 `assetmod-cctor.txt`。
 - 工作流修改提交：`64b96d681f5434a472f2aa3d814af1c90d4b3fa8`。该分支push触发下一轮Actions；产物到达后再分析static_fields单例创建与getter返回逻辑。
 - 本轮只扩展静态反汇编任务，未修改服务端或客户端业务代码，未构建APK、部署或登录测试。
+
+
+### 2026-12-19：AssetMod 单例构造和 getter 已由原生指令闭环确认（Run #10）
+- Run #10（50413688037）success，artifact `modulemgr-registration-lifecycle` ID 17277992432，SHA-256 `3cc785bdb3def77b3b64f52b102e458525236f25e13f868e0220b09cb1d8a73d`。
+- `AssetMod..cctor()`（0x10EC148–0x10EC1A4）从 AssetMod TypeInfo 取得 Il2CppClass，调用对象分配辅助函数 0xB5FFA8，调用 `AssetMod..ctor()`（0x10EBC94），再把构造对象写入 `static_fields[0]`（Il2CppClass+0xB8）。
+- `AssetMod.get_Inst()`（0x10EBD0C–0x10EBD70）从相同 `static_fields[0]` 读取并返回对象。
+- `Main.createModules()` 在 0x10CB358–0x10CB368 读取同一静态实例并传入 `ModuleMgr.AddModule()`。由此形成单例创建→静态字段保存→getter读取→模块注册的指令级证据链。
+- ModuleMgr.Start/Init/Clear 的反汇编可见对模块集合遍历及虚分派，但 AssetMod 对应虚表槽的方法名及具体生命周期实现仍未映射；更没有证明 AssetMod 下载/加载 `script_lib_ILProject`。
+- 报告：`analysis/2026-12-19-assetmod-singleton-construction-getter-run10.md`，提交 `9a0f0855ac651a4b424e89f988ed030a6c3344dd`。
+- 下一步工作流增加 `AssetMod..ctor()`（0x10EBC94–0x10EBD0C）与 `Main.OnILAssemblyLoadFinish()`（0x10CB3F4 起）反汇编，提交 `0f81560266263325f4840d47f5c3f37d64450ae4`。
+- 本轮仅静态分析；未修改服务端认证/协议代码，未构建APK、部署或登录测试。
