@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 7
+        private const val DATABASE_VERSION = 8
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -135,6 +135,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 item_sn INTEGER NOT NULL,
                 quality INTEGER NOT NULL DEFAULT 0,
                 refine_level INTEGER NOT NULL DEFAULT 0,
+                bag_type INTEGER NOT NULL DEFAULT 1,
+                page_id INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
                 FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
                 UNIQUE(role_id, slot_id)
@@ -234,12 +236,18 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     item_sn INTEGER NOT NULL,
                     quality INTEGER NOT NULL DEFAULT 0,
                     refine_level INTEGER NOT NULL DEFAULT 0,
+                    bag_type INTEGER NOT NULL DEFAULT 1,
+                    page_id INTEGER NOT NULL DEFAULT 0,
                     updated_at INTEGER NOT NULL,
                     FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
                     UNIQUE(role_id, slot_id)
                 )"""
             )
             db.execSQL("CREATE UNIQUE INDEX idx_equipment_role_slot ON role_equipment(role_id, slot_id)")
+        }
+        if (oldVersion < 8 && newVersion >= 8) {
+            db.execSQL("ALTER TABLE role_equipment ADD COLUMN bag_type INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE role_equipment ADD COLUMN page_id INTEGER NOT NULL DEFAULT 0")
         }
 
     }
@@ -504,16 +512,16 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             if (inventory[0] != 1) return null
 
             val old = db.rawQuery(
-                "SELECT item_id, item_sn, quality FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
                 arrayOf(roleId.toString(), slotId.toString())
             ).use { cursor ->
-                if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong())
+                if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
             }
             if (old != null) {
                 db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", old[0]); put("role_id", roleId)
-                    put("bag_type", inventory[1]); put("page_id", inventory[2])
+                    put("bag_type", old[3].toInt()); put("page_id", old[4].toInt())
                     put("item_sn", old[1].toInt()); put("item_count", 1)
                     put("quality", old[2].toInt()); put("updated_at", System.currentTimeMillis())
                 })
@@ -524,7 +532,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             db.insertOrThrow("role_equipment", null, ContentValues().apply {
                 put("item_id", itemId); put("role_id", roleId); put("slot_id", slotId)
                 put("item_sn", itemSn); put("quality", inventory[3])
-                put("refine_level", 0); put("updated_at", System.currentTimeMillis())
+                put("refine_level", 0); put("bag_type", inventory[1]); put("page_id", inventory[2]); put("updated_at", System.currentTimeMillis())
             })
             db.setTransactionSuccessful()
             return listEquipment(roleId)
@@ -551,7 +559,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", item[0]); put("role_id", roleId)
-                    put("bag_type", 1); put("page_id", 0)
+                    put("bag_type", item[3].toInt()); put("page_id", item[4].toInt())
                     put("item_sn", item[1].toInt()); put("item_count", 1)
                     put("quality", item[2].toInt()); put("updated_at", System.currentTimeMillis())
                 })
