@@ -43,7 +43,7 @@ internal object WebAccountAuth {
             false
         } finally {
             spec?.clearPassword()
-            password.fill('\\u0000')
+            password.fill(0.toChar())
             salt?.fill(0)
             expected?.fill(0)
             actual?.fill(0)
@@ -60,7 +60,7 @@ internal object WebAccountAuth {
             derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         } finally {
             spec?.clearPassword()
-            password.fill('\\u0000')
+            password.fill(0.toChar())
             salt.fill(0)
             derived?.fill(0)
         }
