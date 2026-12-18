@@ -39,3 +39,42 @@
 ## 结论
 
 协议层已经确认 UID 字段位置，Android 服务端数据库也已具备网页账号记录；但客户端 UID 可控性和网页密码到游戏会话的安全认证桥接均未验证/未实现。当前状态是“服务端可按同一 UID 复用账号记录”，不是“网页注册账号已能安全登录原版客户端”。
+
+
+## 2026-12-19 运行日志补证：客户端网关 UID 与 30101 收包
+
+本次重新检查用户上传的 `源码.zip`，发现归档中包含运行日志，而不只是源代码：
+
+- `ZxUiShell/bin/Debug/net8.0-windows/gateway_requests.log`
+- `ZxUiShell/bin/Debug/net8.0-windows/zxgame_console.log`
+- `ZxGame/bin/Debug/net8.0/game_run*.log`
+- `observe.ps1`（脚本说明其通过 ADB 启动包名 `com.pwrd.zxback.laohu`，并收集网关、游戏服及 logcat 关键行）
+
+### 日志直接支持的事实
+
+1. `gateway_requests.log` 中记录了真实格式的 GET 请求：`/login?serviceId=4001&uid=...&version=...&token=...`。日志中出现两类 UID：
+   - 版本 `0.1.29` 的请求使用形如 `9_...` 的 UID；同一归档的 `game_run*.log` 也多次记录 `CSLogin uid=9_...`，随后成功发送 `30102` 并返回该 UID 下的角色列表（其中一份记录显示 2 个角色）。
+   - 版本 `0.3.30` 的网关请求使用测试 UID `a12580`。
+   - 文档不保存或复述日志中的完整 Token。
+2. `zxgame_console.log` 记录了 0.3.30 客户端 TCP 连接后发送的 `30101 CSLogin`，请求体长度为 278 字节。服务端手写 wire-type 解析日志识别到 field 3 UID 为 `a12580`，field 4 是 144 字节字符串；同一条消息还出现 field 23，其值与 field 3 相同。日志中的 field 4 内容已从本审计中省略。
+3. 该 30101 同时包含 field 1 `intl`、field 2 `1001`、field 5 `0.3.30`、field 6 Android OS 信息、field 11 `4001`、field 14 设备标识字段。这里仅保留必要的非凭据字段，不记录设备完整标识。
+4. 同一运行日志较早的旧解析器曾因 `CodedInputStream: read past limit` 解析该 278 字节消息失败；改用按 protobuf wire type 消费字段的解析后，服务端成功读出 UID 并回包。原始生成类 `CSLogin.cs` 仅定义 field 1..22；field 23 不在该类的已声明字段中。
+5. `Login.cs` 的运行时解析器只把 field 3、field 4 作为 UID/Token，其它字段按 wire type 跳过。因此 field 23 在当前登录身份提取中不参与 UID 选择；field 3 仍是当前服务端实际使用的 UID。
+
+### 对网页账号桥接结论的修正
+
+- 现在已有日志证据证明客户端确实会把网关返回的 UID 带入 TCP `CSLogin.field3`；这不再只是协议字段推断。
+- 日志还证明至少存在非网页用户名形式的客户端 UID（`9_...`）以及测试网关 UID（`a12580`）。没有任何日志显示客户端提交 `web:<username>`，也没有日志显示网页密码被客户端验证。
+- 因此，先前“客户端 UID 到 TCP UID 的传递尚无实证”这一缺口已经缩小：传递关系已由 0.3.30 测试运行日志直接证实；但“UID 从哪个 SDK/账号系统产生”“客户端是否能合法改为网页账号 UID”“网页密码如何安全认证”仍未证实。
+- field 23 与 field 3 在这份 0.3.30 样本中值相同，只能记为观察到的重复值；其正式语义尚未从客户端定义或更多抓包确认，不能擅自命名。
+
+### Android 当前实现对照与待办
+
+- Android `CSLoginIdentity.parse` 从 protobuf 解码结果提取 field 3/4；未知字段由 wire decoder 消费，不依赖生成消息类的 1..22 字段访问器。这一实现方向可兼容日志中出现的额外 field 23。
+- Android `CSLogin.kt` 是 1..22 字段的协议模型；它不应被误认为完整覆盖了客户端全部扩展字段。
+- 下一步优先补一条回归测试：构造包含 field 3 UID、field 4 Token、额外 field 23 字符串的 30101 payload，验证身份提取仍取 field 3，且不会因未知字段破坏后续解析。随后检查 Android 服务端日志路径，确保不输出 Token 内容。
+- C# 原始 `Login.cs` 当前有输出完整 Token 的日志语句。该日志方式不应移植到 Android 或生产环境；应只记录 UID 是否存在、Token 长度/字段是否存在等非凭据元数据。
+
+### 本轮证据边界
+
+这些是归档中的历史运行日志，能够证明当时该客户端与该 C# 测试服之间发生过上述请求/收包；不等于当前 Android APK 已经在真机复测，也不证明网页账号注册已接入客户端。
