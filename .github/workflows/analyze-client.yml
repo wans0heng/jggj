@@ -267,32 +267,41 @@ jobs:
           lib=pathlib.Path("work/libil2cpp.so")
           out=pathlib.Path("analysis-output/il2cpp-targeted-disassembly.txt")
           data=json.loads(script.read_text(errors="ignore"))
-          if isinstance(data,dict):
-            entries=data.get("ScriptMethod", data.get("scriptMethod", data.get("Methods", [])))
-          else:
-            entries=data
-          targets=("GOEGame.TcpClient$InitAllMsgType",
-                   "GOEGame.Message.MsgParser$Parse",
-                   "GOEGame.TcpClient$WriteBuffer",
-                   "GOEGame.TcpClient$ReceivePayload",
-                   "GOEGame.TcpClient$DealMessage",
-                   "GOEGame.Message.MessageBase$get_MessageID",
-                   "GOEGame.NetMod$Connect")
+          # Il2CppDumper script.json may wrap ScriptMethod in a nested object;
+          # recursively collect method records instead of assuming a top-level array.
+          entries=[]
+          def walk(value):
+            if isinstance(value,dict):
+              if isinstance(value.get("Name"),str) and isinstance(value.get("Address"),int):
+                entries.append(value)
+              for child in value.values():
+                if isinstance(child,(dict,list)): walk(child)
+            elif isinstance(value,list):
+              for child in value: walk(child)
+          walk(data)
+          targets=("GOEGame.TcpClient$$InitAllMsgType",
+                   "GOEGame.Message.MsgParser$$Parse",
+                   "GOEGame.TcpClient$$WriteBuffer",
+                   "GOEGame.TcpClient$$ReceivePayload",
+                   "GOEGame.TcpClient$$DealMessage",
+                   "GOEGame.Message.MessageBase$$get_MessageID",
+                   "GOEGame.NetMod$$Connect")
           found=[]
-          for item in entries if isinstance(entries,list) else []:
-            if not isinstance(item,dict): continue
+          matched_names=[]
+          for item in entries:
             name=item.get("Name","")
             if any(name==t or name.startswith(t+"$") for t in targets):
+              matched_names.append(name)
               addr=item.get("Address")
-              if isinstance(addr,int):
-                found.append((name,addr,item.get("Signature",""),item.get("TypeSignature","")))
-          lines=["Targeted IL2CPP ARM64 disassembly","Address values are taken directly from Il2CppDumper script.json."]
+              found.append((name,addr,item.get("Signature",""),item.get("TypeSignature","")))
+          lines=["Targeted IL2CPP ARM64 disassembly","Address values are taken directly from Il2CppDumper script.json.",f"Method records scanned: {len(entries)}",f"Target matches: {len(found)}"]
           objdump="aarch64-linux-gnu-objdump"
           for name,addr,sig,typesig in sorted(found):
             lines += ["",f"===== {name} =====",f"Address: {addr} (0x{addr:x})",f"Signature: {sig}",f"TypeSignature: {typesig}"]
             # Il2CppDumper Address is an RVA in this output format.
             p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x180:x}",str(lib)],capture_output=True,text=True)
             lines.append(p.stdout[:14000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          if matched_names: lines.extend("MATCH "+name for name in sorted(set(matched_names)))
           if not found: lines.append("No exact target methods found in script.json.")
           out.write_text("\n".join(lines)+"\n")
           print("Target methods disassembled:",len(found))
