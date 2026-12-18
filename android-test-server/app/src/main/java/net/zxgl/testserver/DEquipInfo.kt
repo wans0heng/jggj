@@ -7,14 +7,22 @@ class DEquipInfo {
     private var elementLvValue=0; private var serialElementTimesValue=0
     private var rockSnValue: MutableList<Int>?=null
     private var randomAttrValue: MutableList<DIntKeyIntValue>?=null
-    var hasQuality=false; private set
-    var hasEquipScore=false; private set
-    var hasTotalScore=false; private set
-    var hasRefineLv=false; private set
-    var hasSerialTimes=false; private set
-    var hasElementSn=false; private set
-    var hasElementLv=false; private set
-    var hasSerialElementTimes=false; private set
+    var hasQuality=false
+        private set
+    var hasEquipScore=false
+        private set
+    var hasTotalScore=false
+        private set
+    var hasRefineLv=false
+        private set
+    var hasSerialTimes=false
+        private set
+    var hasElementSn=false
+        private set
+    var hasElementLv=false
+        private set
+    var hasSerialElementTimes=false
+        private set
 
     var Quality:Int get()=qualityValue; set(v){qualityValue=v;hasQuality=true}
     var EquipScore:Int get()=equipScoreValue; set(v){equipScoreValue=v;hasEquipScore=true}
