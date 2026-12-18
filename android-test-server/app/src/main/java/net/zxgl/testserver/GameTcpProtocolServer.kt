@@ -131,6 +131,7 @@ class GameTcpProtocolServer(
         private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
+        private const val SC_EQUIP_COMM = 37421
         private const val SC_ITEM_USE = 30003
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
@@ -709,6 +710,19 @@ class GameTcpProtocolServer(
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
+                                // Equipment instances live in bag type 3. The client must receive
+                                // those item IDs before the full slot map binds them in ItemMod.
+                                val equippedItems = database.listEquipment(role.id)
+                                equippedItems.forEach { equipped ->
+                                    val item = GameDatabase.InventoryItem(
+                                        equipped.itemId, equipped.itemSn, 1, 3, 0, equipped.quality
+                                    )
+                                    send(output, SC_ITEM_CHANGE,
+                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
+                                }
+                                if (equippedItems.isNotEmpty()) {
+                                    send(output, SC_EQUIP_COMM, scEquipmentCommon(role.id, emptyList()))
+                                }
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ))
@@ -1172,12 +1186,12 @@ class GameTcpProtocolServer(
      * DEquipSlotInfo: 1=slotId, 2=stateBits, 3=itemId, 4=itemSn, 5=refineLv.
      * Include touched empty slots so the client clears removed equipment.
      */
-    private fun scEquipmentSnapshot(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
+    private fun scEquipmentCommon(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
         val slots = sortedMapOf<Int, GameDatabase.EquippedItem>()
         database.listEquipment(roleId).forEach { slots[it.slotId] = it }
         val slotIds = (slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
         if (slotIds.isEmpty()) slotIds.add(0)
-        val common = Proto.message {
+        return Proto.message {
             slotIds.forEach { slotId ->
                 val equipped = slots[slotId]
                 bytes(1, Proto.message {
@@ -1191,8 +1205,15 @@ class GameTcpProtocolServer(
                 })
             }
         }
-        return Proto.message { bytes(1, common) }
     }
+
+    /** SCEquipComm(37421) wraps the same DEquipCommon payload used by 37401. */
+    private fun scEquipmentLoginSnapshot(roleId: Long): ByteArray =
+        Proto.message { bytes(1, scEquipmentCommon(roleId, emptyList())) }
+
+    /** SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT (37401). */
+    private fun scEquipmentSnapshot(roleId: Long, touchedSlots: Collection<Int>): ByteArray =
+        Proto.message { bytes(1, scEquipmentCommon(roleId, touchedSlots)) }
 
     private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
         when {
