@@ -55,13 +55,14 @@ internal object ProtocolReplyMap {
             val scId = columns[1].toLongOrNull() ?: return@forEach
             if (csId !in 0L..0xffffffffL || scId !in 0L..0xffffffffL) return@forEach
             val hex = columns[2]
-            val body = if (hex.isEmpty()) {
-                ByteArray(0)
-            } else {
-                if (hex.length % 2 != 0 || !hex.all { it in "0123456789abcdefABCDEF" }) return@forEach
+            // Match ProtocolMap.cs exactly: odd-length hex leaves an empty
+            // default body; even-length hex is decoded byte by byte.
+            val body = if (hex.isNotEmpty() && hex.length % 2 == 0) {
                 ByteArray(hex.length / 2) { index ->
                     hex.substring(index * 2, index * 2 + 2).toInt(16).toByte()
                 }
+            } else {
+                ByteArray(0)
             }
             result[csId] = Reply(
                 scId.toInt(),
