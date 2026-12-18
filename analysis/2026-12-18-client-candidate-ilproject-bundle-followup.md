@@ -41,3 +41,18 @@ The workflow is active, but a run for this commit has not yet been confirmed. Do
 If static inspection finds the legacy ILProject assembly and the known message names, that would connect the legacy protocol evidence to an asset shipped inside the current APK. It would still be necessary to establish that the client actually loads that asset at runtime (for example through a loader/catalog/manifest path) before treating the old message IDs and flow as definitive for the current client.
 
 Do not change server message IDs or handlers solely on the basis of the matching bundle filename.
+
+
+## Result from the existing all-bundle static scan
+
+The committed `analysis/client-runtime-payload-inspection.md` includes the exact candidate bundle:
+
+- `assets/a9902510919229aa1a20578c3c96d037.bundle`
+- Size: 6,433,532 bytes
+- SHA-256: `79beb5e5f71f0fa3820bdb35736a94e9bdf86c101bf065cb49054591853c5f50`
+- UnityPy objects: 2 total — one AssetBundle and one TextAsset.
+- The only TextAsset has an empty name and zero bytes; no ILProject/protocol marker is present.
+
+This targeted evidence does **not** support the hypothesis that this APK bundle directly contains the legacy ILProject assembly. The matching basename remains only a naming coincidence/correlation unless a loader or external catalog proves otherwise. This candidate bundle is not a source of the missing login/role message classes based on its current serialized-object contents.
+
+The workflow's broad bundle-inspection step is currently disabled because the previous static scan found no useful TextAsset payloads. Future effort should prioritize tracing runtime assembly loading/catalog references and the message registry's FieldInfo[] producer rather than repeatedly scanning this same bundle.
