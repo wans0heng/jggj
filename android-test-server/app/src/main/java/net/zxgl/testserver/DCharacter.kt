@@ -162,7 +162,7 @@ class DCharacter {
     private fun encodedSize():Int=ProtoWireRuntime.Writer().also{writeTo(it)}.position
     fun toByteArray():ByteArray=ProtoWireRuntime.Writer().also{writeTo(it)}.toByteArray()
 
-    fun mergeFrom(reader:ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader:ProtoWireRuntime.Reader) {
         while(true) when(val tag=reader.readTag()?:return) {
             8L->{idValue=reader.readInt64();hasId=true}
             18L->{nameValue=reader.readString();hasName=true}
