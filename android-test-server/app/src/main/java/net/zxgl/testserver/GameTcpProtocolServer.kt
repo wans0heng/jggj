@@ -565,15 +565,9 @@ class GameTcpProtocolServer(
                                 database.ensureQuestState(validRole.id)
                                 val savedPosition = database.getPosition(validRole.id)
                                 currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
-                                // Match the reference client's two-stage entry: enter at the
-                                // scene spawn point first, then restore the saved logout position
-                                // with SCChangePosition after the initial scene objects exist.
-                                currentX = 1188.5f
-                                currentY = 51.3000488f
-                                currentZ = 1155.0f
-                                pendingLoginRestorePosition = savedPosition?.let {
-                                    Triple(it.x, it.y, it.z)
-                                }
+                                currentX = savedPosition?.x ?: 1188.5f
+                                currentY = savedPosition?.y ?: 51.3000488f
+                                currentZ = savedPosition?.z ?: 1155.0f
                                 currentLevel = validRole.level
                                 currentXp = database.getCurrency(validRole.id, 1104).toFloat()
                                 val reconnectEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(validRole.id))
@@ -716,9 +710,14 @@ class GameTcpProtocolServer(
                                 database.ensureQuestState(role.id)
                                 val savedPosition = database.getPosition(role.id)
                                 currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
-                                currentX = savedPosition?.x ?: 1188.5f
-                                currentY = savedPosition?.y ?: 51.3000488f
-                                currentZ = savedPosition?.z ?: 1155.0f
+                                // Enter at the scene spawn point first; restore the logout
+                                // position with SCChangePosition after initial scene objects.
+                                currentX = 1188.5f
+                                currentY = 51.3000488f
+                                currentZ = 1155.0f
+                                pendingLoginRestorePosition = savedPosition?.let {
+                                    Triple(it.x, it.y, it.z)
+                                }
                                 currentLevel = role.level
                                 currentXp = database.getCurrency(role.id, 1104).toFloat()
                                 val loginEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(role.id))
