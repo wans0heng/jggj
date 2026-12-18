@@ -740,7 +740,7 @@ public static class MsgDef // TypeDefIndex: 10756
 public static class MsgParser // TypeDefIndex: 10757
 	public static MessageBase Parse(int msgid, ICodedInputStream ci) { }
 
-Explicit IMessage/MessageBase implementer declarations: 28
+Explicit IMessage/MessageBase implementer declarations: 18
 
 ===== COMPLETE GOEGame.Message NAMESPACE INVENTORY =====
 GOEGame.Message type declarations: 16
