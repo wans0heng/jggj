@@ -831,3 +831,10 @@
 - 十一个候选类中唯一未对应到这十个注册槽的是AssetMod(0x333DC68)。这只表示它不在当前Main.createModules十槽列表内；不能据此断言AssetMod未被创建或未参与资源加载，仍需追踪其他注册/初始化入口。
 - 报告已由Actions自动提交：`analysis/2026-12-19-il2cpp-elf-registration-inspection.md`，commit cdedad43cc87387046d890c56bac188b9edb6d6f；Run链接：https://github.com/wans0heng/jggj/actions/runs/50410456628。
 - 当前进展仅为原版客户端静态二进制结构映射；尚未完成AssetMod/DownloadMod的ILRuntime程序集加载路径、Functions.Net.Send委托绑定、roleList Bearer请求头及真实设备登录链验证。没有修改认证或游戏业务代码，没有构建APK、没有真机登录。
+
+
+### 2026-12-19：继续追踪未进入 Main.createModules 十槽的 AssetMod
+- Run #6 已完成并自动提交报告：十个槽位均有 .rela.dyn 直接重定位，addend逐一对应十个模块的ScriptMetadata地址；NetMod、DownloadMod映射已建立。报告提交 cdedad43cc87387046d890c56bac188b9edb6d6f；台账映射总结提交 66b8fd1e0d6340319e918170860b2dd8b19f8b85。
+- 当前唯一已知候选但未落入十槽的是 AssetMod（ScriptMetadata地址0x333DC68）。这不能证明AssetMod没有实例或未参与加载，可能由其他初始化路径注册。
+- 已扩展 .github/workflows/inspect-il2cpp-elf-registration.yml：除原十槽外，扫描所有ELF RELA记录中addend精确等于AssetMod ScriptMetadata地址的重定位，并将命中偏移纳入ADRP候选页扫描。工作流修改提交 cedb38b693e74a6ba0e3bbcc171e910cf05c97a5；等待新一轮Actions结果，尚无AssetMod槽位映射结论。
+- 本轮仅静态分析工作流与文档；没有修改服务端认证或游戏业务代码、没有构建APK、没有真机验证。
