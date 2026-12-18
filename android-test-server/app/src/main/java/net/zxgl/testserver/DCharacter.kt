@@ -16,26 +16,46 @@ class DCharacter {
     private var hairIdValue=0; private var equipInfosValue:MutableList<DEquipInfo>?=null
     private var fashionVisibleValue=false
 
-    var hasId=false; private set
-    var hasName=false; private set
-    var hasCharacterSn=false; private set
-    var hasProfession=false; private set
-    var hasLevel=false; private set
-    var hasSurviveTime=false; private set
-    var hasDiy=false; private set
-    var hasCombatPoint=false; private set
-    var hasDressSelect=false; private set
-    var hasLastLoginTime=false; private set
-    var hasDeleteOverTime=false; private set
-    var hasWearShowPriority=false; private set
-    var hasWeaponRefineLv=false; private set
-    var hasBackSkinSn=false; private set
-    var hasAureoleSn=false; private set
-    var hasMagicTitleSn=false; private set
-    var hasAureoleWeaponSn=false; private set
-    var hasFaceId=false; private set
-    var hasHairId=false; private set
-    var hasFashionVisible=false; private set
+    var hasId=false
+        private set
+    var hasName=false
+        private set
+    var hasCharacterSn=false
+        private set
+    var hasProfession=false
+        private set
+    var hasLevel=false
+        private set
+    var hasSurviveTime=false
+        private set
+    var hasDiy=false
+        private set
+    var hasCombatPoint=false
+        private set
+    var hasDressSelect=false
+        private set
+    var hasLastLoginTime=false
+        private set
+    var hasDeleteOverTime=false
+        private set
+    var hasWearShowPriority=false
+        private set
+    var hasWeaponRefineLv=false
+        private set
+    var hasBackSkinSn=false
+        private set
+    var hasAureoleSn=false
+        private set
+    var hasMagicTitleSn=false
+        private set
+    var hasAureoleWeaponSn=false
+        private set
+    var hasFaceId=false
+        private set
+    var hasHairId=false
+        private set
+    var hasFashionVisible=false
+        private set
 
     var Id:Long get()=idValue; set(v){idValue=v;hasId=true}
     var Name:String get()=nameValue; set(v){nameValue=v;hasName=true}
