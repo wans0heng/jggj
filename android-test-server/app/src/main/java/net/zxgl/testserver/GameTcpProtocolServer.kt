@@ -66,6 +66,9 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_TOUCH_GUIDE = 30327
+        private const val CS_FINISH_GUIDE = 30329
+        private const val CS_COMPLETE_GUIDE = 33901
         private const val CS_CHARACTER_QUERY = 30201
         private const val CS_CHARACTER_CREATE = 30203
         private const val CS_CHARACTER_DELETE = 30205
@@ -81,6 +84,9 @@ class GameTcpProtocolServer(
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
+        private const val SC_TOUCH_GUIDE = 30328
+        private const val SC_FINISH_GUIDE = 30330
+        private const val SC_TRIGGER_GUIDE = 33902
         private const val SC_CHARACTER_QUERY = 30202
         private const val SC_CHARACTER_CREATE = 30204
         private const val SC_CHARACTER_DELETE = 30206
@@ -215,6 +221,23 @@ class GameTcpProtocolServer(
                             }
                             send(output, SC_PONG, pong)
                         }
+                        CS_TOUCH_GUIDE -> {
+                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            send(output, SC_TOUCH_GUIDE, scGuideAck(guideSn, 1))
+                            ServerLog.add(context, "CSTouchGuide 确认：sn=$guideSn")
+                        }
+                        CS_FINISH_GUIDE -> {
+                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            send(output, SC_FINISH_GUIDE, scGuideAck(guideSn, 1))
+                            ServerLog.add(context, "CSFinishGuide 确认：sn=$guideSn")
+                        }
+                        CS_COMPLETE_GUIDE -> {
+                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val step = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            // The C# source answers CSCompleteGuide with SCFinishGuide (30330).
+                            send(output, SC_FINISH_GUIDE, scGuideAck(guideSn, 1))
+                            ServerLog.add(context, "CSCompleteGuide 确认：sn=$guideSn step=$step")
+                        }
                         CS_ACCOUNT_LOGOUT -> {
                             // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
                             val roleId = activeRoleId
@@ -304,6 +327,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail())
+                                send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role))
                             }
                         }
@@ -512,6 +536,22 @@ class GameTcpProtocolServer(
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
     /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
+    private fun scGuideAck(guideSn: Int, result: Int): ByteArray = Proto.message {
+        int32(1, guideSn)
+        int32(2, result)
+    }
+
+    /** SCTriggerGuide(33902): eight chapter-progress DIntKeyIntValue entries from the C# source. */
+    private fun scTriggerGuide(): ByteArray = Proto.message {
+        val progress = listOf(1 to 101, 2 to 207, 3 to 306, 4 to 406, 5 to 502, 6 to 603, 7 to 704, 8 to 812)
+        progress.forEach { (key, value) ->
+            bytes(1, Proto.message {
+                int32(1, key)
+                int32(2, value)
+            })
+        }
+    }
+
     private fun scSceneObjectEnterView(): ByteArray = Proto.message {
         INITIAL_SCENE_301_MONSTERS.forEach { spawn ->
             val direction = Proto.message {
