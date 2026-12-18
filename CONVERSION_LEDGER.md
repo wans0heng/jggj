@@ -656,3 +656,14 @@
 - 本次仅修复用户名查询边界；未改动安全策略、未恢复 UID 免密、未改变 30103 关闭状态。
 
 - 后续同步修正 `ClientGatewayProtocol.parseLoginBody` 中未使用的旧解析器限制：用户名统一为 3–16 位，密码统一为 6–32 位，提交 `2301af5d169ecac0dac111a46ac17465a84a8f27`。当前 NanoHTTPD 正式请求路径仍使用 `session.parameters` 解析。
+
+
+### 2026-12-19：旧网关 Token 生成与验证缺口复核
+
+- 深入读取进程内 ZxGame/GatewayHost.cs 与独立 ZxGateway/Program.cs：GET /login 以 query UID（缺省 a12580）拼接 zxlt2|uid|timestamp|expiry|... 模拟 Token，expiry 为当前时间后 30 分钟，并返回 UID/token/游戏服地址；这只能证明旧网关生成并返回字符串，不能证明它是可验证签名。
+- 扫描归档 ZxGame、ZxGateway、ZxProtocol 的 C# 源文件，未发现对应 zxlt2 token parser/verifier 或 HMAC/SHA256 校验实现。结论限定于扫描范围。
+- 旧 /rolelist 固定返回空 roleList；/recommendserverlist 与 /servermaintenanceinfo 也是固定区服/状态响应，均属兼容占位而非真实身份/角色查询。
+- CSAccountReconnect 虽定义 Token field 4，HandleAccountReconnect 实际只读取 UID field 3 与 HumanId field 12，未消费 Token field 4；重连授权仍只是角色属主检查。
+- 影响：不接受旧 zxlt2 字符串作为 Kotlin 票据，不开放 GET UID/token 免密；保持 30101 服务端短期票据验证。30103 未来需单独实现绑定 accountId + roleId 的可撤销重连票据。Kotlin /roleList 继续按认证账号真实查角色，不模仿旧 C# 空列表占位。
+- 详细分析追加至 analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md。
+- 本轮仅静态源码核查和文档提交；没有修改认证代码、没有触发 CI、没有构建 APK 或真机测试。
