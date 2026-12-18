@@ -11,6 +11,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
@@ -18,11 +19,19 @@ import java.util.zip.GZIPInputStream
 // Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
 // filtered to the C# server's 100m initial view radius around (1188.5, 1155.0).
 // NPC rows are intentionally omitted: scene_301 marks them spawnCause=5, so the client creates them locally.
+private val LEVEL_EXP_THRESHOLDS = intArrayOf(
+    0, 100, 200, 400, 600, 950, 1250, 1600, 1950, 2450, 3000,
+    3500, 4100, 6100, 8467, 10833, 13200, 16200, 19900, 24400, 29550,
+    35650, 42750, 50550, 60450, 71800, 84600, 98950, 129050, 163950, 198850,
+    233750, 267100, 302700, 340600, 391000, 445100, 503000, 564750, 632750, 704950
+)
+private fun expForLevel(level: Int): Int = if (level in LEVEL_EXP_THRESHOLDS.indices) LEVEL_EXP_THRESHOLDS[level] else 1_000_000
+
 private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
 
 private data class SceneMonsterSpawn(
     val spawnSn: Int, val creatureSn: Int, val level: Int,
-    val x: Float, val y: Float, val z: Float, val name: String
+    val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0
 )
 
 private val INITIAL_SCENE_301_MONSTERS = listOf(
@@ -74,6 +83,7 @@ class GameTcpProtocolServer(
         private const val CS_MAGIC_CAST = 61001
         private const val CS_CAST_INTERRUPT = 61009
         private const val CS_CAST_FIRE = 61011
+        private const val CS_PICKUP_DROP_ITEM = 60096
         private const val CS_ITEM_USE = 30002
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
         private const val CS_REVIVE = 61321
@@ -111,6 +121,11 @@ class GameTcpProtocolServer(
         private const val SC_CAST_INTERRUPTED = 61010
         private const val SC_CAST_FIRE = 61012
         private const val SC_MAGIC_EFFECT = 61013
+        private const val SC_LEVELUP = 30301
+        private const val SC_UPDATE_SCENE_OBJECT_ATTR = 60013
+        private const val SC_MONSTER_DROP_AWARD = 60041
+        private const val SC_PICKUP_DROP_ITEM = 60097
+        private const val SC_UPDATE_XP = 61307
         private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
@@ -160,6 +175,7 @@ class GameTcpProtocolServer(
     private val database = GameDatabase(context)
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
+    private val dropIdSequence = AtomicLong(1_000_000L)
 
     @Synchronized
     fun start() {
@@ -220,6 +236,9 @@ class GameTcpProtocolServer(
             var currentHp = 150f
             var maxMp = 120f
             var currentMp = 120f
+            var currentLevel = 1
+            var currentXp = 0f
+            val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
             val monsterHp = mutableMapOf<Long, Float>()
             val deadMonsterIds = mutableSetOf<Long>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
@@ -423,7 +442,9 @@ class GameTcpProtocolServer(
                                 currentX = savedPosition?.x ?: 1188.5f
                                 currentY = savedPosition?.y ?: 51.3000488f
                                 currentZ = savedPosition?.z ?: 1155.0f
-                                maxHp = 150f + maxOf(0, validRole.level - 1) * 30f
+                                currentLevel = validRole.level
+                                currentXp = database.getCurrency(validRole.id, 1104).toFloat()
+                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
                                 currentHp = maxHp
                                 maxMp = 120f
                                 currentMp = maxMp
@@ -555,7 +576,9 @@ class GameTcpProtocolServer(
                                 currentX = savedPosition?.x ?: 1188.5f
                                 currentY = savedPosition?.y ?: 51.3000488f
                                 currentZ = savedPosition?.z ?: 1155.0f
-                                maxHp = 150f + maxOf(0, role.level - 1) * 30f
+                                currentLevel = role.level
+                                currentXp = database.getCurrency(role.id, 1104).toFloat()
+                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
                                 currentHp = maxHp
                                 maxMp = 120f
                                 currentMp = maxMp
@@ -1058,9 +1081,9 @@ class GameTcpProtocolServer(
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
     /** SCQueryAttributes(61351): source-backed DIntKeyFloatValue entries. */
-    private fun scQueryAttributes(level: Int): ByteArray {
+    private fun roleAttributes(level: Int): List<Pair<Int, Float?>> {
         val hp = 150f + maxOf(0, level - 1) * 30f
-        val attributes: List<Pair<Int, Float?>> = listOf(
+        return listOf(
             10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
             110 to 120f, 120 to 75f, 150 to 100f, 160 to 0f, 170 to 15000f,
             180 to 0f, 270 to 5f, 280 to null, 510 to null, 650 to 1f,
@@ -1068,14 +1091,29 @@ class GameTcpProtocolServer(
             1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f, 1160 to 100f,
             1170 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f, 1290 to 0f, 1300 to 0f
         )
-        return Proto.message {
-            attributes.forEach { (key, value) ->
-                bytes(1, Proto.message {
-                    int32(1, key)
-                    if (value != null) float32(2, value)
-                })
-            }
-        }
+    }
+
+    private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
+        int32(1, key)
+        if (value != null) float32(2, value)
+    }
+
+    private fun scQueryAttributes(level: Int): ByteArray = Proto.message {
+        roleAttributes(level).forEach { (key, value) -> bytes(1, attributeEntry(key, value)) }
+    }
+
+    private fun scUpdateSceneObjectAttr(roleId: Long, level: Int): ByteArray = Proto.message {
+        int64(1, roleId)
+        int32(2, 1)
+        roleAttributes(level).forEach { (key, value) -> bytes(3, attributeEntry(key, value)) }
+        bool(4, false)
+    }
+
+    private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int): ByteArray = Proto.message {
+        bytes(1, Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.5f); float32(3, spawn.z) })
+        bytes(2, Proto.message { int32(1, itemSn); int32(2, 1); int32(3, 0); int64(5, dropId) })
+        int32(3, 0)
+        int64(4, 0)
     }
 
     private fun questGoalBytes(quest: QuestDefinition, progress: Int, acceptTimeSeconds: Long): ByteArray = Proto.message {
@@ -1243,7 +1281,7 @@ class GameTcpProtocolServer(
                     lines.mapNotNull { line ->
                         if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
                         val p = line.split('\t')
-                        if (p.size < 14) return@mapNotNull null
+                        if (p.size < 15) return@mapNotNull null
                         val sceneSn = p[1].toIntOrNull() ?: return@mapNotNull null
                         val type = p[3].toIntOrNull() ?: return@mapNotNull null
                         val spawnCause = p[13].toIntOrNull() ?: 0
@@ -1252,7 +1290,8 @@ class GameTcpProtocolServer(
                         val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
                         SceneMonsterSpawn(
                             spawnSn, creatureSn, p[5].toIntOrNull() ?: 1,
-                            p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12]
+                            p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12],
+                            p.getOrNull(14)?.toIntOrNull() ?: 0
                         )
                     }.toList()
                 }
