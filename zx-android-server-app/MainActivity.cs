@@ -379,7 +379,7 @@ public sealed class MainActivity : Activity
                 ServerPreferences.SetResourceVersion(this, value);
                 ServerLog.Info("客户端资源更新版本已设置为：" + value + "；重新启动服务后生效");
                 new AlertDialog.Builder(this).SetTitle("版本号已保存")
-                    .SetMessage("当前设置：" + value + "\\n请停止并重新启动服务，使 8787 更新接口加载新版本号。")
+                    .SetMessage("当前设置：" + value + "\n请停止并重新启动服务，使 8787 更新接口加载新版本号。")
                     .SetPositiveButton("确定", (s2, e2) => { }).Show();
             }).Show();
     }
