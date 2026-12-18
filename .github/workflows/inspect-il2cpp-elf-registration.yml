@@ -133,7 +133,7 @@ jobs:
                   print(f"|{slot:#010x}|{owner}|{fileoff}|{desc}|")
               print("\\n## Executable ADRP page-reference candidates (streaming scan)")
               md=Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN)
-          md.detail=True
+              md.detail=True
               for sec in elf.iter_sections():
                   if not (sec['sh_flags'] & 0x4) or sec['sh_type']=='SHT_NOBITS': continue
                   data=sec.data()
