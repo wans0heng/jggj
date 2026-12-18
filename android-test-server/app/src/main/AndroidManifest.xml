@@ -16,6 +16,7 @@
         </activity>
         <activity android:name=".ResourceManagerActivity" android:exported="false" />
         <activity android:name=".GiftCodeManagerActivity" android:exported="false" />
+        <activity android:name=".DatabaseManagerActivity" android:exported="false" />
         <service android:name=".TestServerService" android:exported="false" />
     </application>
 </manifest>
