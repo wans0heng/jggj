@@ -507,12 +507,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     ): Role? {
         val safeName = name.trim()
         if (safeName.isBlank() || safeName.length > 32 || safeName.any { it.isISOControl() }) return null
-        if (characterSn !in 1..2 || profession <= 0) return null
+        if (characterSn !in 1..2 || profession != characterSn) return null
         val now = System.currentTimeMillis()
         val db = writableDatabase
         db.beginTransaction()
         try {
-            if (findRoleByName(db, accountId, DEFAULT_SERVER_ID, safeName) != null) return null
+            // Original C# RoleDb.NameExists checks the name globally, not per account/server.
+            val duplicate = db.rawQuery(
+                "SELECT 1 FROM roles WHERE role_name = ? LIMIT 1",
+                arrayOf(safeName)
+            ).use { it.moveToFirst() }
+            if (duplicate) return null
             val values = ContentValues().apply {
                 put("account_id", accountId)
                 put("server_id", DEFAULT_SERVER_ID)
