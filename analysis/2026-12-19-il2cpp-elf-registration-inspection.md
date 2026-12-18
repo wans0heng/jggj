@@ -1,0 +1,624 @@
+# IL2CPP ELF registration structure inspection
+
+- Branch: server-0.5.17-protocol-repair
+- Source release asset: 885431640
+
+## ELF header
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x7FF1A0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          55141104 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         7
+  Size of section headers:           64 (bytes)
+  Number of section headers:         28
+  Section header string table index: 27
+
+## Program headers
+
+Elf file type is DYN (Shared object file)
+Entry point 0x7ff1a0
+There are 7 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x30dd1b8 0x30dd1b8 R E 0x10000
+  LOAD           0x30dd1b8 0x00000000030ed1b8 0x00000000030ed1b8 0x3b8ed8 0x5e1cd8 RW  0x10000
+  DYNAMIC        0x3236bd8 0x0000000003246bd8 0x0000000003246bd8 0x0001e0 0x0001e0 RW  0x8
+  NOTE           0x0001c8 0x00000000000001c8 0x00000000000001c8 0x000024 0x000024 R   0x4
+  LOAD           0x34a0000 0x00000000036d0000 0x00000000036d0000 0x001ada 0x001ada R E 0x10000
+  GNU_EH_FRAME   0x2933490 0x0000000002933490 0x0000000002933490 0x166164 0x166164 R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x10
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     .note.gnu.build-id .hash .dynsym .dynstr .gnu.version .gnu.version_r .rela.dyn .rela.plt .plt .text il2cpp .rodata .eh_frame_hdr .eh_frame .gcc_except_table .note.android.ident 
+   01     .init_array .fini_array .data.rel.ro .dynamic .got .got.plt .data .bss 
+   02     .dynamic 
+   03     .note.gnu.build-id 
+   04     
+   05     .eh_frame_hdr 
+   06     
+   None   .comment .gnu_debuglink .shstrtab 
+
+## Sections
+There are 28 section headers, starting at offset 0x34962f0:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .note.gnu.build-id NOTE           00000000000001c8 0001c8 000024 00   A  0   0  4
+  [ 2] .hash             HASH            00000000000001f0 0001f0 004750 04   A  3   0  8
+  [ 3] .dynsym           DYNSYM          0000000000004940 004940 00eb38 18   A  4   3  8
+  [ 4] .dynstr           STRTAB          0000000000013478 013478 019ede 00   A  0   0  1
+  [ 5] .gnu.version      VERSYM          000000000002d356 02d356 00139a 02   A  3   0  2
+  [ 6] .gnu.version_r    VERNEED         000000000002e6f0 02e6f0 000060 00   A  4   3  8
+  [ 7] .rela.dyn         RELA            000000000002e750 02e750 7cb3f0 18   A  3   0  8
+  [ 8] .rela.plt         RELA            00000000007f9b40 7f9b40 0033c0 18  AI  3  22  8
+  [ 9] .plt              PROGBITS        00000000007fcf00 7fcf00 0022a0 10  AX  0   0 16
+  [10] .text             PROGBITS        00000000007ff1a0 7ff1a0 3c3a88 00  AX  0   0  4
+  [11] il2cpp            PROGBITS        0000000000bc2c28 bc2c28 1a10854 00  AX  0   0  4
+  [12] .rodata           PROGBITS        00000000025d3480 25d3480 36000d 00   A  0   0 16
+  [13] .eh_frame_hdr     PROGBITS        0000000002933490 2933490 166164 00   A  0   0  4
+  [14] .eh_frame         PROGBITS        0000000002a995f8 2a995f8 595bc0 00   A  0   0  8
+  [15] .gcc_except_table PROGBITS        000000000302f1b8 302f1b8 0adf68 00   A  0   0  4
+  [16] .note.android.ident NOTE          00000000030dd120 30dd120 000098 00   A  0   0  4
+  [17] .init_array       INIT_ARRAY      00000000030ed1b8 30dd1b8 000058 08  WA  0   0  8
+  [18] .fini_array       FINI_ARRAY      00000000030ed210 30dd210 000010 08  WA  0   0  8
+  [19] .data.rel.ro      PROGBITS        00000000030ed220 30dd220 1599b8 00  WA  0   0 16
+  [20] .dynamic          DYNAMIC         0000000003246bd8 3236bd8 0001e0 10  WA  4   0  8
+  [21] .got              PROGBITS        0000000003246db8 3236db8 066408 08  WA  0   0  8
+  [22] .got.plt          PROGBITS        00000000032ad1c0 329d1c0 001158 08  WA  0   0  8
+  [23] .data             PROGBITS        00000000032ae318 329e318 1f7d78 00  WA  0   0  8
+  [24] .bss              NOBITS          00000000034a6090 3496090 228e00 00  WA  0   0 16
+  [25] .comment          PROGBITS        0000000000000000 3496090 00012e 01  MS  0   0  1
+  [26] .gnu_debuglink    PROGBITS        0000000000000000 34961be 000018 00      0   0  1
+  [27] .shstrtab         STRTAB          0000000000000000 34961d6 000116 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), y (purecode), p (processor specific)
+
+## Dynamic section
+Dynamic section at offset 0x3236bd8 contains 26 entries:
+  Tag                Type           Name/Value
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x000000000000000e (SONAME)       Library soname: [libil2cpp.so]
+  0x0000000000000019 (INIT_ARRAY)   0x30ed1b8
+  0x000000000000001b (INIT_ARRAYSZ) 88 (bytes)
+  0x000000000000001a (FINI_ARRAY)   0x30ed210
+  0x000000000000001c (FINI_ARRAYSZ) 16 (bytes)
+  0x0000000000000004 (HASH)         0x1f0
+  0x0000000000000005 (STRTAB)       0x13478
+  0x0000000000000006 (SYMTAB)       0x4940
+  0x000000000000000a (STRSZ)        106206 (bytes)
+  0x000000000000000b (SYMENT)       24 (bytes)
+  0x0000000000000003 (PLTGOT)       0x32ad1c0
+  0x0000000000000002 (PLTRELSZ)     13248 (bytes)
+  0x0000000000000014 (PLTREL)       RELA
+  0x0000000000000017 (JMPREL)       0x7f9b40
+  0x0000000000000007 (RELA)         0x2e750
+  0x0000000000000008 (RELASZ)       8172528 (bytes)
+  0x0000000000000009 (RELAENT)      24 (bytes)
+  0x000000006ffffffe (VERNEED)      0x2e6f0
+  0x000000006fffffff (VERNEEDNUM)   3
+  0x000000006ffffff0 (VERSYM)       0x2d356
+  0x000000006ffffff9 (RELACOUNT)    338768
+  0x0000000000000000 (NULL)         0x0
+
+## Relocation summary
+341080 work/relocations.txt
+
+Relocation section '.rela.dyn' at offset 0x2e750 contains 340522 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+00000000030ed1b8  0000000000000403 R_AARCH64_RELATIVE                7ff1fc
+00000000030ed1c0  0000000000000403 R_AARCH64_RELATIVE                7ff584
+00000000030ed1c8  0000000000000403 R_AARCH64_RELATIVE                7ff610
+00000000030ed1d0  0000000000000403 R_AARCH64_RELATIVE                7ffbdc
+00000000030ed1d8  0000000000000403 R_AARCH64_RELATIVE                7ffdc0
+00000000030ed1e0  0000000000000403 R_AARCH64_RELATIVE                7fff14
+00000000030ed1e8  0000000000000403 R_AARCH64_RELATIVE                7ffff4
+00000000030ed1f0  0000000000000403 R_AARCH64_RELATIVE                80006c
+00000000030ed1f8  0000000000000403 R_AARCH64_RELATIVE                8001bc
+00000000030ed200  0000000000000403 R_AARCH64_RELATIVE                8001f0
+00000000030ed208  0000000000000403 R_AARCH64_RELATIVE                800220
+00000000030ed210  0000000000000403 R_AARCH64_RELATIVE                800624
+00000000030ed218  0000000000000403 R_AARCH64_RELATIVE                800614
+00000000030ed220  0000000000000403 R_AARCH64_RELATIVE                800650
+00000000030ed228  0000000000000403 R_AARCH64_RELATIVE                800b94
+00000000030ed230  0000000000000403 R_AARCH64_RELATIVE                800e28
+00000000030ed238  0000000000000403 R_AARCH64_RELATIVE                801048
+00000000030ed240  0000000000000403 R_AARCH64_RELATIVE                801120
+00000000030ed248  0000000000000403 R_AARCH64_RELATIVE                801224
+00000000030ed250  0000000000000403 R_AARCH64_RELATIVE                801328
+00000000030ed258  0000000000000403 R_AARCH64_RELATIVE                801444
+00000000030ed260  0000000000000403 R_AARCH64_RELATIVE                801534
+00000000030ed268  0000000000000403 R_AARCH64_RELATIVE                8015fc
+00000000030ed270  0000000000000403 R_AARCH64_RELATIVE                8016f0
+00000000030ed278  0000000000000403 R_AARCH64_RELATIVE                8017dc
+00000000030ed280  0000000000000403 R_AARCH64_RELATIVE                8018c8
+00000000030ed288  0000000000000403 R_AARCH64_RELATIVE                8019a0
+00000000030ed290  0000000000000403 R_AARCH64_RELATIVE                801a08
+00000000030ed298  0000000000000403 R_AARCH64_RELATIVE                801ad8
+00000000030ed2a0  0000000000000403 R_AARCH64_RELATIVE                801ba0
+00000000030ed2a8  0000000000000403 R_AARCH64_RELATIVE                801c04
+00000000030ed2b0  0000000000000403 R_AARCH64_RELATIVE                801c98
+00000000030ed2b8  0000000000000403 R_AARCH64_RELATIVE                801cf8
+00000000030ed2c0  0000000000000403 R_AARCH64_RELATIVE                801d5c
+00000000030ed2c8  0000000000000403 R_AARCH64_RELATIVE                801e04
+00000000030ed2d0  0000000000000403 R_AARCH64_RELATIVE                801e64
+00000000030ed2d8  0000000000000403 R_AARCH64_RELATIVE                801ee4
+00000000030ed2e0  0000000000000403 R_AARCH64_RELATIVE                801f48
+00000000030ed2e8  0000000000000403 R_AARCH64_RELATIVE                801fa4
+00000000030ed2f0  0000000000000403 R_AARCH64_RELATIVE                802038
+00000000030ed2f8  0000000000000403 R_AARCH64_RELATIVE                8020c8
+00000000030ed300  0000000000000403 R_AARCH64_RELATIVE                802138
+00000000030ed308  0000000000000403 R_AARCH64_RELATIVE                802198
+00000000030ed310  0000000000000403 R_AARCH64_RELATIVE                802210
+00000000030ed318  0000000000000403 R_AARCH64_RELATIVE                802268
+00000000030ed320  0000000000000403 R_AARCH64_RELATIVE                802338
+00000000030ed328  0000000000000403 R_AARCH64_RELATIVE                8023b8
+00000000030ed330  0000000000000403 R_AARCH64_RELATIVE                802414
+00000000030ed338  0000000000000403 R_AARCH64_RELATIVE                8024cc
+00000000030ed340  0000000000000403 R_AARCH64_RELATIVE                802520
+00000000030ed348  0000000000000403 R_AARCH64_RELATIVE                802588
+00000000030ed350  0000000000000403 R_AARCH64_RELATIVE                80263c
+00000000030ed358  0000000000000403 R_AARCH64_RELATIVE                8026a4
+00000000030ed360  0000000000000403 R_AARCH64_RELATIVE                802730
+00000000030ed368  0000000000000403 R_AARCH64_RELATIVE                802794
+00000000030ed370  0000000000000403 R_AARCH64_RELATIVE                8027ec
+00000000030ed378  0000000000000403 R_AARCH64_RELATIVE                802868
+00000000030ed380  0000000000000403 R_AARCH64_RELATIVE                8028e8
+00000000030ed388  0000000000000403 R_AARCH64_RELATIVE                802970
+00000000030ed390  0000000000000403 R_AARCH64_RELATIVE                802a0c
+00000000030ed398  0000000000000403 R_AARCH64_RELATIVE                802ab0
+00000000030ed3a0  0000000000000403 R_AARCH64_RELATIVE                802b0c
+00000000030ed3a8  0000000000000403 R_AARCH64_RELATIVE                802b5c
+00000000030ed3b0  0000000000000403 R_AARCH64_RELATIVE                802bb0
+00000000030ed3b8  0000000000000403 R_AARCH64_RELATIVE                802c04
+00000000030ed3c0  0000000000000403 R_AARCH64_RELATIVE                802c78
+00000000030ed3c8  0000000000000403 R_AARCH64_RELATIVE                802d00
+00000000030ed3d0  0000000000000403 R_AARCH64_RELATIVE                802d84
+00000000030ed3d8  0000000000000403 R_AARCH64_RELATIVE                802e10
+00000000030ed3e0  0000000000000403 R_AARCH64_RELATIVE                802e7c
+00000000030ed3e8  0000000000000403 R_AARCH64_RELATIVE                802f0c
+00000000030ed3f0  0000000000000403 R_AARCH64_RELATIVE                802f70
+00000000030ed3f8  0000000000000403 R_AARCH64_RELATIVE                802fd4
+00000000030ed400  0000000000000403 R_AARCH64_RELATIVE                80305c
+00000000030ed408  0000000000000403 R_AARCH64_RELATIVE                8030c8
+00000000030ed410  0000000000000403 R_AARCH64_RELATIVE                80313c
+00000000030ed418  0000000000000403 R_AARCH64_RELATIVE                8031b0
+00000000030ed420  0000000000000403 R_AARCH64_RELATIVE                80321c
+00000000030ed428  0000000000000403 R_AARCH64_RELATIVE                8032a0
+00000000030ed430  0000000000000403 R_AARCH64_RELATIVE                803314
+00000000030ed438  0000000000000403 R_AARCH64_RELATIVE                80336c
+00000000030ed440  0000000000000403 R_AARCH64_RELATIVE                8033e8
+00000000030ed448  0000000000000403 R_AARCH64_RELATIVE                803474
+00000000030ed450  0000000000000403 R_AARCH64_RELATIVE                803500
+00000000030ed458  0000000000000403 R_AARCH64_RELATIVE                803584
+00000000030ed460  0000000000000403 R_AARCH64_RELATIVE                803618
+00000000030ed468  0000000000000403 R_AARCH64_RELATIVE                80369c
+00000000030ed470  0000000000000403 R_AARCH64_RELATIVE                803714
+00000000030ed478  0000000000000403 R_AARCH64_RELATIVE                803788
+00000000030ed480  0000000000000403 R_AARCH64_RELATIVE                8037fc
+00000000030ed488  0000000000000403 R_AARCH64_RELATIVE                803868
+00000000030ed490  0000000000000403 R_AARCH64_RELATIVE                8038dc
+00000000030ed498  0000000000000403 R_AARCH64_RELATIVE                803960
+00000000030ed4a0  0000000000000403 R_AARCH64_RELATIVE                8039f4
+00000000030ed4a8  0000000000000403 R_AARCH64_RELATIVE                803a9c
+00000000030ed4b0  0000000000000403 R_AARCH64_RELATIVE                803ae8
+00000000030ed4b8  0000000000000403 R_AARCH64_RELATIVE                803b38
+00000000030ed4c0  0000000000000403 R_AARCH64_RELATIVE                803b88
+00000000030ed4c8  0000000000000403 R_AARCH64_RELATIVE                803bd4
+00000000030ed4d0  0000000000000403 R_AARCH64_RELATIVE                803c54
+00000000030ed4d8  0000000000000403 R_AARCH64_RELATIVE                803cf4
+00000000030ed4e0  0000000000000403 R_AARCH64_RELATIVE                803d70
+00000000030ed4e8  0000000000000403 R_AARCH64_RELATIVE                803de0
+00000000030ed4f0  0000000000000403 R_AARCH64_RELATIVE                803e3c
+00000000030ed4f8  0000000000000403 R_AARCH64_RELATIVE                803eb0
+00000000030ed500  0000000000000403 R_AARCH64_RELATIVE                803f24
+00000000030ed508  0000000000000403 R_AARCH64_RELATIVE                803f88
+00000000030ed510  0000000000000403 R_AARCH64_RELATIVE                803fe4
+00000000030ed518  0000000000000403 R_AARCH64_RELATIVE                804038
+00000000030ed520  0000000000000403 R_AARCH64_RELATIVE                804098
+00000000030ed528  0000000000000403 R_AARCH64_RELATIVE                804138
+00000000030ed530  0000000000000403 R_AARCH64_RELATIVE                8041d0
+00000000030ed538  0000000000000403 R_AARCH64_RELATIVE                804250
+00000000030ed540  0000000000000403 R_AARCH64_RELATIVE                8042dc
+00000000030ed548  0000000000000403 R_AARCH64_RELATIVE                804388
+00000000030ed550  0000000000000403 R_AARCH64_RELATIVE                804418
+00000000030ed558  0000000000000403 R_AARCH64_RELATIVE                80445c
+00000000030ed560  0000000000000403 R_AARCH64_RELATIVE                8044c0
+00000000030ed568  0000000000000403 R_AARCH64_RELATIVE                80450c
+00000000030ed570  0000000000000403 R_AARCH64_RELATIVE                804558
+00000000030ed578  0000000000000403 R_AARCH64_RELATIVE                8045a8
+00000000030ed580  0000000000000403 R_AARCH64_RELATIVE                80460c
+00000000030ed588  0000000000000403 R_AARCH64_RELATIVE                804658
+00000000030ed590  0000000000000403 R_AARCH64_RELATIVE                8046b0
+00000000030ed598  0000000000000403 R_AARCH64_RELATIVE                804700
+00000000030ed5a0  0000000000000403 R_AARCH64_RELATIVE                804758
+00000000030ed5a8  0000000000000403 R_AARCH64_RELATIVE                8047b4
+00000000030ed5b0  0000000000000403 R_AARCH64_RELATIVE                804860
+00000000030ed5b8  0000000000000403 R_AARCH64_RELATIVE                8048cc
+00000000030ed5c0  0000000000000403 R_AARCH64_RELATIVE                804980
+00000000030ed5c8  0000000000000403 R_AARCH64_RELATIVE                8049f4
+00000000030ed5d0  0000000000000403 R_AARCH64_RELATIVE                804a68
+00000000030ed5d8  0000000000000403 R_AARCH64_RELATIVE                804ad8
+00000000030ed5e0  0000000000000403 R_AARCH64_RELATIVE                804b4c
+00000000030ed5e8  0000000000000403 R_AARCH64_RELATIVE                804bc0
+00000000030ed5f0  0000000000000403 R_AARCH64_RELATIVE                804c28
+00000000030ed5f8  0000000000000403 R_AARCH64_RELATIVE                804c90
+00000000030ed600  0000000000000403 R_AARCH64_RELATIVE                804cf0
+00000000030ed608  0000000000000403 R_AARCH64_RELATIVE                804d5c
+00000000030ed610  0000000000000403 R_AARCH64_RELATIVE                804dc8
+00000000030ed618  0000000000000403 R_AARCH64_RELATIVE                804e28
+00000000030ed620  0000000000000403 R_AARCH64_RELATIVE                804e8c
+00000000030ed628  0000000000000403 R_AARCH64_RELATIVE                804eec
+00000000030ed630  0000000000000403 R_AARCH64_RELATIVE                804f40
+00000000030ed638  0000000000000403 R_AARCH64_RELATIVE                804f98
+00000000030ed640  0000000000000403 R_AARCH64_RELATIVE                804fe8
+00000000030ed648  0000000000000403 R_AARCH64_RELATIVE                805044
+00000000030ed650  0000000000000403 R_AARCH64_RELATIVE                8050c4
+00000000030ed658  0000000000000403 R_AARCH64_RELATIVE                805120
+00000000030ed660  0000000000000403 R_AARCH64_RELATIVE                805180
+00000000030ed668  0000000000000403 R_AARCH64_RELATIVE                8051dc
+00000000030ed670  0000000000000403 R_AARCH64_RELATIVE                805260
+00000000030ed678  0000000000000403 R_AARCH64_RELATIVE                8052dc
+00000000030ed680  0000000000000403 R_AARCH64_RELATIVE                805384
+00000000030ed688  0000000000000403 R_AARCH64_RELATIVE                80543c
+00000000030ed690  0000000000000403 R_AARCH64_RELATIVE                8054d4
+00000000030ed698  0000000000000403 R_AARCH64_RELATIVE                80555c
+00000000030ed6a0  0000000000000403 R_AARCH64_RELATIVE                8055dc
+00000000030ed6a8  0000000000000403 R_AARCH64_RELATIVE                805664
+00000000030ed6b0  0000000000000403 R_AARCH64_RELATIVE                8056ec
+00000000030ed6b8  0000000000000403 R_AARCH64_RELATIVE                805770
+00000000030ed6c0  0000000000000403 R_AARCH64_RELATIVE                805818
+00000000030ed6c8  0000000000000403 R_AARCH64_RELATIVE                8058d0
+00000000030ed6d0  0000000000000403 R_AARCH64_RELATIVE                805914
+00000000030ed6d8  0000000000000403 R_AARCH64_RELATIVE                805968
+00000000030ed6e0  0000000000000403 R_AARCH64_RELATIVE                8059c0
+00000000030ed6e8  0000000000000403 R_AARCH64_RELATIVE                8059f8
+00000000030ed6f0  0000000000000403 R_AARCH64_RELATIVE                805a4c
+00000000030ed6f8  0000000000000403 R_AARCH64_RELATIVE                805a9c
+00000000030ed700  0000000000000403 R_AARCH64_RELATIVE                805ae4
+00000000030ed708  0000000000000403 R_AARCH64_RELATIVE                805b24
+00000000030ed710  0000000000000403 R_AARCH64_RELATIVE                805b84
+00000000030ed718  0000000000000403 R_AARCH64_RELATIVE                805bd8
+00000000030ed720  0000000000000403 R_AARCH64_RELATIVE                805c24
+00000000030ed728  0000000000000403 R_AARCH64_RELATIVE                805c6c
+00000000030ed730  0000000000000403 R_AARCH64_RELATIVE                805cb0
+00000000030ed738  0000000000000403 R_AARCH64_RELATIVE                805cf4
+00000000030ed740  0000000000000403 R_AARCH64_RELATIVE                805d4c
+00000000030ed748  0000000000000403 R_AARCH64_RELATIVE                805d9c
+00000000030ed750  0000000000000403 R_AARCH64_RELATIVE                805de4
+00000000030ed758  0000000000000403 R_AARCH64_RELATIVE                805e28
+00000000030ed760  0000000000000403 R_AARCH64_RELATIVE                805e94
+00000000030ed768  0000000000000403 R_AARCH64_RELATIVE                805f00
+00000000030ed770  0000000000000403 R_AARCH64_RELATIVE                805f4c
+00000000030ed778  0000000000000403 R_AARCH64_RELATIVE                805ff0
+00000000030ed780  0000000000000403 R_AARCH64_RELATIVE                8060c0
+00000000030ed788  0000000000000403 R_AARCH64_RELATIVE                806114
+00000000030ed790  0000000000000403 R_AARCH64_RELATIVE                80615c
+00000000030ed798  0000000000000403 R_AARCH64_RELATIVE                8061b4
+00000000030ed7a0  0000000000000403 R_AARCH64_RELATIVE                80621c
+00000000030ed7a8  0000000000000403 R_AARCH64_RELATIVE                80627c
+00000000030ed7b0  0000000000000403 R_AARCH64_RELATIVE                8062cc
+00000000030ed7b8  0000000000000403 R_AARCH64_RELATIVE                806324
+00000000030ed7c0  0000000000000403 R_AARCH64_RELATIVE                806378
+00000000030ed7c8  0000000000000403 R_AARCH64_RELATIVE                8063cc
+00000000030ed7d0  0000000000000403 R_AARCH64_RELATIVE                806434
+00000000030ed7d8  0000000000000403 R_AARCH64_RELATIVE                80649c
+00000000030ed7e0  0000000000000403 R_AARCH64_RELATIVE                8064f0
+00000000030ed7e8  0000000000000403 R_AARCH64_RELATIVE                806588
+00000000030ed7f0  0000000000000403 R_AARCH64_RELATIVE                8065fc
+00000000030ed7f8  0000000000000403 R_AARCH64_RELATIVE                806650
+00000000030ed800  0000000000000403 R_AARCH64_RELATIVE                8066b8
+00000000030ed808  0000000000000403 R_AARCH64_RELATIVE                806718
+00000000030ed810  0000000000000403 R_AARCH64_RELATIVE                806780
+00000000030ed818  0000000000000403 R_AARCH64_RELATIVE                8067e8
+00000000030ed820  0000000000000403 R_AARCH64_RELATIVE                80684c
+00000000030ed828  0000000000000403 R_AARCH64_RELATIVE                8068b0
+00000000030ed830  0000000000000403 R_AARCH64_RELATIVE                806918
+00000000030ed838  0000000000000403 R_AARCH64_RELATIVE                806978
+00000000030ed840  0000000000000403 R_AARCH64_RELATIVE                8069c8
+00000000030ed848  0000000000000403 R_AARCH64_RELATIVE                806a1c
+00000000030ed850  0000000000000403 R_AARCH64_RELATIVE                806a70
+00000000030ed858  0000000000000403 R_AARCH64_RELATIVE                806ae4
+00000000030ed860  0000000000000403 R_AARCH64_RELATIVE                806b48
+00000000030ed868  0000000000000403 R_AARCH64_RELATIVE                806ba8
+00000000030ed870  0000000000000403 R_AARCH64_RELATIVE                806c04
+00000000030ed878  0000000000000403 R_AARCH64_RELATIVE                806c68
+00000000030ed880  0000000000000403 R_AARCH64_RELATIVE                806cc0
+00000000030ed888  0000000000000403 R_AARCH64_RELATIVE                806d28
+00000000030ed890  0000000000000403 R_AARCH64_RELATIVE                806d78
+00000000030ed898  0000000000000403 R_AARCH64_RELATIVE                806dcc
+00000000030ed8a0  0000000000000403 R_AARCH64_RELATIVE                806e28
+00000000030ed8a8  0000000000000403 R_AARCH64_RELATIVE                806e80
+00000000030ed8b0  0000000000000403 R_AARCH64_RELATIVE                806ecc
+00000000030ed8b8  0000000000000403 R_AARCH64_RELATIVE                806f20
+00000000030ed8c0  0000000000000403 R_AARCH64_RELATIVE                806f70
+00000000030ed8c8  0000000000000403 R_AARCH64_RELATIVE                806fb8
+00000000030ed8d0  0000000000000403 R_AARCH64_RELATIVE                807018
+00000000030ed8d8  0000000000000403 R_AARCH64_RELATIVE                807078
+00000000030ed8e0  0000000000000403 R_AARCH64_RELATIVE                8070d0
+00000000030ed8e8  0000000000000403 R_AARCH64_RELATIVE                80712c
+00000000030ed8f0  0000000000000403 R_AARCH64_RELATIVE                8071ac
+00000000030ed8f8  0000000000000403 R_AARCH64_RELATIVE                807214
+00000000030ed900  0000000000000403 R_AARCH64_RELATIVE                807274
+00000000030ed908  0000000000000403 R_AARCH64_RELATIVE                8072e8
+00000000030ed910  0000000000000403 R_AARCH64_RELATIVE                8073a4
+00000000030ed918  0000000000000403 R_AARCH64_RELATIVE                807414
+
+## Dynamic symbols relevant to IL2CPP
+0000000000aa1f0c T RuntimeApi_LoadMetadataForAOTAssembly
+0000000000b53e58 T UnityAdsEngineSetMetaData
+0000000000bc2c28 T __start_il2cpp
+00000000025d347c A __stop_il2cpp
+0000000000a2de5c T il2cpp_add_internal_call
+0000000000a2de64 T il2cpp_alloc
+0000000000a2e7c4 T il2cpp_allocation_granularity
+0000000000a2de6c T il2cpp_array_class_get
+0000000000a2de8c T il2cpp_array_element_size
+0000000000a2de74 T il2cpp_array_get_byte_length
+0000000000a2de70 T il2cpp_array_length
+0000000000a2de78 T il2cpp_array_new
+0000000000a2de80 T il2cpp_array_new_full
+0000000000a2de7c T il2cpp_array_new_specific
+0000000000a2e7ac T il2cpp_array_object_header_size
+0000000000a2de90 T il2cpp_assembly_get_image
+0000000000a2de84 T il2cpp_bounded_array_class_get
+0000000000a2eb44 T il2cpp_capture_memory_snapshot
+0000000000a2df18 T il2cpp_class_array_element_size
+0000000000a2de94 T il2cpp_class_enum_basetype
+0000000000a2ebbc T il2cpp_class_for_each
+0000000000a2deb4 T il2cpp_class_from_il2cpp_type
+0000000000a2debc T il2cpp_class_from_name
+0000000000a2de98 T il2cpp_class_from_system_type
+0000000000a2df1c T il2cpp_class_from_type
+0000000000a2df40 T il2cpp_class_get_assemblyname
+0000000000a2df60 T il2cpp_class_get_bitmap
+0000000000a2df5c T il2cpp_class_get_bitmap_size
+0000000000a2df4c T il2cpp_class_get_data_size
+0000000000a2def4 T il2cpp_class_get_declaring_type
+0000000000a2dec0 T il2cpp_class_get_element_class
+0000000000a2dec4 T il2cpp_class_get_events
+0000000000a2dedc T il2cpp_class_get_field_from_name
+0000000000a2dec8 T il2cpp_class_get_fields
+0000000000a2df0c T il2cpp_class_get_flags
+0000000000a2df3c T il2cpp_class_get_image
+0000000000a2ded0 T il2cpp_class_get_interfaces
+0000000000a2dee4 T il2cpp_class_get_method_from_name
+0000000000a2dee0 T il2cpp_class_get_methods
+0000000000a2dee8 T il2cpp_class_get_name
+0000000000a2deec T il2cpp_class_get_namespace
+0000000000a2decc T il2cpp_class_get_nested_types
+0000000000a2def0 T il2cpp_class_get_parent
+0000000000a2ded4 T il2cpp_class_get_properties
+0000000000a2ded8 T il2cpp_class_get_property_from_name
+0000000000a2df44 T il2cpp_class_get_rank
+0000000000a2df54 T il2cpp_class_get_static_field_data
+0000000000a2df24 T il2cpp_class_get_type
+0000000000a2df28 T il2cpp_class_get_type_token
+0000000000a2ebb4 T il2cpp_class_get_userdata_offset
+0000000000a2df30 T il2cpp_class_has_attribute
+0000000000a2deb0 T il2cpp_class_has_parent
+0000000000a2df34 T il2cpp_class_has_references
+0000000000a2def8 T il2cpp_class_instance_size
+0000000000a2df10 T il2cpp_class_is_abstract
+0000000000a2dea4 T il2cpp_class_is_assignable_from
+0000000000a2df04 T il2cpp_class_is_blittable
+0000000000a2df38 T il2cpp_class_is_enum
+0000000000a2de9c T il2cpp_class_is_generic
+0000000000a2dea0 T il2cpp_class_is_inflated
+0000000000a2df14 T il2cpp_class_is_interface
+0000000000a2dea8 T il2cpp_class_is_subclass_of
+0000000000a2df00 T il2cpp_class_is_valuetype
+0000000000a2defc T il2cpp_class_num_fields
+0000000000a2ebac T il2cpp_class_set_userdata
+0000000000a2df08 T il2cpp_class_value_size
+0000000000a2e958 T il2cpp_current_thread_get_frame_at
+0000000000a2e960 T il2cpp_current_thread_get_stack_depth
+0000000000a2e948 T il2cpp_current_thread_get_top_frame
+0000000000a2e940 T il2cpp_current_thread_walk_frame_stack
+0000000000a2eb94 T il2cpp_custom_attrs_construct
+0000000000a2eb98 T il2cpp_custom_attrs_free
+0000000000a2eb68 T il2cpp_custom_attrs_from_class
+0000000000a2eb78 T il2cpp_custom_attrs_from_method
+0000000000a2eb90 T il2cpp_custom_attrs_get_attr
+0000000000a2eb8c T il2cpp_custom_attrs_has_attr
+0000000000a2eb60 T il2cpp_debug_get_method_info
+0000000000a2eb54 T il2cpp_debugger_set_agent_options
+0000000000a2e4b4 T il2cpp_domain_assembly_open
+0000000000a2e4b0 T il2cpp_domain_get
+0000000000a2e4bc T il2cpp_domain_get_assemblies
+0000000000a2e500 T il2cpp_exception_from_name_msg
+0000000000a2e6a8 T il2cpp_field_get_flags
+0000000000a2e6a4 T il2cpp_field_get_name
+0000000000a2e6b0 T il2cpp_field_get_offset
+0000000000a2e6ac T il2cpp_field_get_parent
+0000000000a2e6b4 T il2cpp_field_get_type
+0000000000a2e6b8 T il2cpp_field_get_value
+0000000000a2e6bc T il2cpp_field_get_value_object
+0000000000a2e6c0 T il2cpp_field_has_attribute
+0000000000a2e6d4 T il2cpp_field_is_literal
+0000000000a2e6c4 T il2cpp_field_set_value
+0000000000a2e6c8 T il2cpp_field_set_value_object
+0000000000a2e6cc T il2cpp_field_static_get_value
+0000000000a2e6d0 T il2cpp_field_static_set_value
+0000000000a2e508 T il2cpp_format_exception
+0000000000a2e574 T il2cpp_format_stack_trace
+0000000000a2de68 T il2cpp_free
+0000000000a2eb48 T il2cpp_free_captured_memory_snapshot
+0000000000a2e6e4 T il2cpp_gc_collect
+0000000000a2e6e8 T il2cpp_gc_collect_a_little
+0000000000a2e6f4 T il2cpp_gc_disable
+0000000000a2e6f0 T il2cpp_gc_enable
+0000000000a2e714 T il2cpp_gc_foreach_heap
+0000000000a2e710 T il2cpp_gc_get_heap_size
+0000000000a2e704 T il2cpp_gc_get_max_time_slice_ns
+0000000000a2e70c T il2cpp_gc_get_used_size
+0000000000a2e790 T il2cpp_gc_has_strict_wbarriers
+0000000000a2e6f8 T il2cpp_gc_is_disabled
+0000000000a2e700 T il2cpp_gc_is_incremental
+0000000000a2e798 T il2cpp_gc_set_external_allocation_tracker
+0000000000a2e79c T il2cpp_gc_set_external_wbarrier_tracker
+0000000000a2e708 T il2cpp_gc_set_max_time_slice_ns
+0000000000a2e6fc T il2cpp_gc_set_mode
+0000000000a2e6ec T il2cpp_gc_start_incremental_collection
+0000000000a2e788 T il2cpp_gc_wbarrier_set_field
+0000000000a2e75c T il2cpp_gchandle_foreach_get_target
+0000000000a2e7a0 T il2cpp_gchandle_free
+0000000000a2e758 T il2cpp_gchandle_get_target
+0000000000a2e748 T il2cpp_gchandle_new
+0000000000a2e750 T il2cpp_gchandle_new_weakref
+0000000000a2de58 T il2cpp_get_corlib
+0000000000a2e504 T il2cpp_get_exception_argument_null
+0000000000a2eb18 T il2cpp_image_get_assembly
+0000000000a2eb40 T il2cpp_image_get_class
+0000000000a2eb28 T il2cpp_image_get_class_count
+0000000000a2eb24 T il2cpp_image_get_entry_point
+0000000000a2eb20 T il2cpp_image_get_filename
+0000000000a2eb1c T il2cpp_image_get_name
+0000000000a2dd54 T il2cpp_init
+0000000000a2dd8c T il2cpp_init_utf16
+0000000000a2eb58 T il2cpp_is_debugger_attached
+0000000000a2e93c T il2cpp_is_vm_thread
+0000000000a2e800 T il2cpp_method_get_class
+0000000000a2e808 T il2cpp_method_get_declaring_type
+0000000000a2e80c T il2cpp_method_get_flags
+0000000000a2e7e0 T il2cpp_method_get_from_reflection
+0000000000a2e7e8 T il2cpp_method_get_name
+0000000000a2e7e4 T il2cpp_method_get_object
+0000000000a2e7fc T il2cpp_method_get_param
+0000000000a2e7f8 T il2cpp_method_get_param_count
+0000000000a2e844 T il2cpp_method_get_param_name
+0000000000a2e7dc T il2cpp_method_get_return_type
+0000000000a2e840 T il2cpp_method_get_token
+0000000000a2e804 T il2cpp_method_has_attribute
+0000000000a2e7ec T il2cpp_method_is_generic
+0000000000a2e7f0 T il2cpp_method_is_inflated
+0000000000a2e7f4 T il2cpp_method_is_instance
+0000000000a2e8b0 T il2cpp_monitor_enter
+0000000000a2e8b8 T il2cpp_monitor_exit
+0000000000a2e8bc T il2cpp_monitor_pulse
+0000000000a2e8c0 T il2cpp_monitor_pulse_all
+0000000000a2e8b4 T il2cpp_monitor_try_enter
+0000000000a2e8c8 T il2cpp_monitor_try_wait
+0000000000a2e8c4 T il2cpp_monitor_wait
+0000000000a2e5e4 T il2cpp_native_stack_trace
+0000000000a2e878 T il2cpp_object_get_class
+0000000000a2e87c T il2cpp_object_get_size
+0000000000a2e880 T il2cpp_object_get_virtual_method
+0000000000a2e7a4 T il2cpp_object_header_size
+0000000000a2e884 T il2cpp_object_new
+0000000000a2e8a8 T il2cpp_object_unbox
+0000000000a2e7bc T il2cpp_offset_of_array_bounds_in_array_object_header
+0000000000a2e7b4 T il2cpp_offset_of_array_length_in_array_object_header
+0000000000a2e988 T il2cpp_override_stack_backtrace
+0000000000a2e848 T il2cpp_profiler_install
+0000000000a2e854 T il2cpp_profiler_install_allocation
+0000000000a2e850 T il2cpp_profiler_install_enter_leave
+0000000000a2e85c T il2cpp_profiler_install_fileio
+0000000000a2e858 T il2cpp_profiler_install_gc
+0000000000a2e860 T il2cpp_profiler_install_thread
+0000000000a2e84c T il2cpp_profiler_set_events
+0000000000a2e874 T il2cpp_property_get_flags
+0000000000a2e868 T il2cpp_property_get_get_method
+0000000000a2e864 T il2cpp_property_get_name
+0000000000a2e870 T il2cpp_property_get_parent
+0000000000a2e86c T il2cpp_property_get_set_method
+0000000000a2e4f0 T il2cpp_raise_exception
+0000000000a2eb5c T il2cpp_register_debugger_agent_transport
+0000000000a2eb50 T il2cpp_register_log_callback
+0000000000a2de60 T il2cpp_resolve_icall
+0000000000a2e8fc T il2cpp_runtime_class_init
+0000000000a2e8e4 T il2cpp_runtime_invoke
+0000000000a2e8cc T il2cpp_runtime_invoke_convert_args
+0000000000a2e900 T il2cpp_runtime_object_init
+0000000000a2e904 T il2cpp_runtime_object_init_exception
+0000000000a2e908 T il2cpp_runtime_unhandled_exception_policy_set
+0000000000a2de2c T il2cpp_set_commandline_arguments
+0000000000a2de3c T il2cpp_set_commandline_arguments_utf16
+0000000000a2de50 T il2cpp_set_config
+0000000000a2de20 T il2cpp_set_config_dir
+0000000000a2de4c T il2cpp_set_config_utf16
+0000000000a2de24 T il2cpp_set_data_dir
+0000000000a2e984 T il2cpp_set_default_thread_affinity
+0000000000a2eb4c T il2cpp_set_find_plugin_callback
+0000000000a2de54 T il2cpp_set_memory_callbacks
+0000000000a2de28 T il2cpp_set_temp_dir
+0000000000a2de1c T il2cpp_shutdown
+0000000000a2e744 T il2cpp_start_gc_world
+0000000000a2df84 T il2cpp_stats_dump_to_file
+
+## Metadata header
+size=9068280 sha256=4f12715da172220099cec072cea98a36b8ba869b4c8af5d2a7d3dea2a64e88fd
+magic=0xfab11baf version=27
+header_pair[0] offset=0x100 size=0x1dfd8
+header_pair[1] offset=0x1e0d8 size=0x6ca88
+header_pair[2] offset=0x8ab60 size=0x15a600
+header_pair[3] offset=0x1e5160 size=0xf18
+header_pair[4] offset=0x1e6078 size=0x46488
+header_pair[5] offset=0x22c500 size=0x2821a0
+header_pair[6] offset=0x4ae6a0 size=0x546c
+header_pair[7] offset=0x4b3b0c size=0x25e90
+header_pair[8] offset=0x4d999c size=0x2bd10
+header_pair[9] offset=0x5056ac size=0xaf50
+header_pair[10] offset=0x5105fc size=0x10fee4
+header_pair[11] offset=0x6204e0 size=0x897f0
+header_pair[12] offset=0x6a9cd0 size=0xc670
+header_pair[13] offset=0x6b6340 size=0x900
+header_pair[14] offset=0x6b6c40 size=0x7580
+header_pair[15] offset=0x6be1c0 size=0x30f4
+header_pair[16] offset=0x6c12b4 size=0x307c
+header_pair[17] offset=0x6c4330 size=0x7a5b8
+header_pair[18] offset=0x73e8e8 size=0x14768
+header_pair[19] offset=0x753050 size=0xee220
+header_pair[20] offset=0x841270 size=0xd48
+header_pair[21] offset=0x841fb8 size=0x1540
+header_pair[22] offset=0x8434f8 size=0xa88
+header_pair[23] offset=0x843f80 size=0x7e0
+header_pair[24] offset=0x844760 size=0x3b778
+header_pair[25] offset=0x87fed8 size=0x1c40c
+header_pair[26] offset=0x89c2e4 size=0x5428
+header_pair[27] offset=0x8a170c size=0x3580
+header_pair[30] offset=0x8a4c8c size=0x126c
+
+## Relocation records mentioning writable or registration ranges
+0000000003297500  000007a100000401 R_AARCH64_GLOB_DAT     0000000000bc2c28 __start_il2cpp + 0
+000000000329d408  0000082600000401 R_AARCH64_GLOB_DAT     00000000025d347c __stop_il2cpp + 0
+00000000032ad2e0  0000008e00000402 R_AARCH64_JUMP_SLOT    0000000000a2df1c il2cpp_class_from_type + 0
+00000000032ad318  000000ad00000402 R_AARCH64_JUMP_SLOT    0000000000a2e914 il2cpp_string_new + 0
+00000000032ad330  000000b900000402 R_AARCH64_JUMP_SLOT    0000000000a2e924 il2cpp_string_intern + 0
+00000000032ad3d0  0000010c00000402 R_AARCH64_JUMP_SLOT    0000000000a2de1c il2cpp_shutdown + 0
+00000000032ad568  000001e300000402 R_AARCH64_JUMP_SLOT    0000000000a2e7e4 il2cpp_method_get_object + 0
+00000000032ad6f8  000002c400000402 R_AARCH64_JUMP_SLOT    0000000000a2de78 il2cpp_array_new + 0
+00000000032ad700  000002d300000402 R_AARCH64_JUMP_SLOT    0000000000a2dee0 il2cpp_class_get_methods + 0
+00000000032ad860  000003c100000402 R_AARCH64_JUMP_SLOT    0000000000a2de8c il2cpp_array_element_size + 0
+00000000032ad910  0000042000000402 R_AARCH64_JUMP_SLOT    0000000000a2e8a8 il2cpp_object_unbox + 0
+00000000032ad998  0000048600000402 R_AARCH64_JUMP_SLOT    0000000000a2de70 il2cpp_array_length + 0
+00000000032ada30  000004d300000402 R_AARCH64_JUMP_SLOT    0000000000a2e8b8 il2cpp_monitor_exit + 0
+00000000032add78  0000068a00000402 R_AARCH64_JUMP_SLOT    0000000000a2de84 il2cpp_bounded_array_class_get + 0
+00000000032ade08  000006cf00000402 R_AARCH64_JUMP_SLOT    0000000000a2e928 il2cpp_string_is_interned + 0
+00000000032ade38  000006e100000402 R_AARCH64_JUMP_SLOT    0000000000a2de7c il2cpp_array_new_specific + 0
+00000000032adf30  0000079600000402 R_AARCH64_JUMP_SLOT    0000000000a2deb4 il2cpp_class_from_il2cpp_type + 0
+00000000032ae028  0000083700000402 R_AARCH64_JUMP_SLOT    0000000000a2e4f0 il2cpp_raise_exception + 0
+00000000032ae198  000008ef00000402 R_AARCH64_JUMP_SLOT    0000000000a2e884 il2cpp_object_new + 0
+00000000032ae1d0  0000091400000402 R_AARCH64_JUMP_SLOT    0000000000a2e8b0 il2cpp_monitor_enter + 0
+00000000032ae228  0000094400000402 R_AARCH64_JUMP_SLOT    0000000000a2de6c il2cpp_array_class_get + 0
+00000000032ae2d0  000009ab00000402 R_AARCH64_JUMP_SLOT    0000000000a2e788 il2cpp_gc_wbarrier_set_field + 0
