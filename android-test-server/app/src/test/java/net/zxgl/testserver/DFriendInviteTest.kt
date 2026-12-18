@@ -48,7 +48,8 @@ class DFriendInviteTest {
         assertEquals(3, message.serializedSize)
         message.reset()
         assertFalse(message.hasRoleName)
-        assertEquals("", message.roleName)
+        // Source C# Reset() leaves the backing field value intact.
+        assertEquals("x", message.roleName)
         assertEquals(0, message.serializedSize)
     }
 
