@@ -67,7 +67,7 @@ object ClientGatewayProtocol {
                             JSONObject().put("ret", 500).put("errMsg", "登录暂不可用"))
                     }
                     ServerLog.add(context, "网关账号密码认证成功 accountId=" + credentials.account.id)
-                    loginResponse(credentials.account.uid, ticket.rawToken)
+                    json(NanoHTTPD.Response.Status.OK, loginResponse(credentials.account.uid, ticket.rawToken))
                 } finally {
                     db.close()
                 }
@@ -106,7 +106,8 @@ object ClientGatewayProtocol {
                             .put("sid", TEST_SERVER_ID))
                     }
                     ServerLog.add(context, "网关票据角色查询成功 accountId=" + account.id + " roles=" + roles.length())
-                    JSONObject().put("ret", 0).put("errMsg", "").put("serverNum", 1).put("roleList", roles)
+                    json(NanoHTTPD.Response.Status.OK,
+                        JSONObject().put("ret", 0).put("errMsg", "").put("serverNum", 1).put("roleList", roles))
                 } finally {
                     db.close()
                 }
