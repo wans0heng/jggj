@@ -602,8 +602,9 @@ class GameTcpProtocolServer(
                             val ok = change != null
                             if (change != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                                if (change.item.itemSn == 203480) {
-                                    val heal = 428f * count
+                                val hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
+                                if (hpHealPerItem > 0) {
+                                    val heal = hpHealPerItem.toFloat() * count
                                     currentHp = minOf(maxHp, currentHp + heal)
                                     send(output, SC_UPDATE_HP, Proto.message {
                                         int64(1, roleId)
@@ -611,6 +612,7 @@ class GameTcpProtocolServer(
                                         float32(4, currentHp)
                                         int64(5, roleId)
                                     })
+                                    ServerLog.add(context, "物品效果：itemSn=${change.item.itemSn} 每件回血=${hpHealPerItem} 数量=$count")
                                 }
                             }
                             send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
