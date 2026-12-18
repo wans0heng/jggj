@@ -823,3 +823,11 @@
 - Run 50410209073 成功完成工具安装、1.87GB release归档下载、APK提取及ELF/Metadata提取；扫描步骤因 `md.detail=True` 缩进错误触发 `IndentationError`，因此没有生成槽位扫描结果。
 - 已将detail设置移入Python扫描代码块的正确缩进层级。修复提交：9e886257d32c9c95c0c107fd65fc12dd9665418b。
 - 新Run #6：50410456628，等待执行。模块槽位映射仍未完成。
+
+
+### 2026-12-19：Run #6 完成十个 Main.createModules 槽位直接 relocation 映射
+- Run 50410456628（#6）全部步骤成功：1.87GB客户端归档下载、APK/ELF/Metadata提取、Capstone detail-mode扫描及报告提交均成功；修复了前两轮扫描脚本问题后，首次取得完整槽位扫描输出。
+- 十个全局槽均位于 .got，且每个槽位都有一条 .rela.dyn 直接重定位（type=1027）。其 addend 与已知 ScriptMetadata 地址逐项相符：0x032852D8→InputMod(0x33411B0)；0x03270468→NetMod(0x3342268)；0x032924F8→SoundMod(0x3343A80)；0x0324C738→ServerTimeMod(0x3343758)；0x032A4FB8→TimerMod(0x3344380)；0x03278120→MainHeroMod(0x3341C08)；0x032A4278→WaterReflectionProbeMod(0x3344D90)；0x03259778→AnimationCurveMod(0x333DA28)；0x03295B68→DownloadMod(0x333F7B0)；0x03249DE8→GridBuildMgr(0x3340548)。这是比ADRP同页候选更强的直接relocation证据，十槽映射现可建立。
+- 十一个候选类中唯一未对应到这十个注册槽的是AssetMod(0x333DC68)。这只表示它不在当前Main.createModules十槽列表内；不能据此断言AssetMod未被创建或未参与资源加载，仍需追踪其他注册/初始化入口。
+- 报告已由Actions自动提交：`analysis/2026-12-19-il2cpp-elf-registration-inspection.md`，commit cdedad43cc87387046d890c56bac188b9edb6d6f；Run链接：https://github.com/wans0heng/jggj/actions/runs/50410456628。
+- 当前进展仅为原版客户端静态二进制结构映射；尚未完成AssetMod/DownloadMod的ILRuntime程序集加载路径、Functions.Net.Send委托绑定、roleList Bearer请求头及真实设备登录链验证。没有修改认证或游戏业务代码，没有构建APK、没有真机登录。
