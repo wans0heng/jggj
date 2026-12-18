@@ -50,6 +50,22 @@ internal object WebAccountAuth {
         }
     }
 
+    /** Performs PBKDF2 work for unknown usernames to reduce timing-based account enumeration. */
+    fun burnPassword(password: CharArray) {
+        val salt = ByteArray(SALT_BYTES) { (it + 17).toByte() }
+        var spec: PBEKeySpec? = null
+        var derived: ByteArray? = null
+        try {
+            spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, HASH_BITS)
+            derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec?.clearPassword()
+            password.fill('\u0000')
+            salt.fill(0)
+            derived?.fill(0)
+        }
+    }
+
     fun issueTicket(nowMillis: Long, ttlMillis: Long = DEFAULT_TICKET_TTL_MS): IssuedTicket {
         require(ttlMillis in 1..(60 * 60 * 1000L)) { "ticket lifetime out of range" }
         val tokenBytes = ByteArray(TICKET_BYTES).also { SecureRandom().nextBytes(it) }
