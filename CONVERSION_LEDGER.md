@@ -418,3 +418,12 @@
 - 最终验证补充（2026-12-19）：提交 `5f8a16764d50bec489831b696d244e0abc90ae9b` 对应 Android Test Server CI run `50384029840` 全部成功：协议契约检查、Web 注册专项测试、完整单元测试、Debug APK 构建及上传均通过。Actions artifact：`zx-server-0.5.21-ci-184`，SHA-256 `bd7dc707addeac29c059216c209e180aaf1b0e675dae50050dfd07a20ffbe3e7`，有效期至 2027-01-17（以 GitHub 显示为准）。
 - 同一提交的永久签名 APK workflow run `50384029850` 成功，签名构建及版本化 Release 发布步骤通过；Release `testserver-v0.5.21` 中 APK `zx.server0.5.21.apk`，SHA-256 `3e5547df62caab3b28783c20050230941eae306f91637afe1a9a01c432381122`。
 - 以上只证明自动化测试、构建与发布流程成功；未进行 Android 真机安装、客户端浏览器提交注册、游戏客户端 SDK 身份桥接、双客户端同屏或移动同步实测。Web 注册账号仍未与游戏 SDK UID/Token 打通，不能据此声称网页注册账号可直接登录游戏。
+
+
+### 2026-12-19：网页注册与游戏登录身份字段链路复核
+
+- 对照完整 C# `ZxGame/Login.cs` 的 `HandleCSLogin`、客户端生成协议 `ZxProtocol/Messages/CSLogin.cs` 与 Kotlin `CSLoginIdentity.kt` / `GameTcpProtocolServer.kt`。
+- 可确认的协议字段：`CSLogin` field 3 为 uid，field 4 为 token；C# 与 Kotlin 均按 protobuf wire type 安全消费其他字段。
+- 重要更正/边界：C# `HandleCSLogin` 将 uid 写入 Session，并返回成功 `SCLogin`；它只记录 token，不校验 token，也没有在这条处理函数中向第三方 SDK 验证身份。Kotlin 注释和实现遵循这一行为。故不能把“服务端 SDK token 校验”说成当前缺失的 C# 等价步骤。
+- 网页注册生成的 `web:<username>` 在服务端数据库侧是独立账号标识；从协议字段层面看，若客户端能合法地把 field 3 设置为该 UID，服务端现有账号创建/查找逻辑可以按该 UID 分配角色。但现有材料尚未证明原版客户端的 SDK 登录流程允许自定义 UID，也未取得可控的客户端登录注入点。因此网页注册账号能否由原版客户端直接使用仍未验证，不能声称已经打通，也不应伪造客户端 SDK token。
+- 当前可执行的下一步是取得客户端实际发出的 30101 帧（或可控客户端 SDK 登录配置/回调证据），核对 field 3 是否可被设置为网页 UID；再决定需要做合法的账号绑定 UI/接口，还是保持原 SDK UID 登录。服务端协议测试通过不能替代这项客户端证据。
