@@ -1,6 +1,211 @@
 # Client login / server selection / role symbol index
 
 ## Matching IL2CPP declarations
+public class InvalidTimeZoneException : Exception // TypeDefIndex: 281
+internal enum TimeZoneInfoOptions // TypeDefIndex: 330
+public sealed class TimeZoneInfo.AdjustmentRule : IEquatable<TimeZoneInfo.AdjustmentRule>, ISerializable, IDeserializationCallback // TypeDefIndex: 331
+public struct TimeZoneInfo.TransitionTime : IEquatable<TimeZoneInfo.TransitionTime>, ISerializable, IDeserializationCallback // TypeDefIndex: 332
+internal struct TimeZoneInfo.SYSTEMTIME // TypeDefIndex: 333
+internal struct TimeZoneInfo.TIME_ZONE_INFORMATION // TypeDefIndex: 334
+internal struct TimeZoneInfo.DYNAMIC_TIME_ZONE_INFORMATION // TypeDefIndex: 335
+private sealed class TimeZoneInfo.<>c // TypeDefIndex: 336
+public sealed class TimeZoneInfo : IEquatable<TimeZoneInfo>, ISerializable, IDeserializationCallback // TypeDefIndex: 337
+public class TimeZoneNotFoundException : Exception // TypeDefIndex: 338
+public abstract class TimeZone // TypeDefIndex: 425
+internal class CurrentSystemTimeZone : TimeZone // TypeDefIndex: 426
+public interface ISurrogateSelector // TypeDefIndex: 1142
+internal abstract class ServerIdentity : Identity // TypeDefIndex: 1254
+internal class ClientActivatedIdentity : ServerIdentity // TypeDefIndex: 1255
+internal class SingletonIdentity : ServerIdentity // TypeDefIndex: 1256
+internal class SingleCallIdentity : ServerIdentity // TypeDefIndex: 1257
+public interface IContributeServerContextSink // TypeDefIndex: 1293
+public interface IServerChannelSinkProvider // TypeDefIndex: 1309
+public class RemotingSurrogateSelector : ISurrogateSelector // TypeDefIndex: 1367
+internal class ServerContextTerminatorSink : IMessageSink // TypeDefIndex: 1369
+internal class ServerObjectTerminatorSink : IMessageSink // TypeDefIndex: 1370
+internal class ServerObjectReplySink : IMessageSink // TypeDefIndex: 1371
+public sealed class MonoLocalCertificateSelectionCallback : MulticastDelegate // TypeDefIndex: 1743
+internal class XPathSelectionIterator : ResetableIterator // TypeDefIndex: 1856
+public class XmlCDataSection : XmlCharacterData // TypeDefIndex: 2020
+public abstract class XmlCharacterData : XmlLinkedNode // TypeDefIndex: 2021
+public class XmlComment : XmlCharacterData // TypeDefIndex: 2024
+public class XmlSignificantWhitespace : XmlCharacterData // TypeDefIndex: 2050
+public class XmlText : XmlCharacterData // TypeDefIndex: 2051
+public class XmlWhitespace : XmlCharacterData // TypeDefIndex: 2053
+public enum CompiledIdentityConstraint.ConstraintRole // TypeDefIndex: 2220
+internal class SelectorActiveAxis : ActiveAxis // TypeDefIndex: 2224
+internal class Datatype_dateTimeNoTimeZone : Datatype_dateTimeBase // TypeDefIndex: 2272
+internal class Datatype_dateTimeTimeZone : Datatype_dateTimeBase // TypeDefIndex: 2273
+internal class Datatype_timeNoTimeZone : Datatype_dateTimeBase // TypeDefIndex: 2275
+internal class Datatype_timeTimeZone : Datatype_dateTimeBase // TypeDefIndex: 2276
+public sealed class UnityTls.unitytls_interface_struct.unitytls_tlsctx_create_server_t : MulticastDelegate // TypeDefIndex: 2572
+public sealed class UnityTls.unitytls_interface_struct.unitytls_tlsctx_server_require_client_authentication_t : MulticastDelegate // TypeDefIndex: 2574
+internal sealed class ServerCertValidationCallbackWrapper : MulticastDelegate // TypeDefIndex: 2623
+internal class IOSelectorJob : IThreadPoolWorkItem // TypeDefIndex: 2675
+internal static class IOSelector // TypeDefIndex: 2676
+public class GlobalProxySelection // TypeDefIndex: 2974
+private class ServerCertValidationCallback.CallbackContext // TypeDefIndex: 3065
+internal class ServerCertValidationCallback // TypeDefIndex: 3066
+public enum SelectMode // TypeDefIndex: 3162
+internal sealed class LocalCertSelectionCallback : MulticastDelegate // TypeDefIndex: 3186
+private class Enumerable.WhereSelectEnumerableIterator<TSource, TResult> : Enumerable.Iterator<TResult> // TypeDefIndex: 3324
+private class Enumerable.WhereSelectArrayIterator<TSource, TResult> : Enumerable.Iterator<TResult> // TypeDefIndex: 3325
+private class Enumerable.WhereSelectListIterator<TSource, TResult> : Enumerable.Iterator<TResult> // TypeDefIndex: 3326
+private sealed class Enumerable.<SelectIterator>d__5<TSource, TResult> : IEnumerable<TResult>, IEnumerable, IEnumerator<TResult>, IDisposable, IEnumerator // TypeDefIndex: 3328
+private sealed class Enumerable.<SelectManyIterator>d__17<TSource, TResult> : IEnumerable<TResult>, IEnumerable, IEnumerator<TResult>, IDisposable, IEnumerator // TypeDefIndex: 3331
+private sealed class Enumerable.<SelectManyIterator>d__19<TSource, TResult> : IEnumerable<TResult>, IEnumerable, IEnumerator<TResult>, IDisposable, IEnumerator // TypeDefIndex: 3332
+private sealed class Enumerable.<SelectManyIterator>d__21<TSource, TCollection, TResult> : IEnumerable<TResult>, IEnumerable, IEnumerator<TResult>, IDisposable, IEnumerator // TypeDefIndex: 3333
+private sealed class Enumerable.<SelectManyIterator>d__23<TSource, TCollection, TResult> : IEnumerable<TResult>, IEnumerable, IEnumerator<TResult>, IDisposable, IEnumerator // TypeDefIndex: 3334
+private sealed class Lookup.<ApplyResultSelector>d__13<TKey, TElement, TResult> : IEnumerable<TResult>, IEnumerable, IEnumerator<TResult>, IDisposable, IEnumerator // TypeDefIndex: 3367
+internal interface IPlayerEditorConnectionNative // TypeDefIndex: 4253
+internal class PlayerConnectionInternal : IPlayerEditorConnectionNative // TypeDefIndex: 4254
+public class PlayerPrefsException : Exception // TypeDefIndex: 4255
+public class PlayerPrefs // TypeDefIndex: 4256
+public class SelectionBaseAttribute : Attribute // TypeDefIndex: 4309
+internal struct PlayerLoopSystemInternal // TypeDefIndex: 4419
+public sealed class PlayerLoopSystem.UpdateFunction : MulticastDelegate // TypeDefIndex: 4420
+public struct PlayerLoopSystem // TypeDefIndex: 4421
+public struct EarlyUpdate.PollPlayerConnection // TypeDefIndex: 4431
+public struct EarlyUpdate.PollHtcsPlayerConnection // TypeDefIndex: 4433
+public struct EarlyUpdate.PlayerCleanupCachedData // TypeDefIndex: 4448
+public struct PreLateUpdate.UpdateMasterServerInterface // TypeDefIndex: 4501
+public struct PostLateUpdate.PlayerSendFrameStarted // TypeDefIndex: 4508
+public struct PostLateUpdate.PlayerUpdateCanvases // TypeDefIndex: 4511
+public struct PostLateUpdate.PlayerEmitCanvasGeometry // TypeDefIndex: 4530
+public struct PostLateUpdate.PlayerSendFrameComplete // TypeDefIndex: 4533
+public struct PostLateUpdate.PlayerSendFramePostPresent // TypeDefIndex: 4549
+private sealed class PlayerConnection.<>c__DisplayClass12_0 // TypeDefIndex: 4555
+private sealed class PlayerConnection.<>c__DisplayClass13_0 // TypeDefIndex: 4556
+private sealed class PlayerConnection.<>c__DisplayClass20_0 // TypeDefIndex: 4557
+public class PlayerConnection : ScriptableObject // TypeDefIndex: 4558
+public class PlayerEditorConnectionEvents.MessageEvent : UnityEvent<MessageEventArgs> // TypeDefIndex: 4559
+public class PlayerEditorConnectionEvents.ConnectionChangeEvent : UnityEvent<int> // TypeDefIndex: 4560
+public class PlayerEditorConnectionEvents.MessageTypeSubscribers // TypeDefIndex: 4561
+private sealed class PlayerEditorConnectionEvents.<>c__DisplayClass6_0 // TypeDefIndex: 4562
+private sealed class PlayerEditorConnectionEvents.<>c__DisplayClass7_0 // TypeDefIndex: 4563
+private sealed class PlayerEditorConnectionEvents.<>c__DisplayClass8_0 // TypeDefIndex: 4564
+internal class PlayerEditorConnectionEvents // TypeDefIndex: 4565
+public struct CharacterInfo // TypeDefIndex: 4778
+private enum TextEditor.CharacterType // TypeDefIndex: 4873
+public class CharacterController : Collider // TypeDefIndex: 4893
+public class CharacterJoint : Joint // TypeDefIndex: 4899
+public class Button : Selectable, IPointerClickHandler, IEventSystemHandler, ISubmitHandler // TypeDefIndex: 4977
+public class Dropdown : Selectable, IPointerClickHandler, IEventSystemHandler, ISubmitHandler, ICancelHandler // TypeDefIndex: 4997
+public enum InputField.CharacterValidation // TypeDefIndex: 5018
+public class InputField : Selectable, IUpdateSelectedHandler, IEventSystemHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, ISubmitHandler, ICanvasElement, ILayoutElement // TypeDefIndex: 5026
+public class Scrollbar : Selectable, IBeginDragHandler, IEventSystemHandler, IDragHandler, IInitializePotentialDragHandler, ICanvasElement // TypeDefIndex: 5073
+public enum Selectable.Transition // TypeDefIndex: 5074
+protected enum Selectable.SelectionState // TypeDefIndex: 5075
+public class Selectable : UIBehaviour, IMoveHandler, IEventSystemHandler, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler // TypeDefIndex: 5076
+public class Slider : Selectable, IDragHandler, IEventSystemHandler, IInitializePotentialDragHandler, ICanvasElement // TypeDefIndex: 5081
+public class Toggle : Selectable, IPointerClickHandler, IEventSystemHandler, ISubmitHandler, ICanvasElement // TypeDefIndex: 5088
+public interface IUpdateSelectedHandler : IEventSystemHandler // TypeDefIndex: 5136
+public interface ISelectHandler : IEventSystemHandler // TypeDefIndex: 5137
+public interface IDeselectHandler : IEventSystemHandler // TypeDefIndex: 5138
+public class EventTrigger : MonoBehaviour, IPointerEnterHandler, IEventSystemHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, IScrollHandler, IUpdateSelectedHandler, ISelectHandler, IDeselectHandler, IMoveHandler, ISubmitHandler, ICancelHandler // TypeDefIndex: 5145
+internal struct RenderGraphLogIndent : IDisposable // TypeDefIndex: 5210
+private struct RenderGraphResourcePool.ResourceLogInfo<Type> // TypeDefIndex: 5217
+public sealed class VideoPlayer.EventHandler : MulticastDelegate // TypeDefIndex: 5639
+public sealed class VideoPlayer.ErrorEventHandler : MulticastDelegate // TypeDefIndex: 5640
+public sealed class VideoPlayer.FrameReadyEventHandler : MulticastDelegate // TypeDefIndex: 5641
+public sealed class VideoPlayer.TimeEventHandler : MulticastDelegate // TypeDefIndex: 5642
+public sealed class VideoPlayer : Behaviour // TypeDefIndex: 5643
+private sealed class AssetSelectorAttribute.<>c // TypeDefIndex: 5724
+public class AssetSelectorAttribute : Attribute // TypeDefIndex: 5725
+internal class RoleMotionShadowPass : ScriptableRenderPass // TypeDefIndex: 6466
+public enum DateTimeZoneHandling // TypeDefIndex: 6879
+public enum PreserveReferencesHandling // TypeDefIndex: 6923
+internal enum ParserTimeZone // TypeDefIndex: 6942
+private sealed class WMAudioAndroid.IAudioPlayerListener.<>c__DisplayClass2_0 // TypeDefIndex: 7239
+private sealed class WMAudioAndroid.IAudioPlayerListener.<>c__DisplayClass3_0 // TypeDefIndex: 7240
+private sealed class WMAudioAndroid.IAudioPlayerListener.<>c__DisplayClass4_0 // TypeDefIndex: 7241
+private sealed class WMAudioAndroid.IAudioPlayerListener.<>c__DisplayClass5_0 // TypeDefIndex: 7242
+private class WMAudioAndroid.IAudioPlayerListener : AndroidJavaProxy // TypeDefIndex: 7243
+private sealed class WMGameVoiceAndroid.IAudioSetAudioRoleCallback.<>c__DisplayClass3_0 // TypeDefIndex: 7284
+private class WMGameVoiceAndroid.IAudioSetAudioRoleCallback : AndroidJavaProxy // TypeDefIndex: 7285
+private sealed class WMActivityCallBack.IOutOfServerTipsListener.<>c__DisplayClass2_0 // TypeDefIndex: 7328
+private sealed class WMActivityCallBack.IOutOfServerTipsListener.<>c__DisplayClass3_0 // TypeDefIndex: 7329
+public class WMActivityCallBack.IOutOfServerTipsListener : AndroidJavaProxy // TypeDefIndex: 7330
+public class WMWebActivityAndroidCosCallback.ICosSelectImgUploadParamCallback.UrlList // TypeDefIndex: 7349
+public class WMWebActivityAndroidCosCallback.ICosSelectImgUploadParamCallback.JsonList // TypeDefIndex: 7350
+private sealed class WMWebActivityAndroidCosCallback.ICosSelectImgUploadParamCallback.<>c__DisplayClass2_0 // TypeDefIndex: 7351
+private sealed class WMWebActivityAndroidCosCallback.ICosSelectImgUploadParamCallback.<>c // TypeDefIndex: 7352
+private sealed class WMWebActivityAndroidCosCallback.ICosSelectImgUploadParamCallback.<>c__DisplayClass3_0 // TypeDefIndex: 7353
+public class WMWebActivityAndroidCosCallback.ICosSelectImgUploadParamCallback : AndroidJavaProxy // TypeDefIndex: 7354
+public class AudioPlayerCallback // TypeDefIndex: 7417
+public class WMEnterGameVoiceRoomCallback // TypeDefIndex: 7442
+public class WMGameVoiceRoleTypeCallback // TypeDefIndex: 7446
+public class AudioPlayerInfo // TypeDefIndex: 7473
+public class ScanLoginCallback : AndroidJavaProxy // TypeDefIndex: 8082
+private sealed class PreLoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8097
+public class PreLoginCallback : AndroidJavaProxy // TypeDefIndex: 8098
+private sealed class GetRoleInfoListCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8104
+public class GetRoleInfoListCallback : AndroidJavaProxy // TypeDefIndex: 8105
+private sealed class LoginCallback.<>c__DisplayClass1_0 // TypeDefIndex: 8114
+private sealed class LoginCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8115
+private sealed class LoginCallback.<>c__DisplayClass3_0 // TypeDefIndex: 8116
+public class LoginCallback : AndroidJavaProxy // TypeDefIndex: 8117
+private sealed class LogoutCallback.<>c // TypeDefIndex: 8118
+private sealed class LogoutCallback.<>c__DisplayClass2_0 // TypeDefIndex: 8119
+public class LogoutCallback : AndroidJavaProxy // TypeDefIndex: 8120
+internal sealed class WMOneExtBridgeRCGetUserRoleInfoResponseHandler : MulticastDelegate // TypeDefIndex: 8154
+public class WMOneRedeemCodeGetUserRoleInfoCallback // TypeDefIndex: 8164
+public class WMOneLoginCallback // TypeDefIndex: 8166
+public class WMOneLogoutCallback // TypeDefIndex: 8167
+public class WMOneAHELogoutCallback // TypeDefIndex: 8181
+public class WMOneTrackRoleInfoParam // TypeDefIndex: 8198
+public class WMOneLoginSuccessResult // TypeDefIndex: 8202
+public class WMOneLoginFailResult // TypeDefIndex: 8203
+public class WMOneLogoutSuccessResult // TypeDefIndex: 8204
+public class WMOneLogoutFailResult // TypeDefIndex: 8205
+public class WMOneUserRoleInfo // TypeDefIndex: 8213
+private struct D.LogInfo // TypeDefIndex: 8261
+public interface IRpcServerStub : IDisposable // TypeDefIndex: 8339
+public enum CharacterElement.WeaponLinkType // TypeDefIndex: 8454
+public class CharacterElement.BoneInfo // TypeDefIndex: 8455
+public class CharacterElement : MonoBehaviour // TypeDefIndex: 8456
+internal class ActSelectorCondition // TypeDefIndex: 8555
+internal class ActSelectorData // TypeDefIndex: 8556
+internal class GOEActSelector : GOEActComponent // TypeDefIndex: 8588
+internal class GOEEntityCharacterController : GOEEntityComponent // TypeDefIndex: 8601
+public class TMP_Character : TMP_TextElement // TypeDefIndex: 9037
+public struct TMP_CharacterInfo // TypeDefIndex: 9041
+public class TMP_Dropdown : Selectable, IPointerClickHandler, IEventSystemHandler, ISubmitHandler, ICancelHandler // TypeDefIndex: 9062
+public enum TMP_InputField.CharacterValidation // TypeDefIndex: 9089
+public class TMP_InputField.SelectionEvent : UnityEvent<string> // TypeDefIndex: 9094
+public class TMP_InputField.TextSelectionEvent : UnityEvent<string, int, int> // TypeDefIndex: 9095
+public class TMP_InputField : Selectable, IUpdateSelectedHandler, IEventSystemHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, ISubmitHandler, ICanvasElement, ILayoutElement, IScrollHandler // TypeDefIndex: 9100
+public class TMP_ScrollbarEventHandler : MonoBehaviour, IPointerClickHandler, IEventSystemHandler, ISelectHandler, IDeselectHandler // TypeDefIndex: 9121
+public class TMP_SelectionCaret : MaskableGraphic // TypeDefIndex: 9122
+public class TMP_SpriteCharacter : TMP_TextElement // TypeDefIndex: 9131
+protected struct TMP_Text.CharacterSubstitution // TypeDefIndex: 9149
+protected struct TMP_Text.SpecialCharacter // TypeDefIndex: 9152
+private enum PlayerControl.EAnimationType // TypeDefIndex: 9541
+public class PlayerControl : MonoBehaviour // TypeDefIndex: 9542
+public class PlayerPreview : MonoBehaviour // TypeDefIndex: 9546
+internal class BehaviourTreeSelectorNode : BehaviourTreeControlNode // TypeDefIndex: 9893
+public enum LogServer.LogLevel // TypeDefIndex: 10152
+public class LogServer.ServerLogger // TypeDefIndex: 10153
+public class LogServer // TypeDefIndex: 10154
+public static class HostingServerThreadMod // TypeDefIndex: 10167
+public class EventTriggerListener : UIBehaviour, IPointerDownHandler, IEventSystemHandler, IPointerEnterHandler, IPointerExitHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler, ILongPressHandler // TypeDefIndex: 10211
+public class UIClick : MonoBehaviour, IPointerDownHandler, IEventSystemHandler, IPointerUpHandler, IPointerClickHandler, ISelectHandler // TypeDefIndex: 10277
+public class ConfCharacter // TypeDefIndex: 10560
+public class ServerData : IReference // TypeDefIndex: 10613
+public class MyServerData // TypeDefIndex: 10614
+private sealed class ServerDataMgr.<>c // TypeDefIndex: 10615
+public class ServerDataMgr : Singleton<ServerDataMgr> // TypeDefIndex: 10616
+public class CharacterCamController : MonoBehaviour // TypeDefIndex: 10644
+private sealed class ServerTimeMod.<>c // TypeDefIndex: 10663
+public class ServerTimeMod : GOEModule // TypeDefIndex: 10664
+private struct TcpClient.MsgLogInfo // TypeDefIndex: 10689
+private struct GameClientLog.LogInfo // TypeDefIndex: 10692
+public static class ServerTime // TypeDefIndex: 10791
+public abstract class CaseSelectorNode : SelectorNode // TypeDefIndex: 10814
+public class ProbabilitySelectorNode : SingleRunningBranchNode // TypeDefIndex: 10821
+public class RandomSelectorNode : SelectorNode // TypeDefIndex: 10822
+public class SelectorNode : SingleRunningBranchNode // TypeDefIndex: 10824
+public class DebugLogIndexList // TypeDefIndex: 10917
 
 ## Matching native methods (RVA / signature)
 WMOnePlugin.WMFuncActCode$$LaunchPCScanLogin | RVA=0x2275e20 | void WMOnePlugin_WMFuncActCode__LaunchPCScanLogin (WMOnePlugin_WMFuncActCode_o* __this, const MethodInfo* method);
