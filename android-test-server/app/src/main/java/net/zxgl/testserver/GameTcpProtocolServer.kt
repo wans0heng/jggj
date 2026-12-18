@@ -213,10 +213,22 @@ class GameTcpProtocolServer(
         if (!running.getAndSet(false)) return
         try { listener?.close() } catch (_: Exception) { }
         listener = null
+        // Close client sockets first so each handler can run its disconnect-save finally block.
         sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
-        sockets.clear()
         ProtocolReplyMap.dumpStats(context)
-        workers.shutdownNow()
+        workers.shutdown()
+        try {
+            if (!workers.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                workers.shutdownNow()
+                workers.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        } catch (_: InterruptedException) {
+            workers.shutdownNow()
+            Thread.currentThread().interrupt()
+        }
+        sockets.clear()
+        onlineRoleSockets.clear()
+        // Do not close SQLite until handler finally blocks have had a chance to persist state.
         database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
     }
