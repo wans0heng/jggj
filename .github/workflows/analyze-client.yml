@@ -581,9 +581,12 @@ jobs:
           walk(data)
           targets={}
           for e in entries:
-            n=e["Name"]
+            raw_name=e["Name"]
+            # Normalize Il2CppDumper's declaring-type/method "$" separator
+            # before matching MsgParser$Parse and related method-name needles.
+            n=raw_name.replace("$","$")
             if any(k in n for k in ("InitAllMsgType","get_MessageID","MsgParser$Parse")):
-              targets.setdefault(e["Address"],[]).append((n,e.get("Signature","")))
+              targets.setdefault(e["Address"],[]).append((raw_name,e.get("Signature","")))
           lines=["# Native cross-reference scan: message registration / IDs",
                  "Source: ARM64 libil2cpp.so disassembly and Il2CppDumper script.json",
                  "Method records scanned: "+str(len(entries))]
