@@ -81,7 +81,7 @@ internal object SourceProtocolContract {
             v(1, "id"), m(2, "name", "string"),
             v(3, "characterSn"), v(4, "profession"), v(5, "level"),
             v(6, "surviveTime"), m(7, "diy", "DCharacterDiy"),
-            v(8, "combatPoint"), v(9, "equips", repeated = true),
+            v(8, "combatPoint"), m(9, "equips", "packed-int32", repeated = true),
             m(10, "exteriors", "DExterior", repeated = true),
             m(11, "exteriorPrioritys", "DExteriorPrioriry", repeated = true),
             m(12, "dressSelect", "DDressSelect"),
