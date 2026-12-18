@@ -90,7 +90,6 @@ jobs:
           "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
 
       - name: Decompile Android DEX code with JADX
-        if: false
         continue-on-error: true
         timeout-minutes: 35
         run: |
@@ -166,7 +165,7 @@ jobs:
           lines.append("IL2CPP dump file sizes:")
           for p in sorted(root.glob("*")):
             if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
-          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin"]
+          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin","TcpClient","GameClient","MessageBase","ServiceRequest","ServiceResponse","GetRoleInfoListCallback","LoginCallback","PreLoginCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","IMessage","CodedInputStream","CodedOutputStream"]
           for name in names:
             lines.append("\n===== SEARCH "+name+" =====")
             found=0
