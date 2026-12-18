@@ -342,39 +342,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     }
 
-    fun loginOrCreateAccount(uid: String): Account {
-        require(uid.isNotBlank()) { "客户端 UID 不能为空" }
-        require(uid.length <= 256) { "客户端 UID 长度超出限制" }
-        require(uid.none { it.isISOControl() }) { "客户端 UID 包含非法字符" }
-
-        val now = System.currentTimeMillis()
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            db.execSQL(
-                """INSERT OR IGNORE INTO accounts(client_uid, created_at, last_login_at, status)
-                   VALUES(?, ?, ?, 1)""",
-                arrayOf(uid, now, now)
-            )
-            db.execSQL(
-                "UPDATE accounts SET last_login_at = ?, status = 1 WHERE client_uid = ?",
-                arrayOf(now, uid)
-            )
-            val account = db.rawQuery(
-                "SELECT account_id, client_uid FROM accounts WHERE client_uid = ? LIMIT 1",
-                arrayOf(uid)
-            ).use { cursor ->
-                check(cursor.moveToFirst()) { "账号建档后无法读取" }
-                Account(cursor.getLong(0), cursor.getString(1))
-            }
-            db.setTransactionSuccessful()
-            return account
-        } finally {
-            db.endTransaction()
-        }
-    }
-
-
     /** Creates a web-registered account. Passwords are stored only as PBKDF2 hashes. */
     fun registerWebAccount(username: String, password: CharArray): Boolean {
         var salt: ByteArray? = null
