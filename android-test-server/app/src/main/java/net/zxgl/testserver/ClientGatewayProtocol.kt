@@ -189,8 +189,8 @@ object ClientGatewayProtocol {
             values[key] = value
         }
         require(values.keys == setOf("username", "password")) { "账号或密码不能为空" }
-        require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号或密码错误" }
-        require(values.getValue("password").length in 8..72) { "账号或密码错误" }
+        require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
+        require(values.getValue("password").length in 6..32) { "账号或密码错误" }
         return values
     }
 
