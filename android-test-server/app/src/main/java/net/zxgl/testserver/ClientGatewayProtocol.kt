@@ -28,14 +28,102 @@ object ClientGatewayProtocol {
     fun handles(path: String): Boolean = endpoint(path) in endpointPaths
 
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-        if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) {
-            return json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("ret", 405).put("errMsg", "method not allowed"))
+        val path = endpoint(session.uri)
+        if (path == "/login") {
+            if (session.method != NanoHTTPD.Method.POST) return json(
+                NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                JSONObject().put("ret", 405).put("errMsg", "请使用 POST 提交账号和密码")
+            )
+            return try {
+                val contentType = session.headers["content-type"]?.substringBefore(';')?.trim()?.lowercase()
+                if (contentType != "application/x-www-form-urlencoded") return json(
+                    NanoHTTPD.Response.Status.UNSUPPORTED_MEDIA_TYPE,
+                    JSONObject().put("ret", 415).put("errMsg", "登录请求格式错误")
+                )
+                val files = HashMap<String, String>()
+                session.parseBody(files)
+                val rawBody = files["postData"] ?: throw IllegalArgumentException("登录请求内容为空")
+                val form = parseLoginBody(rawBody)
+                val username = form.getValue("username")
+                val password = form.getValue("password").toCharArray()
+                val db = GameDatabase(context)
+                try {
+                    val credentials = db.findWebCredentials(username)
+                    val passwordOk = if (credentials == null) {
+                        WebAccountAuth.burnPassword(password)
+                        false
+                    } else {
+                        WebAccountAuth.verifyPassword(password, credentials.saltBase64, credentials.hashBase64)
+                    }
+                    if (credentials == null || !credentials.enabled || !passwordOk) {
+                        ServerLog.add(context, "网关账号密码认证失败")
+                        return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
+                    }
+                    val now = System.currentTimeMillis()
+                    db.purgeExpiredAuthTickets(now)
+                    val ticket = WebAccountAuth.issueTicket(now)
+                    if (!db.storeAuthTicket(credentials.account.id, ticket.tokenDigest, now, ticket.expiresAtMillis)) {
+                        return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                            JSONObject().put("ret", 500).put("errMsg", "登录暂不可用"))
+                    }
+                    ServerLog.add(context, "网关账号密码认证成功 accountId=" + credentials.account.id)
+                    loginResponse(credentials.account.uid, ticket.rawToken)
+                } finally {
+                    db.close()
+                }
+            } catch (e: IllegalArgumentException) {
+                json(NanoHTTPD.Response.Status.BAD_REQUEST,
+                    JSONObject().put("ret", 400).put("errMsg", e.message ?: "登录请求无效"))
+            } catch (e: Exception) {
+                ServerLog.add(context, "网关登录异常：" + e.javaClass.simpleName)
+                json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                    JSONObject().put("ret", 500).put("errMsg", "gateway internal error"))
+            }
         }
+        if (path == "/roleList") {
+            if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) return json(
+                NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                JSONObject().put("ret", 405).put("errMsg", "method not allowed")
+            )
+            return try {
+                val token = bearerToken(session.headers["authorization"])
+                    ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
+                val digest = WebAccountAuth.digestPresentedTicket(token)
+                    ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
+                val db = GameDatabase(context)
+                try {
+                    val account = db.resolveAuthTicket(digest, System.currentTimeMillis())
+                        ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
+                    val roles = JSONArray()
+                    db.listRoles(account.id, TEST_SERVER_ID).forEach { role ->
+                        roles.put(JSONObject()
+                            .put("roleId", role.id)
+                            .put("id", role.id)
+                            .put("name", role.name)
+                            .put("characterSn", role.characterSn)
+                            .put("profession", role.profession)
+                            .put("level", role.level)
+                            .put("sid", TEST_SERVER_ID))
+                    }
+                    ServerLog.add(context, "网关票据角色查询成功 accountId=" + account.id + " roles=" + roles.length())
+                    JSONObject().put("ret", 0).put("errMsg", "").put("serverNum", 1).put("roleList", roles)
+                } finally {
+                    db.close()
+                }
+            } catch (e: Exception) {
+                ServerLog.add(context, "网关角色查询异常：" + e.javaClass.simpleName)
+                json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                    JSONObject().put("ret", 500).put("errMsg", "gateway internal error"))
+            }
+        }
+        if (session.method != NanoHTTPD.Method.GET && session.method != NanoHTTPD.Method.HEAD) return json(
+            NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+            JSONObject().put("ret", 405).put("errMsg", "method not allowed")
+        )
         val params = session.parameters
         val body = try {
-            when (endpoint(session.uri)) {
+            when (path) {
                 "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
-                "/login", "/roleList" -> authenticationRequired()
                 "/getARecommendServer" -> recommendServer()
                 "/recommendServerList" -> recommendServer()
                 "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
@@ -43,20 +131,69 @@ object ClientGatewayProtocol {
                 else -> JSONObject().put("ret", 404).put("errMsg", "not found")
             }
         } catch (e: IllegalArgumentException) {
-            ServerLog.add(context, "网关参数拒绝：${endpoint(session.uri)} reason=${e.message}")
+            ServerLog.add(context, "网关参数拒绝：" + path + " reason=" + e.message)
             return json(NanoHTTPD.Response.Status.BAD_REQUEST,
                 JSONObject().put("ret", 400).put("errMsg", e.message ?: "invalid request"))
         } catch (e: Exception) {
-            ServerLog.add(context, "网关接口异常：${endpoint(session.uri)} type=${e.javaClass.simpleName}")
+            ServerLog.add(context, "网关接口异常：" + path + " type=" + e.javaClass.simpleName)
             return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
                 JSONObject().put("ret", 500).put("errMsg", "gateway internal error"))
         }
-        val safeServiceId = params["serviceId"]?.firstOrNull().orEmpty()
-        val safeVersion = params["version"]?.firstOrNull().orEmpty()
         ServerLog.add(context,
-            "网关 ${session.method} ${endpoint(session.uri)} -> ret=${body.optInt("ret", -1)}" +
-                " serviceId=$safeServiceId version=$safeVersion responseKeys=${body.keys().asSequence().toList().joinToString(",")}")
+            "网关 " + session.method + " " + path + " -> ret=" + body.optInt("ret", -1) +
+                " serviceId=" + params["serviceId"]?.firstOrNull().orEmpty() +
+                " version=" + params["version"]?.firstOrNull().orEmpty() +
+                " responseKeys=" + body.keys().asSequence().toList().joinToString(","))
         return json(NanoHTTPD.Response.Status.OK, body)
+    }
+
+    private fun parseLoginBody(rawBody: String): Map<String, String> {
+        require(rawBody.toByteArray(Charsets.UTF_8).size in 1..4096) { "登录请求内容为空或过大" }
+        val values = LinkedHashMap<String, String>()
+        rawBody.split('&').forEach { part ->
+            if (part.isEmpty()) return@forEach
+            val separator = part.indexOf('=')
+            val key = java.net.URLDecoder.decode(if (separator >= 0) part.substring(0, separator) else part, "UTF-8")
+            val value = java.net.URLDecoder.decode(if (separator >= 0) part.substring(separator + 1) else "", "UTF-8")
+            require(key in setOf("username", "password")) { "登录请求包含未知字段" }
+            require(!values.containsKey(key)) { "登录请求字段重复" }
+            values[key] = value
+        }
+        require(values.keys == setOf("username", "password")) { "账号或密码不能为空" }
+        require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号或密码错误" }
+        require(values.getValue("password").length in 8..72) { "账号或密码错误" }
+        return values
+    }
+
+    private fun bearerToken(header: String?): String? {
+        if (header.isNullOrBlank() || header.length > 128) return null
+        val match = Regex("(?i)^Bearer ([A-Za-z0-9_-]{40,64})$").matchEntire(header.trim()) ?: return null
+        return match.groupValues[1]
+    }
+
+    private fun authenticationFailed(): JSONObject =
+        JSONObject().put("ret", 1).put("errMsg", "账号或密码错误")
+
+    private fun loginResponse(uid: String, ticket: String): JSONObject {
+        val response = JSONObject()
+            .put("ret", 0)
+            .put("cdk", "")
+            .put("token", ticket)
+            .put("uid", uid)
+            .put("ts", false)
+            .put("lastLoginServerSId", TEST_SERVER_ID.toString())
+            .put("serverStatus", 1)
+            .put("serverName", TEST_SERVER_NAME)
+            .put("debug", false)
+            .put("serverNum", 1)
+            .put("result", JSONObject().put("status", 1))
+        val selectedServer = serverEntry()
+        val keys = selectedServer.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            response.put(key, selectedServer.get(key))
+        }
+        return response
     }
 
 
@@ -70,10 +207,10 @@ object ClientGatewayProtocol {
             .put("version", version)
     }
 
-    /** UID-only login and role-list requests are deliberately disabled. */
+    /** Requests without a valid account-bound bearer ticket are rejected. */
     private fun authenticationRequired(): JSONObject = JSONObject()
         .put("ret", 401)
-        .put("errMsg", "账号密码认证后才能登录")
+        .put("errMsg", "登录凭证无效或已过期，请重新登录")
 
     private fun recommendServer(): JSONObject {
         val server = serverEntry()
@@ -121,5 +258,9 @@ object ClientGatewayProtocol {
             .put("maintenanceNotice", ""))
 
     private fun json(status: NanoHTTPD.Response.IStatus, body: JSONObject): NanoHTTPD.Response =
-        NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString())
+        NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString()).apply {
+            addHeader("Cache-Control", "no-store")
+            addHeader("Pragma", "no-cache")
+            addHeader("X-Content-Type-Options", "nosniff")
+        }
 }
