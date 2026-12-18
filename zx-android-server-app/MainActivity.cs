@@ -145,7 +145,7 @@ public sealed class MainActivity : Activity
         };
         settings.AddView(_autoStartAfterBoot);
         var resourcePath = ServerPreferences.GetResourceDirectory(this);
-        AddText(settings, string.IsNullOrWhiteSpace(resourcePath) ? "客户端资源目录：尚未选择（当前会回退到服务端 Content）" : "客户端资源目录：" + resourcePath, 11, Muted, false);
+        AddText(settings, string.IsNullOrWhiteSpace(resourcePath) ? "客户端资源目录：尚未选择（启动服务前必须选择）" : "客户端资源目录：" + resourcePath, 11, Muted, false);
         var chooseResources = ActionButton("选择客户端资源目录", Color.Rgb(37, 49, 69));
         chooseResources.TextSize = 13;
         chooseResources.Click += (_, _) => BeginChooseResourceDirectory();
