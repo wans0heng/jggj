@@ -259,12 +259,13 @@ internal object ProtoWireRuntime {
         fun bool(number: Int, value: Boolean) = varint(number, if (value) 1L else 0L)
         fun enum(number: Int, value: Int) = varint(number, value.toLong())
 
-        fun string(number: Int, value: String) = bytes(number, value.toByteArray(Charsets.UTF_8))
+        fun string(number: Int, value: String?) = bytes(number, value?.toByteArray(Charsets.UTF_8) ?: ByteArray(0))
 
-        fun bytes(number: Int, value: ByteArray) {
+        fun bytes(number: Int, value: ByteArray?) {
+            val actual = value ?: ByteArray(0)
             tag(number, 2)
-            writeVarint(value.size.toLong())
-            output.write(value)
+            writeVarint(actual.size.toLong())
+            output.write(actual)
         }
 
         fun float(number: Int, value: Float) {
@@ -297,13 +298,13 @@ internal object ProtoWireRuntime {
 
         // Source CodedOutputStream writes repeated values unpacked, one tag per item.
         fun boolArray(number: Int, values: Iterable<Boolean>) { values.forEach { bool(number, it) } }
-        fun bytesArray(number: Int, values: Iterable<ByteArray>) { values.forEach { bytes(number, it) } }
+        fun bytesArray(number: Int, values: Iterable<ByteArray?>) { values.forEach { bytes(number, it) } }
         fun doubleArray(number: Int, values: Iterable<Double>) { values.forEach { double(number, it) } }
         fun enumArray(number: Int, values: Iterable<Int>) { values.forEach { enum(number, it) } }
         fun floatArray(number: Int, values: Iterable<Float>) { values.forEach { float(number, it) } }
         fun int32Array(number: Int, values: Iterable<Int>) { values.forEach { int32(number, it) } }
         fun int64Array(number: Int, values: Iterable<Long>) { values.forEach { int64(number, it) } }
-        fun stringArray(number: Int, values: Iterable<String>) { values.forEach { string(number, it) } }
+        fun stringArray(number: Int, values: Iterable<String?>) { values.forEach { string(number, it) } }
 
         val position: Int get() = output.size()
 
