@@ -156,6 +156,7 @@ class GameTcpProtocolServer(
         private const val SC_GAME_OBJECT_TRIGGER = 60018
         private const val SC_START_QING_GONG = 60020
         private const val SC_SYNC_POSITION = 60101
+        private const val SC_MOVE_SYNC = 60103
         private const val SC_TOUCH_GUIDE = 30328
         private const val SC_FINISH_GUIDE = 30330
         private const val SC_TRIGGER_GUIDE = 33902
@@ -1180,15 +1181,20 @@ class GameTcpProtocolServer(
                         }
                         CS_MOVE_INPUT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("移动前尚未登录角色")
+                            // C# HandleMove echoes 60102 fields 1-4 in a 60103 frame, adding roleId/time.
+                            val moveSync = MoveSyncProtocol.fromClient(roleId, payload)
+                            send(output, SC_MOVE_SYNC, moveSync)
+                            broadcastMoveSync(roleId, currentSceneSn, moveSync)
                             val position = Proto.readBytesField(payload, 1)
                             if (position != null) {
                                 currentX = Proto.readFloatField(position, 1) ?: currentX
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
                             }
                             refreshSceneMonsters()
                             publishPeerState(roleId)
-                            ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                            ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ) -> 60103 已回显并广播")
                         }
                         CS_MOVE_STOP -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("停止移动前尚未登录角色")
@@ -1201,7 +1207,9 @@ class GameTcpProtocolServer(
                             }
                             refreshSceneMonsters()
                             publishPeerState(roleId)
-                            ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                            // C# HandleMoveStop broadcasts a zero-velocity 60103 endpoint correction to peers.
+                            broadcastMoveSync(roleId, currentSceneSn, MoveSyncProtocol.stop(roleId, currentX, currentY, currentZ))
+                            ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ) -> 同屏零速度校正")
                         }
                         CS_SYNC_DIRECTION -> {
                             activeRoleId ?: throw IllegalStateException("同步朝向前尚未登录角色")
@@ -1418,6 +1426,15 @@ class GameTcpProtocolServer(
         if (peers.isEmpty()) return
         send(output, SC_SCENE_OBJECT_ENTER_VIEW, ScenePeerProtocol.enterView(peers.map(::peerRole)))
         ServerLog.add(context, "场景同伴快照：scene=\${sceneSn} self=\${exceptRoleId} peers=\${peers.size}")
+    }
+
+    private fun broadcastMoveSync(moverRoleId: Long, sceneSn: Int, payload: ByteArray) {
+        val peers = peersInScene(sceneSn, moverRoleId)
+        peers.forEach { peer ->
+            try { send(peer.output, SC_MOVE_SYNC, payload) }
+            catch (e: Exception) { ServerLog.add(context, "玩家移动同步广播失败：roleId=${peer.roleId} mover=$moverRoleId ${e.message}") }
+        }
+        if (peers.isNotEmpty()) ServerLog.add(context, "玩家移动同步：mover=$moverRoleId scene=$sceneSn recipients=${peers.size}")
     }
 
     private fun broadcastPeerLeave(left: OnlinePeerState) {
