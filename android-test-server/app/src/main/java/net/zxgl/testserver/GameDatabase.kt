@@ -513,6 +513,67 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /**
+     * Atomically charges all configured currencies and advances one magic level.
+     * The expected-level check prevents duplicate/out-of-order upgrade requests.
+     * A false result means no currency or level data was changed.
+     */
+    fun tryUpgradeMagic(
+        roleId: Long,
+        magicSn: Int,
+        expectedLevel: Int,
+        costs: Map<Int, Long>
+    ): Boolean {
+        if (roleId <= 0L || magicSn <= 0 || expectedLevel <= 0 ||
+            costs.any { (key, amount) -> key <= 0 || amount < 0L }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val currentLevel = db.rawQuery(
+                "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), magicSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
+            if (currentLevel != expectedLevel) return false
+
+            for ((currencyKey, amount) in costs) {
+                val balance = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                if (balance < amount) return false
+            }
+
+            val now = System.currentTimeMillis()
+            for ((currencyKey, amount) in costs) {
+                if (amount == 0L) continue
+                val balance = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                db.insertWithOnConflict(
+                    "role_currency", null, ContentValues().apply {
+                        put("role_id", roleId)
+                        put("currency_key", currencyKey)
+                        put("amount", balance - amount)
+                        put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE
+                )
+            }
+            db.insertWithOnConflict(
+                "role_magic", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("magic_sn", magicSn)
+                    put("level", expectedLevel + 1)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE
+            )
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
      * Stores domain-specific role state as JSON, matching the reference server's
      * role_data(role_id, key, value) contract. Callers own JSON schema/versioning.
      */
