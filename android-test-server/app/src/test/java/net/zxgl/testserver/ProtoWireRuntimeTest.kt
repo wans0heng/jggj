@@ -235,8 +235,6 @@ class ProtoWireRuntimeTest {
         assertEquals(String(charArrayOf(0xfffd.toChar(), '(')), reader.readString())
         assertTrue(reader.isAtEnd)
     }
-}
-
 
     @Test
     fun messageHeaderAndNoTagSizeCalculationsMatchSourceWriter() {
@@ -310,3 +308,4 @@ class ProtoWireRuntimeTest {
         assertTrue(flushed)
         assertTrue(destination.toByteArray().contentEquals(writer.toByteArray()))
     }
+}
