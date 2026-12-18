@@ -44,14 +44,15 @@ internal class DFriendInvite {
     fun setPower(value: Long) { power = value; hasPower = true }
     fun setBindTime(value: Int) { bindTime = value; hasBindTime = true }
 
+    // Match C# Reset(): clear presence flags only; backing values remain readable.
     fun reset() {
-        icon = ProtoByteString.Empty; hasIcon = false
-        roleName = ""; hasRoleName = false
-        roleId = 0L; hasRoleId = false
-        serverName = ""; hasServerName = false
-        unionName = ""; hasUnionName = false
-        power = 0L; hasPower = false
-        bindTime = 0; hasBindTime = false
+        hasIcon = false
+        hasRoleName = false
+        hasRoleId = false
+        hasServerName = false
+        hasUnionName = false
+        hasPower = false
+        hasBindTime = false
     }
 
     /** C# WriteTo field order and wire types are preserved exactly. */
