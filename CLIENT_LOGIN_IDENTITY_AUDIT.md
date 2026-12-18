@@ -121,3 +121,19 @@
 - 因此无法从这份归档直接追踪 UID 是由哪家 SDK 登录回调产生，也无法静态确认客户端是否存在自定义 UID 的入口。
 - 协议中 `CSLogin` 的 field 1..22 与运行日志里额外出现的 field 23 仍需分别看待。另一个消息 `CSAccountReconnect` 的 field 23 在生成类中有自己的定义，不能把不同消息的相同字段号跨消息套用语义。
 - 当前能确定的最小闭环是：历史日志观察到客户端向网关发送 UID，网关响应携带 UID，后续 TCP `30101` field 3 使用相同 UID。UID 上游来源、SDK 认证链和网页账号桥接仍缺少客户端侧证据。
+
+
+### 2026-12-19：网页账号密码与测试 UID 自动建档边界复核
+
+本轮直接读取 Android ClientGatewayProtocol.kt、GameDatabase.kt、CSLoginIdentity.kt、GameTcpProtocolServer.kt 与 RegistrationWeb.kt，确认以下实现细节：
+
+1. RegistrationWeb 只负责网页 POST 注册；成功时调用 registerWebAccount(username, password.toCharArray())。数据库记录 client_uid = web:<username>，并保存 PBKDF2-HMAC-SHA256 密码摘要（160,000 轮、随机 salt）；没有明文密码列。
+2. ClientGatewayProtocol.gatewayLogin 从 GET query 读取 uid，随后直接调用 loginOrCreateAccount(uid)；该调用对任意非空 UID 执行 INSERT OR IGNORE 并更新登录时间，不检查 web_username、password_salt 或 password_hash。
+3. 同一 HTTP 网关响应返回固定测试 ticket；请求中的客户端 token 没有参与密码验证或签名验证。HTTP 网关日志只输出响应 token 长度，不输出内容。
+4. TCP 30101 CSLogin handler 同样只提取 field 3 UID、field 4 token，随后调用 loginOrCreateAccount(uid) 并返回成功 SCLogin；没有验证 token，也没有检查该 UID 是否属于网页密码账号。
+5. 因此网页账号的 PBKDF2 密码目前只在注册时生成和存储，没有任何游戏登录路径调用密码校验。只要某客户端/调用方能把 web:<username> 作为 UID 直接送入网关或 TCP 登录，就可能在没有网页密码的情况下命中该账号记录。这是当前测试 UID 登录模型的认证缺口，不是已完成的网页账号登录功能。
+6. 由于 C# 参考服务端也采用 UID 自动建档并不验证 token，不能简单把 Android 端改成另一套认证行为后仍声称与原版 C# 登录等价。需要先明确产品目标：保持旧版测试协议兼容，还是增加明确的账号认证边界；两者应通过独立的登录模式/版本切换，不应混在一个默认入口中。
+
+处理决定：本轮只补充审计，不擅自改变 30101 成功/失败响应协议，避免在没有客户端失败码与重试行为证据时造成无法登录。当前网关和 TCP 端口只能用于隔离私人测试网络；不得公开到公网，也不得把网页注册密码当成已经受游戏登录保护。
+
+下一项代码工作：先从客户端实际抓包或登录 UI/SDK 接入点确认，客户端是否能在发送 /login 前完成独立密码认证、并安全携带短期服务端会话凭证；若不能，需要先完成客户端合法接入。生产方案应有密码验证、失败限流、随机短期会话凭证、会话绑定及过期撤销测试，不能把密码放入 GET query 或日志。
