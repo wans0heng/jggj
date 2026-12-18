@@ -302,3 +302,28 @@
 - 已确认 Kotlin 将 60026 放在 `CS_SCENE_OBJECTS_IN_VIEW` 请求处理内，延后到客户端完成场景加载后，符合 C# 注释约束；此处保留。
 - 原始压缩包未包含 `s2c_template.txt` 与 `Build60001.cs`，当前不能取得真实参考帧完整顺序及 60013/60001 字节模板。为避免臆造协议字段，本轮只完成源码审计，不盲目改写发送顺序；需要从原服务端部署目录或原始客户端/服务端完整包取得这两个文件后再做逐帧等价移植。
 - Kotlin 代码本轮未修改；待办：获取模板与构造器后，将参考帧序列转为 Kotlin 有序目录/测试，按 C# 的三个阶段重排，并加入帧 ID 与顺序回归测试。
+
+
+### 2026-12-19：在线会话生命周期与场景对象同步审计（待修复）
+
+本轮直接对照 GitHub 当前 Kotlin `GameTcpProtocolServer.kt` 与本地原始 C# `Login.cs`、`Program.cs`：
+
+**C# 可直接确认的行为**
+- `Program.HandleClient` 接入时创建 Session 并加入全局 `Sessions`。
+- 断线 finally 先广播 `BroadcastPeerLeave`，再从 `Sessions` 移除并将 `sess.Sock=null`，随后 `UnregisterOnline`，最后独立保护地保存角色等级/经验/血蓝与位置，执行瞬态状态收尾并关闭 socket。
+- `Login.HandleCharLogin` 在同角色登录时扫描 `Sessions`，踢掉旧 TCP 会话，避免同一角色被僵尸连接继续持有。
+- `Login.HandleAccountReconnect` 成功后调用 `RegisterOnline`，但不重复执行进世界爆发。
+- `CSSceneObjectsInView`（60002）在场景加载完成后重发场景对象、怪物和同伴，再发送 60026；这与延迟 60026 的约束一致。
+
+**Kotlin 当前可确认的差异**
+- `GameTcpProtocolServer` 只有 `sockets` 连接集合；`activeRoleId` / `activeAccountId` 是每连接局部变量，没有按 roleId 维护在线会话登记。
+- `CS_CHARACTER_LOGIN` 绑定角色时没有查找并关闭同角色旧 socket；同一角色可在多个 TCP 会话上同时处于 active 状态。
+- `CS_ACCOUNT_RECONNECT` 成功时只在当前连接设置 active IDs 并回属性/HP；没有等价的在线会话注册表。
+- 断线处理仅移除 `sockets` 并写断开日志；未见等价的同伴离场广播、在线登记注销、断线时保存进度/位置或瞬态状态收尾。尤其 `CS_ACCOUNT_LOGOUT` 先将 active IDs 清空，随后关闭连接，因此若依赖断线 finally 保存角色数据，角色身份也已丢失。
+- `CS_SCENE_OBJECTS_IN_VIEW` 会验证当前连接角色 ID，刷新附近怪物并发送任务初始化与 60026；但当前 Kotlin 没有同伴在线表，因此不能实现 C# 60003 同伴快照/入场离场广播的完整行为。NPC 由客户端本地创建、服务端只下发怪物的注释与现有单场景资源相符。
+
+**边界与结论**
+- 本地归档没有 `RegisterOnline`、`UnregisterOnline`、`BroadcastPeerEnter/Leave`、`SendScenePeers` 等方法定义，也没有这些方法所在的其他 C# 源文件；因此只确认 `Login.cs` / `Program.cs` 的调用关系，不能臆造在线表字段、推送消息结构或离场协议。
+- 当前已确认的高优先级差异是：Kotlin 缺少同角色旧连接踢除及断线持久化收尾。它们会影响多端重复登录、异常断线后数据保存和在线状态一致性。
+- 本轮只完成审计并记录差异，未修改 Kotlin 运行逻辑，也未声称真实客户端回归通过。
+- 后续优先：先依据完整 C# 在线管理实现补齐会话登记/注销与同角色互斥；再补断线安全收尾（保留断线时角色 ID 快照，防止 logout 清空后丢失保存目标）；最后依据完整 `SendScenePeers` 实现补同伴快照/广播，并添加并发登录、异常断线、logout、reconnect 的测试。
