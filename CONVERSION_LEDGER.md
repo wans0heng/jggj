@@ -190,3 +190,16 @@
 - 提交：`0f4a865f70ff4423ad6588abab756f912f9a6bf9`（页面）、`680f0917426b99e54df088e427370521d7323103`（主页入口）、`685b2a6f39f4f7fee9b5d44a03afa07ac13bba1b`（Manifest）。
 - 验证状态：代码已提交；最新 Android CI 与签名 APK 构建正在排队/执行，尚未以成功构建作为验收结论。未做真机 UI 回归。
 - 范围说明：当前页面提供生成、列表、复制、禁用；核销仍由游戏服务端业务流程/GM流程完成，尚未接入礼包奖励发放。
+
+
+### 2026-12-19：礼包码页面编译修复与数据库管理 UI 第一版
+
+- CI 日志定位到此前测试与 APK 构建失败的共同原因：`GiftCodeManagerActivity.kt:56` 使用了 Android `EditText.singleLine` 不存在的 Kotlin 属性，报错 `Unresolved reference 'singleLine'`。改为调用 `setSingleLine(true)`。
+- 新增 `DatabaseManagerActivity.kt`，作为独立页面由主 UI 进入，并提供返回主 UI 入口。
+- 数据库页显示真实数据库文件大小、数据库版本、表数量；按实际 `GameDatabase.kt` schema 提供 11 张表的记录数量与表选择。
+- 数据浏览采用表名白名单，只读查询，每张表最多显示 100 条；BLOB 仅显示字节数，不把二进制内容转成文本。
+- 新增通过 Android 系统文件选择器导出备份；导出前执行 WAL checkpoint(TRUNCATE)，关闭数据库后复制主数据库文件，完成后重新打开数据库。
+- Manifest 注册 `DatabaseManagerActivity` 为 `exported=false`；主 UI 新增“数据库管理”入口。
+- 安全边界：本版暂不开放任意 SQL、记录编辑/删除或数据库恢复，避免未经校验破坏账号/角色数据；恢复功能待加入结构校验、完整性检查与二次确认。
+- 提交：礼包码编译修复 `7159f0f6cef6a68c20bbff38f1135339f29a08e2`；数据库页面 `db8464ddd9f68b6fd7ff62234b24513ebf009c6e`；主页入口 `d2b634376db0c0830eefb95de1e7c03d9820b742`；Manifest `8c7445e4dd9a370c6901f8b0b98384deba52a50e`。
+- 验证状态：以上代码已提交 GitHub；尚待新一轮 CI 与 APK 构建结果，未宣称编译通过或真机验证完成。
