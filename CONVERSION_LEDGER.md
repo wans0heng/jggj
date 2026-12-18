@@ -875,3 +875,10 @@
 - 已有配置证据表明203480（粗制小黄丹）是conf_Item有效SN，但仅能作为主背包候选物品。不能把同一个物品盲目复制到type 2/10/3袋子；这会造成错误分类/重复。若30210携带库存，必须使用数据库真实ItemId，与后续SC_ITEM_CHANGE保持相同ID以触发更新而非重复创建。
 - 详细前置条件报告：analysis/2026-12-19-30210-inventory-subscriber-and-safe-patch-prerequisites.md，提交 d9c2d6b05f9e1594a9241fbbab97ba3b212585b8。
 - 当前仍需确定目标运行时实际加载的ILProject归档、恢复Build60001.cs原始构造、查明ResetBagType及各包类型语义；本轮未改协议代码、未构建APK、未真机验证。
+
+
+### 2026-12-19：AssetMod TypeInfo 精确 GOT 引用扫描 Run #9
+- GitHub Actions Run #9（50411560277）成功。针对已确认指向 AssetMod TypeInfo（0x0333DC68）的 GOT 槽 0x03250DD8，Capstone 精确 ADRP+LDR 有效地址扫描找到7组可执行代码直接读取该槽的指令对（0x10CAE04、0x10CB2F4、0x10CB324、0x10EBD24、0x10EBD38、0x10EC160、0x10EC174）。这比先前仅同页候选更强。
+- 当前只证明7处直接读取槽位；尚未映射包含它们的原生方法，也未证明AssetMod实例构造、ModuleMgr注册或ILRuntime程序集加载。下一步需把这些地址映射到IL2CPP method pointer/native ranges并扩展反汇编窗口。
+- 报告：analysis/2026-12-19-assetmod-exact-got-reference-scan-run9.md，提交 ad935873ea384ffeeb5bc379b05f7d3ba6fdb0e2。
+- 本轮静态分析，无服务端协议改动、无APK构建、无部署或真机测试。
