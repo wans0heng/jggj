@@ -676,3 +676,12 @@
 - 30203 创建角色使用认证会话 UID 调用 RoleDb.Create；30207 的 CSCharacterLogin field 1 是 int64 roleId，服务端验证角色存在、删除保护期和 UID 属主后才恢复角色状态进入世界。保留角色属主检查，但会话 UID 必须来自可信认证。
 - 原始 Login.cs 注释提到断线后客户端通过新 TCP 连接发送 30103，入口名 LoginMod.OnCSAccountReconnect，结果消费名 LoginMod.OnSCAccountReconnectResult；注释称携带 uid/token/humanId。但 handler 实际只读取 UID field 3 和 HumanId field 12，不验证 Token field 4。该注释不能替代直接解出客户端 ILRuntime 方法体。
 - 详细证据已追加至 `analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。本轮仅静态分析和文档记录，没有认证代码改动、CI、APK或真机验证。
+
+
+### 2026-12-19：角色协议 protobuf 字段逐项对照
+
+- 原版 30202 `SCCharacterQuery` 使用 field 1 重复嵌入 `DCharacter`；当前 Kotlin `scCharacterQuery` 同样使用 field 1 repeated，并覆盖 id/name/characterSn/profession/level/surviveTime/diy/lastLoginTime/faceId/hairId/deleteOverTime 等角色选择关键字段。DCharacter 其余外观/装备扩展字段尚未全量实现，不能称完整字段等价。
+- 原版 30203 `CSCharacterCreate` 字段为 name=1、characterSn=2、CharacterDiy=3（子消息 field1=diyData）、faceId=4、hairId=5；原版 handler 仅把 name/characterSn 传给 RoleDb.Create。Kotlin 当前解析并持久化 DIY/face/hair，属于协议兼容基础上的额外持久化扩展，仍需客户端实际字段回显测试。
+- 原版 30204 `SCCharacterCreate` 为 result field1 + DCharacter field2；Kotlin 外层结构一致。
+- 原版 30207 field1=int64 roleId；30208 field1=result、field2=banEndTime、field3=serverTimeZone。Kotlin 读取相同 roleId 字段，响应结构相同；角色读取使用 accountId + roleId 限定，避免越权。
+- 详细分析追加到 `analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。本轮静态对照，无代码改动、无 CI、无 APK、无真机测试。
