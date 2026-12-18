@@ -768,3 +768,12 @@
 - 资源更新管线存在，但没有证据证明 script_lib_ILProject 由该CDN下发；脚本来源和加载器仍待确认。下一步从 Main.createModules() TypeInfo槽映射、AssetMod/DownloadMod生命周期及程序集加载入口继续追踪。
 - 详细报告：analysis/2026-12-19-resource-cdn-ilruntime-source-boundary-review.md，报告提交 3e4ba7d1f63c25de26ba8d0e73d0c53e243bca64。
 - 本轮仅静态证据复核与文档提交；未修改业务代码、未触发CI、未构建APK、未做真机登录。
+
+
+### 2026-12-19：ILRuntime 运行时来源追踪续查
+- 复核两份历史归档程序集：script_lib_ILProject（SHA-256 aecc4ac7...）和 a9902510919229aa1a20578c3c96d037_ILProject（SHA-256 77eb65ae...）均含 LoginMod 与登录UI类型，但二者不完全相同，不能互相盲目替换；旧归档存在不等于当前APK已确认加载路径。
+- 已排除同名 assets/a9902510919229aa1a20578c3c96d037.bundle 作为DLL容器：UnityPy仅见AssetBundle对象及一个空TextAsset。
+- Main.createModules 已确认有十个 ModuleMgr.AddModule 注册点，GameState.OnStateChange 遍历模块并调用生命周期虚方法；十个TypeInfo槽对应的具体模块类名尚未映射。trace-main-module-typeinfo.yml 已存在，但本轮未取得新运行产物。
+- 当前客户端补丁只改配置并重签；资源更新分析工作流能追踪IL2CPP下载链，不是ILRuntime C#工程构建链。当前可见Actions artifacts中未找到历史ILProject归档的可用副本。
+- 详细报告：analysis/2026-12-19-ilruntime-runtime-loader-followup.md，报告提交 0f863f16c298ae5ff459dfba7bd537249a53a02a。
+- 本轮静态证据复核与文档提交；无APK构建、无真机验证、无业务代码修改。
