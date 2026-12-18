@@ -50,3 +50,7 @@ Kotlin 登录入口现在把当前 HP/maxHP、MP/maxMP、XP 和当前等级经�
 
 ## 验证边界
 这两项修复均来自上传客户端源码的序列化字段逐项对照。尚未通过 Android 客户端实机验证场景进入、装备部件渲染和血蓝经验显示。
+
+### 构建复核更新
+- Run `50212688893` 已完成 success；Job `build` 的 Gradle APK 构建与 Release asset 上传步骤均 success。该 run 上传并覆盖了 Release `testserver-v0.5.17-r19` 的 APK。
+- Run `50212770050`（包含后续 60001 场景消息字段修复）检查时仍为 in_progress，尚未确认发布结果。
