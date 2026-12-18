@@ -584,3 +584,11 @@
 - 注册表单保留对密码 +、& 等保留字符的正确解码；新增 NanoHTTPD 解码参数解析及重复字段测试。旧的 raw-body parser 测试保留作辅助验证。
 - 代码提交：RegistrationWeb.kt 786d59d223ab24b619332b12edec224f359381d4；ClientGatewayProtocol.kt f9f371f6472af23c9527b53f1041c2615d7b3228；RegistrationWebTest.kt a3d32cffba0ab6431ce8e9b2fd7300c9ea826334。
 - 本次修复尚待 CI 验证；尚未在用户设备上重装验证。HTTP 页面仍仅适用于可信隔离 LAN，公网密码传输必须使用 HTTPS。
+
+
+### 2026-12-19：缩短网页账号密码长度限制
+
+- 按用户确认，将账号统一调整为 3-16 位 ASCII 字母/数字/下划线，密码调整为 6-32 位。
+- 同步修改注册页 HTML minlength/maxlength/pattern/placeholder、GameDatabase.registerWebAccount 服务端验证，以及 ClientGatewayProtocol 登录参数验证，确保注册与登录边界一致。
+- 新增短账号/短密码表单解析回归测试。现有已注册账号的用户名/密码不被迁移或修改；长度调整只影响新注册和后续登录输入校验。6 位密码仅建议用于隔离本地测试环境，公网环境应启用 HTTPS 并使用更强密码。
+- 本次提交后等待 CI；不代表设备端已安装验证。
