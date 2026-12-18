@@ -64,7 +64,7 @@ internal sealed class ServerRuntime : IHostRuntime
 
             try
             {
-                ServerLog.Info("正在启动 ZxGame 核心：TCP 14001 / Core Gateway TCP 38880 / Login HTTP 19011 / Resource HTTP 8787");
+                ServerLog.Info("正在启动 ZxGame 核心：HTTP Login/Resource 8787 / TCP 14001 / Core Gateway TCP 38880");
                 await ZxGame.Program.StartServerAsync(options, cancellationToken).ConfigureAwait(false);
             }
             catch
