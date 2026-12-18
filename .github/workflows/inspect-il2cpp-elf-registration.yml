@@ -108,15 +108,22 @@ jobs:
           from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
           slots = [0x032852D8,0x03270468,0x032924F8,0x0324C738,0x032A4FB8,
                    0x03278120,0x032A4278,0x03259778,0x03295B68,0x03249DE8]
+          asset_typeinfo = {"AssetMod": 0x333DC68}
           targets = {s & ~0xfff for s in slots}
           with open("work/libil2cpp.so","rb") as f:
               elf=ELFFile(f)
               relocs=[]
+              asset_relocs=[]
               for sec in elf.iter_sections():
                   if sec.header['sh_type']=='SHT_RELA':
                       for rel in sec.iter_relocations():
+                          row=(rel['r_offset'],rel['r_info_type'],rel['r_addend'],sec.name)
                           if rel['r_offset'] in slots:
-                              relocs.append((rel['r_offset'],rel['r_info_type'],rel['r_addend'],sec.name))
+                              relocs.append(row)
+                          for name, typeinfo in asset_typeinfo.items():
+                              if rel['r_addend']==typeinfo:
+                                  asset_relocs.append((name,)+row)
+              targets.update(row[1] & ~0xfff for row in asset_relocs)
               print("## Ten Main.createModules global slots")
               print("|slot|section|file offset|direct relocation|")
               print("|---:|---|---:|---|")
@@ -131,6 +138,16 @@ jobs:
                   hits=[x for x in relocs if x[0]==slot]
                   desc="; ".join(f"{s}: type={t} addend={a:#x}" for _,t,a,s in hits) or "none"
                   print(f"|{slot:#010x}|{owner}|{fileoff}|{desc}|")
+              print("\\n## Non-Main.createModules candidate TypeInfo direct relocations")
+              print("|candidate|relocation offset|section|type|addend|")
+              print("|---|---:|---|---:|---:|")
+              for name, offset, rtype, addend, secname in asset_relocs:
+                  owner="unmapped"
+                  for sec in elf.iter_sections():
+                      if sec['sh_addr'] <= offset < sec['sh_addr']+sec['sh_size']:
+                          owner=sec.name
+                          break
+                  print(f"|{name}|{offset:#x} ({owner})|{secname}|{rtype}|{addend:#x}|")
               print("\\n## Executable ADRP page-reference candidates (streaming scan)")
               md=Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN)
               md.detail=True
@@ -145,7 +162,8 @@ jobs:
                       tail=list(md.disasm(data[off:off+32],op.address))
                       nearby=" ; ".join(f"{x.address:#x}: {x.mnemonic} {x.op_str}" for x in tail[:8])
                       hits=[s for s in slots if (s & ~0xfff)==page]
-                      print(f"- section={sec.name} slots={','.join(hex(x) for x in hits)} :: {nearby}")
+                      extra=[f"{name}:{offset:#x}" for name,offset,_,_,_ in asset_relocs if (offset & ~0xfff)==page]
+                      print(f"- section={sec.name} slots={','.join(hex(x) for x in hits)} candidates={','.join(extra)} :: {nearby}")
           PY
           python3 work/resolve_slots.py > work/slot-resolution.txt
           {
