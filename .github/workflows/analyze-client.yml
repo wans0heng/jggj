@@ -462,6 +462,80 @@ jobs:
           out.write_text("\n".join(lines)+"\n")
           print("Target methods disassembled:",len(found))
           PY
+      - name: Find native callers of message registration and message-ID getters
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          LIB="work/libil2cpp.so"
+          SCRIPT="analysis-output/il2cpp/script.json"
+          OUT="analysis-output/client-message-registration-xrefs.txt"
+          if [ ! -f "$LIB" ] || [ ! -f "$SCRIPT" ]; then
+            echo "libil2cpp.so or script.json unavailable" > "$OUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json,pathlib,re,subprocess
+          lib=pathlib.Path("work/libil2cpp.so")
+          script=pathlib.Path("analysis-output/il2cpp/script.json")
+          out=pathlib.Path("analysis-output/client-message-registration-xrefs.txt")
+          data=json.loads(script.read_text(errors="ignore"))
+          entries=[]
+          def walk(v):
+            if isinstance(v,dict):
+              if isinstance(v.get("Name"),str) and isinstance(v.get("Address"),int):
+                entries.append(v)
+              for x in v.values():
+                if isinstance(x,(dict,list)): walk(x)
+            elif isinstance(v,list):
+              for x in v: walk(x)
+          walk(data)
+          targets={}
+          for e in entries:
+            n=e["Name"]
+            if any(k in n for k in ("InitAllMsgType","get_MessageID","MsgParser$Parse")):
+              targets.setdefault(e["Address"],[]).append((n,e.get("Signature","")))
+          lines=["# Native cross-reference scan: message registration / IDs",
+                 "Source: ARM64 libil2cpp.so disassembly and Il2CppDumper script.json",
+                 "Method records scanned: "+str(len(entries))]
+          lines += ["", "## Target methods"]
+          for a,items in sorted(targets.items()):
+            for n,sig in items: lines.append(f"0x{a:x} | {n} | {sig}")
+          p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",str(lib)],capture_output=True,text=True)
+          if p.returncode:
+            lines += ["", "## objdump failure",p.stderr[:4000]]
+          else:
+            dis=p.stdout.splitlines()
+            lines += ["", "## Direct branch references (BL/BLR-related immediate targets)"]
+            for a,items in sorted(targets.items()):
+              lines += ["",f"### Target 0x{a:x}"]
+              found=[]
+              for i,line in enumerate(dis):
+                m=re.search(r"\bbl\s+([0-9a-fA-F]+)\s+<",line)
+                if m and int(m.group(1),16)==a:
+                  found.append(i)
+              lines.append("Direct BL references: "+str(len(found)))
+              for i in found:
+                lines.extend(dis[max(0,i-12):min(len(dis),i+5)])
+            # Keep compact index of all call instructions whose resolved symbol names
+            # mention the registration method or message-ID getter, if objdump resolves them.
+            lines += ["", "## Symbolic call-site matches"]
+            for i,line in enumerate(dis):
+              if re.search(r"\bbl\s+.*<(?:.*InitAllMsgType|.*get_MessageID|.*MsgParser.*Parse)",line):
+                lines.extend(dis[max(0,i-10):min(len(dis),i+5)])
+          out.write_text("\n".join(lines)+"\n")
+          print("Wrote",out,"bytes",out.stat().st_size)
+          PY
+          cp analysis-output/client-message-registration-xrefs.txt analysis/client-message-registration-xrefs.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-message-registration-xrefs.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Record native message registration cross references"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Index and disassemble TCP framing and protobuf helpers
         if: always()
         continue-on-error: true
