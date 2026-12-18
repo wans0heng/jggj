@@ -94,3 +94,20 @@
 - TCP 登录日志只记录 `uidLength`、`tokenPresent`、accountId，不输出 Token 字符串。
 - HTTP 网关日志只记录 `tokenLength`，不输出 Token 内容。
 - 这一点与归档中原始 C# `Login.cs` 输出完整 Token 的旧日志不同；Android 当前实现没有照搬该凭据泄露日志。
+
+
+### 网关请求链与旧版 C# 凭据日志风险（再次核对）
+
+对照归档中的 `GatewayHost.cs`、`ZxGateway/Program.cs` 和网关请求日志：
+
+1. 0.1.29 / 0.3.30 客户端日志可观察到接口链：`/getVersion` → `/login` → `/serverMaintenanceInfo`；后续还会重复请求版本信息。该顺序支持“网关登录后进入选服/维护状态检查”的流程判断。
+2. 网关请求日志还出现 `/recommendserverlist`、`/rolelist` 相关处理逻辑；但当前归档请求日志并不能证明每次启动都成功调用这两个接口，不能据此声称完整选服流程已全部实测。
+3. `GatewayHost.cs` 和旧 `ZxGateway/Program.cs` 将原始 request target（包含 query string）写入日志。由于 `/login` 的 query 包含 `token`，这会把完整凭据写到 `gateway_requests.log`。归档中确实存在该类日志行。此审计不复制任何 Token 值。
+4. 旧 `ZxGateway/Program.cs` 读取客户端 query 中的 token，但当前 `Respond(/login)` 并未对该 token 做认证，而是按请求 UID 生成测试响应。换言之，收到 token 不等于验证 token。
+5. `GatewayHost.cs` 与 `ZxGateway/Program.cs` 应将日志改为只记录 method/path、白名单 query 字段和请求 ID；对 `token`、凭据、设备标识等字段一律不记录。对已有历史日志，若曾共享到不可信位置，应删除副本并按真实认证系统能力评估凭据轮换。当前 Android 网关实现的日志已只记录 Token 长度，不输出 Token 内容。
+
+### 本轮结论
+
+- 已确认客户端网关接口调用序列和旧 C# 网关原始 URL 日志泄露风险。
+- 仍未找到 SDK 登录回调或 SDK 身份映射源代码；UID 的上游产生者尚不能定论。
+- 不改变登录认证行为；此轮仅更新审计结论和 CI 状态。
