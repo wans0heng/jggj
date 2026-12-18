@@ -75,7 +75,7 @@ internal sealed class ServerRuntime : IHostRuntime
             }
 
             Volatile.Write(ref _state, 2);
-            ServerLog.Info($"服务端已就绪：资源更新 HTTP 8787（{resourceRoot}）、登录 HTTP 19011、TCP 14001、核心 Gateway TCP 38880");
+            ServerLog.Info($"服务端已就绪：HTTP 登录/选区/资源更新 8787（{resourceRoot}）、TCP 14001、核心 Gateway TCP 38880");
         }
         catch
         {
