@@ -32,12 +32,10 @@ object ClientGatewayProtocol {
             return json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("ret", 405).put("errMsg", "method not allowed"))
         }
         val params = session.parameters
-        val uid = params["uid"]?.firstOrNull().orEmpty()
         val body = try {
             when (endpoint(session.uri)) {
                 "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
-                "/login" -> gatewayLogin(context, uid)
-                "/roleList" -> roleList(context, uid)
+                "/login", "/roleList" -> authenticationRequired()
                 "/getARecommendServer" -> recommendServer()
                 "/recommendServerList" -> recommendServer()
                 "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
@@ -55,11 +53,9 @@ object ClientGatewayProtocol {
         }
         val safeServiceId = params["serviceId"]?.firstOrNull().orEmpty()
         val safeVersion = params["version"]?.firstOrNull().orEmpty()
-        val tokenLength = body.optString("token").length
         ServerLog.add(context,
             "网关 ${session.method} ${endpoint(session.uri)} -> ret=${body.optInt("ret", -1)}" +
-                " uidLength=${uid.length} serviceId=$safeServiceId version=$safeVersion" +
-                " tokenLength=$tokenLength responseKeys=${body.keys().asSequence().toList().joinToString(",")}")
+                " serviceId=$safeServiceId version=$safeVersion responseKeys=${body.keys().asSequence().toList().joinToString(",")}")
         return json(NanoHTTPD.Response.Status.OK, body)
     }
 
@@ -74,65 +70,10 @@ object ClientGatewayProtocol {
             .put("version", version)
     }
 
-    private fun gatewayLogin(context: Context, uid: String): JSONObject {
-        val database = GameDatabase(context)
-        val account = try {
-            database.loginOrCreateAccount(uid)
-        } finally {
-            database.close()
-        }
-        val response = JSONObject()
-            .put("ret", 0)
-            .put("cdk", "")
-            .put("token", "zx-local-test-ticket")
-            .put("uid", account.uid)
-            .put("ts", false)
-            .put("lastLoginServerSId", TEST_SERVER_ID.toString())
-            .put("serverStatus", 1)
-            .put("serverName", TEST_SERVER_NAME)
-            .put("debug", false)
-            .put("serverNum", 1)
-            .put("result", JSONObject().put("status", 1))
-
-        // OnSCLoginGateway passes the whole login JSON to
-        // ServerDataMgr.SetSelectServerData(JsonData). That native parser
-        // reads the selected server's "sid" and ServerData fields from
-        // this same root object, not from the later server-list response.
-        val selectedServer = serverEntry()
-        val keys = selectedServer.keys()
-        while (keys.hasNext()) {
-            val key = keys.next()
-            response.put(key, selectedServer.get(key))
-        }
-        return response
-    }
-
-    private fun roleList(context: Context, uid: String): JSONObject {
-        val db = GameDatabase(context)
-        return try {
-            val account = db.findAccount(uid)
-            val roles = JSONArray()
-            if (account != null) {
-                db.listRoles(account.id, TEST_SERVER_ID).forEach { role ->
-                    roles.put(JSONObject()
-                        .put("roleId", role.id)
-                        .put("id", role.id)
-                        .put("name", role.name)
-                        .put("characterSn", role.characterSn)
-                        .put("profession", role.profession)
-                        .put("level", role.level)
-                        .put("sid", TEST_SERVER_ID))
-                }
-            }
-            JSONObject()
-                .put("ret", 0)
-                .put("errMsg", "")
-                .put("serverNum", 1)
-                .put("roleList", roles)
-        } finally {
-            db.close()
-        }
-    }
+    /** UID-only login and role-list requests are deliberately disabled. */
+    private fun authenticationRequired(): JSONObject = JSONObject()
+        .put("ret", 401)
+        .put("errMsg", "账号密码认证后才能登录")
 
     private fun recommendServer(): JSONObject {
         val server = serverEntry()
