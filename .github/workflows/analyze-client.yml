@@ -335,7 +335,7 @@ jobs:
           lines.append("IL2CPP dump file sizes:")
           for p in sorted(root.glob("*")):
             if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
-          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin","TcpClient","GameClient","MessageBase","ServiceRequest","ServiceResponse","GetRoleInfoListCallback","LoginCallback","PreLoginCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","ServerData","ServerDataMgr","MyServerData","IMessage","CodedInputStream","CodedOutputStream"]
+          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin","TcpClient","GameClient","MessageBase","ServiceRequest","ServiceResponse","GetRoleInfoListCallback","LoginCallback","PreLoginCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","ServerData","ServerDataMgr","MyServerData","IMessage","MessageBase","MsgDef","MsgParser","CodedInputStream","CodedOutputStream"]
           for name in names:
             lines.append("\n===== SEARCH "+name+" =====")
             found=0
@@ -378,7 +378,7 @@ jobs:
                         "UI_ChooseRole","LoginGateway","LoginMod","RoleMod","RoleManager",
                         "Character","Role","Request_ServerList","Recv_ServerList",
                         "Request_MyServerList","GetRoleInfoListCallback","LoginCallback",
-                        "PreLoginCallback","ServerData","ServerDataMgr","MyServerData"]
+                        "PreLoginCallback","ServerData","ServerDataMgr","MyServerData","MsgDef","MsgParser","MessageBase","IMessage"]
           if dump.exists():
             dump_text=dump.read_text(errors="ignore")
             lines.append("\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
