@@ -143,7 +143,9 @@ internal object ProtoWireRuntime {
             var result = 0L
             var shift = 0
             while (shift < 64) {
-                if (position >= end) throw ParseException("protobuf varint 截断")
+                // A nested message boundary is stricter than the backing byte-array end.
+                if (position >= currentLimit || position >= end)
+                    throw ParseException("protobuf varint 截断或超出当前 limit")
                 val b = data[position++].toInt() and 0xff
                 result = result or ((b and 0x7f).toLong() shl shift)
                 if (b and 0x80 == 0) {
@@ -155,10 +157,22 @@ internal object ProtoWireRuntime {
             throw ParseException("protobuf varint 格式错误")
         }
 
-        fun readRawVarint64(): Long = readVarint(data, position).let { (v, next) ->
-            if (next > currentLimit) throw ParseException("protobuf varint 超出当前 limit")
-            position = next
-            v
+        fun readRawVarint64(): Long {
+            var result = 0L
+            var shift = 0
+            repeat(10) {
+                // Do not parse against the whole backing array: the active nested
+                // message limit is part of the input contract.
+                if (position >= currentLimit || position >= end)
+                    throw ParseException("protobuf varint 截断或超出当前 limit")
+                val b = data[position++].toInt() and 0xff
+                if (shift == 63 && b > 1)
+                    throw ParseException("protobuf varint 溢出")
+                result = result or ((b and 0x7f).toLong() shl shift)
+                if (b and 0x80 == 0) return result
+                shift += 7
+            }
+            throw ParseException("protobuf varint 超过 10 字节")
         }
 
         fun pushLimit(byteCount: Int): Int {
