@@ -218,3 +218,13 @@ Android Test Server CI #37（run `50348395386`）最终结论：**success**。
 - 已定位到多类真实消息字段使用，包括 `SCResponseRankListByType`（重复 RankData 与 SelfRankData/FirstData）、`DFriendInvite.Icon`、`DTransactionRecord.Item`、`DPassenger.HumanData`、`DSceneRole.StageHumanData`、`DPlaybackMsg.Msg`、`DStaticObject.BelongRole` 等。
 - Kotlin `ProtoByteString` 已覆盖不可变复制、空值单例、相等/hash、索引访问；但 `ProtoWireRuntime.Reader/Writer` 目前仍以 ByteArray 作为 bytes API 类型，尚未提供 ByteString 读写重载，因此还不能宣称 ByteString 运行时迁移完成。
 - 下一阶段应先为 Reader/Writer 增加与 C# 同语义的 ByteString 标量/重复字段适配层，并用 C#真实消息字段样本验证；不要全局替换现有 ByteArray API，因为当前游戏服务端处理路径已有 ByteArray 调用。
+
+
+## CI #40 通过与 ByteString 适配实现（2026-12-19）
+
+- CI #40（run 50351273644）已成功：静态协议检查、`:app:testDebugUnitTest`、Debug APK 编译、测试 APK artifact 上传全部成功。
+- 在此基础上，按 C# `ICodedInputStream.ReadBytes(ref ByteString)`、`ReadBytesArray(... ICollection<ByteString>)`、`ICodedOutputStream.WriteBytes(... ByteString)`、`WriteBytesArray(... IEnumerable<ByteString>)` 的实际签名，为 Kotlin Reader/Writer 增加独立适配方法：`readByteString()`、`readByteStringArray(tag)`、`byteString(field, value)`、`byteStringArray(field, values)`。
+- 保留原有 ByteArray 方法，不做全局替换，避免破坏现有游戏服务端 handler 的 ByteArray 使用方式。
+- 新增测试覆盖 ByteString 标量字段、重复字段逐项 unpacked、null/Empty 编码为空 length-delimited 字段，以及读写防御性复制。实现提交：`a0ea82231a3da7a81bcc85838f832cd343043df3`；测试提交：`c9f3fee0750b6117cf556d87af678757d40f9f5d`。
+- 注意：新增适配已提交但尚未经过下一轮 CI；也尚未把真实 C# 消息类整体迁移或接入 TCP handler。当前仍属于 protobuf runtime API 迁移阶段，不得标记整批协议消息迁移完成。
+- APK workflow #367 仍因永久签名 keystore 密码错误失败；CI #40 的 Debug APK 构建成功，不能混淆两种构建结果。
