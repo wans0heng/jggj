@@ -60,8 +60,8 @@ object QuestCatalog {
 
     @Volatile private var loaded = false
     private var allRows: List<QuestDefinition> = emptyList()
-    private var bySn: Map<Int, QuestDefinition> = emptyMap()
-    private var nextByPre: Map<Int, QuestDefinition> = emptyMap()
+    private var bySnIndex: Map<Int, QuestDefinition> = emptyMap()
+    private var nextByPreIndex: Map<Int, QuestDefinition> = emptyMap()
 
     @Synchronized
     fun load(context: Context) {
@@ -90,8 +90,8 @@ object QuestCatalog {
             }
         }
         allRows = parsed.rows
-        bySn = bySnBuilder
-        nextByPre = nextBuilder
+        bySnIndex = bySnBuilder
+        nextByPreIndex = nextBuilder
         loaded = true
     }
 
@@ -143,18 +143,18 @@ object QuestCatalog {
         return QuestCatalogData(rows, rewards)
     }
 
-    fun bySn(sn: Int): QuestDefinition? = bySn[sn]
+    fun bySn(sn: Int): QuestDefinition? = bySnIndex[sn]
 
     fun firstMain(): QuestDefinition? = allRows
         .asSequence().filter { it.type == 1 && it.preQuest <= 0 }
         .sortedWith(compareBy<QuestDefinition> { it.priority }.thenBy { it.sn })
         .firstOrNull()
 
-    fun nextOf(sn: Int): QuestDefinition? = nextByPre[sn]
+    fun nextOf(sn: Int): QuestDefinition? = nextByPreIndex[sn]
 
     fun size(): Int = allRows.size
 
-    fun rewardCount(): Int = allRows.count { it.sn in bySn && (it.rewardExp != null || it.rewardCopper > 0 || it.rewardItems.isNotEmpty()) }
+    fun rewardCount(): Int = allRows.count { it.rewardExp != null || it.rewardCopper > 0 || it.rewardItems.isNotEmpty() }
 }
 
 /** C# Quest.cs fallback: a missing or non-positive configured EXP grants 30 + level * 20. */
