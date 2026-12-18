@@ -1266,8 +1266,9 @@ class GameTcpProtocolServer(
         int32(1, 0)
         string(2, "")
         int64(3, 0)
-        int64(4, System.currentTimeMillis() / 1000L)
-        int32(5, 0)
+        // Match the supplied C# SCLogin handler: serverTime is Unix milliseconds.
+        int64(4, System.currentTimeMillis())
+        int32(5, 8)
     }
     /** SCAccountReconnectResult(30104): fields 1/4/5/6 are ResultCode/ServerTime/TimeZone/Serverid. */
     private fun scAccountReconnectResult(resultCode: Int): ByteArray = Proto.message {
@@ -1323,7 +1324,8 @@ class GameTcpProtocolServer(
     private fun scCharacterLogin(errorCode: Int = 0): ByteArray = Proto.message {
         int32(1, errorCode)
         int64(2, 0)
-        int32(3, 0)
+        // C# SCCharacterLogin success response sets serverTimeZone=8.
+        int32(3, 8)
     }
 
     private fun scInitRoleBase(roleData: GameDatabase.Role): ByteArray {
