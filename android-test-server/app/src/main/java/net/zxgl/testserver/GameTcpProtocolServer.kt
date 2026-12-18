@@ -633,99 +633,20 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     when (messageId) {
                         CS_LOGIN -> {
-                            // Match original C# Login.cs: parse uid(field 3) and token(field 4),
-                            // consume unknown fields safely, but do not invent token validation.
-                            val identity = CSLoginIdentity.parse(payload)
-                            val uid = identity.uid
-                            val account = database.loginOrCreateAccount(uid)
-                            activeAccountId = account.id
-                            activeRoleId = null // a new account login invalidates any prior role session on this socket
-                            questBootstrapSent = false
-                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} tokenPresent=${identity.token.isNotEmpty()} accountId=${account.id}")
-                            send(output, SC_LOGIN, scLogin())
+                            // A bare UID (field 3) and legacy SDK token (field 4) are not credentials.
+                            // Reject the socket until the account-password ticket flow is integrated.
+                            activeAccountId = null
+                            activeRoleId = null
+                            closeAfterLogout = true
+                            ServerLog.add(context, "拒绝 CSLogin：旧式 UID 免密登录已删除")
                         }
                         CS_ACCOUNT_RECONNECT -> {
-                            // CSAccountReconnect: field 3=uid, field 12=humanId.
-                            // Tags are cross-checked against the generated client message and C# source.
-                            val uid = Proto.readStringField(payload, 3).orEmpty()
-                            val humanId = Proto.readVarintField(payload, 12) ?: 0L
-                            val account = database.findAccount(uid)
-                            val roleById = if (humanId > 0L) database.findRoleById(humanId) else null
-                            val ownedRole = if (account != null && humanId > 0L) database.findOwnedRole(account.id, humanId) else null
-                            val resultCode = when {
-                                uid.isBlank() || humanId <= 0L || roleById == null -> 35006
-                                account == null || roleById.accountId != account.id -> 35005
-                                ownedRole == null -> 35006
-                                else -> 0
-                            }
-                            if (resultCode == 0) {
-                                val validAccount = checkNotNull(account)
-                                val validRole = checkNotNull(ownedRole)
-                                activeAccountId = validAccount.id
-                                activeRoleId = validRole.id
-                                bindOnlineRole(validRole.id, client)
-                                boundRoleId = validRole.id
-                                questBootstrapSent = false
-                                database.markRoleLogin(validRole.id)
-                                database.ensureQuestState(validRole.id)
-                                val savedPosition = database.getPosition(validRole.id)
-                                currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
-                                currentX = savedPosition?.x ?: 1188.5f
-                                currentY = savedPosition?.y ?: 51.3000488f
-                                currentZ = savedPosition?.z ?: 1155.0f
-                                currentLevel = validRole.level
-                                currentXp = database.getCurrency(validRole.id, 1104).toFloat()
-                                val reconnectEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(validRole.id))
-                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (reconnectEquipmentBonus[10] ?: 0f)
-                                maxMp = 120f
-                                val restoredVitals = restoreRoleVitals(validRole.id)
-                                currentHp = restoredVitals?.first?.coerceIn(0f, maxHp) ?: maxHp
-                                currentMp = restoredVitals?.second?.coerceIn(0f, maxMp) ?: maxMp
-                                castCooldowns.clear()
-                                if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
-                                publishPeerState(validRole.id) // reconnect restores online presence without an enter broadcast
-                                ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
-                            } else {
-                                activeAccountId = null
-                                activeRoleId = null
-                                ServerLog.add(context, "CSAccountReconnect 拒绝：roleId=" + humanId + " result=" + resultCode)
-                            }
-                            send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
-                            if (resultCode == 0) {
-                                val roleId = checkNotNull(activeRoleId)
-                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
-                                send(output, SC_UPDATE_HP, Proto.message {
-                                    int64(1, roleId)
-                                    int32(2, 2)
-                                    float32(4, currentHp)
-                                    int64(5, roleId)
-                                })
-                            }
-                        }
-                        CS_PING -> {
-                            val sequence = Proto.readVarintField(payload, 1)?.toInt()
-                            val pong = Proto.message {
-                                if (sequence != null) int32(1, sequence)
-                                int64(2, System.currentTimeMillis())
-                            }
-                            send(output, SC_PONG, pong)
-                        }
-                        CS_TOUCH_GUIDE -> {
-                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
-                            send(output, SC_TOUCH_GUIDE, scGuideAck(guideSn, 1))
-                            ServerLog.add(context, "CSTouchGuide 确认：sn=$guideSn")
-                        }
-                        CS_FINISH_GUIDE -> {
-                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
-                            send(output, SC_FINISH_GUIDE, scGuideAck(guideSn, 1))
-                            ServerLog.add(context, "CSFinishGuide 确认：sn=$guideSn")
-                        }
-                        CS_COMPLETE_GUIDE -> {
-                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
-                            val step = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
-                            // The C# source answers CSCompleteGuide with SCFinishGuide (30330).
-                            send(output, SC_FINISH_GUIDE, scGuideAck(guideSn, 1))
-                            ServerLog.add(context, "CSCompleteGuide 确认：sn=$guideSn step=$step")
+                            // Legacy reconnect trusts UID + role ID only. It is disabled until
+                            // a server-issued authenticated session ticket is required here.
+                            activeAccountId = null
+                            activeRoleId = null
+                            closeAfterLogout = true
+                            ServerLog.add(context, "拒绝 CSAccountReconnect：UID 免密重连已删除")
                         }
                         CS_ACCOUNT_LOGOUT -> {
                             // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
