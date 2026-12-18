@@ -102,7 +102,7 @@ class DatabaseManagerActivity : Activity() {
             val file = getDatabasePath("zx_test_server.db")
             val size = if (file.exists()) file.length() else 0L
             val tableCount = tables.size
-            summary.text = "文件：zx_test_server.db\n版本：11\n数据表：$tableCount 张\n文件大小：${formatBytes(size)}\n存储位置：应用私有数据库目录\n查看模式：只读"
+            summary.text = "文件：zx_test_server.db\n版本：12\n数据表：$tableCount 张\n文件大小：${formatBytes(size)}\n存储位置：应用私有数据库目录\n查看模式：只读"
             tableSummary.removeAllViews()
             tables.forEach { table ->
                 val count = db.readableDatabase.rawQuery("SELECT COUNT(*) FROM `$table`", null).use {
