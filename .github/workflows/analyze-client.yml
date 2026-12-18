@@ -279,19 +279,19 @@ jobs:
             # Enumerate implementers across ALL namespaces, not only GOEGame.Message.
             # Generated protocol classes may be emitted in sibling namespaces.
             if (ns=="GOEGame.Message"
-                or re.search(r":.*(?:\\bIMessage\\b|\\bMessageBase\\b|\\bIMessageBase\\b)",decl)
-                or re.search(r"\\b(?:class|struct)\\s+(?:MsgDef|MsgParser)\\b",decl)):
+                or re.search(r":.*(?:\bIMessage\b|\bMessageBase\b|\bIMessageBase\b)",decl)
+                or re.search(r"\b(?:class|struct)\\s+(?:MsgDef|MsgParser)\b",decl)):
               selected.append((ns,decl,block))
           report.append("Selected message-related declarations (all namespaces): "+str(len(selected)))
           implementers=0
           for ns,decl,block in selected:
-            if re.search(r":.*(?:\\bIMessage\\b|\\bMessageBase\\b|\\bIMessageBase\\b)",decl):
+            if re.search(r":.*(?:\bIMessage\b|\bMessageBase\b|\bIMessageBase\b)",decl):
               implementers+=1
             report += ["", "===== "+(ns or "(namespace unresolved)")+" =====", decl]
             # Keep static field inventories (possible MsgDef registries), IDs, and protobuf methods.
             for line in block:
               if line==decl: continue
-              if re.search(r"MessageID|\\.ctor|static |readonly |const |WriteTo|MergeFrom|Builder|ParseFrom|Serialize|GetType|TypeDefIndex|Slot:|private .*;|public .*;",line):
+              if re.search(r"MessageID|\.ctor|static |readonly |const |WriteTo|MergeFrom|Builder|ParseFrom|Serialize|GetType|TypeDefIndex|Slot:|private .*;|public .*;",line):
                 report.append(line[:700])
           report.append("")
           report.append("Explicit IMessage/MessageBase implementer declarations: "+str(implementers))
