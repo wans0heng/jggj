@@ -567,3 +567,8 @@
 - 30103 继续拒绝：已恢复的原始 CSAccountReconnect 仅确认 field 3 UID、field 12 HumanId，没有已确认的客户端票据字段；不能把 30101 field 4 的语义臆测套到 30103。需要另行设计客户端可传递的重连凭证。
 - 本节 TCP 改动提交：8ce0d67f2bbf413c46c986941b693d4288f798e1（数据库消费）、32f1513c07fb1a9bafca40f69ab00e09c139d2e0（UID 绑定）、b7e4c1310100f5ca003f8a57029de018ebcc1c83（认证桥接）、1c1ec63a857c882194b6d75e6be55bcf22792d4e（测试）、d5cdfd391550fb6043a5907b896e0c41e487a448（TCP 接入）。
 - 验证边界：以上 TCP 改动尚未取得 CI 结果、尚未生成包含该改动的新 APK，也未在原版客户端验证 login.ticket 是否到达 30101 field 4。不可宣称已能真机登录；30103 重连仍关闭。
+
+
+- TCP 票据接入后验证更新：Android Test Server CI #203（run 50391649269）的协议静态检查、注册专项测试和完整单元测试均已通过；完整单测包含 TcpLoginTicketTest。检查时 Debug APK 构建步骤仍在执行，artifact 上传尚未完成。
+- 同一代码提交签名构建 #533（run 50391649318）已成功，私有 Release testserver-v0.5.21 已更新为包含 TCP 30101 票据校验的 APK。APK SHA-256：3bc37775967e8a308bdc5a6d89a3e93efd58b41210d05356c206388de9e9bfad。
+- 真机兼容性仍未验收：客户端 OnSCLoginGateway 会保存响应 token 为 login.ticket，OnCSLogin 会设置 CSLogin.Token，但两者赋值来源的直接数据流尚未闭环。新服务端要求 field 4 是网页登录签发的一次性票据；若客户端实际发送 SDK Token 而非 login.ticket，将被拒绝。下一步应继续客户端 OnCSLogin.Token 来源追踪并在必要时修改客户端补丁，不得通过放宽服务端 UID 登录来绕过。
