@@ -633,12 +633,25 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     when (messageId) {
                         CS_LOGIN -> {
-                            // A bare UID (field 3) and legacy SDK token (field 4) are not credentials.
-                            // Reject the socket until the account-password ticket flow is integrated.
-                            activeAccountId = null
-                            activeRoleId = null
-                            closeAfterLogout = true
-                            ServerLog.add(context, "拒绝 CSLogin：旧式 UID 免密登录已删除")
+                            // Field 3 is only an account-identity claim. Field 4 must carry
+                            // the short-lived ticket returned after successful web-password login.
+                            val identity = CSLoginIdentity.parse(payload)
+                            val account = TcpLoginTicket.authenticate(
+                                identity,
+                                System.currentTimeMillis(),
+                                database::consumeAuthTicket
+                            )
+                            if (account == null) {
+                                activeAccountId = null
+                                activeRoleId = null
+                                closeAfterLogout = true
+                                ServerLog.add(context, "拒绝 CSLogin：票据无效、过期、已使用或 UID 不匹配")
+                            } else {
+                                activeAccountId = account.id
+                                activeRoleId = null
+                                send(output, SC_LOGIN, scLogin())
+                                ServerLog.add(context, "CSLogin 票据验证成功 accountId=" + account.id)
+                            }
                         }
                         CS_ACCOUNT_RECONNECT -> {
                             // Legacy reconnect trusts UID + role ID only. It is disabled until
