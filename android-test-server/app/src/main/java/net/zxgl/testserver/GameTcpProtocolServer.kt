@@ -267,6 +267,38 @@ class GameTcpProtocolServer(
                 return addMonsters.size to removeIds.size
             }
 
+            fun grantKillRewards(roleId: Long, spawn: SceneMonsterSpawn) {
+                val exp = if (spawn.exp > 0) spawn.exp else 5
+                currentXp += exp.toFloat()
+                var guard = 0
+                while (currentXp >= expForLevel(currentLevel) && guard++ < 30) {
+                    currentXp -= expForLevel(currentLevel).toFloat()
+                    currentLevel++
+                    maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
+                    currentHp = maxHp
+                    database.updateRoleLevel(roleId, currentLevel)
+                    send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
+                    send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId) })
+                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel))
+                    send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                }
+                database.setCurrency(roleId, 1104, currentXp.toLong())
+                send(output, SC_UPDATE_XP, Proto.message { float32(1, currentXp) })
+                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1104, currentXp.toLong(), exp.toLong()))
+                val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
+                if (kotlin.random.Random.Default.nextInt(100) < dropRate) {
+                    val itemSn = if (spawn.level <= 15) 203479 else if (spawn.level <= 45) 203480 else 203482
+                    val dropId = dropIdSequence.incrementAndGet()
+                    send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn))
+                    val change = database.addInventoryItem(roleId, itemSn, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                    val granted = change != null
+                    if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                    pendingDrops[dropId] = itemSn to granted
+                    ServerLog.add(context, "怪物掉落：roleId=$roleId dropId=$dropId itemSn=$itemSn granted=$granted rate=$dropRate")
+                }
+                ServerLog.add(context, "击杀奖励：roleId=$roleId exp=$exp currentXp=$currentXp level=$currentLevel")
+            }
+
             fun handleCast(body: ByteArray, isFire: Boolean) {
                 val roleId = activeRoleId ?: return
                 val magicSn = (Proto.readVarintField(body, 1) ?: 0L).toInt()
@@ -375,6 +407,7 @@ class GameTcpProtocolServer(
                 ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
                 if (newHp <= 0f) {
                     val spawn = monsterById[targetId]
+                    if (spawn != null) grantKillRewards(roleId, spawn)
                     val questState = database.getQuestState(roleId)
                     val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
                     if (spawn != null && questState != null && quest?.goalType == 2) {
@@ -658,6 +691,17 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_PICKUP_DROP_ITEM -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("拾取掉落前尚未登录角色")
+                            val dropId = Proto.readVarintField(payload, 1) ?: 0L
+                            val pending = pendingDrops.remove(dropId)
+                            if (pending != null && !pending.second) {
+                                val change = database.addInventoryItem(roleId, pending.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                                if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            }
+                            send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
+                            ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${pending?.second ?: true}")
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
