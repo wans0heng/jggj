@@ -31,10 +31,10 @@ class CSCharacterLogin {
         hasId=false
     }
 
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) {
             when (val tag = reader.readTag() ?: return) {
-                8 -> { _id = reader.readInt64(); hasId=true }
+                8L -> { _id = reader.readInt64(); hasId=true }
                 else -> { /* C# source switch has no default: consume tag only. */ }
             }
         }
