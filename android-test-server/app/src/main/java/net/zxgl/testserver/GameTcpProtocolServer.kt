@@ -188,9 +188,10 @@ class GameTcpProtocolServer(
                         }
                         CS_CHARACTER_QUERY -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
-                            val role = database.ensureDefaultRole(accountId)
-                            ServerLog.add(context, "处理 CSCharacterQuery：accountId=$accountId roleId=${role.id}")
-                            send(output, SC_CHARACTER_QUERY, scCharacterQuery(role))
+                            database.ensureDefaultRole(accountId)
+                            val roles = database.listRoles(accountId)
+                            ServerLog.add(context, "处理 CSCharacterQuery：accountId=$accountId roles=${roles.size}")
+                            send(output, SC_CHARACTER_QUERY, scCharacterQuery(roles))
                         }
                         CS_CHARACTER_CREATE -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("创建角色前尚未完成账号登录")
@@ -301,22 +302,22 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun scCharacterQuery(roleData: GameDatabase.Role): ByteArray {
-        val role = Proto.message {
-            int64(1, roleData.id)
-            string(2, roleData.name)
-            int32(3, roleData.characterSn)
-            int32(4, roleData.profession)
-            int32(5, roleData.level)
-            int64(6, 0)
-            if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
-            int64(14, 0)
-            if (roleData.faceId != 0) int32(25, roleData.faceId)
-            if (roleData.hairId != 0) int32(26, roleData.hairId)
+    private fun scCharacterQuery(roles: List<GameDatabase.Role>): ByteArray = Proto.message {
+        roles.forEach { roleData ->
+            bytes(1, Proto.message {
+                int64(1, roleData.id)
+                string(2, roleData.name)
+                int32(3, roleData.characterSn)
+                int32(4, roleData.profession)
+                int32(5, roleData.level)
+                int64(6, 0)
+                if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
+                int64(14, roleData.lastLoginAt)
+                if (roleData.faceId != 0) int32(25, roleData.faceId)
+                if (roleData.hairId != 0) int32(26, roleData.hairId)
+            })
         }
-        return Proto.message { bytes(1, role) }
     }
-
     private fun scCharacterCreateFailure(): ByteArray = Proto.message {
         int32(1, 1)
     }
@@ -330,7 +331,7 @@ class GameTcpProtocolServer(
             int32(5, roleData.level)
             int64(6, 0)
             if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
-            int64(14, 0)
+            int64(14, roleData.lastLoginAt)
             if (roleData.faceId != 0) int32(25, roleData.faceId)
             if (roleData.hairId != 0) int32(26, roleData.hairId)
         }
