@@ -95,3 +95,31 @@
 - 对应测试：ProtocolReplyMapTest.rejectsOddOrNonHexDefaultBodies、skipsInvalidIdsAndLastDuplicateWinsLikeSourceDictionary。
 - 提交：8ceaf00918eb8da304899e38bc8e1128974f6ff2。
 - 状态：等待最新 CI；此修正只处理映射文件解析，不改动游戏登录、场景、移动和战斗处理逻辑。
+
+
+## 2026-12-19 源码恢复后：任务奖励经验路径对照
+
+本轮重新读取用户上传的源码归档，直接对照以下原始文件：
+- `ZxGame/Quest.cs`：`HandleSubmitQuest`、`DoSubmit`、`GrantQuestReward`。
+- `ZxGame/Combat.cs`：`AddExp`。
+- `ZxGame/Build60001.cs`：`BuildSCRefreshCurrencyExp`。
+- `ZxGame/QuestData.cs`：任务奖励配置读取。
+
+发现并修正两处行为差异：
+1. 原版任务经验奖励调用 `AddExp`，经验条同步使用 30344（key=1104、当前经验值、changeExp），同时发送 61307；升级时还发送 30301、61306、61351、60013 并更新角色等级/血量/属性。Kotlin 原先把任务经验当普通货币增量入账，未执行等级升级流程。现已抽取共用 `grantExperience`，供击杀奖励和任务奖励调用，按现有击杀升级路径同步数据库与协议。
+2. 原版 `GrantQuestReward` 对配置经验 `Exp <= 0`（包括显式 0）使用 `30 + level * 20` 兜底；Kotlin 原先只有奖励缺失时才兜底。现新增 `questExperienceReward` 并覆盖 null、0、负数及正数配置。
+
+同时，原版 `HandleSubmitQuest` 只校验请求任务是否为当前任务，不额外要求状态必须为 FINISHED 或进度达到 Need；Kotlin 原先增加了这两项拒绝条件。现已按原版校验范围调整。
+
+相关 Kotlin：
+- `GameTcpProtocolServer.kt`：共用经验升级/同步路径、任务提交校验与奖励发放。
+- `QuestCatalog.kt`：`questExperienceReward`。
+- 测试：`QuestRewardPortTest`（经验奖励为 null/0/负数时的源代码兜底及正数保留）。
+
+提交：`4b4b06dd194dd33a73b653195d138f0b9289ca4a`、`31d21cb4b6fca283452f9ddbdb311cfbe78c578e`、`002a20fc8bcf8501cc53926b4ee8fb21fc1f1e96`、`017edafada10835a3ccaa3e38e62caa5e43216b3`。
+状态：代码及测试已提交；最新 CI run 50365863355 与 APK build run 50365863404 正在执行，尚未验收通过。
+
+### 本轮确认的剩余任务域差异
+- 原始 `ZxGame/data/quests.tsv` 有 392 条任务，`quest_rewards.tsv` 有 659 条奖励记录；当前 Kotlin `QuestCatalog.kt` 仅含 11 条开篇任务。当前任务数据覆盖不能标为完整。
+- 原始 `Quest.cs` 在寻访类目标完成后有延迟重发 FINISHED 状态，并在目标类型为 1 时延迟自动提交/接续；当前 Kotlin 的 `advanceQuest` 尚未逐项复刻这一自动提交时序。
+- 以上两项继续保持未完成，不以本轮经验奖励修正替代整体任务系统转换。
