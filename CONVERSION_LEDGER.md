@@ -167,3 +167,15 @@
 ## RoleDb / 管理工具审计（待移植）
 
 原始 `ZxGame/RoleDb.cs` 还包含全局角色列表、按 UID 列表、角色改名、删除保护期清理、礼品码表初始化/批量生成/列表/禁用/核销；`ZxGame/AdminTool.cs` 暴露相应管理 API。当前 Kotlin `GameDatabase.kt` 已有账号内角色列表、创建/删除标记/取消/到期清理、登录状态和角色数据等基础能力，但未发现 giftcodes 表、礼品码管理 API 或完整的 AdminTool 管理端点；角色改名与全局 UID 维度列表也未证明等价。此域继续标记为未完成，不将角色登录/删除实现误记为 RoleDb 全量移植。
+
+
+### 2026-12-19：RoleDb 礼品码持久化层移植
+
+- 原始依据：`ZxGame/RoleDb.cs` 的 `InitGiftCodeTable`、`GcGenerate`、`GcList`、`GcDisable`、`GcRedeem`；`ZxGame/AdminTool.cs` 的礼品码管理路由与请求/响应字段。
+- Kotlin：`android-test-server/app/src/main/java/net/zxgl/testserver/GameDatabase.kt`。
+- 新增 `giftcodes` 表及数据库版本 11 迁移；保留 card、created_at、expire_at、disabled、used_by、used_at、note 字段与默认值。
+- 新增礼品码生成、列表、禁用、单次核销方法：生成数量限制 1..500、有效天数限制 1..365、ZX+12位大写十六进制样式；列表限制 1..500 并按 created_at 倒序；核销检查不存在、禁用、已使用、过期，并写入使用角色与时间。
+- 新旧数据库均有建表路径：新库在 onCreate 建表，旧库通过 10→11 onUpgrade 建表；保留已有角色数据。
+- 提交：`d40a8260a0144b3c4af4be8dc401b5a37967106c`。
+- 验证状态：代码已提交，等待 GitHub CI 编译/测试。当前工程只有本地 JUnit 依赖，没有 Android SQLite 测试运行环境，因此本批尚无数据库行为单元测试证据。
+- 范围说明：本次只移植 RoleDb 礼品码存储/操作层；AdminTool 的 HTTP 路由与 JSON 管理端点尚未移植，客户端礼品码兑换协议也未在原始 AdminTool 注释中实现（原版注明由 GM 代核销）。
