@@ -39,6 +39,18 @@ class SCLogin {
         private set
 
     val isInitialized: Boolean get() = true
+    val serializedSize: Int get() = encodedSize()
+    fun clearSerializedSize() = Unit
+
+    private fun encodedSize(): Int {
+        val writer = ProtoWireRuntime.Writer()
+        if (hasResultCode) writer.int32(1, _resultCode)
+        if (hasResultReason) writer.string(2, _resultReason)
+        if (hasBanEndTime) writer.int64(3, _banEndTime)
+        if (hasServerTime) writer.int64(4, _serverTime)
+        if (hasTimeZone) writer.int32(5, _timeZone)
+        return writer.position
+    }
 
     fun toByteArray(): ByteArray {
         check(isInitialized) { "Type:SCLogin has uninitialized fields" }
