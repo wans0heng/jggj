@@ -396,3 +396,14 @@
 - 代码已推送，等待 CI 和签名 APK 工作流。未进行双客户端真机移动同步测试；协议单元测试/构建通过不能替代客户端实际表现验证。
 
 - 仓库分支校正：移动同步测试文件曾短暂误建在默认 `main`（该分支不包含完整 Android 服务端工程，因此其独立构建失败与本开发分支代码无关）。现已将测试文件复制到 `server-0.5.17-protocol-repair`，并从 `main` 删除误建文件；后续只在服务端开发分支验证。本开发分支的 CI 运行号为后续提交对应的 workflow。
+
+
+### 2026-12-19：修复 Web 注册请求处理与密码缓冲区清理
+
+- 目标：`RegistrationWeb.kt`、`GameDatabase.registerWebAccount`。
+- 修复注册请求解析：不再依赖 NanoHTTPD 的参数映射结果，明确要求浏览器表单的 `application/x-www-form-urlencoded`，从请求 body 解析字段；校验必需字段、拒绝重复/未知字段，并限制请求体不超过 4096 字节。URL 解码按 UTF-8 处理，密码中的 `+`、`&` 等字符不会被错误拆分。
+- HTTP 响应增加 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`；不支持的请求媒体类型明确返回 415。
+- 修复密码内存清理边界：无论用户名/密码校验、PBKDF2 计算或数据库写入在哪一步失败，均清理传入的密码字符数组、PBEKeySpec、salt 与 hash 缓冲区。
+- 新增 `RegistrationWebTest`：覆盖 URL 编码特殊字符、缺失字段、重复字段、未知字段、空请求和超大请求。
+- 说明：这轮修复的是网页注册表单到本地 SQLite 账号记录的请求链路；注册账号与游戏客户端 SDK UID/Token 的身份桥接仍是独立未完成项。HTTP 注册页仍只建议用于可信私人局域网测试，不应直接暴露公网。
+- 状态：代码已提交，等待 Android CI 与签名 APK 工作流；尚未在 Android 真机上通过浏览器实际提交验证。
