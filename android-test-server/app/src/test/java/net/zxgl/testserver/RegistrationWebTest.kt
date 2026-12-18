@@ -33,6 +33,19 @@ class RegistrationWebTest {
     }
 
     @Test
+    fun parsesNanoHttpdDecodedParametersAndRejectsDuplicates() {
+        val form = RegistrationWeb.parseFormParameters(
+            mapOf("username" to listOf("test_user"), "password" to listOf("p@ss+word&123"), "confirm" to listOf("p@ss+word&123"))
+        )
+        assertEquals("p@ss+word&123", form["password"])
+        assertThrows(IllegalArgumentException::class.java) {
+            RegistrationWeb.parseFormParameters(
+                mapOf("username" to listOf("test_user"), "password" to listOf("one", "two"), "confirm" to listOf("one"))
+            )
+        }
+    }
+
+    @Test
     fun rejectsEmptyAndOversizedBodies() {
         assertThrows(IllegalArgumentException::class.java) {
             RegistrationWeb.parseFormBody("")
