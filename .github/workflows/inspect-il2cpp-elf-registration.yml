@@ -176,7 +176,7 @@ jobs:
                       if (page & ~0xfff)!=(exact_slot & ~0xfff): continue
                       off=op.address-sec['sh_addr']
                       tail=list(md.disasm(data[off+4:off+40],op.address+4))
-                      for inst in tail:
+                      for inst in tail[:2]:
                           if inst.mnemonic not in ('ldr','str','ldur','stur') or len(inst.operands)<2: continue
                           mem=inst.operands[1]
                           if mem.type==3 and mem.mem.base==base_reg:
@@ -185,6 +185,7 @@ jobs:
                                   print(f"- EXACT {sec.name} 0x{op.address:x}: {op.mnemonic} {op.op_str}; {inst.address:#x}: {inst.mnemonic} {inst.op_str} => {effective:#x}")
           PY
           python3 work/resolve_slots.py > work/slot-resolution.txt
+          cat work/slot-resolution.txt
           {
             echo
             echo "## Slot ownership, direct relocations, and ADRP candidates"
@@ -199,4 +200,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add analysis/2026-12-19-il2cpp-elf-registration-inspection.md
           git commit -m "analysis: inspect IL2CPP ELF registration layout" || exit 0
+          git pull --rebase origin "${{ github.ref_name }}"
           git push origin HEAD:${{ github.ref_name }}
