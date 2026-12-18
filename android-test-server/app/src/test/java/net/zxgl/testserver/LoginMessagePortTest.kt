@@ -41,6 +41,19 @@ class LoginMessagePortTest {
         assertEquals("ticket", identity.token)
     }
 
+    @Test fun csLoginIdentityIgnoresObservedExtraField23WhenReadingUid() {
+        // Captured 0.3.30 traffic showed field 23 as an additional string
+        // whose value matched field 3. Its meaning is unknown; identity stays field 3.
+        val payload = byteArrayOf(
+            0x1A, 0x06, 0x61, 0x31, 0x32, 0x33, 0x34, 0x35, // field 3 uid
+            0x22, 0x06, 0x74, 0x69, 0x63, 0x6B, 0x65, 0x74, // field 4 token
+            0xBA.toByte(), 0x01, 0x06, 0x61, 0x31, 0x32, 0x33, 0x34, 0x35 // field 23
+        )
+        val identity = CSLoginIdentity.parse(payload)
+        assertEquals("a12345", identity.uid)
+        assertEquals("ticket", identity.token)
+    }
+
     @Test fun csLoginIdentityUsesLastNonEmptyUidAndDoesNotExposeMissingToken() {
         val payload = byteArrayOf(
             0x1A, 0x03, 0x6F, 0x6C, 0x64,
