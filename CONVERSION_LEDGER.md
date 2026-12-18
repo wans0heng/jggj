@@ -241,3 +241,11 @@
 - TCP 30101 handler 改为调用该解析器，账号建档行为不变；没有伪造密码认证或 token 校验。
 - 新增测试覆盖未知 wire type、UID/Token 读取、重复 UID、空包默认 guest。
 - 状态：代码已提交，等待 CI；尚未真机验证。
+
+
+### 2026-12-19：CSLogin UID/Token 解析转义修复
+
+- CI run 50374427938 的协议静态检查通过，但 Kotlin 编译在 CSLoginIdentity.kt:20 失败，原因是 tab 字符判断误写成双反斜杠转义；签名 APK workflow 同样在编译阶段失败，未生成 APK。
+- 已修正为 Kotlin 字符常量 '\\t'（源码中为单反斜杠加 t），只允许 tab 作为控制字符例外，与注释和原始 C# TryUtf8 规则一致。
+- 修复提交：ed8e2fd9cc6029766ad940bacf7014b1f9f5f2b2。
+- 状态：修复已推送；截至本记录，尚未取得该修复提交对应的 CI 运行结果，不能标记为编译或测试通过。
