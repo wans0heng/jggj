@@ -501,11 +501,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         db.beginTransaction()
         try {
             val inventory = db.rawQuery(
-                "SELECT item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                "SELECT item_count, bag_type, page_id, quality, item_sn FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
                 arrayOf(roleId.toString(), itemId.toString())
             ).use { cursor ->
-                if (!cursor.moveToFirst()) null else intArrayOf(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3))
+                if (!cursor.moveToFirst()) null else intArrayOf(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getInt(4))
             } ?: return null
+            // Never trust a client-supplied item SN: bind it to the owned persistent inventory row.
+            if (inventory[4] != itemSn) return null
             // Equipment instances are unique; never split a stack or silently lose its identity.
             if (inventory[0] != 1) return null
 
