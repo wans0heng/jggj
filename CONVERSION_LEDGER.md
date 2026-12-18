@@ -574,3 +574,13 @@
 - 真机兼容性仍未验收：客户端 OnSCLoginGateway 会保存响应 token 为 login.ticket，OnCSLogin 会设置 CSLogin.Token，但两者赋值来源的直接数据流尚未闭环。新服务端要求 field 4 是网页登录签发的一次性票据；若客户端实际发送 SDK Token 而非 login.ticket，将被拒绝。下一步应继续客户端 OnCSLogin.Token 来源追踪并在必要时修改客户端补丁，不得通过放宽服务端 UID 登录来绕过。
 
 - CI #203 最终完成（run 50391649269）：协议检查、注册专项、完整单测、Debug APK 构建及 artifact 上传全部成功。Artifact zx-server-0.5.21-ci-203，SHA-256 8d7ec3c60a71c7cab579b1bc241ac2ba892b44dd740536624f232b51d12c41e6，有效期至 2027-01-17。
+
+
+### 2026-12-19：修复 NanoHTTPD 表单请求读取位置
+
+- 根据用户真机注册页面截图及服务端日志，GET /register 正常返回 200，但 POST /api/register 连续返回 400，页面报“注册请求内容为空”。
+- 根因：项目使用 NanoHTTPD 2.3.1。其 parseBody(files) 对 application/x-www-form-urlencoded 会把已解码字段写入 session.parameters，而不是 files[postData]；postData 仅用于非表单原始请求体。此前注册处理器错误读取 postData，所以正常浏览器表单也被误判为空。
+- 同一错误也存在于 HTTP /login 密码登录处理器，故一并修复：调用 parseBody 后从 session.parameters 读取已解码表单字段；拒绝 URL query 参数；严格要求字段集合正确、每个字段仅出现一次，并限制字段字节总量。
+- 注册表单保留对密码 +、& 等保留字符的正确解码；新增 NanoHTTPD 解码参数解析及重复字段测试。旧的 raw-body parser 测试保留作辅助验证。
+- 代码提交：RegistrationWeb.kt 786d59d223ab24b619332b12edec224f359381d4；ClientGatewayProtocol.kt f9f371f6472af23c9527b53f1041c2615d7b3228；RegistrationWebTest.kt a3d32cffba0ab6431ce8e9b2fd7300c9ea826334。
+- 本次修复尚待 CI 验证；尚未在用户设备上重装验证。HTTP 页面仍仅适用于可信隔离 LAN，公网密码传输必须使用 HTTPS。
