@@ -114,3 +114,10 @@ Fixed the workflow to normalize `$$` to `$` for matching while preserving the or
 
 
 A second related normalization fix was applied to the native cross-reference step: its symbol filter now normalizes Il2CppDumper's `$$` separator before matching `MsgParser$Parse`, `InitAllMsgType`, and `get_MessageID`, while preserving original symbols in output. Commit: `0aa686199bfb3ba7942c2edd8a100c54be754c46`. The pending analysis run created from the earlier workflow revision does not include this second fix; a later run must validate both corrections.
+
+
+## Follow-up correction: normalization expression itself was a no-op
+
+A subsequent review of the committed workflow source found that the earlier two normalization edits were incomplete: both used `raw_name.replace("$","$")`, which leaves the Il2CppDumper `$$` separator unchanged. Therefore the earlier commits did **not** actually normalize the names, and the pending/cancelled run based on that revision cannot validate the intended matching fix. This corrects the prior wording in this report.
+
+Fixed both targeted-disassembly and native-xref filters to use `replace("$$","$")` in commit `db2b627249895d08a62dbbb53e96d865cd59e6dc`. A new workflow run is triggered by this commit; its result must be checked before claiming the IL2CPP targets were matched. Existing Run 52 was still in progress at the time of this correction, and Run 53 had been cancelled while queued.
