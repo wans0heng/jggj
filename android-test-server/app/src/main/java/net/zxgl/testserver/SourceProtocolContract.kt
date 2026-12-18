@@ -6,7 +6,7 @@ package net.zxgl.testserver
  * each migrated module has passed regression and device tests.
  */
 internal object SourceProtocolContract {
-    enum class WireType { VARINT, LENGTH_DELIMITED }
+    enum class WireType { VARINT, LENGTH_DELIMITED, FIXED64 }
 
     data class Field(
         val number: Int,
@@ -69,6 +69,20 @@ internal object SourceProtocolContract {
         Message(61012, "SCCastFire", "ZxProtocol/Messages/SCCastFire.cs", listOf(
             v(1, "id"), v(2, "magicSn"), m(3, "castTarget", "DMagciTarget"),
             m(4, "casterPosition", "DVector3")
+        )),
+        Message(60002, "CSSceneObjectsInView", "ZxProtocol/Messages/CSSceneObjectsInView.cs", listOf(
+            v(1, "id")
+        )),
+        Message(60009, "CSSynchronizePosition", "ZxProtocol/Messages/CSSynchronizePosition.cs", listOf(
+            m(1, "position", "DVector3"), v(2, "arg")
+        )),
+        Message(60102, "CSCharacterControllerMoveInput", "ZxProtocol/Messages/CSCharacterControllerMoveInput.cs", listOf(
+            m(1, "curPos", "DVector3"), m(2, "velocity", "DVector3"),
+            m(3, "faceDir", "DVector3"), v(4, "moveType"), Field(5, "clientTime", WireType.FIXED64)
+        )),
+        Message(60104, "CSCharacterControllerMoveStop", "ZxProtocol/Messages/CSCharacterControllerMoveStop.cs", listOf(
+            m(1, "stopPos", "DVector3"), m(2, "faceDir", "DVector3"),
+            v(3, "moveType"), Field(4, "clientTime", WireType.FIXED64)
         )),
         Message(61367, "CSChangeDirection", "ZxProtocol/Messages/CSChangeDirection.cs", listOf(
             m(1, "direction", "DVector3")
