@@ -71,4 +71,4 @@
 
 ### 自检修正：重复字段语义测试
 
-重新逐行核对 `AotDataTypes.cs` 后确认：`DExteriorColor.MergeFrom` 对字段 2 是向既有列表 `Add`，因此 [11,12] 应完整保留；此前测试错误地把它套用了 `DCharacter`/`DEquipInfo` 每次 occurrence 重建列表的行为。另，角色图测试在解析后仍错误要求原始字节长度相等。已在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 修正这两处断言：DExteriorColor 按源代码累积；DCharacter/DEquipInfo 验证解析后列表替换导致重新编码长度变短。等待新 CI 结果。
+重新逐行核对 `AotDataTypes.cs` 后确认：`DExteriorColor.MergeFrom` 对字段 2 是向既有列表 `Add`，因此 [11,12] 应完整保留；此前测试错误地把它套用了 `DCharacter`/`DEquipInfo` 每次 occurrence 重建列表的行为。另，角色图测试在解析后仍错误要求原始字节长度相等。已在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 修正这两处断言：DExteriorColor 按源代码累积；DCharacter/DEquipInfo 验证解析后列表替换导致重新编码长度变短。验证结果：CI run 50362618900 在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 上通过，协议静态检查、protobuf runtime unit tests 和 debug APK 构建步骤全部成功；Build Android Test Server App run 50362618875 也成功。
