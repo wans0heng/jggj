@@ -57,30 +57,78 @@ class DCharacter {
     var hasFashionVisible=false
         private set
 
-    var Id:Long get()=idValue; set(v){idValue=v;hasId=true}
-    var Name:String get()=nameValue; set(v){nameValue=v;hasName=true}
-    var CharacterSn:Int get()=characterSnValue; set(v){characterSnValue=v;hasCharacterSn=true}
-    var Profession:Int get()=professionValue; set(v){professionValue=v;hasProfession=true}
-    var Level:Int get()=levelValue; set(v){levelValue=v;hasLevel=true}
-    var SurviveTime:Long get()=surviveTimeValue; set(v){surviveTimeValue=v;hasSurviveTime=true}
-    var Diy:DCharacterDiy? get()=diyValue; set(v){diyValue=v;hasDiy=true}
-    var CombatPoint:Long get()=combatPointValue; set(v){combatPointValue=v;hasCombatPoint=true}
-    var EquipsList:MutableList<Int>? get()=equipsValue; set(v){equipsValue=v}
-    var ExteriorsList:MutableList<DExterior>? get()=exteriorsValue; set(v){exteriorsValue=v}
-    var ExteriorPrioritysList:MutableList<DExteriorPrioriry>? get()=exteriorPrioritysValue; set(v){exteriorPrioritysValue=v}
-    var DressSelect:DDressSelect? get()=dressSelectValue; set(v){dressSelectValue=v;hasDressSelect=true}
-    var LastLoginTime:Long get()=lastLoginTimeValue; set(v){lastLoginTimeValue=v;hasLastLoginTime=true}
-    var DeleteOverTime:Long get()=deleteOverTimeValue; set(v){deleteOverTimeValue=v;hasDeleteOverTime=true}
-    var WearShowPriority:DWearShowPriority? get()=wearShowPriorityValue; set(v){wearShowPriorityValue=v;hasWearShowPriority=true}
-    var WeaponRefineLv:Int get()=weaponRefineLvValue; set(v){weaponRefineLvValue=v;hasWeaponRefineLv=true}
-    var BackSkinSn:Int get()=backSkinSnValue; set(v){backSkinSnValue=v;hasBackSkinSn=true}
-    var AureoleSn:Int get()=aureoleSnValue; set(v){aureoleSnValue=v;hasAureoleSn=true}
-    var MagicTitleSn:Int get()=magicTitleSnValue; set(v){magicTitleSnValue=v;hasMagicTitleSn=true}
-    var AureoleWeaponSn:Int get()=aureoleWeaponSnValue; set(v){aureoleWeaponSnValue=v;hasAureoleWeaponSn=true}
-    var FaceId:Int get()=faceIdValue; set(v){faceIdValue=v;hasFaceId=true}
-    var HairId:Int get()=hairIdValue; set(v){hairIdValue=v;hasHairId=true}
-    var EquipInfosList:MutableList<DEquipInfo>? get()=equipInfosValue; set(v){equipInfosValue=v}
-    var FashionVisible:Boolean get()=fashionVisibleValue; set(v){fashionVisibleValue=v;hasFashionVisible=true}
+    var Id: Long
+        get() = idValue
+        set(v) { idValue=v;hasId=true }
+    var Name: String
+        get() = nameValue
+        set(v) { nameValue=v;hasName=true }
+    var CharacterSn: Int
+        get() = characterSnValue
+        set(v) { characterSnValue=v;hasCharacterSn=true }
+    var Profession: Int
+        get() = professionValue
+        set(v) { professionValue=v;hasProfession=true }
+    var Level: Int
+        get() = levelValue
+        set(v) { levelValue=v;hasLevel=true }
+    var SurviveTime: Long
+        get() = surviveTimeValue
+        set(v) { surviveTimeValue=v;hasSurviveTime=true }
+    var Diy: DCharacterDiy?
+        get() = diyValue
+        set(v) { diyValue=v;hasDiy=true }
+    var CombatPoint: Long
+        get() = combatPointValue
+        set(v) { combatPointValue=v;hasCombatPoint=true }
+    var EquipsList: MutableList<Int>?
+        get() = equipsValue
+        set(v) { equipsValue=v }
+    var ExteriorsList: MutableList<DExterior>?
+        get() = exteriorsValue
+        set(v) { exteriorsValue=v }
+    var ExteriorPrioritysList: MutableList<DExteriorPrioriry>?
+        get() = exteriorPrioritysValue
+        set(v) { exteriorPrioritysValue=v }
+    var DressSelect: DDressSelect?
+        get() = dressSelectValue
+        set(v) { dressSelectValue=v;hasDressSelect=true }
+    var LastLoginTime: Long
+        get() = lastLoginTimeValue
+        set(v) { lastLoginTimeValue=v;hasLastLoginTime=true }
+    var DeleteOverTime: Long
+        get() = deleteOverTimeValue
+        set(v) { deleteOverTimeValue=v;hasDeleteOverTime=true }
+    var WearShowPriority: DWearShowPriority?
+        get() = wearShowPriorityValue
+        set(v) { wearShowPriorityValue=v;hasWearShowPriority=true }
+    var WeaponRefineLv: Int
+        get() = weaponRefineLvValue
+        set(v) { weaponRefineLvValue=v;hasWeaponRefineLv=true }
+    var BackSkinSn: Int
+        get() = backSkinSnValue
+        set(v) { backSkinSnValue=v;hasBackSkinSn=true }
+    var AureoleSn: Int
+        get() = aureoleSnValue
+        set(v) { aureoleSnValue=v;hasAureoleSn=true }
+    var MagicTitleSn: Int
+        get() = magicTitleSnValue
+        set(v) { magicTitleSnValue=v;hasMagicTitleSn=true }
+    var AureoleWeaponSn: Int
+        get() = aureoleWeaponSnValue
+        set(v) { aureoleWeaponSnValue=v;hasAureoleWeaponSn=true }
+    var FaceId: Int
+        get() = faceIdValue
+        set(v) { faceIdValue=v;hasFaceId=true }
+    var HairId: Int
+        get() = hairIdValue
+        set(v) { hairIdValue=v;hasHairId=true }
+    var EquipInfosList: MutableList<DEquipInfo>?
+        get() = equipInfosValue
+        set(v) { equipInfosValue=v }
+    var FashionVisible: Boolean
+        get() = fashionVisibleValue
+        set(v) { fashionVisibleValue=v;hasFashionVisible=true }
 
     val isInitialized:Boolean get()=true
     val serializedSize:Int get()=encodedSize()
