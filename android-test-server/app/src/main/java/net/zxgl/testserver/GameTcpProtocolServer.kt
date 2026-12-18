@@ -346,6 +346,17 @@ class GameTcpProtocolServer(
                 val cx = casterPosition?.let { Proto.readFloatField(it, 1) } ?: currentX
                 val cy = casterPosition?.let { Proto.readFloatField(it, 2) } ?: currentY
                 val cz = casterPosition?.let { Proto.readFloatField(it, 3) } ?: currentZ
+                // CSCastFire(61011) field 4 is casterDirection; retain it for diagnostics.
+                // SCCastFire(61012) has no verified direction field, so do not echo it speculatively.
+                val casterDirection = if (isFire) Proto.readBytesField(body, 4) else null
+                val dirX = casterDirection?.let { Proto.readFloatField(it, 1) }
+                val dirY = casterDirection?.let { Proto.readFloatField(it, 2) }
+                val dirZ = casterDirection?.let { Proto.readFloatField(it, 3) }
+                ServerLog.add(
+                    context,
+                    "施法方向采样：msgId=${if (isFire) CS_CAST_FIRE else CS_MAGIC_CAST} magic=$magicSn target=$targetId " +
+                        "casterPos=($cx,$cy,$cz) direction=${if (casterDirection == null) "未提供" else "($dirX,$dirY,$dirZ)"}"
+                )
                 val now = System.currentTimeMillis()
                 val duplicate = lastCastIsFire != isFire && now - lastCastTick < 400L &&
                     lastCastMagic == magicSn && lastCastTarget == targetId
