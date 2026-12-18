@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 6
+        private const val DATABASE_VERSION = 7
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -128,6 +128,21 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         )
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
         db.execSQL(
+            """CREATE TABLE role_equipment (
+                item_id INTEGER PRIMARY KEY,
+                role_id INTEGER NOT NULL,
+                slot_id INTEGER NOT NULL,
+                item_sn INTEGER NOT NULL,
+                quality INTEGER NOT NULL DEFAULT 0,
+                refine_level INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                UNIQUE(role_id, slot_id)
+            )"""
+        )
+        db.execSQL("CREATE UNIQUE INDEX idx_equipment_role_slot ON role_equipment(role_id, slot_id)")
+
+        db.execSQL(
             """CREATE TABLE role_position (
                 role_id INTEGER PRIMARY KEY,
                 scene_sn INTEGER NOT NULL,
@@ -210,6 +225,23 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 )"""
             )
         }
+        if (oldVersion < 7 && newVersion >= 7) {
+            db.execSQL(
+                """CREATE TABLE role_equipment (
+                    item_id INTEGER PRIMARY KEY,
+                    role_id INTEGER NOT NULL,
+                    slot_id INTEGER NOT NULL,
+                    item_sn INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    refine_level INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                    UNIQUE(role_id, slot_id)
+                )"""
+            )
+            db.execSQL("CREATE UNIQUE INDEX idx_equipment_role_slot ON role_equipment(role_id, slot_id)")
+        }
+
     }
 
     fun loginOrCreateAccount(uid: String): Account {
@@ -429,6 +461,108 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             put("z", z)
             put("updated_at", System.currentTimeMillis())
         }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+
+    data class EquippedItem(
+        val itemId: Long,
+        val roleId: Long,
+        val slotId: Int,
+        val itemSn: Int,
+        val quality: Int,
+        val refineLevel: Int
+    )
+
+    fun listEquipment(roleId: Long): List<EquippedItem> = readableDatabase.rawQuery(
+        "SELECT item_id, role_id, slot_id, item_sn, quality, refine_level FROM role_equipment WHERE role_id = ? ORDER BY slot_id",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) add(EquippedItem(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+            ))
+        }
+    }
+
+    /**
+     * Atomically moves one non-stackable inventory equipment instance into a slot.
+     * Replaced equipment is returned to the same inventory with its persistent item ID.
+     */
+    fun equipInventoryItem(roleId: Long, itemId: Long, itemSn: Int, slotId: Int): List<EquippedItem>? {
+        if (roleId <= 0L || itemId <= 0L || itemSn <= 0 || slotId <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val inventory = db.rawQuery(
+                "SELECT item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else intArrayOf(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3))
+            } ?: return null
+            // Equipment instances are unique; never split a stack or silently lose its identity.
+            if (inventory[0] != 1) return null
+
+            val old = db.rawQuery(
+                "SELECT item_id, item_sn, quality FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), slotId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong())
+            }
+            if (old != null) {
+                db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", old[0]); put("role_id", roleId)
+                    put("bag_type", inventory[1]); put("page_id", inventory[2])
+                    put("item_sn", old[1].toInt()); put("item_count", 1)
+                    put("quality", old[2].toInt()); put("updated_at", System.currentTimeMillis())
+                })
+            }
+            val removed = db.delete("role_inventory", "role_id = ? AND item_id = ? AND item_count = 1",
+                arrayOf(roleId.toString(), itemId.toString()))
+            if (removed != 1) return null
+            db.insertOrThrow("role_equipment", null, ContentValues().apply {
+                put("item_id", itemId); put("role_id", roleId); put("slot_id", slotId)
+                put("item_sn", itemSn); put("quality", inventory[3])
+                put("refine_level", 0); put("updated_at", System.currentTimeMillis())
+            })
+            db.setTransactionSuccessful()
+            return listEquipment(roleId)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomically returns selected equipped instances to the bag; empty slots are ignored. */
+    fun unequipSlots(roleId: Long, slotIds: Collection<Int>): List<EquippedItem>? {
+        if (roleId <= 0L || slotIds.size > 32 || slotIds.any { it <= 0 }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (slotId in slotIds.distinct()) {
+                val item = db.rawQuery(
+                    "SELECT item_id, item_sn, quality FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                    arrayOf(roleId.toString(), slotId.toString())
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong())
+                } ?: continue
+                db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", item[0]); put("role_id", roleId)
+                    put("bag_type", 1); put("page_id", 0)
+                    put("item_sn", item[1].toInt()); put("item_count", 1)
+                    put("quality", item[2].toInt()); put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.setTransactionSuccessful()
+            return listEquipment(roleId)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun listInventory(roleId: Long): List<InventoryItem> = readableDatabase.rawQuery(
