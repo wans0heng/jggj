@@ -12,11 +12,45 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
+// Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
+// filtered to the C# server's 100m initial view radius around (1188.5, 1155.0).
+// NPC rows are intentionally omitted: scene_301 marks them spawnCause=5, so the client creates them locally.
+private data class SceneMonsterSpawn(
+    val spawnSn: Int, val creatureSn: Int, val level: Int,
+    val x: Float, val y: Float, val z: Float, val name: String
+)
+
+private val INITIAL_SCENE_301_MONSTERS = listOf(
+    SceneMonsterSpawn(30102018, 21001, 1, 1180.810f, 49.619f, 1241.090f, "山猪"),
+    SceneMonsterSpawn(30102019, 21001, 1, 1198.790f, 49.607f, 1238.760f, "山猪"),
+    SceneMonsterSpawn(30102020, 21001, 1, 1196.970f, 49.510f, 1232.490f, "山猪"),
+    SceneMonsterSpawn(30102021, 21001, 1, 1185.602f, 49.425f, 1238.611f, "山猪"),
+    SceneMonsterSpawn(30102022, 21001, 1, 1192.969f, 49.668f, 1239.966f, "山猪"),
+    SceneMonsterSpawn(30102023, 21001, 1, 1191.170f, 49.299f, 1233.540f, "山猪"),
+    SceneMonsterSpawn(30102101, 21009, 1, 1257.090f, 49.976f, 1175.980f, "蝴蝶"),
+    SceneMonsterSpawn(30102102, 21009, 1, 1259.860f, 49.967f, 1168.330f, "蝴蝶"),
+    SceneMonsterSpawn(30102103, 21009, 1, 1260.480f, 50.161f, 1136.720f, "蝴蝶"),
+    SceneMonsterSpawn(30102104, 21009, 1, 1263.500f, 49.962f, 1164.780f, "蝴蝶"),
+    SceneMonsterSpawn(30102105, 21001, 1, 1269.650f, 49.990f, 1142.490f, "山猪"),
+    SceneMonsterSpawn(30102106, 21001, 1, 1267.070f, 49.990f, 1148.950f, "山猪"),
+    SceneMonsterSpawn(30102107, 21001, 1, 1273.213f, 50.029f, 1140.108f, "山猪"),
+    SceneMonsterSpawn(30102108, 21001, 1, 1263.560f, 49.990f, 1140.370f, "山猪"),
+    SceneMonsterSpawn(30102109, 21009, 1, 1260.300f, 50.133f, 1090.750f, "蝴蝶"),
+    SceneMonsterSpawn(30102138, 21009, 1, 1257.300f, 49.984f, 1178.980f, "蝴蝶"),
+    SceneMonsterSpawn(30102139, 21009, 1, 1262.000f, 49.941f, 1170.340f, "蝴蝶"),
+    SceneMonsterSpawn(30102140, 21009, 1, 1262.750f, 49.869f, 1174.440f, "蝴蝶"),
+    SceneMonsterSpawn(30102141, 21009, 1, 1257.940f, 49.991f, 1171.060f, "蝴蝶"),
+    SceneMonsterSpawn(30102142, 21001, 1, 1258.140f, 49.990f, 1151.130f, "山猪"),
+    SceneMonsterSpawn(30102143, 21001, 1, 1266.240f, 49.990f, 1143.360f, "山猪"),
+    SceneMonsterSpawn(30102144, 21009, 1, 1261.990f, 49.990f, 1092.580f, "蝴蝶"),
+    SceneMonsterSpawn(30102148, 21009, 1, 1259.910f, 49.954f, 1174.970f, "蝴蝶"),
+    SceneMonsterSpawn(30102149, 21009, 1, 1261.620f, 50.047f, 1089.020f, "蝴蝶")
+)
+
 /**
- * Explicitly test-only game protocol server. Implements the login/role bootstrap,
- * account reconnect/logout, heartbeat, and the currently verified scene bootstrap.
- * It is not a production game server; most world simulation and gameplay domains
- * still need evidence-driven handlers.
+ * Explicitly test-only game protocol server. Implements login/role lifecycle, heartbeat,
+ * and a verified single-scene bootstrap with source-backed nearby monster objects.
+ * It is not a production game server; combat and most gameplay domains still need handlers.
  */
 class GameTcpProtocolServer(
     private val context: Context,
@@ -281,8 +315,9 @@ class GameTcpProtocolServer(
                             } else if (requestedRoleId == null || requestedRoleId != loggedInRoleId) {
                                 ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
                             } else {
-                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId；当前返回空场景对象列表")
-                                send(output, SC_SCENE_OBJECT_ENTER_VIEW, byteArrayOf())
+                                val sceneObjects = scSceneObjectEnterView()
+                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId；返回 ${INITIAL_SCENE_301_MONSTERS.size} 个服务端怪物")
+                                send(output, SC_SCENE_OBJECT_ENTER_VIEW, sceneObjects)
                                 send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
                             }
                         }
@@ -476,6 +511,42 @@ class GameTcpProtocolServer(
      * DVector3 tags 1/2/3 fixed32 are confirmed by exact-build ARM64 WriteTo/MergeFrom disassembly.
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
+    /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
+    private fun scSceneObjectEnterView(): ByteArray = Proto.message {
+        INITIAL_SCENE_301_MONSTERS.forEach { spawn ->
+            val direction = Proto.message {
+                float32(1, 0f)
+                float32(2, 0f)
+                float32(3, 1f)
+            }
+            val position = Proto.message {
+                float32(1, spawn.x)
+                float32(2, spawn.y)
+                float32(3, spawn.z)
+            }
+            val maxHp = 60f + maxOf(0, spawn.level - 1) * 30f
+            val sceneObject = Proto.message {
+                int64(1, spawn.spawnSn.toLong())
+                int32(2, spawn.creatureSn)
+                string(3, spawn.name)
+                bytes(4, direction)
+                bytes(5, position)
+                int32(6, spawn.level)
+                int32(8, 2) // EWorldObjectType.MONSTER
+                float32(10, maxHp)
+                float32(11, maxHp)
+                int32(12, 2) // monster faction
+                float32(16, 3.5f)
+            }
+            val creature = Proto.message { int32(3, spawn.spawnSn) }
+            val unit = Proto.message {
+                bytes(1, sceneObject)
+                bytes(2, creature)
+            }
+            bytes(2, unit)
+        }
+    }
+
     private fun scQuerySceneSubLine(): ByteArray {
         val summary = sceneSummary()
         return Proto.message {
