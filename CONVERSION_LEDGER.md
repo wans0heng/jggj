@@ -943,3 +943,11 @@
 - 优化提交：`0deafe6e5c3fde32a12825c01bf96a93c80271e2`，该 push 会触发新的针对性 Actions run。
 - 注意：原 Run 50413957417 仍为 in_progress，不能声称失败或成功；本次优化不影响其已运行的旧工作流快照。
 - 本轮没有修改游戏业务代码、服务端认证或协议，没有构建APK、部署或登录测试。
+
+
+### 2026-12-19：Run 11 AssetMod 构造函数与 OnILAssemblyLoadFinish 首段
+- Run #50414177000 成功，artifact `modulemgr-registration-lifecycle`，SHA-256 `c05c8e7d5599f0e07490da7c8c19727a94a055908e862a165707d6bf10fd7857`。
+- `AssetMod..ctor()` RVA `0x10EBC94–0x10EBD0C` 初始化实例偏移 `+0x18`：先分配/取得一个对象，再将静态对象作为参数调用 RVA `0x21AD15C`，并保存其返回值。相关托管类型/字段名尚未映射，不将其臆断为资源下载器或ILRuntime loader。
+- `Main.OnILAssemblyLoadFinish` 从 RVA `0x10CB3F4` 开始；本次只截取到 `0x10CB5B0`，截断点仍在函数内部。已见其访问多个 TypeInfo 静态对象并调用 `0x1DF989C`、`0x16CCB94`、`0xF08B58` 等方法，但不能据此断言它下载/加载了 `script_lib_ILProject`。
+- 报告：`analysis/2026-12-19-assetmod-ctor-and-ilassembly-load-finish-run11.md`；提交 `cc3fe11db2b348804192030a3767f1fd152fb3d8`。
+- 下一步需从原始 dump 的方法边界定位完整 `OnILAssemblyLoadFinish`，并映射相关 RVA 与 AssetMod `+0x18` 字段。无APK构建、部署或登录测试。
