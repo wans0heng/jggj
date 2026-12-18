@@ -24,7 +24,7 @@ class DExteriorPrioriry {
         if (hasPos) it.int32(1, posValue)
         if (hasPriority) it.int32(2, priorityValue)
     }.toByteArray()
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) when (reader.readTag() ?: return) {
             8L -> { posValue = reader.readInt32(); hasPos = true }
             16L -> { priorityValue = reader.readInt32(); hasPriority = true }
