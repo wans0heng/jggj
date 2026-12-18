@@ -369,7 +369,7 @@ public sealed class MainActivity : Activity
             .SetPositiveButton("保存", (s, e) =>
             {
                 var value = editor.Text?.Trim() ?? "";
-                if (!System.Text.RegularExpressions.Regex.IsMatch(value, @"^[0-9]+(\\.[0-9]+){1,3}$"))
+                if (!System.Text.RegularExpressions.Regex.IsMatch(value, @"^[0-9]+(\.[0-9]+){1,3}$"))
                 {
                     new AlertDialog.Builder(this).SetTitle("版本号无效")
                         .SetMessage("格式示例：0.1.0 或 0.1.251")
