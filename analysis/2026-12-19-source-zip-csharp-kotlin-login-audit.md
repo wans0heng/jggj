@@ -59,3 +59,31 @@
 ## 归档安全注意
 
 压缩包内含 `gateway.pfx`、数据库/备份及大量 `bin/obj` 构建产物。未将这些二进制、密钥或数据库上传至仓库；本次只提交本分析文档。
+
+
+## 2026-12-19 深入核查：旧网关 Token 生成与验证缺口
+
+### GatewayHost.cs / ZxGateway/Program.cs
+
+- 进程内 GatewayHost.Respond 的 GET /login 从 query 读取 uid（缺省值 a12580），生成 zxlt2|uid|timestamp|expiry|...|publicIp|... 形式的字符串并直接返回 ret=0、UID、Token 和游戏服地址端口。
+- 时间戳与过期时间由网关当前时间计算，过期窗口为 1,800,000 毫秒（30 分钟）；字符串中另含固定字面量、_publicIp 和固定尾部摘要样式字符串。当前源码证据只证明“拼接并返回”，不证明该值是有效签名 Token。
+- 独立 ZxGateway/Program.cs 存在同类 zxlt2 生成逻辑。ZxGame/Login.cs 的 30101 与 30103 handler 都未验证该 Token；在本次扫描的 ZxGame、ZxGateway、ZxProtocol C# 源文件中，未找到对应 zxlt2 解析/签名校验实现或 HMAC/SHA256 token verifier。此结论限定于上述源码目录与本次检索范围，不外推到归档外部组件。
+- /rolelist 在该网关实现中固定返回 {"ret":0,"roleList":[],"serverNum":1}，因此它只是占位响应，不是按账号查角色的真实接口。
+- /recommendserverlist 返回单个固定区服信息；/servermaintenanceinfo 返回固定维护状态结构；getversion 返回版本字段。这些响应可用于还原客户端接口形状，但不能证明有真实账号或角色认证。
+
+### 对重连的补充判断
+
+- CSAccountReconnect 的 protobuf 定义确有 Token field 4，但 HandleAccountReconnect 实际只读取 UID field 3 和 HumanId field 12；field 4 在 handler 中没有参与任何判断。
+- 因此不能把旧 Token 字段“存在”解释成重连认证，也不能把旧网关生成的 zxlt2 token 直接当作 Kotlin 服务端票据。
+
+### 对当前 Kotlin 兼容工作的影响
+
+1. 保持 /login 不接受 GET UID/token 作为密码登录替代品，不恢复 UID 免密。
+2. 真实登录仍以网页账号密码验证后签发本服务短期票据；TCP 30101 只接受服务端签发且绑定账号 UID 的票据。
+3. 30103 应另行设计可撤销、短期、绑定 accountId + roleId 的重连票据，并在客户端可携带字段确认后再实现；不能复用未验证的旧 field 4。
+4. 旧 C# /rolelist 是空数组占位；Kotlin /roleList 的真实角色列表必须继续按已认证账号查库，不能为了响应旧占位接口而退化成空列表。
+
+### 本次检查边界
+
+- 已直接读取进程内 GatewayHost.cs、Login.cs、CSAccountReconnect.cs，并扫描归档内 ZxGame、ZxGateway、ZxProtocol 的 C# 源文件。
+- 没有运行 C# 服务端，没有解密/使用归档中的证书或数据库，没有修改认证实现，也没有构建 APK。
