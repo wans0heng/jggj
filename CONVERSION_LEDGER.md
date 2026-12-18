@@ -846,3 +846,10 @@
 - 详细报告：analysis/2026-12-19-assetmod-typeinfo-relocation-audit.md，提交5f3b1edd6c674401d762c2b3a01810572c1a4d66；ELF工作流run：https://github.com/wans0heng/jggj/actions/runs/50410814244。
 - 下一步修订扫描器，计算ADRP后续ADD/LDR/STR的有效地址，只报告精确命中0x03250DD8的指令；随后定位所在原生方法并检查数据流。并行继续追踪ILRuntime AppDomain程序集加载入口和Functions.Net.Send委托绑定。
 - 本轮仅静态分析和文档记录；没有改动认证或游戏业务逻辑、没有构建APK、没有真机登录验证。UID免密路径未恢复，/roleList仍要求Bearer短期票据。
+
+
+### 2026-12-19：Functions.Net.Send 委托绑定证据纠正
+- 重新检索历史报告，找到 analysis/2026-12-17-functions-net-send-binding-confirmed.md：同一客户端构建的NetMod.Start（RVA 0x12CD954）反汇编明确读取Functions.Net静态字段+0x30，构造NetMod.Send委托，并在0x12CDBA4写回该字段。故“Functions.Net.Send绑定目标尚未确认”这一较新摘要是过时结论，现以直接赋值点报告为准。
+- 与ILRuntime LoginMod.OnCSLogin调用Functions.Net.Send.Invoke(req)、NetMod.Send调用TcpClient.Send、WriteBuffer的证据合并后，静态客户端发送链已闭合。NetMod.Start中+0x08/+0x20/+0x28的SafeAction订阅是其他字段，不应与+0x30的Send委托混淆。
+- 详细纠正报告：analysis/2026-12-19-functions-net-send-binding-evidence-reconciliation.md，提交 c28171f55b14a022b91b401e78f7b40f0e2ae0e0。
+- 尚未确认CSLogin的精确消息ID/字段映射与Kotlin解码一致性，亦无真机发包/服务端收包证据；roleList Bearer头、账号密码换票客户端集成、选服后GameState转换仍待闭环。没有构建APK或真机登录。
