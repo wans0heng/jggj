@@ -1350,6 +1350,8 @@ class GameTcpProtocolServer(
     private fun scRefreshCurrencySnapshot(roleId: Long): ByteArray = Proto.message {
         bytes(1, Proto.message { int32(1, 1103); int64(2, database.getCurrency(roleId, 1103)) })
         bytes(1, Proto.message { int32(1, 1104); int64(2, database.getCurrency(roleId, 1104)) })
+        // Match the client's login bootstrap: initialize the EXP bar silently (SCRefreshCurrency field 4).
+        bool(4, true)
     }
 
     private fun scRefreshCurrencyUpdate(currencyKey: Int, value: Long, delta: Long = 0L): ByteArray = Proto.message {
