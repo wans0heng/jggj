@@ -25,11 +25,10 @@ object RegistrationWeb {
             if (contentType != "application/x-www-form-urlencoded") {
                 return json(NanoHTTPD.Response.Status.UNSUPPORTED_MEDIA_TYPE, false, "注册请求格式错误，请刷新页面后重试")
             }
+            require(session.queryParameterString.isNullOrBlank()) { "注册请求不能包含 URL 参数" }
             val files = HashMap<String, String>()
             session.parseBody(files)
-            val rawBody = files["postData"]
-                ?: throw IllegalArgumentException("注册请求内容为空，请刷新页面后重试")
-            val form = parseFormBody(rawBody)
+            val form = parseFormParameters(session.parameters)
             val username = form["username"]?.trim().orEmpty()
             val password = form["password"].orEmpty()
             val confirm = form["confirm"].orEmpty()
@@ -51,6 +50,22 @@ object RegistrationWeb {
             ServerLog.add(context, "网页注册失败：${e.javaClass.simpleName}")
             json(NanoHTTPD.Response.Status.INTERNAL_ERROR, false, "注册失败，请稍后重试")
         }
+    }
+
+    internal fun parseFormParameters(parameters: Map<String, List<String>>): Map<String, String> {
+        val allowed = setOf("username", "password", "confirm")
+        require(parameters.keys == allowed) { "注册信息不完整或包含未知字段，请检查后重试" }
+        val values = LinkedHashMap<String, String>()
+        for (key in allowed) {
+            val entries = parameters[key].orEmpty()
+            require(entries.size == 1) { "注册请求字段重复，请刷新页面后重试" }
+            values[key] = entries.single()
+        }
+        val encodedSize = values.entries.sumOf {
+            it.key.toByteArray(StandardCharsets.UTF_8).size + it.value.toByteArray(StandardCharsets.UTF_8).size
+        }
+        require(encodedSize <= 4096) { "注册请求过大，请刷新页面后重试" }
+        return values
     }
 
     internal fun parseFormBody(rawBody: String): Map<String, String> {
