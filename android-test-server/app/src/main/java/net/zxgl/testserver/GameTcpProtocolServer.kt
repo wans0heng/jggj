@@ -1441,40 +1441,95 @@ class GameTcpProtocolServer(
      * require BagList or UseInfoList to be non-empty.
      */
     private fun scInitRoleDetail(roleId: Long): ByteArray {
-        // Match the four initial DItemBag descriptors in ZxGame/Build60001.cs.
-        fun bag(type: Int, gridNum: Int? = null, unlockCount: Int = 0): ByteArray {
-            val encoded = Proto.message {
+        // Byte-for-byte field structure follows ZxGame/Build60001.cs Build30210().
+        // This is initial system state, not the live inventory snapshot (sent separately).
+        val slots = intArrayOf(
+            11, 21, 31, 41, 51, 61, 62, 211, 221, 231, 241, 251,
+            311, 321, 331, 411, 421, 431, 441, 451, 461, 511
+        )
+        val functions = intArrayOf(
+            1, 3, 10, 11, 13, 14, 18, 21, 23, 24, 25, 41, 42, 44,
+            46, 68, 124, 125, 150, 174, 181, 184, 185, 187, 218, 262, 265
+        )
+        val cooldowns = arrayOf(
+            intArrayOf(12, 0, 5, 0), intArrayOf(22, 0, 5, 0),
+            intArrayOf(102, 0, 1, 0), intArrayOf(103, 0, -1, 0),
+            intArrayOf(105, 0, -1, 0), intArrayOf(106, 0, -1, 0),
+            intArrayOf(119, 0, -1, 0), intArrayOf(120, 0, 1, 0),
+            intArrayOf(132, 0, -1, 0), intArrayOf(133, 0, -1, 0),
+            intArrayOf(134, 0, -1, 0), intArrayOf(135, 0, -1, 0),
+            intArrayOf(590, 0, -1, 0)
+        )
+        fun bag(type: Int, gridNum: Int? = null, unlockCount: Int = 0): ByteArray =
+            Proto.message {
                 int32(1, type)
-                if (gridNum != null) {
-                    bytes(2, Proto.message {
-                        int32(1, 1) // pageId
-                        int32(2, gridNum)
-                        int32(3, unlockCount)
-                    })
-                }
+                if (gridNum != null) bytes(2, Proto.message {
+                    int32(1, 1)
+                    int32(2, gridNum)
+                    int32(3, unlockCount)
+                })
             }
-            return encoded
-        }
-        val items = database.listInventory(roleId)
+        val dressSelect = byteArrayOf(0x08, 0x03, 0x10, 0x00, 0x18, 0x02)
         return Proto.message {
             bytes(1, bag(1, 48, 0))
             bytes(1, bag(2, 30, 0))
             bytes(1, bag(10))
             bytes(1, bag(3, 48, 1))
-            // SCInitRoleDetailData field 4 is repeated DItemUseInfo.
-            // Field 10 is the singular DUnionLoginInfo message.
-            items.forEach { item ->
-                bytes(4, Proto.message {
-                    int32(2, item.itemSn)
-                    int32(3, 0)
-                })
-            }
+            bytes(5, Proto.message {
+                slots.forEach { slot ->
+                    for (mode in 0..1) bytes(1, Proto.message {
+                        int32(1, slot)
+                        int32(2, 0)
+                        int64(3, 0L)
+                        int32(4, 0)
+                        int32(5, 0)
+                        int32(6, mode)
+                    })
+                }
+                int32(2, 0)
+            })
+            bytes(7, Proto.message { int32(1, 0) })
             bytes(10, Proto.message {
-                int64(1, 0L)
-                int64(3, 0L)
+                int32(1, 0)
+                int32(3, 0)
                 int32(4, 0)
                 int32(6, 0)
             })
+            bytes(12, Proto.message { int32(1, 0) })
+            bytes(13, Proto.message {
+                int32(1, 105001)
+                int32(2, 1)
+            })
+            bytes(15, Proto.message { functions.forEach { int32(1, it) } })
+            cooldowns.forEach { cd ->
+                bytes(16, Proto.message {
+                    int32(1, cd[0])
+                    int32(2, cd[1])
+                    int32(3, cd[2])
+                    int32(4, cd[3])
+                })
+            }
+            int32(19, 0)
+            bytes(22, Proto.message {
+                int32(2, 5)
+                int32(3, 1)
+                int32(4, 0)
+                int32(5, 0)
+                int32(6, 0)
+            })
+            bytes(24, Proto.message {
+                int32(1, 0)
+                int32(4, 0)
+            })
+            bytes(36, dressSelect)
+            int32(37, 1)
+            int32(42, 0)
+            int32(47, 100)
+            int32(53, 0)
+            int32(55, 0)
+            int32(64, 0)
+            int32(65, 0)
+            int32(66, 0)
         }
     }
 
