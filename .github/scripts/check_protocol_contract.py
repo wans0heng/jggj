@@ -39,10 +39,10 @@ require(all(x in server for x in ("currentDirX", "currentDirY", "currentDirZ")),
 # SourceProtocolContract.kt is a Kotlin metadata conversion of the original
 # ZxProtocol WriteTo contracts; it does not alter runtime packet handling.
 for token, label in [
-    ('id = 61001', "Kotlin 源码协议目录含 CSMagicCast"),
-    ('id = 61011', "Kotlin 源码协议目录含 CSCastFire"),
-    ('id = 61012', "Kotlin 源码协议目录含 SCCastFire"),
-    ('id = 61367', "Kotlin 源码协议目录含 CSChangeDirection"),
+    ('Message(61001, "CSMagicCast"', "Kotlin 源码协议目录含 CSMagicCast"),
+    ('Message(61011, "CSCastFire"', "Kotlin 源码协议目录含 CSCastFire"),
+    ('Message(61012, "SCCastFire"', "Kotlin 源码协议目录含 SCCastFire"),
+    ('Message(61367, "CSChangeDirection"', "Kotlin 源码协议目录含 CSChangeDirection"),
     ('v(4, "actualMagicSn")', "61001 field 4 名称正确"),
     ('Message(60009, "CSSynchronizePosition"', "60009 同步位置协议已迁移"),
     ('Message(60102, "CSCharacterControllerMoveInput"', "60102 摇杆移动协议已迁移"),
@@ -55,7 +55,19 @@ for token, label in [
     require(token in catalog, label)
 
 # 61012 is intentionally limited to its four source-defined fields.
-cast_fire_reply = catalog.split('id = 61012', 1)[1].split('id = 61367', 1)[0]
+# Locate the exact Message(...) declaration so adjacent entries cannot
+# contaminate this field check.
+import re
+
+def message_block(message_id: int) -> str:
+    match = re.search(rf'Message\\({message_id},\\s*"[^"]+"', catalog)
+    require(match is not None, f"Kotlin 协议目录包含消息 {message_id}")
+    start = match.start()
+    next_message = re.search(r'\\n\\s*Message\\(', catalog[match.end():])
+    end = match.end() + next_message.start() if next_message else len(catalog)
+    return catalog[start:end]
+
+cast_fire_reply = message_block(61012)
 require('m(4, "casterPosition", "DVector3")' in cast_fire_reply and
         "casterDirection" not in cast_fire_reply,
         "61012 不添加源码未定义的方向字段")
