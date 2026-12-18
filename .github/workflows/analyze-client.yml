@@ -340,6 +340,19 @@ jobs:
                             f"--stop-address=0x{extra_addr+0x240:x}",str(lib)],
                            capture_output=True,text=True)
           lines.append(p.stdout[:18000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # Outbound methods contain short thunks and helper calls. Follow the
+          # observed BeginWrite branch target and PushPackage forwarding target.
+          for label,extra_addr,window in [
+              ("TcpClient BeginWrite branch target",0x969060,0x500),
+              ("PushPackage downstream package/queue helper",0x1ced6f8,0x300),
+              ("Send serialized-buffer helper",0x1e00914,0x240),
+              ("Send buffer-copy helper",0x1e006c8,0x240),
+          ]:
+            lines += ["", "===== "+label+" =====", f"Address: 0x{extra_addr:x}"]
+            p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{extra_addr:x}",
+                              f"--stop-address=0x{extra_addr+window:x}",str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:22000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
           if matched_names: lines.extend("MATCH "+name for name in sorted(set(matched_names)))
           if not found: lines.append("No exact target methods found in script.json.")
           out.write_text("\n".join(lines)+"\n")
