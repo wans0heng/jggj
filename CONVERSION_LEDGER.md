@@ -268,3 +268,12 @@
 - 状态：已推送，等待新 CI 和签名 APK 构建；未进行真实客户端角色创建/查询回归。
 
 - 后续验证：Android CI run `50375585957` 全部步骤成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与校验和上传）；正式签名 APK run `50375585939` 成功并完成 private test release 发布。上述验证覆盖本次角色查询修正提交 `81817c4d`。
+
+
+### 2026-12-19：角色创建返回字段与重名规则对齐
+
+- 原始依据：`ZxGame/Login.cs` 的 `ToDCharacter(RoleRow)` 将 `r.ProfessionSn` 同时赋给 `DCharacter.CharacterSn` 和 `DCharacter.Profession`；`HandleCharCreate` 将请求 `CharacterSn`（缺省 1）传入 `RoleDb.Create`。`RoleDb.Create` 先调用全局 `NameExists(name)`，其 SQL 按 `name` 全表查重，不按 UID 分区。
+- Kotlin 原实现将职业固定为 `1001`，与 C# 返回字段不一致；且只在同账号同服务器内查重。
+- 已调整建角时 profession 值为 characterSn，并在 SQLite 事务内对 `roles.role_name` 全表查重；创建校验要求 profession == characterSn。保留旧复合唯一约束，不对已有跨账号重名角色做自动改名或删除。
+- 修改提交：`851d1d81c9c2a7a39728a0d0e994cc02c5e5afdb`（协议处理）和 `a44f75a01a579f546e48c46131b9a7d85b06e9f7`（数据库规则）。
+- 状态：已推送，等待 CI；尚未进行真实客户端建角回归。
