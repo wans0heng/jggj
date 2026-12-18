@@ -86,6 +86,8 @@ class GameTcpProtocolServer(
         private const val CS_SUBMIT_QUEST = 61205
 
         private const val SC_LOGIN = 30102
+        private const val SC_ITEM_CHANGE = 30001
+        private const val SC_REFRESH_CURRENCY = 30344
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
