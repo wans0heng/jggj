@@ -78,9 +78,10 @@ internal class DFriendInvite {
                 42L -> setUnionName(input.readString())
                 48L -> setPower(input.readInt64())
                 56L -> setBindTime(input.readInt32())
-                else -> throw ProtoWireRuntime.ParseException(
-                    "DFriendInvite 暂不支持未知字段或错误 wire type，tag=$tag"
-                )
+                // Match the original C# switch with no default branch:
+                // ReadTag has consumed only the tag; unknown payload bytes are
+                // deliberately not skipped and are read as the next tag.
+                else -> Unit
             }
         }
     }
