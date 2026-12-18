@@ -811,3 +811,9 @@
 - 修订提交：8dcd10f74094cd93127db8366fb548ce71151531。
 - 新run：50410024510（run #4），当前queued；待其完成后核对槽位所属section、直接重定位和ADRP候选。即使扫描成功，同页ADRP仍只是候选，必须进一步核对ADD/LDR偏移与数据流。
 - 仍无模块槽位到具体TypeInfo类的已确认映射；没有修改服务端业务代码、没有构建APK、没有真机登录验证。
+
+
+### 2026-12-19：Capstone 细节模式修复
+- run 50410024510（#4）已完成APK/ELF/Metadata提取，扫描步骤失败。日志明确报错：读取 `op.operands` 时 `CS_ERR_DETAIL`，原因是Capstone未启用detail模式；不是APK提取、ELF解析或runner资源问题。
+- 已在ARM64反汇编器初始化后设置 `md.detail=True`，再试一次操作数读取。修复提交：fd8dabdbbd33686a9b90635c0e558cfba21db9db。
+- 下一轮应验证扫描结果；即使成功，也需将ADRP页命中与ADD低12位、LDR偏移及寄存器数据流交叉验证后，才能确认具体槽位归属。
