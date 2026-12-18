@@ -728,6 +728,15 @@ class GameTcpProtocolServer(
                                 if (equippedItems.isNotEmpty()) {
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
                                 }
+                                // Send the fully restored equipment-aware attributes and HP after
+                                // inventory/equipment initialization, so the client UI starts in sync.
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, role.id)
+                                    int32(2, 2)
+                                    float32(4, currentHp)
+                                    int64(5, role.id)
+                                })
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ))
