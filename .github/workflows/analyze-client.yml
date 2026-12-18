@@ -214,17 +214,34 @@ jobs:
           if script.exists():
             raw=script.read_text(errors="ignore")
             pattern=re.compile(r'"Name"\s*:\s*"([^"]+)"\s*,\s*"Signature"\s*:\s*"([^"]+)"')
-            terms=("GOEGame.Message.","GOEGame.NetMod","GOEGame.TcpClient","GOEGame.GameClient",
-                   "MsgParser","MessageID","ServerDataMgr","UI_LoginServer","LoginGateway",
-                   "CharacterQuery","CharacterLogin","CharacterCreate","SCInitRole","CSInitRole")
+            # Keep the entire generated protobuf namespace; a short keyword allowlist
+            # silently omitted many message classes in earlier reports.
+            infrastructure=("GOEGame.NetMod","GOEGame.TcpClient","GOEGame.GameClient",
+                            "MsgParser","MessageID","ServerDataMgr","UI_LoginServer","LoginGateway")
             seen=set()
+            message_types=set()
+            infrastructure_methods=[]
+            message_methods=[]
             for match in pattern.finditer(raw):
               name,sig=match.groups()
-              if any(term.lower() in name.lower() for term in terms) and name not in seen:
-                method_lines.append(name+" | "+sig)
+              if name in seen:
+                continue
+              if name.startswith("GOEGame.Message."):
                 seen.add(name)
-                if len(method_lines)>=2500: break
-            method_lines.append("Unique matching methods: "+str(len(seen)))
+                message_methods.append((name,sig))
+                message_types.add(name.split("$",1)[0])
+              elif any(term.lower() in name.lower() for term in infrastructure):
+                seen.add(name)
+                infrastructure_methods.append((name,sig))
+            method_lines.append("Generated GOEGame.Message types: "+str(len(message_types)))
+            method_lines.extend("TYPE "+name for name in sorted(message_types))
+            method_lines.append("\\n===== ALL GOEGame.Message METHODS =====")
+            method_lines.extend(name+" | "+sig for name,sig in sorted(message_methods))
+            method_lines.append("\\n===== NETWORK / PARSER INFRASTRUCTURE METHODS =====")
+            method_lines.extend(name+" | "+sig for name,sig in sorted(infrastructure_methods))
+            method_lines.append("Unique message methods: "+str(len(message_methods)))
+            method_lines.append("Unique infrastructure methods: "+str(len(infrastructure_methods)))
+            method_lines.append("Unique indexed methods total: "+str(len(seen)))
           else:
             method_lines.append("script.json unavailable")
           lines.extend(method_lines)
