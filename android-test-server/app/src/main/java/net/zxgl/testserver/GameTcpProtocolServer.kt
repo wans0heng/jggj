@@ -342,7 +342,9 @@ class GameTcpProtocolServer(
                                 database.ensureQuestState(role.id)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
-                                send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail())
+                                database.ensureStarterInventory(role.id)
+                                send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role))
                             }
@@ -555,33 +557,53 @@ class GameTcpProtocolServer(
      * non-empty BagList and UseInfoList. SN 203480 exists in the bundled
      * conf_Item table; main bag type 1 uses conf_Stash.sn=1 (30 slots).
      */
-    private fun scInitRoleDetail(): ByteArray {
+    private fun scInitRoleDetail(roleId: Long): ByteArray {
         val page = Proto.message {
-            int32(1, 0)  // DBagPage.PageId
-            int32(2, 30) // DBagPage.GridNum, conf_Stash.sn=1 spaceNum
-            int32(3, 1)  // DBagPage.UnlockCount
+            int32(1, 0)
+            int32(2, 30)
+            int32(3, 1)
         }
-        val item = Proto.message {
-            int32(2, 203480) // DItem.Sn
-            int32(3, 1)      // DItem.Num
-            int32(7, 1)      // DItem.BagType: main bag
-            int32(10, 0)     // DItem.PageId
-        }
+        val items = database.listInventory(roleId)
         val bag = Proto.message {
-            int32(1, 1)      // DItemBag.Type: main bag
+            int32(1, 1)
             bytes(2, page)
-            bytes(3, item)
-        }
-        val useInfo = Proto.message {
-            int32(2, 203480) // DItemUseInfo.Sn
-            int32(3, 0)      // DItemUseInfo.Used
+            items.forEach { bytes(3, dItemBytes(it)) }
         }
         return Proto.message {
             bytes(1, bag)
-            bytes(10, useInfo)
+            items.forEach { item ->
+                bytes(10, Proto.message {
+                    int32(2, item.itemSn)
+                    int32(3, 0)
+                })
+            }
         }
     }
 
+    private fun dItemBytes(item: GameDatabase.InventoryItem): ByteArray = Proto.message {
+        int64(1, item.itemId)
+        int32(2, item.itemSn)
+        int32(3, item.count)
+        int32(7, item.bagType)
+        int32(10, item.pageId)
+        int32(11, item.quality)
+    }
+
+    private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
+        val item = dItemBytes(change.item)
+        if (change.isNew) bytes(1, item) else bytes(2, item)
+        int32(4, from)
+    }
+
+    private fun scRefreshCurrencySnapshot(roleId: Long): ByteArray = Proto.message {
+        bytes(1, Proto.message { int32(1, 1103); int64(2, database.getCurrency(roleId, 1103)) })
+        bytes(1, Proto.message { int32(1, 1104); int64(2, database.getCurrency(roleId, 1104)) })
+    }
+
+    private fun scRefreshCurrencyUpdate(currencyKey: Int, value: Long, delta: Long = 0L): ByteArray = Proto.message {
+        bytes(1, Proto.message { int32(1, currencyKey); int64(2, value) })
+        if (currencyKey == 1104 && delta > 0L) int64(5, delta)
+    }
     /**
      * SCGetMagicInfo(32902): the client requires a non-empty MagicList.
      * conf_MagicWrapper.sn=101 maps SkillId=1, Level=1 and isInitUnlock=1.
@@ -680,6 +702,23 @@ class GameTcpProtocolServer(
         }
     }
 
+    private fun grantQuestReward(output: OutputStream, roleId: Long, quest: QuestDefinition) {
+        val level = database.findRoleById(roleId)?.level ?: 1
+        val expDelta = quest.rewardExp ?: (30 + level * 20)
+        if (expDelta > 0) {
+            val total = database.addCurrency(roleId, 1104, expDelta.toLong())
+            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1104, total, expDelta.toLong()))
+        }
+        if (quest.rewardCopper > 0) {
+            val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
+            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, total))
+        }
+        quest.rewardItems.forEach { reward ->
+            val change = database.addInventoryItem(roleId, reward.sn, reward.count, reward.quality, reward.overlap)
+            if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+        }
+    }
+
     private fun submitQuest(output: OutputStream, roleId: Long, questSn: Int) {
         val current = database.ensureQuestState(roleId)
         val quest = QuestCatalog.bySn(current.questSn)
@@ -687,6 +726,7 @@ class GameTcpProtocolServer(
             ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state} progress=${current.progress}")
             return
         }
+        grantQuestReward(output, roleId, quest)
         // Submitted confirmation has state=3 and explicit acceptTime=0.
         val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
         send(output, SC_UPDATE_QUEST, Proto.message { bytes(1, submittedInfo) })

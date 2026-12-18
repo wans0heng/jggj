@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 5
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -30,6 +30,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val id: Long,
         val uid: String
     )
+
+    data class InventoryItem(
+        val itemId: Long, val itemSn: Int, val count: Int,
+        val bagType: Int, val pageId: Int, val quality: Int
+    )
+    data class InventoryChange(val item: InventoryItem, val isNew: Boolean)
 
     data class QuestState(
         val roleId: Long,
@@ -112,12 +118,23 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 page_id INTEGER NOT NULL DEFAULT 0,
                 item_sn INTEGER NOT NULL,
                 item_count INTEGER NOT NULL,
+                quality INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
                 FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
                 UNIQUE(role_id, bag_type, page_id, item_sn)
             )"""
         )
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
+        db.execSQL(
+            """CREATE TABLE role_currency (
+                role_id INTEGER NOT NULL,
+                currency_key INTEGER NOT NULL,
+                amount INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, currency_key),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
         db.execSQL(
             """CREATE TABLE role_quest (
                 role_id INTEGER PRIMARY KEY,
@@ -150,6 +167,19 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     progress INTEGER NOT NULL DEFAULT 0,
                     accept_time INTEGER NOT NULL DEFAULT 0,
                     updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+        if (oldVersion < 5 && newVersion >= 5) {
+            db.execSQL("ALTER TABLE role_inventory ADD COLUMN quality INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """CREATE TABLE role_currency (
+                    role_id INTEGER NOT NULL,
+                    currency_key INTEGER NOT NULL,
+                    amount INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, currency_key),
                     FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 )"""
             )
@@ -355,6 +385,88 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    fun listInventory(roleId: Long): List<InventoryItem> = readableDatabase.rawQuery(
+        "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? ORDER BY item_id",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) add(InventoryItem(
+                cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+            ))
+        }
+    }
+
+    fun ensureStarterInventory(roleId: Long) {
+        if (listInventory(roleId).isEmpty()) addInventoryItem(roleId, 203480, 1, 0, 999)
+    }
+
+    fun addInventoryItem(
+        roleId: Long, itemSn: Int, count: Int, quality: Int, overlap: Int,
+        bagType: Int = 1, pageId: Int = 0
+    ): InventoryChange? {
+        if (count <= 0 || overlap <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = ? AND page_id = ? AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), bagType.toString(), pageId.toString(), itemSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
+            val now = System.currentTimeMillis()
+            val change = if (existing != null) {
+                val nextCount = minOf(overlap, existing.second + count)
+                if (nextCount <= existing.second) return null
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("quality", quality)
+                    put("updated_at", now)
+                }, "item_id = ?", arrayOf(existing.first.toString()))
+                InventoryChange(InventoryItem(existing.first, itemSn, nextCount, bagType, pageId, quality), false)
+            } else {
+                val id = db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("bag_type", bagType)
+                    put("page_id", pageId)
+                    put("item_sn", itemSn)
+                    put("item_count", minOf(overlap, count))
+                    put("quality", quality)
+                    put("updated_at", now)
+                })
+                InventoryChange(InventoryItem(id, itemSn, minOf(overlap, count), bagType, pageId, quality), true)
+            }
+            db.setTransactionSuccessful()
+            return change
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun getCurrency(roleId: Long, currencyKey: Int): Long = readableDatabase.rawQuery(
+        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+        arrayOf(roleId.toString(), currencyKey.toString())
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+
+    fun addCurrency(roleId: Long, currencyKey: Int, delta: Long): Long {
+        if (delta <= 0L) return getCurrency(roleId, currencyKey)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = getCurrency(roleId, currencyKey)
+            val next = current + delta
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", currencyKey)
+                put("amount", next)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return next
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Initializes the first main quest once per role; existing progress is never overwritten. */
     fun ensureQuestState(roleId: Long, firstQuestSn: Int = 10001): QuestState {
         val now = System.currentTimeMillis()
