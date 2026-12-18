@@ -351,3 +351,12 @@
 - 下一次实现应先引入线程安全的在线角色会话映射，并让 30207 与 30103 成功路径统一注册/替换；旧 socket 被踢后不能再写入新会话的状态。
 - 再实现统一 finally 收尾：保留绑定角色快照、先撤销当前会话所有权，再保存等级/经验/位置/HP/MP（HP/MP 需明确 schema 映射），每一步独立异常保护。logout、异常断线、服务停止都要覆盖测试。
 - 同伴广播依赖 RegisterOnline/UnregisterOnline/SendScenePeers 等 C# 方法定义；这些定义仍不在当前四文件归档中，不能按调用名臆造 60003 的 DSceneRole 内容。
+
+
+## 2026-12-19 — Kotlin 角色在线连接互斥与断线存档
+- C# 依据：`ZxGame/Program.cs` 的 `HandleClient` finally 会先广播离开、移除会话、断开 Session.Socket，再保存角色进度与位置，最后清理临时状态并关闭 socket；每一步独立保护，避免存档异常阻止连接清理。C# 同角色登录会踢除旧会话。
+- Kotlin 目标：`android-test-server/app/src/main/java/net/zxgl/testserver/GameTcpProtocolServer.kt`。
+- 本次实现：新增 roleId -> Socket 在线映射；角色登录和账号重连时新连接接管并关闭旧连接；旧连接退出时通过 `ConcurrentHashMap.remove(roleId, socket)` 条件移除，只有仍持有在线映射的连接可执行存档，避免旧连接覆盖新连接状态。
+- 断线存档：保存等级、经验（currency key 1104）、场景与坐标；HP/MP 使用现有 `role_data` 的 `core_progress` 键保存，并在角色登录/账号重连时恢复且按当前最大值限幅。账号登出清空 activeRoleId 后保留 boundRoleId，确保断线 finally 仍能保存。
+- 证据/限制：C# 原表结构为角色 HP/MP 字段；Kotlin 当前 schema 没有对应列，因此用 role_data 扩展键兼容，不改变 schema。C# 在线广播/场景同屏方法定义仍不在已提供的四个源文件中，本次不虚构 peer-enter/leave 包。
+- 状态：代码已提交，待 Android CI 编译与测试；尚未进行真实客户端双连接、断线重连或 HP/MP 回归验证。
