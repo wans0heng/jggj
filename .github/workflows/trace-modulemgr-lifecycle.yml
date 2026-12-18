@@ -66,16 +66,16 @@ jobs:
           targets={0x10CB3F4,0x10EBC94,0x21AD15C,0x1DF989C,0x16CCB94,0xF08B58}
           out=[]
           for i,line in enumerate(lines):
-              m=re.search(r'RVA:\\s*0x([0-9a-fA-F]+)',line)
+              m=re.search(r'RVA:\s*0x([0-9a-fA-F]+)',line)
               if m and int(m.group(1),16) in targets:
                   out += [f"--- RVA 0x{int(m.group(1),16):X}, dump.cs line {i+1} ---"]
                   out += [f"{j+1}: {lines[j]}" for j in range(max(0,i-3),min(len(lines),i+10))]
           for i,line in enumerate(lines):
-              if re.search(r'class AssetMod\\b',line):
+              if re.search(r'class AssetMod\b',line):
                   out += ["--- AssetMod declaration and fields ---"]
                   out += [f"{j+1}: {lines[j]}" for j in range(i,min(len(lines),i+100))]
-          pathlib.Path("output/il2cpp-target-symbols.txt").write_text("\\n".join(out)+"\\n")
-          print("\\n".join(out))
+          pathlib.Path("output/il2cpp-target-symbols.txt").write_text("\n".join(out)+"\n")
+          print("\n".join(out))
           PY
       - name: Disassemble targeted lifecycle and AssetMod methods
         run: |
