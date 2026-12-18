@@ -371,3 +371,14 @@
 - 状态：代码已提交，待 CI。等待超时后仍可能存在极端情况下的存档丢失风险；服务停止/重启的完整生命周期尚未真机验证。
 
 - CI 验证结果（2026-12-19）：Android Test Server CI run `50379982085` 成功，协议回归检查、protobuf 单元测试、Debug APK 编译及上传均通过；签名 APK workflow run `50379982091` 成功，永久签名 APK 构建及私有测试 Release 发布步骤成功。Actions artifact 上传因仓库配额耗尽而跳过。尚未进行 Android 真机断线存档/服务停止压力测试。
+
+
+### 2026-12-19：补齐完整 C# 源码后的同屏玩家协议移植
+
+- 本轮重新检查本地上传的 `源码.zip`，确认它包含完整的 `ZxGame/Scene.cs`、`Build60001.cs`、`GameData.cs`、`Login.cs` 等文件；此前只解压出的四文件目录并非完整归档。后续以完整归档为准，修正“缺少 Scene/Build60001 源码”的旧审计边界。
+- C# `Scene.cs` 明确：`60003` 的 field 1 是 repeated `DSceneRole`；`60004` 的 field 1 是玩家 roleIds；`SendScenePeers` 在 60002 请求中下发同场景在线玩家；`BroadcastPeerEnter` 在角色进场后向同场景玩家广播；`BroadcastPeerLeave` 在断线 finally 中广播离场。玩家坐标/朝向/血蓝/经验/职业/等级和装备外观均写入 `DSceneRole`。
+- C# `Build60001.BuildPeerSceneRole` 已逐字段核对：外层 DSceneRole、内层 DSceneRoleStruct、DSceneObject、DAura 和 DHumanModel 的字段号/值。与怪物的 `60003` field 2（DSceneUnit）严格区分，玩家角色必须放在 field 1。
+- Kotlin 新增 `ScenePeerProtocol.kt`，按上述 C# 构造器生成玩家 60003 field 1 和 60004 field 1；新增 `ScenePeerProtocolTest.kt`，检查嵌套角色 ID/名称/等级/光环/装备模型及玩家离场字段号。
+- `GameTcpProtocolServer.kt` 新增在线同屏快照表：30207 完成初始场景对象与位置恢复后注册并广播新玩家；30103 重连恢复在线快照但不额外广播入场（与 C# 重连仅 RegisterOnline 的行为一致）；60002 在怪物刷新后、60026 前下发同场景玩家快照；当前在线连接断开/logout 时先移除在线所有权，再向同场景其他连接发送 60004。相同角色新连接接管时清除旧 peer 快照，避免旧连接状态残留。
+- 移动输入/移动停止/坐标同步后刷新同屏状态快照；尚未移植 C# `BuildMoveSync` 的 60103 实时移动广播，玩家在其他客户端上的持续移动同步仍待后续完成。
+- 代码已推送，等待 CI 与签名 APK 构建验证；没有进行双客户端真机同屏测试。构建通过也不等于真实客户端同屏行为已验证。
