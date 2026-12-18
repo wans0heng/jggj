@@ -13,9 +13,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Minimal, explicitly test-only implementation of the client's first game-login
- * protocol sequence. It is not a production game server and does not implement
- * world/scene simulation, combat, inventory, or persistence.
+ * Explicitly test-only game protocol server. Implements the login/role bootstrap,
+ * account reconnect/logout, heartbeat, and the currently verified scene bootstrap.
+ * It is not a production game server; most world simulation and gameplay domains
+ * still need evidence-driven handlers.
  */
 class GameTcpProtocolServer(
     private val context: Context,
