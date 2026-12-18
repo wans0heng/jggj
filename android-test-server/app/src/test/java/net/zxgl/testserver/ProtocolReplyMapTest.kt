@@ -32,7 +32,7 @@ class ProtocolReplyMapTest {
     }
 
     @Test
-    fun skipsMalformedRowsAndLastDuplicateWinsLikeSourceDictionary() {
+    fun skipsInvalidIdsAndLastDuplicateWinsLikeSourceDictionary() {
         val map = ProtocolReplyMap.parseTsv(
             BufferedReader(StringReader(
                 "bad\trow\n" +
