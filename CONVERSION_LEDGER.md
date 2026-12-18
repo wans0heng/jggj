@@ -685,3 +685,13 @@
 - 原版 30204 `SCCharacterCreate` 为 result field1 + DCharacter field2；Kotlin 外层结构一致。
 - 原版 30207 field1=int64 roleId；30208 field1=result、field2=banEndTime、field3=serverTimeZone。Kotlin 读取相同 roleId 字段，响应结构相同；角色读取使用 accountId + roleId 限定，避免越权。
 - 详细分析追加到 `analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。本轮静态对照，无代码改动、无 CI、无 APK、无真机测试。
+
+
+### 2026-12-19：账号密码登录链路复核与旧审计更正
+
+- 当前 `ClientGatewayProtocol.kt` 已要求 POST form username/password；校验3–16位账号、6–32位密码，PBKDF2验证成功后签发短期随机票据并只存SHA-256摘要。GET /login 返回405，不再接受UID免密。
+- HTTP /roleList 通过 Bearer 票据解析 accountId；TCP 30101 从 CSLogin field3读取UID、field4读取票据，调用原子消费验证，要求票据有效、未过期、未使用且绑定UID匹配。TCP 30103旧式免密重连继续拒绝。
+- 原版客户端历史请求仍是 GET /login?serviceId&uid&version&token；因此原版客户端当前不会直接兼容POST网页账号密码登录。旧SDK token的issuer/signature/audience/expiry合同未知，不可冒充服务端短期票据。
+- 当前服务端具备账号密码验证和HTTP/TCP票据校验基础，但“原版客户端账号密码登录并进入游戏”尚未闭环；需要客户端侧合法接入密码提交、接收服务端票据并写入CSLogin field4，同时field3 UID与票据绑定一致。不得恢复UID免密。
+- 详细更正记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `a59206d52764d845a62d04bdb1addc0fb4530395`。
+- 本轮仅静态源码复核和文档提交；没有认证代码改动、CI、APK构建或真机验证。
