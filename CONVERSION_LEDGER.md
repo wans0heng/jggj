@@ -838,3 +838,11 @@
 - 当前唯一已知候选但未落入十槽的是 AssetMod（ScriptMetadata地址0x333DC68）。这不能证明AssetMod没有实例或未参与加载，可能由其他初始化路径注册。
 - 已扩展 .github/workflows/inspect-il2cpp-elf-registration.yml：除原十槽外，扫描所有ELF RELA记录中addend精确等于AssetMod ScriptMetadata地址的重定位，并将命中偏移纳入ADRP候选页扫描。工作流修改提交 cedb38b693e74a6ba0e3bbcc171e910cf05c97a5；等待新一轮Actions结果，尚无AssetMod槽位映射结论。
 - 本轮仅静态分析工作流与文档；没有修改服务端认证或游戏业务代码、没有构建APK、没有真机验证。
+
+
+### 2026-12-19：AssetMod TypeInfo 直接重定位发现及同页引用纠正
+- Run #7（50410814244）成功完成。对已知 AssetMod ScriptMetadata 地址 0x0333DC68 的RELА扫描，找到一条直接重定位：.rela.dyn type=1027，目标槽位 0x03250DD8，所属section为 .got，addend=0x0333DC68。这确认该GOT槽在此归档构建中重定位到AssetMod TypeInfo。
+- 严格复核ADRP候选后发现：指令0x95BF7C和0x95BFB8虽然访问同一0x03250000页，但LDR偏移为0xF10，实际地址是0x03250F10，并非AssetMod槽位0x03250DD8。故这些只能标记为同页候选，不能当作AssetMod TypeInfo槽的精确代码引用；当前仍未证明可执行代码实际读取该槽，也未证明AssetMod实例创建或程序集加载。
+- 详细报告：analysis/2026-12-19-assetmod-typeinfo-relocation-audit.md，提交5f3b1edd6c674401d762c2b3a01810572c1a4d66；ELF工作流run：https://github.com/wans0heng/jggj/actions/runs/50410814244。
+- 下一步修订扫描器，计算ADRP后续ADD/LDR/STR的有效地址，只报告精确命中0x03250DD8的指令；随后定位所在原生方法并检查数据流。并行继续追踪ILRuntime AppDomain程序集加载入口和Functions.Net.Send委托绑定。
+- 本轮仅静态分析和文档记录；没有改动认证或游戏业务逻辑、没有构建APK、没有真机登录验证。UID免密路径未恢复，/roleList仍要求Bearer短期票据。
