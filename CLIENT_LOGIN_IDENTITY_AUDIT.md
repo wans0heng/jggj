@@ -86,3 +86,11 @@
 - 测试构造 field 3 UID、field 4 token、field 23 同值字符串，断言 `CSLoginIdentity.parse` 仍只取 field 3/4。
 - 提交：`35d8b42b3ee0de4166953f25deace02354c076da`。
 - CI 尚未发现该提交对应的 push workflow run；因此测试已提交但尚未验证通过。
+
+
+### Android 日志脱敏检查
+
+已检查当前分支 `GameTcpProtocolServer.kt` 与 `ClientGatewayProtocol.kt`：
+- TCP 登录日志只记录 `uidLength`、`tokenPresent`、accountId，不输出 Token 字符串。
+- HTTP 网关日志只记录 `tokenLength`，不输出 Token 内容。
+- 这一点与归档中原始 C# `Login.cs` 输出完整 Token 的旧日志不同；Android 当前实现没有照搬该凭据泄露日志。
