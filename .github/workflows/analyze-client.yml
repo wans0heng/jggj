@@ -116,6 +116,60 @@ jobs:
           aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
 
+      - name: Inspect candidate Unity runtime bundle statically
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -e
+          python3 -m pip install --quiet UnityPy
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, re, sys
+          apk=zipfile.ZipFile("work/client.apk")
+          target="assets/a9902510919229aa1a20578c3c96d037.bundle"
+          try:
+            raw=apk.read(target)
+          except KeyError:
+            pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text("Target bundle not found in APK.\\n")
+            raise SystemExit(0)
+          p=pathlib.Path("work/candidate-runtime.bundle")
+          p.write_bytes(raw)
+          lines=["# Static inspection of candidate Unity runtime bundle","",
+                 f"- APK entry: {target}",f"- Size: {len(raw)} bytes",
+                 f"- SHA-256: {hashlib.sha256(raw).hexdigest()}",
+                 "- Inspection: UnityPy object metadata and TextAsset byte content only; no DLL or script was executed.",""]
+          try:
+            import UnityPy
+            env=UnityPy.load(str(p))
+            lines.append(f"- Serialized objects: {len(env.objects)}")
+            marker=re.compile(rb"CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame",re.I)
+            for i,obj in enumerate(env.objects):
+              typ=getattr(getattr(obj,"type",None),"name",str(getattr(obj,"type", "unknown")))
+              try:
+                data=obj.read()
+                name=str(getattr(data,"name",""))
+              except Exception as e:
+                lines.append(f"- object {i}: type={typ}; read_error={type(e).__name__}")
+                continue
+              lines.append(f"- object {i}: type={typ}; name={name[:180]}")
+              if typ=="TextAsset":
+                blob=getattr(data,"script",b"")
+                if isinstance(blob,str): blob=blob.encode("utf-8","ignore")
+                if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
+                hits=marker.findall(blob)
+                if hits:
+                  decoded=sorted(set(x.decode("ascii","ignore") for x in hits))
+                  lines.append("  - protocol/runtime markers: "+", ".join(decoded))
+                if name.lower().endswith((".dll",".bytes")) or blob[:2]==b"MZ":
+                  out=pathlib.Path("work")/(re.sub(r"[^A-Za-z0-9_.-]","_",name) or f"textasset_{i}.bin")
+                  out.write_bytes(blob)
+                  lines.append(f"  - candidate binary saved for static metadata follow-up: {out.name}; {len(blob)} bytes; SHA-256={hashlib.sha256(blob).hexdigest()}")
+          except Exception as e:
+            lines.append(f"- UnityPy inspection failed: {type(e).__name__}: {e}")
+          pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text("\\n".join(lines)+"\\n")
+          print("\\n".join(lines[:120]))
+          PY
+
       - name: Decompile Android DEX code with JADX
         continue-on-error: true
         timeout-minutes: 35
@@ -714,9 +768,10 @@ jobs:
           cp analysis-output/il2cpp-network-helper-disassembly.txt analysis/client-il2cpp-network-helper-disassembly.txt 2>/dev/null || true
           cp analysis-output/client-login-server-flow-disassembly.txt analysis/client-login-server-flow-disassembly.txt 2>/dev/null || true
           cp analysis-output/apk-runtime-payload-index.txt analysis/client-apk-runtime-payload-index.txt 2>/dev/null || true
+          cp analysis-output/runtime-payload-inspection.md analysis/client-runtime-payload-inspection.md 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt analysis/client-apk-runtime-payload-index.txt
+          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt analysis/client-apk-runtime-payload-index.txt analysis/client-runtime-payload-inspection.md
           if ! git diff --cached --quiet; then
             git commit -m "Index and disassemble client TCP protobuf helpers"
             git fetch origin "${GITHUB_REF_NAME}"
