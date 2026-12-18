@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -30,6 +30,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val id: Long,
         val uid: String
     )
+
+    data class RolePosition(val roleId: Long, val sceneSn: Int, val x: Float, val y: Float, val z: Float)
 
     data class InventoryItem(
         val itemId: Long, val itemSn: Int, val count: Int,
@@ -126,6 +128,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         )
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
         db.execSQL(
+            """CREATE TABLE role_position (
+                role_id INTEGER PRIMARY KEY,
+                scene_sn INTEGER NOT NULL,
+                x REAL NOT NULL,
+                y REAL NOT NULL,
+                z REAL NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE role_currency (
                 role_id INTEGER NOT NULL,
                 currency_key INTEGER NOT NULL,
@@ -180,6 +193,19 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     amount INTEGER NOT NULL DEFAULT 0,
                     updated_at INTEGER NOT NULL,
                     PRIMARY KEY(role_id, currency_key),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+        if (oldVersion < 6 && newVersion >= 6) {
+            db.execSQL(
+                """CREATE TABLE role_position (
+                    role_id INTEGER PRIMARY KEY,
+                    scene_sn INTEGER NOT NULL,
+                    x REAL NOT NULL,
+                    y REAL NOT NULL,
+                    z REAL NOT NULL,
+                    updated_at INTEGER NOT NULL,
                     FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 )"""
             )
@@ -385,6 +411,26 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    fun getPosition(roleId: Long): RolePosition? = readableDatabase.rawQuery(
+        "SELECT role_id, scene_sn, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else RolePosition(
+            cursor.getLong(0), cursor.getInt(1), cursor.getFloat(2), cursor.getFloat(3), cursor.getFloat(4)
+        )
+    }
+
+    fun savePosition(roleId: Long, sceneSn: Int, x: Float, y: Float, z: Float) {
+        writableDatabase.insertWithOnConflict("role_position", null, ContentValues().apply {
+            put("role_id", roleId)
+            put("scene_sn", sceneSn)
+            put("x", x)
+            put("y", y)
+            put("z", z)
+            put("updated_at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
     fun listInventory(roleId: Long): List<InventoryItem> = readableDatabase.rawQuery(
         "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? ORDER BY item_id",
         arrayOf(roleId.toString())

@@ -66,6 +66,11 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_GAME_OBJECT_TRIGGER = 60017
+        private const val CS_START_QING_GONG = 60019
+        private const val CS_SYNC_POSITION = 60009
+        private const val CS_MOVE_INPUT = 60102
+        private const val CS_MOVE_STOP = 60104
         private const val CS_TOUCH_GUIDE = 30327
         private const val CS_FINISH_GUIDE = 30329
         private const val CS_COMPLETE_GUIDE = 33901
@@ -91,6 +96,9 @@ class GameTcpProtocolServer(
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
+        private const val SC_GAME_OBJECT_TRIGGER = 60018
+        private const val SC_START_QING_GONG = 60020
+        private const val SC_SYNC_POSITION = 60101
         private const val SC_TOUCH_GUIDE = 30328
         private const val SC_FINISH_GUIDE = 30330
         private const val SC_TRIGGER_GUIDE = 33902
@@ -178,6 +186,10 @@ class GameTcpProtocolServer(
             var activeRoleId: Long? = null
             var closeAfterLogout = false
             var questBootstrapSent = false
+            var currentSceneSn = TEST_SCENE_SN
+            var currentX = 1188.5f
+            var currentY = 51.3000488f
+            var currentZ = 1155.0f
             try {
                 while (running.get() && !client.isClosed && !closeAfterLogout) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
@@ -221,6 +233,12 @@ class GameTcpProtocolServer(
                                 questBootstrapSent = false
                                 database.markRoleLogin(validRole.id)
                                 database.ensureQuestState(validRole.id)
+                                val savedPosition = database.getPosition(validRole.id)
+                                currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
+                                currentX = savedPosition?.x ?: 1188.5f
+                                currentY = savedPosition?.y ?: 51.3000488f
+                                currentZ = savedPosition?.z ?: 1155.0f
+                                if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
                             } else {
                                 activeAccountId = null
@@ -342,13 +360,19 @@ class GameTcpProtocolServer(
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
                                 database.ensureQuestState(role.id)
+                                val savedPosition = database.getPosition(role.id)
+                                currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
+                                currentX = savedPosition?.x ?: 1188.5f
+                                currentY = savedPosition?.y ?: 51.3000488f
+                                currentZ = savedPosition?.z ?: 1155.0f
+                                if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
-                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role))
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ))
                             }
                         }
                         CS_QUERY_QUEST_LIST -> {
@@ -400,6 +424,54 @@ class GameTcpProtocolServer(
                             val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                             submitQuest(output, roleId, questSn)
                         }
+                        CS_GAME_OBJECT_TRIGGER -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("触发场景对象前尚未登录角色")
+                            val objectId = Proto.readVarintField(payload, 1) ?: 0L
+                            val response = Proto.message { int32(1, 0); int64(2, objectId) }
+                            send(output, SC_GAME_OBJECT_TRIGGER, response)
+                            ServerLog.add(context, "CSGameObjectTrigger：roleId=$roleId objectId=$objectId -> success")
+                        }
+                        CS_START_QING_GONG -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("轻功前尚未登录角色")
+                            val qingGong = Proto.readBytesField(payload, 1) ?: byteArrayOf()
+                            send(output, SC_START_QING_GONG, Proto.message { int64(1, roleId); bytes(2, qingGong) })
+                            ServerLog.add(context, "CSStartQingGong：roleId=$roleId -> echo")
+                        }
+                        CS_MOVE_INPUT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("移动前尚未登录角色")
+                            val position = Proto.readBytesField(payload, 1)
+                            if (position != null) {
+                                currentX = Proto.readFloatField(position, 1) ?: currentX
+                                currentY = Proto.readFloatField(position, 2) ?: currentY
+                                currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                            }
+                            ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                        }
+                        CS_MOVE_STOP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("停止移动前尚未登录角色")
+                            val position = Proto.readBytesField(payload, 1)
+                            if (position != null) {
+                                currentX = Proto.readFloatField(position, 1) ?: currentX
+                                currentY = Proto.readFloatField(position, 2) ?: currentY
+                                currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                            }
+                            ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                        }
+                        CS_SYNC_POSITION -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("同步坐标前尚未登录角色")
+                            val position = Proto.readBytesField(payload, 1)
+                            if (position != null) {
+                                currentX = Proto.readFloatField(position, 1) ?: currentX
+                                currentY = Proto.readFloatField(position, 2) ?: currentY
+                                currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                            }
+                            val arg = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
+                            send(output, SC_SYNC_POSITION, Proto.message { int64(1, roleId); bytes(2, pos); int32(3, arg) })
+                            ServerLog.add(context, "CSSynchronizePosition：roleId=$roleId pos=($currentX,$currentY,$currentZ) arg=$arg")
+                        }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
                             val loggedInRoleId = activeRoleId
                             val requestedRoleId = Proto.readVarintField(payload, 1)
@@ -408,8 +480,9 @@ class GameTcpProtocolServer(
                             } else if (requestedRoleId == null || requestedRoleId != loggedInRoleId) {
                                 ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
                             } else {
-                                val sceneObjects = scSceneObjectEnterView()
-                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId；返回 ${INITIAL_SCENE_301_MONSTERS.size} 个服务端怪物")
+                                val nearbyMonsters = nearbySceneMonsters(currentSceneSn, currentX, currentZ)
+                                val sceneObjects = scSceneObjectEnterView(nearbyMonsters)
+                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；返回 ${nearbyMonsters.size} 个服务端怪物")
                                 send(output, SC_SCENE_OBJECT_ENTER_VIEW, sceneObjects)
                                 if (!questBootstrapSent) {
                                     val questState = database.ensureQuestState(requestedRoleId)
@@ -762,18 +835,19 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun scSceneObjectEnterView(): ByteArray = Proto.message {
-        INITIAL_SCENE_301_MONSTERS.forEach { spawn ->
-            val direction = Proto.message {
-                float32(1, 0f)
-                float32(2, 0f)
-                float32(3, 1f)
-            }
-            val position = Proto.message {
-                float32(1, spawn.x)
-                float32(2, spawn.y)
-                float32(3, spawn.z)
-            }
+    private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float): List<SceneMonsterSpawn> {
+        if (sceneSn != TEST_SCENE_SN) return emptyList()
+        return INITIAL_SCENE_301_MONSTERS.filter { spawn ->
+            val dx = spawn.x - centerX
+            val dz = spawn.z - centerZ
+            dx * dx + dz * dz <= 100f * 100f
+        }
+    }
+
+    private fun scSceneObjectEnterView(monsters: List<SceneMonsterSpawn>): ByteArray = Proto.message {
+        monsters.forEach { spawn ->
+            val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
+            val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
             val maxHp = 60f + maxOf(0, spawn.level - 1) * 30f
             val sceneObject = Proto.message {
                 int64(1, spawn.spawnSn.toLong())
@@ -782,21 +856,17 @@ class GameTcpProtocolServer(
                 bytes(4, direction)
                 bytes(5, position)
                 int32(6, spawn.level)
-                int32(8, 2) // EWorldObjectType.MONSTER
+                int32(8, 2)
                 float32(10, maxHp)
                 float32(11, maxHp)
-                int32(12, 2) // monster faction
+                int32(12, 2)
                 float32(16, 3.5f)
             }
             val creature = Proto.message { int32(3, spawn.spawnSn) }
-            val unit = Proto.message {
-                bytes(1, sceneObject)
-                bytes(2, creature)
-            }
+            val unit = Proto.message { bytes(1, sceneObject); bytes(2, creature) }
             bytes(2, unit)
         }
     }
-
     private fun scQuerySceneSubLine(): ByteArray {
         val summary = sceneSummary()
         return Proto.message {
@@ -825,11 +895,11 @@ class GameTcpProtocolServer(
         int32(2, 1)
     }
 
-    private fun scRoleEnterScene(roleData: GameDatabase.Role): ByteArray {
+    private fun scRoleEnterScene(roleData: GameDatabase.Role, sceneSn: Int, x: Float, y: Float, z: Float): ByteArray {
         val spawn = Proto.message {
-            float32(1, 1188.5f)
-            float32(2, 51.3000488f)
-            float32(3, 1155.0f)
+            float32(1, x)
+            float32(2, y)
+            float32(3, z)
         }
         val direction = Proto.message {
             float32(1, 0f)
@@ -872,7 +942,7 @@ class GameTcpProtocolServer(
         }
         val stage = Proto.message {
             int64(1, 1L)
-            int32(2, TEST_SCENE_SN)
+            int32(2, sceneSn)
             bytes(3, spawn)
             bytes(4, direction)
             int32(5, 1)
@@ -962,6 +1032,35 @@ class GameTcpProtocolServer(
                         p += n
                     }
                     5 -> p += 4
+                    else -> return null
+                }
+                if (p > data.size) return null
+            }
+            return null
+        }
+
+        fun readFloatField(data: ByteArray, wanted: Int): Float? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen + len.toInt()
+                    }
+                    5 -> {
+                        if (p + 4 > data.size) return null
+                        if (field == wanted) {
+                            val bits = (data[p].toInt() and 0xff) or
+                                ((data[p + 1].toInt() and 0xff) shl 8) or
+                                ((data[p + 2].toInt() and 0xff) shl 16) or
+                                ((data[p + 3].toInt() and 0xff) shl 24)
+                            return Float.fromBits(bits)
+                        }
+                        p += 4
+                    }
                     else -> return null
                 }
                 if (p > data.size) return null
