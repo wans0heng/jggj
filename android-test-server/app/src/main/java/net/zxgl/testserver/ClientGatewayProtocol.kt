@@ -40,10 +40,10 @@ object ClientGatewayProtocol {
                     NanoHTTPD.Response.Status.UNSUPPORTED_MEDIA_TYPE,
                     JSONObject().put("ret", 415).put("errMsg", "登录请求格式错误")
                 )
+                require(session.queryParameterString.isNullOrBlank()) { "登录请求不能包含 URL 参数" }
                 val files = HashMap<String, String>()
                 session.parseBody(files)
-                val rawBody = files["postData"] ?: throw IllegalArgumentException("登录请求内容为空")
-                val form = parseLoginBody(rawBody)
+                val form = parseLoginParameters(session.parameters)
                 val username = form.getValue("username")
                 val password = form.getValue("password").toCharArray()
                 val db = GameDatabase(context)
@@ -146,6 +146,24 @@ object ClientGatewayProtocol {
                 " version=" + params["version"]?.firstOrNull().orEmpty() +
                 " responseKeys=" + body.keys().asSequence().toList().joinToString(","))
         return json(NanoHTTPD.Response.Status.OK, body)
+    }
+
+    internal fun parseLoginParameters(parameters: Map<String, List<String>>): Map<String, String> {
+        val allowed = setOf("username", "password")
+        require(parameters.keys == allowed) { "账号或密码不能为空" }
+        val values = LinkedHashMap<String, String>()
+        for (key in allowed) {
+            val entries = parameters[key].orEmpty()
+            require(entries.size == 1) { "登录请求字段重复" }
+            values[key] = entries.single()
+        }
+        val encodedSize = values.entries.sumOf {
+            it.key.toByteArray(Charsets.UTF_8).size + it.value.toByteArray(Charsets.UTF_8).size
+        }
+        require(encodedSize <= 4096) { "登录请求内容过大" }
+        require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号或密码错误" }
+        require(values.getValue("password").length in 8..72) { "账号或密码错误" }
+        return values
     }
 
     private fun parseLoginBody(rawBody: String): Map<String, String> {
