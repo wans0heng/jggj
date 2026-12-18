@@ -93,6 +93,7 @@ class GameTcpProtocolServer(
         private const val CS_GAME_OBJECT_TRIGGER = 60017
         private const val CS_START_QING_GONG = 60019
         private const val CS_SYNC_POSITION = 60009
+        private const val CS_SYNC_DIRECTION = 61367
         private const val CS_MOVE_INPUT = 60102
         private const val CS_MOVE_STOP = 60104
         private const val CS_TOUCH_GUIDE = 30327
@@ -257,6 +258,9 @@ class GameTcpProtocolServer(
             var currentX = 1188.5f
             var currentY = 51.3000488f
             var currentZ = 1155.0f
+            var currentDirX = 0f
+            var currentDirY = 0f
+            var currentDirZ = 1f
             var pendingLoginRestorePosition: Triple<Float, Float, Float>? = null
             var maxHp = 150f
             var currentHp = 150f
@@ -1111,6 +1115,18 @@ class GameTcpProtocolServer(
                             }
                             refreshSceneMonsters()
                             ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                        }
+                        CS_SYNC_DIRECTION -> {
+                            activeRoleId ?: throw IllegalStateException("同步朝向前尚未登录角色")
+                            val direction = Proto.readBytesField(payload, 1)
+                            if (direction != null) {
+                                currentDirX = Proto.readFloatField(direction, 1) ?: currentDirX
+                                currentDirY = Proto.readFloatField(direction, 2) ?: currentDirY
+                                currentDirZ = Proto.readFloatField(direction, 3) ?: currentDirZ
+                                ServerLog.add(context, "角色朝向更新：dir=($currentDirX,$currentDirY,$currentDirZ)")
+                            } else {
+                                ServerLog.add(context, "角色朝向消息缺少 field 1：payload=${payload.size} bytes")
+                            }
                         }
                         CS_SYNC_POSITION -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("同步坐标前尚未登录角色")
