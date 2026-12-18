@@ -72,6 +72,8 @@ internal sealed class ServerRuntime : IHostRuntime
                     throw new DirectoryNotFoundException("已选择的客户端资源目录不可访问，请重新选择并授予文件访问权限：" + resourceRoot);
             }
             var resourceVersion = Environment.GetEnvironmentVariable("ZX_RESOURCE_VERSION");
+            if (string.IsNullOrWhiteSpace(resourceVersion))
+                resourceVersion = ServerPreferences.GetResourceVersion(global::Android.App.Application.Context);
             _resourceUpdate = new OriginalResourceUpdateServer(resourceRoot, resourceVersion);
             _resourceUpdate.Start();
 
