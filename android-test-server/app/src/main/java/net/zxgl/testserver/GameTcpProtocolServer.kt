@@ -356,10 +356,12 @@ class GameTcpProtocolServer(
                 val dirX = casterDirection?.let { Proto.readFloatField(it, 1) }
                 val dirY = casterDirection?.let { Proto.readFloatField(it, 2) }
                 val dirZ = casterDirection?.let { Proto.readFloatField(it, 3) }
+                val facingSnapshot = "角色朝向=($currentDirX,$currentDirY,$currentDirZ)"
+                val castDirectionSnapshot = if (casterDirection == null) "61011方向=未提供" else "61011方向=($dirX,$dirY,$dirZ)"
                 ServerLog.add(
                     context,
-                    "施法方向采样：msgId=${if (isFire) CS_CAST_FIRE else CS_MAGIC_CAST} magic=$magicSn target=$targetId " +
-                        "casterPos=($cx,$cy,$cz) direction=${if (casterDirection == null) "未提供" else "($dirX,$dirY,$dirZ)"}"
+                    "施法方向采样：roleId=$roleId msgId=${if (isFire) CS_CAST_FIRE else CS_MAGIC_CAST} magic=$magicSn target=$targetId " +
+                        "casterPos=($cx,$cy,$cz) $facingSnapshot $castDirectionSnapshot"
                 )
                 val now = System.currentTimeMillis()
                 val duplicate = lastCastIsFire != isFire && now - lastCastTick < 400L &&
@@ -1123,7 +1125,8 @@ class GameTcpProtocolServer(
                                 currentDirX = Proto.readFloatField(direction, 1) ?: currentDirX
                                 currentDirY = Proto.readFloatField(direction, 2) ?: currentDirY
                                 currentDirZ = Proto.readFloatField(direction, 3) ?: currentDirZ
-                                ServerLog.add(context, "角色朝向更新：dir=($currentDirX,$currentDirY,$currentDirZ)")
+                                val roleId = activeRoleId
+                                ServerLog.add(context, "角色朝向更新：roleId=$roleId msgId=$CS_SYNC_DIRECTION dir=($currentDirX,$currentDirY,$currentDirZ)")
                             } else {
                                 ServerLog.add(context, "角色朝向消息缺少 field 1：payload=${payload.size} bytes")
                             }
