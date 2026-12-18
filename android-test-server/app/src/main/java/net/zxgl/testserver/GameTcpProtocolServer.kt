@@ -18,6 +18,8 @@ import java.util.zip.GZIPInputStream
 // Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
 // filtered to the C# server's 100m initial view radius around (1188.5, 1155.0).
 // NPC rows are intentionally omitted: scene_301 marks them spawnCause=5, so the client creates them locally.
+private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
+
 private data class SceneMonsterSpawn(
     val spawnSn: Int, val creatureSn: Int, val level: Int,
     val x: Float, val y: Float, val z: Float, val name: String
@@ -155,6 +157,7 @@ class GameTcpProtocolServer(
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
+    private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
 
     @Synchronized
     fun start() {
@@ -223,6 +226,7 @@ class GameTcpProtocolServer(
             var lastCastMagic = 0
             var lastCastTarget = 0L
             var lastCastIsFire = false
+            val castCooldowns = mutableMapOf<Int, Long>()
             fun refreshSceneMonsters(): Pair<Int, Int> {
                 val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
                     .filter { it.spawnSn.toLong() !in deadMonsterIds }
@@ -263,6 +267,20 @@ class GameTcpProtocolServer(
                 lastCastTarget = targetId
                 lastCastIsFire = isFire
                 if (duplicate) return
+                val magicConf = magicCombatConfigs[magicSn]
+                if (magicConf != null) {
+                    val cooldownUntil = castCooldowns[magicSn] ?: 0L
+                    if (magicConf.cdTimeMs > 0L && now < cooldownUntil) {
+                        ServerLog.add(context, "技能冷却中：magic=$magicSn remain=${cooldownUntil - now}ms")
+                        return
+                    }
+                    if (magicConf.costMp > 0f && currentMp < magicConf.costMp) {
+                        ServerLog.add(context, "法力不足：magic=$magicSn need=${magicConf.costMp} current=$currentMp")
+                        return
+                    }
+                    currentMp = maxOf(0f, currentMp - magicConf.costMp)
+                    if (magicConf.cdTimeMs > 0L) castCooldowns[magicSn] = now + magicConf.cdTimeMs
+                }
 
                 if (magicSn != 0) {
                     val castTarget = Proto.message {
@@ -304,7 +322,9 @@ class GameTcpProtocolServer(
                 }
 
                 val oldHp = monsterHp[targetId] ?: return
-                val damage = 15
+                val skillAttack = magicConf?.skillAttack ?: 0f
+                val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
+                val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(15f + skillAttack).toInt()))
                 val newHp = maxOf(0f, oldHp - damage)
                 if (newHp > 0f) monsterHp[targetId] = newHp else {
                     monsterHp.remove(targetId)
@@ -405,6 +425,7 @@ class GameTcpProtocolServer(
                                 currentHp = maxHp
                                 maxMp = 120f
                                 currentMp = maxMp
+                                castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
                             } else {
@@ -536,6 +557,7 @@ class GameTcpProtocolServer(
                                 currentHp = maxHp
                                 maxMp = 120f
                                 currentMp = maxMp
+                                castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
@@ -1136,6 +1158,32 @@ class GameTcpProtocolServer(
                 int32(1, key)
                 int32(2, value)
             })
+        }
+    }
+
+    private fun loadMagicCombatConfigs(): Map<Int, MagicCombatConfig> {
+        return try {
+            val compressed = ByteArrayOutputStream()
+            for (part in 0..4) {
+                context.assets.open("magic_combat.tsv.gz.part$part").use { it.copyTo(compressed) }
+            }
+            val loaded = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
+                .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { line ->
+                        val p = line.split('\t')
+                        if (p.size < 5) return@mapNotNull null
+                        val sn = p[0].toIntOrNull() ?: return@mapNotNull null
+                        MagicCombatConfig(
+                            sn, p[1].toLongOrNull() ?: 0L, p[2].toFloatOrNull() ?: 0f,
+                            p[3].toFloatOrNull() ?: 0f, p[4].toFloatOrNull() ?: 1f
+                        )
+                    }.toList()
+                }
+            ServerLog.add(context, "已加载 conf_Magic 战斗参数：${loaded.size} 个技能")
+            loaded.associateBy { it.sn }
+        } catch (ex: Exception) {
+            ServerLog.add(context, "读取 magic_combat 数据失败，技能伤害回退基础值：${ex.message}")
+            emptyMap()
         }
     }
 
