@@ -90,3 +90,14 @@ Important scope/result details:
   - [Targeted IL2CPP disassembly](client-il2cpp-targeted-disassembly.txt)
 
 Interpretation: the scan materially improves coverage of Unity bundle metadata but does not prove the old uploaded C# protocol assembly is loaded by this APK. The next useful step is to narrow the 293 TextAsset records and the 250 inspected bundles by exact object byte lengths/hashes, then inspect client-side server-list JSON parsing and message registration paths. Do not treat the current scan as proof that every bundle was inspected or that the runtime protocol was recovered.
+
+
+## Protocol-schema extraction result (Run 51)
+
+The saved report `analysis/client-protocol-message-schemas.txt` confirms that the current APK's IL2CPP dump did **not** yield the expected role-message class declarations:
+- `SCInitRoleDetailData`: not found in dump or metadata output.
+- `SCInitRoleBaseData`: the string appears as an application callback/event name, but the extraction did not identify a corresponding protobuf message class declaration.
+- The searched legacy role/domain identifiers such as `DHuman` were not found as expected.
+- The dump itself was generated successfully (about 21.3 MB `dump.cs`, 41.9 MB `il2cpp.h`, 57.3 MB `script.json`, 1.3 MB string-literal index).
+
+This reinforces the protocol compatibility boundary: message IDs and schemas recovered from the separate uploaded C# source archive remain useful candidates, but are not yet verified as the protocol types compiled into this exact APK. Next analysis should trace actual message-type registration, registry population and callers (including reflection/delegate paths), rather than assuming the old C# definitions are active.
