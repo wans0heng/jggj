@@ -450,3 +450,12 @@
 - Android 对照：`CSLoginIdentity.parse` 从 wire 解码结果提取 field 3/4，理论上可忽略额外 field 23；新增一项待办：补未知 field 23 的身份解析回归测试，并确保任何日志都不输出 Token 明文。
 - 证据文档：`CLIENT_LOGIN_IDENTITY_AUDIT.md` 的“运行日志补证”章节。
 - 本轮只更新证据审计，不更改登录认证行为；历史 C# 运行日志不能替代 Android 真机或双客户端实测。
+
+
+### 2026-12-19：30101 额外 field 23 身份解析回归测试
+
+- 依据归档运行日志观察到的 0.3.30 `30101` 样本，增加 `LoginMessagePortTest.csLoginIdentityIgnoresObservedExtraField23WhenReadingUid`。
+- 构造 field 3 UID、field 4 token、field 23 同值字符串；断言身份解析只读取 field 3/4，不把 field 23 误当 UID。
+- 文件：`android-test-server/app/src/test/java/net/zxgl/testserver/LoginMessagePortTest.kt`。
+- 提交：`35d8b42b3ee0de4166953f25deace02354c076da`。
+- 状态：已提交；尚未取得该提交对应的 CI 结果。此测试不验证 Token 签名或网页密码登录。
