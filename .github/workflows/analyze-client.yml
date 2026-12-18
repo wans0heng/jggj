@@ -229,8 +229,7 @@ jobs:
                 lines.append("NO CLASS DECLARATION")
                 continue
               for match in matches[:4]:
-                start=match.start()
-                tail=dump_text[start:]
+                tail=dump_text[match.start():]
                 nxt=re.search(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+[^\\n]*TypeDefIndex:",tail[1:])
                 chunk=tail[:nxt.start()+1] if nxt else tail[:9000]
                 lines.append(chunk[:9000])
