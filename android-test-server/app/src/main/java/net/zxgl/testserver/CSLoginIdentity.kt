@@ -17,7 +17,7 @@ internal data class CSLoginIdentity(
                 if (field.value !is ProtoWireRuntime.Value.Bytes) continue
                 val text = (field.value as ProtoWireRuntime.Value.Bytes).value.toString(Charsets.UTF_8)
                 // Match Login.cs TryUtf8: reject control characters except tab.
-                if (text.any { it.isISOControl() && it != '\\t' }) continue
+                if (text.any { it.isISOControl() && it != '\t' }) continue
                 when (field.number) {
                     3 -> if (text.isNotEmpty()) uid = text
                     4 -> token = text
