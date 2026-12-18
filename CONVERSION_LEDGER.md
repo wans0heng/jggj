@@ -14,4 +14,15 @@
 | ZxProtocol/Messages/CSCharacterLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterLogin.kt | 已转换（待CI验证） | 必填Id、int64、MessageID、Reset |
 | ZxProtocol/Messages/SCCharacterLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterLogin.kt | 已转换（待CI验证） | 必填Result、字段类型/编号、MessageID、Reset |
 | ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换 | 依赖完整DCharacter嵌套类，不以元数据代替 |
-| ZxProtocol/Messages/DCharacter.cs | — | 待转换 | 需先盘点并迁移其全部嵌套依赖 |
+| ZxProtocol/Messages/DCharacter.cs | — | 待转换/依赖阻塞 | 引用了DExterior、DWearShowPriority、DIntKeyIntValue；在当前已解压的原始源码目录中未找到这3个定义文件，不能凭空补写 |
+| ZxProtocol/Messages/DCharacterDiy.cs | — | 待转换 | DCharacter嵌套依赖 |
+| ZxProtocol/Messages/DDressSelect.cs | — | 待转换 | DCharacter嵌套依赖 |
+| ZxProtocol/Messages/DEquipInfo.cs | — | 待转换 | 还依赖DIntKeyIntValue（当前源码目录缺失） |
+| ZxProtocol/Messages/DExteriorPrioriry.cs | — | 待转换 | DCharacter嵌套依赖；原始类名拼写为Prioriry |
+| ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换/依赖阻塞 | 依赖DCharacter完整实现 |
+
+## 本轮迁移批次
+
+本轮新增了CSLogin、SCLogin、CSCharacterQuery、CSCharacterLogin、SCCharacterLogin五个独立Kotlin类，并添加LoginMessagePortTest。类实现包含MessageID、字段访问器与Has标志、默认值、Reset保留backing value、wire读写和必填字段规则。C#原始MergeFrom的switch无default行为按原样保留（未知tag只消费tag，不主动skip payload）。
+
+验证状态：Android Test Server CI run 68（50355763222）正在执行；尚未报告通过，因此上述五项仍标记为待CI验证。APK构建工作流不是本轮迁移的验收依据。
