@@ -25,7 +25,7 @@
    - bool、bytes、double、enum、float、int32、int64、string 标量读取；
    - bool、bytes、double、enum、float、int32、int64、string 重复字段读取；
    - varint 重复字段支持 packed 和 unpacked；
-   - double/float 固定宽度 packed 与 unpacked 读取；
+   - double/float 重复字段按源 C# 的 `ReadLengthDelimArray` 实现仅读取一个值（不擅自扩展为 packed 数组）；
    - length-delimited 字符串/字节数组读取。
 2. Writer 增加源 C# 的逐元素 unpacked 重复字段写入方法：
    - boolArray、bytesArray、doubleArray、enumArray、floatArray；
@@ -35,7 +35,7 @@
 ## 与原 C# 的语义对应
 
 - C# `PushLimit` 建立嵌套消息边界；`PopLimit` 会跳过未消费的嵌套尾部。Kotlin Reader 保留该行为。
-- C# 重复 varint 字段读取同时接受 wire type 0 和 packed wire type 2；Kotlin Reader 同样处理。
+- C# 重复 varint 字段读取同时接受 wire type 0 和 packed wire type 2；Kotlin Reader 同样处理。\n- C# 的 `ReadLengthDelimArray` 对 bytes/string/float/double 都只消费一个元素；Kotlin 已按源代码行为保持，不把 float/double 自行扩展为 packed。
 - C# 重复字段写入是逐元素 unpacked（每个元素各自带 tag），Kotlin Writer 新增对应方法。原先的 packedInt32/packedInt64 辅助方法仍保留，但不能代替源接口的默认写法。
 - C# 源实现没有通用未知字段 skip API，也没有实现 protobuf group wire type 3/4；本批次不擅自声称支持这些功能。
 
