@@ -77,7 +77,7 @@ class DEquipInfo {
         if(hasSerialElementTimes)w.int32(10,serialElementTimesValue)
         return w.toByteArray()
     }
-    fun mergeFrom(reader:ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader:ProtoWireRuntime.Reader) {
         while(true) when(val tag=reader.readTag()?:return) {
             8L->{qualityValue=reader.readInt32();hasQuality=true}
             16L->{equipScoreValue=reader.readInt32();hasEquipScore=true}
