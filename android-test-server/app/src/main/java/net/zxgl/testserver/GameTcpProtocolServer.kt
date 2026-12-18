@@ -683,10 +683,20 @@ class GameTcpProtocolServer(
                             if (slots.isEmpty()) {
                                 ServerLog.add(context, "CSTakeOffEquipment：没有有效槽位")
                             } else {
+                                val before = database.listEquipment(roleId).filter { it.slotId in slots }
                                 val equipment = database.unequipSlots(roleId, slots)
                                 if (equipment != null) {
+                                    // Match the source server's GiveItem(...): returned gear must also appear in the bag.
+                                    val inventory = database.listInventory(roleId).associateBy { it.itemId }
+                                    before.forEach { oldItem ->
+                                        val returned = inventory[oldItem.itemId]
+                                        if (returned != null) {
+                                            val change = GameDatabase.InventoryChange(returned, isNew = true)
+                                            send(output, SC_ITEM_CHANGE, scItemChange(change, from = 0))
+                                        }
+                                    }
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
-                                    ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots remaining=${equipment.size}")
+                                    ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots returned=${before.size} remaining=${equipment.size}")
                                 } else {
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
