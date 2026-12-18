@@ -33410,5 +33410,13 @@ header_pair[30] offset=0x8a4c8c size=0x126c
 - section=il2cpp slots=0x3295b68 candidates= :: 0x25d1b68: adrp x8, #0x3295000 ; 0x25d1b6c: ldr x8, [x8, #0xad8] ; 0x25d1b70: ldr x0, [x8] ; 0x25d1b74: ldrb w8, [x0, #0x133] ; 0x25d1b78: tbz w8, #2, #0x25d1b88 ; 0x25d1b7c: ldr w8, [x0, #0xe0] ; 0x25d1b80: cbnz w8, #0x25d1b88 ; 0x25d1b84: bl #0xb5ff8c
 - section=il2cpp slots=0x3270468 candidates= :: 0x25d202c: adrp x0, #0x3270000 ; 0x25d2030: ldr x0, [x0, #0xda0] ; 0x25d2034: bl #0xb5fedc ; 0x25d2038: mov w8, #1 ; 0x25d203c: strb w8, [x20, #0x388] ; 0x25d2040: mov x0, x19 ; 0x25d2044: bl #0x25d20ac ; 0x25d2048: tbz w0, #0, #0x25d2088
 - section=il2cpp slots=0x3270468 candidates= :: 0x25d2088: adrp x8, #0x3270000 ; 0x25d208c: ldr x8, [x8, #0xda0] ; 0x25d2090: mov w1, wzr ; 0x25d2094: ldr x0, [x8] ; 0x25d2098: bl #0xb5fef0 ; 0x25d209c: ldp x29, x30, [sp, #0x10] ; 0x25d20a0: ldp x20, x19, [sp], #0x20 ; 0x25d20a4: ret 
+\n## Exact ADRP + direct memory effective-address matches
+- EXACT il2cpp 0x10cae04: adrp x0, #0x3250000; 0x10cae08: ldr x0, [x0, #0xdd8] => 0x3250dd8
+- EXACT il2cpp 0x10cb2f4: adrp x21, #0x3250000; 0x10cb2f8: ldr x21, [x21, #0xdd8] => 0x3250dd8
+- EXACT il2cpp 0x10cb324: adrp x0, #0x3250000; 0x10cb328: ldr x0, [x0, #0xdd8] => 0x3250dd8
+- EXACT il2cpp 0x10ebd24: adrp x0, #0x3250000; 0x10ebd28: ldr x0, [x0, #0xdd8] => 0x3250dd8
+- EXACT il2cpp 0x10ebd38: adrp x19, #0x3250000; 0x10ebd3c: ldr x19, [x19, #0xdd8] => 0x3250dd8
+- EXACT il2cpp 0x10ec160: adrp x0, #0x3250000; 0x10ec164: ldr x0, [x0, #0xdd8] => 0x3250dd8
+- EXACT il2cpp 0x10ec174: adrp x20, #0x3250000; 0x10ec178: ldr x20, [x20, #0xdd8] => 0x3250dd8
 
 Limit: same-page ADRP is a candidate only; ADD/LDR offset and register/dataflow validation are still required.
