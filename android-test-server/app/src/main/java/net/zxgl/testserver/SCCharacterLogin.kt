@@ -51,12 +51,12 @@ class SCCharacterLogin {
         hasServerTimeZone=false
     }
 
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) {
             when (val tag = reader.readTag() ?: return) {
-                8 -> { _result = reader.readInt32(); hasResult=true }
-                16 -> { _banEndTime = reader.readInt64(); hasBanEndTime=true }
-                24 -> { _serverTimeZone = reader.readInt32(); hasServerTimeZone=true }
+                8L -> { _result = reader.readInt32(); hasResult=true }
+                16L -> { _banEndTime = reader.readInt64(); hasBanEndTime=true }
+                24L -> { _serverTimeZone = reader.readInt32(); hasServerTimeZone=true }
                 else -> { /* C# source switch has no default: consume tag only. */ }
             }
         }
