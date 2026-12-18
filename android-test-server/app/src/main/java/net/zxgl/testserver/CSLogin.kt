@@ -158,6 +158,35 @@ class CSLogin {
         private set
 
     val isInitialized: Boolean get() = true
+    val serializedSize: Int get() = encodedSize()
+    fun clearSerializedSize() = Unit
+
+    private fun encodedSize(): Int {
+        val writer = ProtoWireRuntime.Writer()
+        if (hasSnId) writer.string(1, _snId)
+        if (hasServerId) writer.string(2, _serverId)
+        if (hasUid) writer.string(3, _uid)
+        if (hasToken) writer.string(4, _token)
+        if (hasVersion) writer.string(5, _version)
+        if (hasOs) writer.string(6, _os)
+        if (hasServiceCode) writer.string(7, _serviceCode)
+        if (hasMac) writer.string(8, _mac)
+        if (hasSeed) writer.int64(9, _seed)
+        if (hasDeviceId) writer.string(10, _deviceId)
+        if (hasServiceId) writer.string(11, _serviceId)
+        if (hasIp) writer.string(12, _ip)
+        if (hasChannelUid) writer.string(13, _channelUid)
+        if (hasDeviceUuid) writer.string(14, _deviceUuid)
+        if (hasPlatform) writer.string(15, _platform)
+        if (hasMediaid) writer.string(16, _mediaid)
+        if (hasLanguage) writer.string(17, _language)
+        if (hasUdid) writer.string(18, _udid)
+        if (hasDeviceModel) writer.string(19, _deviceModel)
+        if (hasDeviceSys) writer.string(20, _deviceSys)
+        if (hasDeviceRam) writer.string(21, _deviceRam)
+        if (hasPlatformOS) writer.int32(22, _platformOS)
+        return writer.position
+    }
 
     fun toByteArray(): ByteArray {
         check(isInitialized) { "Type:CSLogin has uninitialized fields" }
