@@ -541,3 +541,12 @@
 
 - 后续编译检查发现 HTTP 分支的成功响应在 try 表达式中漏包裹 NanoHTTPD Response，已在提交 `6fb65e2fb100e5022de391fed95846b71ea760f9` 修正；需以该修正提交后的 CI 为准。
 - 首轮 Android Test Server CI #193（run `50390238444`）和签名构建 #523（run `50390238493`）均在 Kotlin 编译阶段失败；CI日志已定位到上述响应类型问题。修复提交后尚无新的 push workflow run，不能宣称修复已通过构建。
+
+
+### 2026-12-19：网页账号认证 JVM 测试兼容性修复
+
+- Android Test Server CI #195（run `50390496996`）的协议静态检查和网页注册专项测试均通过；完整单测 80 项中 4 项 `WebAccountAuthTest` 失败。日志定位为本地 JVM 测试调用 Android 框架 `android.util.Base64` 时抛出 RuntimeException，并非 PBKDF2 断言失败。
+- 将 `WebAccountAuth.kt` 的 Base64 编解码替换为 Java 标准 `java.util.Base64`，测试代码同步替换；项目 minSdk=26，目标 Android 运行环境具备该 API。并补充清理派生摘要缓冲区。
+- 修复提交：`f4e839249f89892bd10fd3e71c93de2baeecbbd6`（实现）、`77155835937cefeddb0846368eea8f55be2e99ae`（测试）。
+- 截至台账更新时，Android Test Server CI #197（run `50391021322`）和签名 APK 构建 #527（run `50391021335`）仍在执行；尚不能宣称修复后单测通过。
+- 30101/30103 TCP 仍保持拒绝状态。下一阶段将以已确认的 CSLogin field 3 UID、field 4 凭据字段为依据，验证短期票据是否可安全替代登录响应中的 token 并在 TCP 端按数据库摘要解析；不恢复裸 UID 免密，也不把未知字段当作凭据。30103 的完整字段语义需先取得协议定义，不盲目复用 30101 的字段编号。
