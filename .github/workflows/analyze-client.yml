@@ -844,7 +844,7 @@ jobs:
           cp analysis-output/runtime-payload-inspection.md analysis/client-runtime-payload-inspection.md 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt analysis/client-apk-runtime-payload-index.txt analysis/client-runtime-payload-inspection.md
+          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt analysis/client-apk-runtime-payload-index.txt analysis/client-runtime-payload-inspection.md analysis/client-message-hierarchy.txt
           if ! git diff --cached --quiet; then
             git commit -m "Index and disassemble client TCP protobuf helpers"
             git fetch origin "${GITHUB_REF_NAME}"
