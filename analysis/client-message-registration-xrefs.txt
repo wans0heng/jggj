@@ -5,6 +5,7 @@ Method records scanned: 170753
 ## Target methods
 0xfaaa9c | GOEGame.TcpClient$$InitAllMsgType | void GOEGame_TcpClient__InitAllMsgType (GOEGame_TcpClient_o* __this, System_Reflection_FieldInfo_array* fields, System_Collections_Generic_List_string__o* ignoreOutputType, const MethodInfo* method);
 0x10d6b0c | GOEGame.Message.MessageBase$$get_MessageID | uint32_t GOEGame_Message_MessageBase__get_MessageID (GOEGame_Message_MessageBase_o* __this, const MethodInfo* method);
+0x12bf13c | GOEGame.Message.MsgParser$$Parse | GOEGame_Message_MessageBase_o* GOEGame_Message_MsgParser__Parse (int32_t msgid, Google_ProtocolBuffers_ICodedInputStream_o* ci, const MethodInfo* method);
 0x17e20d4 | Google.ProtocolBuffers.IMessageBase$$get_MessageID | uint32_t Google_ProtocolBuffers_IMessageBase__get_MessageID (Google_ProtocolBuffers_IMessageBase_o* __this, const MethodInfo* method);
 
 ## Direct branch references (BL/BLR-related immediate targets)
@@ -13,6 +14,9 @@ Method records scanned: 170753
 Direct BL references: 0
 
 ### Target 0x10d6b0c
+Direct BL references: 0
+
+### Target 0x12bf13c
 Direct BL references: 0
 
 ### Target 0x17e20d4
