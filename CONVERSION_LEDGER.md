@@ -43,3 +43,8 @@
 
 ## 本轮新增批次（角色创建/删除）
 直接依据原始C#文件 CSCharacterCreate.cs、SCCharacterCreate.cs、CSCharacterDelete.cs、SCCharacterDelete.cs、CSCharacterDeleteCancel.cs、SCCharacterDeleteCancel.cs 实现6个Kotlin类；新增 CharacterLifecycleProtocolPortTest 覆盖嵌套DIY/角色数据、必填字段、int64大数、MessageID、序列化往返和Reset。所有项目等待CI实际执行后再更新为验证通过。
+
+
+### 2026-12-19 验证更正：重复 int32 列表
+
+对照原始 `ZxProtocol/ProtoRuntime/CodedInputStream.cs` 的 `ReadInt32Array`、`ZxProtocol/ProtoRuntime/CodedOutputStream.cs` 的 `WriteInt32Array`，以及 `ZxProtocol/Messages/DEquipInfo.cs`、`DCharacter.cs` 的 `MergeFrom`：原实现每次遇到 unpacked 重复字段都会重新 new 列表，因此多次 unpacked occurrence 最终只保留最后一个值；单个 packed occurrence 则读取完整列表。此前 `CharacterProtocolPortTest` 对 unpacked 数据要求累积全部元素，测试断言与原始 C# 不符。已在 commit `87271fce0a3bf462db39fdb9e40c7981d64780d9` 修正测试期望，并增加 DEquipInfo packed 输入验证；未修改协议实现。当前该修正尚未取得新的 CI 运行结果，不能标记为验证通过。
