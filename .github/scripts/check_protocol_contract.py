@@ -55,4 +55,19 @@ require('m(4, "casterPosition", "DVector3")' in cast_fire_reply and
         "casterDirection" not in cast_fire_reply,
         "61012 不添加源码未定义的方向字段")
 
+
+# Login and character message schemas migrated from their C# WriteTo methods.
+for token, label in [
+    ('Message(30101, "CSLogin"', "30101 登录请求定义已迁移"),
+    ('Message(30102, "SCLogin"', "30102 登录响应定义已迁移"),
+    ('Message(30201, "CSCharacterQuery"', "30201 角色查询请求定义已迁移"),
+    ('Message(30202, "SCCharacterQuery"', "30202 角色查询响应定义已迁移"),
+    ('Message(30207, "CSCharacterLogin"', "30207 角色登录请求定义已迁移"),
+    ('Message(30208, "SCCharacterLogin"', "30208 角色登录响应定义已迁移"),
+    ('m(1, "characters", "DCharacter", repeated = true)', "角色列表 field 1 为重复 DCharacter"),
+    ('"DCharacter" to listOf(', "DCharacter 嵌套数据结构已登记"),
+    ('m(22, "deviceRam", "string"), v(22, "platformOS")', "登录请求末尾字段 21/22 保持原始编号"),
+]:
+    require(token in catalog, label)
+
 print("所有静态协议回归检查通过。")
