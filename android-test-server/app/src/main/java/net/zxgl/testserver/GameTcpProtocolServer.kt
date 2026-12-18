@@ -28,6 +28,7 @@ class GameTcpProtocolServer(
         private const val MAX_CLIENTS = 8
 
         private const val CS_LOGIN = 30101
+        private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_CHARACTER_QUERY = 30201
         private const val CS_CHARACTER_CREATE = 30203
         private const val CS_CHARACTER_LOGIN = 30207
@@ -38,6 +39,7 @@ class GameTcpProtocolServer(
         private const val CS_GET_MAGIC_INFO = 32901
 
         private const val SC_LOGIN = 30102
+        private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_CHARACTER_QUERY = 30202
         private const val SC_CHARACTER_CREATE = 30204
         private const val SC_CHARACTER_LOGIN = 30208
@@ -133,6 +135,34 @@ class GameTcpProtocolServer(
                             ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
                             send(output, SC_LOGIN, scLogin())
                         }
+                        CS_ACCOUNT_RECONNECT -> {
+                            // CSAccountReconnect: field 3=uid, field 12=humanId.
+                            // Tags are cross-checked against the generated client message and C# source.
+                            val uid = Proto.readStringField(payload, 3).orEmpty()
+                            val humanId = Proto.readVarintField(payload, 12) ?: 0L
+                            val account = database.findAccount(uid)
+                            val roleById = if (humanId > 0L) database.findRoleById(humanId) else null
+                            val ownedRole = if (account != null && humanId > 0L) database.findOwnedRole(account.id, humanId) else null
+                            val resultCode = when {
+                                uid.isBlank() || humanId <= 0L || roleById == null -> 35006
+                                account == null || roleById.accountId != account.id -> 35005
+                                ownedRole == null -> 35006
+                                else -> 0
+                            }
+                            if (resultCode == 0) {
+                                val validAccount = checkNotNull(account)
+                                val validRole = checkNotNull(ownedRole)
+                                activeAccountId = validAccount.id
+                                activeRoleId = validRole.id
+                                database.markRoleLogin(validRole.id)
+                                ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
+                            } else {
+                                activeAccountId = null
+                                activeRoleId = null
+                                ServerLog.add(context, "CSAccountReconnect 拒绝：roleId=" + humanId + " result=" + resultCode)
+                            }
+                            send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
+                        }
                         CS_CHARACTER_QUERY -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
                             val role = database.ensureDefaultRole(accountId)
@@ -222,6 +252,15 @@ class GameTcpProtocolServer(
         int64(3, 0)
         int64(4, System.currentTimeMillis() / 1000L)
         int32(5, 0)
+    }
+    /** SCAccountReconnectResult(30104): fields 1/4/5/6 are ResultCode/ServerTime/TimeZone/Serverid. */
+    private fun scAccountReconnectResult(resultCode: Int): ByteArray = Proto.message {
+        int32(1, resultCode)
+        if (resultCode == 0) {
+            int64(4, System.currentTimeMillis())
+            int32(5, 8)
+            int32(6, 1001)
+        }
     }
 
     private fun scCharacterQuery(roleData: GameDatabase.Role): ByteArray {
