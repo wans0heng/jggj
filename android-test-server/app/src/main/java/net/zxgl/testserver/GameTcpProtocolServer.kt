@@ -193,6 +193,7 @@ class GameTcpProtocolServer(
                             val account = database.loginOrCreateAccount(uid)
                             activeAccountId = account.id
                             activeRoleId = null // a new account login invalidates any prior role session on this socket
+                            questBootstrapSent = false
                             ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
                             send(output, SC_LOGIN, scLogin())
                         }
@@ -215,7 +216,9 @@ class GameTcpProtocolServer(
                                 val validRole = checkNotNull(ownedRole)
                                 activeAccountId = validAccount.id
                                 activeRoleId = validRole.id
+                                questBootstrapSent = false
                                 database.markRoleLogin(validRole.id)
+                                database.ensureQuestState(validRole.id)
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
                             } else {
                                 activeAccountId = null
@@ -334,6 +337,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId")
                             } else {
                                 activeRoleId = role.id
+                                questBootstrapSent = false
                                 database.markRoleLogin(role.id)
                                 database.ensureQuestState(role.id)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
@@ -683,10 +687,9 @@ class GameTcpProtocolServer(
             ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state} progress=${current.progress}")
             return
         }
-        send(output, SC_UPDATE_QUEST, scUpdateQuest(current, forceZeroTime = true).let {
-            // Submitted confirmation has state=3 and explicit acceptTime=0.
-            Proto.message { bytes(1, Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }) }
-        })
+        // Submitted confirmation has state=3 and explicit acceptTime=0.
+        val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
+        send(output, SC_UPDATE_QUEST, Proto.message { bytes(1, submittedInfo) })
         val next = QuestCatalog.nextOf(quest.sn)
         if (next == null) {
             database.saveQuestState(roleId, 0, -1, 0, 0)
