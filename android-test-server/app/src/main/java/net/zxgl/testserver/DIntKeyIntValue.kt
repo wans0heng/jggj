@@ -33,7 +33,7 @@ class DIntKeyIntValue {
         return w.toByteArray()
     }
 
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) {
             when (reader.readTag() ?: return) {
                 8L -> { keyValue = reader.readInt32(); hasKey = true }
