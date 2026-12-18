@@ -240,8 +240,11 @@ class ProtoWireRuntimeTest {
     fun messageHeaderAndNoTagSizeCalculationsMatchSourceWriter() {
         val writer = ProtoWireRuntime.Writer()
         writer.messageHeader(9, 300)
+        // messageHeader writes only the tag and length prefix; the message
+        // payload is written by the caller afterwards.
         assertEquals(
-            ProtoWireRuntime.computeMessageSize(9, 300),
+            ProtoWireRuntime.computeTagSize(9) +
+                ProtoWireRuntime.computeMessageSizeNoTag(300) - 300,
             writer.position
         )
         assertEquals(
