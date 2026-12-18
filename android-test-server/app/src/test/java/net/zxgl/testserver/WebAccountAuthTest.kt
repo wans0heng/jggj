@@ -1,6 +1,6 @@
 package net.zxgl.testserver
 
-import android.util.Base64
+import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -18,7 +18,11 @@ class WebAccountAuthTest {
         val spec = PBEKeySpec(password, salt, WebAccountAuth.PBKDF2_ITERATIONS, WebAccountAuth.HASH_BITS)
         return try {
             val hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            Base64.encodeToString(salt, Base64.NO_WRAP) to Base64.encodeToString(hash, Base64.NO_WRAP)
+            try {
+                Base64.getEncoder().encodeToString(salt) to Base64.getEncoder().encodeToString(hash)
+            } finally {
+                hash.fill(0)
+            }
         } finally {
             spec.clearPassword()
             salt.fill(0)
@@ -36,8 +40,8 @@ class WebAccountAuthTest {
     fun rejectsMissingMalformedAndWrongSizedCredentialRecords() {
         assertFalse(WebAccountAuth.verifyPassword("password".toCharArray(), null, null))
         assertFalse(WebAccountAuth.verifyPassword("password".toCharArray(), "!", "!!"))
-        val shortSalt = Base64.encodeToString(byteArrayOf(1, 2, 3), Base64.NO_WRAP)
-        val hash = Base64.encodeToString(ByteArray(32), Base64.NO_WRAP)
+        val shortSalt = Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))
+        val hash = Base64.getEncoder().encodeToString(ByteArray(32))
         assertFalse(WebAccountAuth.verifyPassword("password".toCharArray(), shortSalt, hash))
     }
 
