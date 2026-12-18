@@ -176,7 +176,7 @@ jobs:
               lines += [f"## {name}",f"- bytes={info.file_size} - UnityPy error: {type(e).__name__}: {str(e)[:300]}"]
           lines += ["","## Aggregate object types",str(dict(totals)),"","## Non-empty TextAssets saved for in-run static follow-up"]
           lines += [f"- {n} -> {p} ({size} bytes, sha256={sha})" for n,p,size,sha in saved] or ["- None"]
-          report="\\n".join(lines)+"\\n"
+          report="\n".join(lines)+"\n"
           pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text(report)
           print(report)
           PY
