@@ -26,12 +26,12 @@ questSn	exp	copper	items
         assertEquals(100011, first.goalSn)
         assertEquals(30111001, first.npcSpawnSn)
         assertEquals(1, first.need)
-        assertEquals(0, first.rewardExp)
+        assertEquals(0, first.rewardExp ?: -1)
 
         val kill = parsed.rows[1]
         assertEquals(10, kill.need)
         assertEquals(30121001, kill.monsterSn)
-        assertEquals(150, kill.rewardExp)
+        assertEquals(150, kill.rewardExp ?: -1)
         assertEquals(20, kill.rewardCopper)
         assertEquals(listOf(203562, 203930), kill.rewardItems.map { it.sn })
         assertEquals(listOf(3, 2), kill.rewardItems.map { it.quality })
@@ -46,7 +46,7 @@ questSn	exp	copper	items
             "questSn\texp\tcopper\titems\n10003\t0\t7\t203327:1"
         )
         val row = parsed.rows.single()
-        assertEquals(0, row.rewardExp)
+        assertEquals(0, row.rewardExp ?: -1)
         assertEquals(7, row.rewardCopper)
         assertEquals(0, row.rewardItems.single().quality)
         assertEquals(999, row.rewardItems.single().overlap)
