@@ -292,3 +292,5 @@
 - 已按 C# `Build30210` 的字段号和数值补齐完整结构；背包内物品仍由后续 `30001` 同步，不混入初始化模板。`scInitRoleBase` 的 characterSn/level/hp/mp/xp 初始字段也对齐 C# 固定值。
 - 修改提交：`7e0a62bec0c61633b2b593d4ee255e7c38018619`、`9caa7e5611ee8f2dd2f7f1219c830272cc56ce3e`。
 - 状态：已推送，等待 CI；尚未真实客户端回归。
+
+- 验证结果：Android CI run `50376915800` 全部成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与上传）；签名 APK run `50376915811` 全部成功并发布 private test release。以上仅证明构建/单测通过，不等于真实客户端进场验证。
