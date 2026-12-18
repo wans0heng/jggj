@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicInteger
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
@@ -126,6 +127,7 @@ class GameTcpProtocolServer(
         private const val SC_MONSTER_DROP_AWARD = 60041
         private const val SC_PICKUP_DROP_ITEM = 60097
         private const val SC_UPDATE_XP = 61307
+        private const val SC_ROLE_DEATH = 61320
         private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
@@ -240,8 +242,8 @@ class GameTcpProtocolServer(
             var currentLevel = 1
             var currentXp = 0f
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
-            val monsterHp = mutableMapOf<Long, Float>()
-            val deadMonsterIds = mutableSetOf<Long>()
+            val monsterHp = java.util.concurrent.ConcurrentHashMap<Long, Float>()
+            val deadMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
             var lastCastTick = 0L
@@ -249,6 +251,11 @@ class GameTcpProtocolServer(
             var lastCastTarget = 0L
             var lastCastIsFire = false
             val castCooldowns = mutableMapOf<Int, Long>()
+            val stateLock = Any()
+            val isDead = java.util.concurrent.atomic.AtomicBoolean(false)
+            val deadCount = AtomicInteger(0)
+            val monsterRespawnAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+            val nextMonsterAttackAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
             fun refreshSceneMonsters(): Pair<Int, Int> {
                 val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
                     .filter { it.spawnSn.toLong() !in deadMonsterIds }
@@ -275,8 +282,10 @@ class GameTcpProtocolServer(
                 while (currentXp >= expForLevel(currentLevel) && guard++ < 30) {
                     currentXp -= expForLevel(currentLevel).toFloat()
                     currentLevel++
-                    maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
-                    currentHp = maxHp
+                    synchronized(stateLock) {
+                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
+                        currentHp = maxHp
+                    }
                     database.updateRoleLevel(roleId, currentLevel)
                     send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                     send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId) })
@@ -383,6 +392,7 @@ class GameTcpProtocolServer(
                 if (newHp > 0f) monsterHp[targetId] = newHp else {
                     monsterHp.remove(targetId)
                     deadMonsterIds.add(targetId)
+                    monsterRespawnAt[targetId] = System.currentTimeMillis() + 25_000L
                 }
                 send(output, SC_UPDATE_HP, Proto.message {
                     int64(1, targetId)
@@ -427,6 +437,83 @@ class GameTcpProtocolServer(
                     }.start()
                 }
             }
+
+            val monsterAiThread = Thread {
+                while (running.get() && !client.isClosed) {
+                    try {
+                        Thread.sleep(500L)
+                        val roleId = activeRoleId ?: continue
+                        if (currentSceneSn != TEST_SCENE_SN) continue
+                        val now = System.currentTimeMillis()
+
+                        // 25 秒重生：玩家仍在 100m 范围内时重新下发同一 spawnSn。
+                        sceneMonsterSpawns.forEach { spawn ->
+                            val id = spawn.spawnSn.toLong()
+                            val respawnAt = monsterRespawnAt[id] ?: 0L
+                            if (respawnAt > 0L && now >= respawnAt) {
+                                val dx = currentX - spawn.x
+                                val dz = currentZ - spawn.z
+                                if (dx * dx + dz * dz <= 100f * 100f && deadMonsterIds.remove(id)) {
+                                    monsterRespawnAt.remove(id)
+                                    monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
+                                    nextMonsterAttackAt.remove(id)
+                                    if (sentMonsterIds.add(id)) {
+                                        send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(listOf(spawn)))
+                                    }
+                                    ServerLog.add(context, "怪物重生：spawnSn=$id")
+                                }
+                            }
+                        }
+
+                        if (isDead.get()) continue
+                        sceneMonsterSpawns.forEach { spawn ->
+                            val id = spawn.spawnSn.toLong()
+                            if (id !in sentMonsterIds || id !in monsterHp || id in deadMonsterIds) return@forEach
+                            val dx = currentX - spawn.x
+                            val dz = currentZ - spawn.z
+                            if (dx * dx + dz * dz > 8f * 8f) return@forEach
+                            val nextAttack = nextMonsterAttackAt[id] ?: 0L
+                            if (now < nextAttack) return@forEach
+                            nextMonsterAttackAt[id] = now + 3_200L
+                            val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
+                            val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
+                            val casterPos = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
+                            send(output, SC_CAST_FIRE, Proto.message {
+                                int64(1, id)
+                                int32(2, 301501)
+                                bytes(3, castTarget)
+                                bytes(4, casterPos)
+                            })
+                            Thread {
+                                try {
+                                    Thread.sleep(550L)
+                                    synchronized(stateLock) {
+                                        if (activeRoleId != roleId || currentSceneSn != TEST_SCENE_SN || isDead.get()) return@synchronized
+                                        val hitDx = currentX - spawn.x
+                                        val hitDz = currentZ - spawn.z
+                                        if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
+                                        val damage = kotlin.random.Random.Default.nextInt(3, 8)
+                                        currentHp = maxOf(0f, currentHp - damage)
+                                        if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
+                                            val count = deadCount.incrementAndGet()
+                                            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) })
+                                            send(output, SC_ROLE_DEATH, scRoleDeath(spawn, count))
+                                            ServerLog.add(context, "角色死亡：roleId=$roleId killer=${spawn.creatureSn}/${spawn.name} deadCount=$count")
+                                        } else {
+                                            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, id) })
+                                            val effect = Proto.message { int32(1, 1); int32(2, 0); int64(3, roleId); int32(4, damage); float32(6, currentHp); int64(9, id) }
+                                            send(output, SC_MAGIC_EFFECT, Proto.message { int64(1, id); int32(2, 301501); int64(3, id); bytes(4, effect) })
+                                        }
+                                    }
+                                } catch (_: Exception) { }
+                            }.start()
+                        }
+                    } catch (_: InterruptedException) { break } catch (ex: Exception) {
+                        ServerLog.add(context, "怪物 AI tick 异常：${ex.message}")
+                    }
+                }
+            }.apply { isDaemon = true; name = "zx-monster-ai" }
+            monsterAiThread.start()
 
             try {
                 while (running.get() && !client.isClosed && !closeAfterLogout) {
@@ -630,8 +717,11 @@ class GameTcpProtocolServer(
                         CS_REVIVE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("复活前尚未登录角色")
                             val reviveType = (Proto.readVarintField(payload, 1) ?: 1L).toInt()
-                            currentHp = maxHp
-                            currentMp = maxMp
+                            synchronized(stateLock) {
+                                currentHp = maxHp
+                                currentMp = maxMp
+                                isDead.set(false)
+                            }
                             send(output, SC_REVIVE, Proto.message {
                                 int64(1, roleId)
                                 float32(2, currentHp)
@@ -739,13 +829,15 @@ class GameTcpProtocolServer(
                                 val hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
                                 if (hpHealPerItem > 0) {
                                     val heal = hpHealPerItem.toFloat() * count
-                                    currentHp = minOf(maxHp, currentHp + heal)
-                                    send(output, SC_UPDATE_HP, Proto.message {
+                                    synchronized(stateLock) {
+                                        currentHp = minOf(maxHp, currentHp + heal)
+                                        send(output, SC_UPDATE_HP, Proto.message {
                                         int64(1, roleId)
                                         int32(2, 2)
                                         float32(4, currentHp)
                                         int64(5, roleId)
-                                    })
+                                        })
+                                    }
                                     ServerLog.add(context, "物品效果：itemSn=${change.item.itemSn} 每件回血=${hpHealPerItem} 数量=$count")
                                 }
                             }
@@ -1175,6 +1267,14 @@ class GameTcpProtocolServer(
         int32(2, 1)
         roleAttributes(level).forEach { (key, value) -> bytes(3, attributeEntry(key, value)) }
         bool(4, false)
+    }
+
+    private fun scRoleDeath(spawn: SceneMonsterSpawn, count: Int): ByteArray = Proto.message {
+        int64(1, spawn.creatureSn.toLong())
+        string(2, spawn.name)
+        int32(3, 2)
+        int32(7, 0)
+        int32(12, count)
     }
 
     private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int): ByteArray = Proto.message {
