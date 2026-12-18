@@ -55,3 +55,22 @@ The current analysis workflow has now been expanded to extract the full `ServerD
 2. Correlate parser calls with JSON key strings and HTTP response envelopes.
 3. Confirm current-APK message registry population and login/role message types before changing TCP IDs.
 4. Only then make minimal gateway response-shape changes and validate them against the original client.
+
+
+## Additional findings from direct ARM64 instruction review
+
+The focused disassembly gives more precise behavior than the initial symbol index:
+
+- `SetSelectServerJson(JsonData)` at RVA `0xe7ab44` directly calls `parseServerJson(JsonData)` at `0xe79200`, then stores the returned `ServerData` object at the `ServerDataMgr` instance field offset `+0x30` (decimal 48).
+- `parseServerData(JsonData)` at RVA `0xe79670` directly calls `parseServerJson` and then compares/uses parsed object state before returning. This confirms that the JSON-to-model conversion is centralized in `parseServerJson`.
+- `ParseRecommendConfig(JsonData)` at RVA `0xe79ba8` treats its input as a collection, obtains its count, iterates indexed entries, calls `parseServerData` for each item, and inserts parsed results into manager-owned collections. Thus the recommended-server endpoint must return the expected collection shape, not just an arbitrary server object.
+- `ParseServerConfig(JsonData)` at RVA `0xe797d0` checks/iterates its JSON input and uses LitJson indexed/keyed accessors. Its exact property names still need to be recovered from string-literal pointer mapping.
+- `ServerDataMgr` also exposes `ParseMyServerConfig`, `GetIdListByPage`, `GetServerData`, `GetSelectServerData`, `IsHaveMyServer`, and page-loading methods in the current APK symbol index. This indicates that the server-selection subsystem has separate recommended, all-server, and prior/my-server state paths.
+
+## Consequence for the current gateway
+
+The current `recommendServer()` response includes both `serverLists` and a single `server` object. The native `ParseRecommendConfig` behavior supports keeping a list/array for the recommended-server path; returning only a bare object would be incompatible.
+
+The current `serverPage()` response also exposes `serverLists`, but the native parser's exact response-envelope key and the per-entry fields are not yet proven for every endpoint. Do not remove compatibility aliases or change the response envelope until the remaining model/string-literal extraction finishes.
+
+The current workflow's next run is intended to add full `ServerData` / `MyServerData` declarations and a broader server-related string index; the currently completed run predates that workflow edit.
