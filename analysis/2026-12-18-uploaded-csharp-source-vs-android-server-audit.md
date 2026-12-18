@@ -145,3 +145,59 @@ The earlier CIL analysis resolved actual MethodDef calls (not just string hits):
 4. Compare Android 30209/30210 role initialization fields against the C# source and client IL2CPP types; the current schema dump does not yet contain authoritative `DHuman` / `SCInitRoleDetailData` declarations.
 5. Only after client call-order evidence is available, decide whether Android's default-role creation on TCP 30201 should change. The C# source does not auto-create on query, but that alone does not prove the original client expects that behavior.
 6. Diagnose the Actions report-commit failure independently; keep the already-built APK and client static-analysis findings clearly distinguished from on-device validation.
+
+
+## Follow-up: 30209 / 30210 role initialization corrections (2026-12-18)
+
+Direct inspection of the uploaded C# message classes and `ZxGame/Build60001.cs` exposed concrete differences in the Android Kotlin response builders.
+
+### 30209 SCInitRoleBaseData
+
+C# `DHuman.WriteTo` confirms:
+- field 1 id, 2 name, 3 characterSn, 4 profession, 5 level
+- field 6 nested `DMagicInfo`
+- field 8 createTime (int64)
+- field 9 nested `DDressSelect`
+- fields 11/12/13 are float HP/MP/XP
+
+C# `SCInitRoleBaseData.WriteTo` confirms:
+- field 1 human
+- fields 2/3 server open/current time (int64)
+- field 4 timezone
+- fields 5/6 world and center world level
+- field 7 downloadAward
+- fields 8/9 world creature levels
+
+The previous Android builder omitted DHuman fields 6 and 9, sent time values in seconds, used timezone 0, world levels 1, and HP/MP 100/100. C# `Build60001.Build30209` supplies the initial MagicInfo block, DressSelect bytes `080310001802`, millisecond timestamps, timezone 8, world levels 90/90, creature levels 1/1, and HP/MP 150/120. Android `scInitRoleBase` was aligned to those values and the exact initial nested blocks in commit `0d95bfb7ddc47937cdb598733947aee86d02540a`.
+
+### 30210 SCInitRoleDetailData
+
+A definite field-number bug was found:
+- C# `SCInitRoleDetailData.WriteTo` writes repeated `DItemUseInfo` messages on **field 4**.
+- C# writes the singular `DUnionLoginInfo` message on **field 10**.
+- `DItemUseInfo` itself has field 2 `sn` and field 3 `used`.
+- `DUnionLoginInfo` has field 1 `unionId`, field 3 `joinUnionCd`, field 4 `commander`, and field 6 `unionLevel`.
+
+Android had incorrectly put each DItemUseInfo entry on field 10, colliding with the singular union-login structure. It now emits use-info entries on field 4 and a separate default union-login message on field 10 (commit `cd99c4e475335f4300fb8ef86697425330b7e861`).
+
+C# `Build60001.Build30210` also defines four initial bag descriptors:
+- type 1, page 1, 48 grids, unlock count 0
+- type 2, page 1, 30 grids, unlock count 0
+- type 10, no page
+- type 3, page 1, 48 grids, unlock count 1
+
+Android previously sent only one type-1 bag and used page id 0 / grid count 30 / unlock count 1. Its initial bag descriptors were aligned to the four C# descriptors in commit `6786f34c44a0d3b91117a5ea501eedeabc701f48`. Inventory item data continues to be restored through the subsequent SC_ITEM_CHANGE messages, so the bag descriptor itself does not duplicate the item records.
+
+The C# `SCInitRoleDetailData.IsInitialized` implementation does **not** require BagList or UseInfoList to be non-empty; it only validates nested entries when lists are present. The previous Kotlin comment claimed non-empty lists were required and was corrected in commit `54fa6109a6791c4181696e9bf737f1f261fe1e27`.
+
+### Build verification state
+
+- The 30209 alignment build (run **50225162872**, commit `0d95bfb...`) completed successfully.
+- The 30210 field-mapping build (run **50225206563**, commit `cd99c4e...`) was in progress at the last check.
+- The later bag-descriptor build (run **50225271537**, commit `6786f34...`) was in progress at the last check.
+- The latest comment-only build (run **50225288331**, commit `54fa610...`) was queued at the last check.
+- These are CI builds only. No physical-device login, role creation, scene entry, or live packet verification is claimed.
+
+### Remaining 30210 comparison
+
+The C# reference builder populates additional optional sections in 30210 (equipment slot declarations, qigong, union, pet battle, activity/function-open, cooldown, power, title, payment, dress selection, first-login and other flags). The Android response currently mirrors the bag descriptors, use-info and union-login subset rather than the full C# default-state payload. This is a known remaining compatibility gap to assess against client consumption and the original private-server reference packet; do not infer that all omitted sections are mandatory merely because the C# builder sends them.
