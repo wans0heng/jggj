@@ -1,0 +1,64 @@
+name: Android Test Server CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - server-0.5.17-protocol-repair
+    paths:
+      - "android-test-server/**"
+      - ".github/workflows/android-test-server-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-test-server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Build Android test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: android-test-server
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Prepare APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-output
+          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk ci-output/zx.server0.5.18.apk
+          cd ci-output
+          sha256sum zx.server0.5.18.apk > SHA256SUMS.txt
+          {
+            echo "Build: ${GITHUB_RUN_NUMBER}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Signing: Android debug key (CI test only)"
+            echo "Version: 0.5.18 (versionCode 70)"
+          } > BUILD_INFO.txt
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zx-server-0.5.18-ci-${{ github.run_number }}
+          path: ci-output/*
+          if-no-files-found: error
+          retention-days: 30
