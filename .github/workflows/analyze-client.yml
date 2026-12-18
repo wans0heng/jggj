@@ -189,8 +189,8 @@ jobs:
             targets=["TcpClient","GameClient","ServiceRequest","ServiceResponse","PreLoginCallback","LoginCallback","GetRoleInfoListCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","MessageBase","IMessageBase","DVector3","DVector2"]
             lines.append("\n===== FULL CLIENT TYPE DECLARATIONS =====")
             for target in targets:
-              lines.append("\\n--- TYPE "+target+" ---")
-              pattern=r"(?m)^.{0,160}\b(?:class|struct)\s+"+re.escape(target)+r"(?:\b|[.<])[^\n]*TypeDefIndex:\s*\d+[^\n]*"
+              lines.append("\n--- TYPE "+target+" ---")
+              pattern=r"(?m)^.*\b(?:class|struct)\s+"+re.escape(target)+r"(?:\b|[.<])[^\n]*(?:TypeDefIndex:\s*\d+)?[^\n]*"
               matches=list(re.finditer(pattern,text))
               if not matches:
                 lines.append("TYPE DECLARATION NOT FOUND")
@@ -227,6 +227,8 @@ jobs:
           git add analysis/client-protocol-message-schemas.txt analysis/client-jadx-relevant.txt
           if ! git diff --cached --quiet; then
             git commit -m "Save extracted client login and role analysis"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No client analysis changes to commit"
