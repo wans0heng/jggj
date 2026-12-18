@@ -594,12 +594,15 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     when (messageId) {
                         CS_LOGIN -> {
-                            val uid = Proto.readStringField(payload, 3).orEmpty()
+                            // Match original C# Login.cs: parse uid(field 3) and token(field 4),
+                            // consume unknown fields safely, but do not invent token validation.
+                            val identity = CSLoginIdentity.parse(payload)
+                            val uid = identity.uid
                             val account = database.loginOrCreateAccount(uid)
                             activeAccountId = account.id
                             activeRoleId = null // a new account login invalidates any prior role session on this socket
                             questBootstrapSent = false
-                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
+                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} tokenPresent=${identity.token.isNotEmpty()} accountId=${account.id}")
                             send(output, SC_LOGIN, scLogin())
                         }
                         CS_ACCOUNT_RECONNECT -> {
