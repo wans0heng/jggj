@@ -229,4 +229,10 @@ class ProtoWireRuntimeTest {
         val reader = ProtoWireRuntime.Reader(byteArrayOf(1))
         assertThrows(ProtoWireRuntime.ParseException::class.java) { reader.pushLimit(-1) }
     }
+    @Test
+    fun malformedUtf8UsesReplacementCharacterLikeDotNetDecoder() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(2, 0xc3.toByte(), 0x28))
+        assertEquals(String(charArrayOf(0xfffd.toChar(), '(')), reader.readString())
+        assertTrue(reader.isAtEnd)
+    }
 }
