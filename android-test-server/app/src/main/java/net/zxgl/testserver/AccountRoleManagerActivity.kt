@@ -57,7 +57,7 @@ class AccountRoleManagerActivity : Activity() {
         searchCard.addView(label("账号查询"))
         uidInput = EditText(this).apply {
             hint = "输入客户端 UID"
-            singleLine = true
+            setSingleLine(true)
             textSize = 15f
             setTextColor(ink)
             setPadding(dp(12), dp(8), dp(12), dp(8))
