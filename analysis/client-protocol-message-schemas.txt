@@ -863,42 +863,61 @@ ue, const MethodInfo* method);", "TypeSignature": "vifi" }, { "Address": 2152704
 sInitialized", "Signature": "bool GOEGame_Message_DVector2__get_IsInitialized (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527056, "Name": "GOEGame.Message.DVector2$$WriteTo", "Signature": "void GOEGame_Message_DVector2__WriteTo (GOEGame_Message_DVector2_o* __this, Google_ProtocolBuffers_ICodedOutputStream_o* output, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 21527428, "Name": "GOEGame.Message.DVector2$$Reset", "Signature": "void GOEGame_Message_DVector2__Reset (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 21527448, "Name": "GOEGame.Message.DVector2$$get_SerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__get_SerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527472, "Name": "GOEGame.Message.DVector2$$CalcSerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__CalcSerialize
 or2__get_IsInitialized (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527056, "Name": "GOEGame.Message.DVector2$$WriteTo", "Signature": "void GOEGame_Message_DVector2__WriteTo (GOEGame_Message_DVector2_o* __this, Google_ProtocolBuffers_ICodedOutputStream_o* output, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 21527428, "Name": "GOEGame.Message.DVector2$$Reset", "Signature": "void GOEGame_Message_DVector2__Reset (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 21527448, "Name": "GOEGame.Message.DVector2$$get_SerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__get_SerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527472, "Name": "GOEGame.Message.DVector2$$CalcSerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__CalcSerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* 
 sage_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527056, "Name": "GOEGame.Message.DVector2$$WriteTo", "Signature": "void GOEGame_Message_DVector2__WriteTo (GOEGame_Message_DVector2_o* __this, Google_ProtocolBuffers_ICodedOutputStream_o* output, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 21527428, "Name": "GOEGame.Message.DVector2$$Reset", "Signature": "void GOEGame_Message_DVector2__Reset (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 21527448, "Name": "GOEGame.Message.DVector2$$get_SerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__get_SerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527472, "Name": "GOEGame.Message.DVector2$$CalcSerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__CalcSerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "
-\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====
-\n--- UI_LoginServer ---
+
+===== ROLE / LOGIN UI CLASS DECLARATIONS =====
+
+--- UI_LoginServer ---
 NO CLASS DECLARATION
-\n--- UI_Login ---
+
+--- UI_Login ---
 NO CLASS DECLARATION
-\n--- UI_SelectServer ---
+
+--- UI_SelectServer ---
 NO CLASS DECLARATION
-\n--- UI_CreateRole ---
+
+--- UI_CreateRole ---
 NO CLASS DECLARATION
-\n--- UI_ChooseRole ---
+
+--- UI_ChooseRole ---
 NO CLASS DECLARATION
-\n--- LoginGateway ---
+
+--- LoginGateway ---
 NO CLASS DECLARATION
-\n--- LoginMod ---
+
+--- LoginMod ---
 NO CLASS DECLARATION
-\n--- RoleMod ---
+
+--- RoleMod ---
 NO CLASS DECLARATION
-\n--- RoleManager ---
+
+--- RoleManager ---
 NO CLASS DECLARATION
-\n--- Character ---
+
+--- Character ---
 NO CLASS DECLARATION
-\n--- Role ---
+
+--- Role ---
 NO CLASS DECLARATION
-\n--- Request_ServerList ---
+
+--- Request_ServerList ---
 NO CLASS DECLARATION
-\n--- Recv_ServerList ---
+
+--- Recv_ServerList ---
 NO CLASS DECLARATION
-\n--- Request_MyServerList ---
+
+--- Request_MyServerList ---
 NO CLASS DECLARATION
-\n--- GetRoleInfoListCallback ---
+
+--- GetRoleInfoListCallback ---
 NO CLASS DECLARATION
-\n--- LoginCallback ---
+
+--- LoginCallback ---
 NO CLASS DECLARATION
-\n--- PreLoginCallback ---
+
+--- PreLoginCallback ---
 NO CLASS DECLARATION
-\n===== ROLE / LOGIN UI METHOD NAME HITS =====
+
+===== ROLE / LOGIN UI METHOD NAME HITS =====
 UI_LoginServer: 0 hits
 UI_Login: 1 hits
  "Value": "Audio_UI_CommonTip_Close"
