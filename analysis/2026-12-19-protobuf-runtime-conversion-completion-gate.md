@@ -126,3 +126,57 @@ Android Test Server CI #32：run `50347784336`，记录时仍在运行；Actions
 - 当前仍未接入 GameTcpProtocolServer，未做设备验证。
 - `ProtoByteString` 已转换为独立不可变类型，但消息字段仍以 ByteArray 承载，完整消息类集成尚未开始。
 - 因此本批仍未完成，下一批仍未开始。
+
+
+## CI #37 实际结果与正式签名包问题（2026-12-19 追加）
+
+最新代码提交：`7809e8b4283b636f740d004f2e8431743cfd68e3`
+
+Android Test Server CI #37（run `50348395386`）最终结论：**success**。
+
+逐步结果：
+- Check protocol contract regression：success
+- Run protobuf runtime unit tests：success
+- Build debug APK：success
+- Prepare APK and checksum：success
+- Upload test APK：success
+
+因此，本批新增 JUnit 测试已由 GitHub Actions 实际执行并通过；这不等于设备端验证，也不代表 runtime 已接入 TCP handler。
+
+正式 APK workflow #364（run `50348395434`）结论：**failure**。日志确认：
+- Kotlin 编译阶段成功；
+- 失败发生在 `:app:packageDebug`；
+- 错误为 `KeytoolException: keystore password was incorrect`；
+- 不是 Protobuf Runtime 代码编译或测试错误。
+- 未生成替代签名密钥，未更换签名配置。
+
+## 基于重新解压源码的复核
+
+本次重新解压的 `源码.zip` 可正常读取以下四个原始文件：
+- `ZxProtocol/ProtoRuntime/ICodedStreams.cs`
+- `ZxProtocol/ProtoRuntime/CodedInputStream.cs`
+- `ZxProtocol/ProtoRuntime/CodedOutputStream.cs`
+- `ZxProtocol/ProtoRuntime/ByteString.cs`
+
+复核确认以下行为仍需在后续集成时保留关注：
+- C# `ReadArray` 只有 wire type 2 使用 packed，其他 wire type 均走单值读取；Kotlin 已按此匹配。
+- C# `ReadLengthDelimArray` 实际只读取一个元素，Kotlin 保留该实现，不将它擅自改成循环读取。
+- C# 输出重复字段逐项写 tag（unpacked），Kotlin对应数组方法保持逐项输出。
+- C# 的 `ReadRawVarint32/64` 循环可能越过嵌套 currentLimit；Kotlin逐字节检查当前 limit，属于明确的安全收紧。
+- C# `PushLimit/PopLimit` 对负数、limit栈配对检查较宽松；Kotlin增加边界与栈顺序检查。
+- C# `ReadBytes` 边界检查不足；Kotlin在当前 limit 和底层数组范围内检查长度。
+- C# EnumArray依赖泛型枚举装箱转换；Kotlin目前数组接口以 Int 表示枚举值，具体消息枚举类型适配仍需在消息类迁移时完成。
+- C# 消息字段使用 ByteString；Kotlin ProtoWireRuntime 当前 Reader/Writer字段承载仍主要是 ByteArray。独立 ProtoByteString 已实现，但尚未与消息类完整集成。
+
+## 当前门禁状态更新
+
+- 原始 C# 四文件已读取并对照：完成。
+- Kotlin基础实现及本批修正：已提交。
+- 自动化单元测试：CI #37 全部通过。
+- Kotlin编译与 Debug APK：CI #37 通过。
+- 正式签名 APK：失败，原 keystore 密码不正确；不更换密钥。
+- 设备端回归：未做。
+- TCP handler 集成：未做。
+- ByteString 与消息字段集成：未做。
+- Protobuf Runtime 整批完成：否。
+- 下一批迁移：未开始。
