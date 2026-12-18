@@ -24,7 +24,7 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y unzip zip python3 curl
+          sudo apt-get install -y unzip zip python3 curl binutils-aarch64-linux-gnu
           mkdir -p tools analysis-output/extracted analysis-output/il2cpp
           curl -fL --retry 3 -o /tmp/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
           unzip -q /tmp/jadx.zip -d tools/jadx
@@ -249,6 +249,54 @@ jobs:
           print(out.read_text()[:24000])
           PY
 
+      - name: Disassemble message registration and TCP methods
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          SCRIPT="analysis-output/il2cpp/script.json"
+          LIB="work/libil2cpp.so"
+          OUT="analysis-output/il2cpp-targeted-disassembly.txt"
+          if [ ! -f "$SCRIPT" ] || [ ! -f "$LIB" ]; then
+            echo "script.json or libil2cpp.so unavailable" > "$OUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          script=pathlib.Path("analysis-output/il2cpp/script.json")
+          lib=pathlib.Path("work/libil2cpp.so")
+          out=pathlib.Path("analysis-output/il2cpp-targeted-disassembly.txt")
+          data=json.loads(script.read_text(errors="ignore"))
+          if isinstance(data,dict):
+            entries=data.get("ScriptMethod", data.get("scriptMethod", data.get("Methods", [])))
+          else:
+            entries=data
+          targets=("GOEGame.TcpClient$InitAllMsgType",
+                   "GOEGame.Message.MsgParser$Parse",
+                   "GOEGame.TcpClient$WriteBuffer",
+                   "GOEGame.TcpClient$ReceivePayload",
+                   "GOEGame.TcpClient$DealMessage",
+                   "GOEGame.Message.MessageBase$get_MessageID",
+                   "GOEGame.NetMod$Connect")
+          found=[]
+          for item in entries if isinstance(entries,list) else []:
+            if not isinstance(item,dict): continue
+            name=item.get("Name","")
+            if any(name==t or name.startswith(t+"$") for t in targets):
+              addr=item.get("Address")
+              if isinstance(addr,int):
+                found.append((name,addr,item.get("Signature",""),item.get("TypeSignature","")))
+          lines=["Targeted IL2CPP ARM64 disassembly","Address values are taken directly from Il2CppDumper script.json."]
+          objdump="aarch64-linux-gnu-objdump"
+          for name,addr,sig,typesig in sorted(found):
+            lines += ["",f"===== {name} =====",f"Address: {addr} (0x{addr:x})",f"Signature: {sig}",f"TypeSignature: {typesig}"]
+            # Il2CppDumper Address is an RVA in this output format.
+            p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x180:x}",str(lib)],capture_output=True,text=True)
+            lines.append(p.stdout[:14000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          if not found: lines.append("No exact target methods found in script.json.")
+          out.write_text("\n".join(lines)+"\n")
+          print("Target methods disassembled:",len(found))
+          PY
       - name: Commit protocol schema report to branch
         if: always()
         env:
@@ -261,7 +309,8 @@ jobs:
           cp analysis-output/jadx-relevant.txt analysis/client-jadx-relevant.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/client-protocol-message-schemas.txt analysis/client-jadx-relevant.txt
+          cp analysis-output/il2cpp-targeted-disassembly.txt analysis/client-il2cpp-targeted-disassembly.txt 2>/dev/null || true
+          git add analysis/client-protocol-message-schemas.txt analysis/client-jadx-relevant.txt analysis/client-il2cpp-targeted-disassembly.txt
           if ! git diff --cached --quiet; then
             git commit -m "Save extracted client login and role analysis"
             git fetch origin "${GITHUB_REF_NAME}"
