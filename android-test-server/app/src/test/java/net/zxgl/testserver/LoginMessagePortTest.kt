@@ -75,7 +75,7 @@ class LoginMessagePortTest {
     }
 
     @Test fun unknownTagsOnlyConsumeTagLikeOriginalCSharpSwitch() {
-        val decoded=SCLogin.parseFrom(byteArrayOf(0x30, 0x01))
+        val decoded=SCLogin.parseFrom(byteArrayOf(0x38, 0x00))
         assertFalse(decoded.hasResultCode)
         assertEquals(0, decoded.serializedSize)
     }
