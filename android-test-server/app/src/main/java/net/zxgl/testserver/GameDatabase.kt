@@ -505,9 +505,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         hairId: Int,
         characterDiy: String
     ): Role? {
-        val safeName = name.trim()
-        if (safeName.isBlank() || safeName.length > 32 || safeName.any { it.isISOControl() }) return null
-        if (characterSn !in 1..2 || profession != characterSn) return null
+        // C# RoleDb.Create stores the supplied name verbatim and does not impose
+        // additional name/CharacterSn validation at this layer.
+        val safeName = name
+        if (profession != characterSn) return null
         val now = System.currentTimeMillis()
         val db = writableDatabase
         db.beginTransaction()
