@@ -279,3 +279,5 @@
 - 状态：已推送，等待 CI；尚未进行真实客户端建角回归。
 
 - 后续继续核对 `Session.CharName` 默认值（C# 为“侠客”）及 `HandleCharCreate` 的字段缺省行为：Kotlin 现对缺失 name 字段使用“侠客”，不再擅自 trim 名称；`RoleDb.Create` 原版不在该层限制名称长度/控制字符或 CharacterSn 范围，Kotlin 对应移除了这些额外限制，并原样保存请求 CharacterSn 到 Profession。显式空字符串仍按原版传入。补充修改提交：`de32a2a2de8ffa6a9d12242ea140de97a30b4011`、`61d25540dd6e578ad77992f73595ebf19d4bfe95`、`a06a6cf6f0d1c2a1819658eb2f1b535d90a05bbc`。
+
+- 验证结果：Android CI run `50376274330` 全部成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与上传）；签名 APK run `50376274407` 全部成功并完成 private test release 发布。覆盖本组角色创建映射/名称规则修改。
