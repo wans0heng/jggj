@@ -231,7 +231,7 @@ jobs:
               for match in matches[:4]:
                 tail=dump_text[match.start():]
                 nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[1:])
-                chunk=tail[:nxt.start()+2] if nxt else tail[:9000]
+                chunk=tail[:nxt.start()+1] if nxt else tail[:9000]
                 lines.append(chunk[:9000])
           script=root/"script.json"
           if script.exists():
@@ -566,6 +566,7 @@ jobs:
               for x in v: walk(x)
           walk(data)
           prefixes=("GOEGame.ServerDataMgr$","GOEGame.ServerData$","GOEGame.MyServerData$",
+                    "GOEGame.NetMod$","GOEGame.TcpClient$",
                     "WMOnePlugin.LoginCallback$","WMOnePlugin.GetRoleInfoListCallback$",
                     "WMOnePlugin.WMOneAndroidCore$","WMOnePlugin.WMOneCore$")
           chosen={}
@@ -590,11 +591,13 @@ jobs:
             for m in matches[:2]:
               tail=text[m.start():]
               nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[1:])
-              chunk=tail[:nxt.start()+2] if nxt else tail[:10000]
+              chunk=tail[:nxt.start()+1] if nxt else tail[:10000]
               lines.append(chunk[:10000])
           lines += ["","## Targeted ARM64 disassembly"]
           objdump="aarch64-linux-gnu-objdump"
-          selected=sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"]))[:100]
+          ordered=sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"]))
+          connect_first=[e for e in ordered if e["Name"] in ("GOEGame.NetMod$Connect","GOEGame.TcpClient$Connect")]
+          selected=connect_first+[e for e in ordered if e not in connect_first][:100]
           for e in selected:
             name=e["Name"]; addr=e["_address_int"]
             lines += ["","### "+name,"RVA: 0x{:x}".format(addr),"Signature: "+e.get("Signature","")]
