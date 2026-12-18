@@ -935,3 +935,11 @@
 - 报告：`analysis/2026-12-19-assetmod-singleton-construction-getter-run10.md`，提交 `9a0f0855ac651a4b424e89f988ed030a6c3344dd`。
 - 下一步工作流增加 `AssetMod..ctor()`（0x10EBC94–0x10EBD0C）与 `Main.OnILAssemblyLoadFinish()`（0x10CB3F4 起）反汇编，提交 `0f81560266263325f4840d47f5c3f37d64450ae4`。
 - 本轮仅静态分析；未修改服务端认证/协议代码，未构建APK、部署或登录测试。
+
+
+### 2026-12-19：加速 AssetMod 构造函数与 IL 程序集回调追踪
+- 原 Run 50413957417（head `0f81560266263325f4840d47f5c3f37d64450ae4`）仍停留在“Disassemble ModuleMgr lifecycle and scan direct callers”步骤；该步骤先对完整 `libil2cpp.so` 执行全量 `llvm-objdump -d`，再做调用点扫描，耗时明显且对本轮目标并非必要。
+- 已优化 `.github/workflows/trace-modulemgr-lifecycle.yml`：去掉全 ELF 全量反汇编和全量调用点扫描，只针对已知 RVA 范围输出 ModuleMgr 生命周期、AssetMod 构造/getter/cctor、`Main.OnILAssemblyLoadFinish`、NetMod 方法。目标方法仍保留独立反汇编文件，避免对 1.8GB 级原始资源做无必要的全量指令解码。
+- 优化提交：`0deafe6e5c3fde32a12825c01bf96a93c80271e2`，该 push 会触发新的针对性 Actions run。
+- 注意：原 Run 50413957417 仍为 in_progress，不能声称失败或成功；本次优化不影响其已运行的旧工作流快照。
+- 本轮没有修改游戏业务代码、服务端认证或协议，没有构建APK、部署或登录测试。
