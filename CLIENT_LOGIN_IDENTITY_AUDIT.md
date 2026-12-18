@@ -78,3 +78,11 @@
 ### 本轮证据边界
 
 这些是归档中的历史运行日志，能够证明当时该客户端与该 C# 测试服之间发生过上述请求/收包；不等于当前 Android APK 已经在真机复测，也不证明网页账号注册已接入客户端。
+
+
+### field 23 回归测试已补充
+
+- 已在 `LoginMessagePortTest.cs` 对应的 Kotlin 测试文件 `LoginMessagePortTest.kt` 增加 `csLoginIdentityIgnoresObservedExtraField23WhenReadingUid`。
+- 测试构造 field 3 UID、field 4 token、field 23 同值字符串，断言 `CSLoginIdentity.parse` 仍只取 field 3/4。
+- 提交：`35d8b42b3ee0de4166953f25deace02354c076da`。
+- CI 尚未发现该提交对应的 push workflow run；因此测试已提交但尚未验证通过。
