@@ -749,7 +749,7 @@ class GameTcpProtocolServer(
                                 })
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
-                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ))
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat()))
                             }
                         }
                         CS_REVIVE -> {
@@ -1698,7 +1698,20 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun scRoleEnterScene(roleData: GameDatabase.Role, sceneSn: Int, x: Float, y: Float, z: Float): ByteArray {
+    private fun scRoleEnterScene(
+        roleData: GameDatabase.Role,
+        sceneSn: Int,
+        x: Float,
+        y: Float,
+        z: Float,
+        hp: Float,
+        maxHp: Float,
+        mp: Float,
+        maxMp: Float,
+        xp: Float,
+        maxXp: Float
+    ): ByteArray {
+        // Field layout follows the supplied C# Build60001.BuildEnterScene implementation.
         val spawn = Proto.message {
             float32(1, x)
             float32(2, y)
@@ -1709,43 +1722,62 @@ class GameTcpProtocolServer(
             float32(2, 0f)
             float32(3, 1f)
         }
+        val aura = Proto.message {
+            int64(1, -1L)
+            int32(2, 1013)
+            int64(3, roleData.id)
+            int64(4, roleData.id)
+            int32(5, 1)
+            int32(6, 0)
+            int32(8, 1)
+            int32(11, 1)
+        }
         val sceneObject = Proto.message {
             int64(1, roleData.id)
-            // Sn intentionally omitted: ActorHero.InitHeroData fills it from HeroMod.CharacterSn.
+            int32(2, 1) // source template scene-object SN
             string(3, roleData.name)
             bytes(4, direction)
             bytes(5, spawn)
             int32(6, roleData.level)
             int32(8, 1) // EWorldObjectType.HUMAN
-            float32(10, 100f)
-            float32(11, 100f)
-            float32(14, 0f)
-            float32(15, 100f)
+            float32(10, hp)
+            float32(11, maxHp)
+            int32(12, 1) // faction
+            bytes(13, aura)
+            float32(14, xp)
+            float32(15, maxXp)
             float32(16, 5f)
-            float32(22, 100f)
-            float32(23, 100f)
+            float32(17, 0f)
+            int32(18, 0)
+            int32(20, 0)
+            float32(22, mp)
+            float32(23, maxMp)
+            int32(24, 100)
         }
         val sceneRoleStruct = Proto.message {
             bytes(1, sceneObject)
-            int32(13, 0) // EPKMode.PEACE
-            int32(16, roleData.profession)
+            int32(2, 0) // teamId
             bytes(6, scHumanModel(roleData.id))
-            int32(25, 0)
+            int32(9, 0) // power
+            int32(13, 1) // EPKMode.PEACE
+            int32(14, 0) // evil
+            int32(16, roleData.profession)
+            int32(25, 0) // isServerHosting
         }
         val sceneRole = Proto.message {
-            float32(1, 100f)
-            float32(2, 0f)
+            float32(1, hp)
+            float32(2, xp)
+            float32(3, 0f)
             bytes(4, spawn)
             bytes(5, sceneRoleStruct)
-            float32(8, 0f)
+            float32(8, 4f)
             float32(9, 0f)
             float32(10, 5f)
-            float32(11, 100f)
+            float32(11, mp)
             bytes(12, direction)
-            float32(13, 5f)
         }
         val stage = Proto.message {
-            int64(1, 1L)
+            int64(1, (1L shl 32) or (sceneSn.toLong() and 0xffffffffL))
             int32(2, sceneSn)
             bytes(3, spawn)
             bytes(4, direction)
@@ -1754,10 +1786,8 @@ class GameTcpProtocolServer(
         return Proto.message {
             bytes(1, stage)
             bytes(2, sceneRole)
-            bytes(3, spawn)
             int32(4, 1) // EChangeSceneType.LOGIN
-            int32(5, 0)
-            bool(6, false)
+            int32(6, 1) // hostingServerMsg
         }
     }
 
