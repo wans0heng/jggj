@@ -515,6 +515,60 @@ NOT FOUND IN DUMP OR METADATA OUTPUT
 [il2cpp.h] _t static_data; uintptr_t data; struct System_Runtime_Remoting_Messaging_IMessageSink_o* server_context_sink_chain; struct System_Runtime_Remoting_Messaging_IMessageSink_o* client_context_sink_chain; struct System_Collections_Generic_List_IContextProperty__o* context_properties; struct System_LocalDataStoreHolder_o* _localDataStore; struct System_Runtime_Remoting_Contexts_DynamicPropertyCollection_o
 [il2cpp.h] s fields; }; struct System_Runtime_Remoting_Contexts_Context_StaticFields { struct System_Object_array* local_slots; struct System_Runtime_Remoting_Messaging_IMessageSink_o* default_server_context_sink; int32_t global_count; struct System_LocalDataStoreMgr_o* _localDataStoreMgr; struct System_Runtime_Remoting_Contexts_DynamicPropertyCollection_o* global_dynamic_properties; }; struct System_Runtime_Re
 
+===== SEARCH MessageBase =====
+[dump.cs] ont>..ctor |-Action<GameObject>..ctor |-Action<IAsyncResult>..ctor |-Action<JsValue>..ctor |-Action<LodGroupBase>..ctor |-Action<Material>..ctor |-Action<MessageBase>..ctor |-Action<object>..ctor |-Action<Object>..ctor |-Action<SoftMaskable>..ctor |-Action<SpriteAtlas>..ctor |-Action<string>..ctor |-Action<TMP_TextInfo>..ctor |-Action<Task>..ctor |-Action<Texture2D>..ctor |-Action<Trail>..ctor
+[dump.cs]  RVA: 0x1092858 Offset: 0x1092858 VA: 0x1092858 public void .ctor(IMethodMessage msg) { } } // Namespace: System.Runtime.Remoting.Messaging internal class CADMessageBase // TypeDefIndex: 1336 { // Fields protected object[] _args; // 0x10 protected byte[] _serializedArgs; // 0x18 protected int _propertyCount; // 0x20 protected CADArgHolder _callContext; // 0x28 internal byte[] serializedMethod; // 0x3
+[dump.cs] ternal LogicalCallContext GetLogicalCallContext(ArrayList args) { } } // Namespace: System.Runtime.Remoting.Messaging internal class CADMethodCallMessage : CADMessageBase // TypeDefIndex: 1337 { // Fields private string _uri; // 0x38 // Properties internal string Uri { get; } internal int PropertiesCount { get; } // Methods // RVA: 0x1091D7C Offset: 0x1091D7C VA: 0x1091D7C internal string get_Uri
+[dump.cs] : 0x10922B0 VA: 0x10922B0 internal int get_PropertiesCount() { } } // Namespace: System.Runtime.Remoting.Messaging internal class CADMethodReturnMessage : CADMessageBase // TypeDefIndex: 1338 { // Fields private object _returnValue; // 0x38 private CADArgHolder _exception; // 0x40 private Type[] _sig; // 0x48 // Properties internal int PropertiesCount { get; } // Methods // RVA: 0x1092B4C Offset
+[dump.cs] n) { } // RVA: 0x2241294 Offset: 0x2241294 VA: 0x2241294 private static void .cctor() { } } // Namespace: Mono.Security.Protocol.Ntlm public abstract class MessageBase // TypeDefIndex: 1724 { // Fields private static byte[] header; // 0x0 private int _type; // 0x10 private NtlmFlags _flags; // 0x14 // Properties public NtlmFlags Flags { get; set; } public int Type { get; } // Methods // RVA: 
+[dump.cs]  // RVA: 0x2243C6C Offset: 0x2243C6C VA: 0x2243C6C private static void .cctor() { } } // Namespace: Mono.Security.Protocol.Ntlm public class Type1Message : MessageBase // TypeDefIndex: 1728 { // Fields private string _host; // 0x18 private string _domain; // 0x20 // Properties public string Domain { set; } public string Host { set; } // Methods // RVA: 0x224C550 Offset: 0x224C550 VA: 0x224C550
+[dump.cs] 224C7DC Offset: 0x224C7DC VA: 0x224C7DC Slot: 5 public override byte[] GetBytes() { } } // Namespace: Mono.Security.Protocol.Ntlm public class Type2Message : MessageBase // TypeDefIndex: 1729 { // Fields private byte[] _nonce; // 0x18 private string _targetName; // 0x20 private byte[] _targetInfo; // 0x28 // Properties public byte[] Nonce { get; } public string TargetName { get; } public byte[] Ta
+[dump.cs] 224CCFC Offset: 0x224CCFC VA: 0x224CCFC Slot: 5 public override byte[] GetBytes() { } } // Namespace: Mono.Security.Protocol.Ntlm public class Type3Message : MessageBase // TypeDefIndex: 1730 { // Fields private NtlmAuthLevel _level; // 0x18 private byte[] _challenge; // 0x20 private string _host; // 0x28 private string _domain; // 0x30 private string _username; // 0x38 private string _password; // 
+[dump.cs] oInternal(MonoLocalCertificateSelectionCallback callback) { } } // Namespace: Mono.Http internal class NtlmSession // TypeDefIndex: 2641 { // Fields private MessageBase message; // 0x10 // Methods // RVA: 0x1432900 Offset: 0x1432900 VA: 0x1432900 public void .ctor() { } // RVA: 0x14321F4 Offset: 0x14321F4 VA: 0x14321F4 public Authorization Authenticate(string challenge, WebRequest webRequest, ICre
+[dump.cs] ePackedEnumArray<T>(int fieldNumber, string fieldName, int calculatedSize, IEnumerable<T> list); } // Namespace: Google.ProtocolBuffers public abstract class IMessageBase // TypeDefIndex: 8335 { // Properties public virtual uint MessageID { get; } // Methods // RVA: 0x17E20D4 Offset: 0x17E20D4 VA: 0x17E20D4 Slot: 4 public virtual uint get_MessageID() { } // RVA: -1 Offset: -1 Slot: 5 public abstra
+[script.json]  intptr_t method, const MethodInfo_1A02C2C* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003CMessageBase\u003E$$.ctor", "Signature": "void System_Action_MessageBase____ctor (System_Action_MessageBase__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, { 
+[script.json] Signature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003CMessageBase\u003E$$.ctor", "Signature": "void System_Action_MessageBase____ctor (System_Action_MessageBase__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003Cobject\u003
+[script.json]  "Address": 27275224, "Name": "System.Action\u003CMessageBase\u003E$$.ctor", "Signature": "void System_Action_MessageBase____ctor (System_Action_MessageBase__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003Cobject\u003E$$.ctor", "Signature": "void
+[script.json] _o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496708, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$.ctor", "Signature": "void System_Runtime_Remoting_Messaging_CADMessageBase___ctor (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, System_Runtime_Remoting_Messaging_IMethodMessage_o* msg, const MethodInfo* method);", 
+[script.json]  "Address": 24496708, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$.ctor", "Signature": "void System_Runtime_Remoting_Messaging_CADMessageBase___ctor (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, System_Runtime_Remoting_Messaging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "
+[script.json] moting.Messaging.CADMessageBase$$.ctor", "Signature": "void System_Runtime_Remoting_Messaging_CADMessageBase___ctor (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, System_Runtime_Remoting_Messaging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMeth
+[script.json] _o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "
+[script.json] "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 24497004, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetS
+[script.json] tMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 24497004, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetSignature", "Signature": "System_Type_array* System_Runt
+[script.json] * __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 24497004, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetSignature", "Signature": "System_Type_array* System_Runtime_Remoting_Messaging_CADMessageBase__GetSignature (System_Reflection_MethodBase_o* methodBase, bool load, const MethodInfo* method);", "TypeSignature": "iiii" },
+[il2cpp.h] _Messaging_CADMethodRef_c *klass; void *monitor; System_Runtime_Remoting_Messaging_CADMethodRef_Fields fields; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_Fields { struct System_Object_array* _args; struct System_Byte_array* _serializedArgs; int32_t _propertyCount; struct System_Runtime_Remoting_Messaging_CADArgHolder_o* _callContext; struct System_Byte_array* serializedMethod; }; struc
+[il2cpp.h] uct System_Runtime_Remoting_Messaging_CADArgHolder_o* _callContext; struct System_Byte_array* serializedMethod; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_c { Il2CppClass_1 _1; void* static_field
+[il2cpp.h] ta _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; System_Runtime_Remoting_Messaging_CADMessageBase_VTable vtable; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_o { System_Runtime_R
+[il2cpp.h] ng_Messaging_CADMessageBase_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; System_Runtime_Remoting_Messaging_CADMessageBase_VTable vtable; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_o { System_Runtime_Remoting_Messaging_CADMessageBase_c *klass; void *monitor; System_Runtime_Remoting_Messaging_CADMessageBase_Fields fields; }; struct System_Run
+[il2cpp.h] Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; System_Runtime_Remoting_Messaging_CADMessageBase_VTable vtable; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_o { System_Runtime_Remoting_Messaging_CADMessageBase_c *klass; void *monitor; System_Runtime_Remoting_Messaging_CADMessageBase_Fields fields; }; struct System_Runtime_Remoting_Messaging_CADMethodCallMessage_Fields : System_Runtime_Remot
+[il2cpp.h] m_Runtime_Remoting_Messaging_CADMessageBase_VTable vtable; }; struct System_Runtime_Remoting_Messaging_CADMessageBase_o { System_Runtime_Remoting_Messaging_CADMessageBase_c *klass; void *monitor; System_Runtime_Remoting_Messaging_CADMessageBase_Fields fields; }; struct System_Runtime_Remoting_Messaging_CADMethodCallMessage_Fields : System_Runtime_Remoting_Messaging_CADMessageBase_Fields { struct System_S
+[il2cpp.h] Runtime_Remoting_Messaging_CADMessageBase_o { System_Runtime_Remoting_Messaging_CADMessageBase_c *klass; void *monitor; System_Runtime_Remoting_Messaging_CADMessageBase_Fields fields; }; struct System_Runtime_Remoting_Messaging_CADMethodCallMessage_Fields : System_Runtime_Remoting_Messaging_CADMessageBase_Fields { struct System_String_o* _uri; }; struct System_Runtime_Remoting_Messaging_CADMethodCallMess
+[il2cpp.h] Remoting_Messaging_CADMessageBase_Fields fields; }; struct System_Runtime_Remoting_Messaging_CADMethodCallMessage_Fields : System_Runtime_Remoting_Messaging_CADMessageBase_Fields { struct System_String_o* _uri; }; struct System_Runtime_Remoting_Messaging_CADMethodCallMessage_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToStri
+[il2cpp.h] _Messaging_CADMethodCallMessage_Fields fields; }; struct System_Runtime_Remoting_Messaging_CADMethodReturnMessage_Fields : System_Runtime_Remoting_Messaging_CADMessageBase_Fields { Il2CppObject* _returnValue; struct System_Runtime_Remoting_Messaging_CADArgHolder_o* _exception; struct System_Type_array* _sig; }; struct System_Runtime_Remoting_Messaging_CADMethodReturnMessage_VTable { VirtualInvokeData _0_
+[il2cpp.h] rotocol_Ntlm_ChallengeResponse2_StaticFields { struct System_Byte_array* magic; struct System_Byte_array* nullEncMagic; }; struct Mono_Security_Protocol_Ntlm_MessageBase_Fields { int32_t _type; int32_t _flags; }; struct Mono_Security_Protocol_Ntlm_MessageBase_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; VirtualI
+
+===== SEARCH MsgDef =====
+[dump.cs] ct void MergeFrom(ICodedInputStream input); // RVA: -1 Offset: -1 Slot: 2 public abstract void Reset(); } // Namespace: GOEGame.Message public static class MsgDef // TypeDefIndex: 10756 {} // Namespace: GOEGame.Message public static class MsgParser // TypeDefIndex: 10757 { // Methods // RVA: 0x12BF13C Offset: 0x12BF13C VA: 0x12BF13C public static MessageBase Parse(int msgid, ICodedInputStream c
+[il2cpp.h] ; }; struct GOEGame_Message_IMessage_o { GOEGame_Message_IMessage_c *klass; void *monitor; GOEGame_Message_IMessage_Fields fields; }; struct GOEGame_Message_MsgDef_Fields { }; struct GOEGame_Message_MsgDef_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct GOEGame_Message_MsgDef_c { Il2CppClass_1 _1; vo
+[il2cpp.h] GOEGame_Message_IMessage_c *klass; void *monitor; GOEGame_Message_IMessage_Fields fields; }; struct GOEGame_Message_MsgDef_Fields { }; struct GOEGame_Message_MsgDef_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct GOEGame_Message_MsgDef_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx
+[il2cpp.h] le { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct GOEGame_Message_MsgDef_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgDef_VTable vtable; }; struct GOEGame_Message_MsgDef_o { GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_Ms
+[il2cpp.h] ta _3_ToString; }; struct GOEGame_Message_MsgDef_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgDef_VTable vtable; }; struct GOEGame_Message_MsgDef_o { GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_MsgDef_Fields fields; }; struct GOEGame_Message_MsgParser_Fields { }; struct GOEGame_Message_MsgParser_VTable { Virtual
+[il2cpp.h] _c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgDef_VTable vtable; }; struct GOEGame_Message_MsgDef_o { GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_MsgDef_Fields fields; }; struct GOEGame_Message_MsgParser_Fields { }; struct GOEGame_Message_MsgParser_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Fina
+[il2cpp.h] d* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgDef_VTable vtable; }; struct GOEGame_Message_MsgDef_o { GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_MsgDef_Fields fields; }; struct GOEGame_Message_MsgParser_Fields { }; struct GOEGame_Message_MsgParser_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_
+[il2cpp.h] l2CppClass_2 _2; GOEGame_Message_MsgDef_VTable vtable; }; struct GOEGame_Message_MsgDef_o { GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_MsgDef_Fields fields; }; struct GOEGame_Message_MsgParser_Fields { }; struct GOEGame_Message_MsgParser_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; st
+
+===== SEARCH MsgParser =====
+[dump.cs] abstract void Reset(); } // Namespace: GOEGame.Message public static class MsgDef // TypeDefIndex: 10756 {} // Namespace: GOEGame.Message public static class MsgParser // TypeDefIndex: 10757 { // Methods // RVA: 0x12BF13C Offset: 0x12BF13C VA: 0x12BF13C public static MessageBase Parse(int msgid, ICodedInputStream ci) { } } // Namespace: GOEGame.Functions public static class Hero // TypeDefIndex: 107
+[script.json] Message_MessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 19657020, "Name": "GOEGame.Message.MsgParser$$Parse", "Signature": "GOEGame_Message_MessageBase_o* GOEGame_Message_MsgParser__Parse (int32_t msgid, Google_ProtocolBuffers_ICodedInputStream_o* ci, const MethodInfo* method);", "TypeSignature": "iiii" }, { "Add
+[script.json] i" }, { "Address": 19657020, "Name": "GOEGame.Message.MsgParser$$Parse", "Signature": "GOEGame_Message_MessageBase_o* GOEGame_Message_MsgParser__Parse (int32_t msgid, Google_ProtocolBuffers_ICodedInputStream_o* ci, const MethodInfo* method);", "TypeSignature": "iiii" }, { "Address": 15768576, "Name": "GOEGame.Functions.Input$$AddGlobalClickCallback", 
+[il2cpp.h] vtable; }; struct GOEGame_Message_MsgDef_o { GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_MsgDef_Fields fields; }; struct GOEGame_Message_MsgParser_Fields { }; struct GOEGame_Message_MsgParser_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct GOEGame_Message_MsgParser_c { Il2CppClass_1 _
+[il2cpp.h]  GOEGame_Message_MsgDef_c *klass; void *monitor; GOEGame_Message_MsgDef_Fields fields; }; struct GOEGame_Message_MsgParser_Fields { }; struct GOEGame_Message_MsgParser_VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct GOEGame_Message_MsgParser_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rg
+[il2cpp.h] le { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; VirtualInvokeData _3_ToString; }; struct GOEGame_Message_MsgParser_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgParser_VTable vtable; }; struct GOEGame_Message_MsgParser_o { GOEGame_Message_MsgParser_c *klass; void *monitor; GOEGame_M
+[il2cpp.h] _3_ToString; }; struct GOEGame_Message_MsgParser_c { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgParser_VTable vtable; }; struct GOEGame_Message_MsgParser_o { GOEGame_Message_MsgParser_c *klass; void *monitor; GOEGame_Message_MsgParser_Fields fields; }; struct Utils_SafeFunc_List_int___Fields { struct System_Func_T__o* act; }; struct Uti
+[il2cpp.h] { Il2CppClass_1 _1; void* static_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgParser_VTable vtable; }; struct GOEGame_Message_MsgParser_o { GOEGame_Message_MsgParser_c *klass; void *monitor; GOEGame_Message_MsgParser_Fields fields; }; struct Utils_SafeFunc_List_int___Fields { struct System_Func_T__o* act; }; struct Utils_SafeFunc_List_int___VTable { VirtualInvokeData 
+[il2cpp.h] tic_fields; Il2CppRGCTXData* rgctx_data; Il2CppClass_2 _2; GOEGame_Message_MsgParser_VTable vtable; }; struct GOEGame_Message_MsgParser_o { GOEGame_Message_MsgParser_c *klass; void *monitor; GOEGame_Message_MsgParser_Fields fields; }; struct Utils_SafeFunc_List_int___Fields { struct System_Func_T__o* act; }; struct Utils_SafeFunc_List_int___VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _
+[il2cpp.h] s_2 _2; GOEGame_Message_MsgParser_VTable vtable; }; struct GOEGame_Message_MsgParser_o { GOEGame_Message_MsgParser_c *klass; void *monitor; GOEGame_Message_MsgParser_Fields fields; }; struct Utils_SafeFunc_List_int___Fields { struct System_Func_T__o* act; }; struct Utils_SafeFunc_List_int___VTable { VirtualInvokeData _0_Equals; VirtualInvokeData _1_Finalize; VirtualInvokeData _2_GetHashCode; Virtu
+
 ===== SEARCH CodedInputStream =====
 [dump.cs] nstMethod : | |-RVA: -1 Offset: -1 |-AbstractBuilderLite<object, object>.MergeFrom */ // RVA: -1 Offset: -1 Slot: 38 public abstract TBuilder MergeFrom(ICodedInputStream input, ExtensionRegistry extensionRegistry); /* GenericInstMethod : | |-RVA: -1 Offset: -1 |-AbstractBuilderLite<object, object>.MergeFrom */ // RVA: -1 Offset: -1 Slot: 39 public abstract TMessage get_DefaultInstanceForType(); /*
 [dump.cs] |-RVA: -1 Offset: -1 |-AbstractBuilderLite<object, object>.get_DefaultInstanceForType */ // RVA: -1 Offset: -1 Slot: 40 public virtual TBuilder MergeFrom(ICodedInputStream input) { } /* GenericInstMethod : | |-RVA: 0x19F7938 Offset: 0x19F7938 VA: 0x19F7938 |-AbstractBuilderLite<object, object>.MergeFrom */ // RVA: -1 Offset: -1 Slot: 12 public TBuilder MergeDelimitedFrom(Stream input) { } /* Generic
@@ -2261,6 +2315,113 @@ public class MyServerData // TypeDefIndex: 10614
 [Serializable]
 
 
+--- MsgDef ---
+public static class MsgDef // TypeDefIndex: 10756
+{}
+
+// Namespace: GOEGame.Message
+
+
+--- MsgParser ---
+public static class MsgParser // TypeDefIndex: 10757
+{
+	// Methods
+
+	// RVA: 0x12BF13C Offset: 0x12BF13C VA: 0x12BF13C
+	public static MessageBase Parse(int msgid, ICodedInputStream ci) { }
+}
+
+// Namespace: GOEGame.Functions
+
+
+--- MessageBase ---
+public abstract class MessageBase // TypeDefIndex: 1724
+{
+	// Fields
+	private static byte[] header; // 0x0
+	private int _type; // 0x10
+	private NtlmFlags _flags; // 0x14
+
+	// Properties
+	public NtlmFlags Flags { get; set; }
+	public int Type { get; }
+
+	// Methods
+
+	// RVA: 0x22429C8 Offset: 0x22429C8 VA: 0x22429C8
+	protected void .ctor(int messageType) { }
+
+	// RVA: 0x22429F4 Offset: 0x22429F4 VA: 0x22429F4
+	public NtlmFlags get_Flags() { }
+
+	// RVA: 0x22429FC Offset: 0x22429FC VA: 0x22429FC
+	public void set_Flags(NtlmFlags value) { }
+
+	// RVA: 0x2242A04 Offset: 0x2242A04 VA: 0x2242A04
+	public int get_Type() { }
+
+	// RVA: 0x2242A0C Offset: 0x2242A0C VA: 0x2242A0C
+	protected byte[] PrepareMessage(int messageSize) { }
+
+	// RVA: 0x2242B20 Offset: 0x2242B20 VA: 0x2242B20 Slot: 4
+	protected virtual void Decode(byte[] message) { }
+
+	// RVA: 0x2242CBC Offset: 0x2242CBC VA: 0x2242CBC
+	protected bool CheckHeader(byte[] message) { }
+
+	// RVA: -1 Offset: -1 Slot: 5
+	public abstract byte[] GetBytes();
+
+	// RVA: 0x2242DF4 Offset: 0x2242DF4 VA: 0x2242DF4
+	private static void .cctor() { }
+}
+
+// Namespace: Mono.Security.Protocol.Ntlm
+
+public abstract class MessageBase : IMessage // TypeDefIndex: 10754
+{
+	// Properties
+	public virtual uint MessageID { get; }
+
+	// Methods
+
+	// RVA: 0x10D6B0C Offset: 0x10D6B0C VA: 0x10D6B0C Slot: 7
+	public virtual uint get_MessageID() { }
+
+	// RVA: -1 Offset: -1 Slot: 8
+	public abstract void WriteTo(ICodedOutputStream output);
+
+	// RVA: -1 Offset: -1 Slot: 9
+	public abstract void MergeFrom(ICodedInputStream input);
+
+	// RVA: -1 Offset: -1 Slot: 10
+	public abstract void Reset();
+
+	// RVA: 0x10D6B14 Offset: 0x10D6B14 VA: 0x10D6B14
+	protected void .ctor() { }
+}
+
+// Namespace: GOEGame.Message
+public interface IMessage // TypeDefIndex: 10755
+{
+	// Methods
+
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract void WriteTo(ICodedOutputStream output);
+
+	// RVA: -1 Offset: -1 Slot: 1
+	public abstract void MergeFrom(ICodedInputStream input);
+
+	// RVA: -1 Offset: -1 Slot: 2
+	public abstract void Reset();
+}
+
+// Namespace: GOEGame.Message
+
+
+--- IMessage ---
+NO CLASS DECLARATION
+
 ===== ROLE / LOGIN UI METHOD NAME HITS =====
 UI_LoginServer: 0 hits
 UI_Login: 1 hits
@@ -2347,6 +2508,28 @@ i" }, { "Address": 38465364, "Name": "System.Collections.Generic.List\u003CMySer
 ": "System.Collections.Generic.List\u003CMyServerData\u003E$$.ctor", "Signature": "void System_Collections_Generic_List_MyServerData____ctor (System_Collections_Generic_List_MyServerData__o* __this, const MethodInfo_24AEF54* method);", "TypeSignature": "vii" }, { "Address": 38465364, "Name": "System.Collections.Generic.List\u003CNameValueHeaderValue\u003E$$.ctor", "Signature": "void System_Collections_Generic_List_NameValueHeaderValue____ctor (System_Collections_Generic_List_NameValueHeaderValue__o* __this, const MethodInfo_24AEF54* method);", "TypeSignature": "
 nFileInfo__o* __this, const MethodInfo_24AF840* method);", "TypeSignature": "iii" }, { "Address": 38467648, "Name": "System.Collections.Generic.List\u003CMyServerData\u003E$$get_Count", "Signature": "int32_t System_Collections_Generic_List_MyServerData___get_Count (System_Collections_Generic_List_MyServerData__o* __this, const MethodInfo_24AF840* method);", "TypeSignature": "iii" }, { "Address": 38467648, "Name": "System.Collections.Generic.List\u003CNameValueHeaderValue\u003E$$get_Count", "Signature": "int32_t System_Collections_Generic_List
 }, { "Address": 38467648, "Name": "System.Collections.Generic.List\u003CMyServerData\u003E$$get_Count", "Signature": "int32_t System_Collections_Generic_List_MyServerData___get_Count (System_Collections_Generic_List_MyServerData__o* __this, const MethodInfo_24AF840* method);", "TypeSignature": "iii" }, { "Address": 38467648, "Name": "System.Collections.Generic.List\u003CNameValueHeaderValue\u003E$$get_Count", "Signature": "int32_t System_Collections_Generic_List_NameValueHeaderValue___get_Count (System_Collections_Generic_List_NameValueHeaderValue__o* 
+MsgDef: 0 hits
+MsgParser: 2 hits
+ase___ctor (GOEGame_Message_MessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 19657020, "Name": "GOEGame.Message.MsgParser$$Parse", "Signature": "GOEGame_Message_MessageBase_o* GOEGame_Message_MsgParser__Parse (int32_t msgid, Google_ProtocolBuffers_ICodedInputStream_o* ci, const MethodInfo* method);", "TypeSignature": "iiii" }, { "Address": 15768576, "Name": "GOEGame.Functions.Input$$AddGlobalClickCallback", "Signature": "void GOEGame_Functions_Input__AddGlobalClickCallback (System_Action_GameObject
+"TypeSignature": "vii" }, { "Address": 19657020, "Name": "GOEGame.Message.MsgParser$$Parse", "Signature": "GOEGame_Message_MessageBase_o* GOEGame_Message_MsgParser__Parse (int32_t msgid, Google_ProtocolBuffers_ICodedInputStream_o* ci, const MethodInfo* method);", "TypeSignature": "iiii" }, { "Address": 15768576, "Name": "GOEGame.Functions.Input$$AddGlobalClickCallback", "Signature": "void GOEGame_Functions_Input__AddGlobalClickCallback (System_Action_GameObject__o* callback, const MethodInfo* method);", "TypeSignature": "vii" }, { 
+MessageBase: 87 hits
+l2CppObject* object, intptr_t method, const MethodInfo_1A02C2C* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003CMessageBase\u003E$$.ctor", "Signature": "void System_Action_MessageBase____ctor (System_Action_MessageBase__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003Cobject\u003E$$.ctor", "Signature": "void System_Action_object____ctor (System_Action_object__o* __this, Il2CppObject* o
+thod);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003CMessageBase\u003E$$.ctor", "Signature": "void System_Action_MessageBase____ctor (System_Action_MessageBase__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003Cobject\u003E$$.ctor", "Signature": "void System_Action_object____ctor (System_Action_object__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", 
+iii" }, { "Address": 27275224, "Name": "System.Action\u003CMessageBase\u003E$$.ctor", "Signature": "void System_Action_MessageBase____ctor (System_Action_MessageBase__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, { "Address": 27275224, "Name": "System.Action\u003Cobject\u003E$$.ctor", "Signature": "void System_Action_object____ctor (System_Action_object__o* __this, Il2CppObject* object, intptr_t method, const MethodInfo_1A02FD8* method);", "TypeSignature": "viiii" }, 
+aging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496708, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$.ctor", "Signature": "void System_Runtime_Remoting_Messaging_CADMessageBase___ctor (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, System_Runtime_Remoting_Messaging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflecti
+iii" }, { "Address": 24496708, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$.ctor", "Signature": "void System_Runtime_Remoting_Messaging_CADMessageBase___ctor (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, System_Runtime_Remoting_Messaging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (Syste
+: "System.Runtime.Remoting.Messaging.CADMessageBase$$.ctor", "Signature": "void System_Runtime_Remoting_Messaging_CADMessageBase___ctor (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, System_Runtime_Remoting_Messaging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, co
+aging_IMethodMessage_o* msg, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 24497004, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetSignature", "Signature": "System_Type_array* System_Runtime_R
+s": 24496864, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetMethod", "Signature": "System_Reflection_MethodBase_o* System_Runtime_Remoting_Messaging_CADMessageBase__GetMethod (System_Runtime_Remoting_Messaging_CADMessageBase_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 24497004, "Name": "System.Runtime.Remoting.Messaging.CADMessageBase$$GetSignature", "Signature": "System_Type_array* System_Runtime_Remoting_Messaging_CADMessageBase__GetSignature (System_Reflection_MethodBase_o* methodBase, bool load, const Metho
+IMessage: 182 hits
+ntime.Remoting.EnvoyInfo$$.ctor", "Signature": "void System_Runtime_Remoting_EnvoyInfo___ctor (System_Runtime_Remoting_EnvoyInfo_o* __this, System_Runtime_Remoting_Messaging_IMessageSink_o* sinks, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 36645384, "Name": "System.Runtime.Remoting.EnvoyInfo$$get_EnvoySinks", "Signature": "System_Runtime_Remoting_Messaging_IMessageSink_o* System_Runtime_Remoting_EnvoyInfo__get_EnvoySinks (System_Runtime_Remoting_EnvoyInfo_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { 
+Signature": "viii" }, { "Address": 36645384, "Name": "System.Runtime.Remoting.EnvoyInfo$$get_EnvoySinks", "Signature": "System_Runtime_Remoting_Messaging_IMessageSink_o* System_Runtime_Remoting_EnvoyInfo__get_EnvoySinks (System_Runtime_Remoting_EnvoyInfo_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 22740760, "Name": "System.Runtime.Remoting.Identity$$.ctor", "Signature": "void System_Runtime_Remoting_Identity___ctor (System_Runtime_Remoting_Identity_o* __this, System_String_o* objectUri, const MethodInfo* metho
+Signature": "viii" }, { "Address": 22740804, "Name": "System.Runtime.Remoting.Identity$$get_ChannelSink", "Signature": "System_Runtime_Remoting_Messaging_IMessageSink_o* System_Runtime_Remoting_Identity__get_ChannelSink (System_Runtime_Remoting_Identity_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 22740812, "Name": "System.Runtime.Remoting.Identity$$set_ChannelSink", "Signature": "void System_Runtime_Remoting_Identity__set_ChannelSink (System_Runtime_Remoting_Identity_o* __this, System_Runtime_Remoting_Messagin
+entity$$set_ChannelSink", "Signature": "void System_Runtime_Remoting_Identity__set_ChannelSink (System_Runtime_Remoting_Identity_o* __this, System_Runtime_Remoting_Messaging_IMessageSink_o* value, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 22740820, "Name": "System.Runtime.Remoting.Identity$$get_EnvoySink", "Signature": "System_Runtime_Remoting_Messaging_IMessageSink_o* System_Runtime_Remoting_Identity__get_EnvoySink (System_Runtime_Remoting_Identity_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "
+peSignature": "viii" }, { "Address": 22740820, "Name": "System.Runtime.Remoting.Identity$$get_EnvoySink", "Signature": "System_Runtime_Remoting_Messaging_IMessageSink_o* System_Runtime_Remoting_Identity__get_EnvoySink (System_Runtime_Remoting_Identity_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 22740828, "Name": "System.Runtime.Remoting.Identity$$get_ObjectUri", "Signature": "System_String_o* System_Runtime_Remoting_Identity__get_ObjectUri (System_Runtime_Remoting_Identity_o* __this, const MethodInfo* method);
+ks", "Signature": "void System_Runtime_Remoting_Identity__NotifyClientDynamicSinks (System_Runtime_Remoting_Identity_o* __this, bool start, System_Runtime_Remoting_Messaging_IMessage_o* req_msg, bool client_site, bool async, const MethodInfo* method);", "TypeSignature": "viiiiii" }, { "Address": 22741136, "Name": "System.Runtime.Remoting.Identity$$NotifyServerDynamicSinks", "Signature": "void System_Runtime_Remoting_Identity__NotifyServerDynamicSinks (System_Runtime_Remoting_Identity_o* __this, bool start, System_Runtime_Remoting_Messaging_IMessage_o* req_msg, boo
+ks", "Signature": "void System_Runtime_Remoting_Identity__NotifyServerDynamicSinks (System_Runtime_Remoting_Identity_o* __this, bool start, System_Runtime_Remoting_Messaging_IMessage_o* req_msg, bool client_site, bool async, const MethodInfo* method);", "TypeSignature": "viiiiii" }, { "Address": 17463884, "Name": "System.Runtime.Remoting.ClientIdentity$$.ctor", "Signature": "void System_Runtime_Remoting_ClientIdentity___ctor (System_Runtime_Remoting_ClientIdentity_o* __this, System_String_o* objectUri, System_Runtime_Remoting_ObjRef_o* objRef, const MethodInfo* me
+ }, { "Address": 17846612, "Name": "System.Runtime.Remoting.RemotingServices$$GetClientChannelSinkChain", "Signature": "System_Runtime_Remoting_Messaging_IMessageSink_o* System_Runtime_Remoting_RemotingServices__GetClientChannelSinkChain (System_String_o* url, Il2CppObject* channelData, System_String_o** objectUri, const MethodInfo* method);", "TypeSignature": "iiiii" }, { "Address": 17849092, "Name": "System.Runtime.Remoting.RemotingServices$$CreateContextBoundObjectIdentity", "Signature": "System_Runtime_Remoting_ClientActivatedIdentity_o* Sy
 
 ===== FOCUSED IL2CPP METHOD INDEX =====
 Generated GOEGame.Message types: 18
