@@ -82,3 +82,47 @@
 - TCP handler 集成：未做。
 - 整批完成：否。
 - 下一批：未开始。
+
+## 追加对照与回归覆盖（第二轮）
+
+本轮进一步逐方法核对了 C# 的 `ICodedStreams.cs`、`CodedInputStream.cs`、`CodedOutputStream.cs` 与 Kotlin `ProtoWireRuntime.kt`：
+
+| C# 源接口/方法 | Kotlin 对应 | 对照结论 |
+|---|---|---|
+| ReadTag(ref uint, ref string) | Reader.readTag(): Long? | 语义对应；Kotlin 额外验证 field number 范围 |
+| ReadBool/Enum/Int32/Int64 | readBool/readEnum/readInt32/readInt64 | 对应；int32 使用 raw varint64，与 C# 一致 |
+| ReadBytes/ReadString | readBytes/readString | 对应；Kotlin 对长度与 limit 做严格边界检查 |
+| ReadFloat/ReadDouble | readFloat/readDouble | 对应；明确使用 little-endian |
+| PushLimit/PopLimit | pushLimit/popLimit | 对应；Kotlin 额外验证负长度、外层边界和 limit 栈配对 |
+| ReadBool/Enum/Int32/Int64Array | read*Array | packed/unpacked 对应 |
+| ReadBytes/Double/Float/StringArray | read*Array | 保留 C# ReadLengthDelimArray 只消费一个元素的实现 |
+| WriteBool/Bytes/Double/Enum/Float/Int32/Int64/String | Writer 同名字段写入 | 对应；负 int32/enum 使用 10 字节符号扩展 varint |
+| WriteMessageHeader | messageHeader | 对应 |
+| Write*Array | *Array | 保留 C# 逐元素 unpacked 输出 |
+| Position/ToByteArray/WriteTo | position/toByteArray/writeTo | 对应；WriteTo 保留 C# Flush 行为 |
+| Compute*Size/NoTag/Message/Tag | compute*Size | 已覆盖源文件全部现存 size 方法 |
+
+### 新增第二轮测试
+
+新增：
+- fixed32/fixed64 小端读写；
+- packed 与 unpacked repeated int32 混合读取；
+- 截断与超过 10 字节的 varint 拒绝；
+- 最大 protobuf field number 与 field zero；
+- 标量字段 size 计算总和与 Writer.position 一致；
+- 高字段号 tag size 计算。
+
+### 本轮 CI
+
+最新提交：`317214a9fe64931bca8577cd846252f079273341`  
+Android Test Server CI #32：run `50347784336`，记录时仍在运行；Actions 还未完成 Gradle 设置与测试构建步骤。  
+正式 APK workflow #360：pending。  
+此前 #31 使用的是更早提交 `3a47f98e20786bf92a1e1a3bfcbc2c52c22cf0bb`，不能代表本轮新增测试的结果。
+
+### 仍未解除的门禁
+
+- CI #32 必须通过，不能以之前旧提交的成功结果代替。
+- 需补测/审查嵌套 limit 恢复、长度字段超限、错误 wire type、offset/count Reader 范围、UTF-8 非法序列处理。
+- 当前仍未接入 GameTcpProtocolServer，未做设备验证。
+- `ProtoByteString` 已转换为独立不可变类型，但消息字段仍以 ByteArray 承载，完整消息类集成尚未开始。
+- 因此本批仍未完成，下一批仍未开始。
