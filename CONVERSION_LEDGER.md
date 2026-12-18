@@ -958,3 +958,12 @@
 - 已将工作流目标从 `0x10CB3F4–0x10CB5B0` 扩展到 `0x10CB3F4–0x10CBA00`，以覆盖已观察到的分支目标 `0x10CB868` 及后续清理/返回路径。
 - 新 Run #50414372611 queued，工作流修改提交 `914d9fb2049728526df9d5adea8bb2ec3f575d2f`。
 - 仍需结合 dump.cs 方法边界确认最终函数长度；扩展区间仅用于取证，不代表整个区间都属于同一个方法。
+
+
+### 2026-12-19：Run 12 扩展 Main.OnILAssemblyLoadFinish 反汇编
+- Run #50414372611 成功，artifact SHA-256 `77014496d37068a5e052c6db4315037e3349885fb69dc189ca9eb61b8353aaa0`。
+- 已覆盖 `0x10CB3F4–0x10CBA00`，补齐此前 `0x10CB5B0` 截断后的正常返回与异常处理路径。回调包含多个 TypeInfo/static-field 访问、native 调用、`this+0x18` 对象的虚表间接调用及异常捕获/重抛。
+- 尚无直接证据证明该回调就是 CDN 下载器或 `script_lib_ILProject` 的 ILRuntime.LoadAssembly 调用点。
+- 报告：`analysis/2026-12-19-main-onilassemblyloadfinish-expanded-run12.md`，提交 `2d50d82215fbc44a9929869dc260a52075553541`。
+- 新增匹配 APK + metadata 的 Il2CppDumper 符号映射步骤；Run #50414487723 仍在运行。工作流提交 `9eaad406efb1fb28c0b56a33cd7bac6843655f53`。
+- 继续保持无登录测试、无APK构建和无部署。
