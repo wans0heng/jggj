@@ -194,9 +194,24 @@ class GameTcpProtocolServer(
                         }
                         CS_CHARACTER_CREATE -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("创建角色前尚未完成账号登录")
-                            val role = database.ensureDefaultRole(accountId)
-                            ServerLog.add(context, "处理 CSCharacterCreate：accountId=$accountId roleId=${role.id}")
-                            send(output, SC_CHARACTER_CREATE, scCharacterCreate(role))
+                            val name = Proto.readStringField(payload, 1).orEmpty().trim()
+                            val characterSn = (Proto.readVarintField(payload, 2) ?: TEST_ROLE_SN.toLong()).toInt()
+                            val diyData = Proto.readBytesField(payload, 3)?.let { Proto.readStringField(it, 1).orEmpty() }.orEmpty()
+                            val faceId = (Proto.readVarintField(payload, 4) ?: 0L).toInt()
+                            val hairId = (Proto.readVarintField(payload, 5) ?: 0L).toInt()
+                            // Bundled conf_Character marks only SN 1 and 2 as creatable;
+                            // both start with profession/transfer-job 1001.
+                            val profession = if (characterSn == 1 || characterSn == 2) TEST_PROFESSION else 0
+                            val role = if (profession > 0) {
+                                database.createRole(accountId, name, characterSn, profession, faceId, hairId, diyData)
+                            } else null
+                            if (role == null) {
+                                ServerLog.add(context, "CSCharacterCreate 拒绝：accountId=$accountId nameLength=${name.length} characterSn=$characterSn")
+                                send(output, SC_CHARACTER_CREATE, scCharacterCreateFailure())
+                            } else {
+                                ServerLog.add(context, "处理 CSCharacterCreate：accountId=$accountId roleId=${role.id} characterSn=${role.characterSn}")
+                                send(output, SC_CHARACTER_CREATE, scCharacterCreate(role))
+                            }
                         }
                         CS_CHARACTER_LOGIN -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
@@ -294,9 +309,16 @@ class GameTcpProtocolServer(
             int32(4, roleData.profession)
             int32(5, roleData.level)
             int64(6, 0)
+            if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
             int64(14, 0)
+            if (roleData.faceId != 0) int32(25, roleData.faceId)
+            if (roleData.hairId != 0) int32(26, roleData.hairId)
         }
         return Proto.message { bytes(1, role) }
+    }
+
+    private fun scCharacterCreateFailure(): ByteArray = Proto.message {
+        int32(1, 1)
     }
 
     private fun scCharacterCreate(roleData: GameDatabase.Role): ByteArray {
@@ -306,6 +328,11 @@ class GameTcpProtocolServer(
             int32(3, roleData.characterSn)
             int32(4, roleData.profession)
             int32(5, roleData.level)
+            int64(6, 0)
+            if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
+            int64(14, 0)
+            if (roleData.faceId != 0) int32(25, roleData.faceId)
+            if (roleData.hairId != 0) int32(26, roleData.hairId)
         }
         return Proto.message {
             int32(1, 0)
@@ -552,6 +579,29 @@ class GameTcpProtocolServer(
 
         fun message(block: Writer.() -> Unit): ByteArray =
             Writer().apply(block).toByteArray()
+
+        fun readBytesField(data: ByteArray, wanted: Int): ByteArray? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen
+                        val n = len.toInt()
+                        if (n < 0 || p + n > data.size) return null
+                        if (field == wanted) return data.copyOfRange(p, p + n)
+                        p += n
+                    }
+                    5 -> p += 4
+                    else -> return null
+                }
+                if (p > data.size) return null
+            }
+            return null
+        }
 
         fun readStringField(data: ByteArray, wanted: Int): String? {
             var p = 0

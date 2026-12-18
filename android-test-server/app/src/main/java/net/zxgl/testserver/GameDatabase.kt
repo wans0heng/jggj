@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -38,7 +38,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val name: String,
         val characterSn: Int,
         val profession: Int,
-        val level: Int
+        val level: Int,
+        val faceId: Int,
+        val hairId: Int,
+        val characterDiy: String
     )
 
     init {
@@ -69,6 +72,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 character_sn INTEGER NOT NULL,
                 profession INTEGER NOT NULL,
                 level INTEGER NOT NULL DEFAULT 1,
+                face_id INTEGER NOT NULL DEFAULT 0,
+                hair_id INTEGER NOT NULL DEFAULT 0,
+                character_diy TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL,
                 last_login_at INTEGER NOT NULL DEFAULT 0,
@@ -106,7 +112,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Keep migrations explicit. Never drop player data during an upgrade.
         if (oldVersion < 2 && newVersion >= 2) {
-            // Version 2 migration will be added alongside its schema change.
+            db.execSQL("ALTER TABLE roles ADD COLUMN face_id INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE roles ADD COLUMN hair_id INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE roles ADD COLUMN character_diy TEXT NOT NULL DEFAULT ''")
         }
     }
 
@@ -155,14 +163,15 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     fun listRoles(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): List<Role> {
         val result = ArrayList<Role>()
         readableDatabase.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy
                FROM roles WHERE account_id = ? AND server_id = ? ORDER BY role_id""",
             arrayOf(accountId.toString(), serverId.toString())
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 result += Role(
                     cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
-                    cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+                    cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                    cursor.getInt(7), cursor.getInt(8), cursor.getString(9)
                 )
             }
         }
@@ -210,15 +219,63 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     fun findOwnedRole(accountId: Long, roleId: Long, serverId: Int = DEFAULT_SERVER_ID): Role? =
         readableDatabase.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy
                FROM roles WHERE role_id = ? AND account_id = ? AND server_id = ? LIMIT 1""",
             arrayOf(roleId.toString(), accountId.toString(), serverId.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Role(
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
-                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9)
             )
         }
+
+    /** Creates a client-requested character and commits it before reporting success. */
+    fun createRole(
+        accountId: Long,
+        name: String,
+        characterSn: Int,
+        profession: Int,
+        faceId: Int,
+        hairId: Int,
+        characterDiy: String
+    ): Role? {
+        val safeName = name.trim()
+        if (safeName.isBlank() || safeName.length > 32 || safeName.any { it.isISOControl() }) return null
+        if (characterSn !in 1..2 || profession <= 0) return null
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (findRoleByName(db, accountId, DEFAULT_SERVER_ID, safeName) != null) return null
+            val values = ContentValues().apply {
+                put("account_id", accountId)
+                put("server_id", DEFAULT_SERVER_ID)
+                put("role_name", safeName)
+                put("character_sn", characterSn)
+                put("profession", profession)
+                put("level", 1)
+                put("face_id", faceId)
+                put("hair_id", hairId)
+                put("character_diy", characterDiy)
+                put("created_at", now)
+                put("updated_at", now)
+            }
+            val id = db.insertOrThrow("roles", null, values)
+            db.insertOrThrow("role_state", null, ContentValues().apply {
+                put("role_id", id)
+                put("schema_version", 1)
+                put("updated_at", now)
+            })
+            val role = findRoleById(db, id) ?: error("角色创建后无法读取")
+            db.setTransactionSuccessful()
+            return role
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     fun markRoleLogin(roleId: Long) {
         val now = System.currentTimeMillis()
@@ -231,13 +288,14 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     fun findRoleById(roleId: Long): Role? {
         if (roleId <= 0L) return null
         return readableDatabase.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy
                FROM roles WHERE role_id = ? LIMIT 1""",
             arrayOf(roleId.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Role(
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
-                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9)
             )
         }
     }
@@ -248,7 +306,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         serverId: Int,
         name: String
     ): Role? = db.rawQuery(
-        """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+        """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy
            FROM roles WHERE account_id = ? AND server_id = ? AND role_name = ? LIMIT 1""",
         arrayOf(accountId.toString(), serverId.toString(), name)
     ).use { cursor ->
@@ -260,13 +318,14 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     private fun findRoleById(db: SQLiteDatabase, id: Long): Role? =
         db.rawQuery(
-            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy
                FROM roles WHERE role_id = ? LIMIT 1""",
             arrayOf(id.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Role(
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
-                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9)
             )
         }
 }
