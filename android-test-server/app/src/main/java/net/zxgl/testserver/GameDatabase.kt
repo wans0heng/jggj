@@ -312,7 +312,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     ).use { cursor ->
         if (!cursor.moveToFirst()) null else Role(
             cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
-            cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+            cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+            cursor.getInt(7), cursor.getInt(8), cursor.getString(9)
         )
     }
 
