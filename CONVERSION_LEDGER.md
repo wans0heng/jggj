@@ -283,3 +283,12 @@
 - 验证结果：Android CI run `50376274330` 全部成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与上传）；签名 APK run `50376274407` 全部成功并完成 private test release 发布。覆盖本组角色创建映射/名称规则修改。
 
 - CI 验证：run `50376274330` 全部通过（协议静态检查、Protobuf 测试、Debug APK 构建和上传）；签名 APK run `50376274407` 全部通过，private test release 发布成功。覆盖本组最终角色创建语义修正。
+
+
+### 2026-12-19：角色初始化 30209 / 30210 对齐
+
+- 原始依据：`ZxGame/Login.cs` 的 `HandleCharLogin` 明确先发送 `30209`、`30210`；`Build60001.cs` 的 `Build30209` 固定初始 `characterSn=1`、`level=1`、HP=150、MP=120、XP=0；`Build30210` 含四个背包描述、22个装备槽×2模式、功能解锁27项、13组冷却、邮件红点、称号/付费/时装/体力/首登等初始状态字段。
+- Kotlin 原 `scInitRoleDetail` 只发四个背包、少量联盟字段，并错误地把物品列表映射到 `30210` field 4；缺少装备槽、功能解锁、冷却及其他默认状态。
+- 已按 C# `Build30210` 的字段号和数值补齐完整结构；背包内物品仍由后续 `30001` 同步，不混入初始化模板。`scInitRoleBase` 的 characterSn/level/hp/mp/xp 初始字段也对齐 C# 固定值。
+- 修改提交：`7e0a62bec0c61633b2b593d4ee255e7c38018619`、`9caa7e5611ee8f2dd2f7f1219c830272cc56ce3e`。
+- 状态：已推送，等待 CI；尚未真实客户端回归。
