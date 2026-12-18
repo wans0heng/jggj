@@ -54,6 +54,16 @@ class DFriendInviteTest {
     }
 
     @Test
+    fun unknownTagMatchesSourceSwitchWithoutPayloadSkipping() {
+        // C# ReadTag consumes 0x60, the switch has no default case, and the
+        // following 0x00 is read as the next tag (end-of-message).
+        val decoded = DFriendInvite.parseFrom(byteArrayOf(0x60, 0x00))
+        assertFalse(decoded.hasIcon)
+        assertFalse(decoded.hasRoleName)
+        assertEquals(0, decoded.serializedSize)
+    }
+
+    @Test
     fun mergeFromUsesLastScalarOccurrenceLikeSourceAssignments() {
         val writer = ProtoWireRuntime.Writer()
         writer.string(2, "first")
