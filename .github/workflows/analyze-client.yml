@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Install tools
         run: |
           set -e
@@ -197,13 +203,16 @@ jobs:
           set -e
           mkdir -p analysis-output
           test -f analysis-output/protocol-message-schemas.txt || echo "Protocol schema extraction unavailable." > analysis-output/protocol-message-schemas.txt
-          CONTENT="$(base64 -w0 analysis-output/protocol-message-schemas.txt)"
-          API="repos/${GITHUB_REPOSITORY}/contents/analysis/client-protocol-message-schemas.txt"
-          SHA="$(gh api "${API}?ref=${GITHUB_REF_NAME}" --jq .sha 2>/dev/null || true)"
-          if [ -n "$SHA" ]; then
-            gh api "$API" -X PUT -f message="Update extracted client protocol message schemas" -f branch="$GITHUB_REF_NAME" -f sha="$SHA" -f content="$CONTENT" >/dev/null
+          cp analysis-output/protocol-message-schemas.txt analysis/client-protocol-message-schemas.txt
+          cp analysis-output/jadx-relevant.txt analysis/client-jadx-relevant.txt 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-protocol-message-schemas.txt analysis/client-jadx-relevant.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Save extracted client login and role analysis"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           else
-            gh api "$API" -X PUT -f message="Add extracted client protocol message schemas" -f branch="$GITHUB_REF_NAME" -f content="$CONTENT" >/dev/null
+            echo "No client analysis changes to commit"
           fi
 
       - name: Create compact client analysis report
