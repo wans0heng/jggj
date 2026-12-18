@@ -74,6 +74,29 @@ jobs:
               print(f"===== METHOD {name} =====")
               print(open(f"output/{name}.txt").read())
           PY
+      - name: Summarize AssetMod references inside Main.createModules
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          p="output/create-modules.txt"
+          lines=open(p,errors="replace").read().splitlines()
+          targets={0x10CAE04,0x10CB2F4,0x10CB324}
+          out=["# AssetMod references inside Main.createModules",""]
+          for i,line in enumerate(lines):
+              m=re.match(r"\\s*([0-9a-fA-F]+):",line)
+              if not m: continue
+              addr=int(m.group(1),16)
+              if addr in targets:
+                  out += [f"## xref 0x{addr:X}",*lines[max(0,i-5):min(len(lines),i+16)],""]
+          calls=[]
+          for line in lines:
+              if re.search(r"\\bbl\\s+0x12bc8e8\\b",line,re.I):
+                  calls.append(line)
+          out += ["## ModuleMgr.AddModule call instructions",*(calls or ["No direct call instruction matched target 0x12BC8E8."])]
+          open("output/assetmod-createModules-summary.md","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out))
+          PY
       - name: Upload analysis artifact
         uses: actions/upload-artifact@v4
         continue-on-error: true
