@@ -276,17 +276,25 @@ jobs:
             block=lines[start:end]
             decl=lines[i]
             ns=next((x.split(":",1)[1].strip() for x in reversed(lines[max(0,i-5):i]) if x.startswith("// Namespace:")),"")
-            # Preserve all game-message namespace types and any explicit MessageBase descendants.
-            if ns=="GOEGame.Message" or re.search(r":\s*(?:GOEGame\.Message\.)?MessageBase\b|IMessageBase",decl):
+            # Enumerate implementers across ALL namespaces, not only GOEGame.Message.
+            # Generated protocol classes may be emitted in sibling namespaces.
+            if (ns=="GOEGame.Message"
+                or re.search(r":.*(?:\\bIMessage\\b|\\bMessageBase\\b|\\bIMessageBase\\b)",decl)
+                or re.search(r"\\b(?:class|struct)\\s+(?:MsgDef|MsgParser)\\b",decl)):
               selected.append((ns,decl,block))
-          report.append("Selected message-related declarations: "+str(len(selected)))
+          report.append("Selected message-related declarations (all namespaces): "+str(len(selected)))
+          implementers=0
           for ns,decl,block in selected:
+            if re.search(r":.*(?:\\bIMessage\\b|\\bMessageBase\\b|\\bIMessageBase\\b)",decl):
+              implementers+=1
             report += ["", "===== "+(ns or "(namespace unresolved)")+" =====", decl]
-            # Keep declarations, fields, constructors, message ID accessors, protobuf read/write methods.
+            # Keep static field inventories (possible MsgDef registries), IDs, and protobuf methods.
             for line in block:
               if line==decl: continue
-              if re.search(r"MessageID|\.ctor|static |readonly |const |WriteTo|MergeFrom|Builder|ParseFrom|Serialize|GetType|TypeDefIndex|Slot:|private .*;|public .*;",line):
+              if re.search(r"MessageID|\\.ctor|static |readonly |const |WriteTo|MergeFrom|Builder|ParseFrom|Serialize|GetType|TypeDefIndex|Slot:|private .*;|public .*;",line):
                 report.append(line[:700])
+          report.append("")
+          report.append("Explicit IMessage/MessageBase implementer declarations: "+str(implementers))
           out.write_text("\n".join(report)+"\n")
           print("Wrote",out,"types",len(selected),"bytes",out.stat().st_size)
           PY
