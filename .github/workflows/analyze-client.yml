@@ -223,7 +223,7 @@ jobs:
             lines.append("\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
             for target in role_targets:
               lines.append("\n--- "+target+" ---")
-              pattern=re.compile(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+"+re.escape(target)+r"\\b[^\n]*")
+              pattern=re.compile(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+"+re.escape(target)+r"\b[^\n]*")
               matches=list(pattern.finditer(dump_text))
               if not matches:
                 lines.append("NO CLASS DECLARATION")
@@ -241,7 +241,7 @@ jobs:
               hits=list(re.finditer(re.escape(target),raw,re.I))
               lines.append(target+": "+str(len(hits))+" hits")
               for match in hits[:8]:
-                lines.append(re.sub(r"\\s+"," ",raw[max(0,match.start()-180):match.end()+420])[:650])
+                lines.append(re.sub(r"\s+"," ",raw[max(0,match.start()-180):match.end()+420])[:650])
           # Extract UI-facing string literals to find resource-driven login/role flows.
           stringliteral=root/"stringliteral.json"
           if stringliteral.exists():
