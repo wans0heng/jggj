@@ -884,7 +884,8 @@ TYPE GOEGame.Message.IMessage_TypeInfo
 TYPE GOEGame.Message.MessageBase
 TYPE GOEGame.Message.MessageBase_TypeInfo
 TYPE GOEGame.Message.MsgParser
-\n===== ALL GOEGame.Message METHODS =====
+
+===== ALL GOEGame.Message METHODS =====
 GOEGame.Message.DExterior$$.ctor | void GOEGame_Message_DExterior___ctor (GOEGame_Message_DExterior_o* __this, const MethodInfo* method);
 GOEGame.Message.DExterior$$CalcSerializedSize | int32_t GOEGame_Message_DExterior__CalcSerializedSize (GOEGame_Message_DExterior_o* __this, const MethodInfo* method);
 GOEGame.Message.DExterior$$ClearSerializedSize | void GOEGame_Message_DExterior__ClearSerializedSize (GOEGame_Message_DExterior_o* __this, const MethodInfo* method);
@@ -1078,7 +1079,8 @@ GOEGame.Message.MessageBase$$.ctor | void GOEGame_Message_MessageBase___ctor (GO
 GOEGame.Message.MessageBase$$get_MessageID | uint32_t GOEGame_Message_MessageBase__get_MessageID (GOEGame_Message_MessageBase_o* __this, const MethodInfo* method);
 GOEGame.Message.MessageBase_TypeInfo | GOEGame_Message_MessageBase_c*
 GOEGame.Message.MsgParser$$Parse | GOEGame_Message_MessageBase_o* GOEGame_Message_MsgParser__Parse (int32_t msgid, Google_ProtocolBuffers_ICodedInputStream_o* ci, const MethodInfo* method);
-\n===== NETWORK / PARSER INFRASTRUCTURE METHODS =====
+
+===== NETWORK / PARSER INFRASTRUCTURE METHODS =====
 GOEGame.GameClientLog$$.cctor | void GOEGame_GameClientLog___cctor (const MethodInfo* method);
 GOEGame.GameClientLog$$.ctor | void GOEGame_GameClientLog___ctor (GOEGame_GameClientLog_o* __this, const MethodInfo* method);
 GOEGame.GameClientLog$$CheckAndUpload | void GOEGame_GameClientLog__CheckAndUpload (GOEGame_GameClientLog_o* __this, bool forceUpload, const MethodInfo* method);
