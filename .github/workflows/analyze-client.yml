@@ -280,7 +280,7 @@ jobs:
             # Generated protocol classes may be emitted in sibling namespaces.
             if (ns=="GOEGame.Message"
                 or re.search(r":.*(?:\bIMessage\b|\bMessageBase\b|\bIMessageBase\b)",decl)
-                or re.search(r"\b(?:class|struct)\\s+(?:MsgDef|MsgParser)\b",decl)):
+                or re.search(r"\b(?:class|struct)\s+(?:MsgDef|MsgParser)\b",decl)):
               selected.append((ns,decl,block))
           report.append("Selected message-related declarations (all namespaces): "+str(len(selected)))
           implementers=0
