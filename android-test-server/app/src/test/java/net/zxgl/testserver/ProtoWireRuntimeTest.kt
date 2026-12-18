@@ -189,4 +189,44 @@ class ProtoWireRuntimeTest {
             writer.position
         )
     }
+    @Test
+    fun nestedLimitCanBePoppedAndOuterReaderContinues() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(7, 9))
+        val oldLimit = reader.pushLimit(1)
+        assertEquals(7L, reader.readRawVarint32())
+        assertTrue(reader.isAtEnd)
+        reader.popLimit(oldLimit)
+        assertEquals(9L, reader.readRawVarint32())
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
+    fun lengthDelimitedValueCannotCrossNestedLimit() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(3, 1, 2, 3))
+        val oldLimit = reader.pushLimit(2)
+        assertThrows(ProtoWireRuntime.ParseException::class.java) { reader.readBytes() }
+        reader.popLimit(oldLimit)
+    }
+
+    @Test
+    fun readerHonorsOffsetAndLengthWindow() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(99, 7, 8, 88), 1, 2)
+        assertEquals(7L, reader.readRawVarint32())
+        assertEquals(8L, reader.readRawVarint32())
+        assertTrue(reader.isAtEnd)
+        assertThrows(IllegalArgumentException::class.java) { ProtoWireRuntime.Reader(byteArrayOf(1, 2), 1, 2) }
+    }
+
+    @Test
+    fun repeatedVarintReaderMatchesSourceForNonPackedNonZeroWireType() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(7))
+        assertEquals(listOf(7), reader.readInt32Array(13L))
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
+    fun negativeNestedLimitIsRejected() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(1))
+        assertThrows(ProtoWireRuntime.ParseException::class.java) { reader.pushLimit(-1) }
+    }
 }
