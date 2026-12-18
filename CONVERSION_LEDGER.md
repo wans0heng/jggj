@@ -817,3 +817,9 @@
 - run 50410024510（#4）已完成APK/ELF/Metadata提取，扫描步骤失败。日志明确报错：读取 `op.operands` 时 `CS_ERR_DETAIL`，原因是Capstone未启用detail模式；不是APK提取、ELF解析或runner资源问题。
 - 已在ARM64反汇编器初始化后设置 `md.detail=True`，再试一次操作数读取。修复提交：fd8dabdbbd33686a9b90635c0e558cfba21db9db。
 - 下一轮应验证扫描结果；即使成功，也需将ADRP页命中与ADD低12位、LDR偏移及寄存器数据流交叉验证后，才能确认具体槽位归属。
+
+
+### 2026-12-19：Run #5 扫描缩进修复
+- Run 50410209073 成功完成工具安装、1.87GB release归档下载、APK提取及ELF/Metadata提取；扫描步骤因 `md.detail=True` 缩进错误触发 `IndentationError`，因此没有生成槽位扫描结果。
+- 已将detail设置移入Python扫描代码块的正确缩进层级。修复提交：9e886257d32c9c95c0c107fd65fc12dd9665418b。
+- 新Run #6：50410456628，等待执行。模块槽位映射仍未完成。
