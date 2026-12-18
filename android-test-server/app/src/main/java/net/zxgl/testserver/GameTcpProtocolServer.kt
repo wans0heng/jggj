@@ -702,7 +702,7 @@ class GameTcpProtocolServer(
                         }
                         CS_CHARACTER_CREATE -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("创建角色前尚未完成账号登录")
-                            val name = Proto.readStringField(payload, 1).orEmpty().trim()
+                            val name = Proto.readStringField(payload, 1) ?: "侠客"
                             val characterSn = (Proto.readVarintField(payload, 2) ?: TEST_ROLE_SN.toLong()).toInt()
                             val diyData = Proto.readBytesField(payload, 3)?.let { Proto.readStringField(it, 1).orEmpty() }.orEmpty()
                             val faceId = (Proto.readVarintField(payload, 4) ?: 0L).toInt()
