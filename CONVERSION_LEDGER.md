@@ -1,0 +1,715 @@
+# C# → Android Kotlin 转换台账
+
+只把有 Kotlin 实现且完成对应验证的文件标为已转换；协议元数据不算转换完成。
+
+| 原始 C# 路径 | Kotlin 路径 | 状态 | 验证证据 |
+|---|---|---|---|
+| ZxProtocol/Messages/DTransactionRecord.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DTransactionRecord.kt | 已转换 | DTransactionRecordTest：字段、序列化往返、presence、Reset、负 int32、重复字段 |
+| ZxProtocol/Messages/DFriendInvite.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DFriendInvite.kt | 已转换 | DFriendInviteTest：字段、序列化往返、Reset、未知 tag 源码语义 |
+| ZxProtocol/Messages/DPassenger.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DPassenger.kt | 已转换 | DSceneVehicleTest 间接覆盖嵌套读写 |
+| ZxProtocol/Messages/DSceneVehicle.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DSceneVehicle.kt | 已转换 | DSceneVehicleTest：嵌套往返、Reset、未知 tag |
+| ZxProtocol/Messages/CSLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSLogin.kt | 已转换（待CI验证） | 22字段、字段号/类型/默认值/Has标志/Reset/MessageID按原文件迁移 |
+| ZxProtocol/Messages/SCLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCLogin.kt | 已转换（待CI验证） | 5字段、字段号/类型/默认值/Has标志/Reset/MessageID按原文件迁移 |
+| ZxProtocol/Messages/CSCharacterQuery.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterQuery.kt | 已转换（待CI验证） | 空消息、MessageID、空序列化及Reset |
+| ZxProtocol/Messages/CSCharacterLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterLogin.kt | 已转换（待CI验证） | 必填Id、int64、MessageID、Reset |
+| ZxProtocol/Messages/SCCharacterLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterLogin.kt | 已转换（待CI验证） | 必填Result、字段类型/编号、MessageID、Reset |
+| ZxProtocol/AotDataTypes.cs:DIntKeyIntValue | android-test-server/app/src/main/java/net/zxgl/testserver/DIntKeyIntValue.kt | 已实现（待测试/CI） | AOT类型定义位于AotDataTypes.cs而非独立文件；2个int32字段，Reset同时清presence和backing值 |
+| ZxProtocol/AotDataTypes.cs:DWearShowPriority | android-test-server/app/src/main/java/net/zxgl/testserver/DWearShowPriority.kt | 已实现（待测试/CI） | 枚举默认值1，保留未知枚举数值；2个枚举字段 |
+| ZxProtocol/AotDataTypes.cs:DExteriorColor | android-test-server/app/src/main/java/net/zxgl/testserver/DExteriorColor.kt | 已实现（待测试/CI） | 3字段，colorSns按源码逐项unpacked写入 |
+| ZxProtocol/AotDataTypes.cs:DExterior | android-test-server/app/src/main/java/net/zxgl/testserver/DExterior.kt | 已实现（待测试/CI） | 6字段，嵌套颜色数据，嵌套长度边界读取 |
+| ZxProtocol/Messages/SCCharacterQuery.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterQuery.kt | 已实现（待测试/CI） | MessageID 30202、重复DCharacter字段1、嵌套limit、Reset及CharacterProtocolPortTest |
+| ZxProtocol/Messages/DCharacter.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DCharacter.kt | 已实现（待测试/CI） | 按DCharacter.cs字段号、类型、嵌套读取、重复字段及Reset行为实现；AotDataTypes.cs中找到此前遗漏的依赖定义 |
+| ZxProtocol/Messages/DCharacterDiy.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DCharacterDiy.kt | 已实现（待测试/CI） | 按原文件单字段字符串、presence、Reset和未知tag行为实现 |
+| ZxProtocol/Messages/DDressSelect.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DDressSelect.kt | 已实现（待测试/CI） | 按原文件3个int32字段、presence、Reset实现 |
+| ZxProtocol/Messages/DEquipInfo.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DEquipInfo.kt | 已实现（待测试/CI） | 按原文件10字段、unpacked/packed int32读取、嵌套DIntKeyIntValue和Reset实现 |
+| ZxProtocol/Messages/DExteriorPrioriry.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DExteriorPrioriry.kt | 已实现（待测试/CI） | 保留原始Prioriry拼写；2个int32字段和Reset实现 |
+| ZxProtocol/Messages/SCCharacterQuery.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterQuery.kt | 已实现（待CI验证） | 上方Kotlin实现及CharacterProtocolPortTest覆盖 |
+
+## 本轮迁移批次
+
+追加批次：从AotDataTypes.cs确认DIntKeyIntValue、DWearShowPriority、DExteriorColor、DExterior实际存在，修正了此前“依赖源码缺失”的判断。新增DCharacter、DCharacterDiy、DExteriorPrioriry、DDressSelect、DEquipInfo及上述AOT数据类型的Kotlin实现，并新增CharacterProtocolPortTest覆盖嵌套角色数据、外观、装备属性、重复/packed字段、SCCharacterQuery响应和Reset行为。此批尚未取得CI通过结果，不能标记为验证完成。
+
+
+本轮新增了CSLogin、SCLogin、CSCharacterQuery、CSCharacterLogin、SCCharacterLogin五个独立Kotlin类，并添加LoginMessagePortTest。类实现包含MessageID、字段访问器与Has标志、默认值、Reset保留backing value、wire读写和必填字段规则。C#原始MergeFrom的switch无default行为按原样保留（未知tag只消费tag，不主动skip payload）。
+
+验证状态：Android Test Server CI run 68（50355763222）正在执行；尚未报告通过，因此上述五项仍标记为待CI验证。APK构建工作流不是本轮迁移的验收依据。
+
+| ZxProtocol/Messages/CSCharacterCreate.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterCreate.kt | 已实现（待CI验证） | 5字段、嵌套DCharacterDiy、MessageID 30203、presence与Reset |
+| ZxProtocol/Messages/SCCharacterCreate.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterCreate.kt | 已实现（待CI验证） | 必填Result、可选DCharacter、MessageID 30204及嵌套长度边界 |
+| ZxProtocol/Messages/CSCharacterDelete.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterDelete.kt | 已实现（待CI验证） | 必填int64 Id、MessageID 30205、Reset |
+| ZxProtocol/Messages/SCCharacterDelete.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterDelete.kt | 已实现（待CI验证） | 必填Result、int64 Id/SurviveTime、MessageID 30206 |
+| ZxProtocol/Messages/CSCharacterDeleteCancel.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterDeleteCancel.kt | 已实现（待CI验证） | 可选int64 RoleId、MessageID 30225 |
+| ZxProtocol/Messages/SCCharacterDeleteCancel.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterDeleteCancel.kt | 已实现（待CI验证） | 可选int64 RoleId与int32 Result、MessageID 30226 |
+
+## 本轮新增批次（角色创建/删除）
+直接依据原始C#文件 CSCharacterCreate.cs、SCCharacterCreate.cs、CSCharacterDelete.cs、SCCharacterDelete.cs、CSCharacterDeleteCancel.cs、SCCharacterDeleteCancel.cs 实现6个Kotlin类；新增 CharacterLifecycleProtocolPortTest 覆盖嵌套DIY/角色数据、必填字段、int64大数、MessageID、序列化往返和Reset。所有项目等待CI实际执行后再更新为验证通过。
+
+
+### 2026-12-19 验证更正：重复 int32 列表
+
+对照原始 `ZxProtocol/ProtoRuntime/CodedInputStream.cs` 的 `ReadInt32Array`、`ZxProtocol/ProtoRuntime/CodedOutputStream.cs` 的 `WriteInt32Array`，以及 `ZxProtocol/Messages/DEquipInfo.cs`、`DCharacter.cs` 的 `MergeFrom`：原实现每次遇到 unpacked 重复字段都会重新 new 列表，因此多次 unpacked occurrence 最终只保留最后一个值；单个 packed occurrence 则读取完整列表。此前 `CharacterProtocolPortTest` 对 unpacked 数据要求累积全部元素，测试断言与原始 C# 不符。已在 commit `87271fce0a3bf462db39fdb9e40c7981d64780d9` 修正测试期望，并增加 DEquipInfo packed 输入验证；未修改协议实现。当前该修正尚未取得新的 CI 运行结果，不能标记为验证通过。
+
+
+### 2026-12-19 角色嵌套往返测试长度断言更正
+
+已检查本地原始 C# 文件：`ZxProtocol/ProtoRuntime/CodedOutputStream.cs` 的 `WriteInt32Array` 对每个元素分别调用 `WriteInt32`（unpacked）；`ZxProtocol/ProtoRuntime/CodedInputStream.cs` 的 `ReadInt32Array` 对每次字段读取追加到传入集合；`ZxProtocol/Messages/DCharacter.cs` 与 `DEquipInfo.cs` 在每次重复字段 occurrence 前重新创建 List。因此解析多个 unpacked occurrence 后只保留最后一个元素是源代码的既有行为。Kotlin 测试此前错误地要求 parse 后 serializedSize 等于原始输入长度。已在 commit `2859a060834a973e3a1c0100adfa132b13978bb1` 改为验证解析对象的 `serializedSize` 等于其重新编码长度，并验证因原始 C# 列表替换语义导致重新编码长度小于原输入。该测试修改等待 CI 验证；没有改动协议实现。
+
+
+## 2026-12-19 自检：服务端自身代码的转换覆盖范围
+
+本次不再只按 Kotlin 文件名统计协议类，而是对照原始解决方案的项目结构检查逻辑归属：
+
+- 原始 `ZxGame` 目录有 150 个顶层 C# 源文件；Android 测试服没有按这 150 个文件逐个建立同名 Kotlin 文件，因此不能把当前测试服称为完整 ZxGame 移植。
+- 已找到的核心逻辑对应关系（属于合并式移植，不代表每个原方法都已逐项验收）：
+  - `ZxGame/Login.cs`、`Scene.cs`、`MoveState.cs`、`Combat.cs` 的部分登录、角色、场景、移动和战斗路径集中在 `GameTcpProtocolServer.kt`。
+  - `ZxGame/RoleDb.cs` 的账号/角色、背包、装备、货币、任务、位置和技能数据由 `GameDatabase.kt` 承担。
+  - `ZxGame/SpawnData.cs`、`GameConf.cs` 的部分场景刷新与配置读取由资源 assets 及各 Catalog 类承担。
+  - `ZxGame/Net.cs` 的 TCP 帧和 protobuf 编解码由 `GameTcpProtocolServer.kt`、`ProtoWireRuntime.kt` 等承担。
+  - `ZxGateway` 的部分本地网关接口由 `ClientGatewayProtocol.kt` 承担。
+- 明确仍未完成的范围：原始 ZxGame 其他玩法域的大量逻辑；RoleDb 中礼品码管理/兑换及部分管理功能；原始 ProtocolMap 的通用协议映射处理；C# `MessageBase.cs` / `ICodedStreams.cs` 的独立公共契约层尚未逐项迁成 Kotlin 接口。协议元数据 `SourceProtocolContract.kt` 仅是描述，不算这些功能的转换。
+- 因此本项目当前定位仍是 Android 测试服的部分移植，不是 150 个 ZxGame 文件的完整替代。后续按现有登录、选区、角色登录、场景、移动和怪物链路所需依赖优先补齐，不机械搬运无关玩法模块。
+
+### 自检修正：重复字段语义测试
+
+重新逐行核对 `AotDataTypes.cs` 后确认：`DExteriorColor.MergeFrom` 对字段 2 是向既有列表 `Add`，因此 [11,12] 应完整保留；此前测试错误地把它套用了 `DCharacter`/`DEquipInfo` 每次 occurrence 重建列表的行为。另，角色图测试在解析后仍错误要求原始字节长度相等。已在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 修正这两处断言：DExteriorColor 按源代码累积；DCharacter/DEquipInfo 验证解析后列表替换导致重新编码长度变短。验证结果：CI run 50362618900 在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 上通过，协议静态检查、protobuf runtime unit tests 和 debug APK 构建步骤全部成功；Build Android Test Server App run 50362618875 也成功。
+
+
+## 2026-12-19 自检补转：通用协议应答映射
+
+- 原始 C#：`ZxGame/ProtocolMap.cs`
+- 原始数据：`ZxGame/data/protocol_map.tsv`（501 行，含表头/注释，随源码原样压缩保存）
+- Kotlin：`android-test-server/app/src/main/java/net/zxgl/testserver/ProtocolReplyMap.kt`
+- Android 数据：`android-test-server/app/src/main/assets/data/protocol_map.tsv.gz.b64`
+- 测试：`android-test-server/app/src/test/java/net/zxgl/testserver/ProtocolReplyMapTest.kt`
+- 转换内容：加载 C# 协议映射、解析十进制消息号和十六进制默认体、保留重复键后值覆盖、按映射应答、未映射请求不回包、首包日志、请求计数、`ZX_GENERIC_OFF=1` 禁用开关和停止时统计。
+- 已接入 `GameTcpProtocolServer.start()` 初始化，并在未知消息分支使用映射结果；已有明确业务处理的消息仍优先走原有处理分支，不会被通用应答覆盖。
+- 依据：逐段对照 `ZxGame/ProtocolMap.cs` 的 `LoadProtocolMap`、`GenericReply`、`DumpProtocolStats`，以及 `Program.cs` 的启动加载和 default 分发路径。
+- 状态：Kotlin 实现、原始映射数据和单元测试已提交；新一轮 GitHub Actions 正在排队，等待编译和测试结果。
+
+
+### 2026-12-19 自检修正：ProtocolReplyMap 非法十六进制行
+
+- 自检发现 ProtocolReplyMap.parseTsv 对奇数长度十六进制字段错误地接受为空响应体；对非十六进制字符则直接抛出 NumberFormatException，与现有测试定义的无效映射行跳过规则不一致。
+- 已修正为：空字段表示合法空响应体；非空字段必须为偶数长度且全部为十六进制字符，否则跳过该行。
+- Kotlin：android-test-server/app/src/main/java/net/zxgl/testserver/ProtocolReplyMap.kt
+- 对应测试：ProtocolReplyMapTest.rejectsOddOrNonHexDefaultBodies、skipsInvalidIdsAndLastDuplicateWinsLikeSourceDictionary。
+- 提交：8ceaf00918eb8da304899e38bc8e1128974f6ff2。
+- 状态：等待最新 CI；此修正只处理映射文件解析，不改动游戏登录、场景、移动和战斗处理逻辑。
+
+
+## 2026-12-19 源码恢复后：任务奖励经验路径对照
+
+本轮重新读取用户上传的源码归档，直接对照以下原始文件：
+- `ZxGame/Quest.cs`：`HandleSubmitQuest`、`DoSubmit`、`GrantQuestReward`。
+- `ZxGame/Combat.cs`：`AddExp`。
+- `ZxGame/Build60001.cs`：`BuildSCRefreshCurrencyExp`。
+- `ZxGame/QuestData.cs`：任务奖励配置读取。
+
+发现并修正两处行为差异：
+1. 原版任务经验奖励调用 `AddExp`，经验条同步使用 30344（key=1104、当前经验值、changeExp），同时发送 61307；升级时还发送 30301、61306、61351、60013 并更新角色等级/血量/属性。Kotlin 原先把任务经验当普通货币增量入账，未执行等级升级流程。现已抽取共用 `grantExperience`，供击杀奖励和任务奖励调用，按现有击杀升级路径同步数据库与协议。
+2. 原版 `GrantQuestReward` 对配置经验 `Exp <= 0`（包括显式 0）使用 `30 + level * 20` 兜底；Kotlin 原先只有奖励缺失时才兜底。现新增 `questExperienceReward` 并覆盖 null、0、负数及正数配置。
+
+同时，原版 `HandleSubmitQuest` 只校验请求任务是否为当前任务，不额外要求状态必须为 FINISHED 或进度达到 Need；Kotlin 原先增加了这两项拒绝条件。现已按原版校验范围调整。
+
+相关 Kotlin：
+- `GameTcpProtocolServer.kt`：共用经验升级/同步路径、任务提交校验与奖励发放。
+- `QuestCatalog.kt`：`questExperienceReward`。
+- 测试：`QuestRewardPortTest`（经验奖励为 null/0/负数时的源代码兜底及正数保留）。
+
+提交：`4b4b06dd194dd33a73b653195d138f0b9289ca4a`、`31d21cb4b6fca283452f9ddbdb311cfbe78c578e`、`002a20fc8bcf8501cc53926b4ee8fb21fc1f1e96`、`017edafada10835a3ccaa3e38e62caa5e43216b3`。
+状态：代码及测试已提交；最新 CI run 50365863355 与 APK build run 50365863404 正在执行，尚未验收通过。
+
+### 本轮确认的剩余任务域差异
+- 原始 `ZxGame/data/quests.tsv` 有 392 条任务，`quest_rewards.tsv` 有 659 条奖励记录；当前 Kotlin `QuestCatalog.kt` 仅含 11 条开篇任务。当前任务数据覆盖不能标为完整。
+- 原始 `Quest.cs` 在目标完成后延迟 600ms 重发 FINISHED 状态，并在目标类型为 1 时再延迟 400ms 自动提交/接续。Kotlin 已新增相同的延迟重发与 NPC 目标自动提交路径，提交前会重新读取数据库并确认任务仍处于同一 FINISHED 状态。
+- 以上两项继续保持未完成，不以本轮经验奖励修正替代整体任务系统转换。
+
+
+### 2026-12-19 任务完成时序补转
+
+- 原始依据：`ZxGame/Quest.cs:QuestAdvance`，完成目标后立即发送 FINISHED；延迟 600ms 再次发送；仅 `GoalType == 1` 时再等待 400ms，在角色仍停留于同一 FINISHED 任务时调用 `DoSubmit`。
+- Kotlin：`GameTcpProtocolServer.kt` 新增 `scheduleQuestCompletion`，通过 `advanceQuest` 完成回调触发；异步阶段重新读取任务状态，避免玩家已手动提交/切换任务后重复发奖。
+- NPC 对话与 CSFinishQuestGoal、击杀目标完成路径均接入 FINISHED 重发；仅 NPC 对话目标自动提交，与 C# 条件一致。
+- 提交：`54871d4d80b7e223d289112cc331909ae6b7f8fb`。
+- 状态：等待 CI 和 APK build；未做真实客户端回归。
+
+
+## 2026-12-19：完整任务配置与奖励数据接入
+
+原始依据：
+- `ZxGame/QuestData.cs`：任务字段、`Need` 计算规则、`FirstMain` 排序、`NextOf` 主线链构建、奖励字典读取。
+- `ZxGame/data/quests.tsv`：392 条任务配置（187 条主线、205 条支线）。
+- `ZxGame/data/quest_rewards.tsv`：659 条奖励配置，521 个物品奖励引用。
+- `ZxGame/data/items.tsv`：奖励物品品质与叠加上限；对原始物品表中不存在的奖励物品，按 C# `GiveItem` 的缺省值 quality=0、overlap=999 处理。
+
+本轮修改：
+- 新增 Android assets：`data/quests.tsv.gz.b64`、`data/quest_rewards.tsv.gz.b64`，内容为原始 TSV 的 gzip+Base64 资源。
+- 重写 `QuestCatalog.kt`：启动时读取完整数据，保留 questSn/name/type/preQuest/goalSn/goalType/goalNum/npcSn/monSn/killCount/rewardSn/priority；奖励解析 exp/copper/items；奖励物品的 quality/overlap 与 C# `GiveItem` 对齐。
+- 按原版字典行为构建索引：`bySn` 后值覆盖、`nextByPre` 只保留第一个主线子任务、`FirstMain` 按 priority 再按 sn 排序。
+- `Need` 规则严格按原版：仅 `GoalType == 2` 使用 `max(1, KillCount)`，其它类型为 1。
+- `GameTcpProtocolServer.start()` 在打开 TCP 监听前加载任务资源，资源缺失/行数不符时 fail-fast，避免空任务表运行。
+- 新增 `QuestCatalogTest` 覆盖任务字段、击杀目标 Need、奖励字段和物品元数据。
+
+数据核验：
+- 392 条 questSn 均唯一；659 条 reward questSn 均唯一。
+- 15 种 GoalType 存在。当前服务端对 NPC 对话（1）、击杀（2）有专门事件路径；其它 GoalType 可通过通用 CSFinishQuestGoal 入口推进，但尚未证明其所有客户端触发方式都已复刻。
+- 奖励配置有 34 种不同物品，其中 30 种在 items.tsv 找到元数据；其余 4 种按原版缺省物品元数据处理。
+
+相关提交：
+- 数据资源：`ba59b61e223b6c1daca7e4f5b41f78978ea16dc7`（随后已将资源存储形式修正为 Base64 文本）。
+- 完整任务目录：`9a7d28ebd2dd4de6a087eed09504fc1d622f6c23`。
+- 解析索引修正：`28363c2d991883f4b6a8c702af430c8ec98c30e3`。
+- 解析测试：`cf4c82d0bf246232ae916c08f940f4d45a968654`。
+- 服务启动加载：`1ef6c9448a4cab730be6de516a69d32bd664f7d4`。
+
+状态：代码、资源、测试均已提交；最新 CI run 50367776629 与签名 APK build run 50367776803 正在执行。尚未获得该提交的通过结果，也尚未做真实游戏客户端任务链回归。
+
+## RoleDb / 管理工具审计（待移植）
+
+原始 `ZxGame/RoleDb.cs` 还包含全局角色列表、按 UID 列表、角色改名、删除保护期清理、礼品码表初始化/批量生成/列表/禁用/核销；`ZxGame/AdminTool.cs` 暴露相应管理 API。当前 Kotlin `GameDatabase.kt` 已有账号内角色列表、创建/删除标记/取消/到期清理、登录状态和角色数据等基础能力，但未发现 giftcodes 表、礼品码管理 API 或完整的 AdminTool 管理端点；角色改名与全局 UID 维度列表也未证明等价。此域继续标记为未完成，不将角色登录/删除实现误记为 RoleDb 全量移植。
+
+
+### 2026-12-19：RoleDb 礼品码持久化层移植
+
+- 原始依据：`ZxGame/RoleDb.cs` 的 `InitGiftCodeTable`、`GcGenerate`、`GcList`、`GcDisable`、`GcRedeem`；`ZxGame/AdminTool.cs` 的礼品码管理路由与请求/响应字段。
+- Kotlin：`android-test-server/app/src/main/java/net/zxgl/testserver/GameDatabase.kt`。
+- 新增 `giftcodes` 表及数据库版本 11 迁移；保留 card、created_at、expire_at、disabled、used_by、used_at、note 字段与默认值。
+- 新增礼品码生成、列表、禁用、单次核销方法：生成数量限制 1..500、有效天数限制 1..365、ZX+12位大写十六进制样式；列表限制 1..500 并按 created_at 倒序；核销检查不存在、禁用、已使用、过期，并写入使用角色与时间。
+- 新旧数据库均有建表路径：新库在 onCreate 建表，旧库通过 10→11 onUpgrade 建表；保留已有角色数据。
+- 提交：`d40a8260a0144b3c4af4be8dc401b5a37967106c`。
+- 验证状态：代码已提交，等待 GitHub CI 编译/测试。当前工程只有本地 JUnit 依赖，没有 Android SQLite 测试运行环境，因此本批尚无数据库行为单元测试证据。
+- 范围说明：本次只移植 RoleDb 礼品码存储/操作层；AdminTool 的 HTTP 路由与 JSON 管理端点尚未移植，客户端礼品码兑换协议也未在原始 AdminTool 注释中实现（原版注明由 GM 代核销）。
+
+
+### 2026-12-19：Android 本地礼包码管理页面
+
+- 新增 `GiftCodeManagerActivity.kt`：独立礼包码中心页面，采用卡片式布局、状态标签与筛选。
+- 页面功能：输入数量/有效天数/备注并生成；生成后展示卡号并支持批量复制；列表查看有效期、备注和使用角色 ID；支持复制单个卡号、二次确认后禁用。
+- 主页面新增“礼包码管理”入口；Manifest 注册为 `exported=false` 的内部 Activity。
+- 数据读写复用 `GameDatabase.generateGiftCodes/listGiftCodes/disableGiftCode`，没有开放 HTTP 管理接口。
+- 提交：`0f4a865f70ff4423ad6588abab756f912f9a6bf9`（页面）、`680f0917426b99e54df088e427370521d7323103`（主页入口）、`685b2a6f39f4f7fee9b5d44a03afa07ac13bba1b`（Manifest）。
+- 验证状态：代码已提交；最新 Android CI 与签名 APK 构建正在排队/执行，尚未以成功构建作为验收结论。未做真机 UI 回归。
+- 范围说明：当前页面提供生成、列表、复制、禁用；核销仍由游戏服务端业务流程/GM流程完成，尚未接入礼包奖励发放。
+
+
+### 2026-12-19：礼包码页面编译修复与数据库管理 UI 第一版
+
+- CI 日志定位到此前测试与 APK 构建失败的共同原因：`GiftCodeManagerActivity.kt:56` 使用了 Android `EditText.singleLine` 不存在的 Kotlin 属性，报错 `Unresolved reference 'singleLine'`。改为调用 `setSingleLine(true)`。
+- 新增 `DatabaseManagerActivity.kt`，作为独立页面由主 UI 进入，并提供返回主 UI 入口。
+- 数据库页显示真实数据库文件大小、数据库版本、表数量；按实际 `GameDatabase.kt` schema 提供 11 张表的记录数量与表选择。
+- 数据浏览采用表名白名单，只读查询，每张表最多显示 100 条；BLOB 仅显示字节数，不把二进制内容转成文本。
+- 新增通过 Android 系统文件选择器导出备份；导出前执行 WAL checkpoint(TRUNCATE)，关闭数据库后复制主数据库文件，完成后重新打开数据库。
+- Manifest 注册 `DatabaseManagerActivity` 为 `exported=false`；主 UI 新增“数据库管理”入口。
+- 安全边界：本版暂不开放任意 SQL、记录编辑/删除或数据库恢复，避免未经校验破坏账号/角色数据；恢复功能待加入结构校验、完整性检查与二次确认。
+- 提交：礼包码编译修复 `7159f0f6cef6a68c20bbff38f1135339f29a08e2`；数据库页面 `db8464ddd9f68b6fd7ff62234b24513ebf009c6e`；主页入口 `d2b634376db0c0830eefb95de1e7c03d9820b742`；Manifest `8c7445e4dd9a370c6901f8b0b98384deba52a50e`。
+- 验证状态：以上代码已提交 GitHub；尚待新一轮 CI 与 APK 构建结果，未宣称编译通过或真机验证完成。
+
+
+## 账号与角色管理页面
+
+- 新增 `AccountRoleManagerActivity.kt`，作为账号与角色共用的独立管理页面；主页面增加入口，Manifest 注册为 `exported=false`。
+- 当前支持按客户端 UID 查询本地账号、查看账号 ID、关联角色数量、角色 ID/名称/等级/职业/区服和删除保护截止时间。
+- 页面采用只读查询；改名、删除、账号状态修改暂不开放，需先逐项核对原版 C# 业务规则与客户端交互，避免破坏存档。
+- 本页面读取现有 `GameDatabase.findAccount/listRoles`，不新增账号注册或密码认证行为。
+- 本次代码已提交，等待 CI 编译和单元测试验证；未进行真机 UI 验证。
+
+
+## 玩家网页注册（首版）
+
+- 新增 `RegistrationWeb.kt`：提供 `GET /register` 注册页面和 `POST /api/register` 注册接口，运行于现有资源 HTTP 服务 8787。
+- 主页面新增“玩家账号注册网页”入口；服务未启动时提示先启动服务。
+- 数据库 schema 升至 v12：为 accounts 增加 `web_username`、`password_salt`、`password_hash`，旧账号数据通过显式迁移保留。
+- 密码使用 PBKDF2-HMAC-SHA256（160,000轮、随机盐、256位摘要）保存，不存明文密码；账号名限4-24位字母/数字/下划线，密码限8-72位。
+- 注册创建本地账号记录。**当前仍未将网页账号与客户端 SDK 返回的 uid/token 认证链路打通**；不能据此宣称注册后已可直接进入游戏。需继续确认客户端实际登录身份来源并实现安全绑定。
+- 注册页明确提示当前 HTTP 仅适合可信私人局域网测试，禁止重复使用其他网站密码；正式公网部署前必须提供 HTTPS、速率限制和账号验证机制。
+- 本次改动等待 Android CI 编译/测试；尚未进行设备浏览器实测。
+
+
+### 2026-12-19：账号角色页编译修复与数据库版本显示同步
+
+- 最新 CI run 50373479445 的失败点并非 protobuf 测试断言：Kotlin 编译器报 AccountRoleManagerActivity.kt:60 Unresolved reference 'singleLine'，导致单元测试任务在编译阶段失败，APK 构建步骤被跳过。
+- 已将账号与角色页面的 EditText 配置由不存在的 singleLine 属性改为 Android API setSingleLine(true)。
+- 同步修正 DatabaseManagerActivity.kt 中硬编码的数据库版本显示：schema 已升级至 v12，页面原先仍显示 v11，现更新为 v12；表数量仍为 11（新增的是列，不是表）。
+- 修复提交：6529d240fb4bb5d32062531b8c4c45921361f320；版本显示提交：0169d7eb8322616522616ab9cefaac6a0315ad14。
+- 状态：代码已推送，等待这两个新提交触发的 CI 与 APK 构建；未宣称构建成功或真机验证完成。
+
+ 
+### CSLogin UID/Token 解析移植（2026-12-19）
+ 
+- 对照原始 C# `ZxGame/Login.cs` 的 `HandleCSLogin`：字段 3 为 UID，字段 4 为 Token；其余字段按 protobuf wire type 0/1/2/5 跳过。原始 C# 仅解析 Token，没有验证 Token。
+- 新增 `CSLoginIdentity.kt`，使用已有 wire runtime 解码完整字段，保留 UID 默认 guest、忽略空 UID、读取 Token、跳过未知字段；日志只记录 token 是否存在，不记录 token 内容。
+- TCP 30101 handler 改为调用该解析器，账号建档行为不变；没有伪造密码认证或 token 校验。
+- 新增测试覆盖未知 wire type、UID/Token 读取、重复 UID、空包默认 guest。
+- 状态：代码已提交，等待 CI；尚未真机验证。
+
+
+### 2026-12-19：CSLogin UID/Token 解析转义修复
+
+- CI run 50374427938 的协议静态检查通过，但 Kotlin 编译在 CSLoginIdentity.kt:20 失败，原因是 tab 字符判断误写成双反斜杠转义；签名 APK workflow 同样在编译阶段失败，未生成 APK。
+- 已修正为 Kotlin 字符常量 '\\t'（源码中为单反斜杠加 t），只允许 tab 作为控制字符例外，与注释和原始 C# TryUtf8 规则一致。
+- 修复提交：ed8e2fd9cc6029766ad940bacf7014b1f9f5f2b2。
+- 状态：修复已推送；截至本记录，尚未取得该修复提交对应的 CI 运行结果，不能标记为编译或测试通过。
+
+
+### 2026-12-19：CSLogin 未知字段测试样本修正
+
+- 签名 APK workflow run 50374735642 已成功：永久签名 APK 编译和 private test release 发布步骤均通过。
+- Android CI run 50374735690 的 Kotlin 编译和协议静态检查通过，但 67 项单元测试中 1 项失败。失败原因为新增测试把长度为 6 的 token 字符串 ticket 写成长度 5，最后一个字节 t 被误解析为新字段 tag；同时 fixed32 样本字段号与注释不一致。
+- 已修正为字段 33 wire type 5，并把 token 长度改为 6。测试修复提交：4e5d93f646c1f34f63760bc5434a052c2cba5e3c。
+- 状态：等待该提交触发的 CI 重跑；APK 编译已在前一提交成功，但单元测试尚未全绿。
+
+
+### 2026-12-19：角色查询行为与原始 C# 对齐
+
+- 原始依据：`ZxGame/Login.cs` 的 `HandleCharQuery` 只执行到期删除清理、`RoleDb.ListByUid(sess.Uid)`，随后返回 `30202`；不会在查询时自动创建默认角色。
+- Kotlin 自检发现 `CS_CHARACTER_QUERY` 在列出角色前调用 `database.ensureDefaultRole(accountId)`，会让新账号在尚未创建角色时被自动塞入“测试角色”，与 C# 行为不一致，也会掩盖客户端真实角色创建流程。
+- 已移除查询时自动建角调用；现在只清理到期删除角色并返回账号已有角色列表。保留 `ensureDefaultRole` 方法本身，避免无关删除数据库兼容代码，但游戏登录路径不再调用它。
+- 修改提交：`81817c4d814f2c7344d0dcf55172a83173ea1871`。
+- 状态：已推送，等待新 CI 和签名 APK 构建；未进行真实客户端角色创建/查询回归。
+
+- 后续验证：Android CI run `50375585957` 全部步骤成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与校验和上传）；正式签名 APK run `50375585939` 成功并完成 private test release 发布。上述验证覆盖本次角色查询修正提交 `81817c4d`。
+
+
+### 2026-12-19：角色创建返回字段与重名规则对齐
+
+- 原始依据：`ZxGame/Login.cs` 的 `ToDCharacter(RoleRow)` 将 `r.ProfessionSn` 同时赋给 `DCharacter.CharacterSn` 和 `DCharacter.Profession`；`HandleCharCreate` 将请求 `CharacterSn`（缺省 1）传入 `RoleDb.Create`。`RoleDb.Create` 先调用全局 `NameExists(name)`，其 SQL 按 `name` 全表查重，不按 UID 分区。
+- Kotlin 原实现将职业固定为 `1001`，与 C# 返回字段不一致；且只在同账号同服务器内查重。
+- 已调整建角时 profession 值为 characterSn，并在 SQLite 事务内对 `roles.role_name` 全表查重；创建校验要求 profession == characterSn。保留旧复合唯一约束，不对已有跨账号重名角色做自动改名或删除。
+- 修改提交：`851d1d81c9c2a7a39728a0d0e994cc02c5e5afdb`（协议处理）和 `a44f75a01a579f546e48c46131b9a7d85b06e9f7`（数据库规则）。
+- 状态：已推送，等待 CI；尚未进行真实客户端建角回归。
+
+- 后续继续核对 `Session.CharName` 默认值（C# 为“侠客”）及 `HandleCharCreate` 的字段缺省行为：Kotlin 现对缺失 name 字段使用“侠客”，不再擅自 trim 名称；`RoleDb.Create` 原版不在该层限制名称长度/控制字符或 CharacterSn 范围，Kotlin 对应移除了这些额外限制，并原样保存请求 CharacterSn 到 Profession。显式空字符串仍按原版传入。补充修改提交：`de32a2a2de8ffa6a9d12242ea140de97a30b4011`、`61d25540dd6e578ad77992f73595ebf19d4bfe95`、`a06a6cf6f0d1c2a1819658eb2f1b535d90a05bbc`。
+
+- 验证结果：Android CI run `50376274330` 全部成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与上传）；签名 APK run `50376274407` 全部成功并完成 private test release 发布。覆盖本组角色创建映射/名称规则修改。
+
+- CI 验证：run `50376274330` 全部通过（协议静态检查、Protobuf 测试、Debug APK 构建和上传）；签名 APK run `50376274407` 全部通过，private test release 发布成功。覆盖本组最终角色创建语义修正。
+
+
+### 2026-12-19：角色初始化 30209 / 30210 对齐
+
+- 原始依据：`ZxGame/Login.cs` 的 `HandleCharLogin` 明确先发送 `30209`、`30210`；`Build60001.cs` 的 `Build30209` 固定初始 `characterSn=1`、`level=1`、HP=150、MP=120、XP=0；`Build30210` 含四个背包描述、22个装备槽×2模式、功能解锁27项、13组冷却、邮件红点、称号/付费/时装/体力/首登等初始状态字段。
+- Kotlin 原 `scInitRoleDetail` 只发四个背包、少量联盟字段，并错误地把物品列表映射到 `30210` field 4；缺少装备槽、功能解锁、冷却及其他默认状态。
+- 已按 C# `Build30210` 的字段号和数值补齐完整结构；背包内物品仍由后续 `30001` 同步，不混入初始化模板。`scInitRoleBase` 的 characterSn/level/hp/mp/xp 初始字段也对齐 C# 固定值。
+- 修改提交：`7e0a62bec0c61633b2b593d4ee255e7c38018619`、`9caa7e5611ee8f2dd2f7f1219c830272cc56ce3e`。
+- 状态：已推送，等待 CI；尚未真实客户端回归。
+
+- 验证结果：Android CI run `50376915800` 全部成功（协议静态检查、Protobuf 单元测试、Debug APK 构建与上传）；签名 APK run `50376915811` 全部成功并发布 private test release。以上仅证明构建/单测通过，不等于真实客户端进场验证。
+
+### 2026-12-19：角色进场时序审计（待继续）
+
+- 原始依据：`ZxGame/Login.cs` 的 `HandleCharLogin` 明确顺序为：30208/30209/30210；按 `s2cRef` 从 30210 后重放到 60105 前（其中 60001、60013、32802、32814、33902、31027 等按会话重建）；然后 30344、30301；再 `SyncFullState`、`OnRoleEnter`、场景对象、怪物、同场玩家广播；最后在场景对象创建后用 60010 恢复下线位置。`CSSceneObjectsInView` 后才允许 60026。
+- Kotlin 当前在 30210 后直接发送背包物品、装备、属性、HP、货币、技能、等级、引导和 60001，再发怪物及 60010；因此与 C# 的整体分段顺序存在偏差，不能宣称进场爆发完全一致。
+- 已确认 Kotlin 将 60026 放在 `CS_SCENE_OBJECTS_IN_VIEW` 请求处理内，延后到客户端完成场景加载后，符合 C# 注释约束；此处保留。
+- 原始压缩包未包含 `s2c_template.txt` 与 `Build60001.cs`，当前不能取得真实参考帧完整顺序及 60013/60001 字节模板。为避免臆造协议字段，本轮只完成源码审计，不盲目改写发送顺序；需要从原服务端部署目录或原始客户端/服务端完整包取得这两个文件后再做逐帧等价移植。
+- Kotlin 代码本轮未修改；待办：获取模板与构造器后，将参考帧序列转为 Kotlin 有序目录/测试，按 C# 的三个阶段重排，并加入帧 ID 与顺序回归测试。
+
+
+### 2026-12-19：在线会话生命周期与场景对象同步审计（待修复）
+
+本轮直接对照 GitHub 当前 Kotlin `GameTcpProtocolServer.kt` 与本地原始 C# `Login.cs`、`Program.cs`：
+
+**C# 可直接确认的行为**
+- `Program.HandleClient` 接入时创建 Session 并加入全局 `Sessions`。
+- 断线 finally 先广播 `BroadcastPeerLeave`，再从 `Sessions` 移除并将 `sess.Sock=null`，随后 `UnregisterOnline`，最后独立保护地保存角色等级/经验/血蓝与位置，执行瞬态状态收尾并关闭 socket。
+- `Login.HandleCharLogin` 在同角色登录时扫描 `Sessions`，踢掉旧 TCP 会话，避免同一角色被僵尸连接继续持有。
+- `Login.HandleAccountReconnect` 成功后调用 `RegisterOnline`，但不重复执行进世界爆发。
+- `CSSceneObjectsInView`（60002）在场景加载完成后重发场景对象、怪物和同伴，再发送 60026；这与延迟 60026 的约束一致。
+
+**Kotlin 当前可确认的差异**
+- `GameTcpProtocolServer` 只有 `sockets` 连接集合；`activeRoleId` / `activeAccountId` 是每连接局部变量，没有按 roleId 维护在线会话登记。
+- `CS_CHARACTER_LOGIN` 绑定角色时没有查找并关闭同角色旧 socket；同一角色可在多个 TCP 会话上同时处于 active 状态。
+- `CS_ACCOUNT_RECONNECT` 成功时只在当前连接设置 active IDs 并回属性/HP；没有等价的在线会话注册表。
+- 断线处理仅移除 `sockets` 并写断开日志；未见等价的同伴离场广播、在线登记注销、断线时保存进度/位置或瞬态状态收尾。尤其 `CS_ACCOUNT_LOGOUT` 先将 active IDs 清空，随后关闭连接，因此若依赖断线 finally 保存角色数据，角色身份也已丢失。
+- `CS_SCENE_OBJECTS_IN_VIEW` 会验证当前连接角色 ID，刷新附近怪物并发送任务初始化与 60026；但当前 Kotlin 没有同伴在线表，因此不能实现 C# 60003 同伴快照/入场离场广播的完整行为。NPC 由客户端本地创建、服务端只下发怪物的注释与现有单场景资源相符。
+
+**边界与结论**
+- 本地归档没有 `RegisterOnline`、`UnregisterOnline`、`BroadcastPeerEnter/Leave`、`SendScenePeers` 等方法定义，也没有这些方法所在的其他 C# 源文件；因此只确认 `Login.cs` / `Program.cs` 的调用关系，不能臆造在线表字段、推送消息结构或离场协议。
+- 当前已确认的高优先级差异是：Kotlin 缺少同角色旧连接踢除及断线持久化收尾。它们会影响多端重复登录、异常断线后数据保存和在线状态一致性。
+- 本轮只完成审计并记录差异，未修改 Kotlin 运行逻辑，也未声称真实客户端回归通过。
+- 后续优先：先依据完整 C# 在线管理实现补齐会话登记/注销与同角色互斥；再补断线安全收尾（保留断线时角色 ID 快照，防止 logout 清空后丢失保存目标）；最后依据完整 `SendScenePeers` 实现补同伴快照/广播，并添加并发登录、异常断线、logout、reconnect 的测试。
+
+
+### 2026-12-19：复核在线会话与断线存档（补充 C# 证据）
+
+重新检查本地 Program.cs 与 RoleDb.cs 后，补充上一条审计：
+
+**已找到的 C# 连接生命周期证据（Program.cs:225-267）**
+- HandleClient 接入后将 Session 加入 Sessions。
+- finally 逐段 try/catch：先 BroadcastPeerLeave，再从 Sessions 移除并立即 sess.Sock=null，然后 UnregisterOnline(roleId,sock)。
+- 对有效角色调用 RoleDb.SaveProgress(roleId,level,xp,hp,mp) 和 RoleDb.SavePosition(roleId,x,y,z)，再执行 FinalizeTransients、FinalizeMoveState，最后关闭 socket。注释明确指出：必须先摘除会话再存档，避免自动存档继续把旧会话的陈旧内存状态覆盖回库；各清理步骤必须独立兜底，不能因一次 DB 异常跳过 socket 清理。
+- CSSceneObjectsInView(60002) 的 C# 顺序为：SendSceneObjects → SendMonsters(forceResend) → SendScenePeers → 60026。
+
+**Kotlin 端复核**
+- handle(socket) 的 catch 后只执行 sockets.remove(socket) 和断开日志；没有 finally 中的角色存档、在线注销、同伴离场或瞬态收尾。
+- CS_ACCOUNT_LOGOUT 先把 activeRoleId/activeAccountId 设为 null，再令连接关闭；现有断线尾部因此无法得知刚登出的角色。
+- CS_CHARACTER_LOGIN 没有同角色旧 socket 查找/踢除；CS_ACCOUNT_RECONNECT 成功也没有连接级在线注册。
+- Kotlin roles 表没有 C# roles.hp/mp/xp 对应列；已有 role_currency(1104)、role_position、role_data 可分别承载经验、位置和扩展状态，但尚未建立与 C# HP/MP 的持久化映射。当前登录/重连把 HP/MP 设为计算出的满值，不能声称已恢复下线血蓝。
+- Kotlin 断线保存不能简单照搬为“任何 socket finally 都写库”：同角色新连接踢掉旧连接时，旧连接的 finally 若继续保存旧内存值，会覆盖新会话数据。应增加 roleId→当前 socket 的所有权校验，只有当前持有者可以存档/注销；主动 logout 也要在清空活动变量前保留待清理身份。
+
+**实现决定**
+- 本轮仅补充证据台账，没有修改 Kotlin 代码、没有运行 CI。
+- 下一次实现应先引入线程安全的在线角色会话映射，并让 30207 与 30103 成功路径统一注册/替换；旧 socket 被踢后不能再写入新会话的状态。
+- 再实现统一 finally 收尾：保留绑定角色快照、先撤销当前会话所有权，再保存等级/经验/位置/HP/MP（HP/MP 需明确 schema 映射），每一步独立异常保护。logout、异常断线、服务停止都要覆盖测试。
+- 同伴广播依赖 RegisterOnline/UnregisterOnline/SendScenePeers 等 C# 方法定义；这些定义仍不在当前四文件归档中，不能按调用名臆造 60003 的 DSceneRole 内容。
+
+
+## 2026-12-19 — Kotlin 角色在线连接互斥与断线存档
+- C# 依据：`ZxGame/Program.cs` 的 `HandleClient` finally 会先广播离开、移除会话、断开 Session.Socket，再保存角色进度与位置，最后清理临时状态并关闭 socket；每一步独立保护，避免存档异常阻止连接清理。C# 同角色登录会踢除旧会话。
+- Kotlin 目标：`android-test-server/app/src/main/java/net/zxgl/testserver/GameTcpProtocolServer.kt`。
+- 本次实现：新增 roleId -> Socket 在线映射；角色登录和账号重连时新连接接管并关闭旧连接；旧连接退出时通过 `ConcurrentHashMap.remove(roleId, socket)` 条件移除，只有仍持有在线映射的连接可执行存档，避免旧连接覆盖新连接状态。
+- 断线存档：保存等级、经验（currency key 1104）、场景与坐标；HP/MP 使用现有 `role_data` 的 `core_progress` 键保存，并在角色登录/账号重连时恢复且按当前最大值限幅。账号登出清空 activeRoleId 后保留 boundRoleId，确保断线 finally 仍能保存。
+- 证据/限制：C# 原表结构为角色 HP/MP 字段；Kotlin 当前 schema 没有对应列，因此用 role_data 扩展键兼容，不改变 schema。C# 在线广播/场景同屏方法定义仍不在已提供的四个源文件中，本次不虚构 peer-enter/leave 包。
+- 状态：代码已提交，待 Android CI 编译与测试；尚未进行真实客户端双连接、断线重连或 HP/MP 回归验证。
+
+- CI 验证结果（2026-12-19）：Android Test Server CI run `50379282999` 全部通过（协议回归检查、protobuf 单元测试、Debug APK 构建与上传）；签名 APK workflow run `50379282941` 成功（永久签名 APK 构建及私有测试 Release 发布步骤成功）。Actions artifact 上传步骤因仓库配额耗尽而跳过。以上为编译/自动化测试，不代表真机客户端登录与断线重连已验证。
+
+
+## 2026-12-19 — 服务停止时等待断线存档
+- Kotlin 目标：`GameTcpProtocolServer.kt` 的 `stop()`。
+- 风险：此前停止服务时先关闭所有客户端 socket，随后立即 `shutdownNow()` 并关闭 SQLite；正在运行的连接处理线程可能尚未执行完 finally 中的角色进度/位置/HP/MP 存档，导致数据库已关闭或存档被中断。
+- 本次修改：先关闭客户端 socket，使用 executor `shutdown()` 等待处理线程最多 5 秒；超时才 `shutdownNow()` 并再等待 2 秒；线程收尾后清理连接映射并关闭数据库。中断时恢复线程中断标记。
+- 状态：代码已提交，待 CI。等待超时后仍可能存在极端情况下的存档丢失风险；服务停止/重启的完整生命周期尚未真机验证。
+
+- CI 验证结果（2026-12-19）：Android Test Server CI run `50379982085` 成功，协议回归检查、protobuf 单元测试、Debug APK 编译及上传均通过；签名 APK workflow run `50379982091` 成功，永久签名 APK 构建及私有测试 Release 发布步骤成功。Actions artifact 上传因仓库配额耗尽而跳过。尚未进行 Android 真机断线存档/服务停止压力测试。
+
+
+### 2026-12-19：补齐完整 C# 源码后的同屏玩家协议移植
+
+- 本轮重新检查本地上传的 `源码.zip`，确认它包含完整的 `ZxGame/Scene.cs`、`Build60001.cs`、`GameData.cs`、`Login.cs` 等文件；此前只解压出的四文件目录并非完整归档。后续以完整归档为准，修正“缺少 Scene/Build60001 源码”的旧审计边界。
+- C# `Scene.cs` 明确：`60003` 的 field 1 是 repeated `DSceneRole`；`60004` 的 field 1 是玩家 roleIds；`SendScenePeers` 在 60002 请求中下发同场景在线玩家；`BroadcastPeerEnter` 在角色进场后向同场景玩家广播；`BroadcastPeerLeave` 在断线 finally 中广播离场。玩家坐标/朝向/血蓝/经验/职业/等级和装备外观均写入 `DSceneRole`。
+- C# `Build60001.BuildPeerSceneRole` 已逐字段核对：外层 DSceneRole、内层 DSceneRoleStruct、DSceneObject、DAura 和 DHumanModel 的字段号/值。与怪物的 `60003` field 2（DSceneUnit）严格区分，玩家角色必须放在 field 1。
+- Kotlin 新增 `ScenePeerProtocol.kt`，按上述 C# 构造器生成玩家 60003 field 1 和 60004 field 1；新增 `ScenePeerProtocolTest.kt`，检查嵌套角色 ID/名称/等级/光环/装备模型及玩家离场字段号。
+- `GameTcpProtocolServer.kt` 新增在线同屏快照表：30207 完成初始场景对象与位置恢复后注册并广播新玩家；30103 重连恢复在线快照但不额外广播入场（与 C# 重连仅 RegisterOnline 的行为一致）；60002 在怪物刷新后、60026 前下发同场景玩家快照；当前在线连接断开/logout 时先移除在线所有权，再向同场景其他连接发送 60004。相同角色新连接接管时清除旧 peer 快照，避免旧连接状态残留。
+- 移动输入/移动停止/坐标同步后刷新同屏状态快照；尚未移植 C# `BuildMoveSync` 的 60103 实时移动广播，玩家在其他客户端上的持续移动同步仍待后续完成。
+- 代码已推送，等待 CI 与签名 APK 构建验证；没有进行双客户端真机同屏测试。构建通过也不等于真实客户端同屏行为已验证。
+
+- 验证结果（2026-12-19）：Android Test Server CI run `50381164777` 全部成功，包含协议静态检查、protobuf 单元测试（含新增 ScenePeerProtocolTest）、Debug APK 构建和测试 APK 上传；签名 APK workflow run `50381164757` 的永久签名构建、版本化 APK 和私有测试 Release 发布均成功。Actions artifact 上传按仓库配额策略跳过。以上不代表双客户端真机同屏验证。
+
+
+### 2026-12-19：60103 玩家移动同步移植
+
+- C# 源码 `ZxGame/Scene.cs` 的 `HandleMove`：对客户端 `60102` 原始 body 调用 `Build60001.BuildMoveSync(roleId, body)`，先向本人回显 `60103`，再经 `BroadcastMoveSync` 广播给同场景玩家；然后读取 field 1 起点更新权威位置。
+- C# `Build60001.BuildMoveSync` 字段契约：输出 field 1=roleId，原样转发客户端 field 1-4（curPos、velocity、faceDir、moveType），field 6=Unix 毫秒 double；忽略其他字段。遇到截断 varint/长度字段或非法 wire type 时退化为仅 roleId+服务器时间，不因畸形移动包丢失整条连接。
+- C# `HandleMoveStop`：保存终点后向同场景玩家广播 `60103`，field 1=roleId、field 2=终点 Vec3、field 3=零速度 Vec3，防止接收端继续按上一帧 velocity 滑动。
+- Kotlin 新增 `MoveSyncProtocol.kt`，按 C# wire 字段实现正常回显、忽略 field 5+、异常包最小帧回退和零速度停止帧；新增 `MoveSyncProtocolTest.kt` 覆盖字段转发、角色 ID/服务器时间、畸形包及停止终点。
+- `GameTcpProtocolServer.kt` 的 60102 handler 现在向本人回显并广播 60103 给同场景 peers；60104 handler 保存终点并广播零速度 60103。广播目标通过在线角色快照表筛选同场景玩家。
+- 代码已推送，等待 CI 和签名 APK 工作流。未进行双客户端真机移动同步测试；协议单元测试/构建通过不能替代客户端实际表现验证。
+
+- 仓库分支校正：移动同步测试文件曾短暂误建在默认 `main`（该分支不包含完整 Android 服务端工程，因此其独立构建失败与本开发分支代码无关）。现已将测试文件复制到 `server-0.5.17-protocol-repair`，并从 `main` 删除误建文件；后续只在服务端开发分支验证。本开发分支的 CI 运行号为后续提交对应的 workflow。
+
+
+### 2026-12-19：修复 Web 注册请求处理与密码缓冲区清理
+
+- 目标：`RegistrationWeb.kt`、`GameDatabase.registerWebAccount`。
+- 修复注册请求解析：不再依赖 NanoHTTPD 的参数映射结果，明确要求浏览器表单的 `application/x-www-form-urlencoded`，从请求 body 解析字段；校验必需字段、拒绝重复/未知字段，并限制请求体不超过 4096 字节。URL 解码按 UTF-8 处理，密码中的 `+`、`&` 等字符不会被错误拆分。
+- HTTP 响应增加 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`；不支持的请求媒体类型明确返回 415。
+- 修复密码内存清理边界：无论用户名/密码校验、PBKDF2 计算或数据库写入在哪一步失败，均清理传入的密码字符数组、PBEKeySpec、salt 与 hash 缓冲区。
+- 新增 `RegistrationWebTest`：覆盖 URL 编码特殊字符、缺失字段、重复字段、未知字段、空请求和超大请求。
+- 说明：这轮修复的是网页注册表单到本地 SQLite 账号记录的请求链路；注册账号与游戏客户端 SDK UID/Token 的身份桥接仍是独立未完成项。HTTP 注册页仍只建议用于可信私人局域网测试，不应直接暴露公网。
+- 状态：代码已提交，等待 Android CI 与签名 APK 工作流；尚未在 Android 真机上通过浏览器实际提交验证。
+
+
+- 验证补充（2026-12-19）：签名 APK 工作流 `50383198928` 已成功，提交 `c535c04fa38760cbf2ef639f24ab22aad406454b`，更新了 `testserver-v0.5.21` 测试 Release，APK 文件为 `zx.server0.5.21.apk`。完整单元测试工作流 `50383198976` 编译成功，75 项测试中只有既有的 `MoveSyncProtocolTest.echoesOnlyClientMovementFieldsAndAddsRoleAndServerTime` 在第 27 行失败；日志没有报告注册测试失败，但此前未单独运行注册测试。为明确隔离注册验证，已修改 `.github/workflows/android-test-server-ci.yml`，先单独执行 `RegistrationWebTest`，再执行完整测试套件。待新一轮 CI 返回后记录单独测试结论。APK 构建成功不等同于完整单元测试通过，也不等同于真机浏览器注册验收。
+
+
+- 60103 回归修复（2026-12-19）：新 CI `50383540663` 中 `RegistrationWebTest` 独立任务成功，完整测试唯一失败为 `MoveSyncProtocolTest.echoesOnlyClientMovementFieldsAndAddsRoleAndServerTime`。回查完整客户端协议生成代码：60102 的字段1..4分别为 pos/velocity/faceDir/moveType；60103 的字段1为 roleId，字段2..5才是上述四项，字段6为 server time。此前 Kotlin 将客户端字段原编号原样复制，导致60103 field1出现 roleId 与 pos 的 wire-type 冲突。已修复 `MoveSyncProtocol.kt` 将客户端字段1..4映射到输出字段2..5，并调整测试验证字段编号、值和过滤 field5 客户端附加内容。提交：`7647cf1`、`dcbcffb`、`5f8a167`。待新 CI 确认。注意：原 C# `Build60001.BuildMoveSync` 的 raw copy 也存在相同的字段编号冲突；Android 端按协议定义修复，不照搬该处缺陷。
+
+
+- 最终验证补充（2026-12-19）：提交 `5f8a16764d50bec489831b696d244e0abc90ae9b` 对应 Android Test Server CI run `50384029840` 全部成功：协议契约检查、Web 注册专项测试、完整单元测试、Debug APK 构建及上传均通过。Actions artifact：`zx-server-0.5.21-ci-184`，SHA-256 `bd7dc707addeac29c059216c209e180aaf1b0e675dae50050dfd07a20ffbe3e7`，有效期至 2027-01-17（以 GitHub 显示为准）。
+- 同一提交的永久签名 APK workflow run `50384029850` 成功，签名构建及版本化 Release 发布步骤通过；Release `testserver-v0.5.21` 中 APK `zx.server0.5.21.apk`，SHA-256 `3e5547df62caab3b28783c20050230941eae306f91637afe1a9a01c432381122`。
+- 以上只证明自动化测试、构建与发布流程成功；未进行 Android 真机安装、客户端浏览器提交注册、游戏客户端 SDK 身份桥接、双客户端同屏或移动同步实测。Web 注册账号仍未与游戏 SDK UID/Token 打通，不能据此声称网页注册账号可直接登录游戏。
+
+
+### 2026-12-19：网页注册与游戏登录身份字段链路复核
+
+- 对照完整 C# `ZxGame/Login.cs` 的 `HandleCSLogin`、客户端生成协议 `ZxProtocol/Messages/CSLogin.cs` 与 Kotlin `CSLoginIdentity.kt` / `GameTcpProtocolServer.kt`。
+- 可确认的协议字段：`CSLogin` field 3 为 uid，field 4 为 token；C# 与 Kotlin 均按 protobuf wire type 安全消费其他字段。
+- 重要更正/边界：C# `HandleCSLogin` 将 uid 写入 Session，并返回成功 `SCLogin`；它只记录 token，不校验 token，也没有在这条处理函数中向第三方 SDK 验证身份。Kotlin 注释和实现遵循这一行为。故不能把“服务端 SDK token 校验”说成当前缺失的 C# 等价步骤。
+- 网页注册生成的 `web:<username>` 在服务端数据库侧是独立账号标识；从协议字段层面看，若客户端能合法地把 field 3 设置为该 UID，服务端现有账号创建/查找逻辑可以按该 UID 分配角色。但现有材料尚未证明原版客户端的 SDK 登录流程允许自定义 UID，也未取得可控的客户端登录注入点。因此网页注册账号能否由原版客户端直接使用仍未验证，不能声称已经打通，也不应伪造客户端 SDK token。
+- 当前可执行的下一步是取得客户端实际发出的 30101 帧（或可控客户端 SDK 登录配置/回调证据），核对 field 3 是否可被设置为网页 UID；再决定需要做合法的账号绑定 UI/接口，还是保持原 SDK UID 登录。服务端协议测试通过不能替代这项客户端证据。
+
+
+### 2026-12-19：补充客户端网关与网页账号身份链路审计
+
+- 检查完整 C# 源码中的 `GatewayHost.cs`、`ZxGateway/Program.cs`、`Login.cs`、`CSLogin.cs`，并对照 Android `ClientGatewayProtocol.kt`、`CSLoginIdentity.kt`、`GameTcpProtocolServer.kt`、`GameDatabase.kt`。
+- 确认客户端网关通过 GET `/login?uid=...` 传递 UID；随后 TCP `30101 CSLogin` field 3=uid、field 4=token。C# 与 Android 游戏登录处理均保存 UID 但不验证 Token。
+- Android 网关按请求 UID 调用 `loginOrCreateAccount` 自动建档/查找；网页注册记录的 client_uid 为 `web:<username>`。如果客户端网关请求和 TCP CSLogin 都携带完全相同的 `web:<username>`，服务端数据库可复用同一账号记录。
+- 关键限制：当前网关登录请求不提交网页密码，Android `gatewayLogin` 不校验 PBKDF2 密码摘要而是按 UID 自动建档/查找；因此同 UID 命中不构成安全的网页账号登录。尚无客户端登录 UI/SDK 源码或脱敏抓包证明原版客户端可自定义 UID。
+- 安全风险：C# 网关允许调用方 query 指定 UID，测试 token 可预测；Android 网关也返回固定测试 ticket；游戏 TCP 不验证 token。两者只能用于隔离私人测试网络，不能公网部署或用于真实账号认证。
+- 新增 `CLIENT_LOGIN_IDENTITY_AUDIT.md`，记录字段证据、网页账号复用条件、安全边界和后续实施顺序。未更改登录运行逻辑，避免在缺少客户端证据时错误接通账号或扩大未认证 UID 登录风险。
+- 后续先取得客户端脱敏 HTTP/TCP 登录抓包并确认 UID 来源；如要网页登录，必须设计独立 POST 密码验证与短期服务端会话，并由客户端合法接入。禁止把密码放入 GET query 或伪造 SDK token。
+
+
+## 2026-12-19：客户端登录 UID 运行日志补证
+
+- 新证据来自用户上传源码归档内的 `gateway_requests.log`、`zxgame_console.log`、`game_run*.log` 和 `observe.ps1`，不只是静态协议定义。
+- 网关日志观察到 `/login` query 参数包含 `serviceId`、`uid`、`version`、`token`；旧版 `0.1.29` 日志出现 `9_...` UID，0.3.30 测试运行出现 `a12580`。
+- 游戏日志中 0.3.30 的 `30101` 实际包长 278B；手写 wire parser 成功读出 field 3 UID、field 4 凭据字段，并观察到额外 field 23 字符串值与 field 3 相同。原生成 `CSLogin.cs` 只定义 field 1..22。完整 Token 与完整设备标识不写入本台账。
+- `game_run*.log` 另有 `CSLogin uid=9_...`、成功回 `30102` 和按该 UID 返回角色列表的记录；不能仅凭相近 UID 格式断言其上游 SDK 身份来源。
+- 结论更新：客户端网关 UID 传入 TCP `CSLogin.field3` 已有运行日志实证；网页 `web:<username>` UID、网页密码验证和 SDK 身份映射仍无证据。
+- Android 对照：`CSLoginIdentity.parse` 从 wire 解码结果提取 field 3/4，理论上可忽略额外 field 23；新增一项待办：补未知 field 23 的身份解析回归测试，并确保任何日志都不输出 Token 明文。
+- 证据文档：`CLIENT_LOGIN_IDENTITY_AUDIT.md` 的“运行日志补证”章节。
+- 本轮只更新证据审计，不更改登录认证行为；历史 C# 运行日志不能替代 Android 真机或双客户端实测。
+
+
+### 2026-12-19：30101 额外 field 23 身份解析回归测试
+
+- 依据归档运行日志观察到的 0.3.30 `30101` 样本，增加 `LoginMessagePortTest.csLoginIdentityIgnoresObservedExtraField23WhenReadingUid`。
+- 构造 field 3 UID、field 4 token、field 23 同值字符串；断言身份解析只读取 field 3/4，不把 field 23 误当 UID。
+- 文件：`android-test-server/app/src/test/java/net/zxgl/testserver/LoginMessagePortTest.kt`。
+- 提交：`35d8b42b3ee0de4166953f25deace02354c076da`。
+- 状态：已提交；尚未取得该提交对应的 CI 结果。此测试不验证 Token 签名或网页密码登录。
+
+
+### 2026-12-19：登录身份证据审计状态更新
+
+- `CLIENT_LOGIN_IDENTITY_AUDIT.md` 新增运行日志补证、field 23 回归测试和 Android 日志脱敏检查；最新审计文档提交：`a4ecfcb9a9e6cb522d0b97da402a8581ba0fd323`。
+- Android `GameTcpProtocolServer.kt` 登录日志只记录 UID 长度、Token 是否存在和账号 ID；`ClientGatewayProtocol.kt` 只记录 Token 长度，不输出 Token 内容。
+- field 23 测试提交 `35d8b42b3ee0de4166953f25deace02354c076da` 的 CI run `50385515416` 正在执行；截至本次检查，协议契约检查已通过，注册专项测试仍在执行，完整单测和 APK 构建尚未开始。APK build run `50385515364` 也在执行。
+- 以上均为代码/日志审计与 CI 过程证据，不代表 Android 真机客户端登录或网页账号桥接验收完成。
+
+
+### 2026-12-19：网关请求链、凭据日志风险与 CI 完成
+
+- 归档 `gateway_requests.log` / `GatewayHost.cs` / `ZxGateway/Program.cs` 显示请求链包含 `/getVersion`、`/login`、`/serverMaintenanceInfo`；网关代码还实现 `/recommendserverlist` 和 `/rolelist`，但日志不足以证明所有接口在每次启动中均成功调用。
+- 发现旧 C# 网关将完整 request target 写入日志，导致登录 query 中 Token 明文进入 `gateway_requests.log`；旧网关虽读取客户端 token 参数，但登录响应代码未校验该 token。未将任何 Token 值复制进台账。
+- Android 网关当前日志只记录 Token 长度；TCP 登录日志只记录 tokenPresent，不输出 Token 明文。
+- field 23 回归测试提交 `35d8b42b3ee0de4166953f25deace02354c076da` 的 CI `50385515416` 已全部通过：协议契约、注册专项测试、完整单测、Debug APK 构建及 artifact 上传。
+- CI artifact：`zx-server-0.5.21-ci-185`，SHA256 `000da1ff7c84d7dfcd8ecf95ec4a4f3d0ce623484e3bc4a5417f366b89660247`，有效期至 2027-01-17。
+- 同提交永久签名构建 workflow `50385515364` 成功，执行了永久签名 APK 构建和私有测试 Release 发布步骤；Actions artifact 因仓库配额耗尽跳过。Release 当前仍为 `testserver-v0.5.21`，资产文件名 `zx.server0.5.21.apk`。
+- 这些 CI 结果不代表真机安装、真实 SDK 身份验证或网页账号接入已验收。
+
+
+### 客户端 SDK 资料盘点
+
+- 再次检查用户上传的 `源码.zip`：内容为服务端/工具工程及历史运行日志；未发现原版客户端 APK/DEX/AAR/so 或 Unity/Android 客户端工程。
+- 所以目前不能从归档追踪 SDK 登录回调和 UID 的生成源，也不能确认原版客户端是否提供自定义 UID 入口。
+- 注意不同 protobuf 消息的相同 field number 语义互不通用；`CSAccountReconnect` field 23 的定义不能直接套用到 `CSLogin` field 23。
+- 下一步仍需有客户端 APK/脱敏 logcat 或真实网络抓包，才能确认 SDK 上游身份与网页登录桥接方案。
+
+
+### 2026-12-19：网页账号密码与测试 UID 自动建档边界复核
+
+- 复核 Android RegistrationWeb.kt、GameDatabase.kt、ClientGatewayProtocol.kt、CSLoginIdentity.kt 和 GameTcpProtocolServer.kt。
+- 网页注册将账号保存为 client_uid=web:<username>，PBKDF2-HMAC-SHA256（160,000 轮）摘要及随机 salt 入库；没有明文密码字段。
+- 当前 HTTP /login 从 query 取 UID 后直接调用 loginOrCreateAccount(uid)；该方法对任意非空 UID 自动建档/查找，不读取网页密码摘要。响应仍返回固定测试 ticket。
+- TCP 30101 CSLogin 也按 field 3 UID 自动建档/查找，field 4 token 不参与验证，随后返回成功登录响应。因此网页密码目前只在注册时存储，游戏登录路径没有密码校验；若客户端可直接指定 web:<username>，存在不经网页密码验证命中该账号的风险。
+- 参考 C# 服务端也采用 UID 自动建档、不验证 Token 的旧测试行为；未直接更改登录成功/失败协议，避免没有客户端失败码与重试行为证据时破坏旧版兼容。
+- 结论：当前仅适用于隔离私人测试网络，不能公网部署；网页注册账号尚未安全接入游戏登录。新增审计细节见 CLIENT_LOGIN_IDENTITY_AUDIT.md。
+- 本轮只提交审计文档，没有代码改动、没有新 CI，也没有真机/客户端实测。下一步需先确认客户端能否合法接入独立密码认证与短期服务端会话凭证，再实现并测试正式认证边界。
+
+
+### 2026-12-19：新增网页账号认证密码校验与短期票据密码学基础
+
+- 新增 `WebAccountAuth.kt`：按现有网页注册参数（PBKDF2-HMAC-SHA256、160,000 轮、256-bit 输出、16-byte salt）验证密码；使用恒定时间摘要比较；校验完成后清理密码字符数组、PBEKeySpec、salt/hash 缓冲区。
+- 新增 32-byte SecureRandom 不透明票据生成、SHA-256 摘要（供后续仅摘要入库）、票据格式检查与过期边界辅助函数；票据默认有效期 5 分钟，允许的最大有效期 1 小时。
+- 新增 `WebAccountAuthTest.kt`：覆盖正确/错误密码、缺失/损坏/错误长度凭据记录、票据随机性与摘要匹配、格式拒绝和过期边界。
+- 当前阶段仅提交密码学基础与单元测试：尚未接入 HTTP POST 登录接口、SQLite 账号查询/会话表、TCP 30101 凭证消费或限流；因此尚不能称为完整认证功能，旧 UID 测试登录行为未改变。
+- 客户端尚未证实可携带新会话票据，故不修改 CSLogin field 4 的既有 SDK Token 语义，也不把网页密码或新票据擅自塞入旧客户端协议。
+- 提交：`451d3b1cdf3395c89186d8b974a64113142d77e`（实现）、`bb09cc3c61f9d87d0f718b3e5c04edee363ca5a3`（测试）。等待本提交触发的 CI；通过后仍需真机和客户端接入验证。
+
+
+## 2026-12-19：删除 UID 免密登录入口
+- 用户明确要求不保留测试登录模式，移除 Android 网关通过 `GET /login?uid=...` 自动创建/返回账号 UID 和固定测试票据的逻辑；`/login` 与 `/roleList` 旧 UID 查询路径统一返回 401，不再按 URL UID 查账号或泄露角色列表。
+- 移除 TCP `30101 CSLogin` 的裸 UID 自动建档/登录逻辑；收到旧式登录包即关闭连接，不返回成功登录响应。
+- 禁用 TCP `30103 CSAccountReconnect` 的 UID+角色号重连方式；在服务端票据认证接入前拒绝并关闭连接，避免绕过登录入口。
+- 从 `GameDatabase` 删除 `loginOrCreateAccount(uid)` 自动建档方法。网页注册的账号与 PBKDF2 密码哈希保留。
+- 重要限制：这次是移除免密通道并安全拒绝旧协议，不代表账号密码登录已完成。HTTPS/受保护 POST 登录、票据持久化与一次性消费、TCP 票据验证以及客户端凭证适配仍待实现；旧客户端目前会被拒绝登录。
+
+
+### 2026-12-19：账号认证票据持久化基础
+
+- 数据库 schema 从 v12 升至 v13，新增 `auth_tickets` 表，保存 SHA-256 ticket digest、account_id、签发/过期时间和撤销状态；外键绑定账号，账号删除时级联清理。
+- 新增按网页注册用户名读取凭证材料的方法（不接受客户端 UID 作为查找条件）、保存票据摘要、按有效期/撤销状态/账号启用状态解析票据，以及单票据/账号级撤销和过期清理方法。
+- 新库创建和 v12→v13 迁移均创建票据表及账号索引；旧账号/角色数据不删除。
+- 本次只完成数据库持久化层，不代表 HTTP 密码登录、/roleList 票据接口或 TCP 票据验证已接通。当前客户端仍不能凭该提交登录；后续需先核对原客户端登录与角色列表 JSON 契约，再接入票据接口，避免猜测响应字段破坏客户端解析。
+- 提交：`a07611958f29870823890ecb85a661639694855f`。
+- 验证状态：尚未取得该提交的 CI 结果；未做 Android 设备迁移实测。
+
+
+### 2026-12-19：密码登录与票据保护角色列表（HTTP 阶段）
+
+- `POST /login`（含 `/game/login` 别名）现在只接受 `application/x-www-form-urlencoded` 的 username/password，拒绝 GET/查询参数登录、重复/未知字段和超大请求体。
+- 服务端按注册用户名查凭证，使用 PBKDF2-HMAC-SHA256 验证；未知账号执行同轮数 dummy PBKDF2，账号不存在/密码错误/账号停用统一失败信息，不返回 UID。
+- 密码正确后签发短期随机票据，数据库只持久化摘要；登录响应沿用已从客户端协议恢复的原网关字段（ret/token/uid/server 等），uid 仅在密码验证成功后返回。
+- `GET /roleList`（含 `/game/roleList`）只接受 Authorization: Bearer 票据；服务端通过摘要解析账号身份，再查询该账号角色。忽略/不接受 URL 中的 uid 作为身份依据，保留原角色 JSON 字段 roleId/id/name/characterSn/profession/level/sid。
+- 登录/角色列表响应设置 no-store；不记录账号密码、明文票据或 UID。
+- 本次只接通 HTTP 登录和 HTTP 角色列表。TCP 30101 登录与 30103 重连仍保持拒绝，尚未把 HTTP 票据安全传入 TCP；因此不能宣称客户端已能进入游戏。
+- 安全限制：当前服务端 HTTP 端点不能在不可信网络明文传输密码。只允许可信隔离 LAN 测试，或部署 TLS 反向代理后使用；公网必须 HTTPS。
+- 代码提交：`64849af2f4f9e4130ffdb69c7c1f499ce8ccb412`（dummy PBKDF2），`ca6c519c75ed8b22466b2ac0070dd161270ead80`（HTTP 登录/角色列表）。
+- CI：Android Test Server CI #193（run `50390238444`）与签名构建 #523（run `50390238493`）已启动，结果待定；无设备实测。
+
+- 后续编译检查发现 HTTP 分支的成功响应在 try 表达式中漏包裹 NanoHTTPD Response，已在提交 `6fb65e2fb100e5022de391fed95846b71ea760f9` 修正；需以该修正提交后的 CI 为准。
+- 首轮 Android Test Server CI #193（run `50390238444`）和签名构建 #523（run `50390238493`）均在 Kotlin 编译阶段失败；CI日志已定位到上述响应类型问题。修复提交后尚无新的 push workflow run，不能宣称修复已通过构建。
+
+
+### 2026-12-19：网页账号认证 JVM 测试兼容性修复
+
+- Android Test Server CI #195（run `50390496996`）的协议静态检查和网页注册专项测试均通过；完整单测 80 项中 4 项 `WebAccountAuthTest` 失败。日志定位为本地 JVM 测试调用 Android 框架 `android.util.Base64` 时抛出 RuntimeException，并非 PBKDF2 断言失败。
+- 将 `WebAccountAuth.kt` 的 Base64 编解码替换为 Java 标准 `java.util.Base64`，测试代码同步替换；项目 minSdk=26，目标 Android 运行环境具备该 API。并补充清理派生摘要缓冲区。
+- 修复提交：`f4e839249f89892bd10fd3e71c93de2baeecbbd6`（实现）、`77155835937cefeddb0846368eea8f55be2e99ae`（测试）。
+- 截至台账更新时，Android Test Server CI #197（run `50391021322`）和签名 APK 构建 #527（run `50391021335`）仍在执行；尚不能宣称修复后单测通过。
+- 30101/30103 TCP 仍保持拒绝状态。下一阶段将以已确认的 CSLogin field 3 UID、field 4 凭据字段为依据，验证短期票据是否可安全替代登录响应中的 token 并在 TCP 端按数据库摘要解析；不恢复裸 UID 免密，也不把未知字段当作凭据。30103 的完整字段语义需先取得协议定义，不盲目复用 30101 的字段编号。
+
+
+- CI #197（run `50391021322`）在编译阶段发现本次替换时 Kotlin 字符清理字面量转义错误（`Unsupported escape sequence`，两处）。协议静态检查已通过；注册专项测试未能开始执行，故本轮不能评价认证单测结果。
+- 已将密码数组清理改为等价且无转义歧义的 `password.fill(0.toChar())`，提交：`d810288f2315016604a617e0d20e17a0a6123c97`。等待该提交后续 CI；此前签名 APK #527 结果仍需单独核对。
+
+
+### 2026-12-19：网页密码票据接入 TCP 30101（首轮实现，待 CI）
+
+- Android Test Server CI #198（run 50391223906，提交 d810288f2315016604a617e0d20e17a0a6123c97）已全部通过：协议静态检查、注册专项测试、完整单元测试、Debug APK 构建和 artifact 上传。Artifact zx-server-0.5.21-ci-198，SHA-256 07beeb3bd3bce08cff745b2e4045827ce6336cc9104b16e917ee45748690baf6，预计有效期至 2027-01-17。
+- 同一提交签名构建 #528（run 50391224050）成功，更新私有 Release testserver-v0.5.21。APK zx.server0.5.21.apk SHA-256 d7f8f2f147500e79a62ba18fd35689c057f64ea1d1d4465b3aff6e59fc644ec3。该 APK 仅包含 Base64/JVM 测试修复，不包含下面的 TCP 票据接入改动。
+- 根据同版客户端 CSLogin 协议定义，30101 field 3 为 UID、field 4 为 Token；客户端 OnSCLoginGateway 成功路径会把网关响应的 token 存入 PlayerPrefs login.ticket。运行日志亦证明 30101 field 4 为字符串凭据字段。尚未证明所有客户端版本都把该值原样送入 CSLogin field 4，因此必须以实际客户端运行日志验证。
+- 新增 TcpLoginTicket.kt：把 field 4 票据解码为 SHA-256 摘要，通过数据库回调核验 field 3 UID 绑定；guest、缺失/畸形票据和 UID 不匹配均拒绝。
+- GameDatabase 新增事务式 consumeAuthTicket(tokenDigest, expectedUid, now)：要求票据未撤销、未过期、账号启用、UID 一致，并在同一事务中将票据标记 revoked，防止同一短期票据开启第二条 TCP 登录会话。HTTP /roleList 可在 TCP 消费前使用同一票据。
+- GameTcpProtocolServer 的 30101 现要求 field 4 为上述一次性票据，成功后绑定 accountId 并返回 30102；无效/过期/已使用/UID 不匹配时关闭连接，不返回成功响应。裸 UID 登录仍不可用。
+- 30103 继续拒绝：已恢复的原始 CSAccountReconnect 仅确认 field 3 UID、field 12 HumanId，没有已确认的客户端票据字段；不能把 30101 field 4 的语义臆测套到 30103。需要另行设计客户端可传递的重连凭证。
+- 本节 TCP 改动提交：8ce0d67f2bbf413c46c986941b693d4288f798e1（数据库消费）、32f1513c07fb1a9bafca40f69ab00e09c139d2e0（UID 绑定）、b7e4c1310100f5ca003f8a57029de018ebcc1c83（认证桥接）、1c1ec63a857c882194b6d75e6be55bcf22792d4e（测试）、d5cdfd391550fb6043a5907b896e0c41e487a448（TCP 接入）。
+- 验证边界：以上 TCP 改动尚未取得 CI 结果、尚未生成包含该改动的新 APK，也未在原版客户端验证 login.ticket 是否到达 30101 field 4。不可宣称已能真机登录；30103 重连仍关闭。
+
+
+- TCP 票据接入后验证更新：Android Test Server CI #203（run 50391649269）的协议静态检查、注册专项测试和完整单元测试均已通过；完整单测包含 TcpLoginTicketTest。检查时 Debug APK 构建步骤仍在执行，artifact 上传尚未完成。
+- 同一代码提交签名构建 #533（run 50391649318）已成功，私有 Release testserver-v0.5.21 已更新为包含 TCP 30101 票据校验的 APK。APK SHA-256：3bc37775967e8a308bdc5a6d89a3e93efd58b41210d05356c206388de9e9bfad。
+- 真机兼容性仍未验收：客户端 OnSCLoginGateway 会保存响应 token 为 login.ticket，OnCSLogin 会设置 CSLogin.Token，但两者赋值来源的直接数据流尚未闭环。新服务端要求 field 4 是网页登录签发的一次性票据；若客户端实际发送 SDK Token 而非 login.ticket，将被拒绝。下一步应继续客户端 OnCSLogin.Token 来源追踪并在必要时修改客户端补丁，不得通过放宽服务端 UID 登录来绕过。
+
+- CI #203 最终完成（run 50391649269）：协议检查、注册专项、完整单测、Debug APK 构建及 artifact 上传全部成功。Artifact zx-server-0.5.21-ci-203，SHA-256 8d7ec3c60a71c7cab579b1bc241ac2ba892b44dd740536624f232b51d12c41e6，有效期至 2027-01-17。
+
+
+### 2026-12-19：修复 NanoHTTPD 表单请求读取位置
+
+- 根据用户真机注册页面截图及服务端日志，GET /register 正常返回 200，但 POST /api/register 连续返回 400，页面报“注册请求内容为空”。
+- 根因：项目使用 NanoHTTPD 2.3.1。其 parseBody(files) 对 application/x-www-form-urlencoded 会把已解码字段写入 session.parameters，而不是 files[postData]；postData 仅用于非表单原始请求体。此前注册处理器错误读取 postData，所以正常浏览器表单也被误判为空。
+- 同一错误也存在于 HTTP /login 密码登录处理器，故一并修复：调用 parseBody 后从 session.parameters 读取已解码表单字段；拒绝 URL query 参数；严格要求字段集合正确、每个字段仅出现一次，并限制字段字节总量。
+- 注册表单保留对密码 +、& 等保留字符的正确解码；新增 NanoHTTPD 解码参数解析及重复字段测试。旧的 raw-body parser 测试保留作辅助验证。
+- 代码提交：RegistrationWeb.kt 786d59d223ab24b619332b12edec224f359381d4；ClientGatewayProtocol.kt f9f371f6472af23c9527b53f1041c2615d7b3228；RegistrationWebTest.kt a3d32cffba0ab6431ce8e9b2fd7300c9ea826334。
+- 本次修复尚待 CI 验证；尚未在用户设备上重装验证。HTTP 页面仍仅适用于可信隔离 LAN，公网密码传输必须使用 HTTPS。
+
+
+### 2026-12-19：缩短网页账号密码长度限制
+
+- 按用户确认，将账号统一调整为 3-16 位 ASCII 字母/数字/下划线，密码调整为 6-32 位。
+- 同步修改注册页 HTML minlength/maxlength/pattern/placeholder、GameDatabase.registerWebAccount 服务端验证，以及 ClientGatewayProtocol 登录参数验证，确保注册与登录边界一致。
+- 新增短账号/短密码表单解析回归测试。现有已注册账号的用户名/密码不被迁移或修改；长度调整只影响新注册和后续登录输入校验。6 位密码仅建议用于隔离本地测试环境，公网环境应启用 HTTPS 并使用更强密码。
+- 本次提交后等待 CI；不代表设备端已安装验证。
+
+
+### 2026-12-19：记录原版客户端 GET /game/login 请求结构（脱敏）
+
+- 用户真机日志显示注册成功（POST /api/register -> 201），版本接口 GET /game/getVersion -> 200；随后客户端连续请求 GET /game/login，均返回 405。
+- 资源 HTTP 8787 与登录网关 19011 共用 ClientGatewayProtocol；日志前缀 HTTP 表明这批 /game/login 请求进入 8787 路由。当前 /login 仅允许 POST username/password，因此与原版客户端当前 GET 行为不兼容。
+- 不直接开放 GET 密码登录：查询字符串会进入 URL、代理/浏览器历史及日志等暴露面；也不恢复 UID 免密。先增加仅记录 GET 查询参数字段名、重复数量和值长度的脱敏诊断，不记录任何参数值，仍返回 405。
+- 诊断提交：c68f26d83c0b9c371765dbe94a9b1ecbcadd7d2b。
+- 下一步根据脱敏字段结构和原版客户端请求构造代码确认 GET 的真实字段语义；若 GET 实际携带密码，应设计兼容且不把密码留在 URL 的安全迁移方案；若是 SDK token/UID，则不得把它当作网页密码或无条件签发票据。
+- 状态：诊断代码已提交，待 CI；真机重测尚未完成。
+
+
+### 2026-12-19：原版 GET 登录模板与 SDK 身份链路证据复核
+
+- 结合用户设备日志：注册成功（username=123456，POST /api/register -> 201）；GET /game/getVersion -> 200；原版客户端随后连续 GET /game/login，当前服务端返回 405。
+- 复核仓库既有同版本客户端静态分析：`analysis/2026-12-18-client-sdk-token-to-gateway-login-review.md` 与 `analysis/2026-12-18-client-gateway-compatibility-review.md` 记录了两种 URL 模板：`login?serviceId={1}&uid={2}&version={3}` 和追加 `token={4}` 的变体；具体运行时分支/Token 是否必需仍未闭环。
+- `analysis/2026-12-17-cslogin-token-source-dataflow-boundary.md` 确认成功 HTTP 回调会将响应 JSON 的 `token` 保存到 PlayerPrefs `login.ticket`；`OnCSLogin` 会写入 CSLogin.Token 并以 protobuf field 4 序列化，但该字段赋值是否直接读取 `login.ticket` 尚未确认。
+- 因此当前阻塞不是注册问题：注册已真机成功；是网关 HTTP 登录方式与原版客户端 GET 请求不兼容。不能简单把 GET 改成 UID 免密，也不能假设 SDK token 可直接信任。
+- 下一步应完成客户端 `LoginMod` 的 URL 构造分支、SDK callback 参数、网关响应解析与 `OnCSLogin` Token 来源的数据流闭环；随后设计可信 SDK 身份映射/密码账号绑定方案。若无法验证 SDK token 签发方，本地网关不能仅凭客户端传来的任意 token 发放 UID。
+- 当前提交 c68f26d83c0b9c371765dbe94a9b1ecbcadd7d2b 仅增加 GET 请求参数结构脱敏日志；尚未获得用户安装诊断版后的该日志，也未实现 GET 登录放行。无真机登录成功声明。
+
+
+### 2026-12-19：Android SDK 登录回调补充证据
+
+- 从已提交的 JADX 提取报告 `analysis/client-jadx-relevant.txt` 复核 `com/longtugame/rjsdk/BaseSDK.java`：`BaseSDK.Login()` 调用 `XYSdk.login(...)`；成功回调 `onLoginSuccess(XYUserInfo xyUserInfo)` 将 `xyUserInfo.token` 写入 JSON 的 `token` 字段，再通过 `UnityPlayer.UnitySendMessage(..., LOGIN, ...)` 回传 Unity。
+- 同一提取报告显示 `XYSDK_uid` 被平台角色上报接口单独使用。当前证据没有证明它就是网关 GET 参数 `uid` 的来源，也没有证明它与网页注册用户名 `123456` 有绑定关系。
+- 这使得 GET 中的 token 与 Android SDK 登录回调字段具有一致性，但尚未闭环证明该回调值就是这次 GET 的 token 参数；更没有证据证明本地游戏网关能够验证其签名、签发方、受众或有效期。不能据此接受任意客户端 token，也不能恢复 UID 免密。
+- 新报告：`analysis/2026-12-19-android-sdk-login-callback-evidence.md`。
+- 工作流限制：仓库有 `.github/workflows/map-sdk-login-methods.yml`（workflow_dispatch），但当前连接的 GitHub 工具没有启动 workflow 的动作；旧运行 `50231655771` 的 artifact 已不可取回。本轮仅复核已提交的 JADX/IL2CPP 文本提取，不声称重新运行分析或解出方法体。
+- 状态：仅静态报告与台账提交；没有改动认证行为、没有构建 APK、没有触发 CI、没有新增真机登录验证。下一步继续追 Unity/ILRuntime 回调消费者、GET URL 参数构造、网关响应解析，以及 `OnCSLogin.Token` 的赋值来源。
+
+
+### 2026-12-19：登录 URL 双模板与 SDK 切换账号回调盘点
+
+- 从 `analysis/client-login-role-stringliterals.txt` 确认客户端字符串表同时包含无 token 模板 `login?serviceId=...&uid=...&version=...` 与追加 token 的模板 `login?serviceId=...&uid=...&version=...&token=...`；同时存在 `getARecommendServer`、`recommendServerList`、`roleList`、`selectServerList`、`serverMaintenanceInfo` 等接口模板。
+- 字符串表另含 `OnSDKLoginFinish` 与 `OnSDKSwitchLoginFinish` 两套回调诊断格式，字段包括 result/code/message/UID/token/userName。结合 JADX 已确认的 `BaseSDK.Login -> XYSdk.login -> onLoginSuccess(XYUserInfo) -> Unity JSON token`，可确认 SDK 初次登录与切换账号是需要分别追踪的生命周期路径。
+- 用户真机脱敏日志观察到的请求是 token-bearing 形态，四个参数各一次；这与 token 模板一致，但字符串表不能证明运行时分支选择条件，也不能证明请求 token 的实际来源或可信验证方式。
+- 完整报告：`analysis/2026-12-19-login-url-variants-sdk-callback-inventory.md`。
+- 下一步仍是解析 ILRuntime `GOEGame.LoginMod` 方法体，定位 SDK 登录/切换账号回调消费者、GET URL 构造分支、响应 token 保存和 `OnCSLogin.Token` 赋值链。服务端不恢复 UID 免密，也不接受未经验证的任意 SDK token。
+- 状态：仅静态文本提取与脱敏设备日志对照；无服务端代码改动、无 APK 构建、无 CI、无新增真机登录验证。
+
+
+## 2026-12-19 上传源码.zip：登录与重连身份链对照
+
+- 已读取用户上传归档中的 `ZxGame/Login.cs`、`ZxProtocol/Messages/CSLogin.cs`、`CSAccountReconnect.cs`，并与 Kotlin `ClientGatewayProtocol.kt`、`GameTcpProtocolServer.kt` 对照。
+- 原始 C# 30101：UID field 3、Token field 4；`HandleCSLogin` 不验证 Token，UID 缺失时使用 `guest`，随后直接返回登录成功。
+- 原始 C# 30103：UID field 3、Token field 4、HumanId field 12；重连只按 UID + HumanId/角色属主校验，不验证 Token。
+- Kotlin 当前 30101 使用服务端短期票据校验；30103 暂时拒绝旧式 UID 免密重连；角色查询和角色进入都依赖已认证 accountId。
+- 结论：不能照搬原始 C# 30101/30103 的认证入口；Kotlin 当前封闭方向正确，但需后续实现安全票据重连和客户端交接兼容。
+- 详细证据：`analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。
+- 安全处理：归档含 `gateway.pfx`、数据库和构建产物；未上传这些二进制/凭据，只提交文本分析。
+
+
+## 2026-12-19 源码.zip 深入对照：网关模拟登录与用户名边界修复
+
+- 原始 C# `ZxGame/Program.cs` 启动的是进程内 `GatewayHost.Start()`，监听 TCP 38880；注释说明独立 `ZxGateway` 曾因启动器只拉起 ZxGame 而未启动，所以集成进程内网关。
+- `GatewayHost.Respond` 的 GET `/login` 从 query 读取 UID（缺省 `a12580`），拼接 `zxlt2|...` 模拟 Token 并返回 `ret=0`；GET `/rolelist` 固定返回空数组。独立 `ZxGateway/Program.cs` 也实现同类模拟逻辑。它们均不是账号密码认证。
+- C# `Login.cs` 的 30101 解析 UID field 3 / Token field 4，但不校验 Token 即返回成功；30103 只做 UID + HumanId/角色属主检查，未验证 Token。
+- Kotlin `ClientGatewayProtocol.kt` 已改为 POST username/password、PBKDF2 验证并签发短期票据；`TcpLoginTicket` 将 field 4 当作本服务签发票据，field 3 仅作为账号 UID 声明并与票据绑定。HTTP roleList可在 TCP 首次消费前验证票据；TCP 登录原子消费票据。
+- 发现并修复 Kotlin 账号边界不一致：注册/登录表单接受 3–16 位用户名，但 `GameDatabase.findWebCredentials` 原先只查 4–24 位，导致合法的 3 位账号（例如 abc）永远查不到，密码正确也无法登录。提交 `c4edcf72546c9d530a4a1cb89b8572d59a6440b9` 将查找规则统一为 3–16 位。
+- `ClientGatewayProtocol.parseLoginBody` 内还留有旧的 4–24 / 8–72 校验，但当前 NanoHTTPD 正式路径使用 `parseLoginParameters(session.parameters)`；该旧解析方法未见调用。后续应删除死代码或统一规则，避免误用。
+- 本次仅修复用户名查询边界；未改动安全策略、未恢复 UID 免密、未改变 30103 关闭状态。
+
+- 后续同步修正 `ClientGatewayProtocol.parseLoginBody` 中未使用的旧解析器限制：用户名统一为 3–16 位，密码统一为 6–32 位，提交 `2301af5d169ecac0dac111a46ac17465a84a8f27`。当前 NanoHTTPD 正式请求路径仍使用 `session.parameters` 解析。
+
+
+### 2026-12-19：旧网关 Token 生成与验证缺口复核
+
+- 深入读取进程内 ZxGame/GatewayHost.cs 与独立 ZxGateway/Program.cs：GET /login 以 query UID（缺省 a12580）拼接 zxlt2|uid|timestamp|expiry|... 模拟 Token，expiry 为当前时间后 30 分钟，并返回 UID/token/游戏服地址；这只能证明旧网关生成并返回字符串，不能证明它是可验证签名。
+- 扫描归档 ZxGame、ZxGateway、ZxProtocol 的 C# 源文件，未发现对应 zxlt2 token parser/verifier 或 HMAC/SHA256 校验实现。结论限定于扫描范围。
+- 旧 /rolelist 固定返回空 roleList；/recommendserverlist 与 /servermaintenanceinfo 也是固定区服/状态响应，均属兼容占位而非真实身份/角色查询。
+- CSAccountReconnect 虽定义 Token field 4，HandleAccountReconnect 实际只读取 UID field 3 与 HumanId field 12，未消费 Token field 4；重连授权仍只是角色属主检查。
+- 影响：不接受旧 zxlt2 字符串作为 Kotlin 票据，不开放 GET UID/token 免密；保持 30101 服务端短期票据验证。30103 未来需单独实现绑定 accountId + roleId 的可撤销重连票据。Kotlin /roleList 继续按认证账号真实查角色，不模仿旧 C# 空列表占位。
+- 详细分析追加至 analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md。
+- 本轮仅静态源码核查和文档提交；没有修改认证代码、没有触发 CI、没有构建 APK 或真机测试。
+
+
+### 2026-12-19：角色列表与进入角色 TCP 协议核查
+
+- 从原始 `ZxGame/Program.cs` 主消息分发确认：30201 → HandleCharQuery、30203 → HandleCharCreate、30207 → HandleCharLogin；30103 → HandleAccountReconnect。
+- 30201 角色列表处理按 `sess.Uid` 调用 RoleDb.ListByUid，构造 30202 返回；这是真正的游戏 TCP 角色列表。旧 HTTP `/rolelist` 固定空数组只是网关占位接口，不能与 TCP 30201/30202 混淆。
+- 30203 创建角色使用认证会话 UID 调用 RoleDb.Create；30207 的 CSCharacterLogin field 1 是 int64 roleId，服务端验证角色存在、删除保护期和 UID 属主后才恢复角色状态进入世界。保留角色属主检查，但会话 UID 必须来自可信认证。
+- 原始 Login.cs 注释提到断线后客户端通过新 TCP 连接发送 30103，入口名 LoginMod.OnCSAccountReconnect，结果消费名 LoginMod.OnSCAccountReconnectResult；注释称携带 uid/token/humanId。但 handler 实际只读取 UID field 3 和 HumanId field 12，不验证 Token field 4。该注释不能替代直接解出客户端 ILRuntime 方法体。
+- 详细证据已追加至 `analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。本轮仅静态分析和文档记录，没有认证代码改动、CI、APK或真机验证。
+
+
+### 2026-12-19：角色协议 protobuf 字段逐项对照
+
+- 原版 30202 `SCCharacterQuery` 使用 field 1 重复嵌入 `DCharacter`；当前 Kotlin `scCharacterQuery` 同样使用 field 1 repeated，并覆盖 id/name/characterSn/profession/level/surviveTime/diy/lastLoginTime/faceId/hairId/deleteOverTime 等角色选择关键字段。DCharacter 其余外观/装备扩展字段尚未全量实现，不能称完整字段等价。
+- 原版 30203 `CSCharacterCreate` 字段为 name=1、characterSn=2、CharacterDiy=3（子消息 field1=diyData）、faceId=4、hairId=5；原版 handler 仅把 name/characterSn 传给 RoleDb.Create。Kotlin 当前解析并持久化 DIY/face/hair，属于协议兼容基础上的额外持久化扩展，仍需客户端实际字段回显测试。
+- 原版 30204 `SCCharacterCreate` 为 result field1 + DCharacter field2；Kotlin 外层结构一致。
+- 原版 30207 field1=int64 roleId；30208 field1=result、field2=banEndTime、field3=serverTimeZone。Kotlin 读取相同 roleId 字段，响应结构相同；角色读取使用 accountId + roleId 限定，避免越权。
+- 详细分析追加到 `analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。本轮静态对照，无代码改动、无 CI、无 APK、无真机测试。
+
+
+### 2026-12-19：账号密码登录链路复核与旧审计更正
+
+- 当前 `ClientGatewayProtocol.kt` 已要求 POST form username/password；校验3–16位账号、6–32位密码，PBKDF2验证成功后签发短期随机票据并只存SHA-256摘要。GET /login 返回405，不再接受UID免密。
+- HTTP /roleList 通过 Bearer 票据解析 accountId；TCP 30101 从 CSLogin field3读取UID、field4读取票据，调用原子消费验证，要求票据有效、未过期、未使用且绑定UID匹配。TCP 30103旧式免密重连继续拒绝。
+- 原版客户端历史请求仍是 GET /login?serviceId&uid&version&token；因此原版客户端当前不会直接兼容POST网页账号密码登录。旧SDK token的issuer/signature/audience/expiry合同未知，不可冒充服务端短期票据。
+- 当前服务端具备账号密码验证和HTTP/TCP票据校验基础，但“原版客户端账号密码登录并进入游戏”尚未闭环；需要客户端侧合法接入密码提交、接收服务端票据并写入CSLogin field4，同时field3 UID与票据绑定一致。不得恢复UID免密。
+- 详细更正记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `a59206d52764d845a62d04bdb1addc0fb4530395`。
+- 本轮仅静态源码复核和文档提交；没有认证代码改动、CI、APK构建或真机验证。
+
+
+### 2026-12-19：客户端账号密码桥接可行性复核
+
+- 复核 `.github/workflows/build-local-client-patch.yml`：当前客户端补丁只改 `assets/config.txt` 的 `SERVER_LIST_HOST` 并重签，不修改ILRuntime程序集/DEX/libil2cpp；不能实现网页账号密码提交或CSLogin field4票据写入。
+- 既有 ILRuntime 方法体报告确认 `LoginMod.Start` 注册 `Events.Net.CSLogin` 到 `LoginMod.OnCSLogin`；OnCSLogin构造CSLogin并通过 `Functions.Net.Send` 发送。协议field3=Uid、field4=Token。完整同构建响应token到PlayerPrefs再到OnCSLogin.Token的数据流仍需再次验证。
+- 当前活动 ClientPatch 仅覆盖UID目录补全/角色选择，不具备已证实的账号密码UI或登录请求hook。当前客户端HTTP GET query与服务端POST username/password契约不兼容；不得把密码放入URL或TCP消息，不得把未知SDK token直接当服务端票据。
+- 详细记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `4cb4088b0910304f8028d6290aab513dae1be4dd`。
+- 本轮静态报告复核与文档提交；未修改认证代码/客户端二进制，无CI、APK构建或真机验证。
+
+
+### 2026-12-19：roleList Bearer 请求头兼容性阻断审计
+
+- 当前客户端URL字符串表存在 `roleList?serviceId=...&uid=...&version=...` 模板；当前 `ClientGatewayProtocol.kt` 的HTTP `/roleList` handler要求Authorization Bearer短期票据并按票据accountId列角色，不接受query UID作为身份。
+- 目前尚无当前APK请求封装/调用点证据证明客户端会自动设置Bearer头。因此roleList与原版客户端的请求头兼容性尚未证实。不能为了旧模板恢复UID枚举；应继续追踪请求header builder和调用者，必要时在客户端实现Bearer注入或确认该调用是否业务上必需。
+- HTTP roleList Bearer与TCP CSLogin field4票据是两个独立消费点，前者兼容不代表后者兼容。
+- 详细记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `e88aa1e64a16a1180102ad6fa517db293077aa93`。
+- 本轮静态核对和文档提交；无服务端代码改动、CI、APK构建或真机测试。
