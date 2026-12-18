@@ -33,15 +33,25 @@ object ClientGatewayProtocol {
         }
         val params = session.parameters
         val uid = params["uid"]?.firstOrNull().orEmpty()
-        val body = when (endpoint(session.uri)) {
-            "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
-            "/login" -> gatewayLogin(context, uid)
-            "/roleList" -> roleList(context, uid)
-            "/getARecommendServer" -> recommendServer()
-            "/recommendServerList" -> recommendServer()
-            "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
-            "/serverMaintenanceInfo" -> maintenanceInfo()
-            else -> JSONObject().put("ret", 404).put("errMsg", "not found")
+        val body = try {
+            when (endpoint(session.uri)) {
+                "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
+                "/login" -> gatewayLogin(context, uid)
+                "/roleList" -> roleList(context, uid)
+                "/getARecommendServer" -> recommendServer()
+                "/recommendServerList" -> recommendServer()
+                "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
+                "/serverMaintenanceInfo" -> maintenanceInfo()
+                else -> JSONObject().put("ret", 404).put("errMsg", "not found")
+            }
+        } catch (e: IllegalArgumentException) {
+            ServerLog.add(context, "网关参数拒绝：${endpoint(session.uri)} reason=${e.message}")
+            return json(NanoHTTPD.Response.Status.BAD_REQUEST,
+                JSONObject().put("ret", 400).put("errMsg", e.message ?: "invalid request"))
+        } catch (e: Exception) {
+            ServerLog.add(context, "网关接口异常：${endpoint(session.uri)} type=${e.javaClass.simpleName}")
+            return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                JSONObject().put("ret", 500).put("errMsg", "gateway internal error"))
         }
         val safeServiceId = params["serviceId"]?.firstOrNull().orEmpty()
         val safeVersion = params["version"]?.firstOrNull().orEmpty()
