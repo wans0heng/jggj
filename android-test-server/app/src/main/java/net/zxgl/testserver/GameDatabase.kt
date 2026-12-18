@@ -373,8 +373,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         var hash: ByteArray? = null
         var spec: javax.crypto.spec.PBEKeySpec? = null
         try {
-            require(username.matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号需为4-24位字母、数字或下划线" }
-            require(password.size in 8..72) { "密码长度需为8-72位" }
+            require(username.matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号需为3-16位字母、数字或下划线" }
+            require(password.size in 6..32) { "密码长度需为6-32位" }
             salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
             spec = javax.crypto.spec.PBEKeySpec(password, salt, 160_000, 256)
             hash = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
