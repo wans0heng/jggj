@@ -67,6 +67,7 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
         private const val CS_ITEM_USE = 30002
+        private const val CS_ITEM_BAG_CLEAR_UP = 30007
         private const val CS_REVIVE = 61321
         private const val CS_GAME_OBJECT_TRIGGER = 60017
         private const val CS_START_QING_GONG = 60019
@@ -100,6 +101,7 @@ class GameTcpProtocolServer(
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
         private const val SC_ITEM_USE = 30003
+        private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
         private const val SC_REVIVE = 61322
         private const val SC_CHANGE_POSITION = 60010
@@ -421,6 +423,19 @@ class GameTcpProtocolServer(
                                 })
                             }
                             ServerLog.add(context, "CSRevive：roleId=$roleId type=$reviveType hp=$currentHp mp=$currentMp")
+                        }
+                        CS_ITEM_BAG_CLEAR_UP -> {
+                            activeRoleId ?: throw IllegalStateException("整理背包前尚未登录角色")
+                            val bagType = (Proto.readVarintField(payload, 1) ?: 1L).toInt()
+                            val pageId = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val cdTime = System.currentTimeMillis() + 5000L
+                            send(output, SC_ITEM_BAG_CLEAR_UP, Proto.message {
+                                int32(1, bagType)
+                                int64(2, cdTime)
+                                int32(3, 1)
+                                int32(4, pageId)
+                            })
+                            ServerLog.add(context, "CSItemBagClearUp：bagType=$bagType pageId=$pageId cdTime=$cdTime")
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
