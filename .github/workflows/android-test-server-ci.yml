@@ -40,7 +40,11 @@ jobs:
       - name: Check protocol contract regression
         run: python3 .github/scripts/check_protocol_contract.py
 
-      - name: Run protobuf runtime unit tests
+      - name: Run web registration regression tests
+        working-directory: android-test-server
+        run: gradle --no-daemon :app:testDebugUnitTest --tests "net.zxgl.testserver.RegistrationWebTest"
+
+      - name: Run full unit test suite
         working-directory: android-test-server
         run: gradle --no-daemon :app:testDebugUnitTest
 
