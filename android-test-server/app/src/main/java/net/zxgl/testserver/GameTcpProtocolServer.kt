@@ -30,6 +30,7 @@ class GameTcpProtocolServer(
         private const val CS_LOGIN = 30101
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
+        private const val CS_PING = 30311
         private const val CS_CHARACTER_QUERY = 30201
         private const val CS_CHARACTER_CREATE = 30203
         private const val CS_CHARACTER_LOGIN = 30207
@@ -42,6 +43,7 @@ class GameTcpProtocolServer(
         private const val SC_LOGIN = 30102
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
+        private const val SC_PONG = 30312
         private const val SC_CHARACTER_QUERY = 30202
         private const val SC_CHARACTER_CREATE = 30204
         private const val SC_CHARACTER_LOGIN = 30208
@@ -165,6 +167,14 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "CSAccountReconnect 拒绝：roleId=" + humanId + " result=" + resultCode)
                             }
                             send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
+                        }
+                        CS_PING -> {
+                            val sequence = Proto.readVarintField(payload, 1)?.toInt()
+                            val pong = Proto.message {
+                                if (sequence != null) int32(1, sequence)
+                                int64(2, System.currentTimeMillis())
+                            }
+                            send(output, SC_PONG, pong)
                         }
                         CS_ACCOUNT_LOGOUT -> {
                             // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
