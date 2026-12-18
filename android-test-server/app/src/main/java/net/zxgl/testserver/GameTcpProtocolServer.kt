@@ -1329,25 +1329,32 @@ class GameTcpProtocolServer(
     }
 
     private fun scInitRoleBase(roleData: GameDatabase.Role): ByteArray {
+        // Match ZxGame/Build60001.cs Build30209: the C# server sends these
+        // nested protobuf blocks and uses Unix milliseconds for all three times.
+        val magicInfo = "0A1A0897F8FFFFFFFFFFFFFF01120D08C5A9071001180120F5B9DC050A0E0800120A080110011801206528000A0F0801120B080C1001180120B1092800"
+            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val dressSelect = byteArrayOf(0x08, 0x03, 0x10, 0x00, 0x18, 0x02)
+        val now = System.currentTimeMillis()
         val human = Proto.message {
             int64(1, roleData.id)
             string(2, roleData.name)
             int32(3, roleData.characterSn)
             int32(4, roleData.profession)
             int32(5, roleData.level)
-            int64(8, System.currentTimeMillis() / 1000L)
-            float32(11, 100f)
-            float32(12, 100f)
+            bytes(6, magicInfo)
+            int64(8, now)
+            bytes(9, dressSelect)
+            float32(11, 150f)
+            float32(12, 120f)
             float32(13, 0f)
         }
         return Proto.message {
             bytes(1, human)
-            int64(2, System.currentTimeMillis() / 1000L)
-            int64(3, System.currentTimeMillis() / 1000L)
-            int32(4, 0)
-            int32(5, 1)
-            int32(6, 1)
-            int32(7, 0)
+            int64(2, now - 86_400_000L)
+            int64(3, now)
+            int32(4, 8)
+            int32(5, 90)
+            int32(6, 90)
             int32(8, 1)
             int32(9, 1)
         }
