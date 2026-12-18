@@ -333,7 +333,7 @@ jobs:
             data=json.loads(script.read_text(errors='ignore')); entries=[]
             def walk(v):
               if isinstance(v,dict):
-                if isinstance(v.get('Name'),str) and isinstance(v.get('Address'),int): entries.append(v)
+                if isinstance(v.get('Name'),str) and isinstance(v.get('Address'),(int,str)):\n                try: v['_address_int']=int(v['Address'],0) if isinstance(v['Address'],str) else v['Address']; entries.append(v)\n                except (ValueError,TypeError): pass
                 for x in v.values():
                   if isinstance(x,(dict,list)): walk(x)
               elif isinstance(v,list):
@@ -344,7 +344,7 @@ jobs:
             for e in entries:
               name=e['Name']
               if name.startswith(('GOEGame.','WMOnePlugin.')) and terms.search(name) and name not in seen:
-                seen.add(name); lines.append('{} | RVA=0x{:x} | {}'.format(name,e['Address'],e.get('Signature','')))
+                seen.add(name); lines.append('{} | RVA=0x{:x} | {}'.format(name,e['_address_int'],e.get('Signature','')))
             lines.append('Unique matching methods: {}'.format(len(seen)))
           else:
             lines.append('script.json unavailable')
