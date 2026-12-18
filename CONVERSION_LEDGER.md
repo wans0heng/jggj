@@ -427,3 +427,14 @@
 - 重要更正/边界：C# `HandleCSLogin` 将 uid 写入 Session，并返回成功 `SCLogin`；它只记录 token，不校验 token，也没有在这条处理函数中向第三方 SDK 验证身份。Kotlin 注释和实现遵循这一行为。故不能把“服务端 SDK token 校验”说成当前缺失的 C# 等价步骤。
 - 网页注册生成的 `web:<username>` 在服务端数据库侧是独立账号标识；从协议字段层面看，若客户端能合法地把 field 3 设置为该 UID，服务端现有账号创建/查找逻辑可以按该 UID 分配角色。但现有材料尚未证明原版客户端的 SDK 登录流程允许自定义 UID，也未取得可控的客户端登录注入点。因此网页注册账号能否由原版客户端直接使用仍未验证，不能声称已经打通，也不应伪造客户端 SDK token。
 - 当前可执行的下一步是取得客户端实际发出的 30101 帧（或可控客户端 SDK 登录配置/回调证据），核对 field 3 是否可被设置为网页 UID；再决定需要做合法的账号绑定 UI/接口，还是保持原 SDK UID 登录。服务端协议测试通过不能替代这项客户端证据。
+
+
+### 2026-12-19：补充客户端网关与网页账号身份链路审计
+
+- 检查完整 C# 源码中的 `GatewayHost.cs`、`ZxGateway/Program.cs`、`Login.cs`、`CSLogin.cs`，并对照 Android `ClientGatewayProtocol.kt`、`CSLoginIdentity.kt`、`GameTcpProtocolServer.kt`、`GameDatabase.kt`。
+- 确认客户端网关通过 GET `/login?uid=...` 传递 UID；随后 TCP `30101 CSLogin` field 3=uid、field 4=token。C# 与 Android 游戏登录处理均保存 UID 但不验证 Token。
+- Android 网关按请求 UID 调用 `loginOrCreateAccount` 自动建档/查找；网页注册记录的 client_uid 为 `web:<username>`。如果客户端网关请求和 TCP CSLogin 都携带完全相同的 `web:<username>`，服务端数据库可复用同一账号记录。
+- 关键限制：当前网关登录请求不提交网页密码，Android `gatewayLogin` 不校验 PBKDF2 密码摘要而是按 UID 自动建档/查找；因此同 UID 命中不构成安全的网页账号登录。尚无客户端登录 UI/SDK 源码或脱敏抓包证明原版客户端可自定义 UID。
+- 安全风险：C# 网关允许调用方 query 指定 UID，测试 token 可预测；Android 网关也返回固定测试 ticket；游戏 TCP 不验证 token。两者只能用于隔离私人测试网络，不能公网部署或用于真实账号认证。
+- 新增 `CLIENT_LOGIN_IDENTITY_AUDIT.md`，记录字段证据、网页账号复用条件、安全边界和后续实施顺序。未更改登录运行逻辑，避免在缺少客户端证据时错误接通账号或扩大未认证 UID 登录风险。
+- 后续先取得客户端脱敏 HTTP/TCP 登录抓包并确认 UID 来源；如要网页登录，必须设计独立 POST 密码验证与短期服务端会话，并由客户端合法接入。禁止把密码放入 GET query 或伪造 SDK token。
