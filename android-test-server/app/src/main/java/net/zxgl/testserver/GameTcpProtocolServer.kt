@@ -696,7 +696,6 @@ class GameTcpProtocolServer(
                         CS_CHARACTER_QUERY -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
                             database.purgeExpiredDeletes(System.currentTimeMillis())
-                            database.ensureDefaultRole(accountId)
                             val roles = database.listRoles(accountId)
                             ServerLog.add(context, "处理 CSCharacterQuery：accountId=$accountId roles=${roles.size}")
                             send(output, SC_CHARACTER_QUERY, scCharacterQuery(roles))
