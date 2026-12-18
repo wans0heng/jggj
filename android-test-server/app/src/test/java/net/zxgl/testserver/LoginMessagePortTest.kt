@@ -26,16 +26,15 @@ class LoginMessagePortTest {
         assertEquals("sn", decoded.SnId); assertEquals(Long.MIN_VALUE, decoded.Seed)
     }
 
-
     @Test fun csLoginIdentityReadsUidAndTokenWhileSkippingUnknownWireFields() {
         // Unknown field 30 as varint, 31 as fixed64, 32 as bytes, 33 as fixed32.
         val payload = byteArrayOf(
             0xF0.toByte(), 0x01, 0x07,
             0xF9.toByte(), 0x01, 1, 2, 3, 4, 5, 6, 7, 8,
             0x82.toByte(), 0x02, 0x02, 0x41, 0x42,
-            0xED.toByte(), 0x02, 9, 8, 7, 6,
+            0x8D.toByte(), 0x02, 9, 8, 7, 6,
             0x1A, 0x03, 0x75, 0x69, 0x64,
-            0x22, 0x05, 0x74, 0x69, 0x63, 0x6B, 0x65, 0x74
+            0x22, 0x06, 0x74, 0x69, 0x63, 0x6B, 0x65, 0x74
         )
         val identity = CSLoginIdentity.parse(payload)
         assertEquals("uid", identity.uid)
