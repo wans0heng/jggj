@@ -1,4 +1,196 @@
-Client login / server selection flow analysis\n\n## Relevant method index\nMethod records scanned: 170753\nSelected methods: 155\nGOEGame.MyServerData$$.ctor | RVA=0x12c2f54 | void GOEGame_MyServerData___ctor (GOEGame_MyServerData_o* __this, const MethodInfo* method);\nGOEGame.ServerData$$.ctor | RVA=0xe79198 | void GOEGame_ServerData___ctor (GOEGame_ServerData_o* __this, const MethodInfo* method);\nGOEGame.ServerData$$Clear | RVA=0xe79130 | void GOEGame_ServerData__Clear (GOEGame_ServerData_o* __this, const MethodInfo* method);\nGOEGame.ServerDataMgr$$.cctor | RVA=0xe7aff4 | void GOEGame_ServerDataMgr___cctor (const MethodInfo* method);\nGOEGame.ServerDataMgr$$.ctor | RVA=0xe7ae60 | void GOEGame_ServerDataMgr___ctor (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\nGOEGame.ServerDataMgr$$AddLoadPage | RVA=0xe7ac5c | void GOEGame_ServerDataMgr__AddLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);\nGOEGame.ServerDataMgr$$Clear | RVA=0xe7ae54 | void GOEGame_ServerDataMgr__Clear (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\nGOEGame.ServerDataMgr$$GetIdListByPage | RVA=0xe7ad94 | System_Collections_Generic_List_int__o* GOEGame_ServerDataMgr__GetIdListByPage (GOEGame_ServerDataMgr_o* __this, int32_t page, const MethodInfo* method);\nGOEGame.ServerDataMgr$$GetSelectServerData | RVA=0xe7a7c4 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetSelectServerData (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\nGOEGame.ServerDataMgr$$GetServerData | RVA=0xe795f4 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetServerData (GOEGame_ServerDataMgr_o* __this, int32_t idx, const MethodInfo* method);\nGOEGame.ServerDataMgr$$IsHaveMyServer | RVA=0xe7ab70 | bool GOEGame_ServerDataMgr__IsHaveMyServer (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\nGOEGame.ServerDataMgr$$IsLoadPage | RVA=0xe7abc4 | bool GOEGame_ServerDataMgr__IsLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);\nGOEGame.ServerDataMgr$$ParseMyServerConfig | RVA=0xe79dcc | void GOEGame_ServerDataMgr__ParseMyServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\nGOEGame.ServerDataMgr$$ParseRecommendConfig | RVA=0xe79ba8 | void GOEGame_ServerDataMgr__ParseRecommendConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\nGOEGame.ServerDataMgr$$ParseServerConfig | RVA=0xe797d0 | void GOEGame_ServerDataMgr__ParseServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\nGOEGame.ServerDataMgr$$SetSelectServerData | RVA=0xe7a7cc | void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\nGOEGame.ServerDataMgr$$SetSelectServerData | RVA=0xe7ab68 | void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, GOEGame_ServerData_o* serverData, const MethodInfo* method);\nGOEGame.ServerDataMgr$$SetSelectServerJson | RVA=0xe7ab44 | void GOEGame_ServerDataMgr__SetSelectServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\nGOEGame.ServerDataMgr$$parseServerData | RVA=0xe79670 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);\nGOEGame.ServerDataMgr$$parseServerJson | RVA=0xe79200 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);\nWMOnePlugin.GetRoleInfoListCallback$$.ctor | RVA=0x226e54c | void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.GetRoleInfoListCallback$$onGetUserRoleInfo | RVA=0x226e5dc | void WMOnePlugin_GetRoleInfoListCallback__onGetUserRoleInfo (WMOnePlugin_GetRoleInfoListCallback_o* __this, int32_t code, System_String_o* msg, UnityEngine_AndroidJavaObject_o* roleInfos, const MethodInfo* method);\nWMOnePlugin.LoginCallback$$.ctor | RVA=0x2270cc0 | void WMOnePlugin_LoginCallback___ctor (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);\nWMOnePlugin.LoginCallback$$onLoginCancelled | RVA=0x227180c | void WMOnePlugin_LoginCallback__onLoginCancelled (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);\nWMOnePlugin.LoginCallback$$onLoginFailed | RVA=0x227120c | void WMOnePlugin_LoginCallback__onLoginFailed (WMOnePlugin_LoginCallback_o* __this, System_String_o* msg, const MethodInfo* method);\nWMOnePlugin.LoginCallback$$onLoginSucceed | RVA=0x2270d3c | void WMOnePlugin_LoginCallback__onLoginSucceed (WMOnePlugin_LoginCallback_o* __this, System_String_o* userId, System_String_o* token, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$.ctor | RVA=0x2277350 | void WMOnePlugin_WMOneAndroidCore___ctor (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$CallCommonFunction | RVA=0x2278984 | void WMOnePlugin_WMOneAndroidCore__CallCommonFunction (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$CommonIdentification | RVA=0x227870c | void WMOnePlugin_WMOneAndroidCore__CommonIdentification (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCertificationInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$EnableDebugMode | RVA=0x2277b38 | void WMOnePlugin_WMOneAndroidCore__EnableDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, bool isDebug, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GameBindWmPassport | RVA=0x227ac28 | void WMOnePlugin_WMOneAndroidCore__GameBindWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GameGetServerListEvent | RVA=0x227a180 | void WMOnePlugin_WMOneAndroidCore__GameGetServerListEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GameResDecEvent | RVA=0x227a050 | void WMOnePlugin_WMOneAndroidCore__GameResDecEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GameResReqEvent | RVA=0x2279d30 | void WMOnePlugin_WMOneAndroidCore__GameResReqEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GameUpdateAssetEvent | RVA=0x2279ec0 | void WMOnePlugin_WMOneAndroidCore__GameUpdateAssetEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetAppId | RVA=0x2279324 | int32_t WMOnePlugin_WMOneAndroidCore__GetAppId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetBoundPhone | RVA=0x227a848 | void WMOnePlugin_WMOneAndroidCore__GetBoundPhone (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePhoneCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetChannelId | RVA=0x22784ec | int32_t WMOnePlugin_WMOneAndroidCore__GetChannelId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetChannelMediaId | RVA=0x22781bc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelMediaId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetChannelPlatform | RVA=0x22780ac | System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelPlatform (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetDeviceID | RVA=0x22785fc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceID (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetDeviceInfo | RVA=0x2278e54 | void WMOnePlugin_WMOneAndroidCore__GetDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneGetDeviceInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetDeviceModel | RVA=0x2278b24 | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceModel (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetDeviceRAM | RVA=0x2278d44 | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceRAM (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetDeviceSys | RVA=0x2278c34 | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceSys (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetInstance | RVA=0x2270f6c | WMOnePlugin_WMOneAndroidCore_o* WMOnePlugin_WMOneAndroidCore__GetInstance (const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetIpInfo | RVA=0x22791a0 | void WMOnePlugin_WMOneAndroidCore__GetIpInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* ip, WMOnePlugin_WMOneGetIpInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetPlatformOS | RVA=0x2277f9c | int32_t WMOnePlugin_WMOneAndroidCore__GetPlatformOS (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetPrevLoginTime | RVA=0x22710f4 | int64_t WMOnePlugin_WMOneAndroidCore__GetPrevLoginTime (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetQRCodeScanResult | RVA=0x227a810 | void WMOnePlugin_WMOneAndroidCore__GetQRCodeScanResult (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetToken | RVA=0x22783dc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetToken (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetUserIP | RVA=0x2277e8c | System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserIP (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$GetUserId | RVA=0x22782cc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$IdentifyAndroidEmulator | RVA=0x2279068 | void WMOnePlugin_WMOneAndroidCore__IdentifyAndroidEmulator (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneIdentifyAndroidEmulatorCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$Init | RVA=0x2277658 | void WMOnePlugin_WMOneAndroidCore__Init (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneInitParam_o* param, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$IsCommonFunctionSupported | RVA=0x22788a0 | bool WMOnePlugin_WMOneAndroidCore__IsCommonFunctionSupported (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$IsDebugMode | RVA=0x2277d7c | bool WMOnePlugin_WMOneAndroidCore__IsDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$IsLoggedIn | RVA=0x2277c6c | bool WMOnePlugin_WMOneAndroidCore__IsLoggedIn (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$IsNewUser | RVA=0x2270fe4 | bool WMOnePlugin_WMOneAndroidCore__IsNewUser (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$KillProcess | RVA=0x2279564 | void WMOnePlugin_WMOneAndroidCore__KillProcess (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$LaunchPCScanLogin | RVA=0x227a7f4 | void WMOnePlugin_WMOneAndroidCore__LaunchPCScanLogin (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$Login | RVA=0x22777e4 | void WMOnePlugin_WMOneAndroidCore__Login (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$Logout | RVA=0x22778e0 | void WMOnePlugin_WMOneAndroidCore__Logout (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$OnRelease | RVA=0x2279468 | void WMOnePlugin_WMOneAndroidCore__OnRelease (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$OpenComplianceOnWebView | RVA=0x227a82c | void WMOnePlugin_WMOneAndroidCore__OpenComplianceOnWebView (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$OpenUserCenter | RVA=0x227ab2c | void WMOnePlugin_WMOneAndroidCore__OpenUserCenter (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$Purchase | RVA=0x22779dc | void WMOnePlugin_WMOneAndroidCore__Purchase (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePayParam_o* payParam, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$SetGameObject | RVA=0x2274f34 | void WMOnePlugin_WMOneAndroidCore__SetGameObject (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* name, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$ShowExitTheAlertDialog | RVA=0x22751b0 | void WMOnePlugin_WMOneAndroidCore__ShowExitTheAlertDialog (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$ShowWmPassport | RVA=0x227ad1c | void WMOnePlugin_WMOneAndroidCore__ShowWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneWmPassportCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$StartBindPhone | RVA=0x227a944 | void WMOnePlugin_WMOneAndroidCore__StartBindPhone (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEvent | RVA=0x227a310 | void WMOnePlugin_WMOneAndroidCore__TrackEvent (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* eventName, System_Collections_Generic_Dictionary_string__object__o* info, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventAddExtraDeviceInfo | RVA=0x227a6e4 | void WMOnePlugin_WMOneAndroidCore__TrackEventAddExtraDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventEnterScene | RVA=0x227a44c | void WMOnePlugin_WMOneAndroidCore__TrackEventEnterScene (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* sceneName, int32_t period, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventExitScene | RVA=0x227a5e8 | void WMOnePlugin_WMOneAndroidCore__TrackEventExitScene (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventRoleCreate | RVA=0x2279ab0 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleCreate (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventRoleLevelUp | RVA=0x2279c20 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLevelUp (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogin | RVA=0x2279660 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogin (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventRoleLoginError | RVA=0x22797d0 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLoginError (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, System_String_o* code, System_String_o* message, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogout | RVA=0x22799a0 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogout (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);\nWMOnePlugin.WMOneAndroidCore$$VerifyBoundPhoneState | RVA=0x227aa38 | void WMOnePlugin_WMOneAndroidCore__VerifyBoundPhoneState (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$.ctor | RVA=0x227e530 | void WMOnePlugin_WMOneCore___ctor (WMOnePlugin_WMOneCore_o* __this, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$ActivateDevice | RVA=0x227dee0 | void WMOnePlugin_WMOneCore__ActivateDevice (System_String_o* serverId, WMOnePlugin_WMOneActivateDeviceCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$CallCommonFunction | RVA=0x227cd24 | void WMOnePlugin_WMOneCore__CallCommonFunction (System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$CheckSelfPermission | RVA=0x227e12c | bool WMOnePlugin_WMOneCore__CheckSelfPermission (int32_t permission, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$CloseClipboardPermission | RVA=0x227e278 | void WMOnePlugin_WMOneCore__CloseClipboardPermission (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$CounterAct | RVA=0x227d1e0 | void WMOnePlugin_WMOneCore__CounterAct (System_String_o* data, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$DisplayCDKeyDialog | RVA=0x227dda8 | void WMOnePlugin_WMOneCore__DisplayCDKeyDialog (System_String_o* userId, System_String_o* token, System_String_o* serverId, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$EnableDebugMode | RVA=0x227c684 | void WMOnePlugin_WMOneCore__EnableDebugMode (bool isDebug, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$EnterAccountCancellation | RVA=0x227d67c | void WMOnePlugin_WMOneCore__EnterAccountCancellation (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$ExaminStatus | RVA=0x227d784 | bool WMOnePlugin_WMOneCore__ExaminStatus (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$ExchangeActCode | RVA=0x227e010 | void WMOnePlugin_WMOneCore__ExchangeActCode (System_String_o* actCode, System_String_o* serverId, WMOnePlugin_WMOneExchangeActCodeCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$FetchAntiAddictionInfo | RVA=0x227d980 | void WMOnePlugin_WMOneCore__FetchAntiAddictionInfo (System_String_o* userId, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GameBindWmPassport | RVA=0x227d574 | void WMOnePlugin_WMOneCore__GameBindWmPassport (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GameGetServerListEvent | RVA=0x227c384 | void WMOnePlugin_WMOneCore__GameGetServerListEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GameResDecEvent | RVA=0x227c2e8 | void WMOnePlugin_WMOneCore__GameResDecEvent (int32_t status, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GameResReqEvent | RVA=0x227c178 | void WMOnePlugin_WMOneCore__GameResReqEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GameUpdateAssetEvent | RVA=0x227c230 | void WMOnePlugin_WMOneCore__GameUpdateAssetEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetAntiAddictionInfo | RVA=0x227da18 | WMOnePlugin_WMOneAntiAddictionInfo_o* WMOnePlugin_WMOneCore__GetAntiAddictionInfo (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetAppId | RVA=0x227d8d0 | int32_t WMOnePlugin_WMOneCore__GetAppId (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetBoundPhone | RVA=0x227d3ec | void WMOnePlugin_WMOneCore__GetBoundPhone (WMOnePlugin_WMOnePhoneCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetChannelId | RVA=0x227cb10 | int32_t WMOnePlugin_WMOneCore__GetChannelId (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetChannelMediaId | RVA=0x227c990 | System_String_o* WMOnePlugin_WMOneCore__GetChannelMediaId (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetChannelPlatform | RVA=0x227c910 | System_String_o* WMOnePlugin_WMOneCore__GetChannelPlatform (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetDeviceID | RVA=0x227cb94 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceID (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetDeviceInfo | RVA=0x227d0d0 | void WMOnePlugin_WMOneCore__GetDeviceInfo (WMOnePlugin_WMOneGetDeviceInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetDeviceModel | RVA=0x227cf50 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceModel (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetDeviceRAM | RVA=0x227d050 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceRAM (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetDeviceSys | RVA=0x227cfd0 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceSys (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetIpInfo | RVA=0x227d834 | void WMOnePlugin_WMOneCore__GetIpInfo (System_String_o* ip, WMOnePlugin_WMOneGetIpInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetPermissions | RVA=0x227e0b0 | System_Collections_Generic_List_WMOnePermissionInfo__o* WMOnePlugin_WMOneCore__GetPermissions (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetPlatformOS | RVA=0x227c88c | int32_t WMOnePlugin_WMOneCore__GetPlatformOS (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetQRCodeScanResult | RVA=0x227d2ec | void WMOnePlugin_WMOneCore__GetQRCodeScanResult (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetToken | RVA=0x227ca90 | System_String_o* WMOnePlugin_WMOneCore__GetToken (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetUserIP | RVA=0x227c80c | System_String_o* WMOnePlugin_WMOneCore__GetUserIP (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetUserId | RVA=0x227ca10 | System_String_o* WMOnePlugin_WMOneCore__GetUserId (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$GetUserRoleInfoList | RVA=0x227dc8c | void WMOnePlugin_WMOneCore__GetUserRoleInfoList (System_String_o* serverId, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$IdentifyAndroidEmulator | RVA=0x227d158 | void WMOnePlugin_WMOneCore__IdentifyAndroidEmulator (WMOnePlugin_WMOneIdentifyAndroidEmulatorCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$Init | RVA=0x227bc74 | void WMOnePlugin_WMOneCore__Init (WMOnePlugin_WMOneInitParam_o* param, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$IsCommonFunctionSupported | RVA=0x227cc9c | bool WMOnePlugin_WMOneCore__IsCommonFunctionSupported (System_String_o* funcName, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$IsDebugMode | RVA=0x227c78c | bool WMOnePlugin_WMOneCore__IsDebugMode (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$IsLoggedIn | RVA=0x227c70c | bool WMOnePlugin_WMOneCore__IsLoggedIn (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$KillProcess | RVA=0x227ce50 | void WMOnePlugin_WMOneCore__KillProcess (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$LaohuUserAuthentication | RVA=0x227d6fc | void WMOnePlugin_WMOneCore__LaohuUserAuthentication (WMOnePlugin_WMOneLaohuUserAuthenticationCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$LaunchPCScanLogin | RVA=0x227d26c | void WMOnePlugin_WMOneCore__LaunchPCScanLogin (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$Login | RVA=0x227bcf8 | void WMOnePlugin_WMOneCore__Login (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$Logout | RVA=0x227bd74 | void WMOnePlugin_WMOneCore__Logout (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$OnRelease | RVA=0x227cdc8 | void WMOnePlugin_WMOneCore__OnRelease (WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$OpenApplicationSettings | RVA=0x227e2f4 | void WMOnePlugin_WMOneCore__OpenApplicationSettings (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$OpenComplianceOnWebView | RVA=0x227d36c | void WMOnePlugin_WMOneCore__OpenComplianceOnWebView (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$OpenUserCenter | RVA=0x227ced0 | void WMOnePlugin_WMOneCore__OpenUserCenter (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$Purchase | RVA=0x227bdf0 | void WMOnePlugin_WMOneCore__Purchase (WMOnePlugin_WMOnePayParam_o* payParam, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$QueryActCode | RVA=0x227df78 | void WMOnePlugin_WMOneCore__QueryActCode (System_String_o* serverId, WMOnePlugin_WMOneQueryActCodeCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$QueryUserActiveQualification | RVA=0x227de48 | void WMOnePlugin_WMOneCore__QueryUserActiveQualification (System_String_o* serverId, WMOnePlugin_WMOneQueryActiveQualificationCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$RedeemCouponCode | RVA=0x227dbb0 | void WMOnePlugin_WMOneCore__RedeemCouponCode (System_String_o* redeemCode, System_String_o* userId, System_String_o* token, System_String_o* serverId, System_String_o* roleId, System_String_o* roleLevel, System_String_o* vipLevel, System_Collections_Generic_Dictionary_string__string__o* extraInfo, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$RequestPermission | RVA=0x227e1e0 | void WMOnePlugin_WMOneCore__RequestPermission (int32_t permission, WMOnePlugin_WMOnePermissionCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$SetShowDefaultActivationResultToast | RVA=0x227dd24 | void WMOnePlugin_WMOneCore__SetShowDefaultActivationResultToast (bool isShowDefaultToast, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$ShouldVerifyBundldId | RVA=0x227cc14 | void WMOnePlugin_WMOneCore__ShouldVerifyBundldId (bool shouldVerify, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$ShowWmPassport | RVA=0x227d5f4 | void WMOnePlugin_WMOneCore__ShowWmPassport (WMOnePlugin_WMOneWmPassportCallback_o* callback, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$StartAntiAddictionNotify | RVA=0x227da94 | void WMOnePlugin_WMOneCore__StartAntiAddictionNotify (System_String_o* userId, System_String_o* serverId, System_String_o* roleId, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$StartBindPhone | RVA=0x227d474 | void WMOnePlugin_WMOneCore__StartBindPhone (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$StopAntiAddictionNotify | RVA=0x227db34 | void WMOnePlugin_WMOneCore__StopAntiAddictionNotify (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$StopUnlockUsingOneClickPush | RVA=0x227e40c | void WMOnePlugin_WMOneCore__StopUnlockUsingOneClickPush (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEvent | RVA=0x227c43c | void WMOnePlugin_WMOneCore__TrackEvent (System_String_o* eventName, System_Collections_Generic_Dictionary_string__object__o* info, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventAddExtraDeviceInfo | RVA=0x227c5fc | void WMOnePlugin_WMOneCore__TrackEventAddExtraDeviceInfo (System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventEnterScene | RVA=0x227c4d8 | void WMOnePlugin_WMOneCore__TrackEventEnterScene (System_String_o* sceneName, int32_t period, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventExitScene | RVA=0x227c57c | void WMOnePlugin_WMOneCore__TrackEventExitScene (const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventRoleCreate | RVA=0x227c054 | void WMOnePlugin_WMOneCore__TrackEventRoleCreate (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventRoleLevelUp | RVA=0x227c0f4 | void WMOnePlugin_WMOneCore__TrackEventRoleLevelUp (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventRoleLogin | RVA=0x227be74 | void WMOnePlugin_WMOneCore__TrackEventRoleLogin (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventRoleLoginError | RVA=0x227bf14 | void WMOnePlugin_WMOneCore__TrackEventRoleLoginError (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, System_String_o* code, System_String_o* message, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$TrackEventRoleLogout | RVA=0x227bfd0 | void WMOnePlugin_WMOneCore__TrackEventRoleLogout (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$UnlockSecurityLockUsingDynamicCode | RVA=0x227e48c | void WMOnePlugin_WMOneCore__UnlockSecurityLockUsingDynamicCode (System_String_o* roleName, System_String_o* serverName, System_String_o* dynamicCode, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$UnlockSecurityLockUsingOneClick | RVA=0x227e370 | void WMOnePlugin_WMOneCore__UnlockSecurityLockUsingOneClick (System_String_o* roleName, System_String_o* serverName, const MethodInfo* method);\nWMOnePlugin.WMOneCore$$VerifyBoundPhoneState | RVA=0x227d4f4 | void WMOnePlugin_WMOneCore__VerifyBoundPhoneState (const MethodInfo* method);\n\n## Relevant type declarations\n\n### ServerData\nDeclaration not found\n\n### MyServerData\nDeclaration not found\n\n### ServerDataMgr\nDeclaration not found\n\n### LoginCallback\nDeclaration not found\n\n### GetRoleInfoListCallback\nDeclaration not found\n\n### WMOneUserRoleInfo\nDeclaration not found\n\n### WMOneLoginSuccessResult\nDeclaration not found\n\n## Targeted ARM64 disassembly\n\n### GOEGame.MyServerData$$.ctor\nRVA: 0x12c2f54\nSignature: void GOEGame_MyServerData___ctor (GOEGame_MyServerData_o* __this, const MethodInfo* method);\n
+Client login / server selection flow analysis
+
+## Relevant method index
+Method records scanned: 170753
+Selected methods: 155
+GOEGame.MyServerData$$.ctor | RVA=0x12c2f54 | void GOEGame_MyServerData___ctor (GOEGame_MyServerData_o* __this, const MethodInfo* method);
+GOEGame.ServerData$$.ctor | RVA=0xe79198 | void GOEGame_ServerData___ctor (GOEGame_ServerData_o* __this, const MethodInfo* method);
+GOEGame.ServerData$$Clear | RVA=0xe79130 | void GOEGame_ServerData__Clear (GOEGame_ServerData_o* __this, const MethodInfo* method);
+GOEGame.ServerDataMgr$$.cctor | RVA=0xe7aff4 | void GOEGame_ServerDataMgr___cctor (const MethodInfo* method);
+GOEGame.ServerDataMgr$$.ctor | RVA=0xe7ae60 | void GOEGame_ServerDataMgr___ctor (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+GOEGame.ServerDataMgr$$AddLoadPage | RVA=0xe7ac5c | void GOEGame_ServerDataMgr__AddLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);
+GOEGame.ServerDataMgr$$Clear | RVA=0xe7ae54 | void GOEGame_ServerDataMgr__Clear (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+GOEGame.ServerDataMgr$$GetIdListByPage | RVA=0xe7ad94 | System_Collections_Generic_List_int__o* GOEGame_ServerDataMgr__GetIdListByPage (GOEGame_ServerDataMgr_o* __this, int32_t page, const MethodInfo* method);
+GOEGame.ServerDataMgr$$GetSelectServerData | RVA=0xe7a7c4 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetSelectServerData (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+GOEGame.ServerDataMgr$$GetServerData | RVA=0xe795f4 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetServerData (GOEGame_ServerDataMgr_o* __this, int32_t idx, const MethodInfo* method);
+GOEGame.ServerDataMgr$$IsHaveMyServer | RVA=0xe7ab70 | bool GOEGame_ServerDataMgr__IsHaveMyServer (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+GOEGame.ServerDataMgr$$IsLoadPage | RVA=0xe7abc4 | bool GOEGame_ServerDataMgr__IsLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);
+GOEGame.ServerDataMgr$$ParseMyServerConfig | RVA=0xe79dcc | void GOEGame_ServerDataMgr__ParseMyServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+GOEGame.ServerDataMgr$$ParseRecommendConfig | RVA=0xe79ba8 | void GOEGame_ServerDataMgr__ParseRecommendConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+GOEGame.ServerDataMgr$$ParseServerConfig | RVA=0xe797d0 | void GOEGame_ServerDataMgr__ParseServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+GOEGame.ServerDataMgr$$SetSelectServerData | RVA=0xe7a7cc | void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+GOEGame.ServerDataMgr$$SetSelectServerData | RVA=0xe7ab68 | void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, GOEGame_ServerData_o* serverData, const MethodInfo* method);
+GOEGame.ServerDataMgr$$SetSelectServerJson | RVA=0xe7ab44 | void GOEGame_ServerDataMgr__SetSelectServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+GOEGame.ServerDataMgr$$parseServerData | RVA=0xe79670 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);
+GOEGame.ServerDataMgr$$parseServerJson | RVA=0xe79200 | GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);
+WMOnePlugin.GetRoleInfoListCallback$$.ctor | RVA=0x226e54c | void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.GetRoleInfoListCallback$$onGetUserRoleInfo | RVA=0x226e5dc | void WMOnePlugin_GetRoleInfoListCallback__onGetUserRoleInfo (WMOnePlugin_GetRoleInfoListCallback_o* __this, int32_t code, System_String_o* msg, UnityEngine_AndroidJavaObject_o* roleInfos, const MethodInfo* method);
+WMOnePlugin.LoginCallback$$.ctor | RVA=0x2270cc0 | void WMOnePlugin_LoginCallback___ctor (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);
+WMOnePlugin.LoginCallback$$onLoginCancelled | RVA=0x227180c | void WMOnePlugin_LoginCallback__onLoginCancelled (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);
+WMOnePlugin.LoginCallback$$onLoginFailed | RVA=0x227120c | void WMOnePlugin_LoginCallback__onLoginFailed (WMOnePlugin_LoginCallback_o* __this, System_String_o* msg, const MethodInfo* method);
+WMOnePlugin.LoginCallback$$onLoginSucceed | RVA=0x2270d3c | void WMOnePlugin_LoginCallback__onLoginSucceed (WMOnePlugin_LoginCallback_o* __this, System_String_o* userId, System_String_o* token, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$.ctor | RVA=0x2277350 | void WMOnePlugin_WMOneAndroidCore___ctor (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$CallCommonFunction | RVA=0x2278984 | void WMOnePlugin_WMOneAndroidCore__CallCommonFunction (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$CommonIdentification | RVA=0x227870c | void WMOnePlugin_WMOneAndroidCore__CommonIdentification (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCertificationInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$EnableDebugMode | RVA=0x2277b38 | void WMOnePlugin_WMOneAndroidCore__EnableDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, bool isDebug, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GameBindWmPassport | RVA=0x227ac28 | void WMOnePlugin_WMOneAndroidCore__GameBindWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GameGetServerListEvent | RVA=0x227a180 | void WMOnePlugin_WMOneAndroidCore__GameGetServerListEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GameResDecEvent | RVA=0x227a050 | void WMOnePlugin_WMOneAndroidCore__GameResDecEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GameResReqEvent | RVA=0x2279d30 | void WMOnePlugin_WMOneAndroidCore__GameResReqEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GameUpdateAssetEvent | RVA=0x2279ec0 | void WMOnePlugin_WMOneAndroidCore__GameUpdateAssetEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetAppId | RVA=0x2279324 | int32_t WMOnePlugin_WMOneAndroidCore__GetAppId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetBoundPhone | RVA=0x227a848 | void WMOnePlugin_WMOneAndroidCore__GetBoundPhone (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePhoneCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetChannelId | RVA=0x22784ec | int32_t WMOnePlugin_WMOneAndroidCore__GetChannelId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetChannelMediaId | RVA=0x22781bc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelMediaId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetChannelPlatform | RVA=0x22780ac | System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelPlatform (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetDeviceID | RVA=0x22785fc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceID (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetDeviceInfo | RVA=0x2278e54 | void WMOnePlugin_WMOneAndroidCore__GetDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneGetDeviceInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetDeviceModel | RVA=0x2278b24 | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceModel (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetDeviceRAM | RVA=0x2278d44 | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceRAM (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetDeviceSys | RVA=0x2278c34 | System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceSys (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetInstance | RVA=0x2270f6c | WMOnePlugin_WMOneAndroidCore_o* WMOnePlugin_WMOneAndroidCore__GetInstance (const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetIpInfo | RVA=0x22791a0 | void WMOnePlugin_WMOneAndroidCore__GetIpInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* ip, WMOnePlugin_WMOneGetIpInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetPlatformOS | RVA=0x2277f9c | int32_t WMOnePlugin_WMOneAndroidCore__GetPlatformOS (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetPrevLoginTime | RVA=0x22710f4 | int64_t WMOnePlugin_WMOneAndroidCore__GetPrevLoginTime (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetQRCodeScanResult | RVA=0x227a810 | void WMOnePlugin_WMOneAndroidCore__GetQRCodeScanResult (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetToken | RVA=0x22783dc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetToken (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetUserIP | RVA=0x2277e8c | System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserIP (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$GetUserId | RVA=0x22782cc | System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$IdentifyAndroidEmulator | RVA=0x2279068 | void WMOnePlugin_WMOneAndroidCore__IdentifyAndroidEmulator (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneIdentifyAndroidEmulatorCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$Init | RVA=0x2277658 | void WMOnePlugin_WMOneAndroidCore__Init (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneInitParam_o* param, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$IsCommonFunctionSupported | RVA=0x22788a0 | bool WMOnePlugin_WMOneAndroidCore__IsCommonFunctionSupported (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$IsDebugMode | RVA=0x2277d7c | bool WMOnePlugin_WMOneAndroidCore__IsDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$IsLoggedIn | RVA=0x2277c6c | bool WMOnePlugin_WMOneAndroidCore__IsLoggedIn (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$IsNewUser | RVA=0x2270fe4 | bool WMOnePlugin_WMOneAndroidCore__IsNewUser (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$KillProcess | RVA=0x2279564 | void WMOnePlugin_WMOneAndroidCore__KillProcess (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$LaunchPCScanLogin | RVA=0x227a7f4 | void WMOnePlugin_WMOneAndroidCore__LaunchPCScanLogin (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$Login | RVA=0x22777e4 | void WMOnePlugin_WMOneAndroidCore__Login (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$Logout | RVA=0x22778e0 | void WMOnePlugin_WMOneAndroidCore__Logout (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$OnRelease | RVA=0x2279468 | void WMOnePlugin_WMOneAndroidCore__OnRelease (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$OpenComplianceOnWebView | RVA=0x227a82c | void WMOnePlugin_WMOneAndroidCore__OpenComplianceOnWebView (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$OpenUserCenter | RVA=0x227ab2c | void WMOnePlugin_WMOneAndroidCore__OpenUserCenter (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$Purchase | RVA=0x22779dc | void WMOnePlugin_WMOneAndroidCore__Purchase (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePayParam_o* payParam, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$SetGameObject | RVA=0x2274f34 | void WMOnePlugin_WMOneAndroidCore__SetGameObject (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* name, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$ShowExitTheAlertDialog | RVA=0x22751b0 | void WMOnePlugin_WMOneAndroidCore__ShowExitTheAlertDialog (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$ShowWmPassport | RVA=0x227ad1c | void WMOnePlugin_WMOneAndroidCore__ShowWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneWmPassportCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$StartBindPhone | RVA=0x227a944 | void WMOnePlugin_WMOneAndroidCore__StartBindPhone (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEvent | RVA=0x227a310 | void WMOnePlugin_WMOneAndroidCore__TrackEvent (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* eventName, System_Collections_Generic_Dictionary_string__object__o* info, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventAddExtraDeviceInfo | RVA=0x227a6e4 | void WMOnePlugin_WMOneAndroidCore__TrackEventAddExtraDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventEnterScene | RVA=0x227a44c | void WMOnePlugin_WMOneAndroidCore__TrackEventEnterScene (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* sceneName, int32_t period, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventExitScene | RVA=0x227a5e8 | void WMOnePlugin_WMOneAndroidCore__TrackEventExitScene (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventRoleCreate | RVA=0x2279ab0 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleCreate (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLevelUp | RVA=0x2279c20 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLevelUp (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogin | RVA=0x2279660 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogin (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLoginError | RVA=0x22797d0 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLoginError (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, System_String_o* code, System_String_o* message, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogout | RVA=0x22799a0 | void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogout (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);
+WMOnePlugin.WMOneAndroidCore$$VerifyBoundPhoneState | RVA=0x227aa38 | void WMOnePlugin_WMOneAndroidCore__VerifyBoundPhoneState (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$.ctor | RVA=0x227e530 | void WMOnePlugin_WMOneCore___ctor (WMOnePlugin_WMOneCore_o* __this, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$ActivateDevice | RVA=0x227dee0 | void WMOnePlugin_WMOneCore__ActivateDevice (System_String_o* serverId, WMOnePlugin_WMOneActivateDeviceCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$CallCommonFunction | RVA=0x227cd24 | void WMOnePlugin_WMOneCore__CallCommonFunction (System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$CheckSelfPermission | RVA=0x227e12c | bool WMOnePlugin_WMOneCore__CheckSelfPermission (int32_t permission, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$CloseClipboardPermission | RVA=0x227e278 | void WMOnePlugin_WMOneCore__CloseClipboardPermission (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$CounterAct | RVA=0x227d1e0 | void WMOnePlugin_WMOneCore__CounterAct (System_String_o* data, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$DisplayCDKeyDialog | RVA=0x227dda8 | void WMOnePlugin_WMOneCore__DisplayCDKeyDialog (System_String_o* userId, System_String_o* token, System_String_o* serverId, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$EnableDebugMode | RVA=0x227c684 | void WMOnePlugin_WMOneCore__EnableDebugMode (bool isDebug, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$EnterAccountCancellation | RVA=0x227d67c | void WMOnePlugin_WMOneCore__EnterAccountCancellation (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$ExaminStatus | RVA=0x227d784 | bool WMOnePlugin_WMOneCore__ExaminStatus (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$ExchangeActCode | RVA=0x227e010 | void WMOnePlugin_WMOneCore__ExchangeActCode (System_String_o* actCode, System_String_o* serverId, WMOnePlugin_WMOneExchangeActCodeCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$FetchAntiAddictionInfo | RVA=0x227d980 | void WMOnePlugin_WMOneCore__FetchAntiAddictionInfo (System_String_o* userId, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GameBindWmPassport | RVA=0x227d574 | void WMOnePlugin_WMOneCore__GameBindWmPassport (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GameGetServerListEvent | RVA=0x227c384 | void WMOnePlugin_WMOneCore__GameGetServerListEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GameResDecEvent | RVA=0x227c2e8 | void WMOnePlugin_WMOneCore__GameResDecEvent (int32_t status, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GameResReqEvent | RVA=0x227c178 | void WMOnePlugin_WMOneCore__GameResReqEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GameUpdateAssetEvent | RVA=0x227c230 | void WMOnePlugin_WMOneCore__GameUpdateAssetEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetAntiAddictionInfo | RVA=0x227da18 | WMOnePlugin_WMOneAntiAddictionInfo_o* WMOnePlugin_WMOneCore__GetAntiAddictionInfo (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetAppId | RVA=0x227d8d0 | int32_t WMOnePlugin_WMOneCore__GetAppId (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetBoundPhone | RVA=0x227d3ec | void WMOnePlugin_WMOneCore__GetBoundPhone (WMOnePlugin_WMOnePhoneCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetChannelId | RVA=0x227cb10 | int32_t WMOnePlugin_WMOneCore__GetChannelId (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetChannelMediaId | RVA=0x227c990 | System_String_o* WMOnePlugin_WMOneCore__GetChannelMediaId (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetChannelPlatform | RVA=0x227c910 | System_String_o* WMOnePlugin_WMOneCore__GetChannelPlatform (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetDeviceID | RVA=0x227cb94 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceID (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetDeviceInfo | RVA=0x227d0d0 | void WMOnePlugin_WMOneCore__GetDeviceInfo (WMOnePlugin_WMOneGetDeviceInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetDeviceModel | RVA=0x227cf50 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceModel (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetDeviceRAM | RVA=0x227d050 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceRAM (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetDeviceSys | RVA=0x227cfd0 | System_String_o* WMOnePlugin_WMOneCore__GetDeviceSys (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetIpInfo | RVA=0x227d834 | void WMOnePlugin_WMOneCore__GetIpInfo (System_String_o* ip, WMOnePlugin_WMOneGetIpInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetPermissions | RVA=0x227e0b0 | System_Collections_Generic_List_WMOnePermissionInfo__o* WMOnePlugin_WMOneCore__GetPermissions (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetPlatformOS | RVA=0x227c88c | int32_t WMOnePlugin_WMOneCore__GetPlatformOS (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetQRCodeScanResult | RVA=0x227d2ec | void WMOnePlugin_WMOneCore__GetQRCodeScanResult (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetToken | RVA=0x227ca90 | System_String_o* WMOnePlugin_WMOneCore__GetToken (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetUserIP | RVA=0x227c80c | System_String_o* WMOnePlugin_WMOneCore__GetUserIP (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetUserId | RVA=0x227ca10 | System_String_o* WMOnePlugin_WMOneCore__GetUserId (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$GetUserRoleInfoList | RVA=0x227dc8c | void WMOnePlugin_WMOneCore__GetUserRoleInfoList (System_String_o* serverId, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$IdentifyAndroidEmulator | RVA=0x227d158 | void WMOnePlugin_WMOneCore__IdentifyAndroidEmulator (WMOnePlugin_WMOneIdentifyAndroidEmulatorCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$Init | RVA=0x227bc74 | void WMOnePlugin_WMOneCore__Init (WMOnePlugin_WMOneInitParam_o* param, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$IsCommonFunctionSupported | RVA=0x227cc9c | bool WMOnePlugin_WMOneCore__IsCommonFunctionSupported (System_String_o* funcName, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$IsDebugMode | RVA=0x227c78c | bool WMOnePlugin_WMOneCore__IsDebugMode (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$IsLoggedIn | RVA=0x227c70c | bool WMOnePlugin_WMOneCore__IsLoggedIn (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$KillProcess | RVA=0x227ce50 | void WMOnePlugin_WMOneCore__KillProcess (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$LaohuUserAuthentication | RVA=0x227d6fc | void WMOnePlugin_WMOneCore__LaohuUserAuthentication (WMOnePlugin_WMOneLaohuUserAuthenticationCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$LaunchPCScanLogin | RVA=0x227d26c | void WMOnePlugin_WMOneCore__LaunchPCScanLogin (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$Login | RVA=0x227bcf8 | void WMOnePlugin_WMOneCore__Login (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$Logout | RVA=0x227bd74 | void WMOnePlugin_WMOneCore__Logout (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$OnRelease | RVA=0x227cdc8 | void WMOnePlugin_WMOneCore__OnRelease (WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$OpenApplicationSettings | RVA=0x227e2f4 | void WMOnePlugin_WMOneCore__OpenApplicationSettings (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$OpenComplianceOnWebView | RVA=0x227d36c | void WMOnePlugin_WMOneCore__OpenComplianceOnWebView (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$OpenUserCenter | RVA=0x227ced0 | void WMOnePlugin_WMOneCore__OpenUserCenter (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$Purchase | RVA=0x227bdf0 | void WMOnePlugin_WMOneCore__Purchase (WMOnePlugin_WMOnePayParam_o* payParam, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$QueryActCode | RVA=0x227df78 | void WMOnePlugin_WMOneCore__QueryActCode (System_String_o* serverId, WMOnePlugin_WMOneQueryActCodeCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$QueryUserActiveQualification | RVA=0x227de48 | void WMOnePlugin_WMOneCore__QueryUserActiveQualification (System_String_o* serverId, WMOnePlugin_WMOneQueryActiveQualificationCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$RedeemCouponCode | RVA=0x227dbb0 | void WMOnePlugin_WMOneCore__RedeemCouponCode (System_String_o* redeemCode, System_String_o* userId, System_String_o* token, System_String_o* serverId, System_String_o* roleId, System_String_o* roleLevel, System_String_o* vipLevel, System_Collections_Generic_Dictionary_string__string__o* extraInfo, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$RequestPermission | RVA=0x227e1e0 | void WMOnePlugin_WMOneCore__RequestPermission (int32_t permission, WMOnePlugin_WMOnePermissionCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$SetShowDefaultActivationResultToast | RVA=0x227dd24 | void WMOnePlugin_WMOneCore__SetShowDefaultActivationResultToast (bool isShowDefaultToast, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$ShouldVerifyBundldId | RVA=0x227cc14 | void WMOnePlugin_WMOneCore__ShouldVerifyBundldId (bool shouldVerify, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$ShowWmPassport | RVA=0x227d5f4 | void WMOnePlugin_WMOneCore__ShowWmPassport (WMOnePlugin_WMOneWmPassportCallback_o* callback, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$StartAntiAddictionNotify | RVA=0x227da94 | void WMOnePlugin_WMOneCore__StartAntiAddictionNotify (System_String_o* userId, System_String_o* serverId, System_String_o* roleId, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$StartBindPhone | RVA=0x227d474 | void WMOnePlugin_WMOneCore__StartBindPhone (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$StopAntiAddictionNotify | RVA=0x227db34 | void WMOnePlugin_WMOneCore__StopAntiAddictionNotify (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$StopUnlockUsingOneClickPush | RVA=0x227e40c | void WMOnePlugin_WMOneCore__StopUnlockUsingOneClickPush (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEvent | RVA=0x227c43c | void WMOnePlugin_WMOneCore__TrackEvent (System_String_o* eventName, System_Collections_Generic_Dictionary_string__object__o* info, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventAddExtraDeviceInfo | RVA=0x227c5fc | void WMOnePlugin_WMOneCore__TrackEventAddExtraDeviceInfo (System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventEnterScene | RVA=0x227c4d8 | void WMOnePlugin_WMOneCore__TrackEventEnterScene (System_String_o* sceneName, int32_t period, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventExitScene | RVA=0x227c57c | void WMOnePlugin_WMOneCore__TrackEventExitScene (const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventRoleCreate | RVA=0x227c054 | void WMOnePlugin_WMOneCore__TrackEventRoleCreate (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventRoleLevelUp | RVA=0x227c0f4 | void WMOnePlugin_WMOneCore__TrackEventRoleLevelUp (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventRoleLogin | RVA=0x227be74 | void WMOnePlugin_WMOneCore__TrackEventRoleLogin (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventRoleLoginError | RVA=0x227bf14 | void WMOnePlugin_WMOneCore__TrackEventRoleLoginError (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, System_String_o* code, System_String_o* message, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$TrackEventRoleLogout | RVA=0x227bfd0 | void WMOnePlugin_WMOneCore__TrackEventRoleLogout (WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$UnlockSecurityLockUsingDynamicCode | RVA=0x227e48c | void WMOnePlugin_WMOneCore__UnlockSecurityLockUsingDynamicCode (System_String_o* roleName, System_String_o* serverName, System_String_o* dynamicCode, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$UnlockSecurityLockUsingOneClick | RVA=0x227e370 | void WMOnePlugin_WMOneCore__UnlockSecurityLockUsingOneClick (System_String_o* roleName, System_String_o* serverName, const MethodInfo* method);
+WMOnePlugin.WMOneCore$$VerifyBoundPhoneState | RVA=0x227d4f4 | void WMOnePlugin_WMOneCore__VerifyBoundPhoneState (const MethodInfo* method);
+
+## Relevant type declarations
+
+### ServerData
+p
+
+### MyServerData
+p
+
+### ServerDataMgr
+p
+p
+
+### LoginCallback
+p
+p
+
+### GetRoleInfoListCallback
+p
+p
+
+### WMOneUserRoleInfo
+p
+
+### WMOneLoginSuccessResult
+p
+
+## Targeted ARM64 disassembly
+
+### GOEGame.MyServerData$$.ctor
+RVA: 0x12c2f54
+Signature: void GOEGame_MyServerData___ctor (GOEGame_MyServerData_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -133,7 +325,12 @@ Disassembly of section il2cpp:
  12c3148:	39298ea8 	strb	w8, [x21, #2659]
  12c314c:	b000fec8 	adrp	x8, 329c000 <typeinfo for std::bad_typeid@@Base+0x571c0>
  12c3150:	f940e908 	ldr	x8, [x8, #464]
-\n\n### GOEGame.ServerData$$.ctor\nRVA: 0xe79198\nSignature: void GOEGame_ServerData___ctor (GOEGame_ServerData_o* __this, const MethodInfo* method);\n
+
+
+### GOEGame.ServerData$$.ctor
+RVA: 0xe79198
+Signature: void GOEGame_ServerData___ctor (GOEGame_ServerData_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -268,7 +465,12 @@ Disassembly of section il2cpp:
   e7938c:	d63f0120 	blr	x9
   e79390:	aa1f03e1 	mov	x1, xzr
   e79394:	941ce483 	bl	15b25a0 <__start_il2cpp@@Base+0x9ef978>
-\n\n### GOEGame.ServerData$$Clear\nRVA: 0xe79130\nSignature: void GOEGame_ServerData__Clear (GOEGame_ServerData_o* __this, const MethodInfo* method);\n
+
+
+### GOEGame.ServerData$$Clear
+RVA: 0xe79130
+Signature: void GOEGame_ServerData__Clear (GOEGame_ServerData_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -403,7 +605,12 @@ Disassembly of section il2cpp:
   e79324:	aa0003f4 	mov	x20, x0
   e79328:	97ffff9c 	bl	e79198 <__start_il2cpp@@Base+0x2b6570>
   e7932c:	b4001294 	cbz	x20, e7957c <__start_il2cpp@@Base+0x2b6954>
-\n\n### GOEGame.ServerDataMgr$$.cctor\nRVA: 0xe7aff4\nSignature: void GOEGame_ServerDataMgr___cctor (const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$.cctor
+RVA: 0xe7aff4
+Signature: void GOEGame_ServerDataMgr___cctor (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -538,7 +745,12 @@ Disassembly of section il2cpp:
   e7b1e8:	320003e1 	orr	w1, wzr, #0x1
   e7b1ec:	320013e2 	orr	w2, wzr, #0x1f
   e7b1f0:	aa1403e0 	mov	x0, x20
-\n\n### GOEGame.ServerDataMgr$$.ctor\nRVA: 0xe7ae60\nSignature: void GOEGame_ServerDataMgr___ctor (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$.ctor
+RVA: 0xe7ae60
+Signature: void GOEGame_ServerDataMgr___ctor (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -673,7 +885,12 @@ Disassembly of section il2cpp:
   e7b054:	90013174 	adrp	x20, 34a7000 <__bss_start__@@Base+0xf70>
   e7b058:	394c4288 	ldrb	w8, [x20, #784]
   e7b05c:	aa0003f3 	mov	x19, x0
-\n\n### GOEGame.ServerDataMgr$$AddLoadPage\nRVA: 0xe7ac5c\nSignature: void GOEGame_ServerDataMgr__AddLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$AddLoadPage
+RVA: 0xe7ac5c
+Signature: void GOEGame_ServerDataMgr__AddLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -808,7 +1025,12 @@ Disassembly of section il2cpp:
   e7ae50:	97f3945a 	bl	b5ffb8 <WriteZStream@@Base+0xa384>
   e7ae54:	52b81408 	mov	w8, #0xc0a00000            	// #-1063256064
   e7ae58:	b9003808 	str	w8, [x0, #56]
-\n\n### GOEGame.ServerDataMgr$$Clear\nRVA: 0xe7ae54\nSignature: void GOEGame_ServerDataMgr__Clear (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$Clear
+RVA: 0xe7ae54
+Signature: void GOEGame_ServerDataMgr__Clear (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -943,7 +1165,12 @@ Disassembly of section il2cpp:
   e7b048:	a9014ff4 	stp	x20, x19, [sp, #16]
   e7b04c:	a9027bfd 	stp	x29, x30, [sp, #32]
   e7b050:	910083fd 	add	x29, sp, #0x20
-\n\n### GOEGame.ServerDataMgr$$GetIdListByPage\nRVA: 0xe7ad94\nSignature: System_Collections_Generic_List_int__o* GOEGame_ServerDataMgr__GetIdListByPage (GOEGame_ServerDataMgr_o* __this, int32_t page, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$GetIdListByPage
+RVA: 0xe7ad94
+Signature: System_Collections_Generic_List_int__o* GOEGame_ServerDataMgr__GetIdListByPage (GOEGame_ServerDataMgr_o* __this, int32_t page, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1078,7 +1305,12 @@ Disassembly of section il2cpp:
   e7af88:	f9400100 	ldr	x0, [x8]
   e7af8c:	97f39407 	bl	b5ffa8 <WriteZStream@@Base+0xa374>
   e7af90:	b0011f68 	adrp	x8, 3267000 <typeinfo for std::bad_typeid@@Base+0x221c0>
-\n\n### GOEGame.ServerDataMgr$$GetSelectServerData\nRVA: 0xe7a7c4\nSignature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetSelectServerData (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$GetSelectServerData
+RVA: 0xe7a7c4
+Signature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetSelectServerData (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1213,7 +1445,12 @@ Disassembly of section il2cpp:
   e7a9b8:	900120e8 	adrp	x8, 3296000 <typeinfo for std::bad_typeid@@Base+0x511c0>
   e7a9bc:	f9428508 	ldr	x8, [x8, #1288]
   e7a9c0:	aa1403e0 	mov	x0, x20
-\n\n### GOEGame.ServerDataMgr$$GetServerData\nRVA: 0xe795f4\nSignature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetServerData (GOEGame_ServerDataMgr_o* __this, int32_t idx, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$GetServerData
+RVA: 0xe795f4
+Signature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__GetServerData (GOEGame_ServerDataMgr_o* __this, int32_t idx, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1348,7 +1585,12 @@ Disassembly of section il2cpp:
   e797e8:	d0013175 	adrp	x21, 34a7000 <__bss_start__@@Base+0xf70>
   e797ec:	394c16a8 	ldrb	w8, [x21, #773]
   e797f0:	aa0103f4 	mov	x20, x1
-\n\n### GOEGame.ServerDataMgr$$IsHaveMyServer\nRVA: 0xe7ab70\nSignature: bool GOEGame_ServerDataMgr__IsHaveMyServer (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$IsHaveMyServer
+RVA: 0xe7ab70
+Signature: bool GOEGame_ServerDataMgr__IsHaveMyServer (GOEGame_ServerDataMgr_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1483,7 +1725,12 @@ Disassembly of section il2cpp:
   e7ad64:	f0012068 	adrp	x8, 3289000 <typeinfo for std::bad_typeid@@Base+0x441c0>
   e7ad68:	f9404108 	ldr	x8, [x8, #128]
   e7ad6c:	aa1403e0 	mov	x0, x20
-\n\n### GOEGame.ServerDataMgr$$IsLoadPage\nRVA: 0xe7abc4\nSignature: bool GOEGame_ServerDataMgr__IsLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$IsLoadPage
+RVA: 0xe7abc4
+Signature: bool GOEGame_ServerDataMgr__IsLoadPage (GOEGame_ServerDataMgr_o* __this, int32_t pageId, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1618,7 +1865,12 @@ Disassembly of section il2cpp:
   e7adb8:	f0012060 	adrp	x0, 3289000 <typeinfo for std::bad_typeid@@Base+0x441c0>
   e7adbc:	f9412400 	ldr	x0, [x0, #584]
   e7adc0:	97f39447 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
-\n\n### GOEGame.ServerDataMgr$$ParseMyServerConfig\nRVA: 0xe79dcc\nSignature: void GOEGame_ServerDataMgr__ParseMyServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$ParseMyServerConfig
+RVA: 0xe79dcc
+Signature: void GOEGame_ServerDataMgr__ParseMyServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1753,7 +2005,12 @@ Disassembly of section il2cpp:
   e79fc0:	aa1f03e0 	mov	x0, xzr
   e79fc4:	941c3ccf 	bl	1589300 <__start_il2cpp@@Base+0x9c66d8>
   e79fc8:	bd003a60 	str	s0, [x19, #56]
-\n\n### GOEGame.ServerDataMgr$$ParseRecommendConfig\nRVA: 0xe79ba8\nSignature: void GOEGame_ServerDataMgr__ParseRecommendConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$ParseRecommendConfig
+RVA: 0xe79ba8
+Signature: void GOEGame_ServerDataMgr__ParseRecommendConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -1888,7 +2145,12 @@ Disassembly of section il2cpp:
   e79d9c:	b0011ee8 	adrp	x8, 3256000 <typeinfo for std::bad_typeid@@Base+0x111c0>
   e79da0:	f9444508 	ldr	x8, [x8, #2184]
   e79da4:	aa1303e1 	mov	x1, x19
-\n\n### GOEGame.ServerDataMgr$$ParseServerConfig\nRVA: 0xe797d0\nSignature: void GOEGame_ServerDataMgr__ParseServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$ParseServerConfig
+RVA: 0xe797d0
+Signature: void GOEGame_ServerDataMgr__ParseServerConfig (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2023,7 +2285,12 @@ Disassembly of section il2cpp:
   e799c4:	910023e2 	add	x2, sp, #0x8
   e799c8:	2a1503e1 	mov	w1, w21
   e799cc:	f9400103 	ldr	x3, [x8]
-\n\n### GOEGame.ServerDataMgr$$SetSelectServerData\nRVA: 0xe7a7cc\nSignature: void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$SetSelectServerData
+RVA: 0xe7a7cc
+Signature: void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2158,7 +2425,12 @@ Disassembly of section il2cpp:
   e7a9c0:	aa1403e0 	mov	x0, x20
   e7a9c4:	aa1f03e2 	mov	x2, xzr
   e7a9c8:	f9400101 	ldr	x1, [x8]
-\n\n### GOEGame.ServerDataMgr$$SetSelectServerData\nRVA: 0xe7ab68\nSignature: void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, GOEGame_ServerData_o* serverData, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$SetSelectServerData
+RVA: 0xe7ab68
+Signature: void GOEGame_ServerDataMgr__SetSelectServerData (GOEGame_ServerDataMgr_o* __this, GOEGame_ServerData_o* serverData, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2293,7 +2565,12 @@ Disassembly of section il2cpp:
   e7ad5c:	941c3969 	bl	1589300 <__start_il2cpp@@Base+0x9c66d8>
   e7ad60:	b4000194 	cbz	x20, e7ad90 <__start_il2cpp@@Base+0x2b8168>
   e7ad64:	f0012068 	adrp	x8, 3289000 <typeinfo for std::bad_typeid@@Base+0x441c0>
-\n\n### GOEGame.ServerDataMgr$$SetSelectServerJson\nRVA: 0xe7ab44\nSignature: void GOEGame_ServerDataMgr__SetSelectServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$SetSelectServerJson
+RVA: 0xe7ab44
+Signature: void GOEGame_ServerDataMgr__SetSelectServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* jsonData, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2428,7 +2705,12 @@ Disassembly of section il2cpp:
   e7ad38:	b40002c0 	cbz	x0, e7ad90 <__start_il2cpp@@Base+0x2b8168>
   e7ad3c:	f9400322 	ldr	x2, [x25]
   e7ad40:	2a1503e1 	mov	w1, w21
-\n\n### GOEGame.ServerDataMgr$$parseServerData\nRVA: 0xe79670\nSignature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$parseServerData
+RVA: 0xe79670
+Signature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerData (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2563,7 +2845,12 @@ Disassembly of section il2cpp:
   e79864:	97f3999e 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
   e79868:	d0011f40 	adrp	x0, 3263000 <typeinfo for std::bad_typeid@@Base+0x1e1c0>
   e7986c:	f945c000 	ldr	x0, [x0, #2944]
-\n\n### GOEGame.ServerDataMgr$$parseServerJson\nRVA: 0xe79200\nSignature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);\n
+
+
+### GOEGame.ServerDataMgr$$parseServerJson
+RVA: 0xe79200
+Signature: GOEGame_ServerData_o* GOEGame_ServerDataMgr__parseServerJson (GOEGame_ServerDataMgr_o* __this, LitJson_JsonData_o* server, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2698,7 +2985,12 @@ Disassembly of section il2cpp:
   e793f4:	d0011ee8 	adrp	x8, 3257000 <typeinfo for std::bad_typeid@@Base+0x121c0>
   e793f8:	f947b908 	ldr	x8, [x8, #3952]
   e793fc:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.GetRoleInfoListCallback$$.ctor\nRVA: 0x226e54c\nSignature: void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.GetRoleInfoListCallback$$.ctor
+RVA: 0x226e54c
+Signature: void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2833,7 +3125,12 @@ Disassembly of section il2cpp:
  226e740:	97a3c5e7 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
  226e744:	f0007f60 	adrp	x0, 325d000 <typeinfo for std::bad_typeid@@Base+0x181c0>
  226e748:	f9478800 	ldr	x0, [x0, #3856]
-\n\n### WMOnePlugin.GetRoleInfoListCallback$$onGetUserRoleInfo\nRVA: 0x226e5dc\nSignature: void WMOnePlugin_GetRoleInfoListCallback__onGetUserRoleInfo (WMOnePlugin_GetRoleInfoListCallback_o* __this, int32_t code, System_String_o* msg, UnityEngine_AndroidJavaObject_o* roleInfos, const MethodInfo* method);\n
+
+
+### WMOnePlugin.GetRoleInfoListCallback$$onGetUserRoleInfo
+RVA: 0x226e5dc
+Signature: void WMOnePlugin_GetRoleInfoListCallback__onGetUserRoleInfo (WMOnePlugin_GetRoleInfoListCallback_o* __this, int32_t code, System_String_o* msg, UnityEngine_AndroidJavaObject_o* roleInfos, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -2968,7 +3265,12 @@ Disassembly of section il2cpp:
  226e7d0:	90008149 	adrp	x9, 3296000 <typeinfo for std::bad_typeid@@Base+0x511c0>
  226e7d4:	f946b529 	ldr	x9, [x9, #3432]
  226e7d8:	aa0003e1 	mov	x1, x0
-\n\n### WMOnePlugin.LoginCallback$$.ctor\nRVA: 0x2270cc0\nSignature: void WMOnePlugin_LoginCallback___ctor (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.LoginCallback$$.ctor
+RVA: 0x2270cc0
+Signature: void WMOnePlugin_LoginCallback___ctor (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3103,7 +3405,12 @@ Disassembly of section il2cpp:
  2270eb4:	aa1f03e1 	mov	x1, xzr
  2270eb8:	aa0003f7 	mov	x23, x0
  2270ebc:	97daac2a 	bl	191bf64 <__start_il2cpp@@Base+0xd5933c>
-\n\n### WMOnePlugin.LoginCallback$$onLoginCancelled\nRVA: 0x227180c\nSignature: void WMOnePlugin_LoginCallback__onLoginCancelled (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.LoginCallback$$onLoginCancelled
+RVA: 0x227180c
+Signature: void WMOnePlugin_LoginCallback__onLoginCancelled (WMOnePlugin_LoginCallback_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3238,7 +3545,12 @@ Disassembly of section il2cpp:
  2271a00:	a8c24ff4 	ldp	x20, x19, [sp], #32
  2271a04:	140abd14 	b	2520e54 <__start_il2cpp@@Base+0x195e22c>
  2271a08:	a9bd57f6 	stp	x22, x21, [sp, #-48]!
-\n\n### WMOnePlugin.LoginCallback$$onLoginFailed\nRVA: 0x227120c\nSignature: void WMOnePlugin_LoginCallback__onLoginFailed (WMOnePlugin_LoginCallback_o* __this, System_String_o* msg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.LoginCallback$$onLoginFailed
+RVA: 0x227120c
+Signature: void WMOnePlugin_LoginCallback__onLoginFailed (WMOnePlugin_LoginCallback_o* __this, System_String_o* msg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3373,7 +3685,12 @@ Disassembly of section il2cpp:
  2271400:	2a0003f5 	mov	w21, w0
  2271404:	f9400101 	ldr	x1, [x8]
  2271408:	528000a2 	mov	w2, #0x5                   	// #5
-\n\n### WMOnePlugin.LoginCallback$$onLoginSucceed\nRVA: 0x2270d3c\nSignature: void WMOnePlugin_LoginCallback__onLoginSucceed (WMOnePlugin_LoginCallback_o* __this, System_String_o* userId, System_String_o* token, const MethodInfo* method);\n
+
+
+### WMOnePlugin.LoginCallback$$onLoginSucceed
+RVA: 0x2270d3c
+Signature: void WMOnePlugin_LoginCallback__onLoginSucceed (WMOnePlugin_LoginCallback_o* __this, System_String_o* userId, System_String_o* token, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3508,7 +3825,12 @@ Disassembly of section il2cpp:
  2270f30:	b4000193 	cbz	x19, 2270f60 <__start_il2cpp@@Base+0x16ae338>
  2270f34:	aa1403e1 	mov	x1, x20
  2270f38:	94000d9b 	bl	22745a4 <__start_il2cpp@@Base+0x16b197c>
-\n\n### WMOnePlugin.WMOneAndroidCore$$.ctor\nRVA: 0x2277350\nSignature: void WMOnePlugin_WMOneAndroidCore___ctor (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$.ctor
+RVA: 0x2277350
+Signature: void WMOnePlugin_WMOneAndroidCore___ctor (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3643,7 +3965,12 @@ Disassembly of section il2cpp:
  2277544:	f9400115 	ldr	x21, [x8]
  2277548:	3944caa8 	ldrb	w8, [x21, #306]
  227754c:	37000068 	tbnz	w8, #0, 2277558 <__start_il2cpp@@Base+0x16b4930>
-\n\n### WMOnePlugin.WMOneAndroidCore$$CallCommonFunction\nRVA: 0x2278984\nSignature: void WMOnePlugin_WMOneAndroidCore__CallCommonFunction (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$CallCommonFunction
+RVA: 0x2278984
+Signature: void WMOnePlugin_WMOneAndroidCore__CallCommonFunction (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3778,7 +4105,12 @@ Disassembly of section il2cpp:
  2278b78:	f9400a73 	ldr	x19, [x19, #16]
  2278b7c:	f9400115 	ldr	x21, [x8]
  2278b80:	f9401aa8 	ldr	x8, [x21, #48]
-\n\n### WMOnePlugin.WMOneAndroidCore$$CommonIdentification\nRVA: 0x227870c\nSignature: void WMOnePlugin_WMOneAndroidCore__CommonIdentification (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCertificationInfoCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$CommonIdentification
+RVA: 0x227870c
+Signature: void WMOnePlugin_WMOneAndroidCore__CommonIdentification (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCertificationInfoCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -3913,7 +4245,12 @@ Disassembly of section il2cpp:
  2278900:	f9400100 	ldr	x0, [x8]
  2278904:	97a39d7b 	bl	b5fef0 <WriteZStream@@Base+0xa2bc>
  2278908:	b4000300 	cbz	x0, 2278968 <__start_il2cpp@@Base+0x16b5d40>
-\n\n### WMOnePlugin.WMOneAndroidCore$$EnableDebugMode\nRVA: 0x2277b38\nSignature: void WMOnePlugin_WMOneAndroidCore__EnableDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, bool isDebug, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$EnableDebugMode
+RVA: 0x2277b38
+Signature: void WMOnePlugin_WMOneAndroidCore__EnableDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, bool isDebug, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4048,7 +4385,12 @@ Disassembly of section il2cpp:
  2277d2c:	f9400114 	ldr	x20, [x8]
  2277d30:	3944ca88 	ldrb	w8, [x20, #306]
  2277d34:	37000068 	tbnz	w8, #0, 2277d40 <__start_il2cpp@@Base+0x16b5118>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GameBindWmPassport\nRVA: 0x227ac28\nSignature: void WMOnePlugin_WMOneAndroidCore__GameBindWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GameBindWmPassport
+RVA: 0x227ac28
+Signature: void WMOnePlugin_WMOneAndroidCore__GameBindWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4183,7 +4525,12 @@ Disassembly of section il2cpp:
  227ae1c:	a9014ff4 	stp	x20, x19, [sp, #16]
  227ae20:	a9027bfd 	stp	x29, x30, [sp, #32]
  227ae24:	910083fd 	add	x29, sp, #0x20
-\n\n### WMOnePlugin.WMOneAndroidCore$$GameGetServerListEvent\nRVA: 0x227a180\nSignature: void WMOnePlugin_WMOneAndroidCore__GameGetServerListEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GameGetServerListEvent
+RVA: 0x227a180
+Signature: void WMOnePlugin_WMOneAndroidCore__GameGetServerListEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4318,7 +4665,12 @@ Disassembly of section il2cpp:
  227a374:	36100088 	tbz	w8, #2, 227a384 <__start_il2cpp@@Base+0x16b775c>
  227a378:	b940e008 	ldr	w8, [x0, #224]
  227a37c:	35000048 	cbnz	w8, 227a384 <__start_il2cpp@@Base+0x16b775c>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GameResDecEvent\nRVA: 0x227a050\nSignature: void WMOnePlugin_WMOneAndroidCore__GameResDecEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GameResDecEvent
+RVA: 0x227a050
+Signature: void WMOnePlugin_WMOneAndroidCore__GameResDecEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4453,7 +4805,12 @@ Disassembly of section il2cpp:
  227a244:	b40000f7 	cbz	x23, 227a260 <__start_il2cpp@@Base+0x16b7638>
  227a248:	f94002a8 	ldr	x8, [x21]
  227a24c:	aa1703e0 	mov	x0, x23
-\n\n### WMOnePlugin.WMOneAndroidCore$$GameResReqEvent\nRVA: 0x2279d30\nSignature: void WMOnePlugin_WMOneAndroidCore__GameResReqEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GameResReqEvent
+RVA: 0x2279d30
+Signature: void WMOnePlugin_WMOneAndroidCore__GameResReqEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4588,7 +4945,12 @@ Disassembly of section il2cpp:
  2279f24:	b0007f28 	adrp	x8, 325e000 <typeinfo for std::bad_typeid@@Base+0x191c0>
  2279f28:	f9401294 	ldr	x20, [x20, #32]
  2279f2c:	f943a108 	ldr	x8, [x8, #1856]
-\n\n### WMOnePlugin.WMOneAndroidCore$$GameUpdateAssetEvent\nRVA: 0x2279ec0\nSignature: void WMOnePlugin_WMOneAndroidCore__GameUpdateAssetEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GameUpdateAssetEvent
+RVA: 0x2279ec0
+Signature: void WMOnePlugin_WMOneAndroidCore__GameUpdateAssetEvent (WMOnePlugin_WMOneAndroidCore_o* __this, int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4723,7 +5085,12 @@ Disassembly of section il2cpp:
  227a0b4:	321f03e1 	orr	w1, wzr, #0x2
  227a0b8:	f9400100 	ldr	x0, [x8]
  227a0bc:	97a3978d 	bl	b5fef0 <WriteZStream@@Base+0xa2bc>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetAppId\nRVA: 0x2279324\nSignature: int32_t WMOnePlugin_WMOneAndroidCore__GetAppId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetAppId
+RVA: 0x2279324
+Signature: int32_t WMOnePlugin_WMOneAndroidCore__GetAppId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4858,7 +5225,12 @@ Disassembly of section il2cpp:
  2279518:	f90012b6 	str	x22, [x21, #32]
  227951c:	b4000173 	cbz	x19, 2279548 <__start_il2cpp@@Base+0x16b6920>
  2279520:	f0008108 	adrp	x8, 329c000 <typeinfo for std::bad_typeid@@Base+0x571c0>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetBoundPhone\nRVA: 0x227a848\nSignature: void WMOnePlugin_WMOneAndroidCore__GetBoundPhone (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePhoneCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetBoundPhone
+RVA: 0x227a848
+Signature: void WMOnePlugin_WMOneAndroidCore__GetBoundPhone (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePhoneCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -4993,7 +5365,12 @@ Disassembly of section il2cpp:
  227aa3c:	a9014ff4 	stp	x20, x19, [sp, #16]
  227aa40:	a9027bfd 	stp	x29, x30, [sp, #32]
  227aa44:	910083fd 	add	x29, sp, #0x20
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetChannelId\nRVA: 0x22784ec\nSignature: int32_t WMOnePlugin_WMOneAndroidCore__GetChannelId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetChannelId
+RVA: 0x22784ec
+Signature: int32_t WMOnePlugin_WMOneAndroidCore__GetChannelId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5128,7 +5505,12 @@ Disassembly of section il2cpp:
  22786e0:	f940bd29 	ldr	x9, [x9, #376]
  22786e4:	f9447d4a 	ldr	x10, [x10, #2296]
  22786e8:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetChannelMediaId\nRVA: 0x22781bc\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelMediaId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetChannelMediaId
+RVA: 0x22781bc
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelMediaId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5263,7 +5645,12 @@ Disassembly of section il2cpp:
  22783b0:	f9445129 	ldr	x9, [x9, #2208]
  22783b4:	f9447d4a 	ldr	x10, [x10, #2296]
  22783b8:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetChannelPlatform\nRVA: 0x22780ac\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelPlatform (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetChannelPlatform
+RVA: 0x22780ac
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetChannelPlatform (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5398,7 +5785,12 @@ Disassembly of section il2cpp:
  22782a0:	f9415129 	ldr	x9, [x9, #672]
  22782a4:	f9447d4a 	ldr	x10, [x10, #2296]
  22782a8:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetDeviceID\nRVA: 0x22785fc\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceID (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetDeviceID
+RVA: 0x22785fc
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceID (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5533,7 +5925,12 @@ Disassembly of section il2cpp:
  22787f0:	b40004e0 	cbz	x0, 227888c <__start_il2cpp@@Base+0x16b5c64>
  22787f4:	b9401aa8 	ldr	w8, [x21, #24]
  22787f8:	34000448 	cbz	w8, 2278880 <__start_il2cpp@@Base+0x16b5c58>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetDeviceInfo\nRVA: 0x2278e54\nSignature: void WMOnePlugin_WMOneAndroidCore__GetDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneGetDeviceInfoCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetDeviceInfo
+RVA: 0x2278e54
+Signature: void WMOnePlugin_WMOneAndroidCore__GetDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneGetDeviceInfoCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5668,7 +6065,12 @@ Disassembly of section il2cpp:
  2279048:	f9400102 	ldr	x2, [x8]
  227904c:	a8c357f6 	ldp	x22, x21, [sp], #48
  2279050:	17de27e6 	b	1a02fe8 <__start_il2cpp@@Base+0xe403c0>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetDeviceModel\nRVA: 0x2278b24\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceModel (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetDeviceModel
+RVA: 0x2278b24
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceModel (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5803,7 +6205,12 @@ Disassembly of section il2cpp:
  2278d18:	f9465129 	ldr	x9, [x9, #3232]
  2278d1c:	f9447d4a 	ldr	x10, [x10, #2296]
  2278d20:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetDeviceRAM\nRVA: 0x2278d44\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceRAM (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetDeviceRAM
+RVA: 0x2278d44
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceRAM (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -5938,7 +6345,12 @@ Disassembly of section il2cpp:
  2278f38:	979f90ef 	bl	a5d2f4 <DllCanUnloadNow@@Base+0x46c8>
  2278f3c:	aa1503e0 	mov	x0, x21
  2278f40:	97a39c13 	bl	b5ff8c <WriteZStream@@Base+0xa358>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetDeviceSys\nRVA: 0x2278c34\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceSys (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetDeviceSys
+RVA: 0x2278c34
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetDeviceSys (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6073,7 +6485,12 @@ Disassembly of section il2cpp:
  2278e28:	f9471929 	ldr	x9, [x9, #3632]
  2278e2c:	f9447d4a 	ldr	x10, [x10, #2296]
  2278e30:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetInstance\nRVA: 0x2270f6c\nSignature: WMOnePlugin_WMOneAndroidCore_o* WMOnePlugin_WMOneAndroidCore__GetInstance (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetInstance
+RVA: 0x2270f6c
+Signature: WMOnePlugin_WMOneAndroidCore_o* WMOnePlugin_WMOneAndroidCore__GetInstance (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6208,7 +6625,12 @@ Disassembly of section il2cpp:
  2271160:	aa1403e0 	mov	x0, x20
  2271164:	979fb064 	bl	a5d2f4 <DllCanUnloadNow@@Base+0x46c8>
  2271168:	79426688 	ldrh	w8, [x20, #306]
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetIpInfo\nRVA: 0x22791a0\nSignature: void WMOnePlugin_WMOneAndroidCore__GetIpInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* ip, WMOnePlugin_WMOneGetIpInfoCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetIpInfo
+RVA: 0x22791a0
+Signature: void WMOnePlugin_WMOneAndroidCore__GetIpInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* ip, WMOnePlugin_WMOneGetIpInfoCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6343,7 +6765,12 @@ Disassembly of section il2cpp:
  2279394:	35000048 	cbnz	w8, 227939c <__start_il2cpp@@Base+0x16b6774>
  2279398:	97a39afd 	bl	b5ff8c <WriteZStream@@Base+0xa358>
  227939c:	b0007f15 	adrp	x21, 325a000 <typeinfo for std::bad_typeid@@Base+0x151c0>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetPlatformOS\nRVA: 0x2277f9c\nSignature: int32_t WMOnePlugin_WMOneAndroidCore__GetPlatformOS (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetPlatformOS
+RVA: 0x2277f9c
+Signature: int32_t WMOnePlugin_WMOneAndroidCore__GetPlatformOS (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6478,7 +6905,12 @@ Disassembly of section il2cpp:
  2278190:	f940c929 	ldr	x9, [x9, #400]
  2278194:	f9447d4a 	ldr	x10, [x10, #2296]
  2278198:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetPrevLoginTime\nRVA: 0x22710f4\nSignature: int64_t WMOnePlugin_WMOneAndroidCore__GetPrevLoginTime (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetPrevLoginTime
+RVA: 0x22710f4
+Signature: int64_t WMOnePlugin_WMOneAndroidCore__GetPrevLoginTime (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6613,7 +7045,12 @@ Disassembly of section il2cpp:
  22712e8:	b9000fff 	str	wzr, [sp, #12]
  22712ec:	f9400100 	ldr	x0, [x8]
  22712f0:	97a3bb2e 	bl	b5ffa8 <WriteZStream@@Base+0xa374>
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetQRCodeScanResult\nRVA: 0x227a810\nSignature: void WMOnePlugin_WMOneAndroidCore__GetQRCodeScanResult (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetQRCodeScanResult
+RVA: 0x227a810
+Signature: void WMOnePlugin_WMOneAndroidCore__GetQRCodeScanResult (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6748,7 +7185,12 @@ Disassembly of section il2cpp:
  227aa04:	a9427bfd 	ldp	x29, x30, [sp, #32]
  227aa08:	f9400101 	ldr	x1, [x8]
  227aa0c:	a9414ff4 	ldp	x20, x19, [sp, #16]
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetToken\nRVA: 0x22783dc\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetToken (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetToken
+RVA: 0x22783dc
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetToken (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -6883,7 +7325,12 @@ Disassembly of section il2cpp:
  22785d0:	f946c129 	ldr	x9, [x9, #3456]
  22785d4:	f942954a 	ldr	x10, [x10, #1320]
  22785d8:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetUserIP\nRVA: 0x2277e8c\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserIP (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetUserIP
+RVA: 0x2277e8c
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserIP (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7018,7 +7465,12 @@ Disassembly of section il2cpp:
  2278080:	f940c929 	ldr	x9, [x9, #400]
  2278084:	f942954a 	ldr	x10, [x10, #1320]
  2278088:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$GetUserId\nRVA: 0x22782cc\nSignature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$GetUserId
+RVA: 0x22782cc
+Signature: System_String_o* WMOnePlugin_WMOneAndroidCore__GetUserId (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7153,7 +7605,12 @@ Disassembly of section il2cpp:
  22784c0:	f941e529 	ldr	x9, [x9, #968]
  22784c4:	f9447d4a 	ldr	x10, [x10, #2296]
  22784c8:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$IdentifyAndroidEmulator\nRVA: 0x2279068\nSignature: void WMOnePlugin_WMOneAndroidCore__IdentifyAndroidEmulator (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneIdentifyAndroidEmulatorCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$IdentifyAndroidEmulator
+RVA: 0x2279068
+Signature: void WMOnePlugin_WMOneAndroidCore__IdentifyAndroidEmulator (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneIdentifyAndroidEmulatorCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7288,7 +7745,12 @@ Disassembly of section il2cpp:
  227925c:	f943a108 	ldr	x8, [x8, #1856]
  2279260:	321f03e1 	orr	w1, wzr, #0x2
  2279264:	f9400100 	ldr	x0, [x8]
-\n\n### WMOnePlugin.WMOneAndroidCore$$Init\nRVA: 0x2277658\nSignature: void WMOnePlugin_WMOneAndroidCore__Init (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneInitParam_o* param, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$Init
+RVA: 0x2277658
+Signature: void WMOnePlugin_WMOneAndroidCore__Init (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneInitParam_o* param, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7423,7 +7885,12 @@ Disassembly of section il2cpp:
  227784c:	79426688 	ldrh	w8, [x20, #306]
  2277850:	36500228 	tbz	w8, #10, 2277894 <__start_il2cpp@@Base+0x16b4c6c>
  2277854:	f9401aa8 	ldr	x8, [x21, #48]
-\n\n### WMOnePlugin.WMOneAndroidCore$$IsCommonFunctionSupported\nRVA: 0x22788a0\nSignature: bool WMOnePlugin_WMOneAndroidCore__IsCommonFunctionSupported (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$IsCommonFunctionSupported
+RVA: 0x22788a0
+Signature: bool WMOnePlugin_WMOneAndroidCore__IsCommonFunctionSupported (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* funcName, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7558,7 +8025,12 @@ Disassembly of section il2cpp:
  2278a94:	f0007ee8 	adrp	x8, 3257000 <typeinfo for std::bad_typeid@@Base+0x121c0>
  2278a98:	f9400908 	ldr	x8, [x8, #16]
  2278a9c:	f9400100 	ldr	x0, [x8]
-\n\n### WMOnePlugin.WMOneAndroidCore$$IsDebugMode\nRVA: 0x2277d7c\nSignature: bool WMOnePlugin_WMOneAndroidCore__IsDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$IsDebugMode
+RVA: 0x2277d7c
+Signature: bool WMOnePlugin_WMOneAndroidCore__IsDebugMode (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7693,7 +8165,12 @@ Disassembly of section il2cpp:
  2277f70:	f940c129 	ldr	x9, [x9, #384]
  2277f74:	f9447d4a 	ldr	x10, [x10, #2296]
  2277f78:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$IsLoggedIn\nRVA: 0x2277c6c\nSignature: bool WMOnePlugin_WMOneAndroidCore__IsLoggedIn (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$IsLoggedIn
+RVA: 0x2277c6c
+Signature: bool WMOnePlugin_WMOneAndroidCore__IsLoggedIn (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7828,7 +8305,12 @@ Disassembly of section il2cpp:
  2277e60:	f9406d29 	ldr	x9, [x9, #216]
  2277e64:	f943b14a 	ldr	x10, [x10, #1888]
  2277e68:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$IsNewUser\nRVA: 0x2270fe4\nSignature: bool WMOnePlugin_WMOneAndroidCore__IsNewUser (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$IsNewUser
+RVA: 0x2270fe4
+Signature: bool WMOnePlugin_WMOneAndroidCore__IsNewUser (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -7963,7 +8445,12 @@ Disassembly of section il2cpp:
  22711d8:	f9447129 	ldr	x9, [x9, #2272]
  22711dc:	f944d94a 	ldr	x10, [x10, #2480]
  22711e0:	aa1303e0 	mov	x0, x19
-\n\n### WMOnePlugin.WMOneAndroidCore$$KillProcess\nRVA: 0x2279564\nSignature: void WMOnePlugin_WMOneAndroidCore__KillProcess (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$KillProcess
+RVA: 0x2279564
+Signature: void WMOnePlugin_WMOneAndroidCore__KillProcess (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8098,7 +8585,12 @@ Disassembly of section il2cpp:
  2279758:	f90016d4 	str	x20, [x22, #40]
  227975c:	b40000f3 	cbz	x19, 2279778 <__start_il2cpp@@Base+0x16b6b50>
  2279760:	f94002c8 	ldr	x8, [x22]
-\n\n### WMOnePlugin.WMOneAndroidCore$$LaunchPCScanLogin\nRVA: 0x227a7f4\nSignature: void WMOnePlugin_WMOneAndroidCore__LaunchPCScanLogin (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$LaunchPCScanLogin
+RVA: 0x227a7f4
+Signature: void WMOnePlugin_WMOneAndroidCore__LaunchPCScanLogin (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8233,7 +8725,12 @@ Disassembly of section il2cpp:
  227a9e8:	340001c8 	cbz	w8, 227aa20 <__start_il2cpp@@Base+0x16b7df8>
  227a9ec:	f9001295 	str	x21, [x20, #32]
  227a9f0:	b4000173 	cbz	x19, 227aa1c <__start_il2cpp@@Base+0x16b7df4>
-\n\n### WMOnePlugin.WMOneAndroidCore$$Login\nRVA: 0x22777e4\nSignature: void WMOnePlugin_WMOneAndroidCore__Login (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$Login
+RVA: 0x22777e4
+Signature: void WMOnePlugin_WMOneAndroidCore__Login (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8368,7 +8865,12 @@ Disassembly of section il2cpp:
  22779d8:	97a3a178 	bl	b5ffb8 <WriteZStream@@Base+0xa384>
  22779dc:	f81d0ff5 	str	x21, [sp, #-48]!
  22779e0:	a9014ff4 	stp	x20, x19, [sp, #16]
-\n\n### WMOnePlugin.WMOneAndroidCore$$Logout\nRVA: 0x22778e0\nSignature: void WMOnePlugin_WMOneAndroidCore__Logout (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$Logout
+RVA: 0x22778e0
+Signature: void WMOnePlugin_WMOneAndroidCore__Logout (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8503,7 +9005,12 @@ Disassembly of section il2cpp:
  2277ad4:	f9402101 	ldr	x1, [x8, #64]
  2277ad8:	97a3a130 	bl	b5ff98 <WriteZStream@@Base+0xa364>
  2277adc:	b4000280 	cbz	x0, 2277b2c <__start_il2cpp@@Base+0x16b4f04>
-\n\n### WMOnePlugin.WMOneAndroidCore$$OnRelease\nRVA: 0x2279468\nSignature: void WMOnePlugin_WMOneAndroidCore__OnRelease (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$OnRelease
+RVA: 0x2279468
+Signature: void WMOnePlugin_WMOneAndroidCore__OnRelease (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8638,7 +9145,12 @@ Disassembly of section il2cpp:
  227965c:	97a39a57 	bl	b5ffb8 <WriteZStream@@Base+0xa384>
  2279660:	f81c0ff7 	str	x23, [sp, #-64]!
  2279664:	a90157f6 	stp	x22, x21, [sp, #16]
-\n\n### WMOnePlugin.WMOneAndroidCore$$OpenComplianceOnWebView\nRVA: 0x227a82c\nSignature: void WMOnePlugin_WMOneAndroidCore__OpenComplianceOnWebView (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$OpenComplianceOnWebView
+RVA: 0x227a82c
+Signature: void WMOnePlugin_WMOneAndroidCore__OpenComplianceOnWebView (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8773,7 +9285,12 @@ Disassembly of section il2cpp:
  227aa20:	97a39571 	bl	b5ffe4 <WriteZStream@@Base+0xa3b0>
  227aa24:	aa1f03e1 	mov	x1, xzr
  227aa28:	97a39555 	bl	b5ff7c <WriteZStream@@Base+0xa348>
-\n\n### WMOnePlugin.WMOneAndroidCore$$OpenUserCenter\nRVA: 0x227ab2c\nSignature: void WMOnePlugin_WMOneAndroidCore__OpenUserCenter (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$OpenUserCenter
+RVA: 0x227ab2c
+Signature: void WMOnePlugin_WMOneAndroidCore__OpenUserCenter (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -8908,7 +9425,12 @@ Disassembly of section il2cpp:
  227ad20:	a9014ff4 	stp	x20, x19, [sp, #16]
  227ad24:	a9027bfd 	stp	x29, x30, [sp, #32]
  227ad28:	910083fd 	add	x29, sp, #0x20
-\n\n### WMOnePlugin.WMOneAndroidCore$$Purchase\nRVA: 0x22779dc\nSignature: void WMOnePlugin_WMOneAndroidCore__Purchase (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePayParam_o* payParam, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$Purchase
+RVA: 0x22779dc
+Signature: void WMOnePlugin_WMOneAndroidCore__Purchase (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOnePayParam_o* payParam, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9043,7 +9565,12 @@ Disassembly of section il2cpp:
  2277bd0:	f9400120 	ldr	x0, [x9]
  2277bd4:	97a3a0c7 	bl	b5fef0 <WriteZStream@@Base+0xa2bc>
  2277bd8:	900080a8 	adrp	x8, 328b000 <typeinfo for std::bad_typeid@@Base+0x461c0>
-\n\n### WMOnePlugin.WMOneAndroidCore$$SetGameObject\nRVA: 0x2274f34\nSignature: void WMOnePlugin_WMOneAndroidCore__SetGameObject (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* name, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$SetGameObject
+RVA: 0x2274f34
+Signature: void WMOnePlugin_WMOneAndroidCore__SetGameObject (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* name, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9178,7 +9705,12 @@ Disassembly of section il2cpp:
  2275128:	f9400108 	ldr	x8, [x8]
  227512c:	b40000c8 	cbz	x8, 2275144 <__start_il2cpp@@Base+0x16b251c>
  2275130:	97ffef8f 	bl	2270f6c <__start_il2cpp@@Base+0x16ae344>
-\n\n### WMOnePlugin.WMOneAndroidCore$$ShowExitTheAlertDialog\nRVA: 0x22751b0\nSignature: void WMOnePlugin_WMOneAndroidCore__ShowExitTheAlertDialog (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$ShowExitTheAlertDialog
+RVA: 0x22751b0
+Signature: void WMOnePlugin_WMOneAndroidCore__ShowExitTheAlertDialog (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9313,7 +9845,12 @@ Disassembly of section il2cpp:
  22753a4:	f0008108 	adrp	x8, 3298000 <typeinfo for std::bad_typeid@@Base+0x531c0>
  22753a8:	f9459508 	ldr	x8, [x8, #2856]
  22753ac:	a9417bfd 	ldp	x29, x30, [sp, #16]
-\n\n### WMOnePlugin.WMOneAndroidCore$$ShowWmPassport\nRVA: 0x227ad1c\nSignature: void WMOnePlugin_WMOneAndroidCore__ShowWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneWmPassportCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$ShowWmPassport
+RVA: 0x227ad1c
+Signature: void WMOnePlugin_WMOneAndroidCore__ShowWmPassport (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneWmPassportCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9448,7 +9985,12 @@ Disassembly of section il2cpp:
  227af10:	979f88f9 	bl	a5d2f4 <DllCanUnloadNow@@Base+0x46c8>
  227af14:	aa1503e0 	mov	x0, x21
  227af18:	97a3941d 	bl	b5ff8c <WriteZStream@@Base+0xa358>
-\n\n### WMOnePlugin.WMOneAndroidCore$$StartBindPhone\nRVA: 0x227a944\nSignature: void WMOnePlugin_WMOneAndroidCore__StartBindPhone (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$StartBindPhone
+RVA: 0x227a944
+Signature: void WMOnePlugin_WMOneAndroidCore__StartBindPhone (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9583,7 +10125,12 @@ Disassembly of section il2cpp:
  227ab38:	910083fd 	add	x29, sp, #0x20
  227ab3c:	b00091d4 	adrp	x20, 34b3000 <__bss_start__@@Base+0xcf70>
  227ab40:	39502e88 	ldrb	w8, [x20, #1035]
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEvent\nRVA: 0x227a310\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEvent (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* eventName, System_Collections_Generic_Dictionary_string__object__o* info, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEvent
+RVA: 0x227a310
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEvent (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* eventName, System_Collections_Generic_Dictionary_string__object__o* info, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9718,7 +10265,12 @@ Disassembly of section il2cpp:
  227a504:	aa0003f4 	mov	x20, x0
  227a508:	b40000d7 	cbz	x23, 227a520 <__start_il2cpp@@Base+0x16b78f8>
  227a50c:	f9400288 	ldr	x8, [x20]
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventAddExtraDeviceInfo\nRVA: 0x227a6e4\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventAddExtraDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventAddExtraDeviceInfo
+RVA: 0x227a6e4
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventAddExtraDeviceInfo (WMOnePlugin_WMOneAndroidCore_o* __this, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9853,7 +10405,12 @@ Disassembly of section il2cpp:
  227a8d8:	b40000d6 	cbz	x22, 227a8f0 <__start_il2cpp@@Base+0x16b7cc8>
  227a8dc:	f94002a8 	ldr	x8, [x21]
  227a8e0:	aa1603e0 	mov	x0, x22
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventEnterScene\nRVA: 0x227a44c\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventEnterScene (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* sceneName, int32_t period, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventEnterScene
+RVA: 0x227a44c
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventEnterScene (WMOnePlugin_WMOneAndroidCore_o* __this, System_String_o* sceneName, int32_t period, System_Collections_Generic_Dictionary_string__object__o* attributes, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -9988,7 +10545,12 @@ Disassembly of section il2cpp:
  227a640:	79426688 	ldrh	w8, [x20, #306]
  227a644:	37000088 	tbnz	w8, #0, 227a654 <__start_il2cpp@@Base+0x16b7a2c>
  227a648:	aa1403e0 	mov	x0, x20
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventExitScene\nRVA: 0x227a5e8\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventExitScene (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventExitScene
+RVA: 0x227a5e8
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventExitScene (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10123,7 +10685,12 @@ Disassembly of section il2cpp:
  227a7dc:	97a39602 	bl	b5ffe4 <WriteZStream@@Base+0xa3b0>
  227a7e0:	aa1f03e1 	mov	x1, xzr
  227a7e4:	97a395e6 	bl	b5ff7c <WriteZStream@@Base+0xa348>
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleCreate\nRVA: 0x2279ab0\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleCreate (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleCreate
+RVA: 0x2279ab0
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleCreate (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10258,7 +10825,12 @@ Disassembly of section il2cpp:
  2279ca4:	f943a108 	ldr	x8, [x8, #1856]
  2279ca8:	aa0003f5 	mov	x21, x0
  2279cac:	320003e1 	orr	w1, wzr, #0x1
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLevelUp\nRVA: 0x2279c20\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLevelUp (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLevelUp
+RVA: 0x2279c20
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLevelUp (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10393,7 +10965,12 @@ Disassembly of section il2cpp:
  2279e14:	54000489 	b.ls	2279ea4 <__start_il2cpp@@Base+0x16b727c>  // b.plast
  2279e18:	f90016b7 	str	x23, [x21, #40]
  2279e1c:	b40000f6 	cbz	x22, 2279e38 <__start_il2cpp@@Base+0x16b7210>
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogin\nRVA: 0x2279660\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogin (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogin
+RVA: 0x2279660
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogin (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10528,7 +11105,12 @@ Disassembly of section il2cpp:
  2279854:	97a399ce 	bl	b5ff8c <WriteZStream@@Base+0xa358>
  2279858:	aa1603e0 	mov	x0, x22
  227985c:	aa1f03e1 	mov	x1, xzr
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLoginError\nRVA: 0x22797d0\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLoginError (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, System_String_o* code, System_String_o* message, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLoginError
+RVA: 0x22797d0
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLoginError (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, System_String_o* ip, System_String_o* port, System_String_o* code, System_String_o* message, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10663,7 +11245,12 @@ Disassembly of section il2cpp:
  22799c4:	90008040 	adrp	x0, 3281000 <typeinfo for std::bad_typeid@@Base+0x3c1c0>
  22799c8:	f9429400 	ldr	x0, [x0, #1320]
  22799cc:	97a39944 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
-\n\n### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogout\nRVA: 0x22799a0\nSignature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogout (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$TrackEventRoleLogout
+RVA: 0x22799a0
+Signature: void WMOnePlugin_WMOneAndroidCore__TrackEventRoleLogout (WMOnePlugin_WMOneAndroidCore_o* __this, WMOnePlugin_WMOneTrackRoleInfoParam_o* roleParam, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10798,7 +11385,12 @@ Disassembly of section il2cpp:
  2279b94:	97a39901 	bl	b5ff98 <WriteZStream@@Base+0xa364>
  2279b98:	b40003c0 	cbz	x0, 2279c10 <__start_il2cpp@@Base+0x16b6fe8>
  2279b9c:	b9401ac8 	ldr	w8, [x22, #24]
-\n\n### WMOnePlugin.WMOneAndroidCore$$VerifyBoundPhoneState\nRVA: 0x227aa38\nSignature: void WMOnePlugin_WMOneAndroidCore__VerifyBoundPhoneState (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneAndroidCore$$VerifyBoundPhoneState
+RVA: 0x227aa38
+Signature: void WMOnePlugin_WMOneAndroidCore__VerifyBoundPhoneState (WMOnePlugin_WMOneAndroidCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -10933,7 +11525,12 @@ Disassembly of section il2cpp:
  227ac2c:	a9014ff4 	stp	x20, x19, [sp, #16]
  227ac30:	a9027bfd 	stp	x29, x30, [sp, #32]
  227ac34:	910083fd 	add	x29, sp, #0x20
-\n\n### WMOnePlugin.WMOneCore$$.ctor\nRVA: 0x227e530\nSignature: void WMOnePlugin_WMOneCore___ctor (WMOnePlugin_WMOneCore_o* __this, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$.ctor
+RVA: 0x227e530
+Signature: void WMOnePlugin_WMOneCore___ctor (WMOnePlugin_WMOneCore_o* __this, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11068,7 +11665,12 @@ Disassembly of section il2cpp:
  227e724:	aa0003e3 	mov	x3, x0
  227e728:	14000006 	b	227e740 <__start_il2cpp@@Base+0x16bbb18>
  227e72c:	b9400169 	ldr	w9, [x11]
-\n\n### WMOnePlugin.WMOneCore$$ActivateDevice\nRVA: 0x227dee0\nSignature: void WMOnePlugin_WMOneCore__ActivateDevice (System_String_o* serverId, WMOnePlugin_WMOneActivateDeviceCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$ActivateDevice
+RVA: 0x227dee0
+Signature: void WMOnePlugin_WMOneCore__ActivateDevice (System_String_o* serverId, WMOnePlugin_WMOneActivateDeviceCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11203,7 +11805,12 @@ Disassembly of section il2cpp:
  227e0d4:	320003e8 	orr	w8, wzr, #0x1
  227e0d8:	39115e68 	strb	w8, [x19, #1111]
  227e0dc:	90008073 	adrp	x19, 328a000 <typeinfo for std::bad_typeid@@Base+0x451c0>
-\n\n### WMOnePlugin.WMOneCore$$CallCommonFunction\nRVA: 0x227cd24\nSignature: void WMOnePlugin_WMOneCore__CallCommonFunction (System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$CallCommonFunction
+RVA: 0x227cd24
+Signature: void WMOnePlugin_WMOneCore__CallCommonFunction (System_String_o* funcName, WMOnePlugin_WMOneCommonParam_o* parameters, WMOnePlugin_WMOneCommonCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11338,7 +11945,12 @@ Disassembly of section il2cpp:
  227cf18:	97a38c1d 	bl	b5ff8c <WriteZStream@@Base+0xa358>
  227cf1c:	f9400260 	ldr	x0, [x19]
  227cf20:	f9405c08 	ldr	x8, [x0, #184]
-\n\n### WMOnePlugin.WMOneCore$$CheckSelfPermission\nRVA: 0x227e12c\nSignature: bool WMOnePlugin_WMOneCore__CheckSelfPermission (int32_t permission, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$CheckSelfPermission
+RVA: 0x227e12c
+Signature: bool WMOnePlugin_WMOneCore__CheckSelfPermission (int32_t permission, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11473,7 +12085,12 @@ Disassembly of section il2cpp:
  227e320:	90008073 	adrp	x19, 328a000 <typeinfo for std::bad_typeid@@Base+0x451c0>
  227e324:	f9414673 	ldr	x19, [x19, #648]
  227e328:	f9400260 	ldr	x0, [x19]
-\n\n### WMOnePlugin.WMOneCore$$CloseClipboardPermission\nRVA: 0x227e278\nSignature: void WMOnePlugin_WMOneCore__CloseClipboardPermission (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$CloseClipboardPermission
+RVA: 0x227e278
+Signature: void WMOnePlugin_WMOneCore__CloseClipboardPermission (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11608,7 +12225,12 @@ Disassembly of section il2cpp:
  227e46c:	a9417bfd 	ldp	x29, x30, [sp, #16]
  227e470:	f9426502 	ldr	x2, [x8, #1224]
  227e474:	f9426901 	ldr	x1, [x8, #1232]
-\n\n### WMOnePlugin.WMOneCore$$CounterAct\nRVA: 0x227d1e0\nSignature: void WMOnePlugin_WMOneCore__CounterAct (System_String_o* data, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$CounterAct
+RVA: 0x227d1e0
+Signature: void WMOnePlugin_WMOneCore__CounterAct (System_String_o* data, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11743,7 +12365,12 @@ Disassembly of section il2cpp:
  227d3d4:	f941d101 	ldr	x1, [x8, #928]
  227d3d8:	f84207f3 	ldr	x19, [sp], #32
  227d3dc:	d61f0040 	br	x2
-\n\n### WMOnePlugin.WMOneCore$$DisplayCDKeyDialog\nRVA: 0x227dda8\nSignature: void WMOnePlugin_WMOneCore__DisplayCDKeyDialog (System_String_o* userId, System_String_o* token, System_String_o* serverId, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$DisplayCDKeyDialog
+RVA: 0x227dda8
+Signature: void WMOnePlugin_WMOneCore__DisplayCDKeyDialog (System_String_o* userId, System_String_o* token, System_String_o* serverId, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -11878,7 +12505,12 @@ Disassembly of section il2cpp:
  227df9c:	b0008060 	adrp	x0, 328a000 <typeinfo for std::bad_typeid@@Base+0x451c0>
  227dfa0:	f9414400 	ldr	x0, [x0, #648]
  227dfa4:	97a387ce 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
-\n\n### WMOnePlugin.WMOneCore$$EnableDebugMode\nRVA: 0x227c684\nSignature: void WMOnePlugin_WMOneCore__EnableDebugMode (bool isDebug, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$EnableDebugMode
+RVA: 0x227c684
+Signature: void WMOnePlugin_WMOneCore__EnableDebugMode (bool isDebug, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12013,7 +12645,12 @@ Disassembly of section il2cpp:
  227c878:	f84207f3 	ldr	x19, [sp], #32
  227c87c:	d61f0040 	br	x2
  227c880:	a9417bfd 	ldp	x29, x30, [sp, #16]
-\n\n### WMOnePlugin.WMOneCore$$EnterAccountCancellation\nRVA: 0x227d67c\nSignature: void WMOnePlugin_WMOneCore__EnterAccountCancellation (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$EnterAccountCancellation
+RVA: 0x227d67c
+Signature: void WMOnePlugin_WMOneCore__EnterAccountCancellation (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12148,7 +12785,12 @@ Disassembly of section il2cpp:
  227d870:	f94146b5 	ldr	x21, [x21, #648]
  227d874:	f94002a0 	ldr	x0, [x21]
  227d878:	3944cc08 	ldrb	w8, [x0, #307]
-\n\n### WMOnePlugin.WMOneCore$$ExaminStatus\nRVA: 0x227d784\nSignature: bool WMOnePlugin_WMOneCore__ExaminStatus (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$ExaminStatus
+RVA: 0x227d784
+Signature: bool WMOnePlugin_WMOneCore__ExaminStatus (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12283,7 +12925,12 @@ Disassembly of section il2cpp:
  227d978:	d65f03c0 	ret
  227d97c:	97a3898f 	bl	b5ffb8 <WriteZStream@@Base+0xa384>
  227d980:	f81d0ff5 	str	x21, [sp, #-48]!
-\n\n### WMOnePlugin.WMOneCore$$ExchangeActCode\nRVA: 0x227e010\nSignature: void WMOnePlugin_WMOneCore__ExchangeActCode (System_String_o* actCode, System_String_o* serverId, WMOnePlugin_WMOneExchangeActCodeCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$ExchangeActCode
+RVA: 0x227e010
+Signature: void WMOnePlugin_WMOneCore__ExchangeActCode (System_String_o* actCode, System_String_o* serverId, WMOnePlugin_WMOneExchangeActCodeCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12418,7 +13065,12 @@ Disassembly of section il2cpp:
  227e204:	90008060 	adrp	x0, 328a000 <typeinfo for std::bad_typeid@@Base+0x451c0>
  227e208:	f9414400 	ldr	x0, [x0, #648]
  227e20c:	97a38734 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
-\n\n### WMOnePlugin.WMOneCore$$FetchAntiAddictionInfo\nRVA: 0x227d980\nSignature: void WMOnePlugin_WMOneCore__FetchAntiAddictionInfo (System_String_o* userId, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$FetchAntiAddictionInfo
+RVA: 0x227d980
+Signature: void WMOnePlugin_WMOneCore__FetchAntiAddictionInfo (System_String_o* userId, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12553,7 +13205,12 @@ Disassembly of section il2cpp:
  227db74:	b940e008 	ldr	w8, [x0, #224]
  227db78:	35000068 	cbnz	w8, 227db84 <__start_il2cpp@@Base+0x16baf5c>
  227db7c:	97a38904 	bl	b5ff8c <WriteZStream@@Base+0xa358>
-\n\n### WMOnePlugin.WMOneCore$$GameBindWmPassport\nRVA: 0x227d574\nSignature: void WMOnePlugin_WMOneCore__GameBindWmPassport (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GameBindWmPassport
+RVA: 0x227d574
+Signature: void WMOnePlugin_WMOneCore__GameBindWmPassport (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12688,7 +13345,12 @@ Disassembly of section il2cpp:
  227d768:	f9425503 	ldr	x3, [x8, #1192]
  227d76c:	f9425902 	ldr	x2, [x8, #1200]
  227d770:	a8c24ff4 	ldp	x20, x19, [sp], #32
-\n\n### WMOnePlugin.WMOneCore$$GameGetServerListEvent\nRVA: 0x227c384\nSignature: void WMOnePlugin_WMOneCore__GameGetServerListEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GameGetServerListEvent
+RVA: 0x227c384
+Signature: void WMOnePlugin_WMOneCore__GameGetServerListEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12823,7 +13485,12 @@ Disassembly of section il2cpp:
  227c578:	d65f03c0 	ret
  227c57c:	f81e0ff3 	str	x19, [sp, #-32]!
  227c580:	a9017bfd 	stp	x29, x30, [sp, #16]
-\n\n### WMOnePlugin.WMOneCore$$GameResDecEvent\nRVA: 0x227c2e8\nSignature: void WMOnePlugin_WMOneCore__GameResDecEvent (int32_t status, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GameResDecEvent
+RVA: 0x227c2e8
+Signature: void WMOnePlugin_WMOneCore__GameResDecEvent (int32_t status, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -12958,7 +13625,12 @@ Disassembly of section il2cpp:
  227c4dc:	a9014ff4 	stp	x20, x19, [sp, #16]
  227c4e0:	a9027bfd 	stp	x29, x30, [sp, #32]
  227c4e4:	910083fd 	add	x29, sp, #0x20
-\n\n### WMOnePlugin.WMOneCore$$GameResReqEvent\nRVA: 0x227c178\nSignature: void WMOnePlugin_WMOneCore__GameResReqEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GameResReqEvent
+RVA: 0x227c178
+Signature: void WMOnePlugin_WMOneCore__GameResReqEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -13093,7 +13765,12 @@ Disassembly of section il2cpp:
  227c36c:	f84307f5 	ldr	x21, [sp], #48
  227c370:	d61f0080 	br	x4
  227c374:	a9427bfd 	ldp	x29, x30, [sp, #32]
-\n\n### WMOnePlugin.WMOneCore$$GameUpdateAssetEvent\nRVA: 0x227c230\nSignature: void WMOnePlugin_WMOneCore__GameUpdateAssetEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GameUpdateAssetEvent
+RVA: 0x227c230
+Signature: void WMOnePlugin_WMOneCore__GameUpdateAssetEvent (int32_t status, System_String_o* url, System_String_o* errorCode, System_String_o* errorMsg, const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -13228,7 +13905,12 @@ Disassembly of section il2cpp:
  227c424:	d61f00c0 	br	x6
  227c428:	a9437bfd 	ldp	x29, x30, [sp, #48]
  227c42c:	a9424ff4 	ldp	x20, x19, [sp, #32]
-\n\n### WMOnePlugin.WMOneCore$$GetAntiAddictionInfo\nRVA: 0x227da18\nSignature: WMOnePlugin_WMOneAntiAddictionInfo_o* WMOnePlugin_WMOneCore__GetAntiAddictionInfo (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GetAntiAddictionInfo
+RVA: 0x227da18
+Signature: WMOnePlugin_WMOneAntiAddictionInfo_o* WMOnePlugin_WMOneCore__GetAntiAddictionInfo (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -13363,7 +14045,12 @@ Disassembly of section il2cpp:
  227dc0c:	39113f68 	strb	w8, [x27, #1103]
  227dc10:	b000807b 	adrp	x27, 328a000 <typeinfo for std::bad_typeid@@Base+0x451c0>
  227dc14:	f941477b 	ldr	x27, [x27, #648]
-\n\n### WMOnePlugin.WMOneCore$$GetAppId\nRVA: 0x227d8d0\nSignature: int32_t WMOnePlugin_WMOneCore__GetAppId (const MethodInfo* method);\n
+
+
+### WMOnePlugin.WMOneCore$$GetAppId
+RVA: 0x227d8d0
+Signature: int32_t WMOnePlugin_WMOneCore__GetAppId (const MethodInfo* method);
+
 work/libil2cpp.so:     file format elf64-littleaarch64
 
 
@@ -13498,4 +14185,4 @@ Disassembly of section il2cpp:
  227dac4:	97a38906 	bl	b5fedc <WriteZStream@@Base+0xa2a8>
  227dac8:	320003e8 	orr	w8, wzr, #0x1
  227dacc:	391136c8 	strb	w8, [x22, #1101]
-\n
+
