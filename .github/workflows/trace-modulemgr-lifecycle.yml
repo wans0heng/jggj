@@ -50,7 +50,7 @@ jobs:
         run: |
           set -e
           llvm-objdump -d --demangle work/libil2cpp.so > work/full.txt
-          for spec in "ctor:0x12bc750:0x12bc82c" "get-inst:0x12bc82c:0x12bc8e8" "add-module:0x12bc8e8:0x12bc95c" "start:0x12bcab4:0x12bce8c" "init:0x12bda8c:0x12bde68" "clear:0x12bde68:0x12be250" "gamestate-change:0x18ac3d8:0x18ac560" "create-modules:0x10cadd8:0x10cb3f4" "assetmod-get-inst:0x10ebd0c:0x10ebd70" "assetmod-cctor:0x10ec148:0x10ec1a4" "netmod-start:0x12cd954:0x12cdd08" "netmod-connect:0x12ce18c:0x12ce230"; do
+          for spec in "ctor:0x12bc750:0x12bc82c" "get-inst:0x12bc82c:0x12bc8e8" "add-module:0x12bc8e8:0x12bc95c" "start:0x12bcab4:0x12bce8c" "init:0x12bda8c:0x12bde68" "clear:0x12bde68:0x12be250" "gamestate-change:0x18ac3d8:0x18ac560" "create-modules:0x10cadd8:0x10cb3f4" "assetmod-ctor:0x10ebc94:0x10ebd0c" "assetmod-get-inst:0x10ebd0c:0x10ebd70" "assetmod-cctor:0x10ec148:0x10ec1a4" "on-ilassembly-load-finish:0x10cb3f4:0x10cb5b0" "netmod-start:0x12cd954:0x12cdd08" "netmod-connect:0x12ce18c:0x12ce230"; do
             name="${spec%%:*}"
             rest="${spec#*:}"
             start="${rest%%:*}"
