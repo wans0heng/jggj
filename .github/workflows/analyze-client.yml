@@ -117,7 +117,7 @@ jobs:
           "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
 
       - name: Inspect all Unity runtime bundles statically
-        if: always()
+        if: ${{ false }} # Disabled: prior scan found no useful TextAsset payloads.
         continue-on-error: true
         timeout-minutes: 25
         run: |
