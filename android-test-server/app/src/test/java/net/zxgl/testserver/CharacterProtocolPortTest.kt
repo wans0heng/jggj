@@ -146,4 +146,21 @@ class CharacterProtocolPortTest {
         assertFalse(unknown.hasId)
         assertEquals(0, unknown.serializedSize)
     }
+    @Test
+    fun serverCharacterQueryResponseRoundTripsRepeatedCharacterMessages() {
+        val first = DCharacter().apply { Id = 101L; Name = "甲" }
+        val second = DCharacter().apply { Id = 202L; Name = "乙"; Level = 20 }
+        val source = SCCharacterQuery().apply { CharactersList = mutableListOf(first, second) }
+        val bytes = source.toByteArray()
+        assertEquals(bytes.size, source.serializedSize)
+        val decoded = SCCharacterQuery.parseFrom(bytes)
+        assertEquals(30202, decoded.messageId)
+        assertEquals(2, decoded.CharactersList?.size)
+        assertEquals(101L, decoded.CharactersList?.get(0)?.Id)
+        assertEquals("乙", decoded.CharactersList?.get(1)?.Name)
+        assertEquals(20, decoded.CharactersList?.get(1)?.Level)
+        decoded.reset()
+        assertNull(decoded.CharactersList)
+    }
+
 }
