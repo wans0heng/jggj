@@ -1432,6 +1432,7 @@ class GameTcpProtocolServer(
     }
 
     private fun bindOnlineRole(roleId: Long, socket: Socket) {
+        onlinePeers.remove(roleId) // the previous connection is no longer a visible scene peer
         val previous = onlineRoleSockets.put(roleId, socket)
         if (previous != null && previous !== socket) {
             ServerLog.add(context, "同角色新连接接管：roleId=$roleId，关闭旧连接")
