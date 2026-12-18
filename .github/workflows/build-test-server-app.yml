@@ -1,4 +1,8 @@
 name: Build Android Test Server App
+
+concurrency:
+  group: android-test-server-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     paths:
