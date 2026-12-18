@@ -40,7 +40,11 @@ class CharacterProtocolPortTest {
         assertEquals(1, decoded.ColorDataList?.first()?.ColorUse)
         assertEquals(5, decoded.AwardLevel)
         assertFalse(decoded.RedPoint)
-        assertEquals(bytes.size, decoded.serializedSize)
+        // C# writes each repeated int as a separate unpacked field; its MergeFrom
+        // replaces the list for each occurrence, so parsing then reserializing
+        // intentionally produces fewer bytes than the original three-value list.
+        assertEquals(decoded.toByteArray().size, decoded.serializedSize)
+        assertTrue(bytes.size > decoded.serializedSize)
         decoded.reset()
         assertFalse(decoded.hasSn)
         assertEquals(0, decoded.Sn)
