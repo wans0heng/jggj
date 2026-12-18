@@ -55,3 +55,29 @@
 - 当前仓库：`android-test-server/app/src/main/java/net/zxgl/testserver/GameTcpProtocolServer.kt`，`handleCast` 与 `CS_SYNC_DIRECTION` 分支。
 - 用户上传源码包：`ZxGame/data/all_conf/conf_Magic.tsv`，表头及 magic 101、102、103、104 配置行。
 - 当前测试角色常量：同一 Kotlin 文件中的 `TEST_ROLE_SN`、`TEST_PROFESSION`。
+
+
+## 第三轮补充：朝向采样日志与动作配置交叉核对
+
+重新检查 `conf_Magic.tsv` 完整表头（132列）及 101–104 行，确认第 45/46 列分别是 `castActName` / `rideCastActName`：
+
+| magicSn | castActName | rideCastActName | isMotionMagic | isCMotionMagic | LockDir |
+|---|---|---|---:|---:|---:|
+| 101 | fqc_attack01.act.txt | qc_attack01.act.txt | 0 | 0 | 0 |
+| 102 | fqc_attack02.act.txt | qc_attack02.act.txt | 0 | 0 | 0 |
+| 103 | fqc_attack03.act.txt | qc_attack03.act.txt | 0 | 0 | 0 |
+| 104 | fqc_d_attack01.act.txt | qc_d_attack01.act.txt | 0 | 0 | 0 |
+
+这进一步确认上传源码配置中有四个普通攻击动作名称，但仍不能确认设备端本次徒手攻击实际使用哪个 magicSn。源码包没有这些 `.act.txt` 文件，无法检查动作轨道和骨骼绑定。
+
+当前 Android Kotlin 的战斗配置从 `magic.tsv.gz.b64` 加载，不包含 `castActName` / `rideCastActName`；因此服务端没有通过这张配置表选择客户端动画资源。客户端收到 magicSn 后如何选择并播放动作，仍是待确认的客户端链路。
+
+### 日志增强提交
+
+提交 `400c699c039934e4b6663566d3c3b9e843b8ea70`：
+
+- 61367 朝向更新日志增加 roleId、msgId。
+- 61001/61011 施法采样日志增加 roleId，并同时输出最近一次 61367 朝向和 61011 field 4 方向。
+- 仅增加诊断日志，没有改变战斗行为、动作编号或协议字段。
+
+提交后暂未发现关联的 GitHub Actions 构建记录，因此没有新 APK。该提交不是动作修复版。
