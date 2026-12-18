@@ -721,3 +721,11 @@
 - Preserve Bearer-only `/roleList`; UID query is not identity proof.
 - Report: `analysis/2026-12-19-client-server-list-pagination-compatibility-audit.md`.
 - Static audit only; no source behavior change, CI/APK build, or device test.
+
+
+## 2026-12-19 server-list pagination implementation
+- Implemented `/selectServerList` parsing for the original client's observed `offset` and `pageSize` query parameters. Both must appear exactly once; offset must be nonnegative; pageSize is bounded to 1..100.
+- The one-server test catalog is now sliced using offset/pageSize. Offset 0 returns the configured server; offsets beyond the one-entry catalog return an empty `serverLists` array. Existing response envelope and `sid`/ServerData fields remain unchanged.
+- Added `ClientGatewayPaginationTest.kt` for valid parameters and missing/duplicate/malformed/negative/oversized cases.
+- This is a minimal one-server paging implementation. The exact client's offset interpretation and any response page metadata remain unproven; no total/page metadata was invented.
+- Code commit: `2d19f9c35ba9cf2cf78efa7e9c44feb78008f1ab`; test commit: `5d9b7c600aaedb6d94f82e518832b017ff43c54f`.
