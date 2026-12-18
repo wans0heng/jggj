@@ -22,6 +22,8 @@ import android.widget.TextView
 import android.widget.Toast
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.NetworkInterface
+import java.net.Inet4Address
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -120,7 +122,12 @@ class MainActivity : Activity() {
             if (!TestServerService.isRunning) {
                 Toast.makeText(this, "请先启动服务，再打开注册网页", Toast.LENGTH_LONG).show()
             } else {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:8787/register")))
+                val host = localIpv4Address() ?: "127.0.0.1"
+                val registerUrl = "http://$host:8787/register"
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("玩家账号注册地址", registerUrl))
+                Toast.makeText(this, "注册网页地址已复制：$registerUrl", Toast.LENGTH_LONG).show()
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(registerUrl)))
             }
         }, matchWrap())
         addGap(content, 14)
@@ -256,6 +263,25 @@ class MainActivity : Activity() {
         startButton.alpha = if (running) 0.55f else 1f
         stopButton.isEnabled = running
         stopButton.alpha = if (running) 1f else 0.65f
+    }
+
+    private fun localIpv4Address(): String? {
+        return try {
+            val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
+            while (interfaces.hasMoreElements()) {
+                val network = interfaces.nextElement()
+                val addresses = network.inetAddresses
+                while (addresses.hasMoreElements()) {
+                    val address = addresses.nextElement()
+                    if (address is Inet4Address && !address.isLoopbackAddress && address.isSiteLocalAddress) {
+                        return address.hostAddress
+                    }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun copyLogs() {
