@@ -551,10 +551,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         try {
             for (slotId in slotIds.distinct()) {
                 val item = db.rawQuery(
-                    "SELECT item_id, item_sn, quality FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                    "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
                     arrayOf(roleId.toString(), slotId.toString())
                 ).use { cursor ->
-                    if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong())
+                    if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
                 } ?: continue
                 db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
