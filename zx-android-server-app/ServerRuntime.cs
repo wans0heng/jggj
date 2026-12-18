@@ -67,8 +67,8 @@ internal sealed class ServerRuntime : IHostRuntime
             else
             {
                 resourceRoot = Path.GetFullPath(resourceRoot);
-                if (!Directory.Exists(resourceRoot) || !OperatingSystem.IsAndroidVersionAtLeast(30) ||
-                    !global::Android.OS.Environment.IsExternalStorageManager())
+                if (!Directory.Exists(resourceRoot) ||
+                    (OperatingSystem.IsAndroidVersionAtLeast(30) && !global::Android.OS.Environment.IsExternalStorageManager()))
                     throw new DirectoryNotFoundException("已选择的客户端资源目录不可访问，请重新选择并授予文件访问权限：" + resourceRoot);
             }
             var resourceVersion = Environment.GetEnvironmentVariable("ZX_RESOURCE_VERSION");
