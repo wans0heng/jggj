@@ -470,7 +470,7 @@ class GameTcpProtocolServer(
                         if (isDead.get()) continue
                         sceneMonsterSpawns.forEach { spawn ->
                             val id = spawn.spawnSn.toLong()
-                            if (id !in sentMonsterIds || id !in monsterHp || id in deadMonsterIds) return@forEach
+                            if (!sentMonsterIds.contains(id) || !monsterHp.containsKey(id) || deadMonsterIds.contains(id)) return@forEach
                             val dx = currentX - spawn.x
                             val dz = currentZ - spawn.z
                             if (dx * dx + dz * dz > 8f * 8f) return@forEach
