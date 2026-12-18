@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -29,6 +29,14 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     data class Account(
         val id: Long,
         val uid: String
+    )
+
+    data class QuestState(
+        val roleId: Long,
+        val questSn: Int,
+        val state: Int,
+        val progress: Int,
+        val acceptTimeSeconds: Long
     )
 
     data class Role(
@@ -110,6 +118,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
+        db.execSQL(
+            """CREATE TABLE role_quest (
+                role_id INTEGER PRIMARY KEY,
+                quest_sn INTEGER NOT NULL,
+                quest_state INTEGER NOT NULL,
+                progress INTEGER NOT NULL DEFAULT 0,
+                accept_time INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -121,6 +140,19 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
         if (oldVersion < 3 && newVersion >= 3) {
             db.execSQL("ALTER TABLE roles ADD COLUMN delete_over_time INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 4 && newVersion >= 4) {
+            db.execSQL(
+                """CREATE TABLE role_quest (
+                    role_id INTEGER PRIMARY KEY,
+                    quest_sn INTEGER NOT NULL,
+                    quest_state INTEGER NOT NULL,
+                    progress INTEGER NOT NULL DEFAULT 0,
+                    accept_time INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
         }
     }
 
@@ -323,6 +355,41 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    /** Initializes the first main quest once per role; existing progress is never overwritten. */
+    fun ensureQuestState(roleId: Long, firstQuestSn: Int = 10001): QuestState {
+        val now = System.currentTimeMillis()
+        writableDatabase.execSQL(
+            """INSERT OR IGNORE INTO role_quest(role_id, quest_sn, quest_state, progress, accept_time, updated_at)
+               VALUES(?, ?, 1, 0, ?, ?)""",
+            arrayOf(roleId, firstQuestSn, now / 1000L, now)
+        )
+        return getQuestState(roleId) ?: QuestState(roleId, firstQuestSn, 1, 0, now / 1000L)
+    }
+
+    fun getQuestState(roleId: Long): QuestState? = readableDatabase.rawQuery(
+        "SELECT role_id, quest_sn, quest_state, progress, accept_time FROM role_quest WHERE role_id = ? LIMIT 1",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else QuestState(
+            cursor.getLong(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getLong(4)
+        )
+    }
+
+    fun saveQuestState(roleId: Long, questSn: Int, state: Int, progress: Int, acceptTimeSeconds: Long): QuestState {
+        val now = System.currentTimeMillis()
+        writableDatabase.insertWithOnConflict(
+            "role_quest", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("quest_sn", questSn)
+                put("quest_state", state)
+                put("progress", progress)
+                put("accept_time", acceptTimeSeconds)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        )
+        return QuestState(roleId, questSn, state, progress, acceptTimeSeconds)
+    }
+
     /** Finds a role by ID without assuming ownership; used to distinguish reconnect error codes. */
     fun findRoleById(roleId: Long): Role? {
         if (roleId <= 0L) return null

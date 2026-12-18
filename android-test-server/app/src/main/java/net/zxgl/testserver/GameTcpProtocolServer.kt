@@ -49,8 +49,8 @@ private val INITIAL_SCENE_301_MONSTERS = listOf(
 
 /**
  * Explicitly test-only game protocol server. Implements login/role lifecycle, heartbeat,
- * and a verified single-scene bootstrap with source-backed nearby monster objects.
- * It is not a production game server; combat and most gameplay domains still need handlers.
+ * tutorial guide, opening quest progression, and a verified single-scene bootstrap.
+ * Combat and most gameplay domains still need handlers.
  */
 class GameTcpProtocolServer(
     private val context: Context,
@@ -79,6 +79,11 @@ class GameTcpProtocolServer(
         private const val CS_QUERY_SUB_LINE_LOAD = 60099
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
+        private const val CS_QUERY_QUEST_LIST = 32801
+        private const val CS_NPC_DIALOG = 61201
+        private const val CS_FINISH_QUEST_GOAL = 61202
+        private const val CS_ACCEPT_QUEST = 61204
+        private const val CS_SUBMIT_QUEST = 61205
 
         private const val SC_LOGIN = 30102
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
@@ -101,6 +106,11 @@ class GameTcpProtocolServer(
         private const val SC_REFRESH_SUB_LINE_LOAD = 60100
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
+        private const val SC_QUERY_QUEST_LIST = 32802
+        private const val SC_UPDATE_QUEST_GOAL = 32806
+        private const val SC_UPDATE_QUEST = 32807
+        private const val SC_REMOVE_ACCEPTABLE_QUEST = 32832
+        private const val SC_UPDATE_QUEST_CHAIN = 32814
 
         private const val TEST_SCENE_SN = 301
         private const val TEST_ROLE_ID = 1L
@@ -165,6 +175,7 @@ class GameTcpProtocolServer(
             var activeAccountId: Long? = null
             var activeRoleId: Long? = null
             var closeAfterLogout = false
+            var questBootstrapSent = false
             try {
                 while (running.get() && !client.isClosed && !closeAfterLogout) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
@@ -324,12 +335,62 @@ class GameTcpProtocolServer(
                             } else {
                                 activeRoleId = role.id
                                 database.markRoleLogin(role.id)
+                                database.ensureQuestState(role.id)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail())
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role))
                             }
+                        }
+                        CS_QUERY_QUEST_LIST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询任务前尚未登录角色")
+                            val questState = database.ensureQuestState(roleId)
+                            send(output, SC_QUERY_QUEST_LIST, scQueryQuestList(questState))
+                            if (questState.questSn > 0 && questState.state >= 1) {
+                                send(output, SC_UPDATE_QUEST, scUpdateQuest(questState))
+                                send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(questState))
+                            }
+                        }
+                        CS_NPC_DIALOG -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("NPC 对话前尚未登录角色")
+                            val npcSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val step = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            val state = database.ensureQuestState(roleId)
+                            val quest = QuestCatalog.bySn(state.questSn)
+                            if (quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
+                                (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)) {
+                                advanceQuest(output, roleId, state, state.progress + 1)
+                            }
+                            ServerLog.add(context, "CSNpcDialog：npc=$npcSn step=$step quest=${state.questSn}")
+                        }
+                        CS_FINISH_QUEST_GOAL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("推进任务前尚未登录角色")
+                            val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val goalSn = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val delta = (Proto.readVarintField(payload, 4) ?: 0L).toInt()
+                            val state = database.ensureQuestState(roleId)
+                            val quest = QuestCatalog.bySn(state.questSn)
+                            if (quest != null && state.state == 1 && questSn == quest.sn && goalSn == quest.goalSn) {
+                                advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1)
+                            }
+                            ServerLog.add(context, "CSFinishQuestGoal：quest=$questSn goal=$goalSn delta=$delta current=${state.progress}")
+                        }
+                        CS_ACCEPT_QUEST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("接取任务前尚未登录角色")
+                            val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val state = database.ensureQuestState(roleId)
+                            val quest = QuestCatalog.bySn(questSn)
+                            if (quest != null && questSn == state.questSn && state.state == 0) {
+                                val updated = database.saveQuestState(roleId, quest.sn, 1, 0, System.currentTimeMillis() / 1000L)
+                                send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+                                send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+                            }
+                        }
+                        CS_SUBMIT_QUEST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("提交任务前尚未登录角色")
+                            val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            submitQuest(output, roleId, questSn)
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
                             val loggedInRoleId = activeRoleId
@@ -342,6 +403,16 @@ class GameTcpProtocolServer(
                                 val sceneObjects = scSceneObjectEnterView()
                                 ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId；返回 ${INITIAL_SCENE_301_MONSTERS.size} 个服务端怪物")
                                 send(output, SC_SCENE_OBJECT_ENTER_VIEW, sceneObjects)
+                                if (!questBootstrapSent) {
+                                    val questState = database.ensureQuestState(requestedRoleId)
+                                    send(output, SC_UPDATE_QUEST_CHAIN, scUpdateQuestChain())
+                                    send(output, SC_QUERY_QUEST_LIST, scQueryQuestList(questState))
+                                    if (questState.questSn > 0 && questState.state >= 1) {
+                                        send(output, SC_UPDATE_QUEST, scUpdateQuest(questState))
+                                        send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(questState))
+                                    }
+                                    questBootstrapSent = true
+                                }
                                 send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
                             }
                         }
@@ -535,6 +606,100 @@ class GameTcpProtocolServer(
      * DVector3 tags 1/2/3 fixed32 are confirmed by exact-build ARM64 WriteTo/MergeFrom disassembly.
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
+    private fun questGoalBytes(quest: QuestDefinition, progress: Int, acceptTimeSeconds: Long): ByteArray = Proto.message {
+        int32(1, quest.goalSn)
+        int32(2, progress)
+        if (acceptTimeSeconds > 0L) int64(4, acceptTimeSeconds * 1000L)
+    }
+
+    private fun questInfoBytes(state: GameDatabase.QuestState, forceZeroTime: Boolean = false): ByteArray {
+        val quest = QuestCatalog.bySn(state.questSn) ?: return byteArrayOf()
+        return Proto.message {
+            int32(1, quest.sn)
+            int32(2, state.state)
+            if (state.acceptTimeSeconds > 0L || forceZeroTime) int64(3, state.acceptTimeSeconds * 1000L)
+            if (!forceZeroTime && state.state != 3) bytes(4, questGoalBytes(quest, state.progress, state.acceptTimeSeconds))
+            if (!forceZeroTime && state.state != 3) { int32(5, 0); int32(6, 0) }
+        }
+    }
+
+    private fun scQueryQuestList(state: GameDatabase.QuestState): ByteArray = Proto.message {
+        val quest = QuestCatalog.bySn(state.questSn)
+        val groups = listOf(1, 2, 23, 24, 3, 18, 21, 11, 22, 5)
+        groups.forEach { type ->
+            bytes(1, Proto.message {
+                int32(1, type)
+                if (quest != null && quest.type == type && state.state >= 1 && state.state <= 2) {
+                    bytes(3, questInfoBytes(state))
+                }
+            })
+        }
+    }
+
+    private fun scUpdateQuest(state: GameDatabase.QuestState, forceZeroTime: Boolean = false): ByteArray = Proto.message {
+        val info = questInfoBytes(state, forceZeroTime)
+        if (info.isNotEmpty()) bytes(1, info)
+    }
+
+    private fun scUpdateQuestGoal(state: GameDatabase.QuestState): ByteArray = Proto.message {
+        val quest = QuestCatalog.bySn(state.questSn) ?: return@message
+        val update = Proto.message {
+            int32(1, quest.sn)
+            bytes(2, questGoalBytes(quest, state.progress, state.acceptTimeSeconds))
+        }
+        bytes(1, update)
+    }
+
+    private fun scUpdateQuestChain(): ByteArray = Proto.message {
+        int32(1, 1001)
+        int32(2, 0)
+        int32(3, 0)
+        int32(4, 0)
+        int32(5, 0)
+        int32(6, 0)
+        int32(8, 1)
+    }
+
+    private fun advanceQuest(
+        output: OutputStream,
+        roleId: Long,
+        current: GameDatabase.QuestState,
+        requestedProgress: Int
+    ) {
+        val quest = QuestCatalog.bySn(current.questSn) ?: return
+        val progress = minOf(quest.need, maxOf(current.progress, requestedProgress))
+        val nextState = if (progress >= quest.need) 2 else current.state
+        val updated = database.saveQuestState(roleId, quest.sn, nextState, progress, current.acceptTimeSeconds)
+        send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+        if (nextState == 2 && current.state < 2) {
+            send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+        }
+    }
+
+    private fun submitQuest(output: OutputStream, roleId: Long, questSn: Int) {
+        val current = database.ensureQuestState(roleId)
+        val quest = QuestCatalog.bySn(current.questSn)
+        if (quest == null || quest.sn != questSn || current.state != 2 || current.progress < quest.need) {
+            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state} progress=${current.progress}")
+            return
+        }
+        send(output, SC_UPDATE_QUEST, scUpdateQuest(current, forceZeroTime = true).let {
+            // Submitted confirmation has state=3 and explicit acceptTime=0.
+            Proto.message { bytes(1, Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }) }
+        })
+        val next = QuestCatalog.nextOf(quest.sn)
+        if (next == null) {
+            database.saveQuestState(roleId, 0, -1, 0, 0)
+            ServerLog.add(context, "主线任务已完成：${quest.sn}")
+        } else {
+            val now = System.currentTimeMillis() / 1000L
+            val updated = database.saveQuestState(roleId, next.sn, 1, 0, now)
+            send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+            send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+            ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（奖励协议尚未移植）")
+        }
+    }
+
     /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
     private fun scGuideAck(guideSn: Int, result: Int): ByteArray = Proto.message {
         int32(1, guideSn)
