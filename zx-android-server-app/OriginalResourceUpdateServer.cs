@@ -349,7 +349,12 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
             var attributes = File.GetAttributes(file);
             if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
             var name = Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/');
-            if (name is "filelist.txt" or "update.txt" or "version.json" or "recommend.json" or "insidelist.txt" or "bundlemap.map.txt") continue;
+            // Match the working 5.2 Kotlin ResourceCatalog: these are real client resources.
+            // Do not omit insidelist.txt or bundlemap.map.txt from the downloadable manifest.
+            var leafName = Path.GetFileName(file);
+            if (leafName == "filelist.txt" || leafName.StartsWith("filelist.txt.", StringComparison.Ordinal) ||
+                leafName is "update.txt" or "version.json" or "recommend.json") continue;
+            if (name.Contains('|') || name.Contains('\n') || name.Contains('\r')) continue;
             await using var input = File.OpenRead(file);
             var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
             entries.Add($"{name}|{hash}|{new FileInfo(file).Length}|1");
@@ -362,12 +367,10 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
         var fileListText = await BuildFileListAsync(cancellationToken).ConfigureAwait(false);
         var entries = fileListText.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
-        if (fileListText.Length > 0)
-        {
-            var bytes = Encoding.UTF8.GetBytes(fileListText);
-            var hash = Convert.ToHexString(MD5.HashData(bytes)).ToLowerInvariant();
-            entries.Add($"filelist.txt|{hash}|{bytes.Length}|1");
-        }
+        // The working 5.2 updater always includes filelist.txt, even when it is empty.
+        var bytes = Encoding.UTF8.GetBytes(fileListText);
+        var hash = Convert.ToHexString(MD5.HashData(bytes)).ToLowerInvariant();
+        entries.Add($"filelist.txt|{hash}|{bytes.Length}|1");
         var body = entries.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal);
         var lines = body.ToArray();
         return $"#version {_version}\n" + string.Join("\n", lines) + (lines.Length > 0 ? "\n" : string.Empty);
