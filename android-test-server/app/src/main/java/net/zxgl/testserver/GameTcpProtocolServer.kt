@@ -66,6 +66,9 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_MAGIC_CAST = 61001
+        private const val CS_CAST_INTERRUPT = 61009
+        private const val CS_CAST_FIRE = 61011
         private const val CS_ITEM_USE = 30002
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
         private const val CS_REVIVE = 61321
@@ -100,6 +103,10 @@ class GameTcpProtocolServer(
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
+        private const val SC_CAST_INTERRUPTED = 61010
+        private const val SC_CAST_FIRE = 61012
+        private const val SC_MAGIC_EFFECT = 61013
+        private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
         private const val SC_ITEM_USE = 30003
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
@@ -204,6 +211,145 @@ class GameTcpProtocolServer(
             var currentHp = 150f
             var maxMp = 120f
             var currentMp = 120f
+            val monsterHp = mutableMapOf<Long, Float>()
+            val deadMonsterIds = mutableSetOf<Long>()
+            val sentMonsterIds = mutableSetOf<Long>()
+            val monsterById = INITIAL_SCENE_301_MONSTERS.associateBy { it.spawnSn.toLong() }
+            var lastCastTick = 0L
+            var lastCastMagic = 0
+            var lastCastTarget = 0L
+            var lastCastIsFire = false
+            fun refreshSceneMonsters(): Pair<Int, Int> {
+                val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
+                    .filter { it.spawnSn.toLong() !in deadMonsterIds }
+                val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f).map { it.spawnSn.toLong() }.toSet()
+                val removeIds = sentMonsterIds.filter { it !in visibleKeep || it in deadMonsterIds }
+                if (removeIds.isNotEmpty()) {
+                    send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(removeIds))
+                    sentMonsterIds.removeAll(removeIds.toSet())
+                }
+                val addMonsters = visibleAdd.filter { it.spawnSn.toLong() !in sentMonsterIds }
+                addMonsters.forEach { spawn ->
+                    val id = spawn.spawnSn.toLong()
+                    monsterHp.putIfAbsent(id, 60f + maxOf(0, spawn.level - 1) * 30f)
+                    sentMonsterIds.add(id)
+                }
+                if (addMonsters.isNotEmpty()) send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters))
+                return addMonsters.size to removeIds.size
+            }
+
+            fun handleCast(body: ByteArray, isFire: Boolean) {
+                val roleId = activeRoleId ?: return
+                val magicSn = (Proto.readVarintField(body, 1) ?: 0L).toInt()
+                val targetBlock = Proto.readBytesField(body, 2)
+                var targetId = targetBlock?.let { Proto.readVarintField(it, 2) } ?: 0L
+                val targetPosition = targetBlock?.let { Proto.readBytesField(it, 3) }
+                val tx = targetPosition?.let { Proto.readFloatField(it, 1) } ?: 0f
+                val ty = targetPosition?.let { Proto.readFloatField(it, 2) } ?: 0f
+                val tz = targetPosition?.let { Proto.readFloatField(it, 3) } ?: 0f
+                val casterPosition = Proto.readBytesField(body, if (isFire) 3 else 6)
+                val cx = casterPosition?.let { Proto.readFloatField(it, 1) } ?: currentX
+                val cy = casterPosition?.let { Proto.readFloatField(it, 2) } ?: currentY
+                val cz = casterPosition?.let { Proto.readFloatField(it, 3) } ?: currentZ
+                val now = System.currentTimeMillis()
+                val duplicate = lastCastIsFire != isFire && now - lastCastTick < 400L &&
+                    lastCastMagic == magicSn && lastCastTarget == targetId
+                lastCastTick = now
+                lastCastMagic = magicSn
+                lastCastTarget = targetId
+                lastCastIsFire = isFire
+                if (duplicate) return
+
+                if (magicSn != 0) {
+                    val castTarget = Proto.message {
+                        int64(2, targetId)
+                        bytes(3, Proto.message { float32(1, tx); float32(2, ty); float32(3, tz) })
+                    }
+                    val casterPos = Proto.message { float32(1, cx); float32(2, cy); float32(3, cz) }
+                    send(output, SC_CAST_FIRE, Proto.message {
+                        int64(1, roleId)
+                        int32(2, magicSn)
+                        bytes(3, castTarget)
+                        bytes(4, casterPos)
+                    })
+                }
+
+                if (targetId <= 0L || !monsterHp.containsKey(targetId)) {
+                    if (targetId > 0L && targetId in deadMonsterIds) return
+                    val px = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tx else currentX
+                    val pz = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tz else currentZ
+                    var bestId = 0L
+                    var bestScore = Float.MAX_VALUE
+                    monsterHp.keys.forEach { candidateId ->
+                        val spawn = monsterById[candidateId] ?: return@forEach
+                        val dx = spawn.x - px
+                        val dz = spawn.z - pz
+                        val distance2 = dx * dx + dz * dz
+                        val sameCreature = targetId > 0L && (spawn.creatureSn.toLong() == targetId || spawn.spawnSn.toLong() == targetId)
+                        val limit = if (sameCreature) 80f * 80f else 10f * 10f
+                        if (distance2 <= limit) {
+                            val score = if (sameCreature) distance2 * 0.01f else distance2 + 100000f
+                            if (score < bestScore) { bestScore = score; bestId = candidateId }
+                        }
+                    }
+                    if (bestId == 0L) {
+                        ServerLog.add(context, "攻击未命中：magic=$magicSn target=$targetId pos=($px,$pz)")
+                        return
+                    }
+                    targetId = bestId
+                }
+
+                val oldHp = monsterHp[targetId] ?: return
+                val damage = 15
+                val newHp = maxOf(0f, oldHp - damage)
+                if (newHp > 0f) monsterHp[targetId] = newHp else {
+                    monsterHp.remove(targetId)
+                    deadMonsterIds.add(targetId)
+                }
+                send(output, SC_UPDATE_HP, Proto.message {
+                    int64(1, targetId)
+                    int32(2, 2)
+                    float32(4, newHp)
+                    int64(5, roleId)
+                })
+                val effect = Proto.message {
+                    int32(1, 1)
+                    int32(2, 0)
+                    int64(3, targetId)
+                    int32(4, damage)
+                    if (newHp <= 0f) int32(5, 8)
+                    float32(6, newHp)
+                    int64(9, roleId)
+                }
+                send(output, SC_MAGIC_EFFECT, Proto.message {
+                    int64(1, roleId)
+                    int32(2, magicSn)
+                    int64(3, roleId)
+                    bytes(4, effect)
+                })
+                ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
+                if (newHp <= 0f) {
+                    val spawn = monsterById[targetId]
+                    val questState = database.getQuestState(roleId)
+                    val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
+                    if (spawn != null && questState != null && quest?.goalType == 2) {
+                        val monsterKey = currentSceneSn * 100000 + spawn.creatureSn
+                        if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
+                            advanceQuest(output, roleId, questState, questState.progress + 1)
+                        }
+                    }
+                    Thread {
+                        try {
+                            Thread.sleep(1500L)
+                            synchronized(output) {
+                                send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(listOf(targetId)))
+                            }
+                            sentMonsterIds.remove(targetId)
+                        } catch (_: Exception) { }
+                    }.start()
+                }
+            }
+
             try {
                 while (running.get() && !client.isClosed && !closeAfterLogout) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
@@ -437,6 +583,17 @@ class GameTcpProtocolServer(
                             })
                             ServerLog.add(context, "CSItemBagClearUp：bagType=$bagType pageId=$pageId cdTime=$cdTime")
                         }
+                        CS_MAGIC_CAST -> handleCast(payload, false)
+                        CS_CAST_FIRE -> handleCast(payload, true)
+                        CS_CAST_INTERRUPT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("打断技能前尚未登录角色")
+                            val caster = Proto.readVarintField(payload, 1) ?: roleId
+                            send(output, SC_CAST_INTERRUPTED, Proto.message {
+                                int64(1, caster)
+                                int32(3, 0)
+                                int32(4, 0)
+                            })
+                        }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
@@ -536,6 +693,7 @@ class GameTcpProtocolServer(
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
                             }
+                            refreshSceneMonsters()
                             ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
                         }
                         CS_MOVE_STOP -> {
@@ -547,6 +705,7 @@ class GameTcpProtocolServer(
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
                                 database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
                             }
+                            refreshSceneMonsters()
                             ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
                         }
                         CS_SYNC_POSITION -> {
@@ -561,6 +720,7 @@ class GameTcpProtocolServer(
                             val arg = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
                             send(output, SC_SYNC_POSITION, Proto.message { int64(1, roleId); bytes(2, pos); int32(3, arg) })
+                            refreshSceneMonsters()
                             ServerLog.add(context, "CSSynchronizePosition：roleId=$roleId pos=($currentX,$currentY,$currentZ) arg=$arg")
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
@@ -571,10 +731,8 @@ class GameTcpProtocolServer(
                             } else if (requestedRoleId == null || requestedRoleId != loggedInRoleId) {
                                 ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
                             } else {
-                                val nearbyMonsters = nearbySceneMonsters(currentSceneSn, currentX, currentZ)
-                                val sceneObjects = scSceneObjectEnterView(nearbyMonsters)
-                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；返回 ${nearbyMonsters.size} 个服务端怪物")
-                                send(output, SC_SCENE_OBJECT_ENTER_VIEW, sceneObjects)
+                                val counts = refreshSceneMonsters()
+                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；新增 ${counts.first} 个怪物，移除 ${counts.second} 个")
                                 if (!questBootstrapSent) {
                                     val questState = database.ensureQuestState(requestedRoleId)
                                     send(output, SC_UPDATE_QUEST_CHAIN, scUpdateQuestChain())
@@ -974,13 +1132,17 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float): List<SceneMonsterSpawn> {
+    private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
         if (sceneSn != TEST_SCENE_SN) return emptyList()
         return INITIAL_SCENE_301_MONSTERS.filter { spawn ->
             val dx = spawn.x - centerX
             val dz = spawn.z - centerZ
-            dx * dx + dz * dz <= 100f * 100f
+            dx * dx + dz * dz <= radius * radius
         }
+    }
+
+    private fun scSceneObjectLeaveView(ids: List<Long>): ByteArray = Proto.message {
+        ids.forEach { int64(2, it) }
     }
 
     private fun scSceneObjectEnterView(monsters: List<SceneMonsterSpawn>): ByteArray = Proto.message {
