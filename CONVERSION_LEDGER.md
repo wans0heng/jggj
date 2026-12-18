@@ -467,3 +467,14 @@
 - Android `GameTcpProtocolServer.kt` 登录日志只记录 UID 长度、Token 是否存在和账号 ID；`ClientGatewayProtocol.kt` 只记录 Token 长度，不输出 Token 内容。
 - field 23 测试提交 `35d8b42b3ee0de4166953f25deace02354c076da` 的 CI run `50385515416` 正在执行；截至本次检查，协议契约检查已通过，注册专项测试仍在执行，完整单测和 APK 构建尚未开始。APK build run `50385515364` 也在执行。
 - 以上均为代码/日志审计与 CI 过程证据，不代表 Android 真机客户端登录或网页账号桥接验收完成。
+
+
+### 2026-12-19：网关请求链、凭据日志风险与 CI 完成
+
+- 归档 `gateway_requests.log` / `GatewayHost.cs` / `ZxGateway/Program.cs` 显示请求链包含 `/getVersion`、`/login`、`/serverMaintenanceInfo`；网关代码还实现 `/recommendserverlist` 和 `/rolelist`，但日志不足以证明所有接口在每次启动中均成功调用。
+- 发现旧 C# 网关将完整 request target 写入日志，导致登录 query 中 Token 明文进入 `gateway_requests.log`；旧网关虽读取客户端 token 参数，但登录响应代码未校验该 token。未将任何 Token 值复制进台账。
+- Android 网关当前日志只记录 Token 长度；TCP 登录日志只记录 tokenPresent，不输出 Token 明文。
+- field 23 回归测试提交 `35d8b42b3ee0de4166953f25deace02354c076da` 的 CI `50385515416` 已全部通过：协议契约、注册专项测试、完整单测、Debug APK 构建及 artifact 上传。
+- CI artifact：`zx-server-0.5.21-ci-185`，SHA256 `000da1ff7c84d7dfcd8ecf95ec4a4f3d0ce623484e3bc4a5417f366b89660247`，有效期至 2027-01-17。
+- 同提交永久签名构建 workflow `50385515364` 成功，执行了永久签名 APK 构建和私有测试 Release 发布步骤；Actions artifact 因仓库配额耗尽跳过。Release 当前仍为 `testserver-v0.5.21`，资产文件名 `zx.server0.5.21.apk`。
+- 这些 CI 结果不代表真机安装、真实 SDK 身份验证或网页账号接入已验收。
