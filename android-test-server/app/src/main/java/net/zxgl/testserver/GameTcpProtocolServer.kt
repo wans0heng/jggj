@@ -29,6 +29,7 @@ class GameTcpProtocolServer(
 
         private const val CS_LOGIN = 30101
         private const val CS_ACCOUNT_RECONNECT = 30103
+        private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_CHARACTER_QUERY = 30201
         private const val CS_CHARACTER_CREATE = 30203
         private const val CS_CHARACTER_LOGIN = 30207
@@ -40,6 +41,7 @@ class GameTcpProtocolServer(
 
         private const val SC_LOGIN = 30102
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
+        private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_CHARACTER_QUERY = 30202
         private const val SC_CHARACTER_CREATE = 30204
         private const val SC_CHARACTER_LOGIN = 30208
@@ -115,8 +117,9 @@ class GameTcpProtocolServer(
             val output = client.getOutputStream()
             var activeAccountId: Long? = null
             var activeRoleId: Long? = null
+            var closeAfterLogout = false
             try {
-                while (running.get() && !client.isClosed) {
+                while (running.get() && !client.isClosed && !closeAfterLogout) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
                     val frameLength = uint32(lengthBytes, 0)
                     if (frameLength < HEADER_SIZE || frameLength > MAX_FRAME_SIZE) {
@@ -162,6 +165,15 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "CSAccountReconnect 拒绝：roleId=" + humanId + " result=" + resultCode)
                             }
                             send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
+                        }
+                        CS_ACCOUNT_LOGOUT -> {
+                            // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
+                            val roleId = activeRoleId
+                            activeRoleId = null
+                            activeAccountId = null
+                            send(output, SC_ACCOUNT_LOGOUT, Proto.message { int32(1, 0) })
+                            ServerLog.add(context, "处理 CSAccountLogout：roleId=" + (roleId ?: 0L) + "，返回成功并关闭连接")
+                            closeAfterLogout = true
                         }
                         CS_CHARACTER_QUERY -> {
                             val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
