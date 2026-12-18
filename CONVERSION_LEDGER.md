@@ -748,3 +748,14 @@
 - 因此TCP连接成功回调→GameState分支→CSLogin.SafeAction→LoginMod.OnCSLogin→构造CSLogin→Functions.Net.Send 的静态事件链已有证据。仍未确认 Send 委托实际绑定目标、选服后状态迁移到LOGIN/角色态、30101真机到达及30201/角色返回完整链。
 - CI更正：Android Test Server CI run #214（50404035530）最终 cancelled、无artifact；分页APK构建 run #545（50404048361）成功，但不能替代测试CI或真机登录验收。
 - 详细审计：`analysis/2026-12-19-cslogin-delegate-and-ci-state-reconciliation.md`。
+
+
+### 2026-12-19：客户端认证、选服与 TCP 发送集成缺口汇总
+
+- 复核当前已审计 ClientPatch（SHA-256 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`）：`OnGatewayLogin`仅缓存成功响应中的 UID；`RewriteDirectoryUrl`仅补全缺失/空的 UID query。该补丁未注入 Bearer 请求头，也未实现账号密码提交或 TCP 地址改写。
+- 同构建 ILRuntime证据确认 `LoginMod.OnCSLogin`构造CSLogin并写入UID/Token，调用 `Functions.Net.Send.Invoke`；ARM64反汇编确认 `NetMod.Send` RVA `0x12CE380`调用 `TcpClient.Send` RVA `0xFAD044`，后续进入 `WriteBuffer` RVA `0xFACE18`。
+- 仍未证明 `Functions.Net.Send` 静态委托具体绑定到 `NetMod.Send`；原版 `roleList` 是否携带Bearer仍未知，选服回调是否切换到LOGIN也未确认。
+- `ServerDataMgr.SetSelectServerData(ServerData)`只赋值 `curServerData`，不能替代选服确认和状态机；不得强制设置GameState。
+- 服务端Bearer-only `/roleList` 与短期票据校验保持不变，不恢复UID免密。客户端下一阶段需在HTTPS账号密码登录后，将服务端票据同时用于roleList Bearer头和CSLogin field4，field3使用票据绑定UID，并走原版选服确认流程。
+- 详细报告：`analysis/2026-12-19-client-auth-server-selection-integration-gap-review.md`，报告提交 `c786df073418666ce99b87a59c7a82b58e0982f0`。
+- 本轮仅静态证据汇总与文档提交；没有改业务代码、没有触发CI、没有构建APK、没有真机登录验证。
