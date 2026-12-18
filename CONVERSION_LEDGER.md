@@ -612,3 +612,13 @@
 - 因此当前阻塞不是注册问题：注册已真机成功；是网关 HTTP 登录方式与原版客户端 GET 请求不兼容。不能简单把 GET 改成 UID 免密，也不能假设 SDK token 可直接信任。
 - 下一步应完成客户端 `LoginMod` 的 URL 构造分支、SDK callback 参数、网关响应解析与 `OnCSLogin` Token 来源的数据流闭环；随后设计可信 SDK 身份映射/密码账号绑定方案。若无法验证 SDK token 签发方，本地网关不能仅凭客户端传来的任意 token 发放 UID。
 - 当前提交 c68f26d83c0b9c371765dbe94a9b1ecbcadd7d2b 仅增加 GET 请求参数结构脱敏日志；尚未获得用户安装诊断版后的该日志，也未实现 GET 登录放行。无真机登录成功声明。
+
+
+### 2026-12-19：Android SDK 登录回调补充证据
+
+- 从已提交的 JADX 提取报告 `analysis/client-jadx-relevant.txt` 复核 `com/longtugame/rjsdk/BaseSDK.java`：`BaseSDK.Login()` 调用 `XYSdk.login(...)`；成功回调 `onLoginSuccess(XYUserInfo xyUserInfo)` 将 `xyUserInfo.token` 写入 JSON 的 `token` 字段，再通过 `UnityPlayer.UnitySendMessage(..., LOGIN, ...)` 回传 Unity。
+- 同一提取报告显示 `XYSDK_uid` 被平台角色上报接口单独使用。当前证据没有证明它就是网关 GET 参数 `uid` 的来源，也没有证明它与网页注册用户名 `123456` 有绑定关系。
+- 这使得 GET 中的 token 与 Android SDK 登录回调字段具有一致性，但尚未闭环证明该回调值就是这次 GET 的 token 参数；更没有证据证明本地游戏网关能够验证其签名、签发方、受众或有效期。不能据此接受任意客户端 token，也不能恢复 UID 免密。
+- 新报告：`analysis/2026-12-19-android-sdk-login-callback-evidence.md`。
+- 工作流限制：仓库有 `.github/workflows/map-sdk-login-methods.yml`（workflow_dispatch），但当前连接的 GitHub 工具没有启动 workflow 的动作；旧运行 `50231655771` 的 artifact 已不可取回。本轮仅复核已提交的 JADX/IL2CPP 文本提取，不声称重新运行分析或解出方法体。
+- 状态：仅静态报告与台账提交；没有改动认证行为、没有构建 APK、没有触发 CI、没有新增真机登录验证。下一步继续追 Unity/ILRuntime 回调消费者、GET URL 参数构造、网关响应解析，以及 `OnCSLogin.Token` 的赋值来源。
