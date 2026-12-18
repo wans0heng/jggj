@@ -1366,21 +1366,28 @@ class GameTcpProtocolServer(
      * conf_Item table; main bag type 1 uses conf_Stash.sn=1 (30 slots).
      */
     private fun scInitRoleDetail(roleId: Long): ByteArray {
-        val page = Proto.message {
-            int32(1, 0)
-            int32(2, 30)
-            int32(3, 1)
+        // Match the four initial DItemBag descriptors in ZxGame/Build60001.cs.
+        fun bag(type: Int, gridNum: Int? = null, unlockCount: Int = 0): ByteArray {
+            val encoded = Proto.message {
+                int32(1, type)
+                if (gridNum != null) {
+                    bytes(2, Proto.message {
+                        int32(1, 1) // pageId
+                        int32(2, gridNum)
+                        int32(3, unlockCount)
+                    })
+                }
+            }
+            return encoded
         }
         val items = database.listInventory(roleId)
-        val bag = Proto.message {
-            int32(1, 1)
-            bytes(2, page)
-            items.forEach { bytes(3, dItemBytes(it)) }
-        }
         return Proto.message {
-            bytes(1, bag)
+            bytes(1, bag(1, 48, 0))
+            bytes(1, bag(2, 30, 0))
+            bytes(1, bag(10))
+            bytes(1, bag(3, 48, 1))
             // SCInitRoleDetailData field 4 is repeated DItemUseInfo.
-            // Field 10 is the singular DUnionLoginInfo message, not a use-info list.
+            // Field 10 is the singular DUnionLoginInfo message.
             items.forEach { item ->
                 bytes(4, Proto.message {
                     int32(2, item.itemSn)
