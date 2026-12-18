@@ -589,18 +589,42 @@ class GameTcpProtocolServer(
                             }
                         }
                         CS_QUERY_SCENE_SUB_LINE -> {
-                            val sceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
-                            val page = Proto.readVarintField(payload, 2) ?: 0L
-                            ServerLog.add(context, "处理 CSQuerySceneSubLine：sceneSn=$sceneSn page=$page；返回单条测试线路")
-                            send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine())
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                ServerLog.add(context, "拒绝 CSQuerySceneSubLine：当前 TCP 会话尚未成功登录角色")
+                            } else {
+                                val requestedSceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
+                                val page = Proto.readVarintField(payload, 2) ?: 0L
+                                if (requestedSceneSn.toInt() == currentSceneSn) {
+                                    ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page")
+                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine())
+                                } else {
+                                    ServerLog.add(context, "拒绝 CSQuerySceneSubLine：请求场景不匹配 requested=$requestedSceneSn active=$currentSceneSn")
+                                }
+                            }
                         }
                         CS_QUERY_SUB_LINE_LOAD -> {
-                            ServerLog.add(context, "处理 CSQuerySubLineLoad：返回当前测试线路状态")
-                            send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                ServerLog.add(context, "拒绝 CSQuerySubLineLoad：当前 TCP 会话尚未成功登录角色")
+                            } else {
+                                ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
+                                send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
+                            }
                         }
                         CS_GET_MAGIC_INFO -> {
-                            ServerLog.add(context, "处理 CSGetMagicInfo：返回一个已配置的初始技能槽")
-                            send(output, SC_GET_MAGIC_INFO, scGetMagicInfo())
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                ServerLog.add(context, "拒绝 CSGetMagicInfo：当前 TCP 会话尚未成功登录角色")
+                            } else {
+                                val role = database.findRoleById(roleId)
+                                if (role == null) {
+                                    ServerLog.add(context, "拒绝 CSGetMagicInfo：角色记录不存在 roleId=$roleId")
+                                } else {
+                                    ServerLog.add(context, "处理 CSGetMagicInfo：roleId=$roleId，返回已配置的初始技能槽")
+                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo())
+                                }
+                            }
                         }
                         CS_CLIENT_PATCH_TEST -> {
                             val sequence = Proto.readVarintField(payload, 1)?.toInt() ?: 0
