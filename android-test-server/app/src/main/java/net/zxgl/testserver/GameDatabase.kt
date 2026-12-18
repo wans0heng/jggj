@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 9
+        private const val DATABASE_VERSION = 10
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -166,6 +166,16 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL(
+            """CREATE TABLE role_magic (
+                role_id INTEGER NOT NULL,
+                magic_sn INTEGER NOT NULL,
+                level INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, magic_sn),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE role_data (
                 role_id INTEGER NOT NULL,
                 data_key TEXT NOT NULL,
@@ -266,6 +276,19 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     value TEXT NOT NULL,
                     updated_at INTEGER NOT NULL,
                     PRIMARY KEY(role_id, data_key),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+
+        if (oldVersion < 10 && newVersion >= 10) {
+            db.execSQL(
+                """CREATE TABLE role_magic (
+                    role_id INTEGER NOT NULL,
+                    magic_sn INTEGER NOT NULL,
+                    level INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, magic_sn),
                     FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 )"""
             )
@@ -472,6 +495,23 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    fun getMagicLevel(roleId: Long, magicSn: Int): Int = readableDatabase.rawQuery(
+        "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
+        arrayOf(roleId.toString(), magicSn.toString())
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
+
+    fun setMagicLevel(roleId: Long, magicSn: Int, level: Int): Boolean {
+        if (roleId <= 0L || magicSn <= 0 || level <= 0) return false
+        return writableDatabase.insertWithOnConflict(
+            "role_magic", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("magic_sn", magicSn)
+                put("level", level)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
     /**
      * Stores domain-specific role state as JSON, matching the reference server's
      * role_data(role_id, key, value) contract. Callers own JSON schema/versioning.
