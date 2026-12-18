@@ -1379,12 +1379,20 @@ class GameTcpProtocolServer(
         }
         return Proto.message {
             bytes(1, bag)
+            // SCInitRoleDetailData field 4 is repeated DItemUseInfo.
+            // Field 10 is the singular DUnionLoginInfo message, not a use-info list.
             items.forEach { item ->
-                bytes(10, Proto.message {
+                bytes(4, Proto.message {
                     int32(2, item.itemSn)
                     int32(3, 0)
                 })
             }
+            bytes(10, Proto.message {
+                int64(1, 0L)
+                int64(3, 0L)
+                int32(4, 0)
+                int32(6, 0)
+            })
         }
     }
 
