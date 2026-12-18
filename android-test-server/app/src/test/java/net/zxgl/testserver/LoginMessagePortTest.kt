@@ -26,6 +26,34 @@ class LoginMessagePortTest {
         assertEquals("sn", decoded.SnId); assertEquals(Long.MIN_VALUE, decoded.Seed)
     }
 
+
+    @Test fun csLoginIdentityReadsUidAndTokenWhileSkippingUnknownWireFields() {
+        // Unknown field 30 as varint, 31 as fixed64, 32 as bytes, 33 as fixed32.
+        val payload = byteArrayOf(
+            0xF0.toByte(), 0x01, 0x07,
+            0xF9.toByte(), 0x01, 1, 2, 3, 4, 5, 6, 7, 8,
+            0x82.toByte(), 0x02, 0x02, 0x41, 0x42,
+            0xED.toByte(), 0x02, 9, 8, 7, 6,
+            0x1A, 0x03, 0x75, 0x69, 0x64,
+            0x22, 0x05, 0x74, 0x69, 0x63, 0x6B, 0x65, 0x74
+        )
+        val identity = CSLoginIdentity.parse(payload)
+        assertEquals("uid", identity.uid)
+        assertEquals("ticket", identity.token)
+    }
+
+    @Test fun csLoginIdentityUsesLastNonEmptyUidAndDoesNotExposeMissingToken() {
+        val payload = byteArrayOf(
+            0x1A, 0x03, 0x6F, 0x6C, 0x64,
+            0x1A, 0x00,
+            0x1A, 0x03, 0x6E, 0x65, 0x77
+        )
+        val identity = CSLoginIdentity.parse(payload)
+        assertEquals("new", identity.uid)
+        assertEquals("", identity.token)
+        assertEquals("guest", CSLoginIdentity.parse(byteArrayOf()).uid)
+    }
+
     @Test fun scLoginRoundTripsAndKeepsOptionalPresence() {
         val source=SCLogin().apply {
             ResultCode=-1; ResultReason="denied"; BanEndTime=123456789L
