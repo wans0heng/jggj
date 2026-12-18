@@ -27,7 +27,7 @@ class CSCharacterCreate {
         if(hasHairId)w.int32(5,hairIdValue)
     }
     fun toByteArray()=ProtoWireRuntime.Writer().also{writeTo(it)}.toByteArray()
-    fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:return){
+    internal fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:return){
         10L->{nameValue=r.readString();hasName=true}
         16L->{characterSnValue=r.readInt32();hasCharacterSn=true}
         26L->{hasCharacterDiy=true;val n=r.pushLimit(r.readRawVarint32().toInt());val m=DCharacterDiy();m.mergeFrom(r);r.popLimit(n);characterDiyValue=m}
