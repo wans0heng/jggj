@@ -908,3 +908,13 @@
 - 工作流修改提交：`0b8eb8003a338979de294166e28a8e130cea7771`。push将触发新一轮静态提取；待Actions产物核对后再判断AssetMod是否实际加入ModuleMgr，不能仅凭TypeInfo读取下结论。
 - 详细方法归属报告：`analysis/2026-12-19-assetmod-xref-method-ownership-run5.md`，提交 `278c779f02375d3b6f46943fd530e32f5971b686`。
 - 本轮未修改服务端认证/游戏协议代码，没有构建APK、部署或真机登录测试。
+
+
+### 2026-12-19：AssetMod 确认是 Main.createModules 的第十一个注册模块
+- GitHub Actions Run #6（50413200970）成功，artifact `modulemgr-registration-lifecycle`（ID 17278780175，SHA-256 `1f46cf3733efc4c08e60bb3e820cb43d3974295db5c81b904e6486a44dc33dcd`）包含完整 `create-modules.txt`。
+- 对完整反汇编逐条统计，`ModuleMgr.AddModule`（RVA 0x12BC8E8）共有11个注册入口：10个BL和1个函数尾部B尾调用。前十个已映射模块保持不变；AssetMod的GOT TypeInfo槽0x03250DD8在RVA 0x10CB2F4读取，其static_fields[0]对象最终于RVA 0x10CB368传入AddModule；GridBuildMgr在RVA 0x10CB3EC通过尾调用注册。
+- 因此正确注册顺序为InputMod、NetMod、SoundMod、ServerTimeMod、TimerMod、MainHeroMod、WaterReflectionProbeMod、AnimationCurveMod、DownloadMod、AssetMod、GridBuildMgr。此前“十个注册槽”的报告不完整，现已由完整函数反汇编纠正。
+- 关键报告：`analysis/2026-12-19-assetmod-eleventh-module-registration-confirmed.md`，提交 `c27bbaadae83cebdfe8beebc37c77485746a1aed`。
+- 发现artifact中的摘要脚本转义错误（未能正确提取匹配行，且换行字面化）；完整create-modules.txt本身无此问题，结论直接来自原始反汇编。已修复工作流正则、换行处理，并同时纳入BL/B尾调用：工作流提交 `086143f853f818d5a7a2e86e2dc40fadf3c82ed1`。
+- 下一步追踪AssetMod静态构造器的单例对象写入、生命周期回调及CDN/ILRuntime加载入口；不能仅凭注册关系推断其负责加载script_lib_ILProject。
+- 本轮未修改服务端认证或游戏协议业务代码；没有构建APK、部署或登录测试。
