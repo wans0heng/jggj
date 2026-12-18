@@ -116,62 +116,67 @@ jobs:
           aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
 
-      - name: Inspect candidate Unity runtime bundle statically
+      - name: Inspect all Unity runtime bundles statically
         if: always()
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           set -e
           python3 -m pip install --quiet UnityPy
           python3 - <<'PY'
-          import zipfile, pathlib, hashlib, re
+          import zipfile, pathlib, hashlib, re, struct, collections
           apk=zipfile.ZipFile("work/client.apk")
-          target="assets/a9902510919229aa1a20578c3c96d037.bundle"
-          lines=["# Static inspection of candidate Unity runtime bundle",""]
-          try:
-            raw=apk.read(target)
-          except KeyError:
-            lines.append("Target bundle not found in APK.")
-            pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text("\n".join(lines)+"\n")
-            raise SystemExit(0)
-          p=pathlib.Path("work/candidate-runtime.bundle")
-          p.write_bytes(raw)
-          lines += [f"- APK entry: {target}",f"- Size: {len(raw)} bytes",
-                    f"- SHA-256: {hashlib.sha256(raw).hexdigest()}",
-                    "- Inspection: serialized object metadata and TextAsset bytes only; no embedded code was executed.",""]
-          try:
-            import UnityPy
-            env=UnityPy.load(str(p))
-            lines.append(f"- Serialized objects: {len(env.objects)}")
-            marker=re.compile(rb"CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame",re.I)
-            for i,obj in enumerate(env.objects):
-              typ=getattr(getattr(obj,"type",None),"name",str(getattr(obj,"type","unknown")))
-              try:
-                data=obj.read()
-                name=str(getattr(data,"name",""))
-              except Exception as e:
-                lines.append(f"- object {i}: type={typ}; read_error={type(e).__name__}")
-                continue
-              lines.append(f"- object {i}: type={typ}; name={name!r}")
-              if typ=="TextAsset":
-                blob=getattr(data,"script",b"")
-                if isinstance(blob,str): blob=blob.encode("utf-8","ignore")
-                if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
-                blob=bytes(blob)
-                lines.append(f"  - TextAsset byte length: {len(blob)}")
-                lines.append(f"  - TextAsset first 32 bytes: {blob[:32].hex()}")
-                lines.append(f"  - TextAsset SHA-256: {hashlib.sha256(blob).hexdigest()}")
-                hits=sorted(set(x.decode("ascii","ignore") for x in marker.findall(blob)))
-                lines.append("  - protocol/runtime markers: "+(", ".join(hits) if hits else "none"))
-                if blob:
-                  out=pathlib.Path("work")/f"bundle-textasset-{i}-{hashlib.sha256(blob).hexdigest()[:12]}.bin"
-                  out.write_bytes(blob)
-                  lines.append(f"  - raw TextAsset saved for static follow-up: {out.name}")
-                if blob[:2]==b"MZ":
-                  lines.append("  - PE/DOS header detected in TextAsset bytes")
-          except Exception as e:
-            lines.append(f"- UnityPy inspection failed: {type(e).__name__}: {e}")
-          report="\n".join(lines)+"\n"
+          candidates=[n for n in apk.namelist() if n.startswith("assets/") and n.lower().endswith(".bundle")]
+          candidates=sorted(candidates, key=lambda n: (-apk.getinfo(n).file_size,n))
+          lines=["# Static inspection of all Unity runtime bundles","","- Scope: every assets/*.bundle entry in the original APK, capped at 250 largest entries.",
+                 "- Method: UnityPy serialized-object metadata and raw TextAsset bytes only; no embedded code is executed.",
+                 f"- Bundle entries found: {len(candidates)}",""]
+          marker=re.compile(rb"CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID",re.I)
+          totals=collections.Counter()
+          saved=[]
+          for idx,name in enumerate(candidates[:250]):
+            info=apk.getinfo(name)
+            try:
+              raw=apk.read(name)
+              digest=hashlib.sha256(raw).hexdigest()
+              p=pathlib.Path("work")/("bundle-scan-"+str(idx)+".bundle")
+              p.write_bytes(raw)
+              import UnityPy
+              env=UnityPy.load(str(p))
+              obj_types=collections.Counter()
+              details=[]
+              for oi,obj in enumerate(env.objects):
+                typ=getattr(getattr(obj,"type",None),"name",str(getattr(obj,"type","unknown")))
+                obj_types[typ]+=1
+                try:
+                  data=obj.read()
+                  objname=str(getattr(data,"name",""))
+                except Exception as e:
+                  details.append(f"obj{oi}:{typ}:read_error={type(e).__name__}")
+                  continue
+                if typ=="TextAsset":
+                  blob=getattr(data,"script",b"")
+                  if isinstance(blob,str): blob=blob.encode("utf-8","ignore")
+                  if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
+                  blob=bytes(blob)
+                  hits=sorted(set(x.decode("ascii","ignore") for x in marker.findall(blob)))
+                  details.append(f"TextAsset[{oi}] name={objname!r} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()} head={blob[:24].hex()} markers={','.join(hits) if hits else '-'}")
+                  if blob:
+                    out=pathlib.Path("work")/f"allbundle-{idx}-textasset-{oi}-{hashlib.sha256(blob).hexdigest()[:12]}.bin"
+                    out.write_bytes(blob)
+                    saved.append((name,out.name,len(blob),hashlib.sha256(blob).hexdigest()))
+                elif typ in ("MonoScript","MonoBehaviour"):
+                  details.append(f"{typ}[{oi}] name={objname!r}")
+              totals.update(obj_types)
+              lines.append(f"## {name}")
+              lines.append(f"- bytes={len(raw)} sha256={digest} objects={len(env.objects)} types={dict(obj_types)}")
+              lines.extend("- "+d for d in details[:80])
+              if not details: lines.append("- No TextAsset/MonoScript/MonoBehaviour detail objects.")
+            except Exception as e:
+              lines += [f"## {name}",f"- bytes={info.file_size} - UnityPy error: {type(e).__name__}: {str(e)[:300]}"]
+          lines += ["","## Aggregate object types",str(dict(totals)),"","## Non-empty TextAssets saved for in-run static follow-up"]
+          lines += [f"- {n} -> {p} ({size} bytes, sha256={sha})" for n,p,size,sha in saved] or ["- None"]
+          report="\\n".join(lines)+"\\n"
           pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text(report)
           print(report)
           PY
