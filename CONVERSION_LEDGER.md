@@ -667,3 +667,12 @@
 - 影响：不接受旧 zxlt2 字符串作为 Kotlin 票据，不开放 GET UID/token 免密；保持 30101 服务端短期票据验证。30103 未来需单独实现绑定 accountId + roleId 的可撤销重连票据。Kotlin /roleList 继续按认证账号真实查角色，不模仿旧 C# 空列表占位。
 - 详细分析追加至 analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md。
 - 本轮仅静态源码核查和文档提交；没有修改认证代码、没有触发 CI、没有构建 APK 或真机测试。
+
+
+### 2026-12-19：角色列表与进入角色 TCP 协议核查
+
+- 从原始 `ZxGame/Program.cs` 主消息分发确认：30201 → HandleCharQuery、30203 → HandleCharCreate、30207 → HandleCharLogin；30103 → HandleAccountReconnect。
+- 30201 角色列表处理按 `sess.Uid` 调用 RoleDb.ListByUid，构造 30202 返回；这是真正的游戏 TCP 角色列表。旧 HTTP `/rolelist` 固定空数组只是网关占位接口，不能与 TCP 30201/30202 混淆。
+- 30203 创建角色使用认证会话 UID 调用 RoleDb.Create；30207 的 CSCharacterLogin field 1 是 int64 roleId，服务端验证角色存在、删除保护期和 UID 属主后才恢复角色状态进入世界。保留角色属主检查，但会话 UID 必须来自可信认证。
+- 原始 Login.cs 注释提到断线后客户端通过新 TCP 连接发送 30103，入口名 LoginMod.OnCSAccountReconnect，结果消费名 LoginMod.OnSCAccountReconnectResult；注释称携带 uid/token/humanId。但 handler 实际只读取 UID field 3 和 HumanId field 12，不验证 Token field 4。该注释不能替代直接解出客户端 ILRuntime 方法体。
+- 详细证据已追加至 `analysis/2026-12-19-source-zip-csharp-kotlin-login-audit.md`。本轮仅静态分析和文档记录，没有认证代码改动、CI、APK或真机验证。
