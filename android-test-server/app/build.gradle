@@ -23,7 +23,15 @@ android {
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.stable
+            // Use the permanent signing key only when all credentials and the keystore are present.
+            // Otherwise let Android Gradle Plugin use its standard debug keystore for CI test artifacts.
+            def hasStableSigning = System.getenv("ZX_KEYSTORE_PASSWORD") &&
+                System.getenv("ZX_KEY_ALIAS") &&
+                System.getenv("ZX_KEY_PASSWORD") &&
+                rootProject.file("signing/release-keystore.keystore").exists()
+            if (hasStableSigning) {
+                signingConfig signingConfigs.stable
+            }
         }
     }
 
