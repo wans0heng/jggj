@@ -966,6 +966,34 @@ class GameTcpProtocolServer(
         int32(11, item.quality)
     }
 
+    /**
+     * SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT (37401).
+     * Outer field 1 is DEquipCommon; its field 1 repeats DEquipSlotInfo.
+     * DEquipSlotInfo: 1=slotId, 2=stateBits, 3=itemId, 4=itemSn, 5=refineLv.
+     * Include touched empty slots so the client clears removed equipment.
+     */
+    private fun scEquipmentSnapshot(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
+        val slots = sortedMapOf<Int, GameDatabase.EquippedItem>()
+        database.listEquipment(roleId).forEach { slots[it.slotId] = it }
+        val slotIds = (slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
+        if (slotIds.isEmpty()) slotIds.add(0)
+        val common = Proto.message {
+            slotIds.forEach { slotId ->
+                val equipped = slots[slotId]
+                bytes(1, Proto.message {
+                    int32(1, slotId)
+                    int32(2, if (equipped != null) 1 else 0)
+                    if (equipped != null) {
+                        int64(3, equipped.itemId)
+                        int32(4, equipped.itemSn)
+                        int32(5, equipped.refineLevel)
+                    }
+                })
+            }
+        }
+        return Proto.message { bytes(1, common) }
+    }
+
     private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
         when {
             change.isDeleted -> bytes(3, Proto.message { int64(1, change.item.itemId) })
