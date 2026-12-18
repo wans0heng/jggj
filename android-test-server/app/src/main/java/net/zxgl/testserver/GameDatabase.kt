@@ -377,40 +377,43 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     /** Creates a web-registered account. Passwords are stored only as PBKDF2 hashes. */
     fun registerWebAccount(username: String, password: CharArray): Boolean {
-        require(username.matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号需为4-24位字母、数字或下划线" }
-        require(password.size in 8..72) { "密码长度需为8-72位" }
-        val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
-        val spec = javax.crypto.spec.PBEKeySpec(password, salt, 160_000, 256)
-        val hash = try {
-            javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                .generateSecret(spec).encoded
-        } finally {
-            spec.clearPassword()
-            password.fill('\u0000')
-        }
-        val encode = { bytes: ByteArray -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
-        val now = System.currentTimeMillis()
-        val db = writableDatabase
-        db.beginTransaction()
+        var salt: ByteArray? = null
+        var hash: ByteArray? = null
+        var spec: javax.crypto.spec.PBEKeySpec? = null
         try {
-            val values = ContentValues().apply {
-                put("client_uid", "web:$username")
-                put("web_username", username)
-                put("password_salt", encode(salt))
-                put("password_hash", encode(hash))
-                put("created_at", now)
-                put("last_login_at", 0L)
-                put("status", 1)
+            require(username.matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号需为4-24位字母、数字或下划线" }
+            require(password.size in 8..72) { "密码长度需为8-72位" }
+            salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            spec = javax.crypto.spec.PBEKeySpec(password, salt, 160_000, 256)
+            hash = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            val encode = { bytes: ByteArray -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
+            val now = System.currentTimeMillis()
+            val db = writableDatabase
+            db.beginTransaction()
+            try {
+                val values = ContentValues().apply {
+                    put("client_uid", "web:$username")
+                    put("web_username", username)
+                    put("password_salt", encode(salt!!))
+                    put("password_hash", encode(hash!!))
+                    put("created_at", now)
+                    put("last_login_at", 0L)
+                    put("status", 1)
+                }
+                db.insertOrThrow("accounts", null, values)
+                db.setTransactionSuccessful()
+                return true
+            } catch (_: android.database.sqlite.SQLiteConstraintException) {
+                return false
+            } finally {
+                db.endTransaction()
             }
-            db.insertOrThrow("accounts", null, values)
-            db.setTransactionSuccessful()
-            return true
-        } catch (_: android.database.sqlite.SQLiteConstraintException) {
-            return false
         } finally {
-            db.endTransaction()
-            salt.fill(0)
-            hash.fill(0)
+            spec?.clearPassword()
+            password.fill('\u0000')
+            salt?.fill(0)
+            hash?.fill(0)
         }
     }
 
