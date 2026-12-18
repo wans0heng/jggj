@@ -8,11 +8,14 @@ internal object MoveSyncProtocol {
         try {
             ProtoWireRuntime.decode(moveInput).forEach { field ->
                 if (field.number !in 1..4) return@forEach
+                // 60102: fields 1..4 are pos/velocity/faceDir/moveType.
+                // 60103: field 1 is role ID, so movement fields shift to 2..5.
+                val outputField = field.number + 1
                 when (val value = field.value) {
-                    is ProtoWireRuntime.Value.Varint -> writer.int64(field.number, value.value)
-                    is ProtoWireRuntime.Value.Fixed64 -> writer.double(field.number, Double.fromBits(value.value))
-                    is ProtoWireRuntime.Value.Bytes -> writer.bytes(field.number, value.value)
-                    is ProtoWireRuntime.Value.Fixed32 -> writer.float(field.number, Float.fromBits(value.value))
+                    is ProtoWireRuntime.Value.Varint -> writer.int64(outputField, value.value)
+                    is ProtoWireRuntime.Value.Fixed64 -> writer.double(outputField, Double.fromBits(value.value))
+                    is ProtoWireRuntime.Value.Bytes -> writer.bytes(outputField, value.value)
+                    is ProtoWireRuntime.Value.Fixed32 -> writer.float(outputField, Float.fromBits(value.value))
                 }
             }
         } catch (_: Exception) {
