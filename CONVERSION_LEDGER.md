@@ -384,3 +384,13 @@
 - 代码已推送，等待 CI 与签名 APK 构建验证；没有进行双客户端真机同屏测试。构建通过也不等于真实客户端同屏行为已验证。
 
 - 验证结果（2026-12-19）：Android Test Server CI run `50381164777` 全部成功，包含协议静态检查、protobuf 单元测试（含新增 ScenePeerProtocolTest）、Debug APK 构建和测试 APK 上传；签名 APK workflow run `50381164757` 的永久签名构建、版本化 APK 和私有测试 Release 发布均成功。Actions artifact 上传按仓库配额策略跳过。以上不代表双客户端真机同屏验证。
+
+
+### 2026-12-19：60103 玩家移动同步移植
+
+- C# 源码 `ZxGame/Scene.cs` 的 `HandleMove`：对客户端 `60102` 原始 body 调用 `Build60001.BuildMoveSync(roleId, body)`，先向本人回显 `60103`，再经 `BroadcastMoveSync` 广播给同场景玩家；然后读取 field 1 起点更新权威位置。
+- C# `Build60001.BuildMoveSync` 字段契约：输出 field 1=roleId，原样转发客户端 field 1-4（curPos、velocity、faceDir、moveType），field 6=Unix 毫秒 double；忽略其他字段。遇到截断 varint/长度字段或非法 wire type 时退化为仅 roleId+服务器时间，不因畸形移动包丢失整条连接。
+- C# `HandleMoveStop`：保存终点后向同场景玩家广播 `60103`，field 1=roleId、field 2=终点 Vec3、field 3=零速度 Vec3，防止接收端继续按上一帧 velocity 滑动。
+- Kotlin 新增 `MoveSyncProtocol.kt`，按 C# wire 字段实现正常回显、忽略 field 5+、异常包最小帧回退和零速度停止帧；新增 `MoveSyncProtocolTest.kt` 覆盖字段转发、角色 ID/服务器时间、畸形包及停止终点。
+- `GameTcpProtocolServer.kt` 的 60102 handler 现在向本人回显并广播 60103 给同场景 peers；60104 handler 保存终点并广播零速度 60103。广播目标通过在线角色快照表筛选同场景玩家。
+- 代码已推送，等待 CI 和签名 APK 工作流。未进行双客户端真机移动同步测试；协议单元测试/构建通过不能替代客户端实际表现验证。
