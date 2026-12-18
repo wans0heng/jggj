@@ -1435,7 +1435,7 @@ class GameTcpProtocolServer(
         if (sns.distinct().size != sns.size) return 2
         if (sns.any { sn -> magicDefs[sn]?.let { it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
-            put(group.toString(), JSONArray().also { array -> sns.forEach(array::put) })
+            put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
         return if (database.saveRoleData(roleId, "magic_equip", root.toString())) 0 else 3
     }
