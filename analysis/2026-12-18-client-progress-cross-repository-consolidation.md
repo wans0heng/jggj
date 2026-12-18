@@ -111,3 +111,6 @@ Fixed the workflow to normalize `$$` to `$` for matching while preserving the or
 - Fix commit: `8b8884afe22078755f93655e2f19a385bdf33aa6`
 - Run 52 (`50304841261`) was started before this fix and therefore cannot validate it; at the time of the check it was still processing the 250-bundle scan.
 - A subsequent workflow run on the fix commit is required to confirm that targeted disassembly now finds and emits the registration/parser methods.
+
+
+A second related normalization fix was applied to the native cross-reference step: its symbol filter now normalizes Il2CppDumper's `$$` separator before matching `MsgParser$Parse`, `InitAllMsgType`, and `get_MessageID`, while preserving original symbols in output. Commit: `0aa686199bfb3ba7942c2edd8a100c54be754c46`. The pending analysis run created from the earlier workflow revision does not include this second fix; a later run must validate both corrections.
