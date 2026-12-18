@@ -525,3 +525,16 @@
 - 本次只完成数据库持久化层，不代表 HTTP 密码登录、/roleList 票据接口或 TCP 票据验证已接通。当前客户端仍不能凭该提交登录；后续需先核对原客户端登录与角色列表 JSON 契约，再接入票据接口，避免猜测响应字段破坏客户端解析。
 - 提交：`a07611958f29870823890ecb85a661639694855f`。
 - 验证状态：尚未取得该提交的 CI 结果；未做 Android 设备迁移实测。
+
+
+### 2026-12-19：密码登录与票据保护角色列表（HTTP 阶段）
+
+- `POST /login`（含 `/game/login` 别名）现在只接受 `application/x-www-form-urlencoded` 的 username/password，拒绝 GET/查询参数登录、重复/未知字段和超大请求体。
+- 服务端按注册用户名查凭证，使用 PBKDF2-HMAC-SHA256 验证；未知账号执行同轮数 dummy PBKDF2，账号不存在/密码错误/账号停用统一失败信息，不返回 UID。
+- 密码正确后签发短期随机票据，数据库只持久化摘要；登录响应沿用已从客户端协议恢复的原网关字段（ret/token/uid/server 等），uid 仅在密码验证成功后返回。
+- `GET /roleList`（含 `/game/roleList`）只接受 Authorization: Bearer 票据；服务端通过摘要解析账号身份，再查询该账号角色。忽略/不接受 URL 中的 uid 作为身份依据，保留原角色 JSON 字段 roleId/id/name/characterSn/profession/level/sid。
+- 登录/角色列表响应设置 no-store；不记录账号密码、明文票据或 UID。
+- 本次只接通 HTTP 登录和 HTTP 角色列表。TCP 30101 登录与 30103 重连仍保持拒绝，尚未把 HTTP 票据安全传入 TCP；因此不能宣称客户端已能进入游戏。
+- 安全限制：当前服务端 HTTP 端点不能在不可信网络明文传输密码。只允许可信隔离 LAN 测试，或部署 TLS 反向代理后使用；公网必须 HTTPS。
+- 代码提交：`64849af2f4f9e4130ffdb69c7c1f499ce8ccb412`（dummy PBKDF2），`ca6c519c75ed8b22466b2ac0070dd161270ead80`（HTTP 登录/角色列表）。
+- CI：Android Test Server CI #193（run `50390238444`）与签名构建 #523（run `50390238493`）已启动，结果待定；无设备实测。
