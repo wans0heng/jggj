@@ -951,3 +951,10 @@
 - `Main.OnILAssemblyLoadFinish` 从 RVA `0x10CB3F4` 开始；本次只截取到 `0x10CB5B0`，截断点仍在函数内部。已见其访问多个 TypeInfo 静态对象并调用 `0x1DF989C`、`0x16CCB94`、`0xF08B58` 等方法，但不能据此断言它下载/加载了 `script_lib_ILProject`。
 - 报告：`analysis/2026-12-19-assetmod-ctor-and-ilassembly-load-finish-run11.md`；提交 `cc3fe11db2b348804192030a3767f1fd152fb3d8`。
 - 下一步需从原始 dump 的方法边界定位完整 `OnILAssemblyLoadFinish`，并映射相关 RVA 与 AssetMod `+0x18` 字段。无APK构建、部署或登录测试。
+
+
+### 2026-12-19：扩展程序集加载完成回调反汇编区间
+- Run #50414177000 成功，但 artifact 中 `OnILAssemblyLoadFinish` 的反汇编在 `0x10CB5B0` 处截断，且该处仍在函数内部。
+- 已将工作流目标从 `0x10CB3F4–0x10CB5B0` 扩展到 `0x10CB3F4–0x10CBA00`，以覆盖已观察到的分支目标 `0x10CB868` 及后续清理/返回路径。
+- 新 Run #50414372611 queued，工作流修改提交 `914d9fb2049728526df9d5adea8bb2ec3f575d2f`。
+- 仍需结合 dump.cs 方法边界确认最终函数长度；扩展区间仅用于取证，不代表整个区间都属于同一个方法。
