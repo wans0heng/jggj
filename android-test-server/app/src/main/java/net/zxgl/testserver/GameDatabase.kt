@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 8
+        private const val DATABASE_VERSION = 9
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -166,6 +166,16 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL(
+            """CREATE TABLE role_data (
+                role_id INTEGER NOT NULL,
+                data_key TEXT NOT NULL,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, data_key),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE role_quest (
                 role_id INTEGER PRIMARY KEY,
                 quest_sn INTEGER NOT NULL,
@@ -246,6 +256,19 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 8 && newVersion >= 8) {
             db.execSQL("ALTER TABLE role_equipment ADD COLUMN bag_type INTEGER NOT NULL DEFAULT 1")
             db.execSQL("ALTER TABLE role_equipment ADD COLUMN page_id INTEGER NOT NULL DEFAULT 0")
+        }
+
+        if (oldVersion < 9 && newVersion >= 9) {
+            db.execSQL(
+                """CREATE TABLE role_data (
+                    role_id INTEGER NOT NULL,
+                    data_key TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, data_key),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
         }
 
     }
@@ -449,6 +472,31 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    /**
+     * Stores domain-specific role state as JSON, matching the reference server's
+     * role_data(role_id, key, value) contract. Callers own JSON schema/versioning.
+     */
+    fun loadRoleData(roleId: Long, key: String): String? {
+        if (roleId <= 0L || key.isBlank() || key.length > 128) return null
+        return readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = ? LIMIT 1",
+            arrayOf(roleId.toString(), key)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }
+
+    fun saveRoleData(roleId: Long, key: String, value: String): Boolean {
+        if (roleId <= 0L || key.isBlank() || key.length > 128 || value.length > 256_000) return false
+        val now = System.currentTimeMillis()
+        return writableDatabase.insertWithOnConflict(
+            "role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", key)
+                put("value", value)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
     fun getPosition(roleId: Long): RolePosition? = readableDatabase.rawQuery(
         "SELECT role_id, scene_sn, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
         arrayOf(roleId.toString())
