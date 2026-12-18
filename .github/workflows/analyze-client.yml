@@ -208,7 +208,27 @@ jobs:
               for target in targets:
                 for match in list(re.finditer(re.escape(target),raw,re.I))[:30]:
                   lines.append(re.sub(r"\s+"," ",raw[max(0,match.start()-250):match.end()+900])[:1100])
-          out.write_text("\n".join(lines)+"\n")
+          # Build a focused method index from Il2CppDumper script.json.
+          script=root/"script.json"
+          method_lines=["\\n===== FOCUSED IL2CPP METHOD INDEX ====="]
+          if script.exists():
+            raw=script.read_text(errors="ignore")
+            pattern=re.compile(r'"Name"\\s*:\\s*"([^"]+)"\\s*,\\s*"Signature"\\s*:\\s*"([^"]+)"')
+            terms=("GOEGame.Message.","GOEGame.NetMod","GOEGame.TcpClient","GOEGame.GameClient",
+                   "MsgParser","MessageID","ServerDataMgr","UI_LoginServer","LoginGateway",
+                   "CharacterQuery","CharacterLogin","CharacterCreate","SCInitRole","CSInitRole")
+            seen=set()
+            for match in pattern.finditer(raw):
+              name,sig=match.groups()
+              if any(term.lower() in name.lower() for term in terms) and name not in seen:
+                method_lines.append(name+" | "+sig)
+                seen.add(name)
+                if len(method_lines)>=2500: break
+            method_lines.append("Unique matching methods: "+str(len(seen)))
+          else:
+            method_lines.append("script.json unavailable")
+          lines.extend(method_lines)
+          out.write_text("\\n".join(lines)+"\\n")
           print(out.read_text()[:24000])
           PY
 
