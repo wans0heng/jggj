@@ -57,7 +57,20 @@ internal sealed class ServerRuntime : IHostRuntime
             };
 
             var resourceRoot = Environment.GetEnvironmentVariable("ZX_RESOURCE_DIR");
-            if (string.IsNullOrWhiteSpace(resourceRoot)) resourceRoot = _paths.Content;
+            if (string.IsNullOrWhiteSpace(resourceRoot))
+                resourceRoot = ServerPreferences.GetResourceDirectory(global::Android.App.Application.Context);
+            if (string.IsNullOrWhiteSpace(resourceRoot))
+            {
+                resourceRoot = _paths.Content;
+                ServerLog.Warn("尚未选择独立的游戏更新资源目录；8787 暂时使用服务端私有 Content。请在主页选择包含客户端资源的共享存储目录。");
+            }
+            else
+            {
+                resourceRoot = Path.GetFullPath(resourceRoot);
+                if (!Directory.Exists(resourceRoot) || !OperatingSystem.IsAndroidVersionAtLeast(30) ||
+                    !global::Android.OS.Environment.IsExternalStorageManager())
+                    throw new DirectoryNotFoundException("已选择的客户端资源目录不可访问，请重新选择并授予文件访问权限：" + resourceRoot);
+            }
             var resourceVersion = Environment.GetEnvironmentVariable("ZX_RESOURCE_VERSION");
             _resourceUpdate = new OriginalResourceUpdateServer(resourceRoot, resourceVersion);
             _resourceUpdate.Start();
