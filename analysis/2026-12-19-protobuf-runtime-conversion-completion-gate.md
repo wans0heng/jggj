@@ -207,3 +207,14 @@ Android Test Server CI #37（run `50348395386`）最终结论：**success**。
 - 已修正测试断言：将 messageHeader 实际长度与 tag size + length-prefix size 比较；保留 `computeMessageSize` 对完整消息（包含payload）的独立含义。修复提交：`2ee716135a6e7e45d49c38f91d6a5527391f58dc`。
 - APK workflow #366（run 50350631205）仍失败于 `:app:packageDebug`，日志明确为 keystore password incorrect。编译阶段成功；签名密钥/密码未更换，正式 APK 尚未产出。
 - 下一步：等待修正后的 CI 重跑，确认 25 项测试全通过；签名问题另行处理，不与代码测试混为一谈。
+
+
+## ByteString 消息字段调用点审计（2026-12-19）
+
+已直接检查重新解压的原始 C# `ByteString.cs`、`ICodedStreams.cs`、`CodedInputStream.cs`、`CodedOutputStream.cs`，并搜索整个 `ZxProtocol`：
+
+- 原始接口的 `ReadBytes(ref ByteString)` 与 `WriteBytes(..., ByteString)` 使用不可变 ByteString，不是通用 byte[] 字段。
+- 重复字段 `ReadBytesArray` / `WriteBytesArray` 的元素同样为 ByteString。
+- 已定位到多类真实消息字段使用，包括 `SCResponseRankListByType`（重复 RankData 与 SelfRankData/FirstData）、`DFriendInvite.Icon`、`DTransactionRecord.Item`、`DPassenger.HumanData`、`DSceneRole.StageHumanData`、`DPlaybackMsg.Msg`、`DStaticObject.BelongRole` 等。
+- Kotlin `ProtoByteString` 已覆盖不可变复制、空值单例、相等/hash、索引访问；但 `ProtoWireRuntime.Reader/Writer` 目前仍以 ByteArray 作为 bytes API 类型，尚未提供 ByteString 读写重载，因此还不能宣称 ByteString 运行时迁移完成。
+- 下一阶段应先为 Reader/Writer 增加与 C# 同语义的 ByteString 标量/重复字段适配层，并用 C#真实消息字段样本验证；不要全局替换现有 ByteArray API，因为当前游戏服务端处理路径已有 ByteArray 调用。
