@@ -486,3 +486,14 @@
 - 所以目前不能从归档追踪 SDK 登录回调和 UID 的生成源，也不能确认原版客户端是否提供自定义 UID 入口。
 - 注意不同 protobuf 消息的相同 field number 语义互不通用；`CSAccountReconnect` field 23 的定义不能直接套用到 `CSLogin` field 23。
 - 下一步仍需有客户端 APK/脱敏 logcat 或真实网络抓包，才能确认 SDK 上游身份与网页登录桥接方案。
+
+
+### 2026-12-19：网页账号密码与测试 UID 自动建档边界复核
+
+- 复核 Android RegistrationWeb.kt、GameDatabase.kt、ClientGatewayProtocol.kt、CSLoginIdentity.kt 和 GameTcpProtocolServer.kt。
+- 网页注册将账号保存为 client_uid=web:<username>，PBKDF2-HMAC-SHA256（160,000 轮）摘要及随机 salt 入库；没有明文密码字段。
+- 当前 HTTP /login 从 query 取 UID 后直接调用 loginOrCreateAccount(uid)；该方法对任意非空 UID 自动建档/查找，不读取网页密码摘要。响应仍返回固定测试 ticket。
+- TCP 30101 CSLogin 也按 field 3 UID 自动建档/查找，field 4 token 不参与验证，随后返回成功登录响应。因此网页密码目前只在注册时存储，游戏登录路径没有密码校验；若客户端可直接指定 web:<username>，存在不经网页密码验证命中该账号的风险。
+- 参考 C# 服务端也采用 UID 自动建档、不验证 Token 的旧测试行为；未直接更改登录成功/失败协议，避免没有客户端失败码与重试行为证据时破坏旧版兼容。
+- 结论：当前仅适用于隔离私人测试网络，不能公网部署；网页注册账号尚未安全接入游戏登录。新增审计细节见 CLIENT_LOGIN_IDENTITY_AUDIT.md。
+- 本轮只提交审计文档，没有代码改动、没有新 CI，也没有真机/客户端实测。下一步需先确认客户端能否合法接入独立密码认证与短期服务端会话凭证，再实现并测试正式认证边界。
