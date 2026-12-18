@@ -863,6 +863,581 @@ ue, const MethodInfo* method);", "TypeSignature": "vifi" }, { "Address": 2152704
 sInitialized", "Signature": "bool GOEGame_Message_DVector2__get_IsInitialized (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527056, "Name": "GOEGame.Message.DVector2$$WriteTo", "Signature": "void GOEGame_Message_DVector2__WriteTo (GOEGame_Message_DVector2_o* __this, Google_ProtocolBuffers_ICodedOutputStream_o* output, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 21527428, "Name": "GOEGame.Message.DVector2$$Reset", "Signature": "void GOEGame_Message_DVector2__Reset (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 21527448, "Name": "GOEGame.Message.DVector2$$get_SerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__get_SerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527472, "Name": "GOEGame.Message.DVector2$$CalcSerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__CalcSerialize
 or2__get_IsInitialized (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527056, "Name": "GOEGame.Message.DVector2$$WriteTo", "Signature": "void GOEGame_Message_DVector2__WriteTo (GOEGame_Message_DVector2_o* __this, Google_ProtocolBuffers_ICodedOutputStream_o* output, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 21527428, "Name": "GOEGame.Message.DVector2$$Reset", "Signature": "void GOEGame_Message_DVector2__Reset (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 21527448, "Name": "GOEGame.Message.DVector2$$get_SerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__get_SerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527472, "Name": "GOEGame.Message.DVector2$$CalcSerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__CalcSerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* 
 sage_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527056, "Name": "GOEGame.Message.DVector2$$WriteTo", "Signature": "void GOEGame_Message_DVector2__WriteTo (GOEGame_Message_DVector2_o* __this, Google_ProtocolBuffers_ICodedOutputStream_o* output, const MethodInfo* method);", "TypeSignature": "viii" }, { "Address": 21527428, "Name": "GOEGame.Message.DVector2$$Reset", "Signature": "void GOEGame_Message_DVector2__Reset (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "vii" }, { "Address": 21527448, "Name": "GOEGame.Message.DVector2$$get_SerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__get_SerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "iii" }, { "Address": 21527472, "Name": "GOEGame.Message.DVector2$$CalcSerializedSize", "Signature": "int32_t GOEGame_Message_DVector2__CalcSerializedSize (GOEGame_Message_DVector2_o* __this, const MethodInfo* method);", "TypeSignature": "
+\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====
+\n--- UI_LoginServer ---
+NO CLASS DECLARATION
+\n--- UI_Login ---
+NO CLASS DECLARATION
+\n--- UI_SelectServer ---
+NO CLASS DECLARATION
+\n--- UI_CreateRole ---
+NO CLASS DECLARATION
+\n--- UI_ChooseRole ---
+NO CLASS DECLARATION
+\n--- LoginGateway ---
+NO CLASS DECLARATION
+\n--- LoginMod ---
+NO CLASS DECLARATION
+\n--- RoleMod ---
+NO CLASS DECLARATION
+\n--- RoleManager ---
+NO CLASS DECLARATION
+\n--- Character ---
+NO CLASS DECLARATION
+\n--- Role ---
+NO CLASS DECLARATION
+\n--- Request_ServerList ---
+NO CLASS DECLARATION
+\n--- Recv_ServerList ---
+NO CLASS DECLARATION
+\n--- Request_MyServerList ---
+NO CLASS DECLARATION
+\n--- GetRoleInfoListCallback ---
+NO CLASS DECLARATION
+\n--- LoginCallback ---
+NO CLASS DECLARATION
+\n--- PreLoginCallback ---
+NO CLASS DECLARATION
+\n===== ROLE / LOGIN UI METHOD NAME HITS =====
+UI_LoginServer: 0 hits
+UI_Login: 1 hits
+ "Value": "Audio_UI_CommonTip_Close"
+    },
+    {
+      "Address": 54012728,
+      "Value": "Audio_UI_CommonTip_Open"
+    },
+    {
+      "Address": 54012736,
+      "Value": "Audio_UI_LoginCreatRoleBGM"
+    },
+    {
+      "Address": 54012744,
+      "Value": "Audio_UI_flip_open"
+    },
+    {
+      "Address": 54012752,
+      "Value": "Audio_UI_full_open"
+    },
+    {
+      "Address": 54012760,
+      "Value": "Aug"
+    },
+    {
+      "Address": 54012768,
+      "Value": "August"
+    },
+    {
+      "Address": 54012776,
+      "Value": "Australia"
+    },
+    {
+      "Address": 54012784,
+      "Value": "Authen
+UI_SelectServer: 0 hits
+UI_CreateRole: 0 hits
+UI_ChooseRole: 0 hits
+LoginGateway: 0 hits
+LoginMod: 0 hits
+RoleMod: 0 hits
+RoleManager: 0 hits
+Character: 1611 hits
+t (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30018428,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacters",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadCharacters (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30014488,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadReference",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+   
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30018428,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacters",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadCharacters (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30014488,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadReference",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30018568,
+      "Name": "Mono.Xml.SmallX
+e (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 30018568,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacterReference",
+      "Signature": "int32_t Mono_Xml_SmallXmlParser__ReadCharacterReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 30018064,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadAttribute",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadAttribute (Mono_Xml_SmallXmlParser_o* __this, Mono_Xml_SmallXmlParser_AttrListImpl_o* a,
+Signature": "vii"
+    },
+    {
+      "Address": 30018568,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadCharacterReference",
+      "Signature": "int32_t Mono_Xml_SmallXmlParser__ReadCharacterReference (Mono_Xml_SmallXmlParser_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 30018064,
+      "Name": "Mono.Xml.SmallXmlParser$$ReadAttribute",
+      "Signature": "void Mono_Xml_SmallXmlParser__ReadAttribute (Mono_Xml_SmallXmlParser_o* __this, Mono_Xml_SmallXmlParser_AttrListImpl_o* a, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+     
+Signature": "iii"
+    },
+    {
+      "Address": 29333396,
+      "Name": "Mono.Security.Uri$$HexEscape",
+      "Signature": "System_String_o* Mono_Security_Uri__HexEscape (uint16_t character, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 29333728,
+      "Name": "Mono.Security.Uri$$HexUnescape",
+      "Signature": "uint16_t Mono_Security_Uri__HexUnescape (System_String_o* pattern, int32_t* index, const MethodInfo* method);",
+      "TypeSignature": "iiii"
+    },
+    {
+      "Address": 29334556,
+      "Name": "Mono.Security.Uri$$IsHexDigit",
+      "Signature": "boo
+    "Name": "Mono.Math.BigInteger$$ToString",
+      "Signature": "System_String_o* Mono_Math_BigInteger__ToString (Mono_Math_BigInteger_o* __this, uint32_t radix, System_String_o* characterSet, const MethodInfo* method);",
+      "TypeSignature": "iiiii"
+    },
+    {
+      "Address": 24444816,
+      "Name": "Mono.Math.BigInteger$$Normalize",
+      "Signature": "void Mono_Math_BigInteger__Normalize (Mono_Math_BigInteger_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 24450752,
+      "Name": "Mono.Math.BigInteger$$Clear",
+      "Signature": "void Mono_Mat
+ystem_Array_o* array, const MethodInfo_D3403C* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 13845096,
+      "Name": "System.Array.InternalEnumerator\u003CCharacterInfo\u003E$$.ctor",
+      "Signature": "void System_Array_InternalEnumerator_CharacterInfo____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_D34268* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 13845736,
+      "Name": "System.Array.InternalEnumerator\u003CColor\u003E$$.ctor",
+      "Signature": "void System_Array_InternalEnumerator_Color____ctor (S
+"
+    },
+    {
+      "Address": 13845096,
+      "Name": "System.Array.InternalEnumerator\u003CCharacterInfo\u003E$$.ctor",
+      "Signature": "void System_Array_InternalEnumerator_CharacterInfo____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_D34268* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 13845736,
+      "Name": "System.Array.InternalEnumerator\u003CColor\u003E$$.ctor",
+      "Signature": "void System_Array_InternalEnumerator_Color____ctor (System_Array_InternalEnumerator_T__o __this, System_Array_o* array, const MethodInfo_D3
+Role: 407 hits
+rg3, const MethodInfo_1776EB0* method);",
+      "TypeSignature": "viiiii"
+    },
+    {
+      "Address": 24604336,
+      "Name": "System.Action\u003Cint, string, List\u003CWMOneUserRoleInfo\u003E\u003E$$Invoke",
+      "Signature": "void System_Action_int__string__List_WMOneUserRoleInfo____Invoke (System_Action_int__string__List_WMOneUserRoleInfo___o* __this, int32_t arg1, System_String_o* arg2, System_Collections_Generic_List_WMOneUserRoleInfo__o* arg3, const MethodInfo_1776EB0* method);",
+      "TypeSignature": "viiiii"
+    },
+    {
+      "Address": 24604336,
+      "Name": "System.Action\u003Cint,
+ress": 24604336,
+      "Name": "System.Action\u003Cint, string, List\u003CWMOneUserRoleInfo\u003E\u003E$$Invoke",
+      "Signature": "void System_Action_int__string__List_WMOneUserRoleInfo____Invoke (System_Action_int__string__List_WMOneUserRoleInfo___o* __this, int32_t arg1, System_String_o* arg2, System_Collections_Generic_List_WMOneUserRoleInfo__o* arg3, const MethodInfo_1776EB0* method);",
+      "TypeSignature": "viiiii"
+    },
+    {
+      "Address": 24604336,
+      "Name": "System.Action\u003Cint, string, string\u003E$$Invoke",
+      "Signature": "void System_Action_int__string__string___Invo
+g, List\u003CWMOneUserRoleInfo\u003E\u003E$$Invoke",
+      "Signature": "void System_Action_int__string__List_WMOneUserRoleInfo____Invoke (System_Action_int__string__List_WMOneUserRoleInfo___o* __this, int32_t arg1, System_String_o* arg2, System_Collections_Generic_List_WMOneUserRoleInfo__o* arg3, const MethodInfo_1776EB0* method);",
+      "TypeSignature": "viiiii"
+    },
+    {
+      "Address": 24604336,
+      "Name": "System.Action\u003Cint, string, string\u003E$$Invoke",
+      "Signature": "void System_Action_int__string__string___Invoke (System_Action_int__string__string__o* __this, int32_t arg
+ing__List_WMOneUserRoleInfo____Invoke (System_Action_int__string__List_WMOneUserRoleInfo___o* __this, int32_t arg1, System_String_o* arg2, System_Collections_Generic_List_WMOneUserRoleInfo__o* arg3, const MethodInfo_1776EB0* method);",
+      "TypeSignature": "viiiii"
+    },
+    {
+      "Address": 24604336,
+      "Name": "System.Action\u003Cint, string, string\u003E$$Invoke",
+      "Signature": "void System_Action_int__string__string___Invoke (System_Action_int__string__string__o* __this, int32_t arg1, System_String_o* arg2, System_String_o* arg3, const MethodInfo_1776EB0* method);",
+      "TypeSig
+void System_Security_Principal_GenericPrincipal___ctor (System_Security_Principal_GenericPrincipal_o* __this, System_Security_Principal_IIdentity_o* identity, System_String_array* roles, const MethodInfo* method);",
+      "TypeSignature": "viiii"
+    },
+    {
+      "Address": 20120932,
+      "Name": "System.Security.Principal.GenericPrincipal$$get_Roles",
+      "Signature": "System_String_array* System_Security_Principal_GenericPrincipal__get_Roles (System_Security_Principal_GenericPrincipal_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 20120940
+ng_array* roles, const MethodInfo* method);",
+      "TypeSignature": "viiii"
+    },
+    {
+      "Address": 20120932,
+      "Name": "System.Security.Principal.GenericPrincipal$$get_Roles",
+      "Signature": "System_String_array* System_Security_Principal_GenericPrincipal__get_Roles (System_Security_Principal_GenericPrincipal_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 20120940,
+      "Name": "System.Security.Principal.GenericPrincipal$$get_Identity",
+      "Signature": "System_Security_Principal_IIdentity_o* System_Security_Principal_GenericPr
+Address": 20120932,
+      "Name": "System.Security.Principal.GenericPrincipal$$get_Roles",
+      "Signature": "System_String_array* System_Security_Principal_GenericPrincipal__get_Roles (System_Security_Principal_GenericPrincipal_o* __this, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 20120940,
+      "Name": "System.Security.Principal.GenericPrincipal$$get_Identity",
+      "Signature": "System_Security_Principal_IIdentity_o* System_Security_Principal_GenericPrincipal__get_Identity (System_Security_Principal_GenericPrincipal_o* __this, const MethodInfo* me
+Security_Principal_IIdentity_o* identity, System_Collections_Generic_IEnumerable_Claim__o* claims, System_String_o* authenticationType, System_String_o* nameType, System_String_o* roleType, const MethodInfo* method);",
+      "TypeSignature": "viiiiiii"
+    },
+    {
+      "Address": 17444872,
+      "Name": "System.Security.Claims.ClaimsIdentity$$.ctor",
+      "Signature": "void System_Security_Claims_ClaimsIdentity___ctor (System_Security_Claims_ClaimsIdentity_o* __this, System_Security_Principal_IIdentity_o* identity, System_Collections_Generic_IEnumerable_Claim__o* claims, System_String_o* authen
+Request_ServerList: 0 hits
+Recv_ServerList: 0 hits
+Request_MyServerList: 0 hits
+GetRoleInfoListCallback: 18 hits
+ack_o* __this, bool isSuccess, System_String_o* msg, const MethodInfo* method);",
+      "TypeSignature": "viiii"
+    },
+    {
+      "Address": 36105108,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___ctor (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36183856,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$\u003ConGetUserRoleInfo\u003Eb__0",
+    
+e": "viiii"
+    },
+    {
+      "Address": 36105108,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___ctor (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36183856,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$\u003ConGetUserRoleInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___onGetUserRoleInfo_b__
+ "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___ctor (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36183856,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$\u003ConGetUserRoleInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___onGetUserRoleInfo_b__0 (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __
+etRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36183856,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$\u003ConGetUserRoleInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___onGetUserRoleInfo_b__0 (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36103500,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$.ctor",
+      "Signature"
+   "Address": 36183856,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback.\u003C\u003Ec__DisplayClass2_0$$\u003ConGetUserRoleInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___onGetUserRoleInfo_b__0 (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36103500,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGet
+003Ec__DisplayClass2_0$$\u003ConGetUserRoleInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0___onGetUserRoleInfo_b__0 (WMOnePlugin_GetRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36103500,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);",
+      "TypeSignature
+etRoleInfoListCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36103500,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36103644,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$onGetUserRoleInfo",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallbac
+o* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36103500,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$.ctor",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback___ctor (WMOnePlugin_GetRoleInfoListCallback_o* __this, WMOnePlugin_WMOneRedeemCodeGetUserRoleInfoCallback_o* callback, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36103644,
+      "Name": "WMOnePlugin.GetRoleInfoListCallback$$onGetUserRoleInfo",
+      "Signature": "void WMOnePlugin_GetRoleInfoListCallback__onGetUserRoleInfo (WMOnePlugin_GetRoleInfoListCallback_o* __this, i
+LoginCallback: 84 hits
+k_o* __this, int32_t code, System_String_o* msg, const MethodInfo* method);",
+      "TypeSignature": "viiii"
+    },
+    {
+      "Address": 36126336,
+      "Name": "WMOnePlugin.ScanLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_ScanLoginCallback___ctor (WMOnePlugin_ScanLoginCallback_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const Meth
+o* method);",
+      "TypeSignature": "viiii"
+    },
+    {
+      "Address": 36126336,
+      "Name": "WMOnePlugin.ScanLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_ScanLoginCallback___ctor (WMOnePlugin_ScanLoginCallback_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+  
+viiii"
+    },
+    {
+      "Address": 36126336,
+      "Name": "WMOnePlugin.ScanLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_ScanLoginCallback___ctor (WMOnePlugin_ScanLoginCallback_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36127172,
+      "Name":
+k___ctor (WMOnePlugin_ScanLoginCallback_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36127172,
+      "Name": "WMOnePlugin.ScanResultCallback.\u003C\u003Ec__DisplayClass1_0$$.ctor",
+      "Signature": "void WMOnePlugin_ScanResultCallback___c__DisplayClass1_0___ct
+n_ScanLoginCallback_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36127172,
+      "Name": "WMOnePlugin.ScanResultCallback.\u003C\u003Ec__DisplayClass1_0$$.ctor",
+      "Signature": "void WMOnePlugin_ScanResultCallback___c__DisplayClass1_0___ctor (WMOnePlugin_Scan
+",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36127172,
+      "Name": "WMOnePlugin.ScanResultCallback.\u003C\u003Ec__DisplayClass1_0$$.ctor",
+      "Signature": "void WMOnePlugin_ScanResultCallback___c__DisplayClass1_0___ctor (WMOnePlugin_ScanResultCallback___c__DisplayClass1_0_o* __this, const Meth
+ure": "vii"
+    },
+    {
+      "Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36127172,
+      "Name": "WMOnePlugin.ScanResultCallback.\u003C\u003Ec__DisplayClass1_0$$.ctor",
+      "Signature": "void WMOnePlugin_ScanResultCallback___c__DisplayClass1_0___ctor (WMOnePlugin_ScanResultCallback___c__DisplayClass1_0_o* __this, const MethodInfo* method);",
+ 
+"Address": 36126460,
+      "Name": "WMOnePlugin.ScanLoginCallback$$iScanLoginCallback",
+      "Signature": "void WMOnePlugin_ScanLoginCallback__iScanLoginCallback (WMOnePlugin_ScanLoginCallback_o* __this, bool success, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36127172,
+      "Name": "WMOnePlugin.ScanResultCallback.\u003C\u003Ec__DisplayClass1_0$$.ctor",
+      "Signature": "void WMOnePlugin_ScanResultCallback___c__DisplayClass1_0___ctor (WMOnePlugin_ScanResultCallback___c__DisplayClass1_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+   
+PreLoginCallback: 19 hits
+nfo (UnityEngine_AndroidJavaObject_o* fatigueBaseInfo, const MethodInfo* method);",
+      "TypeSignature": "iii"
+    },
+    {
+      "Address": 36126328,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___ctor (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36188196,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$\u003CgetFatigueManageBaseInfo\u003Eb__0",
+      "Signature":
+eSignature": "iii"
+    },
+    {
+      "Address": 36126328,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___ctor (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36188196,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$\u003CgetFatigueManageBaseInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___getFatigueManageBaseInfo_b__0 (WMOn
+
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___ctor (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36188196,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$\u003CgetFatigueManageBaseInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___getFatigueManageBaseInfo_b__0 (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, c
+lugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36188196,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$\u003CgetFatigueManageBaseInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___getFatigueManageBaseInfo_b__0 (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36125772,
+      "Name": "WMOnePlugin.PreLoginCallback$$.ctor",
+      "Signature": "void
+   "Address": 36188196,
+      "Name": "WMOnePlugin.PreLoginCallback.\u003C\u003Ec__DisplayClass2_0$$\u003CgetFatigueManageBaseInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___getFatigueManageBaseInfo_b__0 (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36125772,
+      "Name": "WMOnePlugin.PreLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___ctor (WMOnePlugin_PreLoginCallback_o* __this, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* 
+DisplayClass2_0$$\u003CgetFatigueManageBaseInfo\u003Eb__0",
+      "Signature": "void WMOnePlugin_PreLoginCallback___c__DisplayClass2_0___getFatigueManageBaseInfo_b__0 (WMOnePlugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36125772,
+      "Name": "WMOnePlugin.PreLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___ctor (WMOnePlugin_PreLoginCallback_o* __this, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+ 
+lugin_PreLoginCallback___c__DisplayClass2_0_o* __this, const MethodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36125772,
+      "Name": "WMOnePlugin.PreLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___ctor (WMOnePlugin_PreLoginCallback_o* __this, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36125916,
+      "Name": "WMOnePlugin.PreLoginCallback$$getFatigueManageBaseInfo",
+      "Signature": "void WMOnePlugin_PreLoginCallback__getFatigueManageBaseI
+thodInfo* method);",
+      "TypeSignature": "vii"
+    },
+    {
+      "Address": 36125772,
+      "Name": "WMOnePlugin.PreLoginCallback$$.ctor",
+      "Signature": "void WMOnePlugin_PreLoginCallback___ctor (WMOnePlugin_PreLoginCallback_o* __this, WMOnePlugin_WMOneFetchAntiAddictionInfoCallback_o* callback, const MethodInfo* method);",
+      "TypeSignature": "viii"
+    },
+    {
+      "Address": 36125916,
+      "Name": "WMOnePlugin.PreLoginCallback$$getFatigueManageBaseInfo",
+      "Signature": "void WMOnePlugin_PreLoginCallback__getFatigueManageBaseInfo (WMOnePlugin_PreLoginCallback_o* __this, UnityEngine_Androi
 
 ===== FOCUSED IL2CPP METHOD INDEX =====
 Generated GOEGame.Message types: 18
