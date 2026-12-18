@@ -11,6 +11,14 @@ class CSCharacterLogin {
         private set
 
     val isInitialized: Boolean get() = required.all { when(it) { "Id" -> hasId; else -> true } }
+    val serializedSize: Int get() = encodedSize()
+    fun clearSerializedSize() = Unit
+
+    private fun encodedSize(): Int {
+        val writer = ProtoWireRuntime.Writer()
+        if (hasId) writer.int64(1, _id)
+        return writer.position
+    }
 
     fun toByteArray(): ByteArray {
         check(isInitialized) { "Type:CSCharacterLogin has uninitialized fields" }
