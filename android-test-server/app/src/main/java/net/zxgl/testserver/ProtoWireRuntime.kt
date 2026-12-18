@@ -321,6 +321,9 @@ internal object ProtoWireRuntime {
 
         val position: Int get() = output.size()
 
+        /** Append an already encoded nested message body. */
+        fun raw(bytes: ByteArray) { output.write(bytes) }
+
         fun toByteArray(): ByteArray = output.toByteArray()
 
         fun writeTo(destination: OutputStream) {
