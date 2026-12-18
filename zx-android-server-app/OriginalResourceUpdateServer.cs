@@ -343,22 +343,46 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
             return await File.ReadAllTextAsync(supplied, cancellationToken).ConfigureAwait(false);
 
         var entries = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
+        var root = Path.GetFullPath(_root);
+        async Task VisitDirectoryAsync(string directory)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var attributes = File.GetAttributes(file);
-            if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
-            var name = Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/');
-            // Match the working 5.2 Kotlin ResourceCatalog: these are real client resources.
-            // Do not omit insidelist.txt or bundlemap.map.txt from the downloadable manifest.
-            var leafName = Path.GetFileName(file);
-            if (leafName == "filelist.txt" || leafName.StartsWith("filelist.txt.", StringComparison.Ordinal) ||
-                leafName is "update.txt" or "version.json" or "recommend.json") continue;
-            if (name.Contains('|') || name.Contains('\n') || name.Contains('\r')) continue;
-            await using var input = File.OpenRead(file);
-            var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
-            entries.Add($"{name}|{hash}|{new FileInfo(file).Length}|1");
+            var attributes = File.GetAttributes(directory);
+            if ((attributes & FileAttributes.ReparsePoint) != 0) return;
+
+            foreach (var child in Directory.EnumerateFileSystemEntries(directory)
+                         .OrderBy(x => Path.GetFileName(x), StringComparer.Ordinal))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var childAttributes = File.GetAttributes(child);
+                if ((childAttributes & FileAttributes.ReparsePoint) != 0) continue;
+
+                var leafName = Path.GetFileName(child);
+                if (Directory.Exists(child))
+                {
+                    await VisitDirectoryAsync(child).ConfigureAwait(false);
+                    continue;
+                }
+                if (!File.Exists(child)) continue;
+
+                // Match the working 5.2 Kotlin ResourceCatalog exclusions exactly.
+                if (leafName == "filelist.txt" || leafName.StartsWith("filelist.txt.", StringComparison.Ordinal) ||
+                    leafName is "update.txt" or "version.json" or "recommend.json") continue;
+
+                var fullPath = Path.GetFullPath(child);
+                var relative = Path.GetRelativePath(root, fullPath).Replace(Path.DirectorySeparatorChar, '/');
+                if (relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) ||
+                    relative.Contains('|') || relative.Contains('\\') ||
+                    relative.Contains('\n') || relative.Contains('\r')) continue;
+
+                await using var input = File.OpenRead(fullPath);
+                var hash = Convert.ToHexString(await MD5.HashDataAsync(input, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
+                entries.Add($"{relative}|{hash}|{new FileInfo(fullPath).Length}|1");
+            }
         }
+
+        await VisitDirectoryAsync(root).ConfigureAwait(false);
+        entries.Sort(StringComparer.Ordinal);
         return entries.Count == 0 ? string.Empty : string.Join("\n", entries) + "\n";
     }
 
