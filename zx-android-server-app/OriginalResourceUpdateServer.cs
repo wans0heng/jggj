@@ -314,7 +314,7 @@ internal sealed class OriginalResourceUpdateServer : IAsyncDisposable
 
     private static string NormalizePath(string path)
     {
-        if (path.StartsWith("/test/", StringComparison.Ordinal)) return path[5..];
+        if (path.StartsWith("/test/", StringComparison.Ordinal)) return path[6..];
         if (path.StartsWith("/game/", StringComparison.Ordinal) && path != "/game/getVersion") return path[5..];
         return path;
     }
