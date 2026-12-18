@@ -117,7 +117,7 @@ public sealed class MainActivity : Activity
         metrics.AddView(gapTwo, new LinearLayout.LayoutParams(Dp(6), 1));
         metrics.AddView(resource, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         page.AddView(metrics);
-        AddText(page, "HTTP 登录/选区网关：19011    ·    HTTP 资源更新：8787", 11, Muted, false);
+        AddText(page, "HTTP 登录 / 选区 / 资源更新：8787    ·    游戏 TCP：14001", 11, Muted, false);
         Space(page, 10);
 
         var timeCard = Card(page, 14);
