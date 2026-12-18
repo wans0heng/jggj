@@ -95,6 +95,93 @@ class ProtoWireRuntimeTest {
     }
 
     @Test
+    fun fixed32AndFixed64UseLittleEndianWireEncoding() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.float(1, 1.5f)
+        writer.double(2, -2.25)
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        assertEquals(13L, reader.readTag())
+        assertEquals(1.5f, reader.readFloat())
+        assertEquals(17L, reader.readTag())
+        assertEquals(-2.25, reader.readDouble(), 0.0)
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
+    fun packedAndUnpackedRepeatedInt32BothDecode() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.int32Array(4, listOf(1, 150, -1))
+        writer.packedInt32(4, listOf(2, 300))
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        val values = mutableListOf<Int>()
+        while (!reader.isAtEnd) {
+            val tag = reader.readTag() ?: break
+            values.addAll(reader.readInt32Array(tag))
+        }
+        assertEquals(listOf(1, 150, -1, 2, 300), values)
+    }
+
+    @Test
+    fun truncatedAndOverlongVarintsAreRejected() {
+        assertThrows(ProtoWireRuntime.ParseException::class.java) {
+            ProtoWireRuntime.Reader(byteArrayOf(0x80.toByte())).readRawVarint64()
+        }
+        assertThrows(ProtoWireRuntime.ParseException::class.java) {
+            ProtoWireRuntime.Reader(ByteArray(10) { 0x80.toByte() }).readRawVarint64()
+        }
+    }
+
+    @Test
+    fun fieldNumberUpperBoundIsAcceptedAndZeroIsRejected() {
+        val maxFieldTag = (0x1fffffffL shl 3)
+        val encoded = byteArrayOf(
+            0xf8.toByte(), 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0x0f
+        )
+        val reader = ProtoWireRuntime.Reader(encoded)
+        assertEquals(maxFieldTag, reader.readTag())
+
+        assertThrows(ProtoWireRuntime.ParseException::class.java) {
+            ProtoWireRuntime.Reader(byteArrayOf(0)).readTag()
+        }
+    }
+
+    @Test
+    fun sizeCalculationsMatchWriterForAllScalarKinds() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.bool(1, true)
+        writer.bytes(2, byteArrayOf(1, 2, 3))
+        writer.double(3, 2.0)
+        writer.enum(4, -1)
+        writer.float(5, 1.0f)
+        writer.int32(6, Int.MIN_VALUE)
+        writer.int64(7, Long.MIN_VALUE)
+        writer.string(8, "测试")
+
+        val expected =
+            ProtoWireRuntime.computeBoolSize(1, true) +
+            ProtoWireRuntime.computeBytesSize(2, byteArrayOf(1, 2, 3)) +
+            ProtoWireRuntime.computeDoubleSize(3, 2.0) +
+            ProtoWireRuntime.computeEnumSize(4, -1) +
+            ProtoWireRuntime.computeFloatSize(5, 1.0f) +
+            ProtoWireRuntime.computeInt32Size(6, Int.MIN_VALUE) +
+            ProtoWireRuntime.computeInt64Size(7, Long.MIN_VALUE) +
+            ProtoWireRuntime.computeStringSize(8, "测试")
+        assertEquals(expected, writer.position)
+    }
+
+    @Test
+    fun computeTagSizeMatchesActualHighFieldTag() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.int32(0x1fffffff, 1)
+        assertEquals(
+            ProtoWireRuntime.computeTagSize(0x1fffffff) + 1,
+            writer.position
+        )
+    }
+
+    @Test
     fun computedInt32SizeMatchesEncodedNegativeValue() {
         val writer = ProtoWireRuntime.Writer()
         writer.int32(1, Int.MIN_VALUE)
