@@ -220,23 +220,23 @@ jobs:
                         "PreLoginCallback"]
           if dump.exists():
             dump_text=dump.read_text(errors="ignore")
-            lines.append("\\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
+            lines.append("\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
             for target in role_targets:
-              lines.append("\\n--- "+target+" ---")
-              pattern=re.compile(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+"+re.escape(target)+r"\\b[^\\n]*")
+              lines.append("\n--- "+target+" ---")
+              pattern=re.compile(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+"+re.escape(target)+r"\\b[^\n]*")
               matches=list(pattern.finditer(dump_text))
               if not matches:
                 lines.append("NO CLASS DECLARATION")
                 continue
               for match in matches[:4]:
                 tail=dump_text[match.start():]
-                nxt=re.search(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+[^\\n]*TypeDefIndex:",tail[1:])
+                nxt=re.search(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+[^\n]*TypeDefIndex:",tail[1:])
                 chunk=tail[:nxt.start()+1] if nxt else tail[:9000]
                 lines.append(chunk[:9000])
           script=root/"script.json"
           if script.exists():
             raw=script.read_text(errors="ignore")
-            lines.append("\\n===== ROLE / LOGIN UI METHOD NAME HITS =====")
+            lines.append("\n===== ROLE / LOGIN UI METHOD NAME HITS =====")
             for target in role_targets:
               hits=list(re.finditer(re.escape(target),raw,re.I))
               lines.append(target+": "+str(len(hits))+" hits")
@@ -262,11 +262,11 @@ jobs:
               candidates.sort(key=lambda x:(0 if re.search(r"login|server|role|character|realm|zone|角色|选区|登录",x[1],re.I) else 1,x[1].lower()))
               out_lines=["String literal UI/login/role candidates: "+str(len(candidates))]
               out_lines.extend((addr+" | "+value) for addr,value in candidates[:1200])
-              (root.parent/"client-login-role-stringliterals.txt").write_text("\\n".join(out_lines)+"\\n")
+              (root.parent/"client-login-role-stringliterals.txt").write_text("\n".join(out_lines)+"\n")
             except Exception as exc:
-              (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral parse failed: "+repr(exc)+"\\n")
+              (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral parse failed: "+repr(exc)+"\n")
           else:
-            (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral.json unavailable\\n")
+            (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral.json unavailable\n")
           # Build a focused method index from Il2CppDumper script.json.
           script=root/"script.json"
           method_lines=["\n===== FOCUSED IL2CPP METHOD INDEX ====="]
@@ -534,6 +534,73 @@ jobs:
           dis.write_text("\n".join(lines)+"\n")
           print("Indexed methods:",len(rows),"Disassembled:",len(targets))
           PY
+      - name: Trace client login and server selection flow
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json,pathlib,re,subprocess
+          root=pathlib.Path("analysis-output/il2cpp")
+          script=root/"script.json"
+          dump=root/"dump.cs"
+          lib=pathlib.Path("work/libil2cpp.so")
+          out=pathlib.Path("analysis-output/client-login-server-flow-disassembly.txt")
+          lines=["Client login / server selection flow analysis"]
+          if not script.exists() or not dump.exists() or not lib.exists():
+            out.write_text("Required IL2CPP inputs unavailable\\n")
+            raise SystemExit(0)
+          data=json.loads(script.read_text(errors="ignore"))
+          entries=[]
+          def walk(v):
+            if isinstance(v,dict):
+              if isinstance(v.get("Name"),str) and isinstance(v.get("Address"),int):
+                entries.append(v)
+              for x in v.values():
+                if isinstance(x,(dict,list)): walk(x)
+            elif isinstance(v,list):
+              for x in v: walk(x)
+          walk(data)
+          prefixes=("GOEGame.ServerDataMgr$","GOEGame.ServerData$","GOEGame.MyServerData$",
+                    "WMOnePlugin.LoginCallback$","WMOnePlugin.GetRoleInfoListCallback$",
+                    "WMOnePlugin.WMOneAndroidCore$","WMOnePlugin.WMOneCore$")
+          chosen={}
+          for e in entries:
+            if e["Name"].startswith(prefixes):
+              chosen[(e["Name"],e["Address"])]=e
+          lines += ["","## Relevant method index", "Method records scanned: "+str(len(entries)),
+                    "Selected methods: "+str(len(chosen))]
+          for e in sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"])):
+            lines.append("{} | RVA=0x{:x} | {}".format(e["Name"],e["Address"],e.get("Signature","")))
+          text=dump.read_text(errors="ignore")
+          targets=("ServerData","MyServerData","ServerDataMgr","LoginCallback",
+                   "GetRoleInfoListCallback","WMOneUserRoleInfo","WMOneLoginSuccessResult")
+          lines += ["","## Relevant type declarations"]
+          for name in targets:
+            pat=re.compile(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+"+re.escape(name)+r"\\b[^\\n]*")
+            matches=list(pat.finditer(text))
+            lines.append("\\n### "+name)
+            if not matches:
+              lines.append("Declaration not found")
+              continue
+            for m in matches[:2]:
+              tail=text[m.start():]
+              nxt=re.search(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+[^\\n]*TypeDefIndex:",tail[1:])
+              chunk=tail[:nxt.start()+1] if nxt else tail[:10000]
+              lines.append(chunk[:10000])
+          lines += ["","## Targeted ARM64 disassembly"]
+          objdump="aarch64-linux-gnu-objdump"
+          selected=sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"]))[:100]
+          for e in selected:
+            name=e["Name"]; addr=e["Address"]
+            lines += ["","### "+name,"RVA: 0x{:x}".format(addr),"Signature: "+e.get("Signature","")]
+            p=subprocess.run([objdump,"-d","-C","--start-address=0x{:x}".format(addr),
+                              "--stop-address=0x{:x}".format(addr+0x200),str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:10000] if p.returncode==0 else "objdump failed: "+p.stderr[:1000])
+          out.write_text("\\n".join(lines)+"\\n")
+          print("Wrote",out,"methods",len(chosen),"bytes",out.stat().st_size)
+          PY
       - name: Commit TCP helper analysis
         if: always()
         env:
@@ -542,9 +609,10 @@ jobs:
           set -e
           cp analysis-output/il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-index.txt 2>/dev/null || true
           cp analysis-output/il2cpp-network-helper-disassembly.txt analysis/client-il2cpp-network-helper-disassembly.txt 2>/dev/null || true
+          cp analysis-output/client-login-server-flow-disassembly.txt analysis/client-login-server-flow-disassembly.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt
+          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt
           if ! git diff --cached --quiet; then
             git commit -m "Index and disassemble client TCP protobuf helpers"
             git fetch origin "${GITHUB_REF_NAME}"
