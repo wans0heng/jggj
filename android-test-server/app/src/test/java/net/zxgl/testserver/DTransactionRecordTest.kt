@@ -88,7 +88,9 @@ class DTransactionRecordTest {
         assertEquals(Int.MIN_VALUE, decoded.num)
         assertEquals(Int.MAX_VALUE, decoded.price)
         decoded.clearSerializedSize()
-        assertEquals(writer.position, decoded.serializedSize)
+        val canonicalWriter = ProtoWireRuntime.Writer()
+        decoded.writeTo(canonicalWriter)
+        assertEquals(canonicalWriter.position, decoded.serializedSize)
     }
 
     @Test
