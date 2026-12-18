@@ -212,6 +212,37 @@ jobs:
               for target in targets:
                 for match in list(re.finditer(re.escape(target),raw,re.I))[:30]:
                   lines.append(re.sub(r"\s+"," ",raw[max(0,match.start()-250):match.end()+900])[:1100])
+          # Extract concrete UI/login/role class declarations and generated methods.
+          role_targets=["UI_LoginServer","UI_Login","UI_SelectServer","UI_CreateRole",
+                        "UI_ChooseRole","LoginGateway","LoginMod","RoleMod","RoleManager",
+                        "Character","Role","Request_ServerList","Recv_ServerList",
+                        "Request_MyServerList","GetRoleInfoListCallback","LoginCallback",
+                        "PreLoginCallback"]
+          if dump.exists():
+            dump_text=dump.read_text(errors="ignore")
+            lines.append("\\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
+            for target in role_targets:
+              lines.append("\\n--- "+target+" ---")
+              pattern=re.compile(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+"+re.escape(target)+r"\\b[^\\n]*")
+              matches=list(pattern.finditer(dump_text))
+              if not matches:
+                lines.append("NO CLASS DECLARATION")
+                continue
+              for match in matches[:4]:
+                start=match.start()
+                tail=dump_text[start:]
+                nxt=re.search(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+[^\\n]*TypeDefIndex:",tail[1:])
+                chunk=tail[:nxt.start()+1] if nxt else tail[:9000]
+                lines.append(chunk[:9000])
+          script=root/"script.json"
+          if script.exists():
+            raw=script.read_text(errors="ignore")
+            lines.append("\\n===== ROLE / LOGIN UI METHOD NAME HITS =====")
+            for target in role_targets:
+              hits=list(re.finditer(re.escape(target),raw,re.I))
+              lines.append(target+": "+str(len(hits))+" hits")
+              for match in hits[:8]:
+                lines.append(re.sub(r"\\s+"," ",raw[max(0,match.start()-180):match.end()+420])[:650])
           # Build a focused method index from Il2CppDumper script.json.
           script=root/"script.json"
           method_lines=["\n===== FOCUSED IL2CPP METHOD INDEX ====="]
