@@ -1502,6 +1502,69 @@ class GameTcpProtocolServer(
             return null
         }
 
+        /**
+         * Reads protobuf repeated integer fields in both legal encodings:
+         * unpacked wire-type 0 and packed wire-type 2. The original client
+         * generated readers explicitly accept both forms for equipment lists.
+         */
+        fun readRepeatedInt64Field(data: ByteArray, wanted: Int): List<Long> =
+            readRepeatedIntegerField(data, wanted)
+
+        fun readRepeatedInt32Field(data: ByteArray, wanted: Int): List<Int> =
+            readRepeatedIntegerField(data, wanted).map { value ->
+                if (value < Int.MIN_VALUE.toLong() || value > 0xffffffffL) {
+                    throw IllegalArgumentException("protobuf int32 超出范围")
+                }
+                value.toInt()
+            }
+
+        private fun readRepeatedIntegerField(data: ByteArray, wanted: Int): List<Long> {
+            require(wanted > 0) { "protobuf field number 非法" }
+            val values = mutableListOf<Long>()
+            var p = 0
+            while (p < data.size) {
+                val (tag, afterTag) = readVarint(data, p)
+                p = afterTag
+                val field = (tag ushr 3).toInt()
+                val wire = (tag and 7L).toInt()
+                require(field > 0) { "protobuf tag 非法" }
+                when (wire) {
+                    0 -> {
+                        val (value, end) = readVarint(data, p)
+                        p = end
+                        if (field == wanted) values.add(value)
+                    }
+                    1 -> {
+                        require(p + 8 <= data.size) { "protobuf fixed64 截断" }
+                        p += 8
+                    }
+                    2 -> {
+                        val (length, afterLength) = readVarint(data, p)
+                        require(length >= 0L && length <= (data.size - afterLength).toLong()) {
+                            "protobuf length-delimited 字段截断"
+                        }
+                        val end = afterLength + length.toInt()
+                        if (field == wanted) {
+                            var packed = afterLength
+                            while (packed < end) {
+                                val (value, next) = readVarint(data, packed)
+                                require(next <= end) { "protobuf packed varint 越界" }
+                                values.add(value)
+                                packed = next
+                            }
+                        }
+                        p = end
+                    }
+                    5 -> {
+                        require(p + 4 <= data.size) { "protobuf fixed32 截断" }
+                        p += 4
+                    }
+                    else -> throw IllegalArgumentException("protobuf wire type 不支持：$wire")
+                }
+            }
+            return values
+        }
+
         private fun readVarint(data: ByteArray, start: Int): Pair<Long, Int> {
             var result = 0L
             var shift = 0
