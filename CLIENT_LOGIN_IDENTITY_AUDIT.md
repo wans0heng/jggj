@@ -154,3 +154,17 @@
 **下一步**：继续从原版客户端 IL2CPP/ILRuntime 登录请求构造、响应解析和 SDK callback handoff 证据中确认可接入点；若客户端没有可用账号密码入口，需要合法的客户端侧接入/补丁，让密码经 HTTPS POST 认证、将返回的服务端票据写入后续 CSLogin field 4，并以 field 3 的可信 UID 与票据绑定值一致。不得把密码放入 URL/TCP 明文字段，不得把未经验证的 SDK token 当票据。
 
 本轮仅静态读取当前分支并更正审计文档；未修改认证代码、未触发 CI、未构建 APK、未做真机登录测试。
+
+
+### 2026-12-19：客户端补丁能力边界与 CSLogin 票据交接点复核
+
+本轮复核了当前客户端补丁构建工作流、既有 ILRuntime 方法体报告和登录路由报告，得到以下可执行结论：
+
+1. 当前 `build-local-client-patch.yml` 只从原 APK 解出 `assets/config.txt`，仅把 `SERVER_LIST_HOST` 改为 `http://127.0.0.1:8787/game/`，随后重打包签名。它没有修改 ILRuntime 程序集、DEX 或 `libil2cpp.so`，因此这个配置补丁本身不可能把网页账号密码接入原版 SDK 登录流程，也不会把新网关票据写入 CSLogin。
+2. 当前活动 ClientPatch 已有扩展仅处理网关 JSON UID 缓存、目录 URL UID 补全和角色选择辅助；没有已证实的登录表单 hook、SDK callback hook、LoginMod.OnCSLogin 替换或 TCP Token 改写能力。不能把现有 patch 描述成已具备账号密码桥接。
+3. 已有同构建 ILRuntime 反汇编报告确认 `LoginMod.Start` 注册 `Events.Net.CSLogin` 到 `LoginMod.OnCSLogin`；`OnCSLogin` 创建 `Message.CSLogin` 并通过 `Functions.Net.Send` 发送。CSLogin protobuf 字段3是Uid、字段4是Token。该报告还记录从服务器登录 JSON/PlayerPrefs读取 token 的路径线索，但尚需用当前同一客户端构建再次验证完整数据流，不能推断任意新票据一定被写入该字段。
+4. 当前原版客户端的HTTP网关URL为GET query模式；当前服务端安全接口要求POST username/password。客户端没有已确认的网页账号密码输入提交接口。把密码塞进GET query、SDK token字段或TCP CSLogin都不安全，也没有协议证据支持。
+5. 现阶段最小可行接入方案应是对客户端登录层做受控改造：提供账号密码输入/安全提交（HTTPS POST）到网关；成功后保存短期服务端票据及其绑定UID；登录成功事件构造CSLogin时将服务端票据写入field4、field3使用票据绑定UID；账号切换/登出时撤销或替换票据。若现有补丁框架无法拦截ILRuntime方法，则需修改并重建对应ILProject/客户端脚本包，而不是只改 config.txt。
+6. 原版旧SDK token只有在确认可信issuer、签名密钥/公钥、audience、expiry和撤销语义后，才可能走独立的服务端验证与换票流程；目前证据不足，不实现猜测式验签。
+
+本轮没有修改服务端认证代码或客户端二进制；没有新APK、CI或真机验证。下一步需要继续定位同构建 ILProject 程序集的实际来源/可复用构建输入，并核对 `OnSCLoginGateway` 将响应 token 写入 PlayerPrefs 与 `OnCSLogin` 读取 token 的确切方法体数据流，随后评估可控客户端接入方式。
