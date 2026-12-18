@@ -478,3 +478,11 @@
 - CI artifact：`zx-server-0.5.21-ci-185`，SHA256 `000da1ff7c84d7dfcd8ecf95ec4a4f3d0ce623484e3bc4a5417f366b89660247`，有效期至 2027-01-17。
 - 同提交永久签名构建 workflow `50385515364` 成功，执行了永久签名 APK 构建和私有测试 Release 发布步骤；Actions artifact 因仓库配额耗尽跳过。Release 当前仍为 `testserver-v0.5.21`，资产文件名 `zx.server0.5.21.apk`。
 - 这些 CI 结果不代表真机安装、真实 SDK 身份验证或网页账号接入已验收。
+
+
+### 客户端 SDK 资料盘点
+
+- 再次检查用户上传的 `源码.zip`：内容为服务端/工具工程及历史运行日志；未发现原版客户端 APK/DEX/AAR/so 或 Unity/Android 客户端工程。
+- 所以目前不能从归档追踪 SDK 登录回调和 UID 的生成源，也不能确认原版客户端是否提供自定义 UID 入口。
+- 注意不同 protobuf 消息的相同 field number 语义互不通用；`CSAccountReconnect` field 23 的定义不能直接套用到 `CSLogin` field 23。
+- 下一步仍需有客户端 APK/脱敏 logcat 或真实网络抓包，才能确认 SDK 上游身份与网页登录桥接方案。
