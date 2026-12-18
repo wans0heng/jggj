@@ -83,3 +83,13 @@ Il2CppDumper导出的候选GOEModule子类有11个，而注册点只有10个：
 ## 本轮状态
 
 本轮为仓库已有证据的深度复核和分析路线修正；没有业务代码修改、没有Actions新运行、没有APK构建、没有真机登录。
+
+## 2026-12-19 复核补充：xrefs 计数口径纠正
+
+再次读取原始完整扫描文件 `analysis/2026-12-17-typeinfo-global-xrefs.txt` 后，发现此前不同报告中存在两套计数：
+- 较早的摘要记录为 35、9、56、51、53、75、11、8、13、24；
+- 后续采用 `ADRP + ADD + memory tracking` 的完整报告记录为 38、15、55、51、55、72、13、9、14、43。
+
+当前应以完整报告文件头部的第二套数字作为该次扫描的最终输出；两套数字来自不同扫描口径/版本，不能混用，也不能把计数差异解释为二进制发生变化。该完整报告仍然没有WRITE XREF，11个候选ScriptMetadata地址仍全部为0条直接指令引用。它依然不提供slot-to-class映射。
+
+进一步核对工作流脚本可见，扫描器只在有限的24条指令窗口中跟踪ADRP/ADD和部分内存操作，未建模完整控制流、寄存器调用约定副作用、ELF relocation和运行时BSS初始化。因此计数只能作为候选定位线索，不能作为语义证明。下一步应先把ELF section/program headers、dynamic/static relocation和IL2CPP code/metadata registration结构提取出来，再追踪TypeInfo初始化桥接；不再重复扩大同一类指令模式扫描。
