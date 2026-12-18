@@ -213,7 +213,7 @@ class GameTcpProtocolServer(
             var currentMp = 120f
             val monsterHp = mutableMapOf<Long, Float>()
             val deadMonsterIds = mutableSetOf<Long>()
-            val sentMonsterIds = mutableSetOf<Long>()
+            val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             val monsterById = INITIAL_SCENE_301_MONSTERS.associateBy { it.spawnSn.toLong() }
             var lastCastTick = 0L
             var lastCastMagic = 0
@@ -341,7 +341,7 @@ class GameTcpProtocolServer(
                     Thread {
                         try {
                             Thread.sleep(1500L)
-                            synchronized(output) {
+                            if (sentMonsterIds.remove(targetId)) {
                                 send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(listOf(targetId)))
                             }
                         } catch (_: Exception) { }
