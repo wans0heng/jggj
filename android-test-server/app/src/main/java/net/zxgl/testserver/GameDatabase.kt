@@ -236,8 +236,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     item_sn INTEGER NOT NULL,
                     quality INTEGER NOT NULL DEFAULT 0,
                     refine_level INTEGER NOT NULL DEFAULT 0,
-                    bag_type INTEGER NOT NULL DEFAULT 1,
-                    page_id INTEGER NOT NULL DEFAULT 0,
                     updated_at INTEGER NOT NULL,
                     FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
                     UNIQUE(role_id, slot_id)
