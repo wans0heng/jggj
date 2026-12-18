@@ -129,13 +129,13 @@ internal object ProtoWireRuntime {
         val relativePosition: Int get() = position - start
         val isAtEnd: Boolean get() = position >= currentLimit
 
-        fun readTag(): Int? {
+        fun readTag(): Long? {
             if (isAtEnd) return null
             val tag = readRawVarint32()
             if (tag == 0L) return null
             val fieldNumber = (tag ushr 3).toInt()
             if (fieldNumber !in 1..MAX_FIELD_NUMBER) throw ParseException("protobuf field number 非法")
-            return tag.toInt()
+            return tag
         }
 
         fun readRawVarint32(): Long {
@@ -200,26 +200,26 @@ internal object ProtoWireRuntime {
             return ByteBuffer.wrap(data, position, 8).order(ByteOrder.LITTLE_ENDIAN).double.also { position += 8 }
         }
 
-        fun readBoolArray(tag: Int): List<Boolean> = readVarintArray(tag) { readBool() }
-        fun readEnumArray(tag: Int): List<Int> = readVarintArray(tag) { readEnum() }
-        fun readInt32Array(tag: Int): List<Int> = readVarintArray(tag) { readInt32() }
-        fun readInt64Array(tag: Int): List<Long> = readVarintArray(tag) { readInt64() }
+        fun readBoolArray(tag: Long): List<Boolean> = readVarintArray(tag) { readBool() }
+        fun readEnumArray(tag: Long): List<Int> = readVarintArray(tag) { readEnum() }
+        fun readInt32Array(tag: Long): List<Int> = readVarintArray(tag) { readInt32() }
+        fun readInt64Array(tag: Long): List<Long> = readVarintArray(tag) { readInt64() }
 
         // Source CodedInputStream.ReadLengthDelimArray consumes exactly one item
         // for these APIs (including float/double); preserve that implementation.
-        fun readBytesArray(tag: Int): List<ByteArray> = listOf(readBytes())
-        fun readStringArray(tag: Int): List<String> = listOf(readString())
-        fun readFloatArray(tag: Int): List<Float> = listOf(readFloat())
-        fun readDoubleArray(tag: Int): List<Double> = listOf(readDouble())
+        fun readBytesArray(tag: Long): List<ByteArray> = listOf(readBytes())
+        fun readStringArray(tag: Long): List<String> = listOf(readString())
+        fun readFloatArray(tag: Long): List<Float> = listOf(readFloat())
+        fun readDoubleArray(tag: Long): List<Double> = listOf(readDouble())
 
-        private fun <T> readVarintArray(tag: Int, readOne: () -> T): List<T> {
+        private fun <T> readVarintArray(tag: Long, readOne: () -> T): List<T> {
             val result = ArrayList<T>()
-            if ((tag and 7) == 2) {
+            if ((tag and 7L) == 2L) {
                 val old = pushLimit(checkedLength())
                 while (!isAtEnd) result.add(readOne())
                 popLimit(old)
             } else {
-                if ((tag and 7) != 0) throw ParseException("protobuf repeated varint wire type 不正确")
+                if ((tag and 7L) != 0L) throw ParseException("protobuf repeated varint wire type 不正确")
                 result.add(readOne())
             }
             return result
