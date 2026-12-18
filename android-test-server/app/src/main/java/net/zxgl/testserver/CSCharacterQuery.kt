@@ -25,7 +25,7 @@ class CSCharacterQuery {
 
     }
 
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) {
             when (val tag = reader.readTag() ?: return) {
 
