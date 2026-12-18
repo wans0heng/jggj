@@ -17,7 +17,7 @@
 | ZxProtocol/AotDataTypes.cs:DWearShowPriority | android-test-server/app/src/main/java/net/zxgl/testserver/DWearShowPriority.kt | 已实现（待测试/CI） | 枚举默认值1，保留未知枚举数值；2个枚举字段 |
 | ZxProtocol/AotDataTypes.cs:DExteriorColor | android-test-server/app/src/main/java/net/zxgl/testserver/DExteriorColor.kt | 已实现（待测试/CI） | 3字段，colorSns按源码逐项unpacked写入 |
 | ZxProtocol/AotDataTypes.cs:DExterior | android-test-server/app/src/main/java/net/zxgl/testserver/DExterior.kt | 已实现（待测试/CI） | 6字段，嵌套颜色数据，嵌套长度边界读取 |
-| ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换 | 依赖DCharacter；DCharacter及其主要嵌套依赖已开始迁移 |
+| ZxProtocol/Messages/SCCharacterQuery.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterQuery.kt | 已实现（待测试/CI） | MessageID 30202、重复DCharacter字段1、嵌套limit、Reset及CharacterProtocolPortTest |
 | ZxProtocol/Messages/DCharacter.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DCharacter.kt | 已实现（待测试/CI） | 按DCharacter.cs字段号、类型、嵌套读取、重复字段及Reset行为实现；AotDataTypes.cs中找到此前遗漏的依赖定义 |
 | ZxProtocol/Messages/DCharacterDiy.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DCharacterDiy.kt | 已实现（待测试/CI） | 按原文件单字段字符串、presence、Reset和未知tag行为实现 |
 | ZxProtocol/Messages/DDressSelect.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DDressSelect.kt | 已实现（待测试/CI） | 按原文件3个int32字段、presence、Reset实现 |
@@ -27,7 +27,7 @@
 
 ## 本轮迁移批次
 
-追加批次：从AotDataTypes.cs确认DIntKeyIntValue、DWearShowPriority、DExteriorColor、DExterior实际存在，修正了此前“依赖源码缺失”的判断。新增DCharacter、DCharacterDiy、DExteriorPrioriry、DDressSelect、DEquipInfo及上述AOT数据类型的Kotlin实现，并新增CharacterProtocolPortTest覆盖嵌套角色数据、外观、装备属性、重复/packed字段和Reset行为。此批尚未取得CI通过结果，不能标记为验证完成。
+追加批次：从AotDataTypes.cs确认DIntKeyIntValue、DWearShowPriority、DExteriorColor、DExterior实际存在，修正了此前“依赖源码缺失”的判断。新增DCharacter、DCharacterDiy、DExteriorPrioriry、DDressSelect、DEquipInfo及上述AOT数据类型的Kotlin实现，并新增CharacterProtocolPortTest覆盖嵌套角色数据、外观、装备属性、重复/packed字段、SCCharacterQuery响应和Reset行为。此批尚未取得CI通过结果，不能标记为验证完成。
 
 
 本轮新增了CSLogin、SCLogin、CSCharacterQuery、CSCharacterLogin、SCCharacterLogin五个独立Kotlin类，并添加LoginMessagePortTest。类实现包含MessageID、字段访问器与Has标志、默认值、Reset保留backing value、wire读写和必填字段规则。C#原始MergeFrom的switch无default行为按原样保留（未知tag只消费tag，不主动skip payload）。
