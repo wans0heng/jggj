@@ -413,3 +413,8 @@
 
 
 - 60103 回归修复（2026-12-19）：新 CI `50383540663` 中 `RegistrationWebTest` 独立任务成功，完整测试唯一失败为 `MoveSyncProtocolTest.echoesOnlyClientMovementFieldsAndAddsRoleAndServerTime`。回查完整客户端协议生成代码：60102 的字段1..4分别为 pos/velocity/faceDir/moveType；60103 的字段1为 roleId，字段2..5才是上述四项，字段6为 server time。此前 Kotlin 将客户端字段原编号原样复制，导致60103 field1出现 roleId 与 pos 的 wire-type 冲突。已修复 `MoveSyncProtocol.kt` 将客户端字段1..4映射到输出字段2..5，并调整测试验证字段编号、值和过滤 field5 客户端附加内容。提交：`7647cf1`、`dcbcffb`、`5f8a167`。待新 CI 确认。注意：原 C# `Build60001.BuildMoveSync` 的 raw copy 也存在相同的字段编号冲突；Android 端按协议定义修复，不照搬该处缺陷。
+
+
+- 最终验证补充（2026-12-19）：提交 `5f8a16764d50bec489831b696d244e0abc90ae9b` 对应 Android Test Server CI run `50384029840` 全部成功：协议契约检查、Web 注册专项测试、完整单元测试、Debug APK 构建及上传均通过。Actions artifact：`zx-server-0.5.21-ci-184`，SHA-256 `bd7dc707addeac29c059216c209e180aaf1b0e675dae50050dfd07a20ffbe3e7`，有效期至 2027-01-17（以 GitHub 显示为准）。
+- 同一提交的永久签名 APK workflow run `50384029850` 成功，签名构建及版本化 Release 发布步骤通过；Release `testserver-v0.5.21` 中 APK `zx.server0.5.21.apk`，SHA-256 `3e5547df62caab3b28783c20050230941eae306f91637afe1a9a01c432381122`。
+- 以上只证明自动化测试、构建与发布流程成功；未进行 Android 真机安装、客户端浏览器提交注册、游戏客户端 SDK 身份桥接、双客户端同屏或移动同步实测。Web 注册账号仍未与游戏 SDK UID/Token 打通，不能据此声称网页注册账号可直接登录游戏。
