@@ -360,3 +360,5 @@
 - 断线存档：保存等级、经验（currency key 1104）、场景与坐标；HP/MP 使用现有 `role_data` 的 `core_progress` 键保存，并在角色登录/账号重连时恢复且按当前最大值限幅。账号登出清空 activeRoleId 后保留 boundRoleId，确保断线 finally 仍能保存。
 - 证据/限制：C# 原表结构为角色 HP/MP 字段；Kotlin 当前 schema 没有对应列，因此用 role_data 扩展键兼容，不改变 schema。C# 在线广播/场景同屏方法定义仍不在已提供的四个源文件中，本次不虚构 peer-enter/leave 包。
 - 状态：代码已提交，待 Android CI 编译与测试；尚未进行真实客户端双连接、断线重连或 HP/MP 回归验证。
+
+- CI 验证结果（2026-12-19）：Android Test Server CI run `50379282999` 全部通过（协议回归检查、protobuf 单元测试、Debug APK 构建与上传）；签名 APK workflow run `50379282941` 成功（永久签名 APK 构建及私有测试 Release 发布步骤成功）。Actions artifact 上传步骤因仓库配额耗尽而跳过。以上为编译/自动化测试，不代表真机客户端登录与断线重连已验证。
