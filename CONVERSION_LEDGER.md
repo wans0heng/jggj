@@ -459,3 +459,11 @@
 - 文件：`android-test-server/app/src/test/java/net/zxgl/testserver/LoginMessagePortTest.kt`。
 - 提交：`35d8b42b3ee0de4166953f25deace02354c076da`。
 - 状态：已提交；尚未取得该提交对应的 CI 结果。此测试不验证 Token 签名或网页密码登录。
+
+
+### 2026-12-19：登录身份证据审计状态更新
+
+- `CLIENT_LOGIN_IDENTITY_AUDIT.md` 新增运行日志补证、field 23 回归测试和 Android 日志脱敏检查；最新审计文档提交：`a4ecfcb9a9e6cb522d0b97da402a8581ba0fd323`。
+- Android `GameTcpProtocolServer.kt` 登录日志只记录 UID 长度、Token 是否存在和账号 ID；`ClientGatewayProtocol.kt` 只记录 Token 长度，不输出 Token 内容。
+- field 23 测试提交 `35d8b42b3ee0de4166953f25deace02354c076da` 的 CI run `50385515416` 正在执行；截至本次检查，协议契约检查已通过，注册专项测试仍在执行，完整单测和 APK 构建尚未开始。APK build run `50385515364` 也在执行。
+- 以上均为代码/日志审计与 CI 过程证据，不代表 Android 真机客户端登录或网页账号桥接验收完成。
