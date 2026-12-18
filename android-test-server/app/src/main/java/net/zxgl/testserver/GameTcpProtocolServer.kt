@@ -1741,7 +1741,7 @@ class GameTcpProtocolServer(
         onLevelUp: (Int, Float) -> Unit
     ): Pair<Int, Float> {
         // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
-        val expDelta = quest.rewardExp?.takeIf { it > 0 } ?: (30 + currentLevel * 20)
+        val expDelta = questExperienceReward(quest.rewardExp, currentLevel)
         val updated = grantExperience(output, roleId, currentLevel, currentXp, expDelta, onLevelUp)
         if (quest.rewardCopper > 0) {
             val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
