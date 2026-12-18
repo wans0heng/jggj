@@ -344,7 +344,6 @@ class GameTcpProtocolServer(
                             synchronized(output) {
                                 send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(listOf(targetId)))
                             }
-                            sentMonsterIds.remove(targetId)
                         } catch (_: Exception) { }
                     }.start()
                 }
@@ -802,12 +801,14 @@ class GameTcpProtocolServer(
     }
 
     private fun send(output: OutputStream, messageId: Int, payload: ByteArray) {
-        val frameLength = HEADER_SIZE + payload.size
-        val header = ByteBuffer.allocate(HEADER_SIZE).order(ByteOrder.BIG_ENDIAN)
-            .putInt(frameLength).putInt(messageId).array()
-        output.write(header)
-        output.write(payload)
-        output.flush()
+        synchronized(output) {
+            val frameLength = HEADER_SIZE + payload.size
+            val header = ByteBuffer.allocate(HEADER_SIZE).order(ByteOrder.BIG_ENDIAN)
+                .putInt(frameLength).putInt(messageId).array()
+            output.write(header)
+            output.write(payload)
+            output.flush()
+        }
         ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
     }
 
