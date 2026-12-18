@@ -548,7 +548,7 @@ jobs:
           out=pathlib.Path("analysis-output/client-login-server-flow-disassembly.txt")
           lines=["Client login / server selection flow analysis"]
           if not script.exists() or not dump.exists() or not lib.exists():
-            out.write_text("Required IL2CPP inputs unavailable\\n")
+            out.write_text("Required IL2CPP inputs unavailable\n")
             raise SystemExit(0)
           data=json.loads(script.read_text(errors="ignore"))
           entries=[]
@@ -577,15 +577,15 @@ jobs:
                    "GetRoleInfoListCallback","WMOneUserRoleInfo","WMOneLoginSuccessResult")
           lines += ["","## Relevant type declarations"]
           for name in targets:
-            pat=re.compile(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+"+re.escape(name)+r"\\b[^\\n]*")
+            pat=re.compile(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+"+re.escape(name)+r"\b[^\n]*")
             matches=list(pat.finditer(text))
-            lines.append("\\n### "+name)
+            lines.append("\n### "+name)
             if not matches:
               lines.append("Declaration not found")
               continue
             for m in matches[:2]:
               tail=text[m.start():]
-              nxt=re.search(r"(?m)^.{0,180}\\b(?:class|struct|enum)\\s+[^\\n]*TypeDefIndex:",tail[1:])
+              nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[1:])
               chunk=tail[:nxt.start()+1] if nxt else tail[:10000]
               lines.append(chunk[:10000])
           lines += ["","## Targeted ARM64 disassembly"]
@@ -598,7 +598,7 @@ jobs:
                               "--stop-address=0x{:x}".format(addr+0x200),str(lib)],
                              capture_output=True,text=True)
             lines.append(p.stdout[:10000] if p.returncode==0 else "objdump failed: "+p.stderr[:1000])
-          out.write_text("\\n".join(lines)+"\\n")
+          out.write_text("\n".join(lines)+"\n")
           print("Wrote",out,"methods",len(chosen),"bytes",out.stat().st_size)
           PY
       - name: Commit TCP helper analysis
