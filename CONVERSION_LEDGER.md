@@ -85,3 +85,13 @@
 - 已接入 `GameTcpProtocolServer.start()` 初始化，并在未知消息分支使用映射结果；已有明确业务处理的消息仍优先走原有处理分支，不会被通用应答覆盖。
 - 依据：逐段对照 `ZxGame/ProtocolMap.cs` 的 `LoadProtocolMap`、`GenericReply`、`DumpProtocolStats`，以及 `Program.cs` 的启动加载和 default 分发路径。
 - 状态：Kotlin 实现、原始映射数据和单元测试已提交；新一轮 GitHub Actions 正在排队，等待编译和测试结果。
+
+
+### 2026-12-19 自检修正：ProtocolReplyMap 非法十六进制行
+
+- 自检发现 ProtocolReplyMap.parseTsv 对奇数长度十六进制字段错误地接受为空响应体；对非十六进制字符则直接抛出 NumberFormatException，与现有测试定义的无效映射行跳过规则不一致。
+- 已修正为：空字段表示合法空响应体；非空字段必须为偶数长度且全部为十六进制字符，否则跳过该行。
+- Kotlin：android-test-server/app/src/main/java/net/zxgl/testserver/ProtocolReplyMap.kt
+- 对应测试：ProtocolReplyMapTest.rejectsOddOrNonHexDefaultBodies、skipsInvalidIdsAndLastDuplicateWinsLikeSourceDictionary。
+- 提交：8ceaf00918eb8da304899e38bc8e1128974f6ff2。
+- 状态：等待最新 CI；此修正只处理映射文件解析，不改动游戏登录、场景、移动和战斗处理逻辑。
