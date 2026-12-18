@@ -1457,11 +1457,9 @@ class GameTcpProtocolServer(
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
         val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group), 2) else ByteArray(0)
-        return Proto.message {
-            int32(1, result)
-            if (slots.isNotEmpty()) raw(slots)
-            int32(3, group)
-        }
+        // Protobuf field order is not significant; concatenate the repeated field-2 payload
+        // between the scalar result and slotGroup messages.
+        return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
     }
 
     /**
