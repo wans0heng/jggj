@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 11
+        private const val DATABASE_VERSION = 12
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -86,6 +86,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             """CREATE TABLE accounts (
                 account_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 client_uid TEXT NOT NULL UNIQUE,
+                web_username TEXT UNIQUE,
+                password_salt TEXT,
+                password_hash TEXT,
                 created_at INTEGER NOT NULL,
                 last_login_at INTEGER NOT NULL,
                 status INTEGER NOT NULL DEFAULT 1
@@ -330,6 +333,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )
         }
 
+        if (oldVersion < 12 && newVersion >= 12) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN web_username TEXT")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN password_salt TEXT")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN password_hash TEXT")
+            db.execSQL("CREATE UNIQUE INDEX idx_accounts_web_username ON accounts(web_username)")
+        }
+
     }
 
     fun loginOrCreateAccount(uid: String): Account {
@@ -361,6 +371,46 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             return account
         } finally {
             db.endTransaction()
+        }
+    }
+
+
+    /** Creates a web-registered account. Passwords are stored only as PBKDF2 hashes. */
+    fun registerWebAccount(username: String, password: CharArray): Boolean {
+        require(username.matches(Regex("[A-Za-z0-9_]{4,24}"))) { "账号需为4-24位字母、数字或下划线" }
+        require(password.size in 8..72) { "密码长度需为8-72位" }
+        val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        val spec = javax.crypto.spec.PBEKeySpec(password, salt, 160_000, 256)
+        val hash = try {
+            javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+            password.fill('\u0000')
+        }
+        val encode = { bytes: ByteArray -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put("client_uid", "web:$username")
+                put("web_username", username)
+                put("password_salt", encode(salt))
+                put("password_hash", encode(hash))
+                put("created_at", now)
+                put("last_login_at", 0L)
+                put("status", 1)
+            }
+            db.insertOrThrow("accounts", null, values)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+            salt.fill(0)
+            hash.fill(0)
         }
     }
 
