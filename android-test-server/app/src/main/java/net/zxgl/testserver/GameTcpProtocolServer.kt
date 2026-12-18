@@ -112,6 +112,8 @@ class GameTcpProtocolServer(
         private const val SC_CAST_FIRE = 61012
         private const val SC_MAGIC_EFFECT = 61013
         private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
+        private const val CS_TAKE_OFF_EQUIPMENT = 37403
+        private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
         private const val SC_ITEM_USE = 30003
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
@@ -618,6 +620,21 @@ class GameTcpProtocolServer(
                                 int32(3, 0)
                                 int32(4, 0)
                             })
+                        }
+                        CS_TAKE_OFF_EQUIPMENT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("脱下装备前尚未登录角色")
+                            val slots = Proto.readRepeatedInt32Field(payload, 1).filter { it > 0 }.distinct().take(32)
+                            if (slots.isEmpty()) {
+                                ServerLog.add(context, "CSTakeOffEquipment：没有有效槽位")
+                            } else {
+                                val equipment = database.unequipSlots(roleId, slots)
+                                if (equipment != null) {
+                                    send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
+                                    ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots remaining=${equipment.size}")
+                                } else {
+                                    ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
+                                }
+                            }
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
