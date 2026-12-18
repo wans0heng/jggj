@@ -1,0 +1,101 @@
+package net.zxgl.testserver
+
+import android.content.Context
+import fi.iki.elonen.NanoHTTPD
+import org.json.JSONObject
+
+/** Standalone local registration page and registration endpoint. */
+object RegistrationWeb {
+    fun handles(path: String): Boolean = path == "/register" || path == "/api/register"
+
+    fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        if (session.uri == "/register") {
+            if (session.method != NanoHTTPD.Method.GET) return response(
+                NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, "text/plain; charset=utf-8", "Method not allowed"
+            )
+            return response(NanoHTTPD.Response.Status.OK, "text/html; charset=utf-8", PAGE)
+        }
+        if (session.method != NanoHTTPD.Method.POST) return json(
+            NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED, false, "请使用 POST 提交注册信息"
+        )
+        return try {
+            val files = HashMap<String, String>()
+            session.parseBody(files)
+            val username = session.parameters["username"]?.firstOrNull()?.trim().orEmpty()
+            val password = session.parameters["password"]?.firstOrNull().orEmpty()
+            val confirm = session.parameters["confirm"]?.firstOrNull().orEmpty()
+            if (password != confirm) return json(NanoHTTPD.Response.Status.BAD_REQUEST, false, "两次输入的密码不一致")
+            val db = GameDatabase(context)
+            val created = try {
+                db.registerWebAccount(username, password.toCharArray())
+            } finally {
+                db.close()
+            }
+            if (!created) json(NanoHTTPD.Response.Status.CONFLICT, false, "账号已存在，请更换账号名")
+            else {
+                ServerLog.add(context, "网页注册成功 username=$username")
+                json(NanoHTTPD.Response.Status.CREATED, true, "注册成功。当前账号已保存到服务端数据库；游戏登录关联仍需完成客户端身份对接。")
+            }
+        } catch (e: IllegalArgumentException) {
+            json(NanoHTTPD.Response.Status.BAD_REQUEST, false, e.message ?: "注册信息不符合要求")
+        } catch (e: Exception) {
+            ServerLog.add(context, "网页注册失败：${e.javaClass.simpleName}")
+            json(NanoHTTPD.Response.Status.INTERNAL_ERROR, false, "注册失败，请稍后重试")
+        }
+    }
+
+    private fun json(status: NanoHTTPD.Response.IStatus, ok: Boolean, message: String) =
+        response(status, "application/json; charset=utf-8", JSONObject().put("ok", ok).put("message", message).toString())
+
+    private fun response(status: NanoHTTPD.Response.IStatus, mime: String, body: String) =
+        NanoHTTPD.newFixedLengthResponse(status, mime, body)
+
+    private val PAGE = """
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>诛仙归来 · 玩家账号注册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#edf4f2,#f5f6fa 55%,#e9eef7);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#252d3a;display:grid;place-items:center;padding:24px}
+.panel{width:min(100%,440px);background:#fff;border:1px solid #e8ebef;border-radius:22px;padding:30px;box-shadow:0 18px 55px #26364b18}
+.mark{width:48px;height:48px;border-radius:15px;background:#e3f2ee;color:#278c7e;display:grid;place-items:center;font-size:24px;font-weight:800}
+h1{font-size:25px;margin:18px 0 7px}.sub{color:#77808d;font-size:14px;line-height:1.6;margin:0 0 24px}
+label{display:block;font-size:13px;font-weight:650;margin:16px 0 7px}
+input{width:100%;height:48px;border:1px solid #dce1e7;border-radius:11px;padding:0 13px;font-size:15px;outline:none}
+input:focus{border-color:#319889;box-shadow:0 0 0 3px #31988920}
+button{width:100%;height:50px;margin-top:23px;border:0;border-radius:11px;background:#278f81;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}.hint{font-size:12px;color:#858e99;line-height:1.6;margin-top:16px}
+#msg{display:none;margin-top:16px;padding:12px;border-radius:10px;font-size:13px;line-height:1.5}
+.warn{background:#fff5e8;color:#80551b;border:1px solid #f1dfc3;margin-top:18px;padding:11px;border-radius:10px;font-size:12px;line-height:1.55}
+</style></head>
+<body><main class="panel">
+<div class="mark">诛</div><h1>创建游戏账号</h1>
+<p class="sub">注册本地测试服账号。请设置容易记住且不与其他网站重复的密码。</p>
+<form id="form">
+<label for="username">账号名称</label><input id="username" name="username" autocomplete="username" minlength="4" maxlength="24" pattern="[A-Za-z0-9_]{4,24}" placeholder="4-24位字母、数字或下划线" required>
+<label for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="至少8位" required>
+<label for="confirm">确认密码</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="再次输入密码" required>
+<button id="submit" type="submit">注册账号</button>
+</form><div id="msg" role="status"></div>
+<div class="warn">当前注册页面使用 HTTP，仅建议在可信的私人局域网测试环境使用。不要填写其他网站正在使用的密码。账号注册数据已写入本地服务端，但与游戏客户端 SDK 登录身份的自动关联尚未完成。</div>
+<p class="hint">注册信息保存在运行本页面的服务端设备中。请勿关闭服务端或清除应用数据。</p>
+</main>
+<script>
+const form=document.getElementById('form'),msg=document.getElementById('msg'),btn=document.getElementById('submit');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();msg.style.display='none';
+ const data=new URLSearchParams(new FormData(form));
+ btn.disabled=true;btn.textContent='正在提交…';
+ try{
+  const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:data.toString()});
+  const j=await r.json();msg.textContent=j.message||'请求完成';msg.style.display='block';
+  msg.style.background=j.ok?'#e8f5ef':'#fff0ed';msg.style.color=j.ok?'#216b50':'#9a3c32';
+  if(j.ok)form.reset();
+ }catch(_){msg.textContent='连接服务端失败，请确认服务已启动。';msg.style.display='block';msg.style.background='#fff0ed';msg.style.color='#9a3c32'}
+ finally{btn.disabled=false;btn.textContent='注册账号'}
+});
+</script></body></html>
+""".trimIndent()
+}
