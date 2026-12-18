@@ -201,3 +201,8 @@ The C# `SCInitRoleDetailData.IsInitialized` implementation does **not** require 
 ### Remaining 30210 comparison
 
 The C# reference builder populates additional optional sections in 30210 (equipment slot declarations, qigong, union, pet battle, activity/function-open, cooldown, power, title, payment, dress selection, first-login and other flags). The Android response currently mirrors the bag descriptors, use-info and union-login subset rather than the full C# default-state payload. This is a known remaining compatibility gap to assess against client consumption and the original private-server reference packet; do not infer that all omitted sections are mandatory merely because the C# builder sends them.
+
+
+### Important caution: character profession semantics are not identical in this C# sample
+
+The uploaded C# `Login.HandleCharCreate` stores the request's `characterSn` directly in `sess.ProfessionSn` and passes that value to `RoleDb.Create`; the Kotlin implementation instead maps creatable character SN 1 or 2 to profession/transfer-job SN 1001 using the bundled `conf_Character` data. The C# `Build60001.Build30209` also hardcodes DHuman field 3 `characterSn=1`, while Kotlin uses the persisted role's character SN. This indicates the uploaded C# server is a useful protocol reference but is not necessarily authoritative for all game configuration/business mappings. Keep the Kotlin mapping pending a check against the original client/config tables and a real role-creation trace; do not blindly copy the C# profession value.
