@@ -740,3 +740,11 @@
 - CI run 50404035530（run #214）最新仍in_progress，job 155513502247 in_progress，artifact为空；没有构建成功/APK证据。
 - 详细报告：analysis/2026-12-19-server-selection-connect-cslogin-boundary-review.md。
 - 本轮静态复核和文档提交；没有修改业务代码、没有APK构建或真机验证。
+
+
+### 2026-12-19：CSLogin委托证据与CI状态复核
+
+- 复核发现此前“CSLogin.SafeAction订阅者尚未证明”的结论过时。已有 `analysis/2026-12-17-loginmod-cslogin-delegate-writer-confirmed.md` 通过ILRuntime实际方法体确认：`LoginMod.Start` 将 `LoginMod.OnCSLogin` 注册到 `Events.Net.CSLogin`；`OnCSLogin` 构造 `Message.CSLogin` 并调用 `Functions.Net.Send.Invoke`。
+- 因此TCP连接成功回调→GameState分支→CSLogin.SafeAction→LoginMod.OnCSLogin→构造CSLogin→Functions.Net.Send 的静态事件链已有证据。仍未确认 Send 委托实际绑定目标、选服后状态迁移到LOGIN/角色态、30101真机到达及30201/角色返回完整链。
+- CI更正：Android Test Server CI run #214（50404035530）最终 cancelled、无artifact；分页APK构建 run #545（50404048361）成功，但不能替代测试CI或真机登录验收。
+- 详细审计：`analysis/2026-12-19-cslogin-delegate-and-ci-state-reconciliation.md`。
