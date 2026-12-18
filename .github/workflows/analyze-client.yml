@@ -1,4 +1,4 @@
-name: Analyze Original Android Client
+name: Analyze Original Android Client # rerun client protocol extraction
 
 on:
   workflow_dispatch:
