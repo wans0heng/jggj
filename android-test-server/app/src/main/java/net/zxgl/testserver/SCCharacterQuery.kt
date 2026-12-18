@@ -20,7 +20,7 @@ class SCCharacterQuery {
     private fun encodedSize()=ProtoWireRuntime.Writer().also{writeTo(it)}.position
     fun toByteArray()=ProtoWireRuntime.Writer().also{writeTo(it)}.toByteArray()
 
-    fun mergeFrom(reader:ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader:ProtoWireRuntime.Reader) {
         while(true) when(reader.readTag()?:return) {
             10L->{
                 if(charactersValue==null)charactersValue=mutableListOf()
