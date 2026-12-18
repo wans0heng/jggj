@@ -53,3 +53,22 @@
 ### 2026-12-19 角色嵌套往返测试长度断言更正
 
 已检查本地原始 C# 文件：`ZxProtocol/ProtoRuntime/CodedOutputStream.cs` 的 `WriteInt32Array` 对每个元素分别调用 `WriteInt32`（unpacked）；`ZxProtocol/ProtoRuntime/CodedInputStream.cs` 的 `ReadInt32Array` 对每次字段读取追加到传入集合；`ZxProtocol/Messages/DCharacter.cs` 与 `DEquipInfo.cs` 在每次重复字段 occurrence 前重新创建 List。因此解析多个 unpacked occurrence 后只保留最后一个元素是源代码的既有行为。Kotlin 测试此前错误地要求 parse 后 serializedSize 等于原始输入长度。已在 commit `2859a060834a973e3a1c0100adfa132b13978bb1` 改为验证解析对象的 `serializedSize` 等于其重新编码长度，并验证因原始 C# 列表替换语义导致重新编码长度小于原输入。该测试修改等待 CI 验证；没有改动协议实现。
+
+
+## 2026-12-19 自检：服务端自身代码的转换覆盖范围
+
+本次不再只按 Kotlin 文件名统计协议类，而是对照原始解决方案的项目结构检查逻辑归属：
+
+- 原始 `ZxGame` 目录有 150 个顶层 C# 源文件；Android 测试服没有按这 150 个文件逐个建立同名 Kotlin 文件，因此不能把当前测试服称为完整 ZxGame 移植。
+- 已找到的核心逻辑对应关系（属于合并式移植，不代表每个原方法都已逐项验收）：
+  - `ZxGame/Login.cs`、`Scene.cs`、`MoveState.cs`、`Combat.cs` 的部分登录、角色、场景、移动和战斗路径集中在 `GameTcpProtocolServer.kt`。
+  - `ZxGame/RoleDb.cs` 的账号/角色、背包、装备、货币、任务、位置和技能数据由 `GameDatabase.kt` 承担。
+  - `ZxGame/SpawnData.cs`、`GameConf.cs` 的部分场景刷新与配置读取由资源 assets 及各 Catalog 类承担。
+  - `ZxGame/Net.cs` 的 TCP 帧和 protobuf 编解码由 `GameTcpProtocolServer.kt`、`ProtoWireRuntime.kt` 等承担。
+  - `ZxGateway` 的部分本地网关接口由 `ClientGatewayProtocol.kt` 承担。
+- 明确仍未完成的范围：原始 ZxGame 其他玩法域的大量逻辑；RoleDb 中礼品码管理/兑换及部分管理功能；原始 ProtocolMap 的通用协议映射处理；C# `MessageBase.cs` / `ICodedStreams.cs` 的独立公共契约层尚未逐项迁成 Kotlin 接口。协议元数据 `SourceProtocolContract.kt` 仅是描述，不算这些功能的转换。
+- 因此本项目当前定位仍是 Android 测试服的部分移植，不是 150 个 ZxGame 文件的完整替代。后续按现有登录、选区、角色登录、场景、移动和怪物链路所需依赖优先补齐，不机械搬运无关玩法模块。
+
+### 自检修正：重复字段语义测试
+
+重新逐行核对 `AotDataTypes.cs` 后确认：`DExteriorColor.MergeFrom` 对字段 2 是向既有列表 `Add`，因此 [11,12] 应完整保留；此前测试错误地把它套用了 `DCharacter`/`DEquipInfo` 每次 occurrence 重建列表的行为。另，角色图测试在解析后仍错误要求原始字节长度相等。已在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 修正这两处断言：DExteriorColor 按源代码累积；DCharacter/DEquipInfo 验证解析后列表替换导致重新编码长度变短。等待新 CI 结果。
