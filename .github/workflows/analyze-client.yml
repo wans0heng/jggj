@@ -124,50 +124,56 @@ jobs:
           set -e
           python3 -m pip install --quiet UnityPy
           python3 - <<'PY'
-          import zipfile, pathlib, hashlib, re, sys
+          import zipfile, pathlib, hashlib, re
           apk=zipfile.ZipFile("work/client.apk")
           target="assets/a9902510919229aa1a20578c3c96d037.bundle"
+          lines=["# Static inspection of candidate Unity runtime bundle",""]
           try:
             raw=apk.read(target)
           except KeyError:
-            pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text("Target bundle not found in APK.\\n")
+            lines.append("Target bundle not found in APK.")
+            pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text("\n".join(lines)+"\n")
             raise SystemExit(0)
           p=pathlib.Path("work/candidate-runtime.bundle")
           p.write_bytes(raw)
-          lines=["# Static inspection of candidate Unity runtime bundle","",
-                 f"- APK entry: {target}",f"- Size: {len(raw)} bytes",
-                 f"- SHA-256: {hashlib.sha256(raw).hexdigest()}",
-                 "- Inspection: UnityPy object metadata and TextAsset byte content only; no DLL or script was executed.",""]
+          lines += [f"- APK entry: {target}",f"- Size: {len(raw)} bytes",
+                    f"- SHA-256: {hashlib.sha256(raw).hexdigest()}",
+                    "- Inspection: serialized object metadata and TextAsset bytes only; no embedded code was executed.",""]
           try:
             import UnityPy
             env=UnityPy.load(str(p))
             lines.append(f"- Serialized objects: {len(env.objects)}")
             marker=re.compile(rb"CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame",re.I)
             for i,obj in enumerate(env.objects):
-              typ=getattr(getattr(obj,"type",None),"name",str(getattr(obj,"type", "unknown")))
+              typ=getattr(getattr(obj,"type",None),"name",str(getattr(obj,"type","unknown")))
               try:
                 data=obj.read()
                 name=str(getattr(data,"name",""))
               except Exception as e:
                 lines.append(f"- object {i}: type={typ}; read_error={type(e).__name__}")
                 continue
-              lines.append(f"- object {i}: type={typ}; name={name[:180]}")
+              lines.append(f"- object {i}: type={typ}; name={name!r}")
               if typ=="TextAsset":
                 blob=getattr(data,"script",b"")
                 if isinstance(blob,str): blob=blob.encode("utf-8","ignore")
                 if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
-                hits=marker.findall(blob)
-                if hits:
-                  decoded=sorted(set(x.decode("ascii","ignore") for x in hits))
-                  lines.append("  - protocol/runtime markers: "+", ".join(decoded))
-                if name.lower().endswith((".dll",".bytes")) or blob[:2]==b"MZ":
-                  out=pathlib.Path("work")/(re.sub(r"[^A-Za-z0-9_.-]","_",name) or f"textasset_{i}.bin")
+                blob=bytes(blob)
+                lines.append(f"  - TextAsset byte length: {len(blob)}")
+                lines.append(f"  - TextAsset first 32 bytes: {blob[:32].hex()}")
+                lines.append(f"  - TextAsset SHA-256: {hashlib.sha256(blob).hexdigest()}")
+                hits=sorted(set(x.decode("ascii","ignore") for x in marker.findall(blob)))
+                lines.append("  - protocol/runtime markers: "+(", ".join(hits) if hits else "none"))
+                if blob:
+                  out=pathlib.Path("work")/f"bundle-textasset-{i}-{hashlib.sha256(blob).hexdigest()[:12]}.bin"
                   out.write_bytes(blob)
-                  lines.append(f"  - candidate binary saved for static metadata follow-up: {out.name}; {len(blob)} bytes; SHA-256={hashlib.sha256(blob).hexdigest()}")
+                  lines.append(f"  - raw TextAsset saved for static follow-up: {out.name}")
+                if blob[:2]==b"MZ":
+                  lines.append("  - PE/DOS header detected in TextAsset bytes")
           except Exception as e:
             lines.append(f"- UnityPy inspection failed: {type(e).__name__}: {e}")
-          pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text("\\n".join(lines)+"\\n")
-          print("\\n".join(lines[:120]))
+          report="\n".join(lines)+"\n"
+          pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text(report)
+          print(report)
           PY
 
       - name: Decompile Android DEX code with JADX
