@@ -12,7 +12,7 @@ class DCharacterDiy {
     val serializedSize: Int get() = encodedSize()
     private fun encodedSize(): Int = ProtoWireRuntime.Writer().also { if (hasDiyData) it.string(1, diyDataValue) }.position
     fun toByteArray() = ProtoWireRuntime.Writer().also { if (hasDiyData) it.string(1, diyDataValue) }.toByteArray()
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) when (reader.readTag() ?: return) {
             10L -> { diyDataValue = reader.readString(); hasDiyData = true }
             else -> { /* Source switch has no default: consume only the tag. */ }
