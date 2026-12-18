@@ -66,7 +66,7 @@ for token, label in [
     ('Message(30208, "SCCharacterLogin"', "30208 角色登录响应定义已迁移"),
     ('m(1, "characters", "DCharacter", repeated = true)', "角色列表 field 1 为重复 DCharacter"),
     ('"DCharacter" to listOf(', "DCharacter 嵌套数据结构已登记"),
-    ('m(22, "deviceRam", "string"), v(22, "platformOS")', "登录请求末尾字段 21/22 保持原始编号"),
+    ('m(21, "deviceRam", "string"), v(22, "platformOS")', "登录请求末尾字段 21/22 保持原始编号"),
 ]:
     require(token in catalog, label)
 
