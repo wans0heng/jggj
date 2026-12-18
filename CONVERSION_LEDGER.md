@@ -602,3 +602,13 @@
 - 诊断提交：c68f26d83c0b9c371765dbe94a9b1ecbcadd7d2b。
 - 下一步根据脱敏字段结构和原版客户端请求构造代码确认 GET 的真实字段语义；若 GET 实际携带密码，应设计兼容且不把密码留在 URL 的安全迁移方案；若是 SDK token/UID，则不得把它当作网页密码或无条件签发票据。
 - 状态：诊断代码已提交，待 CI；真机重测尚未完成。
+
+
+### 2026-12-19：原版 GET 登录模板与 SDK 身份链路证据复核
+
+- 结合用户设备日志：注册成功（username=123456，POST /api/register -> 201）；GET /game/getVersion -> 200；原版客户端随后连续 GET /game/login，当前服务端返回 405。
+- 复核仓库既有同版本客户端静态分析：`analysis/2026-12-18-client-sdk-token-to-gateway-login-review.md` 与 `analysis/2026-12-18-client-gateway-compatibility-review.md` 记录了两种 URL 模板：`login?serviceId={1}&uid={2}&version={3}` 和追加 `token={4}` 的变体；具体运行时分支/Token 是否必需仍未闭环。
+- `analysis/2026-12-17-cslogin-token-source-dataflow-boundary.md` 确认成功 HTTP 回调会将响应 JSON 的 `token` 保存到 PlayerPrefs `login.ticket`；`OnCSLogin` 会写入 CSLogin.Token 并以 protobuf field 4 序列化，但该字段赋值是否直接读取 `login.ticket` 尚未确认。
+- 因此当前阻塞不是注册问题：注册已真机成功；是网关 HTTP 登录方式与原版客户端 GET 请求不兼容。不能简单把 GET 改成 UID 免密，也不能假设 SDK token 可直接信任。
+- 下一步应完成客户端 `LoginMod` 的 URL 构造分支、SDK callback 参数、网关响应解析与 `OnCSLogin` Token 来源的数据流闭环；随后设计可信 SDK 身份映射/密码账号绑定方案。若无法验证 SDK token 签发方，本地网关不能仅凭客户端传来的任意 token 发放 UID。
+- 当前提交 c68f26d83c0b9c371765dbe94a9b1ecbcadd7d2b 仅增加 GET 请求参数结构脱敏日志；尚未获得用户安装诊断版后的该日志，也未实现 GET 登录放行。无真机登录成功声明。
