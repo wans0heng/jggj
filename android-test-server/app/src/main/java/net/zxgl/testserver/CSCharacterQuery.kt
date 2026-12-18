@@ -6,6 +6,13 @@ class CSCharacterQuery {
 
 
     val isInitialized: Boolean get() = true
+    val serializedSize: Int get() = encodedSize()
+    fun clearSerializedSize() = Unit
+
+    private fun encodedSize(): Int {
+        val writer = ProtoWireRuntime.Writer()
+        return writer.position
+    }
 
     fun toByteArray(): ByteArray {
         check(isInitialized) { "Type:CSCharacterQuery has uninitialized fields" }
