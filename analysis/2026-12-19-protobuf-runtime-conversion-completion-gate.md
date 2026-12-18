@@ -197,3 +197,13 @@ Android Test Server CI #37（run `50348395386`）最终结论：**success**。
 - 将四个新增测试方法放回 `ProtoWireRuntimeTest` 类内部；
 - 未修改运行时业务代码；
 - 需要等待新 CI 再次执行，不能预先认定测试通过。
+
+
+## CI #39 失败复核与修正（2026-12-19）
+
+- CI #39（run 50350631174）静态协议回归检查通过；Kotlin 主代码与测试代码均编译成功。
+- JUnit 执行 25 个测试，1 个失败：`messageHeaderAndNoTagSizeCalculationsMatchSourceWriter`，失败位置为测试文件第243行。
+- 根因是测试错误地把 `Writer.messageHeader(field, contentSize)` 写出的“tag + length prefix”与 `computeMessageSize(field, contentSize)` 的“tag + length prefix + payload size”比较。源码语义中 messageHeader 只写头部，payload 由调用方随后写入；不是运行时编码器错误。
+- 已修正测试断言：将 messageHeader 实际长度与 tag size + length-prefix size 比较；保留 `computeMessageSize` 对完整消息（包含payload）的独立含义。修复提交：`2ee716135a6e7e45d49c38f91d6a5527391f58dc`。
+- APK workflow #366（run 50350631205）仍失败于 `:app:packageDebug`，日志明确为 keystore password incorrect。编译阶段成功；签名密钥/密码未更换，正式 APK 尚未产出。
+- 下一步：等待修正后的 CI 重跑，确认 25 项测试全通过；签名问题另行处理，不与代码测试混为一谈。
