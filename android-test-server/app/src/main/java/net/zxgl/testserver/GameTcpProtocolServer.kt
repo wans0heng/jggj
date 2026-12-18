@@ -191,6 +191,7 @@ class GameTcpProtocolServer(
     @Synchronized
     fun start() {
         if (running.get()) return
+        ProtocolReplyMap.load(context)
         val server = ServerSocket()
         server.reuseAddress = true
         server.bind(java.net.InetSocketAddress("0.0.0.0", port), MAX_CLIENTS)
@@ -210,6 +211,7 @@ class GameTcpProtocolServer(
         listener = null
         sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
         sockets.clear()
+        ProtocolReplyMap.dumpStats(context)
         workers.shutdownNow()
         database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
@@ -1271,10 +1273,13 @@ class GameTcpProtocolServer(
                             send(output, SC_CLIENT_PATCH_TEST, scClientPatchTest(sequence))
                         }
                         else -> {
-                            // Keep unknown-message diagnostics useful for protocol discovery without logging unbounded payloads.
+                            // Source-faithful ProtocolMap fallback: only mapped client requests get a reply.
                             val payloadHex = payload.take(32).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
                             val truncated = if (payload.size > 32) "..." else ""
                             ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId payload=${payload.size} bytes hex=$payloadHex$truncated")
+                            ProtocolReplyMap.reply(context, messageId, payload)?.let { reply ->
+                                send(output, reply.scId, reply.body)
+                            }
                         }
                     }
                 }
