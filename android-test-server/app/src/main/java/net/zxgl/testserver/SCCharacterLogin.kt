@@ -24,7 +24,7 @@ class SCCharacterLogin {
     var hasServerTimeZone: Boolean = false
         private set
 
-    val isInitialized: Boolean get() = required.all { when(it) { "Result" -> hasResult; else -> true } }
+    val isInitialized: Boolean get() = hasResult
     val serializedSize: Int get() = encodedSize()
     fun clearSerializedSize() = Unit
 
