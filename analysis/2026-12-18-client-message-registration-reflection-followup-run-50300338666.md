@@ -37,3 +37,6 @@ The report `client-message-registration-xrefs.txt` currently says zero direct BL
 
 ## Scope / limitations
 This is static APK analysis only. No real device login, server selection, character creation, or in-game entry was performed. No server protocol implementation or APK was modified in this run.
+
+## Additional declaration-scope correction
+The generic schema extraction section labelled `TYPE TcpClient` resolves to `System.Net.Sockets.TcpClient` (TypeDefIndex 3174), not `GOEGame.TcpClient`. Its fields (socket, stream, etc.) are framework socket fields and must not be attributed to the game's TCP wrapper. The game's `GOEGame.TcpClient` native method index is valid, but its managed field declaration/static initializer and the exact `FieldInfo[]` owner remain unresolved. Likewise, `GOEGame.Message.MessageBase` must be kept distinct from the unrelated `Mono.Security.Protocol.Ntlm.MessageBase` (TypeDefIndex 1724). The available dump confirms `Google.ProtocolBuffers.IMessageBase` (TypeDefIndex 8335) has a virtual `MessageID` property; this alone does not identify the concrete generated message classes or IDs.
