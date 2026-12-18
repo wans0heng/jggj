@@ -486,11 +486,16 @@ jobs:
           found=[]
           matched_names=[]
           for item in entries:
-            name=item.get("Name","")
+            raw_name=item.get("Name","")
+            # Il2CppDumper script.json uses "$" between declaring type and
+            # method name (e.g. TcpClient$InitAllMsgType), while some dump
+            # outputs and our target list use a single "$". Normalize only
+            # this separator for matching; retain the raw symbol for reporting.
+            name=raw_name.replace("$","$")
             if any(name==t or name.startswith(t+"$") for t in targets):
-              matched_names.append(name)
+              matched_names.append(raw_name)
               addr=item.get("Address")
-              found.append((name,addr,item.get("Signature",""),item.get("TypeSignature","")))
+              found.append((raw_name,addr,item.get("Signature",""),item.get("TypeSignature","")))
           lines=["Targeted IL2CPP ARM64 disassembly","Address values are taken directly from Il2CppDumper script.json.",f"Method records scanned: {len(entries)}",f"Target matches: {len(found)}"]
           objdump="aarch64-linux-gnu-objdump"
           for name,addr,sig,typesig in sorted(found):
