@@ -30,10 +30,20 @@ object ClientGatewayProtocol {
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val path = endpoint(session.uri)
         if (path == "/login") {
-            if (session.method != NanoHTTPD.Method.POST) return json(
-                NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
-                JSONObject().put("ret", 405).put("errMsg", "请使用 POST 提交账号和密码")
-            )
+            if (session.method != NanoHTTPD.Method.POST) {
+                if (session.method == NanoHTTPD.Method.GET) {
+                    val safeQueryShape = session.parameters.entries
+                        .sortedBy { it.key }
+                        .joinToString(",") { entry -> entry.key.take(40) + ":" + entry.value.size +
+                            "x" + (entry.value.firstOrNull()?.length ?: 0) }
+                    ServerLog.add(context, "网关 GET /login 查询参数结构（不含值）：" +
+                        if (safeQueryShape.isBlank()) "none" else safeQueryShape)
+                }
+                return json(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    JSONObject().put("ret", 405).put("errMsg", "请使用 POST 提交账号和密码")
+                )
+            }
             return try {
                 val contentType = session.headers["content-type"]?.substringBefore(';')?.trim()?.lowercase()
                 if (contentType != "application/x-www-form-urlencoded") return json(
