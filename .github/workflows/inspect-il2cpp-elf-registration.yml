@@ -100,7 +100,7 @@ jobs:
             echo "## Relocation records mentioning writable or registration ranges"
             grep -Ei '0x0*32[0-9a-f]{5,}|0x0*33[0-9a-f]{5,}|il2cpp|metadata' work/relocations.txt | head -300 || true
           } > analysis/2026-12-19-il2cpp-elf-registration-inspection.md
-      - name: Resolve module TypeInfo slot references and relocations
+      - name: Resolve module TypeInfo slot references and relocations (streaming)
         run: |
           set -euo pipefail
           cat > work/resolve_slots.py <<'PY'
@@ -108,16 +108,18 @@ jobs:
           from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
           slots = [0x032852D8,0x03270468,0x032924F8,0x0324C738,0x032A4FB8,
                    0x03278120,0x032A4278,0x03259778,0x03295B68,0x03249DE8]
+          targets = {s & ~0xfff for s in slots}
           with open("work/libil2cpp.so","rb") as f:
               elf=ELFFile(f)
-              print("## Ten Main.createModules global slots")
-              print("|slot|section|file offset|relocations at slot|")
-              print("|---:|---|---:|---|")
               relocs=[]
               for sec in elf.iter_sections():
                   if sec.header['sh_type']=='SHT_RELA':
                       for rel in sec.iter_relocations():
-                          relocs.append((rel['r_offset'],rel['r_info_type'],rel['r_addend'],sec.name))
+                          if rel['r_offset'] in slots:
+                              relocs.append((rel['r_offset'],rel['r_info_type'],rel['r_addend'],sec.name))
+              print("## Ten Main.createModules global slots")
+              print("|slot|section|file offset|direct relocation|")
+              print("|---:|---|---:|---|")
               for slot in slots:
                   owner="unmapped"; fileoff="-"
                   for sec in elf.iter_sections():
@@ -127,28 +129,30 @@ jobs:
                           if sec['sh_type']!='SHT_NOBITS': fileoff=hex(sec['sh_offset']+slot-a)
                           break
                   hits=[x for x in relocs if x[0]==slot]
-                  print(f"|0x{slot:08x}|{owner}|{fileoff}|"+("; ".join(f"{s}: type={t} addend=0x{a:x}" for _,t,a,s in hits) if hits else "none")+"|")
-              print("\n## Executable instruction references (candidate ADRP page references)")
-              md=Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN); md.detail=True
-              pages={s & ~0xfff for s in slots}
+                  desc="; ".join(f"{s}: type={t} addend={a:#x}" for _,t,a,s in hits) or "none"
+                  print(f"|{slot:#010x}|{owner}|{fileoff}|{desc}|")
+              print("\\n## Executable ADRP page-reference candidates (streaming scan)")
+              md=Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN)
               for sec in elf.iter_sections():
                   if not (sec['sh_flags'] & 0x4) or sec['sh_type']=='SHT_NOBITS': continue
-                  data=sec.data(); ins=list(md.disasm(data,sec['sh_addr']))
-                  for i,op in enumerate(ins):
+                  data=sec.data()
+                  for op in md.disasm(data,sec['sh_addr']):
                       if op.mnemonic!='adrp' or len(op.operands)<2: continue
-                      reg=op.operands[0].reg
                       page=op.operands[1].imm
-                      if page not in pages: continue
-                      window=ins[i:min(i+8,len(ins))]
-                      text=" ; ".join(f"{x.address:#x}: {x.mnemonic} {x.op_str}" for x in window)
-                      targets=[s for s in slots if (s & ~0xfff)==page]
-                      print(f"- section={sec.name} slots={','.join(hex(x) for x in targets)} :: {text}")
+                      if page not in targets: continue
+                      off=op.address-sec['sh_addr']
+                      tail=list(md.disasm(data[off:off+32],op.address))
+                      nearby=" ; ".join(f"{x.address:#x}: {x.mnemonic} {x.op_str}" for x in tail[:8])
+                      hits=[s for s in slots if (s & ~0xfff)==page]
+                      print(f"- section={sec.name} slots={','.join(hex(x) for x in hits)} :: {nearby}")
           PY
           python3 work/resolve_slots.py > work/slot-resolution.txt
           {
             echo
-            echo "## Slot ownership, direct relocations, and ADRP instruction candidates"
+            echo "## Slot ownership, direct relocations, and ADRP candidates"
             cat work/slot-resolution.txt
+            echo
+            echo "Limit: same-page ADRP is a candidate only; ADD/LDR offset and register/dataflow validation are still required."
           } >> analysis/2026-12-19-il2cpp-elf-registration-inspection.md
       - name: Commit ELF registration inspection
         run: |
