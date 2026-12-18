@@ -10,7 +10,7 @@ class CSCharacterLogin {
     var hasId: Boolean = false
         private set
 
-    val isInitialized: Boolean get() = required.all { when(it) { "Id" -> hasId; else -> true } }
+    val isInitialized: Boolean get() = hasId
     val serializedSize: Int get() = encodedSize()
     fun clearSerializedSize() = Unit
 
