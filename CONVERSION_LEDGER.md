@@ -918,3 +918,9 @@
 - 发现artifact中的摘要脚本转义错误（未能正确提取匹配行，且换行字面化）；完整create-modules.txt本身无此问题，结论直接来自原始反汇编。已修复工作流正则、换行处理，并同时纳入BL/B尾调用：工作流提交 `086143f853f818d5a7a2e86e2dc40fadf3c82ed1`。
 - 下一步追踪AssetMod静态构造器的单例对象写入、生命周期回调及CDN/ILRuntime加载入口；不能仅凭注册关系推断其负责加载script_lib_ILProject。
 - 本轮未修改服务端认证或游戏协议业务代码；没有构建APK、部署或登录测试。
+
+
+### 2026-12-19：追加 AssetMod 单例初始化反汇编
+- 在确认AssetMod为第十一个ModuleMgr注册模块后，扩展 `.github/workflows/trace-modulemgr-lifecycle.yml` 的精确反汇编目标，新增 `AssetMod.get_Inst()`（0x10EBD0C–0x10EBD70）和 `AssetMod..cctor()`（0x10EC148–0x10EC1A4），输出分别保存为 `assetmod-get-inst.txt` 与 `assetmod-cctor.txt`。
+- 工作流修改提交：`64b96d681f5434a472f2aa3d814af1c90d4b3fa8`。该分支push触发下一轮Actions；产物到达后再分析static_fields单例创建与getter返回逻辑。
+- 本轮只扩展静态反汇编任务，未修改服务端或客户端业务代码，未构建APK、部署或登录测试。
