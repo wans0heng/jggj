@@ -285,6 +285,38 @@ class GameTcpProtocolServer(
             val deadCount = AtomicInteger(0)
             val monsterRespawnAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
             val nextMonsterAttackAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+            fun scheduleQuestCompletion(quest: QuestDefinition) {
+                val roleId = activeRoleId ?: return
+                Thread {
+                    try {
+                        // Match Quest.cs: resend FINISHED after 600ms to cover a missed client update.
+                        Thread.sleep(600L)
+                        val latest = database.getQuestState(roleId) ?: return@Thread
+                        if (client.isClosed || latest.questSn != quest.sn || latest.state != 2) return@Thread
+                        send(output, SC_UPDATE_QUEST, scUpdateQuest(latest))
+                        // Source Quest.cs auto-submits NPC-dialog goals 400ms after the FINISHED retry.
+                        if (quest.goalType != 1) return@Thread
+                        Thread.sleep(400L)
+                        val ready = database.getQuestState(roleId) ?: return@Thread
+                        if (client.isClosed || ready.questSn != quest.sn || ready.state != 2) return@Thread
+                        val updated = submitQuest(output, roleId, quest.sn, currentLevel, currentXp) { _, newMaxHp ->
+                            synchronized(stateLock) {
+                                maxHp = newMaxHp
+                                currentHp = newMaxHp
+                            }
+                        }
+                        currentLevel = updated.first
+                        currentXp = updated.second
+                    } catch (e: Exception) {
+                        if (!client.isClosed) ServerLog.add(context, "任务完成延迟处理异常：${e.message}")
+                    }
+                }.apply {
+                    name = "zx-quest-finish-${quest.sn}"
+                    isDaemon = true
+                    start()
+                }
+            }
+
             fun refreshSceneMonsters(): Pair<Int, Int> {
                 val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
                     .filter { it.spawnSn.toLong() !in deadMonsterIds }
@@ -457,7 +489,7 @@ class GameTcpProtocolServer(
                     if (spawn != null && questState != null && quest?.goalType == 2) {
                         val monsterKey = currentSceneSn * 100000 + spawn.creatureSn
                         if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
-                            advanceQuest(output, roleId, questState, questState.progress + 1)
+                            advanceQuest(output, roleId, questState, questState.progress + 1, ::scheduleQuestCompletion)
                         }
                     }
                     Thread {
@@ -1042,7 +1074,7 @@ class GameTcpProtocolServer(
                             val quest = QuestCatalog.bySn(state.questSn)
                             if (quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
                                 (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)) {
-                                advanceQuest(output, roleId, state, state.progress + 1)
+                                advanceQuest(output, roleId, state, state.progress + 1, ::scheduleQuestCompletion)
                             }
                             ServerLog.add(context, "CSNpcDialog：npc=$npcSn step=$step quest=${state.questSn}")
                         }
@@ -1054,7 +1086,7 @@ class GameTcpProtocolServer(
                             val state = database.ensureQuestState(roleId)
                             val quest = QuestCatalog.bySn(state.questSn)
                             if (quest != null && state.state == 1 && questSn == quest.sn && goalSn == quest.goalSn) {
-                                advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1)
+                                advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1, ::scheduleQuestCompletion)
                             }
                             ServerLog.add(context, "CSFinishQuestGoal：quest=$questSn goal=$goalSn delta=$delta current=${state.progress}")
                         }
@@ -1687,7 +1719,8 @@ class GameTcpProtocolServer(
         output: OutputStream,
         roleId: Long,
         current: GameDatabase.QuestState,
-        requestedProgress: Int
+        requestedProgress: Int,
+        onFinished: (QuestDefinition) -> Unit
     ) {
         val quest = QuestCatalog.bySn(current.questSn) ?: return
         val progress = minOf(quest.need, maxOf(current.progress, requestedProgress))
@@ -1696,6 +1729,7 @@ class GameTcpProtocolServer(
         send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
         if (nextState == 2 && current.state < 2) {
             send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+            onFinished(quest)
         }
     }
 
