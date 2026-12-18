@@ -156,6 +156,9 @@ object ClientGatewayProtocol {
         .put("name", TEST_SERVER_NAME)
         .put("ip", TEST_SERVER_HOST)
         .put("port", TEST_SERVER_PORT)
+        // Exact endpoint key spellings recovered from current APK IL2CPP string literals.
+        .put("serverIp", TEST_SERVER_HOST)
+        .put("serverPort", TEST_SERVER_PORT)
         .put("recommend", 1)
         .put("status", 1)
         .put("serverStatus", 1)
