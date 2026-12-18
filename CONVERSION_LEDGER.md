@@ -407,3 +407,6 @@
 - 新增 `RegistrationWebTest`：覆盖 URL 编码特殊字符、缺失字段、重复字段、未知字段、空请求和超大请求。
 - 说明：这轮修复的是网页注册表单到本地 SQLite 账号记录的请求链路；注册账号与游戏客户端 SDK UID/Token 的身份桥接仍是独立未完成项。HTTP 注册页仍只建议用于可信私人局域网测试，不应直接暴露公网。
 - 状态：代码已提交，等待 Android CI 与签名 APK 工作流；尚未在 Android 真机上通过浏览器实际提交验证。
+
+
+- 验证补充（2026-12-19）：签名 APK 工作流 `50383198928` 已成功，提交 `c535c04fa38760cbf2ef639f24ab22aad406454b`，更新了 `testserver-v0.5.21` 测试 Release，APK 文件为 `zx.server0.5.21.apk`。完整单元测试工作流 `50383198976` 编译成功，75 项测试中只有既有的 `MoveSyncProtocolTest.echoesOnlyClientMovementFieldsAndAddsRoleAndServerTime` 在第 27 行失败；日志没有报告注册测试失败，但此前未单独运行注册测试。为明确隔离注册验证，已修改 `.github/workflows/android-test-server-ci.yml`，先单独执行 `RegistrationWebTest`，再执行完整测试套件。待新一轮 CI 返回后记录单独测试结论。APK 构建成功不等同于完整单元测试通过，也不等同于真机浏览器注册验收。
