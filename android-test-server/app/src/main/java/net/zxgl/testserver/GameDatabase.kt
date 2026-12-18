@@ -418,7 +418,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     /** Fetches password verifier material by registered username, never by client-supplied UID. */
     fun findWebCredentials(username: String): WebCredentials? {
-        if (!username.matches(Regex("[A-Za-z0-9_]{4,24}"))) return null
+        if (!username.matches(Regex("[A-Za-z0-9_]{3,16}"))) return null
         return readableDatabase.rawQuery(
             """SELECT account_id, client_uid, password_salt, password_hash, status
                FROM accounts WHERE web_username = ? LIMIT 1""",
