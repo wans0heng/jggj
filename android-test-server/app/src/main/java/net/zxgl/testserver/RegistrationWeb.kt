@@ -118,11 +118,11 @@ button:disabled{opacity:.6}.hint{font-size:12px;color:#858e99;line-height:1.6;ma
 </style></head>
 <body><main class="panel">
 <div class="mark">诛</div><h1>创建游戏账号</h1>
-<p class="sub">注册本地测试服账号。请设置容易记住且不与其他网站重复的密码。</p>
+<p class="sub">注册本地测试服账号。账号为3-16位字母、数字或下划线，密码为6-32位。请勿重复使用其他网站的密码。</p>
 <form id="form">
-<label for="username">账号名称</label><input id="username" name="username" autocomplete="username" minlength="4" maxlength="24" pattern="[A-Za-z0-9_]{4,24}" placeholder="4-24位字母、数字或下划线" required>
-<label for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="至少8位" required>
-<label for="confirm">确认密码</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="再次输入密码" required>
+<label for="username">账号名称</label><input id="username" name="username" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="3-16位字母、数字或下划线" required>
+<label for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="6-32位" required>
+<label for="confirm">确认密码</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="再次输入密码" required>
 <button id="submit" type="submit">注册账号</button>
 </form><div id="msg" role="status"></div>
 <div class="warn">当前注册页面使用 HTTP，仅建议在可信的私人局域网测试环境使用。不要填写其他网站正在使用的密码。账号注册数据已写入本地服务端，但与游戏客户端 SDK 登录身份的自动关联尚未完成。</div>
