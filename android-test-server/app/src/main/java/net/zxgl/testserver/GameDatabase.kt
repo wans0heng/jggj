@@ -37,7 +37,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val itemId: Long, val itemSn: Int, val count: Int,
         val bagType: Int, val pageId: Int, val quality: Int
     )
-    data class InventoryChange(val item: InventoryItem, val isNew: Boolean)
+    data class InventoryChange(val item: InventoryItem, val isNew: Boolean, val isDeleted: Boolean = false)
 
     data class QuestState(
         val roleId: Long,
@@ -480,6 +480,43 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     put("updated_at", now)
                 })
                 InventoryChange(InventoryItem(id, itemSn, minOf(overlap, count), bagType, pageId, quality), true)
+            }
+            db.setTransactionSuccessful()
+            return change
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Consumes by persistent itemId; also accepts itemSn for older clients/scripts. */
+    fun consumeInventoryItem(roleId: Long, requestedId: Long, count: Int): InventoryChange? {
+        if (count <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            fun find(where: String, args: Array<String>): InventoryItem? = db.rawQuery(
+                "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND $where LIMIT 1",
+                arrayOf(roleId.toString(), *args)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            }
+            val item = find("item_id = ?", arrayOf(requestedId.toString()))
+                ?: if (requestedId in 1..Int.MAX_VALUE.toLong()) find("item_sn = ?", arrayOf(requestedId.toString())) else null
+                ?: return null
+            if (item.count < count) return null
+            val remaining = item.count - count
+            val change = if (remaining == 0) {
+                db.delete("role_inventory", "item_id = ?", arrayOf(item.itemId.toString()))
+                InventoryChange(item.copy(count = 0), false, true)
+            } else {
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", remaining)
+                    put("updated_at", System.currentTimeMillis())
+                }, "item_id = ?", arrayOf(item.itemId.toString()))
+                InventoryChange(item.copy(count = remaining), false, false)
             }
             db.setTransactionSuccessful()
             return change

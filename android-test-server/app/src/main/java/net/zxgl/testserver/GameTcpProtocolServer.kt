@@ -66,6 +66,7 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_ITEM_USE = 30002
         private const val CS_GAME_OBJECT_TRIGGER = 60017
         private const val CS_START_QING_GONG = 60019
         private const val CS_SYNC_POSITION = 60009
@@ -97,6 +98,8 @@ class GameTcpProtocolServer(
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
+        private const val SC_ITEM_USE = 30003
+        private const val SC_UPDATE_HP = 61306
         private const val SC_GAME_OBJECT_TRIGGER = 60018
         private const val SC_START_QING_GONG = 60020
         private const val SC_SYNC_POSITION = 60101
@@ -192,6 +195,8 @@ class GameTcpProtocolServer(
             var currentX = 1188.5f
             var currentY = 51.3000488f
             var currentZ = 1155.0f
+            var maxHp = 150f
+            var currentHp = 150f
             try {
                 while (running.get() && !client.isClosed && !closeAfterLogout) {
                     val lengthBytes = readExactOrEof(input, 4) ?: break
@@ -240,6 +245,8 @@ class GameTcpProtocolServer(
                                 currentX = savedPosition?.x ?: 1188.5f
                                 currentY = savedPosition?.y ?: 51.3000488f
                                 currentZ = savedPosition?.z ?: 1155.0f
+                                maxHp = 150f + maxOf(0, validRole.level - 1) * 30f
+                                currentHp = maxHp
                                 if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
                             } else {
@@ -367,6 +374,8 @@ class GameTcpProtocolServer(
                                 currentX = savedPosition?.x ?: 1188.5f
                                 currentY = savedPosition?.y ?: 51.3000488f
                                 currentZ = savedPosition?.z ?: 1155.0f
+                                maxHp = 150f + maxOf(0, role.level - 1) * 30f
+                                currentHp = maxHp
                                 if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
@@ -376,6 +385,29 @@ class GameTcpProtocolServer(
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ))
                             }
+                        }
+                        CS_ITEM_USE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val requestedCount = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
+                            val count = if (requestedCount > 0) requestedCount else 1
+                            val change = database.consumeInventoryItem(roleId, itemId, count)
+                            val ok = change != null
+                            if (change != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                if (change.item.itemSn == 203480) {
+                                    val heal = 428f * count
+                                    currentHp = minOf(maxHp, currentHp + heal)
+                                    send(output, SC_UPDATE_HP, Proto.message {
+                                        int64(1, roleId)
+                                        int32(2, 2)
+                                        float32(4, currentHp)
+                                        int64(5, roleId)
+                                    })
+                                }
+                            }
+                            send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
+                            ServerLog.add(context, "CSItemUse：roleId=$roleId itemId=$itemId num=$count success=$ok")
                         }
                         CS_QUERY_ATTRIBUTES -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询角色属性前尚未登录角色")
@@ -673,8 +705,11 @@ class GameTcpProtocolServer(
     }
 
     private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
-        val item = dItemBytes(change.item)
-        if (change.isNew) bytes(1, item) else bytes(2, item)
+        when {
+            change.isDeleted -> bytes(3, Proto.message { int64(1, change.item.itemId) })
+            change.isNew -> bytes(1, dItemBytes(change.item))
+            else -> bytes(2, dItemBytes(change.item))
+        }
         int32(4, from)
     }
 
