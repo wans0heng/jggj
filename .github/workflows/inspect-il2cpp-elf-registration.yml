@@ -1,0 +1,110 @@
+name: Inspect IL2CPP ELF Registration Structures
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-il2cpp-elf-registration.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Install ELF and Python tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm binutils
+      - name: Download and extract the exact archived client build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work analysis
+          curl -fL --retry 4 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("No APK in archived release ZIP")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=apk.namelist()
+              so=next(n for n in names if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+              md=next(n for n in names if n.endswith("assets/bin/Data/Managed/Metadata/global-metadata.dat"))
+              for name,out in [(so,"work/libil2cpp.so"),(md,"work/global-metadata.dat")]:
+                  with apk.open(name) as src, open(out,"wb") as dst:
+                      while True:
+                          b=src.read(8*1024*1024)
+                          if not b: break
+                          dst.write(b)
+          for p in ["work/libil2cpp.so","work/global-metadata.dat"]:
+              h=hashlib.sha256(open(p,"rb").read()).hexdigest()
+              print(f"{p} bytes={__import__('os').path.getsize(p)} sha256={h}")
+          PY
+      - name: Extract ELF layout relocations and metadata signatures
+        run: |
+          set -euo pipefail
+          {
+            echo "# IL2CPP ELF registration structure inspection"
+            echo
+            echo "- Branch: ${{ github.ref_name }}"
+            echo "- Source release asset: 885431640"
+            echo
+            echo "## ELF header"
+            llvm-readelf -h work/libil2cpp.so
+            echo
+            echo "## Program headers"
+            llvm-readelf -lW work/libil2cpp.so
+            echo
+            echo "## Sections"
+            llvm-readelf -SW work/libil2cpp.so
+            echo
+            echo "## Dynamic section"
+            llvm-readelf -dW work/libil2cpp.so || true
+            echo
+            echo "## Relocation summary"
+            llvm-readelf -rW work/libil2cpp.so > work/relocations.txt
+            wc -l work/relocations.txt
+            sed -n '1,240p' work/relocations.txt
+            echo
+            echo "## Dynamic symbols relevant to IL2CPP"
+            llvm-nm -D -C work/libil2cpp.so 2>/dev/null | grep -Ei 'il2cpp|metadata|code.?registration|class.?from.?type' | head -200 || true
+            echo
+            echo "## Metadata header"
+            python3 - <<'PY'
+          import struct, hashlib, os
+          p="work/global-metadata.dat"
+          b=open(p,"rb").read(256)
+          print(f"size={os.path.getsize(p)} sha256={hashlib.sha256(open(p,'rb').read()).hexdigest()}")
+          if len(b)<8: raise SystemExit("metadata header too short")
+          magic,version=struct.unpack_from("<II",b,0)
+          print(f"magic=0x{magic:08x} version={version}")
+          for i in range(8, min(len(b), 256), 8):
+              off,size=struct.unpack_from("<II",b,i)
+              if off and size:
+                  print(f"header_pair[{(i-8)//8}] offset=0x{off:x} size=0x{size:x}")
+          PY
+            echo
+            echo "## Relocation records mentioning writable or registration ranges"
+            grep -Ei '0x0*32[0-9a-f]{5,}|0x0*33[0-9a-f]{5,}|il2cpp|metadata' work/relocations.txt | head -300 || true
+          } > analysis/2026-12-19-il2cpp-elf-registration-inspection.md
+      - name: Commit ELF registration inspection
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/2026-12-19-il2cpp-elf-registration-inspection.md
+          git commit -m "analysis: inspect IL2CPP ELF registration layout" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
