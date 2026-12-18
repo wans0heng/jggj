@@ -721,7 +721,7 @@ class GameTcpProtocolServer(
                                         scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
                                 }
                                 if (equippedItems.isNotEmpty()) {
-                                    send(output, SC_EQUIP_COMM, scEquipmentCommon(role.id, emptyList()))
+                                    send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
                                 }
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
