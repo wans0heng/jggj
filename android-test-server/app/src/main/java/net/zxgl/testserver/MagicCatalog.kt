@@ -42,9 +42,16 @@ internal object MagicCatalog {
                 initUnlock = f[6] == "1",
                 skillType = f[7].toInt()
             )
+            // max_level is retained as source metadata, but is not consumed by the
+            // login/slot snapshot path. Do not reject an otherwise usable skill row
+            // solely because max_level is lower than this row's level: the current
+            // source export contains such a row (sn=1207), and this invariant is not
+            // required to build DMagic. Keep validating the fields used by the client.
             require(sn > 0 && definition.skillId > 0 && definition.level > 0 &&
-                definition.maxLevel >= definition.level && definition.requireLevel >= 0) {
-                "magic.tsv invalid definition sn=$sn"
+                definition.requireLevel >= 0) {
+                "magic.tsv invalid definition sn=$sn skillId=${definition.skillId} " +
+                    "level=${definition.level} maxLevel=${definition.maxLevel} " +
+                    "requireLevel=${definition.requireLevel}"
             }
             require(parsed.put(sn, definition) == null) { "magic.tsv duplicate sn=$sn" }
         }
