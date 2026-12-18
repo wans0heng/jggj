@@ -221,8 +221,23 @@ class GameTcpProtocolServer(
                 socket.tcpNoDelay = true
                 socket.soTimeout = 120_000
                 sockets.add(socket)
+                // The worker pool is fixed at MAX_CLIENTS, but Executors.newFixedThreadPool
+                // uses an unbounded queue. Enforce the connection cap here so excess clients
+                // are rejected instead of accumulating queued sockets and file descriptors.
+                if (sockets.size > MAX_CLIENTS) {
+                    sockets.remove(socket)
+                    try { socket.close() } catch (_: Exception) { }
+                    ServerLog.add(context, "游戏 TCP 接入被拒绝：已达到最大连接数 $MAX_CLIENTS")
+                    continue
+                }
                 ServerLog.add(context, "游戏 TCP 接入：${socket.inetAddress.hostAddress}:${socket.port}")
-                workers.execute { handle(socket) }
+                try {
+                    workers.execute { handle(socket) }
+                } catch (e: java.util.concurrent.RejectedExecutionException) {
+                    sockets.remove(socket)
+                    try { socket.close() } catch (_: Exception) { }
+                    if (running.get()) ServerLog.add(context, "TCP 工作线程拒绝连接：${e.message}")
+                }
             } catch (e: Exception) {
                 if (running.get()) ServerLog.add(context, "TCP accept 异常：${e.message}")
                 break
