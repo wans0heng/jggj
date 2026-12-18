@@ -31,8 +31,8 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 68
-        versionName '0.5.17-r18'
+        versionCode 69
+        versionName '0.5.17-r19'
     }
 }
 dependencies {
