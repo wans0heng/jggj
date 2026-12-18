@@ -11,6 +11,9 @@ import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
 
 // Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
 // filtered to the C# server's 100m initial view radius around (1188.5, 1155.0).
@@ -151,6 +154,7 @@ class GameTcpProtocolServer(
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
+    private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
 
     @Synchronized
     fun start() {
@@ -214,7 +218,7 @@ class GameTcpProtocolServer(
             val monsterHp = mutableMapOf<Long, Float>()
             val deadMonsterIds = mutableSetOf<Long>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
-            val monsterById = INITIAL_SCENE_301_MONSTERS.associateBy { it.spawnSn.toLong() }
+            val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
             var lastCastTick = 0L
             var lastCastMagic = 0
             var lastCastTarget = 0L
@@ -1135,9 +1139,43 @@ class GameTcpProtocolServer(
         }
     }
 
+    private fun loadSceneMonsterSpawns(): List<SceneMonsterSpawn> {
+        return try {
+            val compressed = ByteArrayOutputStream()
+            for (part in 0..3) {
+                context.assets.open("scene_301.tsv.gz.part$part").use { it.copyTo(compressed) }
+            }
+            val loaded = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
+                .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.mapNotNull { line ->
+                        if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                        val p = line.split('\t')
+                        if (p.size < 14) return@mapNotNull null
+                        val sceneSn = p[1].toIntOrNull() ?: return@mapNotNull null
+                        val type = p[3].toIntOrNull() ?: return@mapNotNull null
+                        val spawnCause = p[13].toIntOrNull() ?: 0
+                        if (sceneSn != TEST_SCENE_SN || type != 2 || spawnCause == 5) return@mapNotNull null
+                        val spawnSn = p[0].toIntOrNull() ?: return@mapNotNull null
+                        val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
+                        SceneMonsterSpawn(
+                            spawnSn, creatureSn, p[5].toIntOrNull() ?: 1,
+                            p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12]
+                        )
+                    }.toList()
+                }
+            if (loaded.isNotEmpty()) {
+                ServerLog.add(context, "已加载 scene_301 全量怪物刷新点：${loaded.size} 个；已排除客户端本地 NPC")
+                loaded
+            } else INITIAL_SCENE_301_MONSTERS
+        } catch (ex: Exception) {
+            ServerLog.add(context, "读取 scene_301 数据失败，回退到初始怪物样本：${ex.message}")
+            INITIAL_SCENE_301_MONSTERS
+        }
+    }
+
     private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
         if (sceneSn != TEST_SCENE_SN) return emptyList()
-        return INITIAL_SCENE_301_MONSTERS.filter { spawn ->
+        return sceneMonsterSpawns.filter { spawn ->
             val dx = spawn.x - centerX
             val dz = spawn.z - centerZ
             dx * dx + dz * dz <= radius * radius
