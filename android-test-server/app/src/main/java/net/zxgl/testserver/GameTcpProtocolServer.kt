@@ -85,6 +85,7 @@ class GameTcpProtocolServer(
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
         private const val CS_QUERY_QUEST_LIST = 32801
+        private const val CS_QUERY_ATTRIBUTES = 61350
         private const val CS_NPC_DIALOG = 61201
         private const val CS_FINISH_QUEST_GOAL = 61202
         private const val CS_ACCEPT_QUEST = 61204
@@ -117,6 +118,7 @@ class GameTcpProtocolServer(
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
         private const val SC_QUERY_QUEST_LIST = 32802
+        private const val SC_QUERY_ATTRIBUTES = 61351
         private const val SC_UPDATE_QUEST_GOAL = 32806
         private const val SC_UPDATE_QUEST = 32807
         private const val SC_REMOVE_ACCEPTABLE_QUEST = 32832
@@ -374,6 +376,12 @@ class GameTcpProtocolServer(
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ))
                             }
+                        }
+                        CS_QUERY_ATTRIBUTES -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询角色属性前尚未登录角色")
+                            val level = database.findRoleById(roleId)?.level ?: 1
+                            send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level))
+                            ServerLog.add(context, "CSQueryAttributes：roleId=$roleId level=$level -> 33 attributes")
                         }
                         CS_QUERY_QUEST_LIST -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询任务前尚未登录角色")
@@ -707,6 +715,27 @@ class GameTcpProtocolServer(
      * DVector3 tags 1/2/3 fixed32 are confirmed by exact-build ARM64 WriteTo/MergeFrom disassembly.
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
+    /** SCQueryAttributes(61351): source-backed DIntKeyFloatValue entries. */
+    private fun scQueryAttributes(level: Int): ByteArray {
+        val hp = 150f + maxOf(0, level - 1) * 30f
+        val attributes: List<Pair<Int, Float?>> = listOf(
+            10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
+            110 to 120f, 120 to 75f, 150 to 100f, 160 to 0f, 170 to 15000f,
+            180 to 0f, 270 to 5f, 280 to null, 510 to null, 650 to 1f,
+            670 to 1f, 700 to 1f, 710 to 120f, 720 to 4f, 730 to 120f,
+            1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f, 1160 to 100f,
+            1170 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f, 1290 to 0f, 1300 to 0f
+        )
+        return Proto.message {
+            attributes.forEach { (key, value) ->
+                bytes(1, Proto.message {
+                    int32(1, key)
+                    if (value != null) float32(2, value)
+                })
+            }
+        }
+    }
+
     private fun questGoalBytes(quest: QuestDefinition, progress: Int, acceptTimeSeconds: Long): ByteArray = Proto.message {
         int32(1, quest.goalSn)
         int32(2, progress)
