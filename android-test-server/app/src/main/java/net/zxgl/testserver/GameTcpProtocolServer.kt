@@ -108,6 +108,7 @@ class GameTcpProtocolServer(
         private const val CS_QUERY_SUB_LINE_LOAD = 60099
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
+        private const val CS_MAGIC_LEVELUP = 32903
         private const val CS_MAGIC_EQUIP = 32907
         private const val CS_QUERY_QUEST_LIST = 32801
         private const val CS_QUERY_ATTRIBUTES = 61350
@@ -1159,6 +1160,49 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "处理 CSGetMagicInfo：roleId=$roleId，返回已配置的初始技能槽")
                                     send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 }
+                            }
+                        }
+                        CS_MAGIC_LEVELUP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("技能升级前尚未登录角色")
+                            val magicSn = Proto.readVarintField(payload, 1)?.toInt() ?: 0
+                            val group = MagicCostCatalog.group(context, magicSn)
+                            val rows = if (group > 0) MagicCostCatalog.rows(context, group) else emptyList()
+                            val result = when {
+                                rows.isEmpty() -> 1
+                                else -> {
+                                    val level = database.getMagicLevel(roleId, magicSn)
+                                    val maxLevel = (rows.maxOfOrNull { it.level } ?: 0) + 1
+                                    if (level >= maxLevel) {
+                                        3
+                                    } else {
+                                        val levelRows = rows.filter { it.level == level }
+                                        val costs = if (levelRows.isEmpty()) {
+                                            mapOf(1103 to 100L * level)
+                                        } else {
+                                            levelRows.filter { it.costValue > 0L }
+                                                .groupBy { it.costKey }
+                                                .mapValues { (_, entries) -> entries.sumOf { it.costValue } }
+                                        }
+                                        val enough = costs.all { (key, amount) -> database.getCurrency(roleId, key) >= amount }
+                                        if (!enough) {
+                                            2
+                                        } else if (database.tryUpgradeMagic(roleId, magicSn, level, costs)) {
+                                            costs.keys.sorted().forEach { key ->
+                                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, database.getCurrency(roleId, key)))
+                                            }
+                                            0
+                                        } else {
+                                            2
+                                        }
+                                    }
+                                }
+                            }
+                            send(output, 32904, Proto.message { int32(1, result) })
+                            if (result == 0) {
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                ServerLog.add(context, "技能升级成功：roleId=$roleId magicSn=$magicSn group=$group -> level=${database.getMagicLevel(roleId, magicSn)}")
+                            } else {
+                                ServerLog.add(context, "技能升级拒绝：roleId=$roleId magicSn=$magicSn group=$group result=$result")
                             }
                         }
                         CS_MAGIC_EQUIP -> {
