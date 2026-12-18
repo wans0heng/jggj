@@ -78,7 +78,13 @@ class CharacterProtocolPortTest {
         val decoded = DEquipInfo.parseFrom(bytes)
         assertEquals(4, decoded.Quality)
         assertEquals(1500, decoded.EquipScore)
-        assertEquals(listOf(7, 8, 9), decoded.RockSnListList)
+        // C# MergeFrom recreates the list for each unpacked occurrence, so only
+        // the last unpacked value remains. Packed input is verified separately.
+        assertEquals(listOf(9), decoded.RockSnListList)
+        val packedRocks = ProtoWireRuntime.Writer().apply {
+            packedInt32(6, listOf(7, 8, 9))
+        }.toByteArray()
+        assertEquals(listOf(7, 8, 9), DEquipInfo.parseFrom(packedRocks).RockSnListList)
         assertEquals(21, decoded.ElementSn)
         assertEquals(3, decoded.ElementLv)
         assertEquals(2, decoded.RandomAttrList?.size)
@@ -122,7 +128,8 @@ class CharacterProtocolPortTest {
         assertEquals("测试角色", decoded.Name)
         assertEquals(88, decoded.Level)
         assertEquals("{diy}", decoded.Diy?.DiyData)
-        assertEquals(listOf(1, 2, 300), decoded.EquipsList)
+        // Match DCharacter.cs: each unpacked field occurrence replaces the list.
+        assertEquals(listOf(300), decoded.EquipsList)
         assertEquals(900, decoded.ExteriorsList?.single()?.Sn)
         assertEquals(1, decoded.ExteriorPrioritysList?.single()?.Priority)
         assertEquals(20, decoded.DressSelect?.AvatarFrame)
