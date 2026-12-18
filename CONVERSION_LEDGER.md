@@ -882,3 +882,11 @@
 - 当前只证明7处直接读取槽位；尚未映射包含它们的原生方法，也未证明AssetMod实例构造、ModuleMgr注册或ILRuntime程序集加载。下一步需把这些地址映射到IL2CPP method pointer/native ranges并扩展反汇编窗口。
 - 报告：analysis/2026-12-19-assetmod-exact-got-reference-scan-run9.md，提交 ad935873ea384ffeeb5bc379b05f7d3ba6fdb0e2。
 - 本轮静态分析，无服务端协议改动、无APK构建、无部署或真机测试。
+
+
+### 2026-12-19：AssetMod xref 工作流输出路径修复
+- 复核 Run #4（50412395349）完整日志：原始客户端归档（约1.87GB）下载完成；Il2CppDumper识别 Metadata v27、定位 CodeRegistration/MetadataRegistration，并完成 Dump、struct、dummy DLL生成，随后因非交互环境调用 Console.ReadKey退出134。
+- 进一步确认该轮失败的直接原因是脚本只检查 `work/dump/dump.cs`，而Dumper输出路径并未保证为该固定位置；不是原始客户端损坏，也不是GNU/LLVM反汇编器问题。
+- 已修订工作流：递归查找实际生成的非空 `dump.cs`，输出文件清单诊断，并统一复制到后续分析使用的路径。提交：`c8fe413a3e6f2ab460292589c142e560957fcec7`。
+- 修复后需重新运行确认。当前尚无新的方法归属报告；7处AssetMod GOT精确读取仍只证明槽位被读取，未证明具体方法、AssetMod构造或ILRuntime加载路径。
+- 本轮仅修复静态分析CI；没有修改服务端认证/协议业务代码，没有构建APK、部署或真机登录测试。
