@@ -460,6 +460,39 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /**
+     * Atomically consumes a valid ticket for the first TCP login. The same ticket
+     * may be used for HTTP role-list lookup before this point, but cannot open a
+     * second TCP session after it has been consumed.
+     */
+    fun consumeAuthTicket(tokenDigest: String, nowMillis: Long): Account? {
+        if (tokenDigest.isBlank()) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val account = db.rawQuery(
+                """SELECT a.account_id, a.client_uid
+                   FROM auth_tickets t JOIN accounts a ON a.account_id = t.account_id
+                   WHERE t.token_digest = ? AND t.revoked = 0 AND t.expires_at > ? AND a.status = 1
+                   LIMIT 1""",
+                arrayOf(tokenDigest, nowMillis.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+            } ?: return null
+            val values = ContentValues().apply { put("revoked", 1) }
+            val consumed = db.update(
+                "auth_tickets", values,
+                "token_digest = ? AND revoked = 0 AND expires_at > ?",
+                arrayOf(tokenDigest, nowMillis.toString())
+            )
+            if (consumed != 1) return null
+            db.setTransactionSuccessful()
+            return account
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun revokeAuthTicket(tokenDigest: String): Boolean {
         val values = ContentValues().apply { put("revoked", 1) }
         return writableDatabase.update("auth_tickets", values, "token_digest = ?", arrayOf(tokenDigest)) == 1
