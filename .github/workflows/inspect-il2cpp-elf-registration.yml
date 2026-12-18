@@ -106,7 +106,6 @@ jobs:
           cat > work/resolve_slots.py <<'PY'
           from elftools.elf.elffile import ELFFile
           from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
-          from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_REG_X
           slots = [0x032852D8,0x03270468,0x032924F8,0x0324C738,0x032A4FB8,
                    0x03278120,0x032A4278,0x03259778,0x03295B68,0x03249DE8]
           with open("work/libil2cpp.so","rb") as f:
