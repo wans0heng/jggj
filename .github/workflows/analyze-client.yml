@@ -306,6 +306,100 @@ jobs:
           out.write_text("\n".join(lines)+"\n")
           print("Target methods disassembled:",len(found))
           PY
+      - name: Index and disassemble TCP framing and protobuf helpers
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          script=pathlib.Path("analysis-output/il2cpp/script.json")
+          lib=pathlib.Path("work/libil2cpp.so")
+          index=pathlib.Path("analysis-output/il2cpp-network-helper-index.txt")
+          dis=pathlib.Path("analysis-output/il2cpp-network-helper-disassembly.txt")
+          if not script.exists() or not lib.exists():
+            index.write_text("script.json or libil2cpp.so unavailable\\n")
+            dis.write_text("script.json or libil2cpp.so unavailable\\n")
+            raise SystemExit(0)
+          data=json.loads(script.read_text(errors="ignore"))
+          entries=[]
+          def walk(v):
+            if isinstance(v,dict):
+              if isinstance(v.get("Name"),str) and isinstance(v.get("Address"),int):
+                entries.append(v)
+              for x in v.values():
+                if isinstance(x,(dict,list)): walk(x)
+            elif isinstance(v,list):
+              for x in v: walk(x)
+          walk(data)
+          def wanted(name):
+            if name.startswith("GOEGame.TcpClient$"):
+              return True
+            if name.startswith(("GOEGame.Message.MsgParser$","GOEGame.Message.MessageBase$","GOEGame.NetMod$")):
+              return True
+            if name.startswith(("Google.ProtocolBuffers.CodedInputStream$","Google.ProtocolBuffers.CodedOutputStream$","Google.ProtocolBuffers.ICodedInputStream$","Google.ProtocolBuffers.ICodedOutputStream$")):
+              terms=("Read","Write","Tag","Field","Raw","LittleEndian","Message","String","Bytes","Bool","Int","UInt","Fixed","Float","Enum","Group")
+              return any(t.lower() in name.split("$",1)[-1].lower() for t in terms)
+            return False
+          chosen={}
+          for e in entries:
+            n=e["Name"]
+            if wanted(n):
+              key=(n,e["Address"])
+              chosen[key]=e
+          rows=sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"]))
+          idx=["Focused TCP / protobuf helper method index",
+               "Method records scanned: "+str(len(entries)),
+               "Selected methods: "+str(len(rows))]
+          idx.extend(f'{e["Name"]} | RVA=0x{e["Address"]:x} | {e.get("Signature","")} | TypeSignature={e.get("TypeSignature","")}' for e in rows)
+          index.write_text("\\n".join(idx)+"\\n")
+          # Disassemble the TCP/parser methods and the protobuf primitive I/O methods.
+          targets=[]
+          for e in rows:
+            n=e["Name"]
+            if n.startswith(("GOEGame.TcpClient$","GOEGame.Message.MsgParser$","GOEGame.Message.MessageBase$","GOEGame.NetMod$")):
+              targets.append(e)
+            elif n.startswith(("Google.ProtocolBuffers.CodedInputStream$","Google.ProtocolBuffers.CodedOutputStream$")):
+              meth=n.split("$",1)[-1].lower()
+              if any(t in meth for t in ("readrawvarint","writerawvarint","readint","writeint","readuint","writeuint","readtag","writetag","readbytes","writebytes","readstring","writestring","readmessage","writemessage","readlittleendian","writelittleendian","readfixed","writefixed","readbool","writebool","readfloat","writefloat","readenum","writeenum")):
+                targets.append(e)
+          targets=targets[:90]
+          lines=["Focused ARM64 TCP / protobuf helper disassembly",
+                 "Method records scanned: "+str(len(entries)),
+                 "Selected method records: "+str(len(rows)),
+                 "Disassembled targets (capped at 90): "+str(len(targets))]
+          for e in targets:
+            name=e["Name"]; addr=e["Address"]
+            lines += ["",f"===== {name} =====",f"Address: {addr} (0x{addr:x})",
+                      "Signature: "+e.get("Signature",""),
+                      "TypeSignature: "+e.get("TypeSignature","")]
+            p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",
+                              f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x100:x}",str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:9000] if p.returncode==0 else "objdump failed: "+p.stderr[:1500])
+          dis.write_text("\\n".join(lines)+"\\n")
+          print("Indexed methods:",len(rows),"Disassembled:",len(targets))
+          PY
+      - name: Commit TCP helper analysis
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cp analysis-output/il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-index.txt 2>/dev/null || true
+          cp analysis-output/il2cpp-network-helper-disassembly.txt analysis/client-il2cpp-network-helper-disassembly.txt 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Index and disassemble client TCP protobuf helpers"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "No TCP helper analysis changes to commit"
+          fi
+
       - name: Commit protocol schema report to branch
         if: always()
         env:
