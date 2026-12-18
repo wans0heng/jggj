@@ -1,0 +1,2343 @@
+package net.zxgl.testserver
+
+import android.content.Context
+import java.io.EOFException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicInteger
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+
+// Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
+// filtered to the C# server's 100m initial view radius around (1188.5, 1155.0).
+// NPC rows are intentionally omitted: scene_301 marks them spawnCause=5, so the client creates them locally.
+private val LEVEL_EXP_THRESHOLDS = intArrayOf(
+    0, 100, 200, 400, 600, 950, 1250, 1600, 1950, 2450, 3000,
+    3500, 4100, 6100, 8467, 10833, 13200, 16200, 19900, 24400, 29550,
+    35650, 42750, 50550, 60450, 71800, 84600, 98950, 129050, 163950, 198850,
+    233750, 267100, 302700, 340600, 391000, 445100, 503000, 564750, 632750, 704950
+)
+private fun expForLevel(level: Int): Int = if (level in LEVEL_EXP_THRESHOLDS.indices) LEVEL_EXP_THRESHOLDS[level] else 1_000_000
+
+private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
+
+private data class SceneMonsterSpawn(
+    val spawnSn: Int, val creatureSn: Int, val level: Int,
+    val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0
+)
+
+private val INITIAL_SCENE_301_MONSTERS = listOf(
+    SceneMonsterSpawn(30102018, 21001, 1, 1180.810f, 49.619f, 1241.090f, "山猪"),
+    SceneMonsterSpawn(30102019, 21001, 1, 1198.790f, 49.607f, 1238.760f, "山猪"),
+    SceneMonsterSpawn(30102020, 21001, 1, 1196.970f, 49.510f, 1232.490f, "山猪"),
+    SceneMonsterSpawn(30102021, 21001, 1, 1185.602f, 49.425f, 1238.611f, "山猪"),
+    SceneMonsterSpawn(30102022, 21001, 1, 1192.969f, 49.668f, 1239.966f, "山猪"),
+    SceneMonsterSpawn(30102023, 21001, 1, 1191.170f, 49.299f, 1233.540f, "山猪"),
+    SceneMonsterSpawn(30102101, 21009, 1, 1257.090f, 49.976f, 1175.980f, "蝴蝶"),
+    SceneMonsterSpawn(30102102, 21009, 1, 1259.860f, 49.967f, 1168.330f, "蝴蝶"),
+    SceneMonsterSpawn(30102103, 21009, 1, 1260.480f, 50.161f, 1136.720f, "蝴蝶"),
+    SceneMonsterSpawn(30102104, 21009, 1, 1263.500f, 49.962f, 1164.780f, "蝴蝶"),
+    SceneMonsterSpawn(30102105, 21001, 1, 1269.650f, 49.990f, 1142.490f, "山猪"),
+    SceneMonsterSpawn(30102106, 21001, 1, 1267.070f, 49.990f, 1148.950f, "山猪"),
+    SceneMonsterSpawn(30102107, 21001, 1, 1273.213f, 50.029f, 1140.108f, "山猪"),
+    SceneMonsterSpawn(30102108, 21001, 1, 1263.560f, 49.990f, 1140.370f, "山猪"),
+    SceneMonsterSpawn(30102109, 21009, 1, 1260.300f, 50.133f, 1090.750f, "蝴蝶"),
+    SceneMonsterSpawn(30102138, 21009, 1, 1257.300f, 49.984f, 1178.980f, "蝴蝶"),
+    SceneMonsterSpawn(30102139, 21009, 1, 1262.000f, 49.941f, 1170.340f, "蝴蝶"),
+    SceneMonsterSpawn(30102140, 21009, 1, 1262.750f, 49.869f, 1174.440f, "蝴蝶"),
+    SceneMonsterSpawn(30102141, 21009, 1, 1257.940f, 49.991f, 1171.060f, "蝴蝶"),
+    SceneMonsterSpawn(30102142, 21001, 1, 1258.140f, 49.990f, 1151.130f, "山猪"),
+    SceneMonsterSpawn(30102143, 21001, 1, 1266.240f, 49.990f, 1143.360f, "山猪"),
+    SceneMonsterSpawn(30102144, 21009, 1, 1261.990f, 49.990f, 1092.580f, "蝴蝶"),
+    SceneMonsterSpawn(30102148, 21009, 1, 1259.910f, 49.954f, 1174.970f, "蝴蝶"),
+    SceneMonsterSpawn(30102149, 21009, 1, 1261.620f, 50.047f, 1089.020f, "蝴蝶")
+)
+
+/**
+ * Explicitly test-only game protocol server. Implements login/role lifecycle, heartbeat,
+ * tutorial guide, opening quest progression, and a verified single-scene bootstrap.
+ * Combat and most gameplay domains still need handlers.
+ */
+class GameTcpProtocolServer(
+    private val context: Context,
+    private val port: Int = DEFAULT_PORT
+) {
+    companion object {
+        const val DEFAULT_PORT = 19012
+        private const val HEADER_SIZE = 8
+        private const val MAX_FRAME_SIZE = 0x40000
+        private const val MAX_CLIENTS = 8
+
+        private const val CS_LOGIN = 30101
+        private const val CS_ACCOUNT_RECONNECT = 30103
+        private const val CS_ACCOUNT_LOGOUT = 30221
+        private const val CS_PING = 30311
+        private const val CS_MAGIC_CAST = 61001
+        private const val CS_CAST_INTERRUPT = 61009
+        private const val CS_CAST_FIRE = 61011
+        private const val CS_PICKUP_DROP_ITEM = 60096
+        private const val CS_ITEM_USE = 30002
+        private const val CS_ITEM_BAG_CLEAR_UP = 30007
+        private const val CS_REVIVE = 61321
+        private const val CS_GAME_OBJECT_TRIGGER = 60017
+        private const val CS_START_QING_GONG = 60019
+        private const val CS_SYNC_POSITION = 60009
+        private const val CS_SYNC_DIRECTION = 61367
+        private const val CS_MOVE_INPUT = 60102
+        private const val CS_MOVE_STOP = 60104
+        private const val CS_TOUCH_GUIDE = 30327
+        private const val CS_FINISH_GUIDE = 30329
+        private const val CS_COMPLETE_GUIDE = 33901
+        private const val CS_CHARACTER_QUERY = 30201
+        private const val CS_CHARACTER_CREATE = 30203
+        private const val CS_CHARACTER_DELETE = 30205
+        private const val CS_CHARACTER_DELETE_CANCEL = 30225
+        private const val CS_CHARACTER_LOGIN = 30207
+        private const val CS_SCENE_OBJECTS_IN_VIEW = 60002
+        private const val CS_QUERY_SCENE_SUB_LINE = 60043
+        private const val CS_QUERY_SUB_LINE_LOAD = 60099
+        private const val CS_CLIENT_PATCH_TEST = 65001
+        private const val CS_GET_MAGIC_INFO = 32901
+        private const val CS_MAGIC_LEVELUP = 32903
+        private const val CS_MAGIC_EQUIP = 32907
+        private const val CS_QUERY_QUEST_LIST = 32801
+        private const val CS_QUERY_ATTRIBUTES = 61350
+        private const val CS_NPC_DIALOG = 61201
+        private const val CS_FINISH_QUEST_GOAL = 61202
+        private const val CS_ACCEPT_QUEST = 61204
+        private const val CS_SUBMIT_QUEST = 61205
+
+        private const val SC_LOGIN = 30102
+        private const val SC_ITEM_CHANGE = 30001
+        private const val SC_REFRESH_CURRENCY = 30344
+        private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
+        private const val SC_ACCOUNT_LOGOUT = 30222
+        private const val SC_PONG = 30312
+        private const val SC_CAST_INTERRUPTED = 61010
+        private const val SC_CAST_FIRE = 61012
+        private const val SC_MAGIC_EFFECT = 61013
+        private const val SC_LEVELUP = 30301
+        private const val SC_UPDATE_SCENE_OBJECT_ATTR = 60013
+        private const val SC_SCENE_ROLE_UPDATE = 60025
+        private const val SC_MONSTER_DROP_AWARD = 60041
+        private const val SC_PICKUP_DROP_ITEM = 60097
+        private const val SC_UPDATE_XP = 61307
+        private const val SC_ROLE_DEATH = 61320
+        private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
+        private const val CS_PUT_ON_EQUIPMENT = 37402
+        private const val CS_TAKE_OFF_EQUIPMENT = 37403
+        private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
+        private const val SC_EQUIP_COMM = 37421
+        private const val SC_ITEM_USE = 30003
+        private const val SC_ITEM_BAG_CLEAR_UP = 30008
+        private const val SC_UPDATE_HP = 61306
+        private const val SC_REVIVE = 61322
+        private const val SC_CHANGE_POSITION = 60010
+        private const val SC_ADJUST_POS = 60106
+        private const val SC_GAME_OBJECT_TRIGGER = 60018
+        private const val SC_START_QING_GONG = 60020
+        private const val SC_SYNC_POSITION = 60101
+        private const val SC_TOUCH_GUIDE = 30328
+        private const val SC_FINISH_GUIDE = 30330
+        private const val SC_TRIGGER_GUIDE = 33902
+        private const val SC_CHARACTER_QUERY = 30202
+        private const val SC_CHARACTER_CREATE = 30204
+        private const val SC_CHARACTER_DELETE = 30206
+        private const val SC_CHARACTER_DELETE_CANCEL = 30226
+        private const val SC_CHARACTER_LOGIN = 30208
+        private const val SC_INIT_ROLE_BASE = 30209
+        private const val SC_INIT_ROLE_DETAIL = 30210
+        private const val SC_ROLE_ENTER_SCENE = 60001
+        private const val SC_SCENE_OBJECT_ENTER_VIEW = 60003
+        private const val SC_AFTER_ROLE_ENTER = 60026
+        private const val SC_QUERY_SCENE_SUB_LINE = 60044
+        private const val SC_REFRESH_SUB_LINE_LOAD = 60100
+        private const val SC_CLIENT_PATCH_TEST = 65002
+        private const val SC_GET_MAGIC_INFO = 32902
+        private const val SC_QUERY_QUEST_LIST = 32802
+        private const val SC_QUERY_ATTRIBUTES = 61351
+        private const val SC_UPDATE_QUEST_GOAL = 32806
+        private const val SC_UPDATE_QUEST = 32807
+        private const val SC_REMOVE_ACCEPTABLE_QUEST = 32832
+        private const val SC_UPDATE_QUEST_CHAIN = 32814
+
+        private const val TEST_SCENE_SN = 301
+        private const val TEST_ROLE_ID = 1L
+        private const val TEST_ROLE_NAME = "测试角色" // local single-role protocol validation
+        private const val TEST_ROLE_SN = 1 // conf_Character.sn=1, canCreate=1, male
+        private const val TEST_PROFESSION = 1001 // conf_Character.sn=1 transJob[0], conf_TransJob.sn=1001
+    }
+
+    private val running = AtomicBoolean(false)
+    private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
+    private var listener: ServerSocket? = null
+    private val database = GameDatabase(context)
+    private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
+    private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
+    private val dropIdSequence = AtomicLong(1_000_000L)
+
+    @Synchronized
+    fun start() {
+        if (running.get()) return
+        QuestCatalog.load(context)
+        ProtocolReplyMap.load(context)
+        val server = ServerSocket()
+        server.reuseAddress = true
+        server.bind(java.net.InetSocketAddress("0.0.0.0", port), MAX_CLIENTS)
+        listener = server
+        running.set(true)
+        Thread({ acceptLoop(server) }, "zx-game-tcp-accept").apply {
+            isDaemon = true
+            start()
+        }
+        ServerLog.add(context, "TCP 游戏协议测试服已启动：0.0.0.0:$port")
+    }
+
+    @Synchronized
+    fun stop() {
+        if (!running.getAndSet(false)) return
+        try { listener?.close() } catch (_: Exception) { }
+        listener = null
+        sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
+        sockets.clear()
+        ProtocolReplyMap.dumpStats(context)
+        workers.shutdownNow()
+        database.close()
+        ServerLog.add(context, "TCP 游戏协议测试服已停止")
+    }
+
+    private fun acceptLoop(server: ServerSocket) {
+        while (running.get()) {
+            try {
+                val socket = server.accept()
+                socket.tcpNoDelay = true
+                socket.soTimeout = 120_000
+                sockets.add(socket)
+                // The worker pool is fixed at MAX_CLIENTS, but Executors.newFixedThreadPool
+                // uses an unbounded queue. Enforce the connection cap here so excess clients
+                // are rejected instead of accumulating queued sockets and file descriptors.
+                if (sockets.size > MAX_CLIENTS) {
+                    sockets.remove(socket)
+                    try { socket.close() } catch (_: Exception) { }
+                    ServerLog.add(context, "游戏 TCP 接入被拒绝：已达到最大连接数 $MAX_CLIENTS")
+                    continue
+                }
+                ServerLog.add(context, "游戏 TCP 接入：${socket.inetAddress.hostAddress}:${socket.port}")
+                try {
+                    workers.execute { handle(socket) }
+                } catch (e: java.util.concurrent.RejectedExecutionException) {
+                    sockets.remove(socket)
+                    try { socket.close() } catch (_: Exception) { }
+                    if (running.get()) ServerLog.add(context, "TCP 工作线程拒绝连接：${e.message}")
+                }
+            } catch (e: Exception) {
+                if (running.get()) ServerLog.add(context, "TCP accept 异常：${e.message}")
+                break
+            }
+        }
+    }
+
+    private fun handle(socket: Socket) {
+        socket.use { client ->
+            val input = client.getInputStream()
+            val output = client.getOutputStream()
+            var activeAccountId: Long? = null
+            var activeRoleId: Long? = null
+            var closeAfterLogout = false
+            var questBootstrapSent = false
+            var currentSceneSn = TEST_SCENE_SN
+            var currentX = 1188.5f
+            var currentY = 51.3000488f
+            var currentZ = 1155.0f
+            var currentDirX = 0f
+            var currentDirY = 0f
+            var currentDirZ = 1f
+            var pendingLoginRestorePosition: Triple<Float, Float, Float>? = null
+            var maxHp = 150f
+            var currentHp = 150f
+            var maxMp = 120f
+            var currentMp = 120f
+            var currentLevel = 1
+            var currentXp = 0f
+            val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
+            val monsterHp = java.util.concurrent.ConcurrentHashMap<Long, Float>()
+            val deadMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+            val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+            val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
+            var lastCastTick = 0L
+            var lastCastMagic = 0
+            var lastCastTarget = 0L
+            var lastCastIsFire = false
+            val castCooldowns = mutableMapOf<Int, Long>()
+            val stateLock = Any()
+            val isDead = java.util.concurrent.atomic.AtomicBoolean(false)
+            val deadCount = AtomicInteger(0)
+            val monsterRespawnAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+            val nextMonsterAttackAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+            fun scheduleQuestCompletion(quest: QuestDefinition) {
+                val roleId = activeRoleId ?: return
+                Thread {
+                    try {
+                        // Match Quest.cs: resend FINISHED after 600ms to cover a missed client update.
+                        Thread.sleep(600L)
+                        val latest = database.getQuestState(roleId) ?: return@Thread
+                        if (client.isClosed || latest.questSn != quest.sn || latest.state != 2) return@Thread
+                        send(output, SC_UPDATE_QUEST, scUpdateQuest(latest))
+                        // Source Quest.cs auto-submits NPC-dialog goals 400ms after the FINISHED retry.
+                        if (quest.goalType != 1) return@Thread
+                        Thread.sleep(400L)
+                        val ready = database.getQuestState(roleId) ?: return@Thread
+                        if (client.isClosed || ready.questSn != quest.sn || ready.state != 2) return@Thread
+                        val updated = submitQuest(output, roleId, quest.sn, currentLevel, currentXp) { _, newMaxHp ->
+                            synchronized(stateLock) {
+                                maxHp = newMaxHp
+                                currentHp = newMaxHp
+                            }
+                        }
+                        currentLevel = updated.first
+                        currentXp = updated.second
+                    } catch (e: Exception) {
+                        if (!client.isClosed) ServerLog.add(context, "任务完成延迟处理异常：${e.message}")
+                    }
+                }.apply {
+                    name = "zx-quest-finish-${quest.sn}"
+                    isDaemon = true
+                    start()
+                }
+            }
+
+            fun refreshSceneMonsters(): Pair<Int, Int> {
+                val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
+                    .filter { it.spawnSn.toLong() !in deadMonsterIds }
+                val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f).map { it.spawnSn.toLong() }.toSet()
+                val removeIds = sentMonsterIds.filter { it !in visibleKeep }
+                if (removeIds.isNotEmpty()) {
+                    send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(removeIds))
+                    sentMonsterIds.removeAll(removeIds.toSet())
+                }
+                val addMonsters = visibleAdd.filter { it.spawnSn.toLong() !in sentMonsterIds }
+                addMonsters.forEach { spawn ->
+                    val id = spawn.spawnSn.toLong()
+                    monsterHp.putIfAbsent(id, 60f + maxOf(0, spawn.level - 1) * 30f)
+                    sentMonsterIds.add(id)
+                }
+                if (addMonsters.isNotEmpty()) send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters))
+                return addMonsters.size to removeIds.size
+            }
+
+            fun grantKillRewards(roleId: Long, spawn: SceneMonsterSpawn) {
+                val exp = if (spawn.exp > 0) spawn.exp else 5
+                val updated = grantExperience(output, roleId, currentLevel, currentXp, exp) { _, newMaxHp ->
+                    synchronized(stateLock) {
+                        maxHp = newMaxHp
+                        currentHp = newMaxHp
+                    }
+                }
+                currentLevel = updated.first
+                currentXp = updated.second
+                val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
+                if (kotlin.random.Random.Default.nextInt(100) < dropRate) {
+                    val itemSn = if (spawn.level <= 15) 203479 else if (spawn.level <= 45) 203480 else 203482
+                    val dropId = dropIdSequence.incrementAndGet()
+                    send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn))
+                    val change = database.addInventoryItem(roleId, itemSn, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                    val granted = change != null
+                    if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                    pendingDrops[dropId] = itemSn to granted
+                    ServerLog.add(context, "怪物掉落：roleId=$roleId dropId=$dropId itemSn=$itemSn granted=$granted rate=$dropRate")
+                }
+                ServerLog.add(context, "击杀奖励：roleId=$roleId exp=$exp currentXp=$currentXp level=$currentLevel")
+            }
+
+            fun handleCast(body: ByteArray, isFire: Boolean) {
+                val roleId = activeRoleId ?: return
+                val magicSn = (Proto.readVarintField(body, 1) ?: 0L).toInt()
+                val targetBlock = Proto.readBytesField(body, 2)
+                var targetId = targetBlock?.let { Proto.readVarintField(it, 2) } ?: 0L
+                val targetPosition = targetBlock?.let { Proto.readBytesField(it, 3) }
+                val tx = targetPosition?.let { Proto.readFloatField(it, 1) } ?: 0f
+                val ty = targetPosition?.let { Proto.readFloatField(it, 2) } ?: 0f
+                val tz = targetPosition?.let { Proto.readFloatField(it, 3) } ?: 0f
+                val casterPosition = Proto.readBytesField(body, if (isFire) 3 else 6)
+                val cx = casterPosition?.let { Proto.readFloatField(it, 1) } ?: currentX
+                val cy = casterPosition?.let { Proto.readFloatField(it, 2) } ?: currentY
+                val cz = casterPosition?.let { Proto.readFloatField(it, 3) } ?: currentZ
+                // Client contract: 61001 field 3=direction, field 4=actualMagicSn, field 6=position.
+                // 61011 field 3=position and field 4=direction. 61012 has no verified direction field.
+                val casterDirection = Proto.readBytesField(body, if (isFire) 4 else 3)
+                val actualMagicSn = if (isFire) null else Proto.readVarintField(body, 4)?.toInt()
+                val dirX = casterDirection?.let { Proto.readFloatField(it, 1) }
+                val dirY = casterDirection?.let { Proto.readFloatField(it, 2) }
+                val dirZ = casterDirection?.let { Proto.readFloatField(it, 3) }
+                val facingSnapshot = "角色朝向=($currentDirX,$currentDirY,$currentDirZ)"
+                val castDirectionSnapshot = if (casterDirection == null) "${if (isFire) "61011" else "61001"}方向=未提供" else "${if (isFire) "61011" else "61001"}方向=($dirX,$dirY,$dirZ)"
+                ServerLog.add(
+                    context,
+                    "施法方向采样：roleId=$roleId msgId=${if (isFire) CS_CAST_FIRE else CS_MAGIC_CAST} magic=$magicSn " +
+                        "actualMagic=${actualMagicSn ?: "未提供"} target=$targetId casterPos=($cx,$cy,$cz) $facingSnapshot $castDirectionSnapshot"
+                )
+                val now = System.currentTimeMillis()
+                val duplicate = lastCastIsFire != isFire && now - lastCastTick < 400L &&
+                    lastCastMagic == magicSn && lastCastTarget == targetId
+                lastCastTick = now
+                lastCastMagic = magicSn
+                lastCastTarget = targetId
+                lastCastIsFire = isFire
+                if (duplicate) return
+                val magicConf = magicCombatConfigs[magicSn]
+                if (magicConf != null) {
+                    val cooldownUntil = castCooldowns[magicSn] ?: 0L
+                    if (magicConf.cdTimeMs > 0L && now < cooldownUntil) {
+                        ServerLog.add(context, "技能冷却中：magic=$magicSn remain=${cooldownUntil - now}ms")
+                        return
+                    }
+                    if (magicConf.costMp > 0f && currentMp < magicConf.costMp) {
+                        ServerLog.add(context, "法力不足：magic=$magicSn need=${magicConf.costMp} current=$currentMp")
+                        return
+                    }
+                    currentMp = maxOf(0f, currentMp - magicConf.costMp)
+                    if (magicConf.cdTimeMs > 0L) castCooldowns[magicSn] = now + magicConf.cdTimeMs
+                }
+
+                if (magicSn != 0) {
+                    val castTarget = Proto.message {
+                        int64(2, targetId)
+                        bytes(3, Proto.message { float32(1, tx); float32(2, ty); float32(3, tz) })
+                    }
+                    val casterPos = Proto.message { float32(1, cx); float32(2, cy); float32(3, cz) }
+                    send(output, SC_CAST_FIRE, Proto.message {
+                        int64(1, roleId)
+                        int32(2, magicSn)
+                        bytes(3, castTarget)
+                        bytes(4, casterPos)
+                    })
+                }
+
+                if (targetId <= 0L || !monsterHp.containsKey(targetId)) {
+                    if (targetId > 0L && targetId in deadMonsterIds) return
+                    val px = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tx else currentX
+                    val pz = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tz else currentZ
+                    var bestId = 0L
+                    var bestScore = Float.MAX_VALUE
+                    monsterHp.keys.forEach { candidateId ->
+                        val spawn = monsterById[candidateId] ?: return@forEach
+                        val dx = spawn.x - px
+                        val dz = spawn.z - pz
+                        val distance2 = dx * dx + dz * dz
+                        val sameCreature = targetId > 0L && (spawn.creatureSn.toLong() == targetId || spawn.spawnSn.toLong() == targetId)
+                        val limit = if (sameCreature) 80f * 80f else 10f * 10f
+                        if (distance2 <= limit) {
+                            val score = if (sameCreature) distance2 * 0.01f else distance2 + 100000f
+                            if (score < bestScore) { bestScore = score; bestId = candidateId }
+                        }
+                    }
+                    if (bestId == 0L) {
+                        ServerLog.add(context, "攻击未命中：magic=$magicSn target=$targetId pos=($px,$pz)")
+                        return
+                    }
+                    targetId = bestId
+                }
+
+                val oldHp = monsterHp[targetId] ?: return
+                val skillAttack = magicConf?.skillAttack ?: 0f
+                val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
+                val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(15f + skillAttack).toInt()))
+                val newHp = maxOf(0f, oldHp - damage)
+                if (newHp > 0f) monsterHp[targetId] = newHp else {
+                    monsterHp.remove(targetId)
+                    deadMonsterIds.add(targetId)
+                    monsterRespawnAt[targetId] = System.currentTimeMillis() + 25_000L
+                }
+                send(output, SC_UPDATE_HP, Proto.message {
+                    int64(1, targetId)
+                    int32(2, 2)
+                    float32(4, newHp)
+                    int64(5, roleId)
+                })
+                val effect = Proto.message {
+                    int32(1, 1)
+                    int32(2, 0)
+                    int64(3, targetId)
+                    int32(4, damage)
+                    if (newHp <= 0f) int32(5, 8)
+                    float32(6, newHp)
+                    int64(9, roleId)
+                }
+                send(output, SC_MAGIC_EFFECT, Proto.message {
+                    int64(1, roleId)
+                    int32(2, magicSn)
+                    int64(3, roleId)
+                    bytes(4, effect)
+                })
+                ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
+                if (newHp <= 0f) {
+                    val spawn = monsterById[targetId]
+                    if (spawn != null) grantKillRewards(roleId, spawn)
+                    val questState = database.getQuestState(roleId)
+                    val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
+                    if (spawn != null && questState != null && quest?.goalType == 2) {
+                        val monsterKey = currentSceneSn * 100000 + spawn.creatureSn
+                        if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
+                            advanceQuest(output, roleId, questState, questState.progress + 1, ::scheduleQuestCompletion)
+                        }
+                    }
+                    Thread {
+                        try {
+                            Thread.sleep(1500L)
+                            if (sentMonsterIds.remove(targetId)) {
+                                send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(listOf(targetId)))
+                            }
+                        } catch (_: Exception) { }
+                    }.start()
+                }
+            }
+
+            val monsterAiThread = Thread {
+                while (running.get() && !client.isClosed) {
+                    try {
+                        Thread.sleep(500L)
+                        val roleId = activeRoleId ?: continue
+                        if (currentSceneSn != TEST_SCENE_SN) continue
+                        val now = System.currentTimeMillis()
+
+                        // 25 秒重生：玩家仍在 100m 范围内时重新下发同一 spawnSn。
+                        sceneMonsterSpawns.forEach { spawn ->
+                            val id = spawn.spawnSn.toLong()
+                            val respawnAt = monsterRespawnAt[id] ?: 0L
+                            if (respawnAt > 0L && now >= respawnAt) {
+                                val dx = currentX - spawn.x
+                                val dz = currentZ - spawn.z
+                                if (dx * dx + dz * dz <= 100f * 100f && deadMonsterIds.remove(id)) {
+                                    monsterRespawnAt.remove(id)
+                                    monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
+                                    nextMonsterAttackAt.remove(id)
+                                    if (sentMonsterIds.add(id)) {
+                                        send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(listOf(spawn)))
+                                    }
+                                    ServerLog.add(context, "怪物重生：spawnSn=$id")
+                                }
+                            }
+                        }
+
+                        if (isDead.get()) continue
+                        sceneMonsterSpawns.forEach { spawn ->
+                            val id = spawn.spawnSn.toLong()
+                            if (!sentMonsterIds.contains(id) || !monsterHp.containsKey(id) || deadMonsterIds.contains(id)) return@forEach
+                            val dx = currentX - spawn.x
+                            val dz = currentZ - spawn.z
+                            if (dx * dx + dz * dz > 8f * 8f) return@forEach
+                            val nextAttack = nextMonsterAttackAt[id] ?: 0L
+                            if (now < nextAttack) return@forEach
+                            nextMonsterAttackAt[id] = now + 3_200L
+                            val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
+                            val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
+                            val casterPos = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
+                            send(output, SC_CAST_FIRE, Proto.message {
+                                int64(1, id)
+                                int32(2, 301501)
+                                bytes(3, castTarget)
+                                bytes(4, casterPos)
+                            })
+                            Thread {
+                                try {
+                                    Thread.sleep(550L)
+                                    synchronized(stateLock) {
+                                        if (activeRoleId != roleId || currentSceneSn != TEST_SCENE_SN || isDead.get()) return@synchronized
+                                        val hitDx = currentX - spawn.x
+                                        val hitDz = currentZ - spawn.z
+                                        if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
+                                        val damage = kotlin.random.Random.Default.nextInt(3, 8)
+                                        currentHp = maxOf(0f, currentHp - damage)
+                                        if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
+                                            val count = deadCount.incrementAndGet()
+                                            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) })
+                                            send(output, SC_ROLE_DEATH, scRoleDeath(spawn, count))
+                                            ServerLog.add(context, "角色死亡：roleId=$roleId killer=${spawn.creatureSn}/${spawn.name} deadCount=$count")
+                                        } else {
+                                            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, id) })
+                                            val effect = Proto.message { int32(1, 1); int32(2, 0); int64(3, roleId); int32(4, damage); float32(6, currentHp); int64(9, id) }
+                                            send(output, SC_MAGIC_EFFECT, Proto.message { int64(1, id); int32(2, 301501); int64(3, id); bytes(4, effect) })
+                                        }
+                                    }
+                                } catch (_: Exception) { }
+                            }.start()
+                        }
+                    } catch (_: InterruptedException) { break } catch (ex: Exception) {
+                        ServerLog.add(context, "怪物 AI tick 异常：${ex.message}")
+                    }
+                }
+            }.apply { isDaemon = true; name = "zx-monster-ai" }
+            monsterAiThread.start()
+
+            try {
+                while (running.get() && !client.isClosed && !closeAfterLogout) {
+                    val lengthBytes = readExactOrEof(input, 4) ?: break
+                    val frameLength = uint32(lengthBytes, 0)
+                    if (frameLength < HEADER_SIZE || frameLength > MAX_FRAME_SIZE) {
+                        throw IllegalArgumentException("非法帧长度：$frameLength")
+                    }
+                    val header = readExact(input, 4)
+                    val messageId = uint32(header, 0).toInt()
+                    val payload = readExact(input, (frameLength - HEADER_SIZE).toInt())
+                    ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
+                    when (messageId) {
+                        CS_LOGIN -> {
+                            val uid = Proto.readStringField(payload, 3).orEmpty()
+                            val account = database.loginOrCreateAccount(uid)
+                            activeAccountId = account.id
+                            activeRoleId = null // a new account login invalidates any prior role session on this socket
+                            questBootstrapSent = false
+                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
+                            send(output, SC_LOGIN, scLogin())
+                        }
+                        CS_ACCOUNT_RECONNECT -> {
+                            // CSAccountReconnect: field 3=uid, field 12=humanId.
+                            // Tags are cross-checked against the generated client message and C# source.
+                            val uid = Proto.readStringField(payload, 3).orEmpty()
+                            val humanId = Proto.readVarintField(payload, 12) ?: 0L
+                            val account = database.findAccount(uid)
+                            val roleById = if (humanId > 0L) database.findRoleById(humanId) else null
+                            val ownedRole = if (account != null && humanId > 0L) database.findOwnedRole(account.id, humanId) else null
+                            val resultCode = when {
+                                uid.isBlank() || humanId <= 0L || roleById == null -> 35006
+                                account == null || roleById.accountId != account.id -> 35005
+                                ownedRole == null -> 35006
+                                else -> 0
+                            }
+                            if (resultCode == 0) {
+                                val validAccount = checkNotNull(account)
+                                val validRole = checkNotNull(ownedRole)
+                                activeAccountId = validAccount.id
+                                activeRoleId = validRole.id
+                                questBootstrapSent = false
+                                database.markRoleLogin(validRole.id)
+                                database.ensureQuestState(validRole.id)
+                                val savedPosition = database.getPosition(validRole.id)
+                                currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
+                                currentX = savedPosition?.x ?: 1188.5f
+                                currentY = savedPosition?.y ?: 51.3000488f
+                                currentZ = savedPosition?.z ?: 1155.0f
+                                currentLevel = validRole.level
+                                currentXp = database.getCurrency(validRole.id, 1104).toFloat()
+                                val reconnectEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(validRole.id))
+                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (reconnectEquipmentBonus[10] ?: 0f)
+                                currentHp = maxHp
+                                maxMp = 120f
+                                currentMp = maxMp
+                                castCooldowns.clear()
+                                if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
+                                ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
+                            } else {
+                                activeAccountId = null
+                                activeRoleId = null
+                                ServerLog.add(context, "CSAccountReconnect 拒绝：roleId=" + humanId + " result=" + resultCode)
+                            }
+                            send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
+                            if (resultCode == 0) {
+                                val roleId = checkNotNull(activeRoleId)
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, 2)
+                                    float32(4, currentHp)
+                                    int64(5, roleId)
+                                })
+                            }
+                        }
+                        CS_PING -> {
+                            val sequence = Proto.readVarintField(payload, 1)?.toInt()
+                            val pong = Proto.message {
+                                if (sequence != null) int32(1, sequence)
+                                int64(2, System.currentTimeMillis())
+                            }
+                            send(output, SC_PONG, pong)
+                        }
+                        CS_TOUCH_GUIDE -> {
+                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            send(output, SC_TOUCH_GUIDE, scGuideAck(guideSn, 1))
+                            ServerLog.add(context, "CSTouchGuide 确认：sn=$guideSn")
+                        }
+                        CS_FINISH_GUIDE -> {
+                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            send(output, SC_FINISH_GUIDE, scGuideAck(guideSn, 1))
+                            ServerLog.add(context, "CSFinishGuide 确认：sn=$guideSn")
+                        }
+                        CS_COMPLETE_GUIDE -> {
+                            val guideSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val step = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            // The C# source answers CSCompleteGuide with SCFinishGuide (30330).
+                            send(output, SC_FINISH_GUIDE, scGuideAck(guideSn, 1))
+                            ServerLog.add(context, "CSCompleteGuide 确认：sn=$guideSn step=$step")
+                        }
+                        CS_ACCOUNT_LOGOUT -> {
+                            // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
+                            val roleId = activeRoleId
+                            activeRoleId = null
+                            activeAccountId = null
+                            send(output, SC_ACCOUNT_LOGOUT, Proto.message { int32(1, 0) })
+                            ServerLog.add(context, "处理 CSAccountLogout：roleId=" + (roleId ?: 0L) + "，返回成功并关闭连接")
+                            closeAfterLogout = true
+                        }
+                        CS_CHARACTER_QUERY -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("角色查询前尚未完成账号登录")
+                            database.purgeExpiredDeletes(System.currentTimeMillis())
+                            database.ensureDefaultRole(accountId)
+                            val roles = database.listRoles(accountId)
+                            ServerLog.add(context, "处理 CSCharacterQuery：accountId=$accountId roles=${roles.size}")
+                            send(output, SC_CHARACTER_QUERY, scCharacterQuery(roles))
+                        }
+                        CS_CHARACTER_CREATE -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("创建角色前尚未完成账号登录")
+                            val name = Proto.readStringField(payload, 1).orEmpty().trim()
+                            val characterSn = (Proto.readVarintField(payload, 2) ?: TEST_ROLE_SN.toLong()).toInt()
+                            val diyData = Proto.readBytesField(payload, 3)?.let { Proto.readStringField(it, 1).orEmpty() }.orEmpty()
+                            val faceId = (Proto.readVarintField(payload, 4) ?: 0L).toInt()
+                            val hairId = (Proto.readVarintField(payload, 5) ?: 0L).toInt()
+                            // Bundled conf_Character marks only SN 1 and 2 as creatable;
+                            // both start with profession/transfer-job 1001.
+                            val profession = if (characterSn == 1 || characterSn == 2) TEST_PROFESSION else 0
+                            val role = if (profession > 0) {
+                                database.createRole(accountId, name, characterSn, profession, faceId, hairId, diyData)
+                            } else null
+                            if (role == null) {
+                                ServerLog.add(context, "CSCharacterCreate 拒绝：accountId=$accountId nameLength=${name.length} characterSn=$characterSn")
+                                send(output, SC_CHARACTER_CREATE, scCharacterCreateFailure())
+                            } else {
+                                ServerLog.add(context, "处理 CSCharacterCreate：accountId=$accountId roleId=${role.id} characterSn=${role.characterSn}")
+                                send(output, SC_CHARACTER_CREATE, scCharacterCreate(role))
+                            }
+                        }
+                        CS_CHARACTER_DELETE -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("删除角色前尚未完成账号登录")
+                            val roleId = Proto.readVarintField(payload, 1) ?: 0L
+                            val role = database.findOwnedRole(accountId, roleId)
+                            if (role == null || role.deleteOverTime > 0L || role.level < 1) {
+                                ServerLog.add(context, "忽略 CSCharacterDelete：roleId=$roleId owned=${role != null} deleteOverTime=${role?.deleteOverTime ?: 0L}")
+                            } else {
+                                val surviveTime = System.currentTimeMillis() + 7L * 24L * 60L * 60L * 1000L
+                                if (database.markRoleDelete(accountId, roleId, surviveTime)) {
+                                    val response = Proto.message {
+                                        int32(1, 0)
+                                        int64(2, roleId)
+                                        int64(3, surviveTime)
+                                    }
+                                    send(output, SC_CHARACTER_DELETE, response)
+                                    ServerLog.add(context, "CSCharacterDelete 成功：roleId=$roleId surviveTime=$surviveTime")
+                                }
+                            }
+                        }
+                        CS_CHARACTER_DELETE_CANCEL -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("取消删除角色前尚未完成账号登录")
+                            val roleId = Proto.readVarintField(payload, 1) ?: 0L
+                            val role = database.findOwnedRole(accountId, roleId)
+                            if (role == null || role.deleteOverTime <= 0L) {
+                                ServerLog.add(context, "忽略 CSCharacterDeleteCancel：roleId=$roleId owned=${role != null}")
+                            } else if (database.cancelRoleDelete(accountId, roleId)) {
+                                val response = Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, 0)
+                                }
+                                send(output, SC_CHARACTER_DELETE_CANCEL, response)
+                                ServerLog.add(context, "CSCharacterDeleteCancel 成功：roleId=$roleId")
+                            }
+                        }
+                        CS_CHARACTER_LOGIN -> {
+                            val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
+                            val roleId = Proto.readVarintField(payload, 1) ?: 0L
+                            val role = database.findOwnedRole(accountId, roleId)
+                            ServerLog.add(context, "处理 CSCharacterLogin：accountId=$accountId roleId=$roleId owned=${role != null}")
+                            if (role == null) {
+                                activeRoleId = null
+                                send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
+                            } else if (role.deleteOverTime > 0L) {
+                                activeRoleId = null
+                                ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId")
+                            } else {
+                                activeRoleId = role.id
+                                questBootstrapSent = false
+                                database.markRoleLogin(role.id)
+                                database.ensureQuestState(role.id)
+                                val savedPosition = database.getPosition(role.id)
+                                currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
+                                // Enter at the scene spawn point first; restore the logout
+                                // position with SCChangePosition after initial scene objects.
+                                currentX = 1188.5f
+                                currentY = 51.3000488f
+                                currentZ = 1155.0f
+                                pendingLoginRestorePosition = savedPosition?.let {
+                                    Triple(it.x, it.y, it.z)
+                                }
+                                currentLevel = role.level
+                                currentXp = database.getCurrency(role.id, 1104).toFloat()
+                                val loginEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(role.id))
+                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (loginEquipmentBonus[10] ?: 0f)
+                                currentHp = maxHp
+                                maxMp = 120f
+                                currentMp = maxMp
+                                castCooldowns.clear()
+                                if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
+                                send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
+                                send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
+                                database.ensureStarterInventory(role.id)
+                                send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
+                                // Equipment instances live in bag type 3. The client must receive
+                                // those item IDs before the full slot map binds them in ItemMod.
+                                // Restore the complete ordinary inventory before equipment bindings.
+                                database.listInventory(role.id).forEach { item ->
+                                    send(output, SC_ITEM_CHANGE,
+                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
+                                }
+                                val equippedItems = database.listEquipment(role.id)
+                                equippedItems.forEach { equipped ->
+                                    val item = GameDatabase.InventoryItem(
+                                        equipped.itemId, equipped.itemSn, 1, 3, 0, equipped.quality
+                                    )
+                                    send(output, SC_ITEM_CHANGE,
+                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
+                                }
+                                if (equippedItems.isNotEmpty()) {
+                                    send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
+                                }
+                                // Send the fully restored equipment-aware attributes and HP after
+                                // inventory/equipment initialization, so the client UI starts in sync.
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, role.id)
+                                    int32(2, 2)
+                                    float32(4, currentHp)
+                                    int64(5, role.id)
+                                })
+                                // Match the reference login burst: EXP gets its own silent 30344,
+                                // while ordinary currencies are synchronized separately.
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyExpSnapshot(role.id))
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
+                                // SyncFullState sends the unlocked skill snapshot after bag/currency state.
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
+                                send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
+                                send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat()))
+                                // NPCs in this scene are client-local (spawnCause=5); send the
+                                // initial server-owned monster view before restoring the saved
+                                // position, matching Login.cs -> SendMonsters -> 60010.
+                                refreshSceneMonsters()
+                                pendingLoginRestorePosition?.let { saved ->
+                                    val restoreDirection = Proto.message {
+                                        float32(1, 0f); float32(2, 0f); float32(3, 1f)
+                                    }
+                                    val restorePosition = Proto.message {
+                                        float32(1, saved.first)
+                                        float32(2, saved.second)
+                                        float32(3, saved.third)
+                                    }
+                                    send(output, SC_CHANGE_POSITION, Proto.message {
+                                        int64(1, role.id)
+                                        bytes(2, restoreDirection)
+                                        bytes(3, restorePosition)
+                                    })
+                                    currentX = saved.first
+                                    currentY = saved.second
+                                    currentZ = saved.third
+                                    pendingLoginRestorePosition = null
+                                    ServerLog.add(context, "登录位置恢复：roleId=${role.id} pos=($currentX,$currentY,$currentZ)")
+                                }
+                            }
+                        }
+                        CS_REVIVE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("复活前尚未登录角色")
+                            val reviveType = (Proto.readVarintField(payload, 1) ?: 1L).toInt()
+                            synchronized(stateLock) {
+                                currentHp = maxHp
+                                currentMp = maxMp
+                                isDead.set(false)
+                            }
+                            send(output, SC_REVIVE, Proto.message {
+                                int64(1, roleId)
+                                float32(2, currentHp)
+                                float32(3, currentMp)
+                            })
+                            val townReviveTypes = setOf(4, 10, 11, 12, 24, 41, 51, 52, 53, 55)
+                            if (reviveType in townReviveTypes) {
+                                currentSceneSn = TEST_SCENE_SN
+                                currentX = 1188.5f
+                                currentY = 51.3000488f
+                                currentZ = 1155.0f
+                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                val reviveX = currentX
+                                val reviveY = currentY
+                                val reviveZ = currentZ
+                                Thread {
+                                    try {
+                                        Thread.sleep(500L)
+                                        val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
+                                        val position = Proto.message { float32(1, reviveX); float32(2, reviveY); float32(3, reviveZ) }
+                                        send(output, SC_CHANGE_POSITION, Proto.message {
+                                            int64(1, roleId)
+                                            bytes(2, direction)
+                                            bytes(3, position)
+                                        })
+                                        send(output, SC_ADJUST_POS, Proto.message {
+                                            bytes(1, position)
+                                            bytes(2, direction)
+                                            float64(3, System.currentTimeMillis().toDouble())
+                                        })
+                                    } catch (_: Exception) { }
+                                }.start()
+                            }
+                            ServerLog.add(context, "CSRevive：roleId=$roleId type=$reviveType hp=$currentHp mp=$currentMp")
+                        }
+                        CS_ITEM_BAG_CLEAR_UP -> {
+                            activeRoleId ?: throw IllegalStateException("整理背包前尚未登录角色")
+                            val bagType = (Proto.readVarintField(payload, 1) ?: 1L).toInt()
+                            val pageId = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val cdTime = System.currentTimeMillis() + 5000L
+                            send(output, SC_ITEM_BAG_CLEAR_UP, Proto.message {
+                                int32(1, bagType)
+                                int64(2, cdTime)
+                                int32(3, 1)
+                                int32(4, pageId)
+                            })
+                            ServerLog.add(context, "CSItemBagClearUp：bagType=$bagType pageId=$pageId cdTime=$cdTime")
+                        }
+                        CS_MAGIC_CAST -> handleCast(payload, false)
+                        CS_CAST_FIRE -> handleCast(payload, true)
+                        CS_CAST_INTERRUPT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("打断技能前尚未登录角色")
+                            val caster = Proto.readVarintField(payload, 1) ?: roleId
+                            send(output, SC_CAST_INTERRUPTED, Proto.message {
+                                int64(1, caster)
+                                int32(3, 0)
+                                int32(4, 0)
+                            })
+                        }
+                        CS_PUT_ON_EQUIPMENT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("穿戴装备前尚未登录角色")
+                            val role = database.findRoleById(roleId)
+                                ?: throw IllegalStateException("穿戴装备失败：角色不存在")
+                            val itemIds = Proto.readRepeatedInt64Field(payload, 1)
+                                .filter { it > 0L }.distinct().take(32)
+                            val requestedSlots = Proto.readRepeatedInt32Field(payload, 2)
+                            var changed = 0
+                            itemIds.forEachIndexed { index, itemId ->
+                                val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
+                                    ?: return@forEachIndexed
+                                if (bagItem.bagType == 3 || bagItem.count != 1) return@forEachIndexed
+                                val def = EquipmentCatalog.get(context, bagItem.itemSn)
+                                    ?: return@forEachIndexed
+                                if (def.useLevel > role.level) return@forEachIndexed
+                                if (!ProfessionCatalog.canUseEquipment(context, role.profession, def.profession)) return@forEachIndexed
+                                // The original server prefers the configured slot, falling back to request slot only when absent.
+                                val slotId = if (def.pos > 0) def.pos else requestedSlots.getOrNull(index) ?: 0
+                                if (slotId <= 0) return@forEachIndexed
+                                val before = database.listEquipment(roleId).firstOrNull { it.slotId == slotId }
+                                val after = database.equipInventoryItem(roleId, itemId, bagItem.itemSn, slotId)
+                                    ?: return@forEachIndexed
+                                val consumed = bagItem.copy(count = 0)
+                                send(output, SC_ITEM_CHANGE, scItemChange(
+                                    GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1
+                                ))
+                                if (before != null) {
+                                    val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
+                                    if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
+                                        GameDatabase.InventoryChange(returned, isNew = true), from = 0
+                                    ))
+                                }
+                                changed++
+                                ServerLog.add(context, "穿戴装备：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId equipped=${after.size}")
+                            }
+                            if (changed > 0) {
+                                val equippedNow = database.listEquipment(roleId)
+                                val touched = itemIds.mapNotNull { id ->
+                                    equippedNow.firstOrNull { it.itemId == id }?.slotId
+                                }
+                                send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
+                                val bonus = EquipmentAttributeCatalog.bonus(context, equippedNow)
+                                synchronized(stateLock) {
+                                    maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (bonus[10] ?: 0f)
+                                    currentHp = minOf(currentHp, maxHp)
+                                }
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
+                                })
+                                send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                            } else {
+                                ServerLog.add(context, "CSPutOnEquipment：没有装备成功 roleId=$roleId itemIds=$itemIds")
+                            }
+                        }
+                        CS_TAKE_OFF_EQUIPMENT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("脱下装备前尚未登录角色")
+                            val slots = Proto.readRepeatedInt32Field(payload, 1).filter { it > 0 }.distinct().take(32)
+                            if (slots.isEmpty()) {
+                                ServerLog.add(context, "CSTakeOffEquipment：没有有效槽位")
+                            } else {
+                                val before = database.listEquipment(roleId).filter { it.slotId in slots }
+                                val equipment = database.unequipSlots(roleId, slots)
+                                if (equipment != null) {
+                                    // Match the source server's GiveItem(...): returned gear must also appear in the bag.
+                                    val inventory = database.listInventory(roleId).associateBy { it.itemId }
+                                    before.forEach { oldItem ->
+                                        val returned = inventory[oldItem.itemId]
+                                        if (returned != null) {
+                                            val change = GameDatabase.InventoryChange(returned, isNew = true)
+                                            send(output, SC_ITEM_CHANGE, scItemChange(change, from = 0))
+                                        }
+                                    }
+                                    send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
+                                    val bonus = EquipmentAttributeCatalog.bonus(context, equipment)
+                                    synchronized(stateLock) {
+                                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (bonus[10] ?: 0f)
+                                        currentHp = minOf(currentHp, maxHp)
+                                    }
+                                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                    send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                    send(output, SC_UPDATE_HP, Proto.message {
+                                        int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
+                                    })
+                                    send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                                    ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots returned=${before.size} remaining=${equipment.size}")
+                                } else {
+                                    ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
+                                }
+                            }
+                        }
+                        CS_PICKUP_DROP_ITEM -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("拾取掉落前尚未登录角色")
+                            val dropId = Proto.readVarintField(payload, 1) ?: 0L
+                            val pending = pendingDrops.remove(dropId)
+                            if (pending != null && !pending.second) {
+                                val change = database.addInventoryItem(roleId, pending.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                                if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            }
+                            send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
+                            ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${pending?.second ?: true}")
+                        }
+                        CS_ITEM_USE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val requestedCount = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
+                            val count = if (requestedCount > 0) requestedCount else 1
+                            val change = database.consumeInventoryItem(roleId, itemId, count)
+                            val ok = change != null
+                            if (change != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                val hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
+                                if (hpHealPerItem > 0) {
+                                    val heal = hpHealPerItem.toFloat() * count
+                                    synchronized(stateLock) {
+                                        currentHp = minOf(maxHp, currentHp + heal)
+                                        send(output, SC_UPDATE_HP, Proto.message {
+                                        int64(1, roleId)
+                                        int32(2, 2)
+                                        float32(4, currentHp)
+                                        int64(5, roleId)
+                                        })
+                                    }
+                                    ServerLog.add(context, "物品效果：itemSn=${change.item.itemSn} 每件回血=${hpHealPerItem} 数量=$count")
+                                }
+                            }
+                            send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
+                            ServerLog.add(context, "CSItemUse：roleId=$roleId itemId=$itemId num=$count success=$ok")
+                        }
+                        CS_QUERY_ATTRIBUTES -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询角色属性前尚未登录角色")
+                            val level = database.findRoleById(roleId)?.level ?: 1
+                            send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
+                            ServerLog.add(context, "CSQueryAttributes：roleId=$roleId level=$level -> 33 attributes")
+                        }
+                        CS_QUERY_QUEST_LIST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询任务前尚未登录角色")
+                            val questState = database.ensureQuestState(roleId)
+                            send(output, SC_QUERY_QUEST_LIST, scQueryQuestList(questState))
+                            if (questState.questSn > 0 && questState.state >= 1) {
+                                send(output, SC_UPDATE_QUEST, scUpdateQuest(questState))
+                                send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(questState))
+                            }
+                        }
+                        CS_NPC_DIALOG -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("NPC 对话前尚未登录角色")
+                            val npcSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val step = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            val state = database.ensureQuestState(roleId)
+                            val quest = QuestCatalog.bySn(state.questSn)
+                            if (quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
+                                (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)) {
+                                advanceQuest(output, roleId, state, state.progress + 1, ::scheduleQuestCompletion)
+                            }
+                            ServerLog.add(context, "CSNpcDialog：npc=$npcSn step=$step quest=${state.questSn}")
+                        }
+                        CS_FINISH_QUEST_GOAL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("推进任务前尚未登录角色")
+                            val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val goalSn = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val delta = (Proto.readVarintField(payload, 4) ?: 0L).toInt()
+                            val state = database.ensureQuestState(roleId)
+                            val quest = QuestCatalog.bySn(state.questSn)
+                            if (quest != null && state.state == 1 && questSn == quest.sn && goalSn == quest.goalSn) {
+                                advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1, ::scheduleQuestCompletion)
+                            }
+                            ServerLog.add(context, "CSFinishQuestGoal：quest=$questSn goal=$goalSn delta=$delta current=${state.progress}")
+                        }
+                        CS_ACCEPT_QUEST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("接取任务前尚未登录角色")
+                            val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val state = database.ensureQuestState(roleId)
+                            val quest = QuestCatalog.bySn(questSn)
+                            if (quest != null && questSn == state.questSn && state.state == 0) {
+                                val updated = database.saveQuestState(roleId, quest.sn, 1, 0, System.currentTimeMillis() / 1000L)
+                                send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+                                send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+                            }
+                        }
+                        CS_SUBMIT_QUEST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("提交任务前尚未登录角色")
+                            val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val updated = submitQuest(output, roleId, questSn, currentLevel, currentXp) { _, newMaxHp ->
+                                synchronized(stateLock) {
+                                    maxHp = newMaxHp
+                                    currentHp = newMaxHp
+                                }
+                            }
+                            currentLevel = updated.first
+                            currentXp = updated.second
+                        }
+                        CS_GAME_OBJECT_TRIGGER -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("触发场景对象前尚未登录角色")
+                            val objectId = Proto.readVarintField(payload, 1) ?: 0L
+                            val response = Proto.message { int32(1, 0); int64(2, objectId) }
+                            send(output, SC_GAME_OBJECT_TRIGGER, response)
+                            ServerLog.add(context, "CSGameObjectTrigger：roleId=$roleId objectId=$objectId -> success")
+                        }
+                        CS_START_QING_GONG -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("轻功前尚未登录角色")
+                            val qingGong = Proto.readBytesField(payload, 1) ?: byteArrayOf()
+                            send(output, SC_START_QING_GONG, Proto.message { int64(1, roleId); bytes(2, qingGong) })
+                            ServerLog.add(context, "CSStartQingGong：roleId=$roleId -> echo")
+                        }
+                        CS_MOVE_INPUT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("移动前尚未登录角色")
+                            val position = Proto.readBytesField(payload, 1)
+                            if (position != null) {
+                                currentX = Proto.readFloatField(position, 1) ?: currentX
+                                currentY = Proto.readFloatField(position, 2) ?: currentY
+                                currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                            }
+                            refreshSceneMonsters()
+                            ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                        }
+                        CS_MOVE_STOP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("停止移动前尚未登录角色")
+                            val position = Proto.readBytesField(payload, 1)
+                            if (position != null) {
+                                currentX = Proto.readFloatField(position, 1) ?: currentX
+                                currentY = Proto.readFloatField(position, 2) ?: currentY
+                                currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                            }
+                            refreshSceneMonsters()
+                            ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
+                        }
+                        CS_SYNC_DIRECTION -> {
+                            activeRoleId ?: throw IllegalStateException("同步朝向前尚未登录角色")
+                            val direction = Proto.readBytesField(payload, 1)
+                            if (direction != null) {
+                                currentDirX = Proto.readFloatField(direction, 1) ?: currentDirX
+                                currentDirY = Proto.readFloatField(direction, 2) ?: currentDirY
+                                currentDirZ = Proto.readFloatField(direction, 3) ?: currentDirZ
+                                val roleId = activeRoleId
+                                ServerLog.add(context, "角色朝向更新：roleId=$roleId msgId=$CS_SYNC_DIRECTION dir=($currentDirX,$currentDirY,$currentDirZ)")
+                            } else {
+                                ServerLog.add(context, "角色朝向消息缺少 field 1：payload=${payload.size} bytes")
+                            }
+                        }
+                        CS_SYNC_POSITION -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("同步坐标前尚未登录角色")
+                            val position = Proto.readBytesField(payload, 1)
+                            if (position != null) {
+                                currentX = Proto.readFloatField(position, 1) ?: currentX
+                                currentY = Proto.readFloatField(position, 2) ?: currentY
+                                currentZ = Proto.readFloatField(position, 3) ?: currentZ
+                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                            }
+                            val arg = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
+                            send(output, SC_SYNC_POSITION, Proto.message { int64(1, roleId); bytes(2, pos); int32(3, arg) })
+                            refreshSceneMonsters()
+                            ServerLog.add(context, "CSSynchronizePosition：roleId=$roleId pos=($currentX,$currentY,$currentZ) arg=$arg")
+                        }
+                        CS_SCENE_OBJECTS_IN_VIEW -> {
+                            val loggedInRoleId = activeRoleId
+                            val requestedRoleId = Proto.readVarintField(payload, 1)
+                            if (loggedInRoleId == null) {
+                                ServerLog.add(context, "拒绝 CSSceneObjectsInView：当前 TCP 会话尚未成功登录角色")
+                            } else if (requestedRoleId == null || requestedRoleId != loggedInRoleId) {
+                                ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
+                            } else {
+                                val counts = refreshSceneMonsters()
+                                ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；新增 ${counts.first} 个怪物，移除 ${counts.second} 个")
+                                if (!questBootstrapSent) {
+                                    val questState = database.ensureQuestState(requestedRoleId)
+                                    send(output, SC_UPDATE_QUEST_CHAIN, scUpdateQuestChain())
+                                    send(output, SC_QUERY_QUEST_LIST, scQueryQuestList(questState))
+                                    if (questState.questSn > 0 && questState.state >= 1) {
+                                        send(output, SC_UPDATE_QUEST, scUpdateQuest(questState))
+                                        send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(questState))
+                                    }
+                                    questBootstrapSent = true
+                                }
+                                send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
+                            }
+                        }
+                        CS_QUERY_SCENE_SUB_LINE -> {
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                ServerLog.add(context, "拒绝 CSQuerySceneSubLine：当前 TCP 会话尚未成功登录角色")
+                            } else {
+                                val requestedSceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
+                                val page = Proto.readVarintField(payload, 2) ?: 0L
+                                if (requestedSceneSn.toInt() == currentSceneSn) {
+                                    ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page")
+                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine())
+                                } else {
+                                    ServerLog.add(context, "拒绝 CSQuerySceneSubLine：请求场景不匹配 requested=$requestedSceneSn active=$currentSceneSn")
+                                }
+                            }
+                        }
+                        CS_QUERY_SUB_LINE_LOAD -> {
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                ServerLog.add(context, "拒绝 CSQuerySubLineLoad：当前 TCP 会话尚未成功登录角色")
+                            } else {
+                                ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
+                                send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
+                            }
+                        }
+                        CS_GET_MAGIC_INFO -> {
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                ServerLog.add(context, "拒绝 CSGetMagicInfo：当前 TCP 会话尚未成功登录角色")
+                            } else {
+                                val role = database.findRoleById(roleId)
+                                if (role == null) {
+                                    ServerLog.add(context, "拒绝 CSGetMagicInfo：角色记录不存在 roleId=$roleId")
+                                } else {
+                                    ServerLog.add(context, "处理 CSGetMagicInfo：roleId=$roleId，返回已配置的初始技能槽")
+                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                }
+                            }
+                        }
+                        CS_MAGIC_LEVELUP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("技能升级前尚未登录角色")
+                            val magicSn = Proto.readVarintField(payload, 1)?.toInt() ?: 0
+                            val group = MagicCostCatalog.group(context, magicSn)
+                            val rows = if (group > 0) MagicCostCatalog.rows(context, group) else emptyList()
+                            val result = when {
+                                rows.isEmpty() -> 1
+                                else -> {
+                                    val level = database.getMagicLevel(roleId, magicSn)
+                                    val maxLevel = (rows.maxOfOrNull { it.level } ?: 0) + 1
+                                    if (level >= maxLevel) {
+                                        3
+                                    } else {
+                                        val levelRows = rows.filter { it.level == level }
+                                        val costs = if (levelRows.isEmpty()) {
+                                            mapOf(1103 to 100L * level)
+                                        } else {
+                                            levelRows.filter { it.costValue > 0L }
+                                                .groupBy { it.costKey }
+                                                .mapValues { (_, entries) -> entries.sumOf { it.costValue } }
+                                        }
+                                        val enough = costs.all { (key, amount) -> database.getCurrency(roleId, key) >= amount }
+                                        if (!enough) {
+                                            2
+                                        } else if (database.tryUpgradeMagic(roleId, magicSn, level, costs)) {
+                                            costs.keys.sorted().forEach { key ->
+                                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, database.getCurrency(roleId, key)))
+                                            }
+                                            0
+                                        } else {
+                                            2
+                                        }
+                                    }
+                                }
+                            }
+                            send(output, 32904, Proto.message { int32(1, result) })
+                            if (result == 0) {
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                ServerLog.add(context, "技能升级成功：roleId=$roleId magicSn=$magicSn group=$group -> level=${database.getMagicLevel(roleId, magicSn)}")
+                            } else {
+                                ServerLog.add(context, "技能升级拒绝：roleId=$roleId magicSn=$magicSn group=$group result=$result")
+                            }
+                        }
+                        CS_MAGIC_EQUIP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("技能装配前尚未登录角色")
+                            val requested = Proto.readRepeatedInt32Field(payload, 1)
+                            val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
+                            val result = handleMagicEquip(roleId, currentLevel, group, requested)
+                            send(output, 32908, scMagicEquipAck(roleId, group, result))
+                            if (result == 0) {
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                ServerLog.add(context, "技能装配保存：roleId=$roleId group=$group skills=$requested")
+                            } else {
+                                ServerLog.add(context, "技能装配拒绝：roleId=$roleId group=$group result=$result skills=$requested")
+                            }
+                        }
+                        CS_CLIENT_PATCH_TEST -> {
+                            val sequence = Proto.readVarintField(payload, 1)?.toInt() ?: 0
+                            val requestText = Proto.readStringField(payload, 2).orEmpty()
+                            ServerLog.add(context, "处理 CSClientPatchTest：sequence=$sequence textLength=${requestText.length}")
+                            send(output, SC_CLIENT_PATCH_TEST, scClientPatchTest(sequence))
+                        }
+                        else -> {
+                            // Source-faithful ProtocolMap fallback: only mapped client requests get a reply.
+                            val payloadHex = payload.take(32).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                            val truncated = if (payload.size > 32) "..." else ""
+                            ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId payload=${payload.size} bytes hex=$payloadHex$truncated")
+                            ProtocolReplyMap.reply(context, messageId, payload)?.let { reply ->
+                                send(output, reply.scId, reply.body)
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (running.get()) ServerLog.add(context, "TCP 会话结束：${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+        sockets.remove(socket)
+        ServerLog.add(context, "游戏 TCP 客户端断开")
+    }
+
+    private fun send(output: OutputStream, messageId: Int, payload: ByteArray) {
+        synchronized(output) {
+            val frameLength = HEADER_SIZE + payload.size
+            val header = ByteBuffer.allocate(HEADER_SIZE).order(ByteOrder.BIG_ENDIAN)
+                .putInt(frameLength).putInt(messageId).array()
+            output.write(header)
+            output.write(payload)
+            output.flush()
+        }
+        ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
+    }
+
+    private fun scLogin(): ByteArray = Proto.message {
+        int32(1, 0)
+        string(2, "")
+        int64(3, 0)
+        // Match the supplied C# SCLogin handler: serverTime is Unix milliseconds.
+        int64(4, System.currentTimeMillis())
+        int32(5, 8)
+    }
+    /** SCAccountReconnectResult(30104): fields 1/4/5/6 are ResultCode/ServerTime/TimeZone/Serverid. */
+    private fun scAccountReconnectResult(resultCode: Int): ByteArray = Proto.message {
+        int32(1, resultCode)
+        if (resultCode == 0) {
+            int64(4, System.currentTimeMillis())
+            int32(5, 8)
+            int32(6, 1001)
+        }
+    }
+
+    private fun scCharacterQuery(roles: List<GameDatabase.Role>): ByteArray = Proto.message {
+        roles.forEach { roleData ->
+            bytes(1, Proto.message {
+                int64(1, roleData.id)
+                string(2, roleData.name)
+                int32(3, roleData.characterSn)
+                int32(4, roleData.profession)
+                int32(5, roleData.level)
+                int64(6, 0)
+                if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
+                int64(14, roleData.lastLoginAt)
+                if (roleData.faceId != 0) int32(25, roleData.faceId)
+                if (roleData.hairId != 0) int32(26, roleData.hairId)
+                if (roleData.deleteOverTime != 0L) int64(15, roleData.deleteOverTime)
+            })
+        }
+    }
+    private fun scCharacterCreateFailure(): ByteArray = Proto.message {
+        int32(1, 1)
+    }
+
+    private fun scCharacterCreate(roleData: GameDatabase.Role): ByteArray {
+        val role = Proto.message {
+            int64(1, roleData.id)
+            string(2, roleData.name)
+            int32(3, roleData.characterSn)
+            int32(4, roleData.profession)
+            int32(5, roleData.level)
+            int64(6, 0)
+            if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
+            int64(14, roleData.lastLoginAt)
+            if (roleData.faceId != 0) int32(25, roleData.faceId)
+            if (roleData.hairId != 0) int32(26, roleData.hairId)
+            if (roleData.deleteOverTime != 0L) int64(15, roleData.deleteOverTime)
+        }
+        return Proto.message {
+            int32(1, 0)
+            bytes(2, role)
+        }
+    }
+
+    private fun scCharacterLogin(errorCode: Int = 0): ByteArray = Proto.message {
+        int32(1, errorCode)
+        int64(2, 0)
+        // C# SCCharacterLogin success response sets serverTimeZone=8.
+        int32(3, 8)
+    }
+
+    private fun scInitRoleBase(roleData: GameDatabase.Role): ByteArray {
+        // Match ZxGame/Build60001.cs Build30209: the C# server sends these
+        // nested protobuf blocks and uses Unix milliseconds for all three times.
+        val magicInfo = "0A1A0897F8FFFFFFFFFFFFFF01120D08C5A9071001180120F5B9DC050A0E0800120A080110011801206528000A0F0801120B080C1001180120B1092800"
+            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val dressSelect = byteArrayOf(0x08, 0x03, 0x10, 0x00, 0x18, 0x02)
+        val now = System.currentTimeMillis()
+        val human = Proto.message {
+            int64(1, roleData.id)
+            string(2, roleData.name)
+            int32(3, roleData.characterSn)
+            int32(4, roleData.profession)
+            int32(5, roleData.level)
+            bytes(6, magicInfo)
+            int64(8, now)
+            bytes(9, dressSelect)
+            float32(11, 150f)
+            float32(12, 120f)
+            float32(13, 0f)
+        }
+        return Proto.message {
+            bytes(1, human)
+            int64(2, now - 86_400_000L)
+            int64(3, now)
+            int32(4, 8)
+            int32(5, 90)
+            int32(6, 90)
+            int32(8, 1)
+            int32(9, 1)
+        }
+    }
+
+    /**
+     * SCInitRoleDetailData(30210): field numbers and initial bag descriptors
+     * are aligned with the uploaded C# protocol implementation. Its
+     * IsInitialized check validates present nested entries but does not
+     * require BagList or UseInfoList to be non-empty.
+     */
+    private fun scInitRoleDetail(roleId: Long): ByteArray {
+        // Match the four initial DItemBag descriptors in ZxGame/Build60001.cs.
+        fun bag(type: Int, gridNum: Int? = null, unlockCount: Int = 0): ByteArray {
+            val encoded = Proto.message {
+                int32(1, type)
+                if (gridNum != null) {
+                    bytes(2, Proto.message {
+                        int32(1, 1) // pageId
+                        int32(2, gridNum)
+                        int32(3, unlockCount)
+                    })
+                }
+            }
+            return encoded
+        }
+        val items = database.listInventory(roleId)
+        return Proto.message {
+            bytes(1, bag(1, 48, 0))
+            bytes(1, bag(2, 30, 0))
+            bytes(1, bag(10))
+            bytes(1, bag(3, 48, 1))
+            // SCInitRoleDetailData field 4 is repeated DItemUseInfo.
+            // Field 10 is the singular DUnionLoginInfo message.
+            items.forEach { item ->
+                bytes(4, Proto.message {
+                    int32(2, item.itemSn)
+                    int32(3, 0)
+                })
+            }
+            bytes(10, Proto.message {
+                int64(1, 0L)
+                int64(3, 0L)
+                int32(4, 0)
+                int32(6, 0)
+            })
+        }
+    }
+
+    private fun dItemBytes(item: GameDatabase.InventoryItem): ByteArray = Proto.message {
+        int64(1, item.itemId)
+        int32(2, item.itemSn)
+        int32(3, item.count)
+        int32(7, item.bagType)
+        int32(10, item.pageId)
+        int32(11, item.quality)
+    }
+
+    /**
+     * SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT (37401).
+     * Outer field 1 is DEquipCommon; its field 1 repeats DEquipSlotInfo.
+     * DEquipSlotInfo: 1=slotId, 2=stateBits, 3=itemId, 4=itemSn, 5=refineLv.
+     * Include touched empty slots so the client clears removed equipment.
+     */
+    private fun scEquipmentCommon(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
+        val slots = sortedMapOf<Int, GameDatabase.EquippedItem>()
+        database.listEquipment(roleId).forEach { slots[it.slotId] = it }
+        val slotIds = (slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
+        if (slotIds.isEmpty()) slotIds.add(0)
+        return Proto.message {
+            slotIds.forEach { slotId ->
+                val equipped = slots[slotId]
+                bytes(1, Proto.message {
+                    int32(1, slotId)
+                    int32(2, if (equipped != null) 1 else 0)
+                    if (equipped != null) {
+                        int64(3, equipped.itemId)
+                        int32(4, equipped.itemSn)
+                        int32(5, equipped.refineLevel)
+                    }
+                })
+            }
+        }
+    }
+
+    /** SCEquipComm(37421) wraps the same DEquipCommon payload used by 37401. */
+    private fun scEquipmentLoginSnapshot(roleId: Long): ByteArray =
+        Proto.message { bytes(1, scEquipmentCommon(roleId, emptyList())) }
+
+    /** SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT (37401). */
+    private fun scEquipmentSnapshot(roleId: Long, touchedSlots: Collection<Int>): ByteArray =
+        Proto.message { bytes(1, scEquipmentCommon(roleId, touchedSlots)) }
+
+    private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
+        when {
+            change.isDeleted -> bytes(3, Proto.message { int64(1, change.item.itemId) })
+            change.isNew -> bytes(1, dItemBytes(change.item))
+            else -> bytes(2, dItemBytes(change.item))
+        }
+        int32(4, from)
+    }
+
+    private fun scRefreshCurrencyExpSnapshot(roleId: Long): ByteArray = Proto.message {
+        bytes(1, Proto.message { int32(1, 1104); int64(2, database.getCurrency(roleId, 1104)) })
+        // Match Login.cs: the EXP-only initialization is sent separately with silent=true.
+        bool(4, true)
+    }
+
+    private fun scRefreshCurrencySnapshot(roleId: Long): ByteArray = Proto.message {
+        bytes(1, Proto.message { int32(1, 1103); int64(2, database.getCurrency(roleId, 1103)) })
+    }
+
+    private fun scRefreshCurrencyUpdate(currencyKey: Int, value: Long, delta: Long = 0L): ByteArray = Proto.message {
+        bytes(1, Proto.message { int32(1, currencyKey); int64(2, value) })
+        if (currencyKey == 1104 && delta > 0L) int64(5, delta)
+    }
+    private data class MagicDef(val sn: Int, val skillId: Int, val requireLevel: Int)
+
+    // Full source-exported magic.tsv catalog (1,815 rows); unknown SNs remain rejected.
+    private fun magicDef(sn: Int): MagicDef? =
+        MagicCatalog.get(context, sn)?.let { MagicDef(it.sn, it.skillId, it.requireLevel) }
+
+    private val magicSlotLimit = 10
+
+    private fun loadMagicEquipGroups(roleId: Long): JSONObject {
+        val raw = database.loadRoleData(roleId, "magic_equip") ?: return JSONObject()
+        return try { JSONObject(raw).optJSONObject("Slots") ?: JSONObject() } catch (_: Exception) { JSONObject() }
+    }
+
+    private fun magicEquipList(roleId: Long, group: Int = 0): List<Int> {
+        val slots = loadMagicEquipGroups(roleId)
+        val primary = slots.optJSONArray(group.toString())
+        if (primary != null && primary.length() > 0) return (0 until primary.length()).map { primary.optInt(it) }
+        val keys = slots.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+        for (key in keys) {
+            val list = slots.optJSONArray(key) ?: continue
+            if (list.length() > 0) return (0 until list.length()).map { list.optInt(it) }
+        }
+        return emptyList()
+    }
+
+    private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
+        if (group < 0) return 3
+        if (sns.size > magicSlotLimit) return 3
+        if (sns.distinct().size != sns.size) return 2
+        if (sns.any { sn -> magicDef(sn)?.let { it.requireLevel <= roleLevel } != true }) return 1
+        val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
+            put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
+        })
+        return if (database.saveRoleData(roleId, "magic_equip", root.toString())) 0 else 3
+    }
+
+    private fun magicSlotsBytes(roleId: Long, sns: List<Int>, outerField: Int): ByteArray {
+        val chunks = sns.mapIndexed { loc, sn ->
+            val def = magicDef(sn) ?: MagicDef(sn, sn, 0)
+            val magic = Proto.message {
+                int32(1, def.skillId)
+                int32(2, database.getMagicLevel(roleId, sn))
+                bool(3, true)
+                int32(4, sn)
+                bool(5, false)
+            }
+            Proto.message { int32(1, loc); bytes(2, magic) }
+        }
+        return Proto.message { chunks.forEach { bytes(outerField, it) } }
+    }
+
+    private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
+        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group), 2) else ByteArray(0)
+        // Protobuf field order is not significant; concatenate the repeated field-2 payload
+        // between the scalar result and slotGroup messages.
+        return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
+    }
+
+    /**
+     * SCGetMagicInfo(32902): SCGetMagicInfo.field1 is repeated DMagicSlot directly.
+     * Match the reference Magic.cs default loadout: loc0 -> skill 1/wrapper 101,
+     * loc1 -> skill 12/wrapper 1201. Do not wrap slots in an extra DMagicInfo.
+     */
+    private fun scGetMagicInfo(roleId: Long): ByteArray {
+        val sns = magicEquipList(roleId)
+        if (sns.isNotEmpty()) return magicSlotsBytes(roleId, sns, 1)
+        return magicSlotsBytes(roleId, listOf(101, 1201), 1)
+    }
+
+    /**
+     * Minimal single-player scene bootstrap. ConfData raw-script SQLite confirms
+     * scene 301 = Scene_01_HYC_Final and enterPoint=(1188.5, 51.3000488, 1155.0).
+     * DVector3 tags 1/2/3 fixed32 are confirmed by exact-build ARM64 WriteTo/MergeFrom disassembly.
+     */
+    /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
+    /** SCQueryAttributes(61351): source-backed DIntKeyFloatValue entries. */
+    private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
+        val hp = 150f + maxOf(0, level - 1) * 30f
+        val base = listOf(
+            10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
+            110 to 120f, 120 to 75f, 150 to 100f, 160 to 0f, 170 to 15000f,
+            180 to 0f, 270 to 5f, 280 to null, 510 to null, 650 to 1f,
+            670 to 1f, 700 to 1f, 710 to 120f, 720 to 4f, 730 to 120f,
+            1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f, 1160 to 100f,
+            1170 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f, 1290 to 0f, 1300 to 0f
+        )
+        val bonus = roleId?.let { EquipmentAttributeCatalog.bonus(context, database.listEquipment(it)) }.orEmpty()
+        return base.map { (key, value) -> key to value?.plus(bonus[key] ?: 0f) }
+    }
+
+    private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
+        int32(1, key)
+        if (value != null) float32(2, value)
+    }
+
+    private fun scQueryAttributes(level: Int, roleId: Long? = null): ByteArray = Proto.message {
+        roleAttributes(level, roleId).forEach { (key, value) -> bytes(1, attributeEntry(key, value)) }
+    }
+
+    private fun scUpdateSceneObjectAttr(roleId: Long, level: Int): ByteArray = Proto.message {
+        int64(1, roleId)
+        int32(2, 1)
+        roleAttributes(level, roleId).forEach { (key, value) -> bytes(3, attributeEntry(key, value)) }
+        bool(4, false)
+    }
+
+    private fun scRoleDeath(spawn: SceneMonsterSpawn, count: Int): ByteArray = Proto.message {
+        int64(1, spawn.creatureSn.toLong())
+        string(2, spawn.name)
+        int32(3, 2)
+        int32(7, 0)
+        int32(12, count)
+    }
+
+    private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int): ByteArray = Proto.message {
+        bytes(1, Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.5f); float32(3, spawn.z) })
+        bytes(2, Proto.message { int32(1, itemSn); int32(2, 1); int32(3, 0); int64(5, dropId) })
+        int32(3, 0)
+        int64(4, 0)
+    }
+
+    private fun questGoalBytes(quest: QuestDefinition, progress: Int, acceptTimeSeconds: Long): ByteArray = Proto.message {
+        int32(1, quest.goalSn)
+        int32(2, progress)
+        if (acceptTimeSeconds > 0L) int64(4, acceptTimeSeconds * 1000L)
+    }
+
+    private fun questInfoBytes(state: GameDatabase.QuestState, forceZeroTime: Boolean = false): ByteArray {
+        val quest = QuestCatalog.bySn(state.questSn) ?: return byteArrayOf()
+        return Proto.message {
+            int32(1, quest.sn)
+            int32(2, state.state)
+            if (state.acceptTimeSeconds > 0L || forceZeroTime) int64(3, state.acceptTimeSeconds * 1000L)
+            if (!forceZeroTime && state.state != 3) bytes(4, questGoalBytes(quest, state.progress, state.acceptTimeSeconds))
+            if (!forceZeroTime && state.state != 3) { int32(5, 0); int32(6, 0) }
+        }
+    }
+
+    private fun scQueryQuestList(state: GameDatabase.QuestState): ByteArray = Proto.message {
+        val quest = QuestCatalog.bySn(state.questSn)
+        val groups = listOf(1, 2, 23, 24, 3, 18, 21, 11, 22, 5)
+        groups.forEach { type ->
+            bytes(1, Proto.message {
+                int32(1, type)
+                if (quest != null && quest.type == type && state.state >= 1 && state.state <= 2) {
+                    bytes(3, questInfoBytes(state))
+                }
+            })
+        }
+    }
+
+    private fun scUpdateQuest(state: GameDatabase.QuestState, forceZeroTime: Boolean = false): ByteArray = Proto.message {
+        val info = questInfoBytes(state, forceZeroTime)
+        if (info.isNotEmpty()) bytes(1, info)
+    }
+
+    private fun scUpdateQuestGoal(state: GameDatabase.QuestState): ByteArray = Proto.message {
+        val quest = QuestCatalog.bySn(state.questSn) ?: return@message
+        val update = Proto.message {
+            int32(1, quest.sn)
+            bytes(2, questGoalBytes(quest, state.progress, state.acceptTimeSeconds))
+        }
+        bytes(1, update)
+    }
+
+    private fun scUpdateQuestChain(): ByteArray = Proto.message {
+        int32(1, 1001)
+        int32(2, 0)
+        int32(3, 0)
+        int32(4, 0)
+        int32(5, 0)
+        int32(6, 0)
+        int32(8, 1)
+    }
+
+    private fun advanceQuest(
+        output: OutputStream,
+        roleId: Long,
+        current: GameDatabase.QuestState,
+        requestedProgress: Int,
+        onFinished: (QuestDefinition) -> Unit
+    ) {
+        val quest = QuestCatalog.bySn(current.questSn) ?: return
+        val progress = minOf(quest.need, maxOf(current.progress, requestedProgress))
+        val nextState = if (progress >= quest.need) 2 else current.state
+        val updated = database.saveQuestState(roleId, quest.sn, nextState, progress, current.acceptTimeSeconds)
+        send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+        if (nextState == 2 && current.state < 2) {
+            send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+            onFinished(quest)
+        }
+    }
+
+    /**
+     * Port of ZxGame/Combat.cs AddExp: quest and kill EXP share the same
+     * level-up, HP/attribute refresh, 61307 and 30344 protocol sequence.
+     */
+    private fun grantExperience(
+        output: OutputStream,
+        roleId: Long,
+        startingLevel: Int,
+        startingXp: Float,
+        expDelta: Int,
+        onLevelUp: (Int, Float) -> Unit
+    ): Pair<Int, Float> {
+        var level = startingLevel
+        var xp = startingXp + expDelta.toFloat()
+        var guard = 0
+        while (xp >= expForLevel(level) && guard++ < 30) {
+            xp -= expForLevel(level).toFloat()
+            level++
+            val equipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
+            val newMaxHp = 150f + maxOf(0, level - 1) * 30f + (equipmentBonus[10] ?: 0f)
+            onLevelUp(level, newMaxHp)
+            database.updateRoleLevel(roleId, level)
+            send(output, SC_LEVELUP, Proto.message { int32(1, level) })
+            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, newMaxHp); int64(5, roleId) })
+            send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
+            send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, level))
+        }
+        database.setCurrency(roleId, 1104, xp.toLong())
+        send(output, SC_UPDATE_XP, Proto.message { float32(1, xp) })
+        send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1104, xp.toLong(), expDelta.toLong()))
+        return level to xp
+    }
+
+    private fun grantQuestReward(
+        output: OutputStream,
+        roleId: Long,
+        quest: QuestDefinition,
+        currentLevel: Int,
+        currentXp: Float,
+        onLevelUp: (Int, Float) -> Unit
+    ): Pair<Int, Float> {
+        // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
+        val expDelta = questExperienceReward(quest.rewardExp, currentLevel)
+        val updated = grantExperience(output, roleId, currentLevel, currentXp, expDelta, onLevelUp)
+        if (quest.rewardCopper > 0) {
+            val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
+            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, total))
+        }
+        quest.rewardItems.forEach { reward ->
+            val change = database.addInventoryItem(roleId, reward.sn, reward.count, reward.quality, reward.overlap)
+            if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+        }
+        return updated
+    }
+
+    private fun submitQuest(
+        output: OutputStream,
+        roleId: Long,
+        questSn: Int,
+        currentLevel: Int,
+        currentXp: Float,
+        onLevelUp: (Int, Float) -> Unit
+    ): Pair<Int, Float> {
+        val current = database.ensureQuestState(roleId)
+        val quest = QuestCatalog.bySn(current.questSn)
+        // Match C# HandleSubmitQuest: validate only that the requested quest is current.
+        if (quest == null || quest.sn != questSn) {
+            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn}")
+            return currentLevel to currentXp
+        }
+        val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
+        // Submitted confirmation has state=3 and explicit acceptTime=0.
+        val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
+        send(output, SC_UPDATE_QUEST, Proto.message { bytes(1, submittedInfo) })
+        val next = QuestCatalog.nextOf(quest.sn)
+        if (next == null) {
+            database.saveQuestState(roleId, 0, -1, 0, 0)
+            ServerLog.add(context, "主线任务已完成：${quest.sn}")
+        } else {
+            val now = System.currentTimeMillis() / 1000L
+            val updated = database.saveQuestState(roleId, next.sn, 1, 0, now)
+            send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+            send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+            ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（经验、货币、物品奖励已同步）")
+        }
+        return updatedExp
+    }
+
+    /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
+    private fun scGuideAck(guideSn: Int, result: Int): ByteArray = Proto.message {
+        int32(1, guideSn)
+        int32(2, result)
+    }
+
+    /** SCTriggerGuide(33902): eight chapter-progress DIntKeyIntValue entries from the C# source. */
+    private fun scTriggerGuide(): ByteArray = Proto.message {
+        val progress = listOf(1 to 101, 2 to 207, 3 to 306, 4 to 406, 5 to 502, 6 to 603, 7 to 704, 8 to 812)
+        progress.forEach { (key, value) ->
+            bytes(1, Proto.message {
+                int32(1, key)
+                int32(2, value)
+            })
+        }
+    }
+
+    private fun loadMagicCombatConfigs(): Map<Int, MagicCombatConfig> {
+        return try {
+            val compressed = ByteArrayOutputStream()
+            for (part in 0..4) {
+                context.assets.open("magic_combat.tsv.gz.part$part").use { it.copyTo(compressed) }
+            }
+            val loaded = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
+                .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { line ->
+                        val p = line.split('\t')
+                        if (p.size < 5) return@mapNotNull null
+                        val sn = p[0].toIntOrNull() ?: return@mapNotNull null
+                        MagicCombatConfig(
+                            sn, p[1].toLongOrNull() ?: 0L, p[2].toFloatOrNull() ?: 0f,
+                            p[3].toFloatOrNull() ?: 0f, p[4].toFloatOrNull() ?: 1f
+                        )
+                    }.toList()
+                }
+            ServerLog.add(context, "已加载 conf_Magic 战斗参数：${loaded.size} 个技能")
+            loaded.associateBy { it.sn }
+        } catch (ex: Exception) {
+            ServerLog.add(context, "读取 magic_combat 数据失败，技能伤害回退基础值：${ex.message}")
+            emptyMap()
+        }
+    }
+
+    private fun loadSceneMonsterSpawns(): List<SceneMonsterSpawn> {
+        return try {
+            val compressed = ByteArrayOutputStream()
+            for (part in 0..3) {
+                context.assets.open("scene_301.tsv.gz.part$part").use { it.copyTo(compressed) }
+            }
+            val loaded = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
+                .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.mapNotNull { line ->
+                        if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                        val p = line.split('\t')
+                        if (p.size < 15) return@mapNotNull null
+                        val sceneSn = p[1].toIntOrNull() ?: return@mapNotNull null
+                        val type = p[3].toIntOrNull() ?: return@mapNotNull null
+                        val spawnCause = p[13].toIntOrNull() ?: 0
+                        if (sceneSn != TEST_SCENE_SN || type != 2 || spawnCause == 5) return@mapNotNull null
+                        val spawnSn = p[0].toIntOrNull() ?: return@mapNotNull null
+                        val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
+                        SceneMonsterSpawn(
+                            spawnSn, creatureSn, p[5].toIntOrNull() ?: 1,
+                            p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12],
+                            p.getOrNull(14)?.toIntOrNull() ?: 0
+                        )
+                    }.toList()
+                }
+            if (loaded.isNotEmpty()) {
+                ServerLog.add(context, "已加载 scene_301 全量怪物刷新点：${loaded.size} 个；已排除客户端本地 NPC")
+                loaded
+            } else INITIAL_SCENE_301_MONSTERS
+        } catch (ex: Exception) {
+            ServerLog.add(context, "读取 scene_301 数据失败，回退到初始怪物样本：${ex.message}")
+            INITIAL_SCENE_301_MONSTERS
+        }
+    }
+
+    private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
+        if (sceneSn != TEST_SCENE_SN) return emptyList()
+        return sceneMonsterSpawns.filter { spawn ->
+            val dx = spawn.x - centerX
+            val dz = spawn.z - centerZ
+            dx * dx + dz * dz <= radius * radius
+        }
+    }
+
+    private fun scSceneObjectLeaveView(ids: List<Long>): ByteArray = Proto.message {
+        ids.forEach { int64(2, it) }
+    }
+
+    private fun scSceneObjectEnterView(monsters: List<SceneMonsterSpawn>): ByteArray = Proto.message {
+        monsters.forEach { spawn ->
+            val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
+            val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
+            val maxHp = 60f + maxOf(0, spawn.level - 1) * 30f
+            val sceneObject = Proto.message {
+                int64(1, spawn.spawnSn.toLong())
+                int32(2, spawn.creatureSn)
+                string(3, spawn.name)
+                bytes(4, direction)
+                bytes(5, position)
+                int32(6, spawn.level)
+                int32(8, 2)
+                float32(10, maxHp)
+                float32(11, maxHp)
+                int32(12, 2)
+                float32(16, 3.5f)
+            }
+            val creature = Proto.message { int32(3, spawn.spawnSn) }
+            val unit = Proto.message { bytes(1, sceneObject); bytes(2, creature) }
+            bytes(2, unit)
+        }
+    }
+    private fun scQuerySceneSubLine(): ByteArray {
+        val summary = sceneSummary()
+        return Proto.message {
+            int32(1, TEST_SCENE_SN)
+            bytes(2, summary)
+            int32(3, 1)
+            int32(4, 0)
+        }
+    }
+
+    /** SCRefreshSubLineLoad(60100): current DSceneSummary. */
+    private fun scRefreshSubLineLoad(): ByteArray = Proto.message {
+        bytes(1, sceneSummary())
+    }
+
+    /** SCClientPatchTest(65002): echoes sequence and test marker, with positive Unix server time. */
+    private fun scClientPatchTest(sequence: Int): ByteArray = Proto.message {
+        int32(1, sequence)
+        string(2, "test")
+        int64(3, System.currentTimeMillis() / 1000L)
+    }
+
+    /** DSceneSummary: lineNum=1, load=LIGHT_LOAD(1), isPkLine defaults false. */
+    private fun sceneSummary(): ByteArray = Proto.message {
+        int32(1, 1)
+        int32(2, 1)
+    }
+
+    /** DHumanModel field 1 contains the real equipped slot list for 60001/60003. */
+    /** SCSceneRoleUpdate(60025): f1 role ID, f2 role struct containing only HumanModel. */
+    private fun scSceneRoleUpdate(roleId: Long): ByteArray = Proto.message {
+        int64(1, roleId)
+        bytes(2, Proto.message { bytes(6, scHumanModel(roleId)) })
+    }
+
+    private fun scHumanModel(roleId: Long): ByteArray {
+        // Match the supplied C# Build60001.HumanModelBytes implementation:
+        // conf_Equipment.pos is converted to model slot id (pos * 10 + 1).
+        // The client model template contains all 22 slots, including explicit zero-valued empty slots.
+        val modelSlotIds = intArrayOf(
+            11, 21, 31, 41, 51, 61, 62, 211, 221, 231, 241,
+            251, 311, 321, 331, 411, 421, 431, 441, 451, 461, 511
+        )
+        val equippedByModelSlot = database.listEquipment(roleId).associateBy { it.slotId * 10 + 1 }
+        return Proto.message {
+            modelSlotIds.forEach { modelSlotId ->
+                val equipped = equippedByModelSlot[modelSlotId]
+                bytes(1, Proto.message {
+                    int32(1, modelSlotId)
+                    int32(2, if (equipped != null) 1 else 0)
+                    int64(3, equipped?.itemId ?: 0L)
+                    int32(4, equipped?.itemSn ?: 0)
+                    int32(5, equipped?.refineLevel ?: 0)
+                    int32(6, 0) // slotSettingType; source template explicitly serializes zero
+                })
+            }
+            // Preserve the source model template's non-slot metadata.
+            bytes(6, Proto.message {
+                int32(1, 0)
+                int32(2, 5)
+                int32(3, 1)
+                int32(5, 0)
+            })
+            bytes(9, Proto.message {
+                int32(1, 1)
+                int32(2, 1)
+            })
+            int32(13, 0) // backSkinSn
+            int32(14, 0) // aureoleSn
+            int32(15, 0) // aureoleWeaponSn
+            int32(16, 10001) // faceId
+            int32(17, 10015) // hairId
+        }
+    }
+
+    private fun scRoleEnterScene(
+        roleData: GameDatabase.Role,
+        sceneSn: Int,
+        x: Float,
+        y: Float,
+        z: Float,
+        hp: Float,
+        maxHp: Float,
+        mp: Float,
+        maxMp: Float,
+        xp: Float,
+        maxXp: Float
+    ): ByteArray {
+        // Field layout follows the supplied C# Build60001.BuildEnterScene implementation.
+        val spawn = Proto.message {
+            float32(1, x)
+            float32(2, y)
+            float32(3, z)
+        }
+        val direction = Proto.message {
+            float32(1, 0f)
+            float32(2, 0f)
+            float32(3, 1f)
+        }
+        val aura = Proto.message {
+            int64(1, -1L)
+            int32(2, 1013)
+            int64(3, roleData.id)
+            int64(4, roleData.id)
+            int32(5, 1)
+            int32(6, 0)
+            int32(8, 1)
+            int32(11, 1)
+        }
+        val sceneObject = Proto.message {
+            int64(1, roleData.id)
+            int32(2, 1) // source template scene-object SN
+            string(3, roleData.name)
+            bytes(4, direction)
+            bytes(5, spawn)
+            int32(6, roleData.level)
+            int32(8, 1) // EWorldObjectType.HUMAN
+            float32(10, hp)
+            float32(11, maxHp)
+            int32(12, 1) // faction
+            bytes(13, aura)
+            float32(14, xp)
+            float32(15, maxXp)
+            float32(16, 5f)
+            float32(17, 0f)
+            int32(18, 0)
+            int32(20, 0)
+            float32(22, mp)
+            float32(23, maxMp)
+            int32(24, 100)
+        }
+        val sceneRoleStruct = Proto.message {
+            bytes(1, sceneObject)
+            int32(2, 0) // teamId
+            bytes(6, scHumanModel(roleData.id))
+            int32(9, 0) // power
+            int32(13, 1) // EPKMode.PEACE
+            int32(14, 0) // evil
+            int32(16, roleData.profession)
+            int32(25, 0) // isServerHosting
+        }
+        val sceneRole = Proto.message {
+            float32(1, hp)
+            float32(2, xp)
+            float32(3, 0f)
+            bytes(4, spawn)
+            bytes(5, sceneRoleStruct)
+            float32(8, 4f)
+            float32(9, 0f)
+            float32(10, 5f)
+            float32(11, mp)
+            bytes(12, direction)
+        }
+        val stage = Proto.message {
+            int64(1, (1L shl 32) or (sceneSn.toLong() and 0xffffffffL))
+            int32(2, sceneSn)
+            bytes(3, spawn)
+            bytes(4, direction)
+            int32(5, 1)
+        }
+        return Proto.message {
+            bytes(1, stage)
+            bytes(2, sceneRole)
+            int32(4, 1) // EChangeSceneType.LOGIN
+            int32(6, 1) // hostingServerMsg
+        }
+    }
+
+    private fun readExactOrEof(input: InputStream, size: Int): ByteArray? {
+        val result = ByteArray(size)
+        var offset = 0
+        while (offset < size) {
+            val n = input.read(result, offset, size - offset)
+            if (n < 0) {
+                if (offset == 0) return null
+                throw EOFException("帧长度字段不完整")
+            }
+            offset += n
+        }
+        return result
+    }
+
+    private fun readExact(input: InputStream, size: Int): ByteArray =
+        readExactOrEof(input, size) ?: throw EOFException("TCP 帧内容不完整")
+
+    private fun uint32(bytes: ByteArray, offset: Int): Long =
+        ((bytes[offset].toLong() and 0xffL) shl 24) or
+        ((bytes[offset + 1].toLong() and 0xffL) shl 16) or
+        ((bytes[offset + 2].toLong() and 0xffL) shl 8) or
+        (bytes[offset + 3].toLong() and 0xffL)
+
+    private object Proto {
+        class Writer {
+            private val out = java.io.ByteArrayOutputStream()
+            fun int32(field: Int, value: Int) = varintField(field, value.toLong())
+            fun int64(field: Int, value: Long) = varintField(field, value)
+            fun bool(field: Int, value: Boolean) = varintField(field, if (value) 1L else 0L)
+            fun string(field: Int, value: String) = bytes(field, value.toByteArray(Charsets.UTF_8))
+            fun bytes(field: Int, value: ByteArray) {
+                tag(field, 2)
+                writeVarint(value.size.toLong())
+                out.write(value)
+            }
+            fun float32(field: Int, value: Float) {
+                tag(field, 5)
+                val b = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array()
+                out.write(b)
+            }
+            fun float64(field: Int, value: Double) {
+                tag(field, 1)
+                val b = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putDouble(value).array()
+                out.write(b)
+            }
+            private fun varintField(field: Int, value: Long) {
+                tag(field, 0)
+                writeVarint(value)
+            }
+            private fun tag(field: Int, wire: Int) = writeVarint(((field shl 3) or wire).toLong())
+            private fun writeVarint(input: Long) {
+                var value = input
+                while (value and -128L != 0L) {
+                    out.write(((value and 0x7fL) or 0x80L).toInt())
+                    value = value ushr 7
+                }
+                out.write(value.toInt())
+            }
+            fun toByteArray(): ByteArray = out.toByteArray()
+        }
+
+        fun message(block: Writer.() -> Unit): ByteArray =
+            Writer().apply(block).toByteArray()
+
+        fun readBytesField(data: ByteArray, wanted: Int): ByteArray? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen
+                        val n = len.toInt()
+                        if (n < 0 || p + n > data.size) return null
+                        if (field == wanted) return data.copyOfRange(p, p + n)
+                        p += n
+                    }
+                    5 -> p += 4
+                    else -> return null
+                }
+                if (p > data.size) return null
+            }
+            return null
+        }
+
+        fun readFloatField(data: ByteArray, wanted: Int): Float? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen + len.toInt()
+                    }
+                    5 -> {
+                        if (p + 4 > data.size) return null
+                        if (field == wanted) {
+                            val bits = (data[p].toInt() and 0xff) or
+                                ((data[p + 1].toInt() and 0xff) shl 8) or
+                                ((data[p + 2].toInt() and 0xff) shl 16) or
+                                ((data[p + 3].toInt() and 0xff) shl 24)
+                            return Float.fromBits(bits)
+                        }
+                        p += 4
+                    }
+                    else -> return null
+                }
+                if (p > data.size) return null
+            }
+            return null
+        }
+
+        fun readStringField(data: ByteArray, wanted: Int): String? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen
+                        val n = len.toInt()
+                        if (n < 0 || p + n > data.size) return null
+                        if (field == wanted) return String(data, p, n, Charsets.UTF_8)
+                        p += n
+                    }
+                    5 -> p += 4
+                    else -> return null
+                }
+            }
+            return null
+        }
+
+        fun readVarintField(data: ByteArray, wanted: Int): Long? {
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> {
+                        val (value, end) = readVarint(data, p); p = end
+                        if (field == wanted) return value
+                    }
+                    1 -> p += 8
+                    2 -> {
+                        val (len, end) = readVarint(data, p); p = end + len.toInt()
+                    }
+                    5 -> p += 4
+                    else -> return null
+                }
+                if (p > data.size) return null
+            }
+            return null
+        }
+
+        /**
+         * Reads protobuf repeated integer fields in both legal encodings:
+         * unpacked wire-type 0 and packed wire-type 2. The original client
+         * generated readers explicitly accept both forms for equipment lists.
+         */
+        fun readRepeatedInt64Field(data: ByteArray, wanted: Int): List<Long> =
+            readRepeatedIntegerField(data, wanted)
+
+        fun readRepeatedInt32Field(data: ByteArray, wanted: Int): List<Int> =
+            readRepeatedIntegerField(data, wanted).map { value ->
+                if (value < Int.MIN_VALUE.toLong() || value > 0xffffffffL) {
+                    throw IllegalArgumentException("protobuf int32 超出范围")
+                }
+                value.toInt()
+            }
+
+        private fun readRepeatedIntegerField(data: ByteArray, wanted: Int): List<Long> {
+            require(wanted > 0) { "protobuf field number 非法" }
+            val values = mutableListOf<Long>()
+            var p = 0
+            while (p < data.size) {
+                val (tag, afterTag) = readVarint(data, p)
+                p = afterTag
+                val field = (tag ushr 3).toInt()
+                val wire = (tag and 7L).toInt()
+                require(field > 0) { "protobuf tag 非法" }
+                when (wire) {
+                    0 -> {
+                        val (value, end) = readVarint(data, p)
+                        p = end
+                        if (field == wanted) values.add(value)
+                    }
+                    1 -> {
+                        require(p + 8 <= data.size) { "protobuf fixed64 截断" }
+                        p += 8
+                    }
+                    2 -> {
+                        val (length, afterLength) = readVarint(data, p)
+                        require(length >= 0L && length <= (data.size - afterLength).toLong()) {
+                            "protobuf length-delimited 字段截断"
+                        }
+                        val end = afterLength + length.toInt()
+                        if (field == wanted) {
+                            var packed = afterLength
+                            while (packed < end) {
+                                val (value, next) = readVarint(data, packed)
+                                require(next <= end) { "protobuf packed varint 越界" }
+                                values.add(value)
+                                packed = next
+                            }
+                        }
+                        p = end
+                    }
+                    5 -> {
+                        require(p + 4 <= data.size) { "protobuf fixed32 截断" }
+                        p += 4
+                    }
+                    else -> throw IllegalArgumentException("protobuf wire type 不支持：$wire")
+                }
+            }
+            return values
+        }
+
+        private fun readVarint(data: ByteArray, start: Int): Pair<Long, Int> {
+            var result = 0L
+            var shift = 0
+            var p = start
+            while (p < data.size && shift < 64) {
+                val b = data[p++].toInt() and 0xff
+                result = result or ((b and 0x7f).toLong() shl shift)
+                if (b and 0x80 == 0) return result to p
+                shift += 7
+            }
+            throw IllegalArgumentException("protobuf varint 非法")
+        }
+    }
+}
