@@ -164,6 +164,25 @@ jobs:
                       hits=[s for s in slots if (s & ~0xfff)==page]
                       extra=[f"{name}:{offset:#x}" for name,offset,_,_,_ in asset_relocs if (offset & ~0xfff)==page]
                       print(f"- section={sec.name} slots={','.join(hex(x) for x in hits)} candidates={','.join(extra)} :: {nearby}")
+              print("\\n## Exact ADRP + direct memory effective-address matches")
+              exact_slot=0x03250DD8
+              for sec in elf.iter_sections():
+                  if not (sec['sh_flags'] & 0x4) or sec['sh_type']=='SHT_NOBITS': continue
+                  data=sec.data()
+                  for op in md.disasm(data,sec['sh_addr']):
+                      if op.mnemonic!='adrp' or len(op.operands)<2: continue
+                      base_reg=op.operands[0].reg
+                      page=op.operands[1].imm
+                      if (page & ~0xfff)!=(exact_slot & ~0xfff): continue
+                      off=op.address-sec['sh_addr']
+                      tail=list(md.disasm(data[off+4:off+40],op.address+4))
+                      for inst in tail:
+                          if inst.mnemonic not in ('ldr','str','ldur','stur') or len(inst.operands)<2: continue
+                          mem=inst.operands[1]
+                          if mem.type==3 and mem.mem.base==base_reg:
+                              effective=page+mem.mem.disp
+                              if effective==exact_slot:
+                                  print(f"- EXACT {sec.name} 0x{op.address:x}: {op.mnemonic} {op.op_str}; {inst.address:#x}: {inst.mnemonic} {inst.op_str} => {effective:#x}")
           PY
           python3 work/resolve_slots.py > work/slot-resolution.txt
           {
