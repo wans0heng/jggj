@@ -712,3 +712,12 @@
 - Preserve server-side Bearer-only roleList authentication. Do not restore UID-only lookup. Next required artifact is a current-build callsite-to-HTTP-request-builder method/xref and response consumer.
 - Report: `analysis/2026-12-19-rolelist-http-header-evidence-followup.md`.
 - Static review/documentation only; no APK build, CI verification, or device test was performed.
+
+
+## 2026-12-19 client server-list pagination compatibility audit
+- Original client URL template includes both `offset` and `pageSize`; native method index also confirms page-state helpers `GetIdListByPage`, `IsLoadPage`, and `AddLoadPage`.
+- Kotlin `/selectServerList` currently reads only offset; `serverPage(offset)` always returns one server even for nonzero offset. Page size is ignored. This is a concrete compatibility gap for multi-page server lists; offset zero with one test server may still work.
+- Separate general/recommended/my-server parser methods exist. Exact response envelope and call order remain unknown.
+- Preserve Bearer-only `/roleList`; UID query is not identity proof.
+- Report: `analysis/2026-12-19-client-server-list-pagination-compatibility-audit.md`.
+- Static audit only; no source behavior change, CI/APK build, or device test.
