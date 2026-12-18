@@ -180,3 +180,20 @@ Android Test Server CI #37（run `50348395386`）最终结论：**success**。
 - ByteString 与消息字段集成：未做。
 - Protobuf Runtime 整批完成：否。
 - 下一批迁移：未开始。
+
+
+## 新增兼容性测试失败与修复（CI #38）
+
+提交 `1c047451e05cd6a3f70f251b3984c202539a0afb` 对应 Android Test Server CI #38（run `50350190028`）：
+- 协议静态检查通过；
+- Kotlin 主代码与测试代码编译通过；
+- JUnit 发现 `ProtoWireRuntimeTestKt > initializationError`；
+- 22 tests completed, 1 failed；
+- Debug APK 构建因测试失败被跳过。
+
+根因已通过检查测试源文件定位：新增的 4 个测试方法被追加到了 `ProtoWireRuntimeTest` 类结束大括号之外，导致 JUnit 将文件 facade 当作测试类扫描并报 `InvalidTestClassError`。这不是 protobuf 运行时逻辑失败，而是测试类结构错误。
+
+修复提交：`7da2ba005a794b919df85c3a0319c8231b80b6f5`
+- 将四个新增测试方法放回 `ProtoWireRuntimeTest` 类内部；
+- 未修改运行时业务代码；
+- 需要等待新 CI 再次执行，不能预先认定测试通过。
