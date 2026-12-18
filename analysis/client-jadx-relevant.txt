@@ -2029,21 +2029,21 @@ JADX java files: 11807
 40:                             TrafficStats.setThreadStatsTag(requestTake.getTrafficStatsTag());
 
 ===== analysis-output/jadx/sources/com/pwrd/android/volley/plus/ImageCache.java =====
-310:             MessageDigest mDigest = MessageDigest.getInstance("MD5");
-311:             mDigest.update(key.getBytes());
-312:             return bytesToHexString(mDigest.digest());
-385:     public static int getBitmapSize(Bitmap bitmap) {
-386:         return OsVersionUtils.hasHoneycombMR1() ? bitmap.getByteCount() : bitmap.getRowBytes() * bitmap.getHeight();
+306:             MessageDigest mDigest = MessageDigest.getInstance("MD5");
+307:             mDigest.update(key.getBytes());
+308:             return bytesToHexString(mDigest.digest());
+381:     public static int getBitmapSize(Bitmap bitmap) {
+382:         return OsVersionUtils.hasHoneycombMR1() ? bitmap.getByteCount() : bitmap.getRowBytes() * bitmap.getHeight();
+383:     }
+385:     public static boolean isExternalStorageRemovable() {
+386:         return !OsVersionUtils.hasGingerbread() || Environment.isExternalStorageRemovable();
 387:     }
-389:     public static boolean isExternalStorageRemovable() {
-390:         return !OsVersionUtils.hasGingerbread() || Environment.isExternalStorageRemovable();
-391:     }
-394:         File file;
-395:         if (!OsVersionUtils.hasFroyo() || (file = context.getExternalCacheDir()) == null) {
-396:             String cacheDir = "/Android/data/" + context.getPackageName() + "/cache/";
-402:     public static long getUsableSpace(File path) {
-403:         if (OsVersionUtils.hasGingerbread()) {
-404:             return path.getUsableSpace();
+390:         File file;
+391:         if (!OsVersionUtils.hasFroyo() || (file = context.getExternalCacheDir()) == null) {
+392:             String cacheDir = "/Android/data/" + context.getPackageName() + "/cache/";
+398:     public static long getUsableSpace(File path) {
+399:         if (OsVersionUtils.hasGingerbread()) {
+400:             return path.getUsableSpace();
 
 ===== analysis-output/jadx/sources/com/pwrd/android/volley/plus/OsVersionUtils.java =====
 5: /* JADX INFO: loaded from: classes.dex */
