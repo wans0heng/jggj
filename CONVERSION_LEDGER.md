@@ -868,3 +868,10 @@
 - 已修订工作流：扫描结果同时输出到Actions日志；精确引用扫描只检查ADRP后紧邻的最多两条内存访问指令，降低跨越寄存器重写造成的误报；提交报告前执行git pull --rebase以处理远端并发推进。
 - 工作流修订提交：7d7c96c98417c88cb6ea217ad5bc9f1d047fca3a。该提交触发下一轮运行，待检查完整扫描输出与报告push结果。
 - 本轮没有修改服务端协议或认证逻辑；没有APK构建、部署或真机验证。
+
+
+### 2026-12-19：30210的29个订阅者与库存修复前置条件
+- 复核历史subscriber fan-out报告：30210有29个OnSCInitRoleDetailData注册处理器；ItemMod.InitBagItems会遍历每个DItemBag.ItemsList，Type=1时还读取首个DBagPage的GridNum/UnlockCount；随后InitUseInfo按DItemUseInfo.Sn建立使用计数。此前generated schema分析要求DItemBag.ItemsList非空、DItem.Sn/Num必填、UseInfo.Sn/Used必填。
+- 已有配置证据表明203480（粗制小黄丹）是conf_Item有效SN，但仅能作为主背包候选物品。不能把同一个物品盲目复制到type 2/10/3袋子；这会造成错误分类/重复。若30210携带库存，必须使用数据库真实ItemId，与后续SC_ITEM_CHANGE保持相同ID以触发更新而非重复创建。
+- 详细前置条件报告：analysis/2026-12-19-30210-inventory-subscriber-and-safe-patch-prerequisites.md，提交 d9c2d6b05f9e1594a9241fbbab97ba3b212585b8。
+- 当前仍需确定目标运行时实际加载的ILProject归档、恢复Build60001.cs原始构造、查明ResetBagType及各包类型语义；本轮未改协议代码、未构建APK、未真机验证。
