@@ -438,3 +438,15 @@
 - 安全风险：C# 网关允许调用方 query 指定 UID，测试 token 可预测；Android 网关也返回固定测试 ticket；游戏 TCP 不验证 token。两者只能用于隔离私人测试网络，不能公网部署或用于真实账号认证。
 - 新增 `CLIENT_LOGIN_IDENTITY_AUDIT.md`，记录字段证据、网页账号复用条件、安全边界和后续实施顺序。未更改登录运行逻辑，避免在缺少客户端证据时错误接通账号或扩大未认证 UID 登录风险。
 - 后续先取得客户端脱敏 HTTP/TCP 登录抓包并确认 UID 来源；如要网页登录，必须设计独立 POST 密码验证与短期服务端会话，并由客户端合法接入。禁止把密码放入 GET query 或伪造 SDK token。
+
+
+## 2026-12-19：客户端登录 UID 运行日志补证
+
+- 新证据来自用户上传源码归档内的 `gateway_requests.log`、`zxgame_console.log`、`game_run*.log` 和 `observe.ps1`，不只是静态协议定义。
+- 网关日志观察到 `/login` query 参数包含 `serviceId`、`uid`、`version`、`token`；旧版 `0.1.29` 日志出现 `9_...` UID，0.3.30 测试运行出现 `a12580`。
+- 游戏日志中 0.3.30 的 `30101` 实际包长 278B；手写 wire parser 成功读出 field 3 UID、field 4 凭据字段，并观察到额外 field 23 字符串值与 field 3 相同。原生成 `CSLogin.cs` 只定义 field 1..22。完整 Token 与完整设备标识不写入本台账。
+- `game_run*.log` 另有 `CSLogin uid=9_...`、成功回 `30102` 和按该 UID 返回角色列表的记录；不能仅凭相近 UID 格式断言其上游 SDK 身份来源。
+- 结论更新：客户端网关 UID 传入 TCP `CSLogin.field3` 已有运行日志实证；网页 `web:<username>` UID、网页密码验证和 SDK 身份映射仍无证据。
+- Android 对照：`CSLoginIdentity.parse` 从 wire 解码结果提取 field 3/4，理论上可忽略额外 field 23；新增一项待办：补未知 field 23 的身份解析回归测试，并确保任何日志都不输出 Token 明文。
+- 证据文档：`CLIENT_LOGIN_IDENTITY_AUDIT.md` 的“运行日志补证”章节。
+- 本轮只更新证据审计，不更改登录认证行为；历史 C# 运行日志不能替代 Android 真机或双客户端实测。
