@@ -394,3 +394,5 @@
 - Kotlin 新增 `MoveSyncProtocol.kt`，按 C# wire 字段实现正常回显、忽略 field 5+、异常包最小帧回退和零速度停止帧；新增 `MoveSyncProtocolTest.kt` 覆盖字段转发、角色 ID/服务器时间、畸形包及停止终点。
 - `GameTcpProtocolServer.kt` 的 60102 handler 现在向本人回显并广播 60103 给同场景 peers；60104 handler 保存终点并广播零速度 60103。广播目标通过在线角色快照表筛选同场景玩家。
 - 代码已推送，等待 CI 和签名 APK 工作流。未进行双客户端真机移动同步测试；协议单元测试/构建通过不能替代客户端实际表现验证。
+
+- 仓库分支校正：移动同步测试文件曾短暂误建在默认 `main`（该分支不包含完整 Android 服务端工程，因此其独立构建失败与本开发分支代码无关）。现已将测试文件复制到 `server-0.5.17-protocol-repair`，并从 `main` 删除误建文件；后续只在服务端开发分支验证。本开发分支的 CI 运行号为后续提交对应的 workflow。
