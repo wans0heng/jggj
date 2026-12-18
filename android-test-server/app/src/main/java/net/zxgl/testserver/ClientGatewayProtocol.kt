@@ -137,7 +137,10 @@ object ClientGatewayProtocol {
                 "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
                 "/getARecommendServer" -> recommendServer()
                 "/recommendServerList" -> recommendServer()
-                "/selectServerList" -> serverPage(params["offset"]?.firstOrNull()?.toIntOrNull() ?: 0)
+                "/selectServerList" -> {
+                    val (offset, pageSize) = parseServerPageParameters(params)
+                    serverPage(offset, pageSize)
+                }
                 "/serverMaintenanceInfo" -> maintenanceInfo()
                 else -> JSONObject().put("ret", 404).put("errMsg", "not found")
             }
@@ -249,10 +252,29 @@ object ClientGatewayProtocol {
             .put("server", server)
     }
 
-    private fun serverPage(offset: Int): JSONObject = JSONObject()
-        .put("ret", 0)
-        .put("offset", offset)
-        .put("serverLists", JSONArray().put(serverEntry()))
+    internal fun parseServerPageParameters(parameters: Map<String, List<String>>): Pair<Int, Int> {
+        fun singleInt(name: String): Int {
+            val values = parameters[name].orEmpty()
+            require(values.size == 1) { "服务器列表分页参数无效" }
+            return values.single().toIntOrNull()
+                ?: throw IllegalArgumentException("服务器列表分页参数无效")
+        }
+        val offset = singleInt("offset")
+        val pageSize = singleInt("pageSize")
+        require(offset >= 0) { "服务器列表分页参数无效" }
+        require(pageSize in 1..100) { "服务器列表分页参数无效" }
+        return offset to pageSize
+    }
+
+    private fun serverPage(offset: Int, pageSize: Int): JSONObject {
+        val servers = listOf(serverEntry()).drop(offset).take(pageSize)
+        val serverList = JSONArray()
+        servers.forEach(serverList::put)
+        return JSONObject()
+            .put("ret", 0)
+            .put("offset", offset)
+            .put("serverLists", serverList)
+    }
 
     private fun serverEntry(): JSONObject = JSONObject()
         // Include common identifier aliases while the exact JSON-to-id parameter
