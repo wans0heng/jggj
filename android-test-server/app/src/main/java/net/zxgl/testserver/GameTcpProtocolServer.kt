@@ -733,6 +733,11 @@ class GameTcpProtocolServer(
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
                                 // Equipment instances live in bag type 3. The client must receive
                                 // those item IDs before the full slot map binds them in ItemMod.
+                                // Restore the complete ordinary inventory before equipment bindings.
+                                database.listInventory(role.id).forEach { item ->
+                                    send(output, SC_ITEM_CHANGE,
+                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
+                                }
                                 val equippedItems = database.listEquipment(role.id)
                                 equippedItems.forEach { equipped ->
                                     val item = GameDatabase.InventoryItem(
@@ -753,7 +758,12 @@ class GameTcpProtocolServer(
                                     float32(4, currentHp)
                                     int64(5, role.id)
                                 })
+                                // Match the reference login burst: EXP gets its own silent 30344,
+                                // while ordinary currencies are synchronized separately.
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyExpSnapshot(role.id))
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
+                                // SyncFullState sends the unlocked skill snapshot after bag/currency state.
+                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo())
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
@@ -1347,11 +1357,14 @@ class GameTcpProtocolServer(
         int32(4, from)
     }
 
+    private fun scRefreshCurrencyExpSnapshot(roleId: Long): ByteArray = Proto.message {
+        bytes(1, Proto.message { int32(1, 1104); int64(2, database.getCurrency(roleId, 1104)) })
+        // Match Login.cs: the EXP-only initialization is sent separately with silent=true.
+        bool(4, true)
+    }
+
     private fun scRefreshCurrencySnapshot(roleId: Long): ByteArray = Proto.message {
         bytes(1, Proto.message { int32(1, 1103); int64(2, database.getCurrency(roleId, 1103)) })
-        bytes(1, Proto.message { int32(1, 1104); int64(2, database.getCurrency(roleId, 1104)) })
-        // Match the client's login bootstrap: initialize the EXP bar silently (SCRefreshCurrency field 4).
-        bool(4, true)
     }
 
     private fun scRefreshCurrencyUpdate(currencyKey: Int, value: Long, delta: Long = 0L): ByteArray = Proto.message {
