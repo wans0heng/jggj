@@ -538,3 +538,6 @@
 - 安全限制：当前服务端 HTTP 端点不能在不可信网络明文传输密码。只允许可信隔离 LAN 测试，或部署 TLS 反向代理后使用；公网必须 HTTPS。
 - 代码提交：`64849af2f4f9e4130ffdb69c7c1f499ce8ccb412`（dummy PBKDF2），`ca6c519c75ed8b22466b2ac0070dd161270ead80`（HTTP 登录/角色列表）。
 - CI：Android Test Server CI #193（run `50390238444`）与签名构建 #523（run `50390238493`）已启动，结果待定；无设备实测。
+
+- 后续编译检查发现 HTTP 分支的成功响应在 try 表达式中漏包裹 NanoHTTPD Response，已在提交 `6fb65e2fb100e5022de391fed95846b71ea760f9` 修正；需以该修正提交后的 CI 为准。
+- 首轮 Android Test Server CI #193（run `50390238444`）和签名构建 #523（run `50390238493`）均在 Kotlin 编译阶段失败；CI日志已定位到上述响应类型问题。修复提交后尚无新的 push workflow run，不能宣称修复已通过构建。
