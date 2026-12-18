@@ -27,52 +27,60 @@ jobs:
           gradle-version: '8.9'
       - name: Create or restore permanent signing key
         env:
-          ZX_KEYSTORE_PASSWORD: zxgl-testserver-signing-2026
+          ZX_KEYSTORE_PASSWORD: ${{ secrets.ZX_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p android-test-server/signing
           if [ ! -f android-test-server/signing/release-keystore.b64 ]; then
-            keytool -genkeypair -v \
-              -keystore /tmp/zx-test-server-release.keystore \
-              -storepass "$ZX_KEYSTORE_PASSWORD" \
-              -keypass "$ZX_KEYSTORE_PASSWORD" \
-              -alias zxgl-testserver \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=ZXGL Test Server, OU=Android, O=Private Project, C=SG"
-            base64 -w0 /tmp/zx-test-server-release.keystore > android-test-server/signing/release-keystore.b64
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add android-test-server/signing/release-keystore.b64
-            git commit -m "Store private stable Android signing key"
-            git push
+            echo "::error::Signing key is missing; refusing to create a replacement key automatically."
+            exit 1
           fi
           base64 -d android-test-server/signing/release-keystore.b64 > android-test-server/signing/release-keystore.keystore
       - name: Build APK with permanent signature
         working-directory: android-test-server
         env:
-          ZX_KEYSTORE_PASSWORD: zxgl-testserver-signing-2026
-          ZX_KEY_ALIAS: zxgl-testserver
-          ZX_KEY_PASSWORD: zxgl-testserver-signing-2026
+          ZX_KEYSTORE_PASSWORD: ${{ secrets.ZX_KEYSTORE_PASSWORD }}
+          ZX_KEY_ALIAS: ${{ secrets.ZX_KEY_ALIAS }}
+          ZX_KEY_PASSWORD: ${{ secrets.ZX_KEY_PASSWORD }}
         run: gradle assembleDebug
-      - name: Add version to APK filename
+      - name: Create versioned long and short APK filenames
         id: apk
         run: |
           VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android-test-server/app/build.gradle | head -n 1)
           test -n "$VERSION_NAME"
-          APK_NAME="zx-test-server-app-${VERSION_NAME}.apk"
-          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk "android-test-server/app/build/outputs/apk/debug/${APK_NAME}"
-          echo "version=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-      - name: Publish APK as private test release asset
+          VERSION_CODE=$(sed -n "s/.*versionCode \\([0-9]*\\).*/\\1/p" android-test-server/app/build.gradle | head -n 1)
+          test -n "$VERSION_CODE"
+          SHORT_VERSION=$(printf '%s' "$VERSION_NAME" | tr -d '.-' | sed 's/^0\.//')
+          LONG_NAME="zx-test-server-${VERSION_NAME}.apk"
+          SHORT_NAME="zx${SHORT_VERSION}.apk"
+          APK_DIR="android-test-server/app/build/outputs/apk/debug"
+          cp "$APK_DIR/app-debug.apk" "$APK_DIR/$LONG_NAME"
+          cp "$APK_DIR/app-debug.apk" "$APK_DIR/$SHORT_NAME"
+          (cd "$APK_DIR" && sha256sum "$LONG_NAME" "$SHORT_NAME" > SHA256SUMS.txt)
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "long_name=$LONG_NAME" >> "$GITHUB_OUTPUT"
+          echo "short_name=$SHORT_NAME" >> "$GITHUB_OUTPUT"
+      - name: Publish APKs and checksums as private test release assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: testserver-v${{ steps.apk.outputs.version }}
-          name: ZX Test Server App v${{ steps.apk.outputs.version }}
-          body: Automated private test build. Not a complete game server.
+          name: ZX Test Server App v${{ steps.apk.outputs.version }} (code ${{ steps.apk.outputs.code }})
+          body: |
+            Automated private test build.
+            Version: ${{ steps.apk.outputs.version }}
+            Version code: ${{ steps.apk.outputs.code }}
+            Both APK filenames refer to this exact build; SHA256SUMS.txt contains their checksums.
+            Not a complete game server.
           prerelease: true
-          files: android-test-server/app/build/outputs/apk/debug/zx-test-server-app-${{ steps.apk.outputs.version }}.apk
+          fail_on_unmatched_files: true
+          files: |
+            android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.long_name }}
+            android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.short_name }}
+            android-test-server/app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Actions artifact upload disabled (repository quota exhausted)
         if: false
         uses: actions/upload-artifact@v4
         with:
-          name: zx-test-server-app-${{ steps.apk.outputs.version }}
-          path: android-test-server/app/build/outputs/apk/debug/zx-test-server-app-${{ steps.apk.outputs.version }}.apk
+          name: zx-test-server-${{ steps.apk.outputs.version }}
+          path: android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.long_name }}
           retention-days: 14
