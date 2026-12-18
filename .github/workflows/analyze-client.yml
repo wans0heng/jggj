@@ -352,7 +352,7 @@ jobs:
                "Method records scanned: "+str(len(entries)),
                "Selected methods: "+str(len(rows))]
           idx.extend(f'{e["Name"]} | RVA=0x{e["Address"]:x} | {e.get("Signature","")} | TypeSignature={e.get("TypeSignature","")}' for e in rows)
-          index.write_text("\\n".join(idx)+"\\n")
+          index.write_text("\n".join(idx)+"\n")
           # Disassemble the TCP/parser methods and the protobuf primitive I/O methods.
           targets=[]
           for e in rows:
@@ -377,7 +377,7 @@ jobs:
                               f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x100:x}",str(lib)],
                              capture_output=True,text=True)
             lines.append(p.stdout[:9000] if p.returncode==0 else "objdump failed: "+p.stderr[:1500])
-          dis.write_text("\\n".join(lines)+"\\n")
+          dis.write_text("\n".join(lines)+"\n")
           print("Indexed methods:",len(rows),"Disassembled:",len(targets))
           PY
       - name: Commit TCP helper analysis
