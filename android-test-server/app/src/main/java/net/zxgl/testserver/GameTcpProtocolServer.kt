@@ -754,6 +754,8 @@ class GameTcpProtocolServer(
                                     int64(5, role.id)
                                 })
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
+                                // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
+                                send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat()))
                                 // NPCs in this scene are client-local (spawnCause=5); send the
