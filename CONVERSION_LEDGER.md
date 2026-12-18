@@ -797,3 +797,9 @@
 - 关键限制：报告没有证明十个 Main.createModules TypeInfo槽分别对应哪些类，也没有识别AssetMod/DownloadMod的实际程序集加载路径；不能将“ELF提取成功”写成“模块映射完成”。
 - 报告：`analysis/2026-12-19-il2cpp-elf-registration-inspection.md`；workflow commit `725963aab042c18bc3cee2377094e192294bfc2d`；run: https://github.com/wans0heng/jggj/actions/runs/50408473537。
 - 本轮为二进制静态结构提取和台账更新；没有修改认证/游戏业务代码，没有构建APK或进行真机登录验证。
+
+
+### 2026-12-19：十个模块槽的 ELF 精确定位分析扩展
+- 在原 ELF 提取工作流中新增 pyelftools + Capstone 阶段：按十个 Main.createModules 全局槽地址定位其所属 ELF section/file offset，查找落在槽位上的直接 RELA 重定位，并扫描可执行段中目标页匹配的 AArch64 ADRP 指令及其后续指令窗口。
+- 新工作流提交：`17059d152bfbb5f9e4003e561a9db9c1f4abeefa`。自动 push run `50409229568` 已排队，尚未产生新报告；本次不得提前宣称槽位已映射。
+- 此方法先解决“槽位落在哪个section、是否存在直接重定位、哪些指令页引用可能相关”的证据链；ADRP同页只是候选引用，后续仍须分析ADD/LDR偏移、寄存器流、metadata TypeInfo usage和静态字段初始化，才能确认类型映射。
