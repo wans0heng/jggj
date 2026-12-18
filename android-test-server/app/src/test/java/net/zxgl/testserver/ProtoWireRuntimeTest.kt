@@ -1,0 +1,70 @@
+package net.zxgl.testserver
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.Assert.assertThrows
+
+class ProtoWireRuntimeTest {
+    @Test
+    fun rawVarint64CannotCrossNestedLimit() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(0x80.toByte(), 0x01))
+        reader.pushLimit(1)
+        assertThrows(ProtoWireRuntime.ParseException::class.java) {
+            reader.readRawVarint64()
+        }
+    }
+
+    @Test
+    fun rawVarint32CannotCrossNestedLimit() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(0x80.toByte(), 0x01))
+        reader.pushLimit(1)
+        assertThrows(ProtoWireRuntime.ParseException::class.java) {
+            reader.readRawVarint32()
+        }
+    }
+
+    @Test
+    fun rawVarintCanBeReadWhenEntireValueIsInsideNestedLimit() {
+        val reader = ProtoWireRuntime.Reader(byteArrayOf(0x80.toByte(), 0x01))
+        val oldLimit = reader.pushLimit(2)
+        assertEquals(128L, reader.readRawVarint64())
+        assertTrue(reader.isAtEnd)
+        reader.popLimit(oldLimit)
+    }
+
+    @Test
+    fun negativeInt32RoundTripsAsTenByteSignedExtendedVarint() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.int32(1, -1)
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        assertEquals(8L, reader.readTag())
+        assertEquals(-1, reader.readInt32())
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
+    fun repeatedInt32WriterUsesUnpackedFields() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.int32Array(3, listOf(1, 2, 300))
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        val actual = mutableListOf<Int>()
+        while (!reader.isAtEnd) {
+            val tag = reader.readTag() ?: break
+            actual.addAll(reader.readInt32Array(tag))
+        }
+        assertEquals(listOf(1, 2, 300), actual)
+    }
+
+    @Test
+    fun computedInt32SizeMatchesEncodedNegativeValue() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.int32(1, Int.MIN_VALUE)
+        assertEquals(
+            ProtoWireRuntime.computeInt32Size(1, Int.MIN_VALUE),
+            writer.position
+        )
+    }
+}
