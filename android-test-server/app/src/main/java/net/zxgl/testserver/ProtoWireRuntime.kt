@@ -109,6 +109,147 @@ internal object ProtoWireRuntime {
     fun repeatedInt32(fields: List<Field>, number: Int): List<Int> =
         repeatedInt64(fields, number).map { it.toInt() }
 
+    /**
+     * Stateful reader matching the source CodedInputStream contract:
+     * tags, nested limits, scalar reads and packed/unpacked repeated fields.
+     * ByteString is represented as ByteArray in the Android port.
+     */
+    class Reader(private val data: ByteArray, offset: Int = 0, length: Int = data.size - offset) {
+        private val start = offset
+        private val end = offset + length
+        private var position = offset
+        private var currentLimit = end
+        private val limits = ArrayDeque<Int>()
+
+        init {
+            require(offset >= 0 && length >= 0 && offset <= data.size - length) { "protobuf input range 非法" }
+        }
+
+        val relativePosition: Int get() = position - start
+        val isAtEnd: Boolean get() = position >= currentLimit
+
+        fun readTag(): Int? {
+            if (isAtEnd) return null
+            val tag = readRawVarint32()
+            if (tag == 0L) return null
+            val fieldNumber = (tag ushr 3).toInt()
+            if (fieldNumber !in 1..MAX_FIELD_NUMBER) throw ParseException("protobuf field number 非法")
+            return tag.toInt()
+        }
+
+        fun readRawVarint32(): Long {
+            if (position >= currentLimit) throw ParseException("protobuf varint 超出当前 limit")
+            var result = 0L
+            var shift = 0
+            while (shift < 64) {
+                if (position >= end) throw ParseException("protobuf varint 截断")
+                val b = data[position++].toInt() and 0xff
+                result = result or ((b and 0x7f).toLong() shl shift)
+                if (b and 0x80 == 0) {
+                    if (shift >= 28 && (result ushr 32) != 0L) throw ParseException("protobuf varint32 溢出")
+                    return result
+                }
+                shift += 7
+            }
+            throw ParseException("protobuf varint 格式错误")
+        }
+
+        fun readRawVarint64(): Long = readVarint(data, position).let { (v, next) ->
+            if (next > currentLimit) throw ParseException("protobuf varint 超出当前 limit")
+            position = next
+            v
+        }
+
+        fun pushLimit(byteCount: Int): Int {
+            if (byteCount < 0 || byteCount > currentLimit - position)
+                throw ParseException("protobuf nested limit 超出外层范围")
+            val old = currentLimit
+            currentLimit = position + byteCount
+            limits.addLast(old)
+            return old
+        }
+
+        fun popLimit(oldLimit: Int) {
+            if (limits.isEmpty() || limits.last() != oldLimit)
+                throw ParseException("protobuf limit 栈不匹配")
+            position = currentLimit // 与源 C# 一样，跳过未消费的嵌套尾部
+            currentLimit = limits.removeLast()
+        }
+
+        fun readBool(): Boolean = readRawVarint32() != 0L
+        fun readInt32(): Int = readRawVarint64().toInt()
+        fun readInt64(): Long = readRawVarint64()
+        fun readEnum(): Int = readRawVarint32().toInt()
+
+        fun readBytes(): ByteArray {
+            val size = checkedLength()
+            requireWithinLimit(size)
+            return data.copyOfRange(position, position + size).also { position += size }
+        }
+
+        fun readString(): String = readBytes().toString(Charsets.UTF_8)
+
+        fun readFloat(): Float {
+            requireWithinLimit(4)
+            return ByteBuffer.wrap(data, position, 4).order(ByteOrder.LITTLE_ENDIAN).float.also { position += 4 }
+        }
+
+        fun readDouble(): Double {
+            requireWithinLimit(8)
+            return ByteBuffer.wrap(data, position, 8).order(ByteOrder.LITTLE_ENDIAN).double.also { position += 8 }
+        }
+
+        fun readBoolArray(tag: Int): List<Boolean> = readVarintArray(tag) { readBool() }
+        fun readEnumArray(tag: Int): List<Int> = readVarintArray(tag) { readEnum() }
+        fun readInt32Array(tag: Int): List<Int> = readVarintArray(tag) { readInt32() }
+        fun readInt64Array(tag: Int): List<Long> = readVarintArray(tag) { readInt64() }
+
+        fun readBytesArray(tag: Int): List<ByteArray> = readLengthDelimitedArray(tag) { readBytes() }
+        fun readStringArray(tag: Int): List<String> = readLengthDelimitedArray(tag) { readString() }
+        fun readFloatArray(tag: Int): List<Float> = readFixedArray(tag, 5, 4) { readFloat() }
+        fun readDoubleArray(tag: Int): List<Double> = readFixedArray(tag, 1, 8) { readDouble() }
+
+        private fun <T> readVarintArray(tag: Int, readOne: () -> T): List<T> {
+            val result = ArrayList<T>()
+            if ((tag and 7) == 2) {
+                val old = pushLimit(checkedLength())
+                while (!isAtEnd) result.add(readOne())
+                popLimit(old)
+            } else {
+                if ((tag and 7) != 0) throw ParseException("protobuf repeated varint wire type 不正确")
+                result.add(readOne())
+            }
+            return result
+        }
+
+        private fun <T> readLengthDelimitedArray(tag: Int, readOne: () -> T): List<T> {
+            if ((tag and 7) != 2) throw ParseException("protobuf length-delimited wire type 不正确")
+            return listOf(readOne())
+        }
+
+        private fun <T> readFixedArray(tag: Int, wire: Int, width: Int, readOne: () -> T): List<T> {
+            if ((tag and 7) == wire) return listOf(readOne())
+            if ((tag and 7) != 2) throw ParseException("protobuf fixed repeated wire type 不正确")
+            val old = pushLimit(checkedLength())
+            if ((currentLimit - position) % width != 0) throw ParseException("protobuf packed fixed 字段长度不正确")
+            val result = ArrayList<T>()
+            while (!isAtEnd) result.add(readOne())
+            popLimit(old)
+            return result
+        }
+
+        private fun checkedLength(): Int {
+            val n = readRawVarint32()
+            if (n < 0L || n > Int.MAX_VALUE.toLong()) throw ParseException("protobuf length 非法")
+            return n.toInt()
+        }
+
+        private fun requireWithinLimit(count: Int) {
+            if (count < 0 || position > currentLimit - count || position > end - count)
+                throw ParseException("protobuf 字段截断或超出当前 limit")
+        }
+    }
+
     class Writer {
         private val output = ByteArrayOutputStream()
 
@@ -146,6 +287,22 @@ internal object ProtoWireRuntime {
             for (value in values) writeVarintTo(packed, value)
             bytes(number, packed.toByteArray())
         }
+
+        fun messageHeader(number: Int, contentSize: Int) {
+            require(contentSize >= 0) { "protobuf message size 非法" }
+            tag(number, 2)
+            writeVarint(contentSize.toLong())
+        }
+
+        // Source CodedOutputStream writes repeated values unpacked, one tag per item.
+        fun boolArray(number: Int, values: Iterable<Boolean>) { values.forEach { bool(number, it) } }
+        fun bytesArray(number: Int, values: Iterable<ByteArray>) { values.forEach { bytes(number, it) } }
+        fun doubleArray(number: Int, values: Iterable<Double>) { values.forEach { double(number, it) } }
+        fun enumArray(number: Int, values: Iterable<Int>) { values.forEach { enum(number, it) } }
+        fun floatArray(number: Int, values: Iterable<Float>) { values.forEach { float(number, it) } }
+        fun int32Array(number: Int, values: Iterable<Int>) { values.forEach { int32(number, it) } }
+        fun int64Array(number: Int, values: Iterable<Long>) { values.forEach { int64(number, it) } }
+        fun stringArray(number: Int, values: Iterable<String>) { values.forEach { string(number, it) } }
 
         fun toByteArray(): ByteArray = output.toByteArray()
 
