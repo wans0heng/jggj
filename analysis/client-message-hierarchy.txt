@@ -1,0 +1,419 @@
+# Current APK GOEGame.Message hierarchy
+Source: original APK ARM64 IL2CPP metadata dump.cs
+This is static metadata only; it does not prove runtime loading or server compatibility.
+Type declarations scanned: 9752
+Selected message-related declarations: 20
+
+===== Mono.Security.Protocol.Ntlm =====
+public class Type1Message : MessageBase // TypeDefIndex: 1728
+	private string _host; // 0x18
+	private string _domain; // 0x20
+	public string Domain { set; }
+	public string Host { set; }
+	public void .ctor() { }
+	// RVA: 0x224C6E8 Offset: 0x224C6E8 VA: 0x224C6E8 Slot: 4
+	// RVA: 0x224C7DC Offset: 0x224C7DC VA: 0x224C7DC Slot: 5
+
+===== Mono.Security.Protocol.Ntlm =====
+public class Type2Message : MessageBase // TypeDefIndex: 1729
+	private byte[] _nonce; // 0x18
+	private string _targetName; // 0x20
+	private byte[] _targetInfo; // 0x28
+	public byte[] Nonce { get; }
+	public string TargetName { get; }
+	public byte[] TargetInfo { get; }
+	public void .ctor(byte[] message) { }
+	// RVA: 0x224CAF4 Offset: 0x224CAF4 VA: 0x224CAF4 Slot: 1
+	// RVA: 0x224CB78 Offset: 0x224CB78 VA: 0x224CB78 Slot: 4
+	// RVA: 0x224CCFC Offset: 0x224CCFC VA: 0x224CCFC Slot: 5
+
+===== Mono.Security.Protocol.Ntlm =====
+public class Type3Message : MessageBase // TypeDefIndex: 1730
+	private NtlmAuthLevel _level; // 0x18
+	private byte[] _challenge; // 0x20
+	private string _host; // 0x28
+	private string _domain; // 0x30
+	private string _username; // 0x38
+	private string _password; // 0x40
+	private Type2Message _type2; // 0x48
+	private byte[] _lm; // 0x50
+	private byte[] _nt; // 0x58
+	public string Domain { set; }
+	public string Password { set; }
+	public string Username { set; }
+	public void .ctor(Type2Message type2) { }
+	// RVA: 0x224CFD8 Offset: 0x224CFD8 VA: 0x224CFD8 Slot: 1
+	// RVA: 0x224D120 Offset: 0x224D120 VA: 0x224D120 Slot: 4
+	// RVA: 0x224D448 Offset: 0x224D448 VA: 0x224D448 Slot: 5
+public enum AlertLevel // TypeDefIndex: 1731
+	public byte value__; // 0x0
+	public const AlertLevel Warning = 1;
+	public const AlertLevel Fatal = 2;
+public enum AlertDescription // TypeDefIndex: 1732
+	public byte value__; // 0x0
+	public const AlertDescription CloseNotify = 0;
+	public const AlertDescription UnexpectedMessage = 10;
+	public const AlertDescription BadRecordMAC = 20;
+	public const AlertDescription DecryptionFailed_RESERVED = 21;
+	public const AlertDescription RecordOverflow = 22;
+	public const AlertDescription DecompressionFailure = 30;
+	public const AlertDescription HandshakeFailure = 40;
+	public const AlertDescription NoCertificate_RESERVED = 41;
+	public const AlertDescription BadCertificate = 42;
+	public const AlertDescription UnsupportedCertificate = 43;
+	public const AlertDescription CertificateRevoked = 44;
+	public const AlertDescription CertificateExpired = 45;
+	public const AlertDescription CertificateUnknown = 46;
+	public const AlertDescription IlegalParameter = 47;
+	public const AlertDescription UnknownCA = 48;
+	public const AlertDescription AccessDenied = 49;
+	public const AlertDescription DecodeError = 50;
+	public const AlertDescription DecryptError = 51;
+	public const AlertDescription ExportRestriction = 60;
+	public const AlertDescription ProtocolVersion = 70;
+	public const AlertDescription InsuficientSecurity = 71;
+	public const AlertDescription InternalError = 80;
+	public const AlertDescription UserCancelled = 90;
+	public const AlertDescription NoRenegotiation = 100;
+	public const AlertDescription UnsupportedExtension = 110;
+
+===== Google.ProtocolBuffers =====
+public abstract class IMessageBase // TypeDefIndex: 8335
+	public virtual uint MessageID { get; }
+	// RVA: 0x17E20D4 Offset: 0x17E20D4 VA: 0x17E20D4 Slot: 4
+	public virtual uint get_MessageID() { }
+	// RVA: -1 Offset: -1 Slot: 5
+	public abstract void WriteTo(ICodedOutputStream s);
+	// RVA: -1 Offset: -1 Slot: 6
+	public abstract void MergeFrom(ICodedInputStream s);
+	// RVA: -1 Offset: -1 Slot: 7
+	public abstract uint BytesSize();
+	protected void .ctor() { }
+
+===== GOEGame.Message =====
+public sealed class DVector2 : IMessage // TypeDefIndex: 10742
+	private bool hasX; // 0x10
+	private float x_; // 0x14
+	private bool hasY; // 0x18
+	private float y_; // 0x1C
+	private int memoizedSerializedSize; // 0x20
+	public bool HasX { get; }
+	public float X { get; set; }
+	public bool HasY { get; }
+	public float Y { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x1487A10 Offset: 0x1487A10 VA: 0x1487A10 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x1487B84 Offset: 0x1487B84 VA: 0x1487B84 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x1487C9C Offset: 0x1487C9C VA: 0x1487C9C Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public struct DVector3 : IMessage // TypeDefIndex: 10743
+	private bool hasX; // 0x0
+	private float x_; // 0x4
+	private bool hasY; // 0x8
+	private float y_; // 0xC
+	private bool hasZ; // 0x10
+	private float z_; // 0x14
+	private int memoizedSerializedSize; // 0x18
+	public bool HasX { get; }
+	public float X { get; set; }
+	public bool HasY { get; }
+	public float Y { get; set; }
+	public bool HasZ { get; }
+	public float Z { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	// RVA: 0x1487EF8 Offset: 0x1487EF8 VA: 0x1487EF8 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x14880F4 Offset: 0x14880F4 VA: 0x14880F4 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x1488250 Offset: 0x1488250 VA: 0x1488250 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DIntKeyIntValue : IMessage // TypeDefIndex: 10744
+	private bool hasKey; // 0x10
+	private int key_; // 0x14
+	private bool hasValue; // 0x18
+	private int value_; // 0x1C
+	private int memoizedSerializedSize; // 0x20
+	public bool HasKey { get; }
+	public int Key { get; set; }
+	public bool HasValue { get; }
+	public int Value { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147A57C Offset: 0x147A57C VA: 0x147A57C Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147A6E4 Offset: 0x147A6E4 VA: 0x147A6E4 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147A7FC Offset: 0x147A7FC VA: 0x147A7FC Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DIntKeyLongValue : IMessage // TypeDefIndex: 10745
+	private bool hasKey; // 0x10
+	private int key_; // 0x14
+	private bool hasValue; // 0x18
+	private long value_; // 0x20
+	private int memoizedSerializedSize; // 0x28
+	public bool HasKey { get; }
+	public int Key { get; set; }
+	public bool HasValue { get; }
+	public long Value { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147AA48 Offset: 0x147AA48 VA: 0x147AA48 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147ABB0 Offset: 0x147ABB0 VA: 0x147ABB0 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147ACC8 Offset: 0x147ACC8 VA: 0x147ACC8 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DLongKeyIntValue : IMessage // TypeDefIndex: 10746
+	private bool hasKey; // 0x10
+	private long key_; // 0x18
+	private bool hasValue; // 0x20
+	private int value_; // 0x24
+	private int memoizedSerializedSize; // 0x28
+	public bool HasKey { get; }
+	public long Key { get; set; }
+	public bool HasValue { get; }
+	public int Value { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147B42C Offset: 0x147B42C VA: 0x147B42C Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147B594 Offset: 0x147B594 VA: 0x147B594 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147B6AC Offset: 0x147B6AC VA: 0x147B6AC Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DIntKeyFloatValue : IMessage // TypeDefIndex: 10747
+	private bool hasKey; // 0x10
+	private int key_; // 0x14
+	private bool hasValue; // 0x18
+	private float value_; // 0x1C
+	private int memoizedSerializedSize; // 0x20
+	public bool HasKey { get; }
+	public int Key { get; set; }
+	public bool HasValue { get; }
+	public float Value { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147A0A4 Offset: 0x147A0A4 VA: 0x147A0A4 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147A218 Offset: 0x147A218 VA: 0x147A218 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147A330 Offset: 0x147A330 VA: 0x147A330 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DIntKeyStringValue : IMessage // TypeDefIndex: 10748
+	private bool hasKey; // 0x10
+	private int key_; // 0x14
+	private bool hasValue; // 0x18
+	private string value_; // 0x20
+	private int memoizedSerializedSize; // 0x28
+	public bool HasKey { get; }
+	public int Key { get; set; }
+	public bool HasValue { get; }
+	public string Value { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147AF60 Offset: 0x147AF60 VA: 0x147AF60 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147B0C8 Offset: 0x147B0C8 VA: 0x147B0C8 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147B1E0 Offset: 0x147B1E0 VA: 0x147B1E0 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DLongKeyLongValue : IMessage // TypeDefIndex: 10749
+	private bool hasKey; // 0x10
+	private long key_; // 0x18
+	private bool hasValue; // 0x20
+	private long value_; // 0x28
+	private int memoizedSerializedSize; // 0x30
+	public bool HasKey { get; }
+	public long Key { get; set; }
+	public bool HasValue { get; }
+	public long Value { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147B8F8 Offset: 0x147B8F8 VA: 0x147B8F8 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147BA60 Offset: 0x147BA60 VA: 0x147BA60 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147BB78 Offset: 0x147BB78 VA: 0x147BB78 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DWearShowPriority : IMessage // TypeDefIndex: 10750
+	private bool hasWeapon; // 0x10
+	private EWearShowPriority weapon_; // 0x14
+	private bool hasClothes; // 0x18
+	private EWearShowPriority clothes_; // 0x1C
+	private int memoizedSerializedSize; // 0x20
+	public bool HasWeapon { get; }
+	public EWearShowPriority Weapon { get; set; }
+	public bool HasClothes { get; }
+	public EWearShowPriority Clothes { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x1488524 Offset: 0x1488524 VA: 0x1488524 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x148868C Offset: 0x148868C VA: 0x148868C Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x14887A4 Offset: 0x14887A4 VA: 0x14887A4 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DExterior : IMessage // TypeDefIndex: 10751
+	private bool hasSn; // 0x10
+	private int sn_; // 0x14
+	private bool hasWear; // 0x18
+	private bool wear_; // 0x19
+	private bool hasExpiredTime; // 0x1A
+	private long expiredTime_; // 0x20
+	private List<DExteriorColor> colorData_; // 0x28
+	private bool hasAwardLevel; // 0x30
+	private int awardLevel_; // 0x34
+	private bool hasRedPoint; // 0x38
+	private bool redPoint_; // 0x39
+	private int memoizedSerializedSize; // 0x3C
+	public bool HasSn { get; }
+	public int Sn { get; set; }
+	public bool HasWear { get; }
+	public bool Wear { get; set; }
+	public bool HasExpiredTime { get; }
+	public long ExpiredTime { get; set; }
+	public List<DExteriorColor> ColorDataList { get; set; }
+	public bool HasAwardLevel { get; }
+	public int AwardLevel { get; set; }
+	public bool HasRedPoint { get; }
+	public bool RedPoint { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x1478A04 Offset: 0x1478A04 VA: 0x1478A04 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x14790D0 Offset: 0x14790D0 VA: 0x14790D0 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x1479548 Offset: 0x1479548 VA: 0x1479548 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DExteriorColor : IMessage // TypeDefIndex: 10752
+	private bool hasPos; // 0x10
+	private int pos_; // 0x14
+	private List<int> colorSns_; // 0x18
+	private bool hasColorUse; // 0x20
+	private int colorUse_; // 0x24
+	private int memoizedSerializedSize; // 0x28
+	public bool HasPos { get; }
+	public int Pos { get; set; }
+	public List<int> ColorSnsList { get; set; }
+	public bool HasColorUse { get; }
+	public int ColorUse { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x1478ECC Offset: 0x1478ECC VA: 0x1478ECC Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x1479DFC Offset: 0x1479DFC VA: 0x1479DFC Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x1479ADC Offset: 0x1479ADC VA: 0x1479ADC Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public sealed class DMonthCard : IMessage // TypeDefIndex: 10753
+	private bool hasSn; // 0x10
+	private int sn_; // 0x14
+	private bool hasEndTime; // 0x18
+	private long endTime_; // 0x20
+	private bool hasLastRewardTime; // 0x28
+	private long lastRewardTime_; // 0x30
+	private int memoizedSerializedSize; // 0x38
+	public bool HasSn { get; }
+	public int Sn { get; set; }
+	public bool HasEndTime { get; }
+	public long EndTime { get; set; }
+	public bool HasLastRewardTime { get; }
+	public long LastRewardTime { get; set; }
+	public bool IsInitialized { get; }
+	public int SerializedSize { get; }
+	public void .ctor() { }
+	// RVA: 0x147BDE4 Offset: 0x147BDE4 VA: 0x147BDE4 Slot: 4
+	public void WriteTo(ICodedOutputStream output) { }
+	// RVA: 0x147BFD4 Offset: 0x147BFD4 VA: 0x147BFD4 Slot: 6
+	public int get_SerializedSize() { }
+	private int CalcSerializedSize() { }
+	public void ClearSerializedSize() { }
+	// RVA: 0x147C130 Offset: 0x147C130 VA: 0x147C130 Slot: 5
+	public void MergeFrom(ICodedInputStream input) { }
+
+===== GOEGame.Message =====
+public abstract class MessageBase : IMessage // TypeDefIndex: 10754
+	public virtual uint MessageID { get; }
+	// RVA: 0x10D6B0C Offset: 0x10D6B0C VA: 0x10D6B0C Slot: 7
+	public virtual uint get_MessageID() { }
+	// RVA: -1 Offset: -1 Slot: 8
+	public abstract void WriteTo(ICodedOutputStream output);
+	// RVA: -1 Offset: -1 Slot: 9
+	public abstract void MergeFrom(ICodedInputStream input);
+	// RVA: -1 Offset: -1 Slot: 10
+	public abstract void Reset();
+	protected void .ctor() { }
+
+===== GOEGame.Message =====
+public interface IMessage // TypeDefIndex: 10755
+	// RVA: -1 Offset: -1 Slot: 0
+	public abstract void WriteTo(ICodedOutputStream output);
+	// RVA: -1 Offset: -1 Slot: 1
+	public abstract void MergeFrom(ICodedInputStream input);
+	// RVA: -1 Offset: -1 Slot: 2
+	public abstract void Reset();
+
+===== GOEGame.Message =====
+public static class MsgDef // TypeDefIndex: 10756
+
+===== GOEGame.Message =====
+public static class MsgParser // TypeDefIndex: 10757
+	public static MessageBase Parse(int msgid, ICodedInputStream ci) { }
