@@ -79,10 +79,27 @@ jobs:
             "res/xml/laohu_network_security_config.xml",
           ]
           with zipfile.ZipFile("work/client.apk") as z:
-            names=set(z.namelist())
+            names=z.namelist()
             pathlib.Path("analysis-output/apk-file-index.txt").write_text(
-              "\n".join(n for n in z.namelist() if any(k in n.lower() for k in ("config","manifest","metadata","network","server","version","protocol")))+"\n"
+              "\n".join(n for n in names if any(k in n.lower() for k in ("config","manifest","metadata","network","server","version","protocol")))+"\n"
             )
+            # Inventory possible hot-update/runtime payloads without extracting or executing them.
+            suffixes=(".dll",".dat",".bytes",".bundle",".manifest",".json",".bin",".asset",".assets",".unity3d",".zip",".lua",".luac",".wasm")
+            candidates=[]
+            for info in z.infolist():
+              low=info.filename.lower()
+              if info.is_dir(): continue
+              if low.endswith(suffixes) or any(k in low for k in ("hotupdate","hot_update","ilproject","addressable","catalog","streamingassets","patch")):
+                try:
+                  head=z.read(info)[:32]
+                  magic=head.hex()
+                except Exception:
+                  magic="unreadable"
+                candidates.append(f"{info.filename} | {info.file_size} bytes | compressed={info.compress_size} | head={magic}")
+            pathlib.Path("analysis-output/apk-runtime-payload-index.txt").write_text(
+              "Candidate runtime/hot-update payloads (not extracted or executed):\n"+"\n".join(candidates)+"\n"
+            )
+            print("Runtime payload candidates:",len(candidates))
             for name in wanted:
               if name in names:
                 target=pathlib.Path("analysis-output/extracted")/pathlib.Path(name).name
@@ -696,9 +713,10 @@ jobs:
           cp analysis-output/il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-index.txt 2>/dev/null || true
           cp analysis-output/il2cpp-network-helper-disassembly.txt analysis/client-il2cpp-network-helper-disassembly.txt 2>/dev/null || true
           cp analysis-output/client-login-server-flow-disassembly.txt analysis/client-login-server-flow-disassembly.txt 2>/dev/null || true
+          cp analysis-output/apk-runtime-payload-index.txt analysis/client-apk-runtime-payload-index.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt
+          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt analysis/client-apk-runtime-payload-index.txt
           if ! git diff --cached --quiet; then
             git commit -m "Index and disassemble client TCP protobuf helpers"
             git fetch origin "${GITHUB_REF_NAME}"
