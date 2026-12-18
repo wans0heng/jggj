@@ -306,25 +306,14 @@ class GameTcpProtocolServer(
 
             fun grantKillRewards(roleId: Long, spawn: SceneMonsterSpawn) {
                 val exp = if (spawn.exp > 0) spawn.exp else 5
-                currentXp += exp.toFloat()
-                var guard = 0
-                while (currentXp >= expForLevel(currentLevel) && guard++ < 30) {
-                    currentXp -= expForLevel(currentLevel).toFloat()
-                    currentLevel++
-                    val equipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
+                val updated = grantExperience(output, roleId, currentLevel, currentXp, exp) { _, newMaxHp ->
                     synchronized(stateLock) {
-                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (equipmentBonus[10] ?: 0f)
-                        currentHp = maxHp
+                        maxHp = newMaxHp
+                        currentHp = newMaxHp
                     }
-                    database.updateRoleLevel(roleId, currentLevel)
-                    send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
-                    send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId) })
-                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
-                    send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
                 }
-                database.setCurrency(roleId, 1104, currentXp.toLong())
-                send(output, SC_UPDATE_XP, Proto.message { float32(1, currentXp) })
-                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1104, currentXp.toLong(), exp.toLong()))
+                currentLevel = updated.first
+                currentXp = updated.second
                 val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
                 if (kotlin.random.Random.Default.nextInt(100) < dropRate) {
                     val itemSn = if (spawn.level <= 15) 203479 else if (spawn.level <= 45) 203480 else 203482
@@ -1083,7 +1072,14 @@ class GameTcpProtocolServer(
                         CS_SUBMIT_QUEST -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("提交任务前尚未登录角色")
                             val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
-                            submitQuest(output, roleId, questSn)
+                            val updated = submitQuest(output, roleId, questSn, currentLevel, currentXp) { _, newMaxHp ->
+                                synchronized(stateLock) {
+                                    maxHp = newMaxHp
+                                    currentHp = newMaxHp
+                                }
+                            }
+                            currentLevel = updated.first
+                            currentXp = updated.second
                         }
                         CS_GAME_OBJECT_TRIGGER -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("触发场景对象前尚未登录角色")
@@ -1703,13 +1699,50 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun grantQuestReward(output: OutputStream, roleId: Long, quest: QuestDefinition) {
-        val level = database.findRoleById(roleId)?.level ?: 1
-        val expDelta = quest.rewardExp ?: (30 + level * 20)
-        if (expDelta > 0) {
-            val total = database.addCurrency(roleId, 1104, expDelta.toLong())
-            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1104, total, expDelta.toLong()))
+    /**
+     * Port of ZxGame/Combat.cs AddExp: quest and kill EXP share the same
+     * level-up, HP/attribute refresh, 61307 and 30344 protocol sequence.
+     */
+    private fun grantExperience(
+        output: OutputStream,
+        roleId: Long,
+        startingLevel: Int,
+        startingXp: Float,
+        expDelta: Int,
+        onLevelUp: (Int, Float) -> Unit
+    ): Pair<Int, Float> {
+        var level = startingLevel
+        var xp = startingXp + expDelta.toFloat()
+        var guard = 0
+        while (xp >= expForLevel(level) && guard++ < 30) {
+            xp -= expForLevel(level).toFloat()
+            level++
+            val equipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
+            val newMaxHp = 150f + maxOf(0, level - 1) * 30f + (equipmentBonus[10] ?: 0f)
+            onLevelUp(level, newMaxHp)
+            database.updateRoleLevel(roleId, level)
+            send(output, SC_LEVELUP, Proto.message { int32(1, level) })
+            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, newMaxHp); int64(5, roleId) })
+            send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
+            send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, level))
         }
+        database.setCurrency(roleId, 1104, xp.toLong())
+        send(output, SC_UPDATE_XP, Proto.message { float32(1, xp) })
+        send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1104, xp.toLong(), expDelta.toLong()))
+        return level to xp
+    }
+
+    private fun grantQuestReward(
+        output: OutputStream,
+        roleId: Long,
+        quest: QuestDefinition,
+        currentLevel: Int,
+        currentXp: Float,
+        onLevelUp: (Int, Float) -> Unit
+    ): Pair<Int, Float> {
+        // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
+        val expDelta = quest.rewardExp?.takeIf { it > 0 } ?: (30 + currentLevel * 20)
+        val updated = grantExperience(output, roleId, currentLevel, currentXp, expDelta, onLevelUp)
         if (quest.rewardCopper > 0) {
             val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
             send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, total))
@@ -1718,16 +1751,25 @@ class GameTcpProtocolServer(
             val change = database.addInventoryItem(roleId, reward.sn, reward.count, reward.quality, reward.overlap)
             if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
         }
+        return updated
     }
 
-    private fun submitQuest(output: OutputStream, roleId: Long, questSn: Int) {
+    private fun submitQuest(
+        output: OutputStream,
+        roleId: Long,
+        questSn: Int,
+        currentLevel: Int,
+        currentXp: Float,
+        onLevelUp: (Int, Float) -> Unit
+    ): Pair<Int, Float> {
         val current = database.ensureQuestState(roleId)
         val quest = QuestCatalog.bySn(current.questSn)
-        if (quest == null || quest.sn != questSn || current.state != 2 || current.progress < quest.need) {
-            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state} progress=${current.progress}")
-            return
+        // Match C# HandleSubmitQuest: validate only that the requested quest is current.
+        if (quest == null || quest.sn != questSn) {
+            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn}")
+            return currentLevel to currentXp
         }
-        grantQuestReward(output, roleId, quest)
+        val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
         // Submitted confirmation has state=3 and explicit acceptTime=0.
         val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
         send(output, SC_UPDATE_QUEST, Proto.message { bytes(1, submittedInfo) })
@@ -1740,8 +1782,9 @@ class GameTcpProtocolServer(
             val updated = database.saveQuestState(roleId, next.sn, 1, 0, now)
             send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
             send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
-            ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（奖励协议尚未移植）")
+            ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（经验、货币、物品奖励已同步）")
         }
+        return updatedExp
     }
 
     /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
