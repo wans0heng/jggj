@@ -1372,24 +1372,27 @@ class GameTcpProtocolServer(
         if (currencyKey == 1104 && delta > 0L) int64(5, delta)
     }
     /**
-     * SCGetMagicInfo(32902): the client requires a non-empty MagicList.
-     * conf_MagicWrapper.sn=101 maps SkillId=1, Level=1 and isInitUnlock=1.
+     * SCGetMagicInfo(32902): SCGetMagicInfo.field1 is repeated DMagicSlot directly.
+     * Match the reference Magic.cs default loadout: loc0 -> skill 1/wrapper 101,
+     * loc1 -> skill 12/wrapper 1201. Do not wrap slots in an extra DMagicInfo.
      */
     private fun scGetMagicInfo(): ByteArray {
-        val magic = Proto.message {
-            int32(1, 1)  // DMagic.SkillId
-            int32(2, 1)  // DMagic.Level
-            bool(3, true) // DMagic.Unlock
-        }
-        val slot = Proto.message {
-            int32(1, 1)  // DMagicSlot.Loc
-            bytes(2, magic)
-        }
-        val info = Proto.message {
-            bytes(1, slot) // DMagicInfo.MagicSlot
+        fun slot(loc: Int, skillId: Int, wrapperSn: Int): ByteArray {
+            val magic = Proto.message {
+                int32(1, skillId)
+                int32(2, 1)
+                bool(3, true)
+                int32(4, wrapperSn)
+                bool(5, false)
+            }
+            return Proto.message {
+                int32(1, loc)
+                bytes(2, magic)
+            }
         }
         return Proto.message {
-            bytes(1, info) // SCGetMagicInfo.MagicList
+            bytes(1, slot(0, 1, 101))
+            bytes(1, slot(1, 12, 1201))
         }
     }
 
