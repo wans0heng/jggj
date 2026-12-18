@@ -695,3 +695,12 @@
 - 当前服务端具备账号密码验证和HTTP/TCP票据校验基础，但“原版客户端账号密码登录并进入游戏”尚未闭环；需要客户端侧合法接入密码提交、接收服务端票据并写入CSLogin field4，同时field3 UID与票据绑定一致。不得恢复UID免密。
 - 详细更正记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `a59206d52764d845a62d04bdb1addc0fb4530395`。
 - 本轮仅静态源码复核和文档提交；没有认证代码改动、CI、APK构建或真机验证。
+
+
+### 2026-12-19：客户端账号密码桥接可行性复核
+
+- 复核 `.github/workflows/build-local-client-patch.yml`：当前客户端补丁只改 `assets/config.txt` 的 `SERVER_LIST_HOST` 并重签，不修改ILRuntime程序集/DEX/libil2cpp；不能实现网页账号密码提交或CSLogin field4票据写入。
+- 既有 ILRuntime 方法体报告确认 `LoginMod.Start` 注册 `Events.Net.CSLogin` 到 `LoginMod.OnCSLogin`；OnCSLogin构造CSLogin并通过 `Functions.Net.Send` 发送。协议field3=Uid、field4=Token。完整同构建响应token到PlayerPrefs再到OnCSLogin.Token的数据流仍需再次验证。
+- 当前活动 ClientPatch 仅覆盖UID目录补全/角色选择，不具备已证实的账号密码UI或登录请求hook。当前客户端HTTP GET query与服务端POST username/password契约不兼容；不得把密码放入URL或TCP消息，不得把未知SDK token直接当服务端票据。
+- 详细记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `4cb4088b0910304f8028d6290aab513dae1be4dd`。
+- 本轮静态报告复核与文档提交；未修改认证代码/客户端二进制，无CI、APK构建或真机验证。
