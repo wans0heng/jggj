@@ -1412,9 +1412,9 @@ class GameTcpProtocolServer(
         val human = Proto.message {
             int64(1, roleData.id)
             string(2, roleData.name)
-            int32(3, roleData.characterSn)
+            int32(3, 1) // C# Build30209 hardcodes characterSn=1
             int32(4, roleData.profession)
-            int32(5, roleData.level)
+            int32(5, 1) // C# Build30209 initial snapshot hardcodes level=1
             bytes(6, magicInfo)
             int64(8, now)
             bytes(9, dressSelect)
