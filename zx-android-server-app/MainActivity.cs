@@ -150,6 +150,12 @@ public sealed class MainActivity : Activity
         chooseResources.TextSize = 13;
         chooseResources.Click += (_, _) => BeginChooseResourceDirectory();
         settings.AddView(chooseResources, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(46)));
+        var resourceVersion = ServerPreferences.GetResourceVersion(this);
+        AddText(settings, "客户端更新版本：" + resourceVersion, 11, Muted, false);
+        var setResourceVersion = ActionButton("设置客户端更新版本号", Color.Rgb(37, 49, 69));
+        setResourceVersion.TextSize = 13;
+        setResourceVersion.Click += (_, _) => ShowResourceVersionDialog();
+        settings.AddView(setResourceVersion, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(46)));
         _batterySettings = ActionButton(GetBatteryOptimizationLabel(), Color.Rgb(37, 49, 69));
         _batterySettings.TextSize = 13;
         _batterySettings.Click += (_, _) => OpenBatteryOptimizationSettings();
@@ -344,6 +350,39 @@ public sealed class MainActivity : Activity
         }
     }
 
+
+
+    private void ShowResourceVersionDialog()
+    {
+        var editor = new EditText(this)
+        {
+            Text = ServerPreferences.GetResourceVersion(this),
+            SingleLine = true,
+            Hint = "例如 0.1.251"
+        };
+        editor.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
+        new AlertDialog.Builder(this)
+            .SetTitle("客户端更新版本号")
+            .SetMessage("该版本号会写入 /version.json 和 /update.txt。请按客户端目标版本设置。")
+            .SetView(editor)
+            .SetNegativeButton("取消", (s, e) => { })
+            .SetPositiveButton("保存", (s, e) =>
+            {
+                var value = editor.Text?.Trim() ?? "";
+                if (!System.Text.RegularExpressions.Regex.IsMatch(value, @"^[0-9]+(\\.[0-9]+){1,3}$"))
+                {
+                    new AlertDialog.Builder(this).SetTitle("版本号无效")
+                        .SetMessage("格式示例：0.1.0 或 0.1.251")
+                        .SetPositiveButton("确定", (s2, e2) => { }).Show();
+                    return;
+                }
+                ServerPreferences.SetResourceVersion(this, value);
+                ServerLog.Info("客户端资源更新版本已设置为：" + value + "；重新启动服务后生效");
+                new AlertDialog.Builder(this).SetTitle("版本号已保存")
+                    .SetMessage("当前设置：" + value + "\\n请停止并重新启动服务，使 8787 更新接口加载新版本号。")
+                    .SetPositiveButton("确定", (s2, e2) => { }).Show();
+            }).Show();
+    }
 
     private void BeginChooseResourceDirectory()
     {
