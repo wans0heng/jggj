@@ -853,3 +853,11 @@
 - 与ILRuntime LoginMod.OnCSLogin调用Functions.Net.Send.Invoke(req)、NetMod.Send调用TcpClient.Send、WriteBuffer的证据合并后，静态客户端发送链已闭合。NetMod.Start中+0x08/+0x20/+0x28的SafeAction订阅是其他字段，不应与+0x30的Send委托混淆。
 - 详细纠正报告：analysis/2026-12-19-functions-net-send-binding-evidence-reconciliation.md，提交 c28171f55b14a022b91b401e78f7b40f0e2ae0e0。
 - 尚未确认CSLogin的精确消息ID/字段映射与Kotlin解码一致性，亦无真机发包/服务端收包证据；roleList Bearer头、账号密码换票客户端集成、选服后GameState转换仍待闭环。没有构建APK或真机登录。
+
+
+### 2026-12-19：当前30210角色详细数据包与客户端必填字段差异
+- 只读检查当前GameTcpProtocolServer.kt（blob b11712a1...）：scInitRoleDetail发送4个DItemBag（type 1/2/10/3），各含DBagPage但没有field 3 ItemsList；UseInfo field 10只写field 1/3/4/6，缺少field 2 Sn。角色登录流程随后另发SC_ITEM_CHANGE物品快照，修复时必须按itemId合并，避免重复创建。
+- 对照已有ILProject生成类分析（sc-init-role-detail-required-fields、subscriber-fanout、valid-item-fixture）：该归档程序集的SCInitRoleDetailData要求BagList/UseInfoList非空；每个DItemBag要求非空ItemsList；DItem要求field2 Sn、field3 Num；DItemUseInfo要求field2 Sn、field3 Used。当前服务端外层列表非空，但嵌套数据不满足该版本的IsInitialized约束，静态上存在明显兼容风险。
+- 当前Kotlin注释称其遵循上传的C# Build60001.cs，并称空列表允许；这与已分析ILProject生成类约束冲突。仓库存在两个不完全相同的ILProject归档，必须先确认目标APK实际加载哪一个，不能直接假定任一归档适用于运行时。
+- 详细审计：analysis/2026-12-19-current-30210-payload-client-schema-compatibility-audit.md，提交 1cdc69da111dae03e4b054bd53e0c1e9686786ad。
+- 本轮只读审计和文档；未改协议代码、未构建APK、未真机验证。下一步先核对目标ILProject实际加载版本及C# Build60001构造细节，再决定如何从数据库库存构造30210并与后续SC_ITEM_CHANGE去重。认证安全边界保持不变。
