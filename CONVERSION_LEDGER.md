@@ -362,3 +362,10 @@
 - 状态：代码已提交，待 Android CI 编译与测试；尚未进行真实客户端双连接、断线重连或 HP/MP 回归验证。
 
 - CI 验证结果（2026-12-19）：Android Test Server CI run `50379282999` 全部通过（协议回归检查、protobuf 单元测试、Debug APK 构建与上传）；签名 APK workflow run `50379282941` 成功（永久签名 APK 构建及私有测试 Release 发布步骤成功）。Actions artifact 上传步骤因仓库配额耗尽而跳过。以上为编译/自动化测试，不代表真机客户端登录与断线重连已验证。
+
+
+## 2026-12-19 — 服务停止时等待断线存档
+- Kotlin 目标：`GameTcpProtocolServer.kt` 的 `stop()`。
+- 风险：此前停止服务时先关闭所有客户端 socket，随后立即 `shutdownNow()` 并关闭 SQLite；正在运行的连接处理线程可能尚未执行完 finally 中的角色进度/位置/HP/MP 存档，导致数据库已关闭或存档被中断。
+- 本次修改：先关闭客户端 socket，使用 executor `shutdown()` 等待处理线程最多 5 秒；超时才 `shutdownNow()` 并再等待 2 秒；线程收尾后清理连接映射并关闭数据库。中断时恢复线程中断标记。
+- 状态：代码已提交，待 CI。等待超时后仍可能存在极端情况下的存档丢失风险；服务停止/重启的完整生命周期尚未真机验证。
