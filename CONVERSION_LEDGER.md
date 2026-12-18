@@ -759,3 +759,12 @@
 - 服务端Bearer-only `/roleList` 与短期票据校验保持不变，不恢复UID免密。客户端下一阶段需在HTTPS账号密码登录后，将服务端票据同时用于roleList Bearer头和CSLogin field4，field3使用票据绑定UID，并走原版选服确认流程。
 - 详细报告：`analysis/2026-12-19-client-auth-server-selection-integration-gap-review.md`，报告提交 `c786df073418666ce99b87a59c7a82b58e0982f0`。
 - 本轮仅静态证据汇总与文档提交；没有改业务代码、没有触发CI、没有构建APK、没有真机登录验证。
+
+
+### 2026-12-19：资源 CDN 与 ILRuntime 脚本来源边界复核
+- 复核资源更新工作流及历史只读探测：官方版本接口曾返回资源版本 0.1.270 和 CDN updateUrl；该值是历史观测，不能视为当前实时版本。CDN根路径 version.json、recommend.json 曾可读，但根路径 filelist.txt、insidelist.txt、update.txt 返回文件不存在；只排除这些精确路径。
+- 已有静态证据：Main.OnSDKCDNResult 成功分支写入 PlatformSDK.CDNList；PlatformSDK.GetCDNPath 读取该值；更新管理器按逗号拆分CDN候选并构造远程列表请求。Android Java侧已检查的 LT_GetUpdateCDNPath() 是空stub，静态链路不代表运行时一定成功回调。
+- extract-runtime-config-assets.yml 只提取配置资产；build-local-client-patch.yml 只改 SERVER_LIST_HOST 并重签，不替换ILRuntime程序集或热更新资源。已检查的同名Unity Bundle只有空TextAsset，不能当作ILProject来源。
+- 资源更新管线存在，但没有证据证明 script_lib_ILProject 由该CDN下发；脚本来源和加载器仍待确认。下一步从 Main.createModules() TypeInfo槽映射、AssetMod/DownloadMod生命周期及程序集加载入口继续追踪。
+- 详细报告：analysis/2026-12-19-resource-cdn-ilruntime-source-boundary-review.md，报告提交 3e4ba7d1f63c25de26ba8d0e73d0c53e243bca64。
+- 本轮仅静态证据复核与文档提交；未修改业务代码、未触发CI、未构建APK、未做真机登录。
