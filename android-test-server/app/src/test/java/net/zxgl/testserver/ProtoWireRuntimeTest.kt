@@ -59,6 +59,20 @@ class ProtoWireRuntimeTest {
     }
 
     @Test
+    fun writerMapsNullStringAndBytesToEmptyLengthDelimitedValues() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.string(1, null)
+        writer.bytes(2, null)
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        assertEquals(10L, reader.readTag())
+        assertEquals("", reader.readString())
+        assertEquals(18L, reader.readTag())
+        assertEquals(0, reader.readBytes().size)
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
     fun computedInt32SizeMatchesEncodedNegativeValue() {
         val writer = ProtoWireRuntime.Writer()
         writer.int32(1, Int.MIN_VALUE)
