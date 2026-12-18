@@ -1658,15 +1658,43 @@ class GameTcpProtocolServer(
         bytes(2, Proto.message { bytes(6, scHumanModel(roleId)) })
     }
 
-    private fun scHumanModel(roleId: Long): ByteArray = Proto.message {
-        database.listEquipment(roleId).forEach { equipped ->
-            bytes(1, Proto.message {
-                int32(1, equipped.slotId)
-                int32(2, 1)
-                int64(3, equipped.itemId)
-                int32(4, equipped.itemSn)
-                int32(5, equipped.refineLevel)
+    private fun scHumanModel(roleId: Long): ByteArray {
+        // Match the supplied C# Build60001.HumanModelBytes implementation:
+        // conf_Equipment.pos is converted to model slot id (pos * 10 + 1).
+        // The client model template contains all 22 slots, including explicit zero-valued empty slots.
+        val modelSlotIds = intArrayOf(
+            11, 21, 31, 41, 51, 61, 62, 211, 221, 231, 241,
+            251, 311, 321, 331, 411, 421, 431, 441, 451, 461, 511
+        )
+        val equippedByModelSlot = database.listEquipment(roleId).associateBy { it.slotId * 10 + 1 }
+        return Proto.message {
+            modelSlotIds.forEach { modelSlotId ->
+                val equipped = equippedByModelSlot[modelSlotId]
+                bytes(1, Proto.message {
+                    int32(1, modelSlotId)
+                    int32(2, if (equipped != null) 1 else 0)
+                    int64(3, equipped?.itemId ?: 0L)
+                    int32(4, equipped?.itemSn ?: 0)
+                    int32(5, equipped?.refineLevel ?: 0)
+                    int32(6, 0) // slotSettingType; source template explicitly serializes zero
+                })
+            }
+            // Preserve the source model template's non-slot metadata.
+            bytes(6, Proto.message {
+                int32(1, 0)
+                int32(2, 5)
+                int32(3, 1)
+                int32(5, 0)
             })
+            bytes(9, Proto.message {
+                int32(1, 1)
+                int32(2, 1)
+            })
+            int32(13, 0) // backSkinSn
+            int32(14, 0) // aureoleSn
+            int32(15, 0) // aureoleWeaponSn
+            int32(16, 10001) // faceId
+            int32(17, 10015) // hairId
         }
     }
 
