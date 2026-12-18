@@ -72,3 +72,16 @@
 ### 自检修正：重复字段语义测试
 
 重新逐行核对 `AotDataTypes.cs` 后确认：`DExteriorColor.MergeFrom` 对字段 2 是向既有列表 `Add`，因此 [11,12] 应完整保留；此前测试错误地把它套用了 `DCharacter`/`DEquipInfo` 每次 occurrence 重建列表的行为。另，角色图测试在解析后仍错误要求原始字节长度相等。已在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 修正这两处断言：DExteriorColor 按源代码累积；DCharacter/DEquipInfo 验证解析后列表替换导致重新编码长度变短。验证结果：CI run 50362618900 在 commit `72b3eb77281e6feacc503a11a2be72fe48bcf3e7` 上通过，协议静态检查、protobuf runtime unit tests 和 debug APK 构建步骤全部成功；Build Android Test Server App run 50362618875 也成功。
+
+
+## 2026-12-19 自检补转：通用协议应答映射
+
+- 原始 C#：`ZxGame/ProtocolMap.cs`
+- 原始数据：`ZxGame/data/protocol_map.tsv`（501 行，含表头/注释，随源码原样压缩保存）
+- Kotlin：`android-test-server/app/src/main/java/net/zxgl/testserver/ProtocolReplyMap.kt`
+- Android 数据：`android-test-server/app/src/main/assets/data/protocol_map.tsv.gz.b64`
+- 测试：`android-test-server/app/src/test/java/net/zxgl/testserver/ProtocolReplyMapTest.kt`
+- 转换内容：加载 C# 协议映射、解析十进制消息号和十六进制默认体、保留重复键后值覆盖、按映射应答、未映射请求不回包、首包日志、请求计数、`ZX_GENERIC_OFF=1` 禁用开关和停止时统计。
+- 已接入 `GameTcpProtocolServer.start()` 初始化，并在未知消息分支使用映射结果；已有明确业务处理的消息仍优先走原有处理分支，不会被通用应答覆盖。
+- 依据：逐段对照 `ZxGame/ProtocolMap.cs` 的 `LoadProtocolMap`、`GenericReply`、`DumpProtocolStats`，以及 `Program.cs` 的启动加载和 default 分发路径。
+- 状态：Kotlin 实现、原始映射数据和单元测试已提交；新一轮 GitHub Actions 正在排队，等待编译和测试结果。
