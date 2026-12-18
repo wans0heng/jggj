@@ -43,10 +43,9 @@ internal object MagicCatalog {
                 skillType = f[7].toInt()
             )
             // max_level is retained as source metadata, but is not consumed by the
-            // login/slot snapshot path. Do not reject an otherwise usable skill row
-            // solely because max_level is lower than this row's level: the current
-            // source export contains such a row (sn=1207), and this invariant is not
-            // required to build DMagic. Keep validating the fields used by the client.
+            // login/slot snapshot path. Avoid using an unverified max_level/level
+            // relationship as a fatal login invariant; report all parsed values if
+            // one of the fields actually used by the client is invalid.
             require(sn > 0 && definition.skillId > 0 && definition.level > 0 &&
                 definition.requireLevel >= 0) {
                 "magic.tsv invalid definition sn=$sn skillId=${definition.skillId} " +
