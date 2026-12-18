@@ -327,3 +327,27 @@
 - 当前已确认的高优先级差异是：Kotlin 缺少同角色旧连接踢除及断线持久化收尾。它们会影响多端重复登录、异常断线后数据保存和在线状态一致性。
 - 本轮只完成审计并记录差异，未修改 Kotlin 运行逻辑，也未声称真实客户端回归通过。
 - 后续优先：先依据完整 C# 在线管理实现补齐会话登记/注销与同角色互斥；再补断线安全收尾（保留断线时角色 ID 快照，防止 logout 清空后丢失保存目标）；最后依据完整 `SendScenePeers` 实现补同伴快照/广播，并添加并发登录、异常断线、logout、reconnect 的测试。
+
+
+### 2026-12-19：复核在线会话与断线存档（补充 C# 证据）
+
+重新检查本地 Program.cs 与 RoleDb.cs 后，补充上一条审计：
+
+**已找到的 C# 连接生命周期证据（Program.cs:225-267）**
+- HandleClient 接入后将 Session 加入 Sessions。
+- finally 逐段 try/catch：先 BroadcastPeerLeave，再从 Sessions 移除并立即 sess.Sock=null，然后 UnregisterOnline(roleId,sock)。
+- 对有效角色调用 RoleDb.SaveProgress(roleId,level,xp,hp,mp) 和 RoleDb.SavePosition(roleId,x,y,z)，再执行 FinalizeTransients、FinalizeMoveState，最后关闭 socket。注释明确指出：必须先摘除会话再存档，避免自动存档继续把旧会话的陈旧内存状态覆盖回库；各清理步骤必须独立兜底，不能因一次 DB 异常跳过 socket 清理。
+- CSSceneObjectsInView(60002) 的 C# 顺序为：SendSceneObjects → SendMonsters(forceResend) → SendScenePeers → 60026。
+
+**Kotlin 端复核**
+- handle(socket) 的 catch 后只执行 sockets.remove(socket) 和断开日志；没有 finally 中的角色存档、在线注销、同伴离场或瞬态收尾。
+- CS_ACCOUNT_LOGOUT 先把 activeRoleId/activeAccountId 设为 null，再令连接关闭；现有断线尾部因此无法得知刚登出的角色。
+- CS_CHARACTER_LOGIN 没有同角色旧 socket 查找/踢除；CS_ACCOUNT_RECONNECT 成功也没有连接级在线注册。
+- Kotlin roles 表没有 C# roles.hp/mp/xp 对应列；已有 role_currency(1104)、role_position、role_data 可分别承载经验、位置和扩展状态，但尚未建立与 C# HP/MP 的持久化映射。当前登录/重连把 HP/MP 设为计算出的满值，不能声称已恢复下线血蓝。
+- Kotlin 断线保存不能简单照搬为“任何 socket finally 都写库”：同角色新连接踢掉旧连接时，旧连接的 finally 若继续保存旧内存值，会覆盖新会话数据。应增加 roleId→当前 socket 的所有权校验，只有当前持有者可以存档/注销；主动 logout 也要在清空活动变量前保留待清理身份。
+
+**实现决定**
+- 本轮仅补充证据台账，没有修改 Kotlin 代码、没有运行 CI。
+- 下一次实现应先引入线程安全的在线角色会话映射，并让 30207 与 30103 成功路径统一注册/替换；旧 socket 被踢后不能再写入新会话的状态。
+- 再实现统一 finally 收尾：保留绑定角色快照、先撤销当前会话所有权，再保存等级/经验/位置/HP/MP（HP/MP 需明确 schema 映射），每一步独立异常保护。logout、异常断线、服务停止都要覆盖测试。
+- 同伴广播依赖 RegisterOnline/UnregisterOnline/SendScenePeers 等 C# 方法定义；这些定义仍不在当前四文件归档中，不能按调用名臆造 60003 的 DSceneRole 内容。
