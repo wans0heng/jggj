@@ -23,7 +23,7 @@
 | ZxProtocol/Messages/DDressSelect.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DDressSelect.kt | 已实现（待测试/CI） | 按原文件3个int32字段、presence、Reset实现 |
 | ZxProtocol/Messages/DEquipInfo.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DEquipInfo.kt | 已实现（待测试/CI） | 按原文件10字段、unpacked/packed int32读取、嵌套DIntKeyIntValue和Reset实现 |
 | ZxProtocol/Messages/DExteriorPrioriry.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DExteriorPrioriry.kt | 已实现（待测试/CI） | 保留原始Prioriry拼写；2个int32字段和Reset实现 |
-| ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换/依赖阻塞 | 依赖DCharacter完整实现 |
+| ZxProtocol/Messages/SCCharacterQuery.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterQuery.kt | 已实现（待CI验证） | 上方Kotlin实现及CharacterProtocolPortTest覆盖 |
 
 ## 本轮迁移批次
 
@@ -33,3 +33,13 @@
 本轮新增了CSLogin、SCLogin、CSCharacterQuery、CSCharacterLogin、SCCharacterLogin五个独立Kotlin类，并添加LoginMessagePortTest。类实现包含MessageID、字段访问器与Has标志、默认值、Reset保留backing value、wire读写和必填字段规则。C#原始MergeFrom的switch无default行为按原样保留（未知tag只消费tag，不主动skip payload）。
 
 验证状态：Android Test Server CI run 68（50355763222）正在执行；尚未报告通过，因此上述五项仍标记为待CI验证。APK构建工作流不是本轮迁移的验收依据。
+
+| ZxProtocol/Messages/CSCharacterCreate.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterCreate.kt | 已实现（待CI验证） | 5字段、嵌套DCharacterDiy、MessageID 30203、presence与Reset |
+| ZxProtocol/Messages/SCCharacterCreate.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterCreate.kt | 已实现（待CI验证） | 必填Result、可选DCharacter、MessageID 30204及嵌套长度边界 |
+| ZxProtocol/Messages/CSCharacterDelete.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterDelete.kt | 已实现（待CI验证） | 必填int64 Id、MessageID 30205、Reset |
+| ZxProtocol/Messages/SCCharacterDelete.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterDelete.kt | 已实现（待CI验证） | 必填Result、int64 Id/SurviveTime、MessageID 30206 |
+| ZxProtocol/Messages/CSCharacterDeleteCancel.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterDeleteCancel.kt | 已实现（待CI验证） | 可选int64 RoleId、MessageID 30225 |
+| ZxProtocol/Messages/SCCharacterDeleteCancel.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterDeleteCancel.kt | 已实现（待CI验证） | 可选int64 RoleId与int32 Result、MessageID 30226 |
+
+## 本轮新增批次（角色创建/删除）
+直接依据原始C#文件 CSCharacterCreate.cs、SCCharacterCreate.cs、CSCharacterDelete.cs、SCCharacterDelete.cs、CSCharacterDeleteCancel.cs、SCCharacterDeleteCancel.cs 实现6个Kotlin类；新增 CharacterLifecycleProtocolPortTest 覆盖嵌套DIY/角色数据、必填字段、int64大数、MessageID、序列化往返和Reset。所有项目等待CI实际执行后再更新为验证通过。
