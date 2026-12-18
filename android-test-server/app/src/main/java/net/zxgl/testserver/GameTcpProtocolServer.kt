@@ -32,6 +32,14 @@ private fun expForLevel(level: Int): Int = if (level in LEVEL_EXP_THRESHOLDS.ind
 
 private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
 
+private data class OnlinePeerState(
+    val roleId: Long, val name: String, val profession: Int, val level: Int,
+    val sceneSn: Int, val x: Float, val y: Float, val z: Float,
+    val dirX: Float, val dirY: Float, val dirZ: Float,
+    val hp: Float, val maxHp: Float, val mp: Float, val maxMp: Float, val xp: Float,
+    val socket: Socket, val output: OutputStream
+)
+
 private data class SceneMonsterSpawn(
     val spawnSn: Int, val creatureSn: Int, val level: Int,
     val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0
@@ -184,6 +192,8 @@ class GameTcpProtocolServer(
     // One live TCP connection per role. Conditional removal prevents a replaced socket
     // from overwriting the newer session's state when its worker exits.
     private val onlineRoleSockets = ConcurrentHashMap<Long, Socket>()
+    // Published only after scene entry; used for 60003/60004 peer synchronization.
+    private val onlinePeers = ConcurrentHashMap<Long, OnlinePeerState>()
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
@@ -228,6 +238,7 @@ class GameTcpProtocolServer(
         }
         sockets.clear()
         onlineRoleSockets.clear()
+        onlinePeers.clear()
         // Do not close SQLite until handler finally blocks have had a chance to persist state.
         database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
@@ -303,6 +314,16 @@ class GameTcpProtocolServer(
             val deadCount = AtomicInteger(0)
             val monsterRespawnAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
             val nextMonsterAttackAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+            fun publishPeerState(roleId: Long): OnlinePeerState? {
+                val role = database.findRoleById(roleId) ?: return null
+                val peer = OnlinePeerState(
+                    roleId, role.name, role.profession, currentLevel, currentSceneSn,
+                    currentX, currentY, currentZ, currentDirX, currentDirY, currentDirZ,
+                    currentHp, maxHp, currentMp, maxMp, currentXp, client, output
+                )
+                onlinePeers[roleId] = peer
+                return peer
+            }
             fun scheduleQuestCompletion(quest: QuestDefinition) {
                 val roleId = activeRoleId ?: return
                 Thread {
@@ -661,6 +682,7 @@ class GameTcpProtocolServer(
                                 currentMp = restoredVitals?.second?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
+                                publishPeerState(validRole.id) // reconnect restores online presence without an enter broadcast
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
                             } else {
                                 activeAccountId = null
@@ -881,6 +903,7 @@ class GameTcpProtocolServer(
                                     pendingLoginRestorePosition = null
                                     ServerLog.add(context, "登录位置恢复：roleId=${role.id} pos=($currentX,$currentY,$currentZ)")
                                 }
+                                publishPeerState(role.id)?.let { broadcastPeerEnter(it) }
                             }
                         }
                         CS_REVIVE -> {
@@ -1164,6 +1187,7 @@ class GameTcpProtocolServer(
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
                             }
                             refreshSceneMonsters()
+                            publishPeerState(roleId)
                             ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
                         }
                         CS_MOVE_STOP -> {
@@ -1176,6 +1200,7 @@ class GameTcpProtocolServer(
                                 database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
                             }
                             refreshSceneMonsters()
+                            publishPeerState(roleId)
                             ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
                         }
                         CS_SYNC_DIRECTION -> {
@@ -1204,6 +1229,7 @@ class GameTcpProtocolServer(
                             val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
                             send(output, SC_SYNC_POSITION, Proto.message { int64(1, roleId); bytes(2, pos); int32(3, arg) })
                             refreshSceneMonsters()
+                            publishPeerState(roleId)
                             ServerLog.add(context, "CSSynchronizePosition：roleId=$roleId pos=($currentX,$currentY,$currentZ) arg=$arg")
                         }
                         CS_SCENE_OBJECTS_IN_VIEW -> {
@@ -1215,6 +1241,8 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
                             } else {
                                 val counts = refreshSceneMonsters()
+                                publishPeerState(loggedInRoleId)
+                                sendScenePeers(output, currentSceneSn, loggedInRoleId)
                                 ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；新增 ${counts.first} 个怪物，移除 ${counts.second} 个")
                                 if (!questBootstrapSent) {
                                     val questState = database.ensureQuestState(requestedRoleId)
@@ -1347,6 +1375,7 @@ class GameTcpProtocolServer(
                 // must never write stale HP/MP, XP, level or position over the new session.
                 val roleId = boundRoleId
                 if (roleId != null && onlineRoleSockets.remove(roleId, client)) {
+                    onlinePeers.remove(roleId)?.let { broadcastPeerLeave(it) }
                     try {
                         database.updateRoleLevel(roleId, currentLevel)
                         database.setCurrency(roleId, 1104, currentXp.toLong().coerceAtLeast(0L))
@@ -1361,6 +1390,45 @@ class GameTcpProtocolServer(
         }
         sockets.remove(socket)
         ServerLog.add(context, "游戏 TCP 客户端断开")
+    }
+
+    private fun peersInScene(sceneSn: Int, exceptRoleId: Long): List<OnlinePeerState> =
+        onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.socket.isConnected && !it.socket.isClosed }
+
+    private fun peerRole(peer: OnlinePeerState): ScenePeerProtocol.Role = ScenePeerProtocol.Role(
+        peer.roleId, peer.name, peer.profession, peer.level,
+        peer.hp, peer.maxHp, peer.mp, peer.maxMp, peer.xp,
+        peer.x, peer.y, peer.z, peer.dirX, peer.dirY, peer.dirZ,
+        scHumanModel(peer.roleId)
+    )
+
+    private fun broadcastPeerEnter(joined: OnlinePeerState) {
+        val peers = peersInScene(joined.sceneSn, joined.roleId)
+        if (peers.isEmpty()) return
+        val body = ScenePeerProtocol.enterView(listOf(peerRole(joined)))
+        peers.forEach { peer ->
+            try { send(peer.output, SC_SCENE_OBJECT_ENTER_VIEW, body) }
+            catch (e: Exception) { ServerLog.add(context, "同伴入场广播失败：roleId=\${peer.roleId} \${e.message}") }
+        }
+        ServerLog.add(context, "同伴入场广播：roleId=\${joined.roleId} scene=\${joined.sceneSn} recipients=\${peers.size}")
+    }
+
+    private fun sendScenePeers(output: OutputStream, sceneSn: Int, exceptRoleId: Long) {
+        val peers = peersInScene(sceneSn, exceptRoleId)
+        if (peers.isEmpty()) return
+        send(output, SC_SCENE_OBJECT_ENTER_VIEW, ScenePeerProtocol.enterView(peers.map(::peerRole)))
+        ServerLog.add(context, "场景同伴快照：scene=\${sceneSn} self=\${exceptRoleId} peers=\${peers.size}")
+    }
+
+    private fun broadcastPeerLeave(left: OnlinePeerState) {
+        val peers = peersInScene(left.sceneSn, left.roleId)
+        if (peers.isEmpty()) return
+        val body = ScenePeerProtocol.leaveView(listOf(left.roleId))
+        peers.forEach { peer ->
+            try { send(peer.output, SC_SCENE_OBJECT_LEAVE_VIEW, body) }
+            catch (e: Exception) { ServerLog.add(context, "同伴离场广播失败：roleId=\${peer.roleId} \${e.message}") }
+        }
+        ServerLog.add(context, "同伴离场广播：roleId=\${left.roleId} scene=\${left.sceneSn} recipients=\${peers.size}")
     }
 
     private fun bindOnlineRole(roleId: Long, socket: Socket) {
