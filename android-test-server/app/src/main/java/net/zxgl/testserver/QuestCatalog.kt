@@ -40,3 +40,7 @@ object QuestCatalog {
     fun firstMain(): QuestDefinition? = rows.firstOrNull { it.type == 1 && it.preQuest <= 0 }
     fun nextOf(sn: Int): QuestDefinition? = rows.firstOrNull { it.preQuest == sn && it.type == 1 }
 }
+
+/** C# Quest.cs fallback: a missing or non-positive configured EXP grants 30 + level * 20. */
+internal fun questExperienceReward(configuredExp: Int?, level: Int): Int =
+    configuredExp?.takeIf { it > 0 } ?: (30 + level * 20)
