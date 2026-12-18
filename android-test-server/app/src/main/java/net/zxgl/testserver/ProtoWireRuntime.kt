@@ -204,6 +204,9 @@ internal object ProtoWireRuntime {
 
         fun readString(): String = readBytes().toString(Charsets.UTF_8)
 
+        /** C# CodedInputStream.ReadBytes(ref ByteString) compatibility. */
+        fun readByteString(): ProtoByteString = ProtoByteString.copyFrom(readBytes())
+
         fun readFloat(): Float {
             requireWithinLimit(4)
             return ByteBuffer.wrap(data, position, 4).order(ByteOrder.LITTLE_ENDIAN).float.also { position += 4 }
@@ -222,6 +225,9 @@ internal object ProtoWireRuntime {
         // Source CodedInputStream.ReadLengthDelimArray consumes exactly one item
         // for these APIs (including float/double); preserve that implementation.
         fun readBytesArray(tag: Long): List<ByteArray> = listOf(readBytes())
+
+        /** C# ReadBytesArray returns immutable ByteString values. */
+        fun readByteStringArray(tag: Long): List<ProtoByteString> = listOf(readByteString())
         fun readStringArray(tag: Long): List<String> = listOf(readString())
         fun readFloatArray(tag: Long): List<Float> = listOf(readFloat())
         fun readDoubleArray(tag: Long): List<Double> = listOf(readDouble())
@@ -270,6 +276,10 @@ internal object ProtoWireRuntime {
             output.write(actual)
         }
 
+        /** C# CodedOutputStream.WriteBytes(ByteString) compatibility. */
+        fun byteString(number: Int, value: ProtoByteString?) =
+            bytes(number, value?.toByteArray())
+
         fun float(number: Int, value: Float) {
             tag(number, 5)
             output.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array())
@@ -301,6 +311,7 @@ internal object ProtoWireRuntime {
         // Source CodedOutputStream writes repeated values unpacked, one tag per item.
         fun boolArray(number: Int, values: Iterable<Boolean>) { values.forEach { bool(number, it) } }
         fun bytesArray(number: Int, values: Iterable<ByteArray?>) { values.forEach { bytes(number, it) } }
+        fun byteStringArray(number: Int, values: Iterable<ProtoByteString?>) { values.forEach { byteString(number, it) } }
         fun doubleArray(number: Int, values: Iterable<Double>) { values.forEach { double(number, it) } }
         fun enumArray(number: Int, values: Iterable<Int>) { values.forEach { enum(number, it) } }
         fun floatArray(number: Int, values: Iterable<Float>) { values.forEach { float(number, it) } }
