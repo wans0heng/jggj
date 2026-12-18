@@ -129,6 +129,7 @@ class GameTcpProtocolServer(
         private const val SC_UPDATE_XP = 61307
         private const val SC_ROLE_DEATH = 61320
         private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
+        private const val CS_PUT_ON_EQUIPMENT = 37402
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
         private const val SC_EQUIP_COMM = 37421
@@ -794,6 +795,50 @@ class GameTcpProtocolServer(
                                 int32(3, 0)
                                 int32(4, 0)
                             })
+                        }
+                        CS_PUT_ON_EQUIPMENT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("穿戴装备前尚未登录角色")
+                            val role = database.findRoleById(roleId)
+                                ?: throw IllegalStateException("穿戴装备失败：角色不存在")
+                            val itemIds = Proto.readRepeatedInt64Field(payload, 1)
+                                .filter { it > 0L }.distinct().take(32)
+                            val requestedSlots = Proto.readRepeatedInt32Field(payload, 2)
+                            var changed = 0
+                            itemIds.forEachIndexed { index, itemId ->
+                                val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
+                                    ?: return@forEachIndexed
+                                if (bagItem.bagType == 3 || bagItem.count != 1) return@forEachIndexed
+                                val def = EquipmentCatalog.get(context, bagItem.itemSn)
+                                    ?: return@forEachIndexed
+                                if (def.useLevel > role.level) return@forEachIndexed
+                                if (!ProfessionCatalog.canUseEquipment(context, role.profession, def.profession)) return@forEachIndexed
+                                // The original server prefers the configured slot, falling back to request slot only when absent.
+                                val slotId = if (def.pos > 0) def.pos else requestedSlots.getOrNull(index) ?: 0
+                                if (slotId <= 0) return@forEachIndexed
+                                val before = database.listEquipment(roleId).firstOrNull { it.slotId == slotId }
+                                val after = database.equipInventoryItem(roleId, itemId, bagItem.itemSn, slotId)
+                                    ?: return@forEachIndexed
+                                val consumed = bagItem.copy(count = 0)
+                                send(output, SC_ITEM_CHANGE, scItemChange(
+                                    GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1
+                                ))
+                                if (before != null) {
+                                    val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
+                                    if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
+                                        GameDatabase.InventoryChange(returned, isNew = true), from = 0
+                                    ))
+                                }
+                                changed++
+                                ServerLog.add(context, "穿戴装备：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId equipped=${after.size}")
+                            }
+                            if (changed > 0) {
+                                val touched = itemIds.mapNotNull { id ->
+                                    database.listEquipment(roleId).firstOrNull { it.itemId == id }?.slotId
+                                }
+                                send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
+                            } else {
+                                ServerLog.add(context, "CSPutOnEquipment：没有装备成功 roleId=$roleId itemIds=$itemIds")
+                            }
                         }
                         CS_TAKE_OFF_EQUIPMENT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("脱下装备前尚未登录角色")
