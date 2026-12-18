@@ -872,6 +872,17 @@ class GameTcpProtocolServer(
                                         }
                                     }
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
+                                    val bonus = EquipmentAttributeCatalog.bonus(context, equipment)
+                                    synchronized(stateLock) {
+                                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (bonus[10] ?: 0f)
+                                        currentHp = minOf(currentHp, maxHp)
+                                    }
+                                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                    send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                    send(output, SC_UPDATE_HP, Proto.message {
+                                        int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
+                                    })
+                                    send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
                                     ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots returned=${before.size} remaining=${equipment.size}")
                                 } else {
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
