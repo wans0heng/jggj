@@ -87,3 +87,41 @@
 
 - 已直接读取进程内 GatewayHost.cs、Login.cs、CSAccountReconnect.cs，并扫描归档内 ZxGame、ZxGateway、ZxProtocol 的 C# 源文件。
 - 没有运行 C# 服务端，没有解密/使用归档中的证书或数据库，没有修改认证实现，也没有构建 APK。
+
+
+## 2026-12-19 继续核对：真实 TCP 角色列表与进入角色协议
+
+### Program.cs 消息分发
+
+- `ZxGame/Program.cs` 主消息分发明确映射：30103 → `HandleAccountReconnect`；30201 → `HandleCharQuery`；30203 → `HandleCharCreate`；30207 → `HandleCharLogin`。因此角色列表/角色进入是 TCP 协议，不应与网关 HTTP `/rolelist` 占位接口混为一谈。
+
+### 角色列表 30201 → 30202
+
+- `HandleCharQuery` 先清理删除保护期已到期的角色，再调用 `RoleDb.ListByUid(sess.Uid)`，通过 `Build60001.Build30202(roles, RoleDb.AllDeletes())` 构造 30202 响应。
+- 30202 的角色集合来自当前会话 UID 对应的数据库记录；删除保护期信息也随响应构造传递。C# HTTP `/rolelist` 固定空数组与该 TCP 角色列表流程是两条不同路径。
+
+### 创建角色 30203 → 30204
+
+- `HandleCharCreate` 解析 `CSCharacterCreate` 的 name 与 characterSn（缺省职业编号 1），以 `sess.Uid` 调用 `RoleDb.Create`；重名返回 result=1，成功返回 result=0 和 `DCharacter`，并设置当前会话 RoleId。
+
+### 进入角色 30207 → 30208
+
+- `CSCharacterLogin` 的 protobuf 字段 1 是 int64 `Id`（角色 ID）。`HandleCharLogin` 先拒绝处于删除保护期的角色，再从数据库读取角色；角色不存在/ID 非法返回 35006，角色所属 UID 与当前会话 UID 不一致返回 35005。
+- 通过属主检查后，服务端恢复角色名称、职业、等级、经验、HP/MP、任务进度及玩家状态，再完成场景初始化和在线会话注册。角色归属校验是必要的授权层，但不能弥补未认证的会话 UID。
+
+### 重连 30103 → 30104 的源码注释线索
+
+- `Login.cs` 对客户端调用链有注释：断线后通过新 TCP 连接发送 30103，客户端入口标注为 `LoginMod.OnCSAccountReconnect`，消费结果标注为 `LoginMod.OnSCAccountReconnectResult(30104)`；注释称客户端携带 uid/token/humanId。
+- 这是服务端源码注释对客户端调用的描述，不是本次直接解出的 ILRuntime 方法体。handler 本身仍只读取 UID field 3 与 HumanId field 12，未验证 Token field 4。
+
+### 当前客户端兼容工作重点
+
+1. 将原版角色列表实现对照到 Kotlin 的 30201/30202，而不是依赖旧 HTTP `/rolelist` 空数组。
+2. 保留 30207 的角色属主检查，但只允许已通过 30101 票据认证的 account identity 查询/进入角色。
+3. 创建角色的 UID 来源必须是认证会话，不能接受客户端传入任意 UID。
+4. 30103 的客户端注释虽表明会带 token，但服务端 handler未使用该字段；仍需直接验证客户端实际 protobuf field 4 的来源，随后定义专用重连票据语义。
+
+### 检查范围
+
+- 直接读取归档 `ZxGame/Program.cs`、`Login.cs`、`RoleDb.cs`，以及 `CSCharacterLogin.cs`、`SCCharacterLogin.cs`、`CSQueryRoleInfo.cs`、`SCQueryRoleInfo.cs` 等协议类。
+- 本次未取得可供 ILRuntime 解码的客户端程序集，因此没有声称已反编译 `LoginMod` 方法体；未修改认证代码、未构建 APK、未运行真机测试。
