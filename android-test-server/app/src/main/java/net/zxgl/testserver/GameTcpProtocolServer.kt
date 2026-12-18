@@ -238,6 +238,7 @@ class GameTcpProtocolServer(
             var currentX = 1188.5f
             var currentY = 51.3000488f
             var currentZ = 1155.0f
+            var pendingLoginRestorePosition: Triple<Float, Float, Float>? = null
             var maxHp = 150f
             var currentHp = 150f
             var maxMp = 120f
@@ -564,9 +565,15 @@ class GameTcpProtocolServer(
                                 database.ensureQuestState(validRole.id)
                                 val savedPosition = database.getPosition(validRole.id)
                                 currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
-                                currentX = savedPosition?.x ?: 1188.5f
-                                currentY = savedPosition?.y ?: 51.3000488f
-                                currentZ = savedPosition?.z ?: 1155.0f
+                                // Match the reference client's two-stage entry: enter at the
+                                // scene spawn point first, then restore the saved logout position
+                                // with SCChangePosition after the initial scene objects exist.
+                                currentX = 1188.5f
+                                currentY = 51.3000488f
+                                currentZ = 1155.0f
+                                pendingLoginRestorePosition = savedPosition?.let {
+                                    Triple(it.x, it.y, it.z)
+                                }
                                 currentLevel = validRole.level
                                 currentXp = database.getCurrency(validRole.id, 1104).toFloat()
                                 val reconnectEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(validRole.id))
@@ -750,6 +757,30 @@ class GameTcpProtocolServer(
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat()))
+                                // NPCs in this scene are client-local (spawnCause=5); send the
+                                // initial server-owned monster view before restoring the saved
+                                // position, matching Login.cs -> SendMonsters -> 60010.
+                                refreshSceneMonsters()
+                                pendingLoginRestorePosition?.let { saved ->
+                                    val restoreDirection = Proto.message {
+                                        float32(1, 0f); float32(2, 0f); float32(3, 1f)
+                                    }
+                                    val restorePosition = Proto.message {
+                                        float32(1, saved.first)
+                                        float32(2, saved.second)
+                                        float32(3, saved.third)
+                                    }
+                                    send(output, SC_CHANGE_POSITION, Proto.message {
+                                        int64(1, role.id)
+                                        bytes(2, restoreDirection)
+                                        bytes(3, restorePosition)
+                                    })
+                                    currentX = saved.first
+                                    currentY = saved.second
+                                    currentZ = saved.third
+                                    pendingLoginRestorePosition = null
+                                    ServerLog.add(context, "登录位置恢复：roleId=${role.id} pos=($currentX,$currentY,$currentZ)")
+                                }
                             }
                         }
                         CS_REVIVE -> {
