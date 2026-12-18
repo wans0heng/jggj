@@ -704,3 +704,11 @@
 - 当前活动 ClientPatch 仅覆盖UID目录补全/角色选择，不具备已证实的账号密码UI或登录请求hook。当前客户端HTTP GET query与服务端POST username/password契约不兼容；不得把密码放入URL或TCP消息，不得把未知SDK token直接当服务端票据。
 - 详细记录：`CLIENT_LOGIN_IDENTITY_AUDIT.md`，提交 `4cb4088b0910304f8028d6290aab513dae1be4dd`。
 - 本轮静态报告复核与文档提交；未修改认证代码/客户端二进制，无CI、APK构建或真机验证。
+
+
+## 2026-12-19 roleList HTTP header evidence follow-up
+- Re-reviewed checked-in ARM64 network helper index/disassembly, targeted disassembly, login/server-flow disassembly, role/login symbol inventory, and URL string literals.
+- Confirmed URL template includes `roleList?...&uid=...`; did not find a roleList callsite or HTTP header builder in these scoped artifacts. Authorization header behavior remains unknown; absence is not proven.
+- Preserve server-side Bearer-only roleList authentication. Do not restore UID-only lookup. Next required artifact is a current-build callsite-to-HTTP-request-builder method/xref and response consumer.
+- Report: `analysis/2026-12-19-rolelist-http-header-evidence-followup.md`.
+- Static review/documentation only; no APK build, CI verification, or device test was performed.
