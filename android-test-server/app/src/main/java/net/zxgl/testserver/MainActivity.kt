@@ -115,6 +115,14 @@ class MainActivity : Activity() {
         content.addView(actionButton("👤  账号与角色管理", Color.rgb(235, 239, 248), ink) {
             startActivity(Intent(this, AccountRoleManagerActivity::class.java))
         }, matchWrap())
+        addGap(content, 10)
+        content.addView(actionButton("🌐  玩家账号注册网页", Color.rgb(226, 242, 238), accent) {
+            if (!TestServerService.isRunning) {
+                Toast.makeText(this, "请先启动服务，再打开注册网页", Toast.LENGTH_LONG).show()
+            } else {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:8787/register")))
+            }
+        }, matchWrap())
         addGap(content, 14)
         val note = TextView(this).apply {
             text = "HTTP 资源服务  http://127.0.0.1:8787\n登录网关端口 19011（适配客户端本地 /login 等路径）\nTCP 游戏协议测试端口 19012（登录与角色初始化测试）\n尚未实现完整场景与游戏逻辑。手机重启后需手动启动服务。"
