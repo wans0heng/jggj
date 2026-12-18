@@ -202,8 +202,9 @@ jobs:
               for match in matches[:2]:
                 start=match.start()
                 tail=text[start:]
-                nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[1:])
-                chunk=tail[:nxt.start()+2] if nxt else tail[:14000]
+                search_start=tail.find("\n")+1
+                nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[search_start:])
+                chunk=tail[:search_start+nxt.start()] if nxt else tail[:14000]
                 lines.append(chunk[:14000])
             lines.append("\n===== RELEVANT METHODS IN script.json =====")
             script=root/"script.json"
@@ -590,8 +591,9 @@ jobs:
               continue
             for m in matches[:2]:
               tail=text[m.start():]
-              nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[1:])
-              chunk=tail[:nxt.start()+1] if nxt else tail[:10000]
+              search_start=tail.find("\n")+1
+              nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[search_start:])
+              chunk=tail[:search_start+nxt.start()] if nxt else tail[:10000]
               lines.append(chunk[:10000])
           lines += ["","## Targeted ARM64 disassembly"]
           objdump="aarch64-linux-gnu-objdump"
