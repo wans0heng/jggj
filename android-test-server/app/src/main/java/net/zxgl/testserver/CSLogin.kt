@@ -241,31 +241,31 @@ class CSLogin {
         hasPlatformOS=false
     }
 
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) {
             when (val tag = reader.readTag() ?: return) {
-                10 -> { _snId = reader.readString(); hasSnId=true }
-                18 -> { _serverId = reader.readString(); hasServerId=true }
-                26 -> { _uid = reader.readString(); hasUid=true }
-                34 -> { _token = reader.readString(); hasToken=true }
-                42 -> { _version = reader.readString(); hasVersion=true }
-                50 -> { _os = reader.readString(); hasOs=true }
-                58 -> { _serviceCode = reader.readString(); hasServiceCode=true }
-                66 -> { _mac = reader.readString(); hasMac=true }
-                72 -> { _seed = reader.readInt64(); hasSeed=true }
-                82 -> { _deviceId = reader.readString(); hasDeviceId=true }
-                90 -> { _serviceId = reader.readString(); hasServiceId=true }
-                98 -> { _ip = reader.readString(); hasIp=true }
-                106 -> { _channelUid = reader.readString(); hasChannelUid=true }
-                114 -> { _deviceUuid = reader.readString(); hasDeviceUuid=true }
-                122 -> { _platform = reader.readString(); hasPlatform=true }
-                130 -> { _mediaid = reader.readString(); hasMediaid=true }
-                138 -> { _language = reader.readString(); hasLanguage=true }
-                146 -> { _udid = reader.readString(); hasUdid=true }
-                154 -> { _deviceModel = reader.readString(); hasDeviceModel=true }
-                162 -> { _deviceSys = reader.readString(); hasDeviceSys=true }
-                170 -> { _deviceRam = reader.readString(); hasDeviceRam=true }
-                176 -> { _platformOS = reader.readInt32(); hasPlatformOS=true }
+                10L -> { _snId = reader.readString(); hasSnId=true }
+                18L -> { _serverId = reader.readString(); hasServerId=true }
+                26L -> { _uid = reader.readString(); hasUid=true }
+                34L -> { _token = reader.readString(); hasToken=true }
+                42L -> { _version = reader.readString(); hasVersion=true }
+                50L -> { _os = reader.readString(); hasOs=true }
+                58L -> { _serviceCode = reader.readString(); hasServiceCode=true }
+                66L -> { _mac = reader.readString(); hasMac=true }
+                72L -> { _seed = reader.readInt64(); hasSeed=true }
+                82L -> { _deviceId = reader.readString(); hasDeviceId=true }
+                90L -> { _serviceId = reader.readString(); hasServiceId=true }
+                98L -> { _ip = reader.readString(); hasIp=true }
+                106L -> { _channelUid = reader.readString(); hasChannelUid=true }
+                114L -> { _deviceUuid = reader.readString(); hasDeviceUuid=true }
+                122L -> { _platform = reader.readString(); hasPlatform=true }
+                130L -> { _mediaid = reader.readString(); hasMediaid=true }
+                138L -> { _language = reader.readString(); hasLanguage=true }
+                146L -> { _udid = reader.readString(); hasUdid=true }
+                154L -> { _deviceModel = reader.readString(); hasDeviceModel=true }
+                162L -> { _deviceSys = reader.readString(); hasDeviceSys=true }
+                170L -> { _deviceRam = reader.readString(); hasDeviceRam=true }
+                176L -> { _platformOS = reader.readInt32(); hasPlatformOS=true }
                 else -> { /* C# source switch has no default: consume tag only. */ }
             }
         }
