@@ -227,6 +227,20 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    /** Finds a role by ID without assuming ownership; used to distinguish reconnect error codes. */
+    fun findRoleById(roleId: Long): Role? {
+        if (roleId <= 0L) return null
+        return readableDatabase.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level
+               FROM roles WHERE role_id = ? LIMIT 1""",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Role(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6)
+            )
+        }
+    }
 
     private fun findRoleByName(
         db: SQLiteDatabase,
