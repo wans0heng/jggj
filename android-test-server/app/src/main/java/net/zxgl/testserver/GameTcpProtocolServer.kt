@@ -191,6 +191,7 @@ class GameTcpProtocolServer(
     @Synchronized
     fun start() {
         if (running.get()) return
+        QuestCatalog.load(context)
         ProtocolReplyMap.load(context)
         val server = ServerSocket()
         server.reuseAddress = true
