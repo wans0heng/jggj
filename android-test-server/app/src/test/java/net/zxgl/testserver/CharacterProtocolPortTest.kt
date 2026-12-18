@@ -40,11 +40,9 @@ class CharacterProtocolPortTest {
         assertEquals(1, decoded.ColorDataList?.first()?.ColorUse)
         assertEquals(5, decoded.AwardLevel)
         assertFalse(decoded.RedPoint)
-        // C# writes each repeated int as a separate unpacked field; its MergeFrom
-        // replaces the list for each occurrence, so parsing then reserializing
-        // intentionally produces fewer bytes than the original three-value list.
-        assertEquals(decoded.toByteArray().size, decoded.serializedSize)
-        assertTrue(bytes.size > decoded.serializedSize)
+        // DExteriorColor.MergeFrom appends each unpacked value to its existing
+        // list (unlike DCharacter/DEquipInfo, which recreate their lists).
+        assertEquals(bytes.size, decoded.serializedSize)
         decoded.reset()
         assertFalse(decoded.hasSn)
         assertEquals(0, decoded.Sn)
@@ -141,7 +139,10 @@ class CharacterProtocolPortTest {
         assertEquals(3, decoded.WearShowPriority?.Clothes)
         assertEquals(45, decoded.EquipInfosList?.single()?.RockSnListList?.last())
         assertTrue(decoded.FashionVisible)
-        assertEquals(bytes.size, decoded.serializedSize)
+        // DCharacter and nested DEquipInfo recreate repeated lists for each
+        // unpacked occurrence, so parsing intentionally drops earlier values.
+        assertEquals(decoded.toByteArray().size, decoded.serializedSize)
+        assertTrue(bytes.size > decoded.serializedSize)
         decoded.reset()
         assertFalse(decoded.hasId)
         assertEquals(1234567890123L, decoded.Id)
