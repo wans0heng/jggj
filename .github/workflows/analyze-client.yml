@@ -243,6 +243,31 @@ jobs:
               lines.append(target+": "+str(len(hits))+" hits")
               for match in hits[:8]:
                 lines.append(re.sub(r"\\s+"," ",raw[max(0,match.start()-180):match.end()+420])[:650])
+          # Extract UI-facing string literals to find resource-driven login/role flows.
+          stringliteral=root/"stringliteral.json"
+          if stringliteral.exists():
+            try:
+              values=json.loads(stringliteral.read_text(errors="ignore"))
+              if isinstance(values,dict):
+                values=values.get("StringLiteral",values.get("stringLiterals",values.get("strings",[])))
+              if not isinstance(values,list):
+                values=[]
+              candidates=[]
+              exact=re.compile(r"(login|logout|server.?list|select.?server|create.?role|choose.?role|character.?create|role.?list|enter.?game|gateway|realm|zone|account|角色|选区|服务器|登录|创建角色)",re.I)
+              for item in values:
+                if isinstance(item,dict):
+                  value=str(item.get("value",""))
+                  address=str(item.get("address",""))
+                  if exact.search(value):
+                    candidates.append((address,value))
+              candidates.sort(key=lambda x:(0 if re.search(r"login|server|role|character|realm|zone|角色|选区|登录",x[1],re.I) else 1,x[1].lower()))
+              out_lines=["String literal UI/login/role candidates: "+str(len(candidates))]
+              out_lines.extend((addr+" | "+value) for addr,value in candidates[:1200])
+              (root.parent/"client-login-role-stringliterals.txt").write_text("\\n".join(out_lines)+"\\n")
+            except Exception as exc:
+              (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral parse failed: "+repr(exc)+"\\n")
+          else:
+            (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral.json unavailable\\n")
           # Build a focused method index from Il2CppDumper script.json.
           script=root/"script.json"
           method_lines=["\n===== FOCUSED IL2CPP METHOD INDEX ====="]
