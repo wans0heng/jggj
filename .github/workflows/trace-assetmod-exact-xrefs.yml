@@ -70,14 +70,14 @@ jobs:
           if not dumpfiles: dumpfiles=glob.glob("**/dump.cs",recursive=True)
           if not dumpfiles: raise SystemExit("dump.cs not generated")
           txt=open(dumpfiles[0],errors="replace").read()
-          rx=re.compile(r"// RVA: 0x([0-9a-fA-F]+)[^\\n]*\\n([^\\n]+)")
+          rx=re.compile(r"// RVA: 0x([0-9a-fA-F]+)[^\n]*\n([^\n]+)")
           methods=[]
           for m in rx.finditer(txt):
               rva=int(m.group(1),16); sig=m.group(2).strip()
               if rva: methods.append((rva,sig))
           methods.sort()
           dis=open("work/disassembly.txt",errors="replace").read().splitlines()
-          addr_re=re.compile(r"^\\s*([0-9a-fA-F]+):")
+          addr_re=re.compile(r"^\s*([0-9a-fA-F]+):")
           indexed=[]
           for line in dis:
               m=addr_re.match(line)
@@ -91,8 +91,8 @@ jobs:
               if pos is None: out.append("- No disassembly window found"); continue
               lo=max(0,pos-18); hi=min(len(indexed),pos+28)
               out.append("Disassembly context:"); out.extend(line for _,line in indexed[lo:hi]); out.append("")
-          open("analysis/2026-12-19-assetmod-exact-xref-method-context.md","w").write("\\n".join(out)+"\\n")
-          print("\\n".join(out[:180]))
+          open("analysis/2026-12-19-assetmod-exact-xref-method-context.md","w").write("\n".join(out)+"\n")
+          print("\n".join(out[:180]))
           PY
       - name: Commit method context report
         run: |
