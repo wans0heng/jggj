@@ -118,3 +118,21 @@ Kotlin修复提交 `df853b30d9d9a8363b7cde4c8b216ac74853a08c`：
 - 普通背包恢复、货币恢复、技能快照需要客户端实机登录确认。
 - 32902当前为测试服单技能配置，不代表完整技能进度已持久化。
 - 仍未完成C# `OnRoleEnter` 中邮件、好友、组队、宠物、活动、经脉、成就、坐骑、时装、副本、仓库等域的全量登录同步；这些不应误报为已实现。
+
+
+## 第五轮技能快照协议纠错：32902
+
+重新直接检查上传源码 `源码/ZxProtocol/Messages/SCGetMagicInfo.cs`、`DMagicSlot.cs`、`DMagic.cs` 和 `源码/ZxGame/Magic.cs` 后发现：
+- 32902 的 field 1 是 repeated `DMagicSlot`，不是 `DMagicInfo` 包装。
+- 每个 `DMagicSlot`：field1 loc、field2 DMagic。
+- DMagic：field1 skillId、field2 level、field3 unlock、field4 realSn、field5 inactive。
+- 参考服务端默认技能快照有两个槽位：loc0 -> skill1/wrapper101；loc1 -> skill12/wrapper1201。
+- 之前 Kotlin 的 32902 多包了一层 `info`，且只发送一个槽位，wire结构不匹配。
+
+已修复提交 `659394cc6fb97c544acb441554731f56ef519ffe`：
+- 直接在 SCGetMagicInfo.field1 写两个 DMagicSlot。
+- 两个槽位字段与客户端消息定义/参考 Magic.cs 默认快照对齐。
+
+构建 Run `50214409883` 创建后 queued，待确认 APK 构建与发布。
+
+另：`df853b3` 对应 Run `50214098415` 已完成 success，APK构建、版本命名和 Release 上传均成功。该APK包含背包/货币/经验/技能快照登录同步的第一版，但尚未包含本轮 32902 wire结构修正。
