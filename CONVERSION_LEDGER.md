@@ -13,15 +13,22 @@
 | ZxProtocol/Messages/CSCharacterQuery.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterQuery.kt | 已转换（待CI验证） | 空消息、MessageID、空序列化及Reset |
 | ZxProtocol/Messages/CSCharacterLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/CSCharacterLogin.kt | 已转换（待CI验证） | 必填Id、int64、MessageID、Reset |
 | ZxProtocol/Messages/SCCharacterLogin.cs | android-test-server/app/src/main/java/net/zxgl/testserver/SCCharacterLogin.kt | 已转换（待CI验证） | 必填Result、字段类型/编号、MessageID、Reset |
-| ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换 | 依赖完整DCharacter嵌套类，不以元数据代替 |
-| ZxProtocol/Messages/DCharacter.cs | — | 待转换/依赖阻塞 | 引用了DExterior、DWearShowPriority、DIntKeyIntValue；在当前已解压的原始源码目录中未找到这3个定义文件，不能凭空补写 |
-| ZxProtocol/Messages/DCharacterDiy.cs | — | 待转换 | DCharacter嵌套依赖 |
-| ZxProtocol/Messages/DDressSelect.cs | — | 待转换 | DCharacter嵌套依赖 |
-| ZxProtocol/Messages/DEquipInfo.cs | — | 待转换 | 还依赖DIntKeyIntValue（当前源码目录缺失） |
-| ZxProtocol/Messages/DExteriorPrioriry.cs | — | 待转换 | DCharacter嵌套依赖；原始类名拼写为Prioriry |
+| ZxProtocol/AotDataTypes.cs:DIntKeyIntValue | android-test-server/app/src/main/java/net/zxgl/testserver/DIntKeyIntValue.kt | 已实现（待测试/CI） | AOT类型定义位于AotDataTypes.cs而非独立文件；2个int32字段，Reset同时清presence和backing值 |
+| ZxProtocol/AotDataTypes.cs:DWearShowPriority | android-test-server/app/src/main/java/net/zxgl/testserver/DWearShowPriority.kt | 已实现（待测试/CI） | 枚举默认值1，保留未知枚举数值；2个枚举字段 |
+| ZxProtocol/AotDataTypes.cs:DExteriorColor | android-test-server/app/src/main/java/net/zxgl/testserver/DExteriorColor.kt | 已实现（待测试/CI） | 3字段，colorSns按源码逐项unpacked写入 |
+| ZxProtocol/AotDataTypes.cs:DExterior | android-test-server/app/src/main/java/net/zxgl/testserver/DExterior.kt | 已实现（待测试/CI） | 6字段，嵌套颜色数据，嵌套长度边界读取 |
+| ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换 | 依赖DCharacter；DCharacter及其主要嵌套依赖已开始迁移 |
+| ZxProtocol/Messages/DCharacter.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DCharacter.kt | 已实现（待测试/CI） | 按DCharacter.cs字段号、类型、嵌套读取、重复字段及Reset行为实现；AotDataTypes.cs中找到此前遗漏的依赖定义 |
+| ZxProtocol/Messages/DCharacterDiy.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DCharacterDiy.kt | 已实现（待测试/CI） | 按原文件单字段字符串、presence、Reset和未知tag行为实现 |
+| ZxProtocol/Messages/DDressSelect.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DDressSelect.kt | 已实现（待测试/CI） | 按原文件3个int32字段、presence、Reset实现 |
+| ZxProtocol/Messages/DEquipInfo.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DEquipInfo.kt | 已实现（待测试/CI） | 按原文件10字段、unpacked/packed int32读取、嵌套DIntKeyIntValue和Reset实现 |
+| ZxProtocol/Messages/DExteriorPrioriry.cs | android-test-server/app/src/main/java/net/zxgl/testserver/DExteriorPrioriry.kt | 已实现（待测试/CI） | 保留原始Prioriry拼写；2个int32字段和Reset实现 |
 | ZxProtocol/Messages/SCCharacterQuery.cs | — | 待转换/依赖阻塞 | 依赖DCharacter完整实现 |
 
 ## 本轮迁移批次
+
+追加批次：从AotDataTypes.cs确认DIntKeyIntValue、DWearShowPriority、DExteriorColor、DExterior实际存在，修正了此前“依赖源码缺失”的判断。新增DCharacter、DCharacterDiy、DExteriorPrioriry、DDressSelect、DEquipInfo及上述AOT数据类型的Kotlin实现，并新增CharacterProtocolPortTest覆盖嵌套角色数据、外观、装备属性、重复/packed字段和Reset行为。此批尚未取得CI通过结果，不能标记为验证完成。
+
 
 本轮新增了CSLogin、SCLogin、CSCharacterQuery、CSCharacterLogin、SCCharacterLogin五个独立Kotlin类，并添加LoginMessagePortTest。类实现包含MessageID、字段访问器与Has标志、默认值、Reset保留backing value、wire读写和必填字段规则。C#原始MergeFrom的switch无default行为按原样保留（未知tag只消费tag，不主动skip payload）。
 
