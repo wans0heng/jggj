@@ -204,10 +204,12 @@ internal object ProtoWireRuntime {
         fun readInt32Array(tag: Int): List<Int> = readVarintArray(tag) { readInt32() }
         fun readInt64Array(tag: Int): List<Long> = readVarintArray(tag) { readInt64() }
 
-        fun readBytesArray(tag: Int): List<ByteArray> = readLengthDelimitedArray(tag) { readBytes() }
-        fun readStringArray(tag: Int): List<String> = readLengthDelimitedArray(tag) { readString() }
-        fun readFloatArray(tag: Int): List<Float> = readFixedArray(tag, 5, 4) { readFloat() }
-        fun readDoubleArray(tag: Int): List<Double> = readFixedArray(tag, 1, 8) { readDouble() }
+        // Source CodedInputStream.ReadLengthDelimArray consumes exactly one item
+        // for these APIs (including float/double); preserve that implementation.
+        fun readBytesArray(tag: Int): List<ByteArray> = listOf(readBytes())
+        fun readStringArray(tag: Int): List<String> = listOf(readString())
+        fun readFloatArray(tag: Int): List<Float> = listOf(readFloat())
+        fun readDoubleArray(tag: Int): List<Double> = listOf(readDouble())
 
         private fun <T> readVarintArray(tag: Int, readOne: () -> T): List<T> {
             val result = ArrayList<T>()
@@ -219,22 +221,6 @@ internal object ProtoWireRuntime {
                 if ((tag and 7) != 0) throw ParseException("protobuf repeated varint wire type 不正确")
                 result.add(readOne())
             }
-            return result
-        }
-
-        private fun <T> readLengthDelimitedArray(tag: Int, readOne: () -> T): List<T> {
-            if ((tag and 7) != 2) throw ParseException("protobuf length-delimited wire type 不正确")
-            return listOf(readOne())
-        }
-
-        private fun <T> readFixedArray(tag: Int, wire: Int, width: Int, readOne: () -> T): List<T> {
-            if ((tag and 7) == wire) return listOf(readOne())
-            if ((tag and 7) != 2) throw ParseException("protobuf fixed repeated wire type 不正确")
-            val old = pushLimit(checkedLength())
-            if ((currentLimit - position) % width != 0) throw ParseException("protobuf packed fixed 字段长度不正确")
-            val result = ArrayList<T>()
-            while (!isAtEnd) result.add(readOne())
-            popLimit(old)
             return result
         }
 
