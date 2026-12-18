@@ -78,3 +78,70 @@ These two Kotlin fields were corrected in commit `f90eb4c837ea522419a16d49d0369c
 Android build workflow run **50224341793** was created for this source change and was queued at the time of this note. This is a code change, not yet a verified APK build or device test.
 
 The client-analysis workflow was also corrected in commit `ebbf4ad6ceecfa1c2f07cc7826f82c28429ae3d5` to use actual regex escapes in the type declaration extraction patterns. Its run is **50224293455**; it was still downloading the source APK when last checked.
+
+
+## Merged findings from the preceding client-analysis conversations
+
+This section consolidates the earlier client-side findings already recorded in the repository. These findings come from static inspection of the original APK / IL2CPP exports and workflow outputs; they are not live packet-capture evidence unless explicitly stated.
+
+### Original client identity and runtime configuration
+
+- Original package: `com.pwrd.zxback.laohu`; package metadata previously extracted as `versionName=0.1.40`, `versionCode=3`.
+- Unity IL2CPP metadata version 27; arm64 native library was available for dump/disassembly.
+- The startup path identified in the prior analysis is `Main.startInit()` (RVA `0x10CBA00`) -> `AssetUtils.LoadText(GameConfig.CONFIG_FILE, callback)` -> `UnityWebRequest.Get` / `DownloadHandler.text` -> `Main.<startInit>b__63_0` -> `GameConfig.ParseConfig(data)`.
+- `GameConfig.CONFIG_FILE` resolves to `Application.streamingAssetsPath + "/config.txt"`; the APK's readable `assets/config.txt` was extracted with SHA256 `6e3035e07529e26a6126cff2b9476f118529409520e7b9c207605cc84624fe6d`.
+- Values in that file: `SERVER_LIST_HOST=https://lb.zxgl.net/game/`, `SERVER_FOLDER=test`, `VERSION_CODE=0.1.251`, `ZONE=1`, `CHANNEL=intl`, `PlatformPath=android`, CDN `https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ`, `SERVICE_ID=4001`, `GM=true`.
+- A second file `assets/config.txt-e` was also readable and had the same host/service/zone/channel/CDN, but `VERSION_CODE=0.1.40` and no GM line. The active startup path explicitly names `config.txt`; selection of `config.txt-e` by another path remains unconfirmed.
+- A separate `Android_laohu_v4.7.31_1314.config` asset is not the file selected by the confirmed startup path. Its 640 Base64 characters decode to 480 bytes of opaque binary; the custom Base64 alphabet is standard, and the repeating-XOR helper using `Npc1536742893452` did not produce readable text. Do not assume that helper decrypts this asset.
+
+### HTTP server-list request family
+
+The original client contains URL templates based on `SERVER_LIST_HOST`:
+- `getVersion?serviceId=...`
+- `login?serviceId=...&uid=...&version=...` (with and without token)
+- `roleList?serviceId=...&uid=...&version=...`
+- `recommendServerList?serviceId=...&uid=...&version=...`
+- `getARecommendServer?serviceId=...&uid=...&version=...`
+- `selectServerList?serviceId=...&offset=...&pageSize=...&uid=...&version=...`
+- `serverMaintenanceInfo?serviceId=...&serverId=...&uid=...&clientIp=...`
+
+Additional previously recovered details:
+- `GameConfig.GetServerListUrl(offset,pageSize,uid,serviceId)` formats `selectServerList` with `VERSION_PACKAGE`; `VERSION_PACKAGE` was separately initialized to string `"0"` and is not the same as `VERSION_CODE`.
+- `Main.LoadWebFile` -> `GOEGame.WebTask.nextRequest` -> `AssetUtils.Get` -> `UnityWebRequest.Get` was identified as the request path; no custom authorization/header setup was found in that inspected path.
+- A credential-free request to `getVersion?serviceId=4001&version=0.1.251` returned `ret=0`, `version=0.1.269`, and a CDN update URL. Empty-UID probes to `selectServerList` and `recommendServerList` returned 403; `getARecommendServer` returned 404. Those probes do not establish that the endpoints are invalid or unavailable to a valid client session.
+- The actual live server-list response, selected game gateway IP/port, and exact runtime request sequence remain unconfirmed.
+
+### Client server data and TCP protocol evidence
+
+- The IL2CPP `GOEGame.ServerData` fields recovered earlier are `id`, `name`, `ip`, `port`, `recommend`, `status`, `platform`, `whiteliststatus`, `maintenanceNotice`, `type`, and `isDebug`.
+- `ServerDataMgr` exposes parsing paths named `ParseServerConfig`, `ParseRecommendConfig`, and `ParseMyServerConfig`.
+- The client network layer exposes `NetMod.Connect(string ip,int port)` and custom `GOEGame.TcpClient.Connect(string ip,int port)`; the service layer supplies/selects a server record and the game TCP layer connects to that record. The actual selected endpoint is not yet confirmed.
+- TCP framing constants recovered from the client: 4-byte length, 4-byte message ID, 8-byte header, `ENCRYPT=false`, 262144-byte receive buffer. Both header integers are big-endian; receive logic treats the first integer as total frame length and accepts values 8..262144. The complete send-side length convention still requires verification.
+- Payloads use protobuf-style `WriteTo(ICodedOutputStream)` / `MergeFrom(ICodedInputStream)`, `MessageBase.MessageID`, and `MsgParser`. The existence of an RC4 class elsewhere does not override the custom TCP class's explicit `ENCRYPT=false` declaration.
+
+### Original client server-selection callback chain
+
+The earlier CIL analysis resolved actual MethodDef calls (not just string hits):
+- `UI_LoginServer.OnSelectMyServer` (RID 83056, RVA `0x0052EA90`) directly calls `OnRefreshSelectServer` (RID 83057), checks instance field token `0x0400CEE9`, and when its condition passes calls `OnClickEnterBtn` (RID 83049).
+- `OnClickEnterBtn` (RID 83049, RVA `0x0052E948`) checks field `0x0400CEE9` for null and checks another field `0x0400CEEB`; it has early-return guards. This is evidence that entry is state-gated, not a simple unconditional TCP connect.
+- `OnRefreshSelectServer` (RID 83057, RVA `0x0052EAD0`) calls unresolved MemberRef tokens `0x0A002FBC` and `0x0A002FBD`, stores a result in `0x0400CEE9`, then branches on that field. The names/signatures of these MemberRefs and fields have not yet been resolved.
+- `OnSCLoginGateway` (RID 83059, RVA `0x0052EB9C`) also calls `OnSelectMyServer`, establishing reuse of the same callback chain after the gateway-login callback.
+- Two ILProject exports contain strings for `Request_ServerList/Recv_ServerList`, `Request_MyServerList/Recv_MyServerList`, `Request_RecommendServerList/Recv_RecommendServerList`, `ServerList_SelectServer`, `LoginServer Show`, and `UI-LoginServerList.prefab`. These are symbol/string evidence only; by themselves they do not prove call order or automatic-selection behavior.
+- Practical implication recorded earlier: only consider invoking the original callback chain after the one-server data source/list item is initialized and its original guards pass. Preserve manual selection when multiple servers exist. Do not directly force `curServerData` or call Connect without establishing these preconditions.
+
+### Client-analysis workflow result and evidence boundary
+
+- The newer client-analysis run **50224293455** completed with failure. APK download, config/metadata extraction, JADX, IL2CPP dump, and protocol-schema extraction steps all completed; the failure occurred at `Commit protocol schema report to branch`. The compact report step completed afterward. The exact push failure cause is still not established because a usable step log was not obtained.
+- The branch currently contains `analysis/client-protocol-message-schemas.txt` (533,279 bytes), but it includes broad substring search excerpts and reports `SCInitRoleDetailData` and `DHuman` as not found in the dump/metadata output. This file must not be treated as a complete or authoritative protocol schema. The workflow's extraction step being green only means the script ran; it does not prove that every requested type declaration was recovered.
+- The previous workflow correction commit `ebbf4ad6ceecfa1c2f07cc7826f82c28429ae3d5` corrected the declaration regex escapes. A subsequent workflow run still failed at the report-commit step, so the output retention/push issue remains separate from extraction.
+- The Android APK build run **50224341793** for commit `f90eb4c837ea522419a16d49d0369c28bd85f988` is now confirmed completed successfully, including permanent signing and private Release asset publication. The Actions artifact upload step was skipped because the repository artifact quota is exhausted. This verifies a CI build and Release upload, not installation or successful login on a physical device.
+- The two response corrections in that commit remain: 30102 server time is Unix milliseconds and timezone 8; 30208 timezone is 8.
+
+### Current integrated investigation order
+
+1. Resolve the unresolved original-client MemberRef/Field tokens in `OnRefreshSelectServer` and `OnClickEnterBtn`; trace when `OnSCLoginGateway` fires.
+2. Recover the actual call order and response parsing for `roleList`, `getARecommendServer`, `recommendServerList`, and `selectServerList`; keep empty-UID HTTP probes separate from authenticated behavior.
+3. Confirm TCP send-side frame length and recover the original client's message ID/handshake mapping.
+4. Compare Android 30209/30210 role initialization fields against the C# source and client IL2CPP types; the current schema dump does not yet contain authoritative `DHuman` / `SCInitRoleDetailData` declarations.
+5. Only after client call-order evidence is available, decide whether Android's default-role creation on TCP 30201 should change. The C# source does not auto-create on query, but that alone does not prove the original client expects that behavior.
+6. Diagnose the Actions report-commit failure independently; keep the already-built APK and client static-analysis findings clearly distinguished from on-device validation.
