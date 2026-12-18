@@ -24,11 +24,11 @@ class MoveSyncProtocolTest {
         val fields = ProtoWireRuntime.decode(MoveSyncProtocol.fromClient(1234L, input, 9876.5))
         assertEquals(1234L, ProtoWireRuntime.varint(fields, 1))
         assertEquals(9876.5, ProtoWireRuntime.double(fields, 6)!!, 0.0)
-        assertEquals(4, fields.count { it.number in 1..4 })
+        assertEquals(5, fields.count { it.number in 1..5 })
         assertTrue(fields.none { it.number == 5 })
-        val position = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 1)!!)
+        val position = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 2)!!)
         assertEquals(12.5f, ProtoWireRuntime.float(position, 1)!!)
-        val velocity = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 2)!!)
+        val velocity = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 3)!!)
         assertEquals(-2f, ProtoWireRuntime.float(velocity, 3)!!)
     }
 
