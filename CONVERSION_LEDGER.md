@@ -232,3 +232,12 @@
 - 同步修正 DatabaseManagerActivity.kt 中硬编码的数据库版本显示：schema 已升级至 v12，页面原先仍显示 v11，现更新为 v12；表数量仍为 11（新增的是列，不是表）。
 - 修复提交：6529d240fb4bb5d32062531b8c4c45921361f320；版本显示提交：0169d7eb8322616522616ab9cefaac6a0315ad14。
 - 状态：代码已推送，等待这两个新提交触发的 CI 与 APK 构建；未宣称构建成功或真机验证完成。
+
+ 
+### CSLogin UID/Token 解析移植（2026-12-19）
+ 
+- 对照原始 C# `ZxGame/Login.cs` 的 `HandleCSLogin`：字段 3 为 UID，字段 4 为 Token；其余字段按 protobuf wire type 0/1/2/5 跳过。原始 C# 仅解析 Token，没有验证 Token。
+- 新增 `CSLoginIdentity.kt`，使用已有 wire runtime 解码完整字段，保留 UID 默认 guest、忽略空 UID、读取 Token、跳过未知字段；日志只记录 token 是否存在，不记录 token 内容。
+- TCP 30101 handler 改为调用该解析器，账号建档行为不变；没有伪造密码认证或 token 校验。
+- 新增测试覆盖未知 wire type、UID/Token 读取、重复 UID、空包默认 guest。
+- 状态：代码已提交，等待 CI；尚未真机验证。
