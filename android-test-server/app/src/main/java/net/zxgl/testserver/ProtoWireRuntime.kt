@@ -313,8 +313,7 @@ internal object ProtoWireRuntime {
         private fun writeVarint(value: Long) = writeVarintTo(output, value)
     }
 
-    companion object {
-        private fun varintSize(input: Long): Int {
+    private fun varintSize(input: Long): Int {
             var value = input
             var count = 1
             while (value ushr 7 != 0L) {
@@ -362,8 +361,7 @@ internal object ProtoWireRuntime {
             require(contentSize >= 0) { "protobuf message size 非法" }
             return varintSize(contentSize.toLong()) + contentSize
         }
-        fun computeTagSize(fieldNumber: Int): Int = tagSize(fieldNumber)
-    }
+    fun computeTagSize(fieldNumber: Int): Int = tagSize(fieldNumber)
 
     private fun writeVarintTo(output: ByteArrayOutputStream, input: Long) {
         var value = input
