@@ -583,6 +583,16 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "CSAccountReconnect 拒绝：roleId=" + humanId + " result=" + resultCode)
                             }
                             send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
+                            if (resultCode == 0) {
+                                val roleId = checkNotNull(activeRoleId)
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, 2)
+                                    float32(4, currentHp)
+                                    int64(5, roleId)
+                                })
+                            }
                         }
                         CS_PING -> {
                             val sequence = Proto.readVarintField(payload, 1)?.toInt()
