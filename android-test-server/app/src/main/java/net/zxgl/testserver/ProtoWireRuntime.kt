@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -290,7 +291,14 @@ internal object ProtoWireRuntime {
         fun int64Array(number: Int, values: Iterable<Long>) { values.forEach { int64(number, it) } }
         fun stringArray(number: Int, values: Iterable<String>) { values.forEach { string(number, it) } }
 
+        val position: Int get() = output.size()
+
         fun toByteArray(): ByteArray = output.toByteArray()
+
+        fun writeTo(destination: OutputStream) {
+            output.writeTo(destination)
+            destination.flush()
+        }
 
         private fun varint(number: Int, value: Long) {
             tag(number, 0)
@@ -303,6 +311,58 @@ internal object ProtoWireRuntime {
         }
 
         private fun writeVarint(value: Long) = writeVarintTo(output, value)
+    }
+
+    companion object {
+        private fun varintSize(input: Long): Int {
+            var value = input
+            var count = 1
+            while (value ushr 7 != 0L) {
+                value = value ushr 7
+                count++
+            }
+            return count
+        }
+
+        private fun tagSize(fieldNumber: Int): Int {
+            require(fieldNumber in 1..MAX_FIELD_NUMBER) { "protobuf field number 非法" }
+            return varintSize(fieldNumber.toLong() shl 3)
+        }
+
+        fun computeBoolSize(fieldNumber: Int, value: Boolean): Int = tagSize(fieldNumber) + 1
+        fun computeDoubleSize(fieldNumber: Int, value: Double): Int = tagSize(fieldNumber) + 8
+        fun computeEnumSize(fieldNumber: Int, value: Int): Int = tagSize(fieldNumber) + varintSize(value.toLong())
+        fun computeEnumSizeNoTag(value: Int): Int = varintSize(value.toLong())
+        fun computeFloatSize(fieldNumber: Int, value: Float): Int = tagSize(fieldNumber) + 4
+        fun computeInt32Size(fieldNumber: Int, value: Int): Int = tagSize(fieldNumber) + varintSize(value.toLong())
+        fun computeInt32SizeNoTag(value: Int): Int = varintSize(value.toLong())
+        fun computeInt64Size(fieldNumber: Int, value: Long): Int = tagSize(fieldNumber) + varintSize(value)
+        fun computeInt64SizeNoTag(value: Long): Int = varintSize(value)
+        fun computeStringSize(fieldNumber: Int, value: String?): Int {
+            val size = value?.toByteArray(Charsets.UTF_8)?.size ?: 0
+            return tagSize(fieldNumber) + varintSize(size.toLong()) + size
+        }
+        fun computeStringSizeNoTag(value: String?): Int {
+            val size = value?.toByteArray(Charsets.UTF_8)?.size ?: 0
+            return varintSize(size.toLong()) + size
+        }
+        fun computeBytesSize(fieldNumber: Int, value: ByteArray?): Int {
+            val size = value?.size ?: 0
+            return tagSize(fieldNumber) + varintSize(size.toLong()) + size
+        }
+        fun computeBytesSizeNoTag(value: ByteArray?): Int {
+            val size = value?.size ?: 0
+            return varintSize(size.toLong()) + size
+        }
+        fun computeMessageSize(fieldNumber: Int, contentSize: Int): Int {
+            require(contentSize >= 0) { "protobuf message size 非法" }
+            return tagSize(fieldNumber) + varintSize(contentSize.toLong()) + contentSize
+        }
+        fun computeMessageSizeNoTag(contentSize: Int): Int {
+            require(contentSize >= 0) { "protobuf message size 非法" }
+            return varintSize(contentSize.toLong()) + contentSize
+        }
+        fun computeTagSize(fieldNumber: Int): Int = tagSize(fieldNumber)
     }
 
     private fun writeVarintTo(output: ByteArrayOutputStream, input: Long) {
