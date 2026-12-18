@@ -504,7 +504,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 )
             }
             val item = find("item_id = ?", arrayOf(requestedId.toString()))
-                ?: if (requestedId in 1..Int.MAX_VALUE.toLong()) find("item_sn = ?", arrayOf(requestedId.toString())) else null
+                ?: (if (requestedId in 1..Int.MAX_VALUE.toLong()) find("item_sn = ?", arrayOf(requestedId.toString())) else null)
                 ?: return null
             if (item.count < count) return null
             val remaining = item.count - count
