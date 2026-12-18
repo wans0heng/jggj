@@ -233,7 +233,9 @@ internal object ProtoWireRuntime {
                 while (!isAtEnd) result.add(readOne())
                 popLimit(old)
             } else {
-                if ((tag and 7L) != 0L) throw ParseException("protobuf repeated varint wire type 不正确")
+                // Match source CodedInputStream.ReadArray: only wire type 2 is
+                // treated as packed; every other wire type follows the unpacked
+                // single-value path, as in the original C# implementation.
                 result.add(readOne())
             }
             return result
