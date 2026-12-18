@@ -9,7 +9,7 @@ import org.json.JSONObject
  * Local HTTP gateway shim. The client patch redirects selected API calls to
  * 127.0.0.1:19011 using short paths (for example /login), while the bundled
  * SERVER_LIST_HOST path can still reach game-prefixed API aliases on port 8787.
- * This is a test gateway only; it does not authenticate platform accounts.
+ * Web-account password login is handled here; game TCP sessions still require a separate ticket handshake.
  */
 object ClientGatewayProtocol {
     private const val TEST_SERVER_ID = 1
