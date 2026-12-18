@@ -295,6 +295,30 @@ jobs:
                 report.append(line[:700])
           report.append("")
           report.append("Explicit IMessage/MessageBase implementer declarations: "+str(implementers))
+          # Independent namespace-state scan: namespace headers may be far from type headers.
+          report.append("\n===== COMPLETE GOEGame.Message NAMESPACE INVENTORY =====")
+          current_ns=""
+          all_game_types=[]
+          for i,line in enumerate(lines):
+            if line.startswith("// Namespace:"):
+              current_ns=line.split(":",1)[1].strip()
+            if "TypeDefIndex:" in line and re.search(r"\b(class|struct|interface)\b",line) and current_ns=="GOEGame.Message":
+              all_game_types.append((i,line))
+          report.append("GOEGame.Message type declarations: "+str(len(all_game_types)))
+          for i,decl in all_game_types:
+            report.append(decl)
+            for detail in lines[i+1:min(i+90,len(lines))]:
+              if "TypeDefIndex:" in detail: break
+              if re.search(r"MessageID|IMessage|WriteTo|MergeFrom|static |readonly |const |public .*{|private .*;",detail):
+                report.append(detail[:500])
+          report.append("\n===== MESSAGE REGISTRY FIELD CANDIDATES =====")
+          for i,line in enumerate(lines):
+            if re.search(r"\b(?:class|struct)\b",line) and re.search(r"MsgDef|MsgParser|TcpClient|Message",line,re.I):
+              block=lines[i:min(i+120,len(lines))]
+              hits=[x for x in block if re.search(r"static |readonly |Dictionary|IMessage|MessageBase|FieldInfo|Type\[|MessageID",x)]
+              if hits:
+                report.append(line)
+                report.extend(x[:500] for x in hits[:50])
           out.write_text("\n".join(report)+"\n")
           print("Wrote",out,"types",len(selected),"bytes",out.stat().st_size)
           PY
