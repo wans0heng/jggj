@@ -236,3 +236,77 @@ class ProtoWireRuntimeTest {
         assertTrue(reader.isAtEnd)
     }
 }
+
+
+    @Test
+    fun messageHeaderAndNoTagSizeCalculationsMatchSourceWriter() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.messageHeader(9, 300)
+        assertEquals(
+            ProtoWireRuntime.computeMessageSize(9, 300),
+            writer.position
+        )
+        assertEquals(
+            ProtoWireRuntime.computeMessageSizeNoTag(300),
+            ProtoWireRuntime.computeMessageSize(9, 300) - ProtoWireRuntime.computeTagSize(9)
+        )
+        assertEquals(ProtoWireRuntime.computeInt32SizeNoTag(-1), 10)
+        assertEquals(ProtoWireRuntime.computeEnumSizeNoTag(-1), 10)
+        assertEquals(ProtoWireRuntime.computeInt64SizeNoTag(-1L), 10)
+        assertEquals(
+            ProtoWireRuntime.computeStringSizeNoTag("测试"),
+            ProtoWireRuntime.computeStringSize(1, "测试") - ProtoWireRuntime.computeTagSize(1)
+        )
+        assertEquals(
+            ProtoWireRuntime.computeBytesSizeNoTag(byteArrayOf(1, 2)),
+            ProtoWireRuntime.computeBytesSize(1, byteArrayOf(1, 2)) - ProtoWireRuntime.computeTagSize(1)
+        )
+    }
+
+    @Test
+    fun lengthDelimitedDoubleArrayPreservesSingleReadSourceBehavior() {
+        val data = ByteArray(16)
+        java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putDouble(1.25).putDouble(2.5)
+        val reader = ProtoWireRuntime.Reader(data)
+        assertEquals(listOf(1.25), reader.readDoubleArray(10L))
+        assertEquals(8, reader.relativePosition)
+        assertEquals(2.5, reader.readDouble(), 0.0)
+    }
+
+    @Test
+    fun boolEnumAndInt64RepeatedFieldsSupportPackedAndUnpacked() {
+        val writer = ProtoWireRuntime.Writer()
+        writer.boolArray(1, listOf(true, false))
+        writer.packedInt64(2, listOf(128L, -1L))
+        writer.enumArray(3, listOf(4, 5))
+
+        val reader = ProtoWireRuntime.Reader(writer.toByteArray())
+        assertEquals(8L, reader.readTag())
+        assertEquals(listOf(true), reader.readBoolArray(8L))
+        assertEquals(8L, reader.readTag())
+        assertEquals(listOf(false), reader.readBoolArray(8L))
+        assertEquals(18L, reader.readTag())
+        assertEquals(listOf(128L, -1L), reader.readInt64Array(18L))
+        assertEquals(24L, reader.readTag())
+        assertEquals(listOf(4), reader.readEnumArray(24L))
+        assertEquals(24L, reader.readTag())
+        assertEquals(listOf(5), reader.readEnumArray(24L))
+        assertTrue(reader.isAtEnd)
+    }
+
+    @Test
+    fun writerWriteToFlushesDestinationLikeDotNetStream() {
+        var flushed = false
+        val destination = object : java.io.ByteArrayOutputStream() {
+            override fun flush() {
+                flushed = true
+                super.flush()
+            }
+        }
+        val writer = ProtoWireRuntime.Writer()
+        writer.string(1, "ok")
+        writer.writeTo(destination)
+        assertTrue(flushed)
+        assertTrue(destination.toByteArray().contentEquals(writer.toByteArray()))
+    }
