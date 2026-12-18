@@ -63,7 +63,7 @@ class DExterior {
         return w.toByteArray()
     }
 
-    fun mergeFrom(reader: ProtoWireRuntime.Reader) {
+    internal fun mergeFrom(reader: ProtoWireRuntime.Reader) {
         while (true) {
             when (reader.readTag() ?: return) {
                 8L -> { snValue = reader.readInt32(); hasSn = true }
