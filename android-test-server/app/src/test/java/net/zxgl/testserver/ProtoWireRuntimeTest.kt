@@ -2,6 +2,7 @@ package net.zxgl.testserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.Assert.assertThrows
 
@@ -142,9 +143,7 @@ class ProtoWireRuntimeTest {
         val reader = ProtoWireRuntime.Reader(encoded)
         assertEquals(maxFieldTag, reader.readTag())
 
-        assertThrows(ProtoWireRuntime.ParseException::class.java) {
-            ProtoWireRuntime.Reader(byteArrayOf(0)).readTag()
-        }
+        assertNull(ProtoWireRuntime.Reader(byteArrayOf(0)).readTag())
     }
 
     @Test
