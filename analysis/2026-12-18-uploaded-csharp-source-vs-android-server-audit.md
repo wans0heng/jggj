@@ -62,3 +62,19 @@ Workflow run **50222618783** completed with conclusion **failure**:
 ## Security handling note
 
 The uploaded archive includes a file named `gateway.pfx`. It was not opened, copied into the repository, or otherwise used in this analysis. Treat it as a potentially sensitive private-key/certificate file; do not commit it or publish it. The archive also includes build outputs and `bin/obj` trees; only selected source and protocol files should be used for ongoing analysis.
+
+
+## Follow-up: two confirmed login-response field corrections
+
+A direct comparison of the uploaded C# handlers and the current Kotlin response builders found two concrete mismatches:
+
+- C# `Login.cs` sets `SCLogin.ServerTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` and `TimeZone = 8`. Kotlin `scLogin()` previously sent seconds (`currentTimeMillis()/1000`) and timezone 0.
+- C# `HandleCharLogin` sends `SCCharacterLogin.Result = 0` and `ServerTimeZone = 8` on success. Kotlin `scCharacterLogin()` previously sent timezone 0.
+
+These two Kotlin fields were corrected in commit `f90eb4c837ea522419a16d49d0369c28bd85f988`:
+- 30102 field 4 now uses Unix milliseconds; field 5 is 8.
+- 30208 field 3 is now 8.
+
+Android build workflow run **50224341793** was created for this source change and was queued at the time of this note. This is a code change, not yet a verified APK build or device test.
+
+The client-analysis workflow was also corrected in commit `ebbf4ad6ceecfa1c2f07cc7826f82c28429ae3d5` to use actual regex escapes in the type declaration extraction patterns. Its run is **50224293455**; it was still downloading the source APK when last checked.
