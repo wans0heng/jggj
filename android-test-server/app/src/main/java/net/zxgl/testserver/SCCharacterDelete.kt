@@ -13,7 +13,7 @@ class SCCharacterDelete {
     val serializedSize:Int get()=ProtoWireRuntime.Writer().also{writeTo(it)}.position
     private fun writeTo(w:ProtoWireRuntime.Writer){if(hasResult)w.int32(1,resultValue);if(hasId)w.int64(2,idValue);if(hasSurviveTime)w.int64(3,surviveTimeValue)}
     fun toByteArray():ByteArray{check(isInitialized);return ProtoWireRuntime.Writer().also{writeTo(it)}.toByteArray()}
-    fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:break){8L->{resultValue=r.readInt32();hasResult=true};16L->{idValue=r.readInt64();hasId=true};24L->{surviveTimeValue=r.readInt64();hasSurviveTime=true};else->{}};check(isInitialized)}
+    internal fun mergeFrom(r:ProtoWireRuntime.Reader){while(true)when(r.readTag()?:break){8L->{resultValue=r.readInt32();hasResult=true};16L->{idValue=r.readInt64();hasId=true};24L->{surviveTimeValue=r.readInt64();hasSurviveTime=true};else->{}};check(isInitialized)}
     fun clearSerializedSize(){}
     fun reset(){hasResult=false;hasId=false;hasSurviveTime=false}
     companion object{fun parseFrom(b:ByteArray)=SCCharacterDelete().also{it.mergeFrom(ProtoWireRuntime.Reader(b))}}
