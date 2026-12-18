@@ -144,6 +144,12 @@ public sealed class MainActivity : Activity
             ServerLog.Info(_autoStartAfterBoot.Checked ? "已启用开机自动启动（需系统允许后台启动）" : "已关闭开机自动启动");
         };
         settings.AddView(_autoStartAfterBoot);
+        var resourcePath = ServerPreferences.GetResourceDirectory(this);
+        AddText(settings, string.IsNullOrWhiteSpace(resourcePath) ? "客户端资源目录：尚未选择（当前会回退到服务端 Content）" : "客户端资源目录：" + resourcePath, 11, Muted, false);
+        var chooseResources = ActionButton("选择客户端资源目录", Color.Rgb(37, 49, 69));
+        chooseResources.TextSize = 13;
+        chooseResources.Click += (_, _) => BeginChooseResourceDirectory();
+        settings.AddView(chooseResources, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(46)));
         _batterySettings = ActionButton(GetBatteryOptimizationLabel(), Color.Rgb(37, 49, 69));
         _batterySettings.TextSize = 13;
         _batterySettings.Click += (_, _) => OpenBatteryOptimizationSettings();
@@ -336,6 +342,81 @@ public sealed class MainActivity : Activity
             _stop.Text = busy && !_expectedServiceActive ? "正在停止…" : "停止服务";
             _stop.Alpha = _stop.Enabled ? 1f : 0.55f;
         }
+    }
+
+
+    private void BeginChooseResourceDirectory()
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(30) && !global::Android.OS.Environment.IsExternalStorageManager())
+        {
+            new AlertDialog.Builder(this)
+                .SetTitle("需要文件访问权限")
+                .SetMessage("与 5.2 Kotlin 版一致，8787 需要读取你选择的共享存储资源目录。请先允许此应用管理所有文件。")
+                .SetNegativeButton("取消", (s, e) => { })
+                .SetPositiveButton("打开设置", (s, e) =>
+                {
+                    try { StartActivity(new Intent(Android.Provider.Settings.ActionManageAppAllFilesAccessPermission)); }
+                    catch { StartActivity(new Intent(Android.Provider.Settings.ActionManageAllFilesAccessPermission)); }
+                }).Show();
+            return;
+        }
+
+        var externalRoot = global::Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath
+            ?? throw new InvalidOperationException("无法读取共享存储根目录");
+        var saved = ServerPreferences.GetResourceDirectory(this);
+        var start = !string.IsNullOrWhiteSpace(saved) && Directory.Exists(saved)
+            ? saved! : externalRoot;
+        ShowResourceDirectoryPicker(start, externalRoot);
+    }
+
+    private void ShowResourceDirectoryPicker(string path, string externalRoot)
+    {
+        var rootPath = Path.GetFullPath(externalRoot);
+        var current = Path.GetFullPath(path);
+        if (!current.StartsWith(rootPath, StringComparison.Ordinal))
+            current = rootPath;
+
+        string[] directories;
+        try
+        {
+            directories = Directory.GetDirectories(current)
+                .Where(x => (File.GetAttributes(x) & FileAttributes.ReparsePoint) == 0)
+                .OrderBy(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch (Exception ex)
+        {
+            new AlertDialog.Builder(this).SetTitle("无法读取目录")
+                .SetMessage(ex.Message).SetPositiveButton("确定", (s, e) => { }).Show();
+            return;
+        }
+
+        var labels = new List<string>();
+        var targets = new List<string>();
+        if (!string.Equals(current, rootPath, StringComparison.Ordinal))
+        {
+            labels.Add("⬆ 返回上级目录");
+            targets.Add(Directory.GetParent(current)?.FullName ?? rootPath);
+        }
+        foreach (var directory in directories)
+        {
+            labels.Add("📁 " + Path.GetFileName(directory));
+            targets.Add(directory);
+        }
+
+        var builder = new AlertDialog.Builder(this)
+            .SetTitle("浏览资源目录\n" + current)
+            .SetItems(labels.ToArray(), (s, e) => ShowResourceDirectoryPicker(targets[e.Which], rootPath))
+            .SetNegativeButton("取消", (s, e) => { })
+            .SetPositiveButton("选择当前目录", (s, e) =>
+            {
+                ServerPreferences.SetResourceDirectory(this, current);
+                ServerLog.Info("已设置客户端资源目录：" + current);
+                new AlertDialog.Builder(this).SetTitle("资源目录已保存")
+                    .SetMessage(current + "\n\n下次启动 8787 时将从此目录生成 filelist.txt 和 update.txt，并提供客户端资源下载。")
+                    .SetPositiveButton("确定", (s2, e2) => { }).Show();
+            });
+        builder.Show();
     }
 
     private string GetBatteryOptimizationLabel()
