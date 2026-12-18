@@ -285,7 +285,7 @@ jobs:
           report.append("Selected message-related declarations (all namespaces): "+str(len(selected)))
           implementers=0
           for ns,decl,block in selected:
-            if re.search(r":.*(?:\bIMessage\b|\bMessageBase\b|\bIMessageBase\b)",decl):
+            if any(token in decl for token in (": IMessage", ": MessageBase", ": IMessageBase")):
               implementers+=1
             report += ["", "===== "+(ns or "(namespace unresolved)")+" =====", decl]
             # Keep static field inventories (possible MsgDef registries), IDs, and protobuf methods.
@@ -780,8 +780,15 @@ jobs:
             lines += ["",f"===== {name} =====",f"Address: {addr} (0x{addr:x})",
                       "Signature: "+e.get("Signature",""),
                       "TypeSignature: "+e.get("TypeSignature","")]
+            span=0x180
+            if n.endswith("MsgParser$Parse"):
+              span=0x2000
+            elif n.endswith("TcpClient$InitAllMsgType"):
+              span=0x1000
+            elif n.endswith(("TcpClient$DealMessage","TcpClient$WriteBuffer","TcpClient$PushPackage")):
+              span=0x800
             p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",
-                              f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x180:x}",str(lib)],
+                              f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+span:x}",str(lib)],
                              capture_output=True,text=True)
             lines.append(p.stdout[:14000] if p.returncode==0 else "objdump failed: "+p.stderr[:1500])
           dis.write_text("\n".join(lines)+"\n")
