@@ -592,3 +592,13 @@
 - 同步修改注册页 HTML minlength/maxlength/pattern/placeholder、GameDatabase.registerWebAccount 服务端验证，以及 ClientGatewayProtocol 登录参数验证，确保注册与登录边界一致。
 - 新增短账号/短密码表单解析回归测试。现有已注册账号的用户名/密码不被迁移或修改；长度调整只影响新注册和后续登录输入校验。6 位密码仅建议用于隔离本地测试环境，公网环境应启用 HTTPS 并使用更强密码。
 - 本次提交后等待 CI；不代表设备端已安装验证。
+
+
+### 2026-12-19：记录原版客户端 GET /game/login 请求结构（脱敏）
+
+- 用户真机日志显示注册成功（POST /api/register -> 201），版本接口 GET /game/getVersion -> 200；随后客户端连续请求 GET /game/login，均返回 405。
+- 资源 HTTP 8787 与登录网关 19011 共用 ClientGatewayProtocol；日志前缀 HTTP 表明这批 /game/login 请求进入 8787 路由。当前 /login 仅允许 POST username/password，因此与原版客户端当前 GET 行为不兼容。
+- 不直接开放 GET 密码登录：查询字符串会进入 URL、代理/浏览器历史及日志等暴露面；也不恢复 UID 免密。先增加仅记录 GET 查询参数字段名、重复数量和值长度的脱敏诊断，不记录任何参数值，仍返回 405。
+- 诊断提交：c68f26d83c0b9c371765dbe94a9b1ecbcadd7d2b。
+- 下一步根据脱敏字段结构和原版客户端请求构造代码确认 GET 的真实字段语义；若 GET 实际携带密码，应设计兼容且不把密码留在 URL 的安全迁移方案；若是 SDK token/UID，则不得把它当作网页密码或无条件签发票据。
+- 状态：诊断代码已提交，待 CI；真机重测尚未完成。
