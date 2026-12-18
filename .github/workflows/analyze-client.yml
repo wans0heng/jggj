@@ -491,7 +491,7 @@ jobs:
             # method name (e.g. TcpClient$InitAllMsgType), while some dump
             # outputs and our target list use a single "$". Normalize only
             # this separator for matching; retain the raw symbol for reporting.
-            name=raw_name.replace("$","$")
+            name=raw_name.replace("$$","$")
             if any(name==t or name.startswith(t+"$") for t in targets):
               matched_names.append(raw_name)
               addr=item.get("Address")
@@ -584,7 +584,7 @@ jobs:
             raw_name=e["Name"]
             # Normalize Il2CppDumper's declaring-type/method "$" separator
             # before matching MsgParser$Parse and related method-name needles.
-            n=raw_name.replace("$","$")
+            n=raw_name.replace("$$","$")
             if any(k in n for k in ("InitAllMsgType","get_MessageID","MsgParser$Parse")):
               targets.setdefault(e["Address"],[]).append((raw_name,e.get("Signature","")))
           lines=["# Native cross-reference scan: message registration / IDs",
