@@ -1530,57 +1530,57 @@ JADX java files: 11807
 17: import com.pwrd.j256.ormlite.stmt.StatementExecutor;
 18: import com.pwrd.j256.ormlite.stmt.UpdateBuilder;
 19: import com.pwrd.j256.ormlite.stmt.Where;
-160:     @Override // com.pwrd.j256.ormlite.dao.Dao
-161:     public UpdateBuilder<T, ID> updateBuilder() {
-162:         checkForInitialized();
-162:         checkForInitialized();
-163:         return new UpdateBuilder<>(this.databaseType, this.tableInfo, this);
-164:     }
-240:     @Override // com.pwrd.j256.ormlite.dao.Dao
-241:     public Dao.CreateOrUpdateStatus createOrUpdate(T data) throws SQLException {
-242:         if (data == null) {
-242:         if (data == null) {
-243:             return new Dao.CreateOrUpdateStatus(false, false, 0);
-244:         }
-247:             int numRows = create(data);
-248:             return new Dao.CreateOrUpdateStatus(true, false, numRows);
-249:         }
-249:         }
-250:         int numRows2 = update(data);
-251:         return new Dao.CreateOrUpdateStatus(false, true, numRows2);
-250:         int numRows2 = update(data);
-251:         return new Dao.CreateOrUpdateStatus(false, true, numRows2);
-252:     }
-254:     @Override // com.pwrd.j256.ormlite.dao.Dao
-255:     public int update(T data) throws SQLException {
-256:         checkForInitialized();
-261:         try {
-262:             return this.statementExecutor.update(connection, data, this.objectCache);
-263:         } finally {
-268:     @Override // com.pwrd.j256.ormlite.dao.Dao
-269:     public int updateId(T data, ID newId) throws SQLException {
-270:         checkForInitialized();
-275:         try {
-276:             return this.statementExecutor.updateId(connection, data, newId, this.objectCache);
-277:         } finally {
-282:     @Override // com.pwrd.j256.ormlite.dao.Dao
-283:     public int update(PreparedUpdate<T> preparedUpdate) throws SQLException {
-284:         checkForInitialized();
-286:         try {
-287:             return this.statementExecutor.update(connection, preparedUpdate);
-288:         } finally {
-540:     @Override // com.pwrd.j256.ormlite.dao.Dao
-541:     public int updateRaw(String statement, String... arguments) throws SQLException {
-542:         checkForInitialized();
-545:             try {
-546:                 int iUpdateRaw = this.statementExecutor.updateRaw(connection, statement, arguments);
-547:                 this.connectionSource.releaseConnection(connection);
-547:                 this.connectionSource.releaseConnection(connection);
-548:                 return iUpdateRaw;
-549:             } catch (SQLException e) {
-549:             } catch (SQLException e) {
-550:                 throw SqlExceptionUtil.create("Could not run raw update statement " + statement, e);
-551:             }
+129:     @Override // com.pwrd.j256.ormlite.dao.Dao
+130:     public UpdateBuilder<T, ID> updateBuilder() {
+131:         checkForInitialized();
+131:         checkForInitialized();
+132:         return new UpdateBuilder<>(this.databaseType, this.tableInfo, this);
+133:     }
+209:     @Override // com.pwrd.j256.ormlite.dao.Dao
+210:     public Dao.CreateOrUpdateStatus createOrUpdate(T data) throws SQLException {
+211:         if (data == null) {
+211:         if (data == null) {
+212:             return new Dao.CreateOrUpdateStatus(false, false, 0);
+213:         }
+216:             int numRows = create(data);
+217:             return new Dao.CreateOrUpdateStatus(true, false, numRows);
+218:         }
+218:         }
+219:         int numRows2 = update(data);
+220:         return new Dao.CreateOrUpdateStatus(false, true, numRows2);
+219:         int numRows2 = update(data);
+220:         return new Dao.CreateOrUpdateStatus(false, true, numRows2);
+221:     }
+223:     @Override // com.pwrd.j256.ormlite.dao.Dao
+224:     public int update(T data) throws SQLException {
+225:         checkForInitialized();
+230:         try {
+231:             return this.statementExecutor.update(connection, data, this.objectCache);
+232:         } finally {
+237:     @Override // com.pwrd.j256.ormlite.dao.Dao
+238:     public int updateId(T data, ID newId) throws SQLException {
+239:         checkForInitialized();
+244:         try {
+245:             return this.statementExecutor.updateId(connection, data, newId, this.objectCache);
+246:         } finally {
+251:     @Override // com.pwrd.j256.ormlite.dao.Dao
+252:     public int update(PreparedUpdate<T> preparedUpdate) throws SQLException {
+253:         checkForInitialized();
+255:         try {
+256:             return this.statementExecutor.update(connection, preparedUpdate);
+257:         } finally {
+509:     @Override // com.pwrd.j256.ormlite.dao.Dao
+510:     public int updateRaw(String statement, String... arguments) throws SQLException {
+511:         checkForInitialized();
+514:             try {
+515:                 int iUpdateRaw = this.statementExecutor.updateRaw(connection, statement, arguments);
+516:                 this.connectionSource.releaseConnection(connection);
+516:                 this.connectionSource.releaseConnection(connection);
+517:                 return iUpdateRaw;
+518:             } catch (SQLException e) {
+518:             } catch (SQLException e) {
+519:                 throw SqlExceptionUtil.create("Could not run raw update statement " + statement, e);
+520:             }
 
 ===== analysis-output/jadx/sources/com/pwrd/j256/ormlite/dao/ReferenceObjectCache.java =====
 86:     @Override // com.pwrd.j256.ormlite.dao.ObjectCache

@@ -1,0 +1,3 @@
+Targeted IL2CPP ARM64 disassembly
+Address values are taken directly from Il2CppDumper script.json.
+No exact target methods found in script.json.
