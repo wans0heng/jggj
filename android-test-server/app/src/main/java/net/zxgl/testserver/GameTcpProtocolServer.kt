@@ -1239,7 +1239,12 @@ class GameTcpProtocolServer(
                             ServerLog.add(context, "处理 CSClientPatchTest：sequence=$sequence textLength=${requestText.length}")
                             send(output, SC_CLIENT_PATCH_TEST, scClientPatchTest(sequence))
                         }
-                        else -> ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId")
+                        else -> {
+                            // Keep unknown-message diagnostics useful for protocol discovery without logging unbounded payloads.
+                            val payloadHex = payload.take(32).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                            val truncated = if (payload.size > 32) "..." else ""
+                            ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId payload=${payload.size} bytes hex=$payloadHex$truncated")
+                        }
                     }
                 }
             } catch (e: Exception) {
