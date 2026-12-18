@@ -23,7 +23,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip python3 llvm
+          sudo apt-get install -y unzip python3 binutils-aarch64-linux-gnu
       - name: Download exact client and metadata dumper
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -56,8 +56,13 @@ jobs:
       - name: Resolve native method owners of exact AssetMod TypeInfo loads
         run: |
           set -euo pipefail
+          set +e
           dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump
-          llvm-objdump -d --demangle work/libil2cpp.so > work/disassembly.txt
+          dumper_exit=$?
+          set -e
+          echo "Il2CppDumper exit=$dumper_exit (it may exit 134 after generating output because it calls Console.ReadKey in a non-interactive runner)"
+          test -s work/dump/dump.cs
+          aarch64-linux-gnu-objdump -d work/libil2cpp.so > work/disassembly.txt
           python3 - <<'PY'
           import re,glob
           targets=[0x10cae04,0x10cb2f4,0x10cb324,0x10ebd24,0x10ebd38,0x10ec160,0x10ec174]
