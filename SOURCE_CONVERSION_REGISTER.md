@@ -95,3 +95,11 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `GameDatabase.sellNpcItems` 在单事务内扣除多个持久化itemId物品、增加1103铜钱并写入npc_shop出售账本；任何溢出异常回滚整批。
 - `GameDatabase.restoreNpcSale` 在单事务内校验出售记录和铜钱，恢复背包物品、扣除1103铜钱并减少出售账本；不足余额、超额赎回、堆叠空间不足均回滚。
 - `GameTcpProtocolServer`改用以上原子API，仍以stateLock串行处理同一服务进程中的请求。
+
+
+
+### 2026-12-19 NPC物品配置全量来源核对
+
+- 新确认源文件 `ZxGame/data/items.tsv` 有2991条唯一记录，列映射为 `sn→Sn`、`overlap→Overlap`、`recover_key→RecoverKey`、`recover_value→RecoverValue`、`quality→Quality`，与 `GameConf.cs::ItemInfo` 初始化代码逐项一致。
+- Kotlin `ItemRecoveryCatalog.kt` 和 `ItemRecoveryCatalogTest.kt` 已扩展到五列配置解析；`GameDatabase.sellNpcItems` 可接收源品质映射，`GameTcpProtocolServer.kt` 的赎回堆叠上限查询改为使用该Catalog。
+- 完整2991行资产本轮尚未进入Android assets；运行时保留旧271行回收价资产兼容。当前数据覆盖不等于2991行已加载，状态仍为partial。
