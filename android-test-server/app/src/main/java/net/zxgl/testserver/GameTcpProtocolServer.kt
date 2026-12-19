@@ -2267,7 +2267,7 @@ class GameTcpProtocolServer(
 
 
     private fun isPartyMessage(id: Int): Boolean = id in setOf(
-        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 30653, 30620, 30629, 30630, 30667, 30669, 61409
+        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 30653, 30620, 30629, 30630, 30667, 30669, 30679, 30681, 30683, 30685, 30689, 30691, 30693, 30554, 61409
     )
 
     private fun persistPartyLedger() {
@@ -2284,6 +2284,7 @@ class GameTcpProtocolServer(
             int64(1, team.id); int64(2, roleId); int32(3, level); string(4, name)
             int32(9, index); int32(10, if (peer != null && !peer.socket.isClosed) 1 else 0)
             int32(11, if (roleId == team.leaderId) 3 else team.followStates[roleId] ?: 0)
+            int32(12, team.voiceStates[roleId] ?: 1)
             float32(13, peer?.hp ?: 150f); float32(14, peer?.maxHp ?: 150f); int32(15, profession)
         }
     }
@@ -2292,7 +2293,9 @@ class GameTcpProtocolServer(
         bytes(1, Proto.message {
             int64(1, team.id); int64(2, team.leaderId); bool(3, team.applyAuto)
             int32(4, team.goalSn); int32(5, 5); int32(8, team.minLevel); int32(9, team.maxLevel)
-            bool(10, team.openRobot); string(13, team.name); string(14, team.password)
+            bool(10, team.openRobot); int32(11, team.teamType)
+            team.viceLeaders.forEach { int64(12, it) }
+            string(13, team.name); string(14, team.password)
         })
         team.members.forEachIndexed { index, roleId -> bytes(2, partyMemberPayload(team, roleId, index + 1)) }
     }
@@ -2611,6 +2614,79 @@ class GameTcpProtocolServer(
                     val updated = team?.let { partyLedger.setAutoMatch(it.id, roleId, false, null) }
                     if (updated != null) persistPartyLedger()
                     send(output, 30670, Proto.message { int32(1, type); int32(2, goal) })
+                }
+                30679, 30689 -> {
+                    val type = if (messageId == 30679) 1 else 0
+                    val before = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = before?.let { partyLedger.changeTeamType(it.id, roleId, type) }
+                    if (updated != null) {
+                        persistPartyLedger()
+                        val body = Proto.message { bytes(1, partyTeamInfo(updated)) }
+                        val responseId = if (type == 1) 30680 else 30690
+                        updated.members.forEach { sendPartyToRole(it, responseId, body) }
+                        pushPartyPanel(updated)
+                    }
+                }
+                30681 -> {
+                    val team = partyLedger.teamFor(roleId)
+                    val now = System.currentTimeMillis() / 1000L
+                    val updated = team?.let { partyLedger.startReady(it.id, roleId, now, 30) }
+                    if (updated != null) {
+                        persistPartyLedger()
+                        val name = onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name ?: "侠客$roleId"
+                        val body = Proto.message { string(1, name) }
+                        updated.members.forEach { sendPartyToRole(it, 30682, body) }
+                    }
+                }
+                30691 -> {
+                    val agree = (Proto.readVarintField(payload, 1) ?: 0L) != 0L
+                    val team = partyLedger.teamFor(roleId)
+                    val updated = team?.let { partyLedger.replyReady(it.id, roleId, agree) }
+                    if (updated != null) {
+                        persistPartyLedger()
+                        val body = Proto.message { int64(1, roleId); bool(2, agree) }
+                        updated.members.forEach { sendPartyToRole(it, 30692, body) }
+                    }
+                }
+                30683, 30685 -> {
+                    val memberId = Proto.readVarintField(payload, 1) ?: 0L
+                    val promote = messageId == 30683
+                    val team = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = team?.let { partyLedger.promoteVice(it.id, roleId, memberId, promote, 2) }
+                    if (updated != null) {
+                        persistPartyLedger()
+                        val body = Proto.message { int64(1, memberId) }
+                        val responseId = if (promote) 30684 else 30686
+                        updated.members.forEach { sendPartyToRole(it, responseId, body) }
+                        pushPartyPanel(updated)
+                    }
+                }
+                30693 -> {
+                    val state = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                    val team = partyLedger.teamFor(roleId)
+                    val updated = team?.let { partyLedger.setVoice(it.id, roleId, state) }
+                    if (updated != null) {
+                        persistPartyLedger()
+                        val body = Proto.message { int64(1, roleId); int32(2, state) }
+                        updated.members.forEach { sendPartyToRole(it, 30694, body) }
+                        pushPartyPanel(updated)
+                    }
+                }
+                30554 -> {
+                    val teamId = Proto.readVarintField(payload, 1) ?: 0L
+                    val team = partyLedger.team(teamId)
+                    if (team == null) send(output, 30555, ByteArray(0))
+                    else {
+                        val leaderName = onlinePeers[team.leaderId]?.name
+                            ?: database.findRoleById(team.leaderId)?.name.orEmpty()
+                        send(output, 30555, Proto.message {
+                            bytes(1, Proto.message {
+                                int64(1, team.id); string(2, team.name); int64(3, team.leaderId)
+                                int32(4, 0); team.members.forEach { int64(5, it) }
+                                int32(6, team.members.count { onlinePeers[it] != null }); string(7, leaderName)
+                            })
+                        })
+                    }
                 }
                 30635 -> {
                     // Source Party.cs: CSTeamSettings request fields 1..4, 8..10;
