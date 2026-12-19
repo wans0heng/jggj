@@ -249,6 +249,7 @@ class GameTcpProtocolServer(
         sockets.clear()
         onlineRoleSockets.clear()
         onlinePeers.clear()
+        onlineMonsterViews.clear()
         synchronized(monsterWorldLock) {
             monsterHp.clear()
             deadMonsterIds.clear()
