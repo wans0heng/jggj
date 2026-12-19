@@ -152,7 +152,7 @@ class PartyLedgerTest {
         val enabled = ledger.setAutoAccept(second.id, 110, true)!!
         assertFalse(101L in enabled.members)
         assertEquals(5, enabled.members.size)
-        assertTrue(101L in enabled.applicants)
+        assertFalse(101L in enabled.applicants) // apply() rejects roles already belonging to another party.
         assertTrue(115L in enabled.applicants)
     }
 
