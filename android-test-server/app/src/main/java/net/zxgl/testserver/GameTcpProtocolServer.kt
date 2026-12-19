@@ -273,6 +273,8 @@ class GameTcpProtocolServer(
     private val unionMailLock = Any()
     private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
+    // Authoritative monster HP/death/respawn/AI state is shared by all sessions in a scene.
+    private val sceneMonsterRuntime = SceneMonsterRuntime()
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
     private val dropIdSequence = AtomicLong(1_000_000L)
 
@@ -457,21 +459,23 @@ class GameTcpProtocolServer(
                 }
                 val candidates = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
                     .filter { it.spawnSn.toLong() !in sentMonsterIds }
-                // Each connection owns its own HP/death/respawn/AI state, as in C# Session.
-                val addMonsters = synchronized(monsterStateLock) {
-                    candidates.filter { spawn ->
-                        val id = spawn.spawnSn.toLong()
-                        if (deadMonsterIds.contains(id)) return@filter false
-                        monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
-                        monsterAiStates[id] = MonsterAiPolicy.State(
-                            spawn.x, spawn.z, spawn.x, spawn.z,
-                            nextActionAtMs = System.currentTimeMillis() + kotlin.random.Random.Default.nextLong(600L, 6_000L)
-                        )
-                        true
-                    }
+                // View membership is session-local; the monster runtime itself is scene-global.
+                val addMonsters = candidates.filter { spawn ->
+                    val id = spawn.spawnSn.toLong()
+                    val shared = sceneMonsterRuntime.ensure(
+                        SceneMonsterRuntime.Spawn(currentSceneSn, id, spawn.level, spawn.x, spawn.z),
+                        System.currentTimeMillis()
+                    )
+                    if (shared.dead) return@filter false
+                    monsterHp[id] = shared.hp
+                    sceneMonsterRuntime.aiState(currentSceneSn, id)?.let { monsterAiStates[id] = it }
+                    true
                 }
                 addMonsters.forEach { sentMonsterIds.add(it.spawnSn.toLong()) }
-                if (addMonsters.isNotEmpty()) send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters))
+                if (addMonsters.isNotEmpty()) {
+                    val hpById = addMonsters.mapNotNull { spawn -> sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())?.let { spawn.spawnSn.toLong() to it.hp } }.toMap()
+                    send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters, hpById))
+                }
                 return addMonsters.size to removeIds.size
             }
 
@@ -601,25 +605,23 @@ class GameTcpProtocolServer(
                 // Formula 1003: max(minDamage, max(0, attack - defense + skillAttack)).
                 val attack = 15f + equipmentAttack
                 val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(attack - defense + skillAttack).toInt()))
-                // Serialize concurrent hits within this TCP session; other sessions own independent monster HP/death state.
-                val transition = synchronized(monsterStateLock) {
-                    val hp = monsterHp[targetId] ?: return@synchronized null
-                    val updatedHp = maxOf(0f, hp - damage)
-                    if (updatedHp > 0f) monsterHp[targetId] = updatedHp else {
-                        monsterHp.remove(targetId)
-                        deadMonsterIds.add(targetId)
-                        monsterRespawnAt[targetId] = System.currentTimeMillis() + 25_000L
-                    }
-                    Triple(hp, updatedHp, updatedHp <= 0f)
-                } ?: return
-                val newHp = transition.second
+                // All clients damage the same scene-owned monster entity.
+                val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now) ?: return
+                val newHp = transition.hp
+                monsterHp[targetId] = newHp
+                if (transition.killedNow) {
+                    deadMonsterIds.add(targetId)
+                    monsterRespawnAt[targetId] = now + 25_000L
+                }
                 val hpUpdate = Proto.message {
                     int64(1, targetId)
                     int32(2, 2)
                     float32(4, newHp)
                     int64(5, roleId)
                 }
-                send(output, SC_UPDATE_HP, hpUpdate)
+                val hitSpawn = monsterById[targetId]
+                if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_UPDATE_HP, hpUpdate)
+                else send(output, SC_UPDATE_HP, hpUpdate)
                 val effect = Proto.message {
                     int32(1, 1)
                     int32(2, 0)
@@ -635,7 +637,8 @@ class GameTcpProtocolServer(
                     int64(3, roleId)
                     bytes(4, effect)
                 }
-                send(output, SC_MAGIC_EFFECT, effectUpdate)
+                if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_MAGIC_EFFECT, effectUpdate)
+                else send(output, SC_MAGIC_EFFECT, effectUpdate)
                 ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
                 if (newHp <= 0f) {
                     val spawn = monsterById[targetId]
@@ -657,7 +660,10 @@ class GameTcpProtocolServer(
                         try {
                             Thread.sleep(1500L)
                             val leavePayload = scSceneObjectLeaveView(listOf(targetId))
-                            if (sentMonsterIds.remove(targetId)) {
+                            val killedSpawn = monsterById[targetId]
+                            if (killedSpawn != null) {
+                                broadcastMonsterMessage(currentSceneSn, killedSpawn, null, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload, radius = 130f, visibilityMonsterId = targetId, visibilityAdded = false)
+                            } else if (sentMonsterIds.remove(targetId)) {
                                 send(output, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload)
                             }
                         } catch (_: Exception) { }
@@ -3140,7 +3146,7 @@ class GameTcpProtocolServer(
         ids.forEach { int64(2, it) }
     }
 
-    private fun scSceneObjectEnterView(monsters: List<SceneMonsterSpawn>): ByteArray = Proto.message {
+    private fun scSceneObjectEnterView(monsters: List<SceneMonsterSpawn>, currentHpBySpawn: Map<Long, Float> = emptyMap()): ByteArray = Proto.message {
         monsters.forEach { spawn ->
             val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
             val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
@@ -3154,7 +3160,7 @@ class GameTcpProtocolServer(
                 int32(6, spawn.level)
                 int32(8, 2)
                 float32(10, maxHp)
-                float32(11, maxHp)
+                float32(11, currentHpBySpawn[spawn.spawnSn.toLong()] ?: maxHp)
                 int32(12, 2)
                 float32(16, 3.5f)
             }
