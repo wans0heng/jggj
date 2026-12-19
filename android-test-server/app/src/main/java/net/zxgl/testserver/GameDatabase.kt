@@ -21,6 +21,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         private const val DATABASE_NAME = "zx_test_server.db"
         private const val DATABASE_VERSION = 17
         private const val DEFAULT_SERVER_ID = 1
+        private const val DEFAULT_SCENE_SN = 301
+
+        internal fun hasSavedPosition(x: Float, z: Float): Boolean = x != 0f || z != 0f
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
         private const val DEFAULT_PROFESSION = 1001
@@ -41,7 +44,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val uid: String
     )
 
-    data class RolePosition(val roleId: Long, val sceneSn: Int, val x: Float, val y: Float, val z: Float)
+    data class RolePosition(val roleId: Long, val x: Float, val y: Float, val z: Float)
     data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
 
     data class InventoryItem(
@@ -1114,24 +1117,74 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         ) != -1L
     }
 
+    /** C# RoleDb.GetSceneSn: scene is stored independently from the last position. */
+    fun getSceneSn(roleId: Long): Int = readableDatabase.rawQuery(
+        "SELECT scene_sn FROM role_position WHERE role_id = ? LIMIT 1",
+        arrayOf(roleId.toString())
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else DEFAULT_SCENE_SN }
+
+    /**
+     * C# RoleDb.GetPos: (0,0,0) is the create-character default, not a saved location.
+     * The original test is x != 0 OR z != 0; Y alone does not make a position valid.
+     */
     fun getPosition(roleId: Long): RolePosition? = readableDatabase.rawQuery(
-        "SELECT role_id, scene_sn, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
+        "SELECT role_id, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
         arrayOf(roleId.toString())
     ).use { cursor ->
-        if (!cursor.moveToFirst()) null else RolePosition(
-            cursor.getLong(0), cursor.getInt(1), cursor.getFloat(2), cursor.getFloat(3), cursor.getFloat(4)
-        )
+        if (!cursor.moveToFirst()) null else {
+            val x = cursor.getFloat(1)
+            val y = cursor.getFloat(2)
+            val z = cursor.getFloat(3)
+            if (hasSavedPosition(x, z)) RolePosition(cursor.getLong(0), x, y, z) else null
+        }
     }
 
-    fun savePosition(roleId: Long, sceneSn: Int, x: Float, y: Float, z: Float) {
-        writableDatabase.insertWithOnConflict("role_position", null, ContentValues().apply {
-            put("role_id", roleId)
-            put("scene_sn", sceneSn)
-            put("x", x)
-            put("y", y)
-            put("z", z)
-            put("updated_at", System.currentTimeMillis())
-        }, SQLiteDatabase.CONFLICT_REPLACE)
+    /** C# RoleDb.SavePosition updates coordinates only; it must not change scene_sn. */
+    fun savePosition(roleId: Long, x: Float, y: Float, z: Float) {
+        require(roleId > 0L && x.isFinite() && y.isFinite() && z.isFinite())
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val updated = db.update("role_position", ContentValues().apply {
+                put("x", x); put("y", y); put("z", z)
+                put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString()))
+            if (updated == 0) {
+                db.insertOrThrow("role_position", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("scene_sn", DEFAULT_SCENE_SN)
+                    put("x", x); put("y", y); put("z", z)
+                    put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.SaveScene updates only the scene; coordinates remain untouched. */
+    fun saveScene(roleId: Long, sceneSn: Int) {
+        require(roleId > 0L && sceneSn > 0)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val updated = db.update("role_position", ContentValues().apply {
+                put("scene_sn", sceneSn)
+                put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString()))
+            if (updated == 0) {
+                db.insertOrThrow("role_position", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("scene_sn", sceneSn)
+                    put("x", 0f); put("y", 0f); put("z", 0f)
+                    put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
 
