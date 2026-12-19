@@ -34,6 +34,13 @@ class SceneMonsterRuntimeTest {
         )
     }
 
+    @Test(expected = IllegalStateException::class)
+    fun observersCannotReconfigureOneSharedSpawnWithDifferentMaxHp() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f, 79f), 0L)
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f, 80f), 1L)
+    }
+
     @Test
     fun twoObserversReadOneSharedHpAndDeathState() {
         val runtime = SceneMonsterRuntime()
