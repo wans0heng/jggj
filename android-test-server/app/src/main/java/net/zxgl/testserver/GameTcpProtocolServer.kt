@@ -940,7 +940,8 @@ class GameTcpProtocolServer(
                                     currentZ = 1155.0f
                                     sentMonsterIds.clear()
                                     sentDropIds.clear()
-                                    pendingDrops.clear()
+                                    // A scene transfer does not change role ownership. Keep pending
+                                    // drop claims so returning to this scene can still complete 60096.
                                     database.savePosition(roleId, currentX, currentY, currentZ)
                                     database.saveScene(roleId, currentSceneSn)
                                     val role = database.findRoleById(roleId)
@@ -1360,16 +1361,21 @@ class GameTcpProtocolServer(
                             val canClaim = synchronized(sharedDropLedgerLock) {
                                 sharedDropLedger.canClaim(dropId, roleId, pending != null)
                             }
-                            if (!canClaim || ownership == null || pending == null) {
+                            if (!canClaim || ownership == null) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
                                 ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} eligible=${ownership?.eligibleRoleIds} pending=${pending != null}")
                             } else {
-                                // Remove exactly once: a duplicate request must not reuse a stale
-                                // snapshot and grant the same item a second time.
+                                // The original Item.cs returns 60097 success when PendingDrops is
+                                // empty: this is a visual acknowledgement only, not a second grant.
+                                // This also lets a killer clear a persisted ground visual after reconnect.
                                 val claim = pendingDrops.remove(dropId)
                                 if (claim == null) {
-                                    send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
-                                    ServerLog.add(context, "CSPickupDropItem重复领取拒绝：roleId=$roleId dropId=$dropId")
+                                    send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
+                                    val consumed = synchronized(sharedDropLedgerLock) {
+                                        sharedDropLedger.remove(dropId)?.also { persistSharedDropLedger() }
+                                    }
+                                    if (consumed != null) broadcastSceneDropLeave(consumed)
+                                    ServerLog.add(context, "CSPickupDropItem仅确认视觉：roleId=$roleId dropId=$dropId（无PendingDrops，不重复发奖）")
                                 } else {
                                     var grantedDrop = claim
                                     if (!grantedDrop.second) {
