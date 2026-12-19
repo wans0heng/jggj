@@ -636,3 +636,18 @@
 - 原始ZIP重新全量检索：7044个条目、2176个C#文件，SHA256仍为 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。在整个ZIP中，`PickFlag`只出现在Party.cs及四个协议结构文件；`eligiblePickUpRoleIds`和`belongRoleTeamId`只出现在DDropItem协议结构定义，没有业务构造/分配调用。故目前仍无证据决定队伍内领取策略。
 - 最新代码HEAD `6176a475175c02ab009fbbd985591345599d39a6` 的Android CI与永久签名APK构建已触发，run分别为 `50541086991`、`50541087131`；等待结果，尚未宣称构建通过。
 - 当前功能边界：怪物共享HP/死亡/重生/AI持续推进；共享掉落账本持久化击杀时队伍快照和ID；拾取校验未知ID、击杀者权限、pending状态和重复请求。**队伍成员之间真正的掉落展示/分配/领取仍未完成**，不能将账本资格快照描述为已实现共享领取。
+
+
+
+## 2026-12-20：共享掉落场景对象与队伍视野广播（0.5.30候选）
+
+- 对照原始协议模型确认：`DSceneUnit` field15为`DDropItem`；`DSceneUnit`在`SCSceneObjectEnterView`中通过repeated units传输；`DSceneObject.SceneObjectType`枚举值14为`DROP`。此前服务端只有60041飘字/飞入效果和账本，未构造真正的地面掉落场景对象。
+- 新增地面掉落对象构造：DSceneUnit包含base对象（id=dropId、sn=itemSn、位置、type=DROP）和DDropItem（itemSn、击杀者、队伍ID、数量、monsterSn、击杀时eligiblePickUpRoleIds）。
+- 新增按击杀时成员快照的视野过滤：队伍成员在线且处于场景掉落附近时收到60003；后来进入场景/移动进入视野时通过refreshSceneMonsters同步现存掉落；离开视野时发60004。
+- 击杀时向在线且符合eligibleRoleIds快照的成员广播掉落对象；击杀者60096成功消费后从持久化账本移除，并向当前可见的合资格成员广播60004，避免场景内残留。
+- 新增SharedDropLedger可见性/消费测试；移除记录持久化于shared_drops，避免重连后重新显示已消费对象。
+- 原始ZIP本轮重新校验：7044 entries、2176 unique C#、SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。协议中Drop对象结构和DROP枚举值有明确证据；PickFlag分配语义仍没有业务实现证据。
+- 版本号提升为0.5.30 / versionCode 82；CI APK命名改为读取Gradle真实版本，修复旧workflow始终错误标为0.5.21的问题。
+- 代码提交：`1c61dd6c54c9d7bb61d0b2e3718e505308f0a0c6`（账本视野/消费接口）、`74415e5a3c16938c6881713b91c62d4860a60e4c`（测试）、`b4d5dfc15f2c9426bfd617eefae3afe3a8ed9949`（60003掉落场景对象与广播）、`8d9d6612620f811f956b54925de79244fc3eaadd`（版本升级）、`b1d67a4b7a8b839028eecc82c0b5f3ec0d341b0c`（CI版本化命名）。
+- 最新HEAD `b1d67a4b7a8b839028eecc82c0b5f3ec0d341b0c` 的Android CI run `50541625479` 正在运行；永久签名APK run `50541620122` 对应同一份应用代码和0.5.30版本，正在构建。完成前不宣称0.5.30可下载。
+- **限制仍在**：当前可见成员可看到地面掉落对象，但队内谁能实际领取/物品如何分配仍只允许已验证的击杀者领取；PickFlag含义未知，不能宣称完整队伍共享领取已经完成。
