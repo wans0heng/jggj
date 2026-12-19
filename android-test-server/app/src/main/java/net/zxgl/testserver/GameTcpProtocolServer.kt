@@ -301,6 +301,7 @@ class GameTcpProtocolServer(
     private val partyLedger by lazy { PartyLedger.decode(database.loadServerData("parties")) }
     private val sharedDropLedgerLock = Any()
     private val sharedDropLedger by lazy { SharedDropLedger.decode(database.loadServerData("shared_drops")) }
+    private val creatureDropCatalog by lazy { CreatureDropCatalog.load(context) }
     private val unionMailLock = Any()
     private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
@@ -545,8 +546,10 @@ class GameTcpProtocolServer(
                 currentLevel = updated.first
                 currentXp = updated.second
                 val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
-                if (kotlin.random.Random.Default.nextInt(100) < dropRate) {
-                    val itemSn = if (spawn.level <= 15) 203479 else if (spawn.level <= 45) 203480 else 203482
+                val rolledDrops = creatureDropCatalog.roll(spawn.creatureSn, dropRate)
+                rolledDrops.forEach { reward ->
+                    val itemSn = reward.itemSn
+                    val itemCount = reward.itemCount
                     val dropId = synchronized(sharedDropLedgerLock) { sharedDropLedger.allocateDropId() }
                     val ownership = synchronized(partyLedgerLock) {
                         val team = partyLedger.teamFor(roleId)
@@ -556,22 +559,22 @@ class GameTcpProtocolServer(
                     val dropRecord = synchronized(sharedDropLedgerLock) {
                         val created = sharedDropLedger.create(
                             requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
-                            itemSn = itemSn, itemCount = 1, killerRoleId = roleId,
+                            itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
                             teamId = ownership.first, pickFlag = ownership.second,
                             eligibleRoleIds = ownership.third, createdAtMs = System.currentTimeMillis()
                         ) ?: error("duplicate or invalid shared drop record: $dropId")
                         persistSharedDropLedger()
                         created
                     }
-                    send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn))
+                    send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn, itemCount))
                     broadcastSceneDrop(dropRecord, spawn)
-                    val change = database.addInventoryItem(roleId, itemSn, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                    val change = database.addInventoryItem(roleId, itemSn, itemCount, quality = 0, overlap = 999, bagType = 1, pageId = 0)
                     val granted = change != null
                     if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
                     pendingDrops[dropId] = itemSn to granted
-                    ServerLog.add(context, "怪物掉落：roleId=$roleId dropId=$dropId itemSn=$itemSn granted=$granted teamId=${ownership.first} eligible=${ownership.third} pickFlag=${ownership.second} rate=$dropRate")
+                    ServerLog.add(context, "怪物掉落：roleId=$roleId dropId=$dropId itemSn=$itemSn count=$itemCount granted=$granted teamId=${ownership.first} eligible=${ownership.third} pickFlag=${ownership.second} rate=$dropRate")
                 }
-                ServerLog.add(context, "击杀奖励：roleId=$roleId exp=$exp currentXp=$currentXp level=$currentLevel")
+                ServerLog.add(context, "击杀奖励：roleId=$roleId exp=$exp drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
             }
 
             fun handleCast(body: ByteArray, isFire: Boolean) {
@@ -3588,9 +3591,9 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int): ByteArray = Proto.message {
+    private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int, itemCount: Int = 1): ByteArray = Proto.message {
         bytes(1, Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.5f); float32(3, spawn.z) })
-        bytes(2, Proto.message { int32(1, itemSn); int32(2, 1); int32(3, 0); int64(5, dropId) })
+        bytes(2, Proto.message { int32(1, itemSn); int32(2, itemCount); int32(3, 0); int64(5, dropId) })
         int32(3, 0)
         int64(4, 0)
     }

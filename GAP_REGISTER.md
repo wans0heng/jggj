@@ -699,3 +699,14 @@
 - 增加共享怪物配置HP及重生回归测试。未修改AI怪物对玩家伤害的3..7随机值，因为本轮尚未找到能证明该随机范围的原版AI伤害公式/配置依据。
 - 本轮代码提交后以对应HEAD的Actions为准；未完成的验证不提前关闭缺口。
 - **仍开放的转换缺口**：scene_302及后续场景资源未导入Android assets；其他场景怪物模板属性未接入；原版怪物AI攻击伤害/技能选择/仇恨参数仍未全量转换；真实掉落仍需沿 `Creature.drop → Award → AwardRand` 核对随机语义并接入；队内掉落实际分配/领取策略仍缺客户端/服务端业务证据。
+
+
+## 2026-12-20：scene_301 怪物掉落配置链首轮接入
+
+- 全量复核 `源码.zip` 后，继续沿原版配置追踪：scene_301的28种怪物模板中，24种有有效 `Creature.drop` 奖励ID，4种配置为0；17个不同的 `conf_Award.sn` 均能找到，所有引用的 `randomItemIdN` 都能匹配 `conf_AwardRand.groupId`。
+- 已从原始 `conf_Creature.tsv`、`conf_Award.tsv`、`conf_AwardRand.tsv` 提取scene_301专用资源：`creature_drop.tsv`、`award_drop_slots.tsv`、`award_rand.tsv`。覆盖28个creature模板、17个Award、131个随机槽位和17个Rand组。
+- 配置证据：普通怪物样例 `2003042` 为 `randomType=0`，概率字段37600/1000000，槽位按dropRate选择组；狂暴怪物样例 `2004002` 为 `randomType=1`，6个重复组槽位各自独立，前4个10000/10000、后2个5000/10000。Rand组内部按 `baseWeight` 加权选物品；权重为0的条目不进入抽取。
+- Kotlin新增 `CreatureDropCatalog`，将这两种随机模式与原始配置接入击杀奖励；一个击杀可以生成多个独立掉落对象，分别写入共享掉落账本、广播场景对象并写入击杀者背包。原有等级发药占位逻辑已从击杀奖励路径移除。
+- 增加普通随机池、重复独立槽位、全局掉落率关闭和概率失败测试。
+- **重要限制**：原版 `Combat.cs::GrantKillRewards` 自己仍明确标注真实掉落为TODO；因此当前是依据原始配置结构实现的配置驱动抽取，不宣称复刻了未存在于C#服务端的运行时算法。scene_301所用的概率/槽位解释已按字段和值分布实现，但需继续对照客户端表现和更多配置样本验证。
+- **仍开放缺口**：`dropType`完整枚举语义、`dropBagFull`背包满规则、Award的货币公式（roleExp/money）、随机池与队伍PickFlag的关联规则、其他场景怪物掉落配置未导入。不得把BoxPrize的最大baseWeight保底选择当作怪物真实随机算法。
