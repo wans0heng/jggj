@@ -1359,7 +1359,7 @@ class GameTcpProtocolServer(
                             // Unknown, foreign, party-only, and already-consumed drops must never
                             // fall through to a successful response.
                             val canClaim = synchronized(sharedDropLedgerLock) {
-                                sharedDropLedger.canClaim(dropId, roleId, pending != null)
+                                sharedDropLedger.canClaim(dropId, roleId)
                             }
                             if (!canClaim || ownership == null) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
