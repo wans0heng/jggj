@@ -1522,3 +1522,11 @@ Kotlin修正：
 - 新增 `StarterStateParityTest.kt`，覆盖新角色默认值、已有余额不覆盖、旧角色不重复发放初始药品。
 - 代码提交：`98789e0ce7377fc47f7ce676f4c3d802e78a7dfc`；测试提交：`84284b36186a30ad44b954b86c3c5619306036ed`。
 - 验证：相关CI已触发，提交时处于排队状态；测试通过前不标记为已验证。该修复仅对齐新角色初始化，不代表全部角色存档、商店限购或完整登录链路已验收。
+
+
+## 2026-12-19：商店限购快照写入边界修复
+
+- `GameDatabase.replaceShopLimits` 原先未执行与 `saveShopLimit` 一致的输入校验，可能接受非法 roleId、goodsSn 或负购买计数。
+- 新增纯规则校验 `isValidShopLimitSnapshot` 并在事务前拒绝非法快照；空Map仍代表合法清空。
+- `ShopLimitSemanticsTest` 覆盖有效、非法及清空三类边界。
+- 提交：`009986b474fd6bcc00ce094cdc36e5e3b7655c72`（实现）、`85c424b953db6ebdda7fa225b21c19813f899963`（测试）。购买协议handler尚未转换，不将数据层修复计为商店功能完成。
