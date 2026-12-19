@@ -1300,3 +1300,15 @@
 - 确认当前 ClientPatch 只缓存登录响应 UID/补目录 UID，不包含已证实的 Gen 账号密码 UI hook 或 POST body 请求；原生反汇编中可见 WMOnePlugin.LoginCallback(userId, token)，不能将其误认作账号密码登录。
 - 后续实施必须定位目标客户端 Gen 模块的真实输入回调与请求构造点，安全 POST 账号密码，再把服务端 UID 接回原版网关/选区/TCP流程；密码不进入 URL 或 TCP token。
 - 状态：静态审计已提交；Gen 模块具体类型及客户端运行时桥接仍待确认，未构建客户端补丁、未做真机登录验证。
+
+
+## 2026-12-19：旧版 HTTP 免密登录模式接入测试服务端
+
+- 按用户选择，采用原版客户端已有 GET `/login` 流程，不再要求账号密码，也不依赖平台 SDK UID/token 作为身份凭据。
+- 上传旧源码 `源码/ZxGame/GatewayHost.cs` 已确认：旧版 GET 登录直接返回 UID、模拟 token 和游戏服地址，默认 UID 为固定 `a12580`；本次不照搬固定 UID。
+- Android DB 升级到 v15：新增 `guest_device_hash`，通过 Android `ANDROID_ID`（不可用时回退持久化安装 UUID）绑定每个本机服务端安装的 guest account，数据库只存 SHA-256 摘要；首次自动分配随机六位 UID，后续启动复用。
+- GET `/login` 忽略客户端提交的 SDK UID/token，返回服务端绑定 UID；无 Bearer 的 `roleList` 与 TCP `CSLogin` 也使用同一个本机 guest account，避免平台 UID 不同导致角色查询/TCP身份错配。有效 Bearer 路径仍按原账号票据绑定。
+- 新增 GET 登录/roleList 参数回归测试。相关提交：`6b270bde`、`8d2287e4`、`46d6dea0`、`7e576c65`、`38ea4fd8`、`3d87be43`、`2545fb44`。
+- 实施报告：`analysis/2026-12-19-passwordless-legacy-http-guest-login-implementation.md`，提交 `75ba17b4`。
+- 安全边界：该免密账号是运行 Android 测试服务端 App 的本机设备身份，适用于当前 localhost 测试配置；不能作为公网多用户生产认证。TCP CSLogin 仍处于明确的免票据测试模式。
+- 最终 CI run `50461079599` 与签名 APK run `50461079603` 在记录时仍待执行；未进行设备安装、HTTP/TCP真机登录或进入游戏验证。
