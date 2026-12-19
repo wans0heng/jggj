@@ -93,4 +93,22 @@ class SceneMonsterRuntimeTest {
         assertTrue(runtime.claimAiTick(301, 30102018L, 5_500L))
     }
 
+    @Test
+    fun sharedAiTickIsAtomicWithEntityState() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        val pool = Executors.newFixedThreadPool(8)
+        val gate = CountDownLatch(1)
+        val ticks = (1..8).map {
+            pool.submit<Boolean> {
+                gate.await()
+                runtime.tickAi(301, 30102018L, 10_000L, 7f, 0f, 1f, 0f) != null
+            }
+        }
+        gate.countDown()
+        assertEquals(1, ticks.count { it.get() })
+        pool.shutdownNow()
+        assertNull(runtime.tickAi(301, 30102018L, 10_100L, 7f, 0f, 1f, 0f))
+    }
+
 }
