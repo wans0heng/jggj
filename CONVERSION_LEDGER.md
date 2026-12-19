@@ -1540,3 +1540,6 @@ Kotlin修正：
 - GameDatabase.purchaseShopGoods 将余额扣除、背包堆叠/新增、限购次数更新放进一个SQLite事务；避免旧式分步写入造成扣款后未发货。replaceShopLimits 输入校验已统一。
 - 测试：ShopGoodsCatalogTest、ShopLimitSemanticsTest；本次最新CI/签名APK尚待结果。未进行原版客户端真实购买回放。
 - 未覆盖：30343 NPC出售及Shop.cs其余交易/摆摊/拍卖case未转换。原版HandleShopBuy虽读取bind列，但实际GiveItem链未消费该值，当前不作为购买逻辑缺口。本批不代表整个Shop.cs完成。
+
+
+- 后续源码精度补齐：商品配置资产现包含 conf_Item.itemQuality 与 overlapNum；4个商品SN缺少 conf_Item 对应行，沿用 C# GameConf.GetItem 返回 null 后的 overlap=999/quality=0 默认。购买次数计数增加 Int.MAX_VALUE 溢出保护。相关提交：a438111f（资产品质列）、5ad2177d（Catalog品质字段）、01af92a9（字段测试）、36073a2a（购买品质持久化）、ae6a8182（handler传入品质）、3e5c616f（限购计数溢出保护）。
