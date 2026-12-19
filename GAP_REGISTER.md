@@ -325,3 +325,13 @@
 - JSON读写兼容原 C# `UnionBookState` 的 PascalCase 字段、`Members`角色ID数组和 `Positions` 字典，并保留暂未移植的帮派字段，避免破坏旧状态。
 - 代码构建已通过（feature分支Build APK工作流）；全量CI与原版客户端协议回放仍待验收。帮派拍卖31668–31671尚未接TCP handler。
 
+
+
+## 2026-12-20 本轮源码复扫与缺口校正
+
+- 每轮执行约定：先重新扫描源码ZIP文件清单，再检查当前分支Kotlin映射；优先直接转换代码。只有转换过程中发现且本批能够用源码证据修复的问题才顺手修复；其余缺口登记，不为追求清单数量而偏离代码转换主线。
+- 本轮重新读取 `/mnt/data/源码.zip`：7044个ZIP条目、2176个唯一C#文件；目录分布 ZxProtocol 1991、ZxGame 160、ZxUiShell 17、ZxGateway 4、ZxTools 4；归档SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，与上次登记基线一致。
+- 当前分支 `server-0.5.17-protocol-repair` 的文件树确认：存在 `UnionMembershipLedger.kt` 与测试，未包含 `UnionAuctionLedger.kt`；帮派拍卖账本目前位于独立分支 `feature/union-auction-ledger`，不能将其误报为当前工作分支已集成。
+- 当前分支仍缺少预期的 `CONVERSION_LEDGER.md` 文件；已有 `GAP_REGISTER.md` 与 `SOURCE_CONVERSION_REGISTER.md`。本轮将补建转换台账，避免只有总缺口与源文件清册、缺少按批次的转换记录。
+- 本轮发现的明确缺口：UnionAuction.cs 31668–31671 已有协议契约测试，但当前工作分支没有拍卖领域账本/运行时handler；UnionReal.cs 当前只覆盖基础成员关系消息，未覆盖原始文件其余帮派管理消息、建筑/技能/副本/红包等状态域。继续以实际源码方法为单位拆分，不把基础成员关系标成 UnionReal 全文件完成。
+- 本轮未修改业务代码；原因是当前分支与独立拍卖分支的集成基线需要先核实，避免直接覆盖/丢失已有拍卖账本工作。下一批优先把拍卖分支代码逐文件审查后安全移植到当前工作分支，并补齐原子帮贡/邮件结算边界。
