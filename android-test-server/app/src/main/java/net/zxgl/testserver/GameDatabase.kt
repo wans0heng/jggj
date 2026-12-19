@@ -31,7 +31,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 20
+        private const val DATABASE_VERSION = 21
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
@@ -304,6 +304,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             )"""
         )
+        db.execSQL(
+            """CREATE TABLE inventory_grants (
+                grant_key TEXT PRIMARY KEY,
+                role_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+            )"""
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -474,6 +481,15 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 )"""
             )
             db.execSQL("CREATE INDEX idx_union_auction_outbox_role ON union_auction_mail_outbox(role_id, delivered_at)")
+        }
+        if (oldVersion < 21 && newVersion >= 21) {
+            db.execSQL(
+                """CREATE TABLE inventory_grants (
+                    grant_key TEXT PRIMARY KEY,
+                    role_id INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL
+                )"""
+            )
         }
         if (oldVersion < 19 && newVersion >= 19) {
             // C# role_equip uses PRIMARY KEY(role_id,pos), not a globally unique item_id.
@@ -2119,12 +2135,28 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      */
     fun addInventoryItems(
         roleId: Long, itemSn: Int, count: Int, quality: Int, overlap: Int,
-        bagType: Int = 1, pageId: Int = 0
+        bagType: Int = 1, pageId: Int = 0, grantKey: String? = null
     ): List<InventoryChange>? {
-        if (count <= 0 || overlap <= 0) return null
+        if (count <= 0 || overlap <= 0 || grantKey?.let { it.isBlank() || it.length > 128 } == true) return null
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (grantKey != null) {
+                val priorRoleId = db.rawQuery(
+                    "SELECT role_id FROM inventory_grants WHERE grant_key = ? LIMIT 1",
+                    arrayOf(grantKey)
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                if (priorRoleId != null) {
+                    if (priorRoleId != roleId) return null
+                    db.setTransactionSuccessful()
+                    return emptyList()
+                }
+                db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+                    put("grant_key", grantKey)
+                    put("role_id", roleId)
+                    put("created_at", System.currentTimeMillis())
+                })
+            }
             var remaining = count
             val changes = mutableListOf<InventoryChange>()
             val existing = db.rawQuery(

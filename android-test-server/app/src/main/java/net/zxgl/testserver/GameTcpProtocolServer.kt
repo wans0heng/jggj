@@ -543,7 +543,11 @@ class GameTcpProtocolServer(
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn, itemCount))
                     broadcastSceneDrop(dropRecord, spawn)
-                    val changes = database.addInventoryItems(ownership.assignedRoleId, itemSn, itemCount, quality = reward.quality, overlap = reward.overlap, bagType = 1, pageId = 0)
+                    val changes = database.addInventoryItems(
+                        ownership.assignedRoleId, itemSn, itemCount, quality = reward.quality,
+                        overlap = reward.overlap, bagType = 1, pageId = 0,
+                        grantKey = SharedDropLedger.inventoryGrantKey(dropId)
+                    )
                     val granted = changes != null
                     if (changes != null) {
                         val recipientOutput = onlinePeers[ownership.assignedRoleId]?.output
@@ -1381,7 +1385,8 @@ class GameTcpProtocolServer(
                                     if (current.granted) true else {
                                         val changes = database.addInventoryItems(
                                             roleId, current.itemSn, current.itemCount,
-                                            quality = current.itemQuality, overlap = current.overlap, bagType = 1, pageId = 0
+                                            quality = current.itemQuality, overlap = current.overlap, bagType = 1, pageId = 0,
+                                            grantKey = SharedDropLedger.inventoryGrantKey(dropId)
                                         )
                                         if (changes == null) false else {
                                             changes.forEach { change -> send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }

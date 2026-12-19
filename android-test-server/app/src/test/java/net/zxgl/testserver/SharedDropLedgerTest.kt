@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SharedDropLedgerTest {
+    @Test fun inventoryGrantKeyIsStableAndUniquePerDrop() {
+        assertEquals("monster-drop:77", SharedDropLedger.inventoryGrantKey(77))
+        assertEquals(SharedDropLedger.inventoryGrantKey(77), SharedDropLedger.inventoryGrantKey(77))
+        assertNotEquals(SharedDropLedger.inventoryGrantKey(77), SharedDropLedger.inventoryGrantKey(78))
+    }
+
     @Test fun killTimePartySnapshotDefinesEligibilityAndSurvivesRestart() {
         val ledger = SharedDropLedger.decode(null)
         val record = ledger.create(

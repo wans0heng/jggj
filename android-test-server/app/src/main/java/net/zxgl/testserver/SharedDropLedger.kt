@@ -109,6 +109,12 @@ internal class SharedDropLedger private constructor(
     companion object {
         private const val MAX_RECORDS = 5000
 
+        /** Stable database idempotency key shared by kill-time grant and pickup retry. */
+        fun inventoryGrantKey(dropId: Long): String {
+            require(dropId > 0L)
+            return "monster-drop:$dropId"
+        }
+
         fun decode(raw: String?): SharedDropLedger {
             if (raw.isNullOrBlank()) return SharedDropLedger(linkedMapOf(), 1L)
             return try {
