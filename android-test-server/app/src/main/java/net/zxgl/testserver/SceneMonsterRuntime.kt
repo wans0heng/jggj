@@ -47,6 +47,7 @@ internal class SceneMonsterRuntime {
     private val entries = ConcurrentHashMap<Key, Entry>()
 
     fun ensure(spawn: Spawn, nowMs: Long): Snapshot {
+        require(spawn.maxHp.isFinite() && spawn.maxHp > 0f) { "monster max HP must be a positive finite value" }
         val key = Key(spawn.sceneSn, spawn.spawnSn)
         val entry = entries.computeIfAbsent(key) { Entry(spawn) }
         return synchronized(entry) { entry.snapshot(spawn) }
