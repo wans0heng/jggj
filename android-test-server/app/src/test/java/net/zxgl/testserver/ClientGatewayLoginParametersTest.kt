@@ -13,6 +13,16 @@ class ClientGatewayLoginParametersTest {
         assertEquals("123456", ClientGatewayProtocol.parseUidOnlyRoleListParameters(
             mapOf("serviceId" to listOf("1"), "uid" to listOf("123456"), "version" to listOf("0.1.270"))
         ))
+        // Historical client may append an SDK token. It is accepted as a legacy
+        // query shape only; the local ticketless test gateway does not validate it.
+        assertEquals("123456", ClientGatewayProtocol.parseUidOnlyLoginParameters(
+            mapOf(
+                "serviceId" to listOf("4001"),
+                "uid" to listOf("123456"),
+                "version" to listOf("0.1.251"),
+                "token" to listOf("opaque-sdk-token")
+            )
+        ))
     }
 
     @Test
