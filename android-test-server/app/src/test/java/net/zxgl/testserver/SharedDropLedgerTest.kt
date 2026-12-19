@@ -59,11 +59,11 @@ class SharedDropLedgerTest {
     @Test fun pickupClaimRequiresKnownDropKillerEligibilityAndPendingState() {
         val ledger = SharedDropLedger.decode(null)
         ledger.create(77, 301, 30102018L, 203479, 1, 10, 5, 0, listOf(10, 11), 100)
-        assertFalse(ledger.canClaim(999, 10, true)) // unknown ID
-        assertFalse(ledger.canClaim(77, 11, true)) // teammate: allocation policy not yet verified
-        assertFalse(ledger.canClaim(77, 12, true)) // outsider
-        assertTrue(ledger.canClaim(77, 10, false)) // original Item.cs: empty pending queue still acknowledges visual pickup
-        assertTrue(ledger.canClaim(77, 10, true))
+        assertFalse(ledger.canClaim(999, 10)) // unknown ID
+        assertFalse(ledger.canClaim(77, 11)) // teammate: allocation policy not yet verified
+        assertFalse(ledger.canClaim(77, 12)) // outsider
+        assertTrue(ledger.canClaim(77, 10)) // original Item.cs: empty pending queue still acknowledges visual pickup
+        assertTrue(ledger.canClaim(77, 10))
     }
 
     @Test fun corruptStorageSafelyStartsEmptyAndHistoryIsBounded() {
