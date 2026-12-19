@@ -1240,3 +1240,14 @@
 - 明确不照搬旧版缺陷：GatewayHost GET /login 默认UID a12580并直接 ret=0；/rolelist 固定空列表；TCP CSLogin缺UID时guest放行且无条件成功；模拟token不具备认证价值。
 - 迁移建议报告：analysis/2026-12-19-legacy-server-source-reuse-plan.md，提交 c5365a9c490d52ed8c6edbdc9b4b91be9bf1d470。
 - 以上是旧源码静态分析及实施计划；尚未声称对应改动已落入Android服务端，也未完成真机验收。后续逐项对照当前Kotlin实现并增加回归测试。
+
+
+## 2026-12-19：旧版服务端与 Android 协议代码对照、未知字段兼容修复
+
+- 当前 30101 TCP 登录实际使用 CSLoginIdentity + ProtoWireRuntime.decode，已经按 wire type 消费未知字段；LoginMessagePortTest 覆盖未知 wire type 0/1/2/5 和客户端额外 field 23。当前角色查询/创建/进入世界也已按 activeAccountId / findOwnedRole 做账号隔离。
+- 对照旧版 Login.cs 的防错做法发现：可复用消息类 CSLogin、SCLogin、CSCharacterLogin、SCCharacterLogin 的 mergeFrom 未知 tag 分支仅消费 tag、不消费 value。虽然当前 TCP 30101 主入口未走这些解析器，但复用这些类时会失去 protobuf 流对齐。
+- 已新增 ProtoWireRuntime.Reader.skipField(tag)，安全跳过 wire type 0/1/2/5，长度/固定宽度越界拒绝；四个登录生命周期消息类未知字段分支均调用 skipField。
+- 回归测试改为验证未知 length-delimited 字段后仍能解析已知 resultCode，并验证截断未知字段被拒绝。
+- 提交：ProtoWireRuntime e2b9ff1c9a65cd1a4555e41a4139e5b19360dbb5；CSLogin b6fade8ec8f77d58da4271c983bd0e0230cb1c5b；SCLogin 64ca047be4602cb1c43238db03861675574a78d1；CSCharacterLogin 1938315cc0a29e2008303a1849b6e8c7dd83f769；SCCharacterLogin e4963b28f4c7d2097521b9aed110125677d9d101；测试 854cae75f1c5543e40f399a5fc1936c989e3199d。
+- 详细对照：analysis/2026-12-19-legacy-source-kotlin-protocol-diff.md，提交 265a2a5743721c86cd5f7340972a352f8a6eaf15。
+- CI run 50457832369（Android Test Server CI）与 50457832389（APK build）已触发；记录时为 queued，等待结果。尚未设备实测。
