@@ -64,6 +64,12 @@ internal class SceneMonsterRuntime {
         return synchronized(entry) { entry.snapshot(sceneSn, spawnSn) }
     }
 
+    /** Revalidates delayed AI impacts against the authoritative scene entity state. */
+    fun isAlive(sceneSn: Int, spawnSn: Long): Boolean {
+        val entry = entries[Key(sceneSn, spawnSn)] ?: return false
+        return synchronized(entry) { !entry.dead && entry.hp > 0f }
+    }
+
     fun damage(sceneSn: Int, spawnSn: Long, amount: Float, nowMs: Long, respawnDelayMs: Long = 25_000L): DamageResult? {
         if (!amount.isFinite() || amount <= 0f) return null
         val entry = entries[Key(sceneSn, spawnSn)] ?: return null

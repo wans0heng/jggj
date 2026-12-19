@@ -817,6 +817,9 @@ class GameTcpProtocolServer(
                                             Thread.sleep(550L)
                                             synchronized(stateLock) {
                                                 if (activeRoleId != roleId || currentSceneSn != TEST_SCENE_SN || isDead.get()) return@synchronized
+                                                // Another player may have killed this shared monster during the cast wind-up.
+                                                // A delayed hit from a dead spawn must never damage its former target.
+                                                if (!sceneMonsterRuntime.isAlive(currentSceneSn, id)) return@synchronized
                                                 val hitDx = currentX - attackX
                                                 val hitDz = currentZ - attackZ
                                                 if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized

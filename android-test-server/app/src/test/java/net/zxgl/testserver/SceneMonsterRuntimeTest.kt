@@ -87,6 +87,19 @@ class SceneMonsterRuntimeTest {
     }
 
     @Test
+    fun delayedMonsterAttackIsInvalidatedWhenSharedMonsterDiesAndResumesAfterRespawn() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        assertTrue(runtime.isAlive(301, 30102018L))
+        val kill = runtime.damage(301, 30102018L, 60f, 1_000L)
+        assertTrue(kill!!.killedNow)
+        assertFalse(runtime.isAlive(301, 30102018L))
+        assertFalse(runtime.isAlive(302, 30102018L))
+        assertNotNull(runtime.respawnIfDue(301, 30102018L, 26_000L))
+        assertTrue(runtime.isAlive(301, 30102018L))
+    }
+
+    @Test
     fun leavingAViewDoesNotDeleteSceneMonsterState() {
         val runtime = SceneMonsterRuntime()
         runtime.ensure(spawn(), 0L)
