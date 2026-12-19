@@ -103,3 +103,13 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 新确认源文件 `ZxGame/data/items.tsv` 有2991条唯一记录，列映射为 `sn→Sn`、`overlap→Overlap`、`recover_key→RecoverKey`、`recover_value→RecoverValue`、`quality→Quality`，与 `GameConf.cs::ItemInfo` 初始化代码逐项一致。
 - Kotlin `ItemRecoveryCatalog.kt` 和 `ItemRecoveryCatalogTest.kt` 已扩展到五列配置解析；`GameDatabase.sellNpcItems` 可接收源品质映射，`GameTcpProtocolServer.kt` 的赎回堆叠上限查询改为使用该Catalog。
 - 完整2991行资产本轮尚未进入Android assets；运行时保留旧271行回收价资产兼容。当前数据覆盖不等于2991行已加载，状态仍为partial。
+
+
+## 2026-12-19 本轮重新扫描与 Shop 域逐行复核
+
+- 本轮重新打开上传的 `源码.zip` 并读取 ZIP 中央目录：7044 个归档条目、2176 个唯一 `.cs` 文件；按 C# 文件路径统计：ZxProtocol 1991、ZxGame 160、ZxUiShell 17、ZxGateway 4、ZxTools 4。SHA-256：`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 重新读取 `ZxGame/Shop.cs`、`ZxGame/NpcShop.cs`、`ZxGame/GameConf.cs`，并与分支中的 `GameTcpProtocolServer.kt`、`GameDatabase.kt`、`ShopGoodsCatalog.kt`、`ItemRecoveryCatalog.kt` 对照。
+- 已有 Kotlin 真实业务处理范围：30361 商店购买、30381 限购查询、30343 NPC出售、30353出售记录查询、30336赎回；购买及NPC出售/赎回持久化使用 SQLite 事务。此次复核未发现需要重复实现的相同handler。
+- 新确认原始 `Shop.cs` 中 30020 货币兑换、交易 32701/32705/32707/32709/32711/32714/32719/32721/32723、摆摊 37361/37367/37369/37371/37373/37375/37377/37379/37381/37383 等仍处于 C# 的 `DomainReply` 通用应答分支；该文件头注释声明本域有43条通用缺口。原始 `HandleShop` 对这些消息本身没有真实交易/兑换/摆摊业务逻辑，不能把通用应答转换成真实业务闭环。
+- `GameConf.cs` 已有 `ExchangeMoneyRow` 配置模型及 `exchange_money.tsv` 读取（字段：sn、exchange、need、multiple），但 `Shop.cs` 的 30020 仍走通用应答；因此仅移植配置不等于完成货币兑换协议。需要继续寻找其它原始处理文件/调用链和客户端字段证据后再实现。
+- 本轮不关闭 Shop 域缺口：完整 2991 条 items.tsv 尚未成为 APK 资产；交易/摆摊/拍卖/兑换真实业务仍未转换；NPC链路仍缺原版客户端回放。
