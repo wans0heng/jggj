@@ -44,4 +44,28 @@ class PartyLedgerTest {
         assertEquals(listOf(30L, 31L), restored.teamFor(30)!!.members)
         assertEquals(team.id, restored.teamFor(31)!!.id)
     }
+    @Test fun leaderCanRecreateButOrdinaryMemberCannotDeleteParty() {
+        val ledger = PartyLedger.decode(null)
+        val first = ledger.create(40, 1, 1, 99, "first")!!
+        ledger.join(first.id, 41)
+        assertNull(ledger.create(41, 2, 1, 99, "blocked"))
+        val replacement = ledger.create(40, 2, 5, 60, "replacement")!!
+        assertNotEquals(first.id, replacement.id)
+        assertNull(ledger.team(first.id))
+        assertEquals(listOf(40L), replacement.members)
+    }
+
+    @Test fun rejectedApprovalDoesNotSilentlyDeleteApplicant() {
+        val ledger = PartyLedger.decode(null)
+        val first = ledger.create(50, 0, 1, 99, "first")!!
+        ledger.apply(first.id, 51)
+        val second = ledger.create(52, 0, 1, 99, "second")!!
+        ledger.join(second.id, 53)
+        ledger.join(second.id, 54)
+        ledger.join(second.id, 55)
+        ledger.join(second.id, 56)
+        assertNull(ledger.approve(second.id, 52, 51, true))
+        assertTrue(ledger.team(second.id)!!.applicants.contains(51L))
+    }
+
 }
