@@ -1081,3 +1081,13 @@
 - ILRuntimeHelper.LoadFromBundle `0xF08514` 取得IProjectResource，调用接口slot6 `LoadAssetAsync(name,Type,callback,priority)`；name从静态字段槽位读取，但其托管类字段映射和值尚未证实为ILProject.bytes。
 - 报告 `analysis/2026-12-19-sysconf-bundle-cache-and-ilproject-asset-argument-run24.md`。
 - Run #25 workflow提交见后续；本轮未做设备/登录测试、APK构建或部署。
+
+
+### 2026-12-19：Run 25 Bundle路径与ILProject资源键边界
+- Run #50417402427 success；artifact ID `17279493433`。
+- SysConf.cctor `0x15A5114` 证实 BUNDLEMAP_FILE_SERVER 从另一托管类 static_fields[0] 复制到 SysConf static_fields[0]；引用 TypeInfo slots `0x3269028`、`0x3278ED0`，源类名/URL仍未解析；GAME_RES_URL(+8)未在该cctor写入。
+- GetBundlePath RVA `0x13F6718` 的Run25导出范围仍被截断至 `0x13F6800`，不能确认缓存目录/文件名。Run26扩展至 `0x13F6A00`。
+- AssetBundleObject.LoadBundleAsync `0x13F648C` 读取bundleName，调用GetBundlePath，File.Exists后走Unity AssetBundle.LoadFromFileAsync `0x25CF750`。
+- ILRuntimeHelper.LoadFromBundle `0xF08514` 经 IProjectResource.LoadAssetAsync(slot6) 加载静态string参数；尚未映射真实assetName。
+- 报告 `analysis/2026-12-19-bundle-path-and-ilproject-key-run25.md`；Run26 workflow提交后续可查。
+- 未做登录、设备、APK构建或部署。
