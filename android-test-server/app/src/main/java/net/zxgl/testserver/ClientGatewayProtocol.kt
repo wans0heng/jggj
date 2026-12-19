@@ -192,7 +192,7 @@ object ClientGatewayProtocol {
             val separator = part.indexOf('=')
             val key = java.net.URLDecoder.decode(if (separator >= 0) part.substring(0, separator) else part, "UTF-8")
             val value = java.net.URLDecoder.decode(if (separator >= 0) part.substring(separator + 1) else "", "UTF-8")
-            require(key in setOf("username", "password")) { "登录请求包含未知字段" }
+            require(key in setOf("username", "password", "uid")) { "登录请求包含未知字段" }
             require(!values.containsKey(key)) { "登录请求字段重复" }
             values[key] = value
         }
