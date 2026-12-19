@@ -798,3 +798,5 @@
 - **边界**：掉落账本和库存都存于同一SQLite数据库，但当前分属不同事务：先持久化掉落记录，再以稳定grantKey发放库存，最后标记账本granted。崩溃后重试依靠grantKey幂等，设计上可避免重复发奖；仍需补充事务边界故障注入/进程重启测试，验证各崩溃点的恢复行为。
 
 - 补充进程重启恢复集成测试：模拟背包事务已提交、`SharedDropLedger.granted` 尚未保存时退出；重启后从 `server_data` 恢复掉落记录，使用相同 `monster-drop:<id>` 凭证重试，必须返回空变更且背包数量不变，再持久化 granted 状态。该测试等待当前CI验证。
+
+- 首轮Robolectric运行发现3个库存发放测试都在测试夹具创建角色时失败：测试误把`character_sn=1`与`profession=1001`组合，而生产`GameDatabase.createRole`明确要求二者相等。已将夹具调整为`1001/1001`，并把账号ID查询改为按唯一`client_uid`读取，避免依赖`last_insert_rowid()`。修复提交`d82379c`正在重新执行CI；原业务代码未因该测试夹具错误而修改。
