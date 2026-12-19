@@ -1802,7 +1802,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     fun saveServerData(key: String, value: String): Boolean {
-        if (key.isBlank() || key.length > 128 || value.length > 256_000) return false
+        if (key.isBlank() || key.length > 128 || value.length > 4_000_000) return false
         return writableDatabase.insertWithOnConflict(
             "server_data", null, ContentValues().apply {
                 put("data_key", key)
