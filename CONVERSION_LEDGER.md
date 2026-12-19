@@ -1216,3 +1216,5 @@
 - CI结果：提交 `747ad426c08916ce71b9c3c8240b3eaf59ea109a` 对应 Android Test Server CI run `50456867521` 成功，APK release build run `50456867492` 成功。更新后的测试APK位于 `testserver-v0.5.21` Release，SHA-256 `a7abb8b4f35c815a9c0d8026b5311a3a1dec411135f9538e9c08adc5bb0e24c2`。CI成功不代表原版客户端网页登录实测成功；客户端仍使用GET UID流程，需补账号密码桥接。
 
 - 为排查用户日志中的 GET `/game/login -> HTTP 200` 歧义，`ClientGatewayProtocol.kt` 增加脱敏诊断：仅记录 query key、UID长度、token是否存在及业务ret/accountFound状态，不记录UID/token值。提交 `5ea952ec5411f2a4f063e5434a5139af6e34332b`；不改变现有GET UID免票据测试行为。CI待验。
+
+- 回归测试补充原版GET登录query（serviceId、六位UID、version、可选SDK token）解析兼容，提交 `dd10917233b0acb811da69e7b663ebdec6bcce5c`。只验证参数形状；按用户要求票据校验暂时关闭，不把SDK token当作可信凭证。
