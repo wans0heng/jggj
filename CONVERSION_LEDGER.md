@@ -1585,3 +1585,8 @@ Kotlin修正：
 - 对原始 `ZxGame/SecuritiesTrade.cs` 39101–39118 逐一核对 `ZxProtocol/Messages` 的实际类名和 `WriteTo` 字段。
 - `SourceProtocolContract.kt` 增加 18 个消息与四个嵌套数据结构；新增 `SecuritiesTradeProtocolContractTest.kt`。
 - 这是协议元数据转换，不是证券交易业务 handler 移植；业务仍列入 GAP-013，后续需实现和回归验证。
+
+
+## 2026-12-19 — UnionAuction.cs 协议契约登记
+- 对照 C# 消息 `CSUnionAuctionList`、`SCUnionAuctionList`、`CSUnionAuctionBid`、`SCUnionAuctionBid` 和 `DUnionAuctionItemInfo`，登记 31668–31671 wire schema。
+- 新增 `UnionAuctionProtocolContractTest.kt`。本次仅转换协议元数据，运行时帮派拍卖功能仍未移植。
