@@ -111,6 +111,27 @@ jobs:
             echo "===== $f ====="
             cat "$f"
           done
+      - name: Scan global references to resource configuration TypeInfo slots
+        run: |
+          set -euo pipefail
+          llvm-objdump -d work/libil2cpp.so | awk '
+            /adrp.*0x3269000/ || /adrp.*0x3278000/ || /adrp.*0x3267000/ {
+              print "----"; print prev; print; left=4; next
+            }
+            left>0 { print; left-- }
+            { prev=$0 }
+          ' > output/resource-typeinfo-global-xrefs.txt
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("output/resource-typeinfo-global-xrefs.txt")
+          lines=p.read_text(errors="replace").splitlines()
+          addrs=[]
+          for line in lines:
+              m=re.match(r"\s*([0-9a-fA-F]+):",line)
+              if m: addrs.append(int(m.group(1),16))
+          print("Captured instruction addresses:",len(addrs))
+          print(p.read_text(errors="replace")[:12000])
+          PY
       - name: Summarize AssetMod references inside Main.createModules
         run: |
           set -euo pipefail
