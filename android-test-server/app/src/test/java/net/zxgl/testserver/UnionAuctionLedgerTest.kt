@@ -24,6 +24,14 @@ class UnionAuctionLedgerTest {
     }
 
     @Test
+    fun legacyLotUsesConfiguredItemBasePriceWhenNoBidExists() {
+        val legacy = """{"Items":[{"ItemId":5,"UnionId":7,"Sn":9001,"Num":1,"Quality":0,"InTime":1000}]}"""
+        val ledger = UnionAuctionLedger.decode(legacy)
+        val paramsWithConfig = params.copy(basePriceByItemSn = mapOf(9001 to 200))
+        assertEquals(0, ledger.bid(7, 11, 5, 220, 0, 500, 2_000L, paramsWithConfig).errorCode)
+    }
+
+    @Test
     fun staleBidderReturnsSevenAndSelfOutbiddingReturnsSix() {
         val ledger = UnionAuctionLedger()
         val lot = ledger.addItem(7, 9001, 1, 0, 100, 1_000L)!!
