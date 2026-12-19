@@ -1012,3 +1012,15 @@
 - 报告：`analysis/2026-12-19-assetmod-symbol-map-and-ilruntimehelper-entry-run16.md`。
 - 新增 workflow 定点反汇编 AssetMod 预加载方法及 ILRuntimeHelper 加载生命周期，提交 `3a1f6d5c179934fb300a9bc6192bf14c311a8a26`。
 - 本轮未构建/部署/登录测试；认证约束不变。
+
+
+### 2026-12-19：Run 17 ILRuntimeHelper 加载链第一轮反汇编
+- Run #50415742366 success，artifact `17278984217`（约14.3MB）。
+- `ILRuntimeHelper` TypeDefIndex 9682 字段映射：ILName="ILProject"；httpClient、dllStream、pdbStream、mDllBytes、mPdbBytes、assembly、mLoadFinishAction、dllLoader、pdbLoader、times。协程状态机 `<LoadDllCorroutine>d__14` 含 UnityEngine.WWW 字段。
+- `LoadILRuntimeDll(Action)` RVA `0xF084A0` 保存 callback 到 +0x40，调用 `LoadMetaDataForAotAssemblies()` RVA `0xF07DE4`，然后 tail-branch 到 `LoadFromBundle()` RVA `0xF08514`。
+- `LoadFromBundle()` 生成回调 `<LoadFromBundle>b__15_0`（RVA `0xF08E10`），经虚表调用资源加载接口，并将返回 loader 存到 +0x48（dllLoader）。本轮不能恢复具体 bundle/asset key。
+- `FinishLoadDynamicDLL()` RVA `0xF08768`；两个生成回调 RVA `0xF09070`、`0xF0915C`；协程 MoveNext RVA `0xEFB66C`。
+- `ILName="ILProject"` 是逻辑程序集名，不是实际 URL/文件名。虽然类型含 HttpClient 和 WWW 协程，当前证据还不足以证明主路径具体走 CDN或恢复下载URL。
+- 报告：`analysis/2026-12-19-ilruntimehelper-load-chain-run17.md`。
+- 工作流增加协程/回调定点反汇编及 ELF 字符串筛选：`3ffdee3`、`7f2482a`。
+- 本轮未构建、部署或登录测试。
