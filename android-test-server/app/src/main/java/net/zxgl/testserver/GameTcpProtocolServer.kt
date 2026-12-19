@@ -2267,7 +2267,7 @@ class GameTcpProtocolServer(
 
 
     private fun isPartyMessage(id: Int): Boolean = id in setOf(
-        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 61409
+        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 61409
     )
 
     private fun persistPartyLedger() {
@@ -2290,8 +2290,9 @@ class GameTcpProtocolServer(
 
     private fun partyTeamInfo(team: PartyLedger.Team): ByteArray = Proto.message {
         bytes(1, Proto.message {
-            int64(1, team.id); int64(2, team.leaderId); int32(4, team.goalSn); int32(5, 5)
-            int32(8, team.minLevel); int32(9, team.maxLevel); string(13, team.name)
+            int64(1, team.id); int64(2, team.leaderId); bool(3, team.applyAuto)
+            int32(4, team.goalSn); int32(5, 5); int32(8, team.minLevel); int32(9, team.maxLevel)
+            bool(10, team.openRobot); string(13, team.name); string(14, team.password)
         })
         team.members.forEachIndexed { index, roleId -> bytes(2, partyMemberPayload(team, roleId, index + 1)) }
     }
@@ -2501,6 +2502,34 @@ class GameTcpProtocolServer(
                         party.members.filter { it != roleId }.forEach { sendPartyToRole(it, 30652, response) }
                         pushPartyPanel(updated)
                     }
+                }
+                30635 -> {
+                    // Source Party.cs: CSTeamSettings request fields 1..4, 8..10;
+                    // SCTeamSettings response uses fields 1..5 and 9..11.
+                    val before = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = before?.let { team ->
+                        partyLedger.updateSettings(
+                            team.id, roleId,
+                            Proto.readVarintField(payload, 1)?.toInt(),
+                            Proto.readVarintField(payload, 2)?.let { it != 0L },
+                            Proto.readVarintField(payload, 3)?.toInt(),
+                            Proto.readVarintField(payload, 4)?.toInt(),
+                            Proto.readVarintField(payload, 8)?.let { it != 0L },
+                            Proto.readStringField(payload, 9),
+                            Proto.readStringField(payload, 10)
+                        )
+                    }
+                    if (updated != null) persistPartyLedger()
+                    send(output, 30636, Proto.message {
+                        int32(1, updated?.goalSn ?: 0)
+                        bool(2, updated?.applyAuto ?: false)
+                        int32(3, updated?.minLevel ?: 1)
+                        int32(4, updated?.maxLevel ?: 99)
+                        if (updated?.autoMatch == true) int32(5, (System.currentTimeMillis() / 1000L).toInt())
+                        bool(9, updated?.openRobot ?: false)
+                        string(10, updated?.name.orEmpty())
+                        string(11, updated?.password.orEmpty())
+                    })
                 }
                 30605 -> {
                     // Source Party.cs: 30606 f1=errCode, f2=repeated DHumanSummary.
