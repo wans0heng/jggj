@@ -346,3 +346,13 @@ GitHub 分支：server-0.5.17-protocol-repair
 ### 重要判读限制
 
 原始C#的`DomainReply`只是当前归档中服务端的通用回包兜底。Kotlin可能已经对部分相同消息ID实现专用处理，因此609不能直接作为Kotlin未实现数。下一步按消息ID逐条扫描Kotlin处理器，并核对响应字段与状态副作用；没有专用逻辑或测试证据的仍列为缺口。
+
+
+## 2026-12-20：原子持久化修复的Actions最终验证
+
+- 代码提交：`2f4c28e6562bb9e4a50fc1ff5e84a66a463a4805`。
+- Android CI run `50554786890`：completed/success；协议合同检查、Web注册回归、完整单元测试、Debug APK构建、校验和及测试APK上传均通过。完整单元测试已通过，包含新增`saveServerDataBatchRollsBackAllRowsWhenSecondWriteFails`故障注入测试。
+- 永久签名APK run `50554786972`：completed/success；永久签名APK构建和私有测试Release资产发布成功；Actions Artifact因仓库配额耗尽跳过。
+- 原子边界：共享掉落账本和轮流拾取队伍游标通过同一SQLite事务写入；写入失败时数据库回滚，内存掉落账本恢复快照、队伍游标回滚。背包奖励仍由独立事务发放，依靠`inventory_grants`稳定grantKey保证重复请求不重复入包。
+- 仍未关闭：共享掉落账本单字段4MB限制；SQLite完全不可用时掉落奖励会失败并抛出异常，调用层韧性/重试策略还需继续验证；掉落记录与背包发奖不是同一事务，但现有幂等键覆盖已确认的崩溃窗口。
+- ZIP本轮重新全量扫描：7044条目、唯一路径7044、CRC通过、SHA256仍为`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。新清单`source_zip_inventory_2026-12-20-r2.csv`（7044条路径元数据）及ZxGame初筛审计表`zxgame_source_method_audit_2026-12-20.csv`保存在本轮对话文件输出中。
