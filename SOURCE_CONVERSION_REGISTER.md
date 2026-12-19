@@ -136,3 +136,10 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 原始证据：`ZxGame/UnionAuction.cs::HandleUnionAuction`；协议消息 `CSUnionAuctionList`/`SCUnionAuctionList`/`CSUnionAuctionBid`/`SCUnionAuctionBid`（31668–31671），嵌套 `DUnionAuctionItemInfo`。
 - 已在 `SourceProtocolContract.kt` 登记四条消息和五字段拍卖标的信息；新增 `UnionAuctionProtocolContractTest.kt` 锁定请求字段、列表重复项和 `nowBidder` 并发令牌。
 - **仅完成 wire contract；Kotlin 运行时拍卖业务未因此完成或接线。**
+
+
+## 2026-12-19 — SecuritiesTrade.cs 领域账本初步移植
+- 新增 `SecuritiesTradeLedger.kt`：覆盖钱庄账户、存/取款规则校验、密码设置/解锁、挂单冻结、撤单解冻、盘口按价格聚合、订单记录保留期过滤和 JSON 序列化/反序列化。
+- 新增 `SecuritiesTradeLedgerTest.kt`：覆盖双货币存取、余额不足、密码锁、买卖挂单冻结、撤单退款、盘口、序列化和非法输入。
+- 依原始 C# 边界，不实现自动撮合、不伪造成交记录、不自动超时结算。
+- **尚未接入 GameTcpProtocolServer 39101–39118，也尚未连接 SQLite `server_data`/角色货币事务；当前是可测试的领域层移植，不代表客户端可调用。**
