@@ -45,16 +45,39 @@ private val LEVEL_EXP_THRESHOLDS = longArrayOf(
 )
 private fun expForLevel(level: Int): Long = if (level in LEVEL_EXP_THRESHOLDS.indices && LEVEL_EXP_THRESHOLDS[level] > 0L) LEVEL_EXP_THRESHOLDS[level] else 1_000_000L
 
-// Defense (attribute 90 / value-id 91) decoded from the original
-// conf_Creature.attrSn -> conf_CreatureCommonAttr attr1..attr40 tables.
-// These are the 28 non-NPC creature templates present in original scene_301.tsv.
-private val SCENE_301_CREATURE_DEFENSE = mapOf(
-    21001 to 11, 21002 to 14, 21003 to 21, 21004 to 21, 21005 to 21,
-    21006 to 28, 21007 to 28, 21008 to 28, 21009 to 11, 21010 to 14,
-    21011 to 21, 21012 to 28, 21013 to 21, 21014 to 28, 21015 to 28,
-    21016 to 21, 21017 to 14, 21101 to 14, 21102 to 21, 21103 to 28,
-    21104 to 16, 21105 to 23, 21106 to 36, 21107 to 14, 21108 to 21,
-    21109 to 28, 21110 to 52, 21111 to 21
+// Values decoded from conf_Creature.attrSn -> conf_CreatureCommonAttr
+// attr1..attr40. Attribute value-id 11=HP, 71=attack, 91=defense.
+// The table covers every monster template used by the currently shipped scene_301.tsv.
+private data class CreatureCombatStats(val maxHp: Float, val attack: Int, val defense: Int)
+private val SCENE_301_CREATURE_STATS = mapOf(
+    21001 to CreatureCombatStats(79f, 20, 11),
+    21002 to CreatureCombatStats(128f, 32, 14),
+    21003 to CreatureCombatStats(169f, 44, 21),
+    21004 to CreatureCombatStats(169f, 44, 21),
+    21005 to CreatureCombatStats(169f, 44, 21),
+    21006 to CreatureCombatStats(218f, 70, 28),
+    21007 to CreatureCombatStats(218f, 70, 28),
+    21008 to CreatureCombatStats(218f, 70, 28),
+    21009 to CreatureCombatStats(79f, 20, 11),
+    21010 to CreatureCombatStats(128f, 32, 14),
+    21011 to CreatureCombatStats(169f, 44, 21),
+    21012 to CreatureCombatStats(218f, 70, 28),
+    21013 to CreatureCombatStats(169f, 44, 21),
+    21014 to CreatureCombatStats(218f, 70, 28),
+    21015 to CreatureCombatStats(218f, 70, 28),
+    21016 to CreatureCombatStats(169f, 44, 21),
+    21017 to CreatureCombatStats(128f, 32, 14),
+    21101 to CreatureCombatStats(1280f, 35, 14),
+    21102 to CreatureCombatStats(1690f, 51, 21),
+    21103 to CreatureCombatStats(2180f, 78, 28),
+    21104 to CreatureCombatStats(2560f, 38, 16),
+    21105 to CreatureCombatStats(3380f, 57, 23),
+    21106 to CreatureCombatStats(4360f, 87, 36),
+    21107 to CreatureCombatStats(3840f, 41, 14),
+    21108 to CreatureCombatStats(5070f, 64, 21),
+    21109 to CreatureCombatStats(6540f, 95, 28),
+    21110 to CreatureCombatStats(1080f, 95, 52),
+    21111 to CreatureCombatStats(1014f, 51, 21)
 )
 
 private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
@@ -69,7 +92,11 @@ private data class OnlinePeerState(
 
 private data class SceneMonsterSpawn(
     val spawnSn: Int, val creatureSn: Int, val level: Int,
-    val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0
+    val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0,
+    val maxHp: Float = SCENE_301_CREATURE_STATS[creatureSn]?.maxHp
+        ?: (60f + maxOf(0, level - 1) * 30f),
+    val attack: Int = SCENE_301_CREATURE_STATS[creatureSn]?.attack ?: 0,
+    val defense: Int = SCENE_301_CREATURE_STATS[creatureSn]?.defense ?: 0
 )
 
 private val INITIAL_SCENE_301_MONSTERS = listOf(
@@ -491,7 +518,7 @@ class GameTcpProtocolServer(
                 val addMonsters = candidates.filter { spawn ->
                     val id = spawn.spawnSn.toLong()
                     val shared = sceneMonsterRuntime.ensure(
-                        SceneMonsterRuntime.Spawn(currentSceneSn, id, spawn.level, spawn.x, spawn.z),
+                        SceneMonsterRuntime.Spawn(currentSceneSn, id, spawn.level, spawn.x, spawn.z, spawn.maxHp),
                         System.currentTimeMillis()
                     )
                     if (shared.dead) return@filter false
@@ -643,8 +670,8 @@ class GameTcpProtocolServer(
 
                 val skillAttack = magicConf?.skillAttack ?: 0f
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
-                val creatureSn = sceneMonsterSpawns.firstOrNull { it.spawnSn.toLong() == targetId }?.creatureSn
-                val defense = creatureSn?.let { SCENE_301_CREATURE_DEFENSE[it] } ?: 0
+                val monsterSpawn = sceneMonsterSpawns.firstOrNull { it.spawnSn.toLong() == targetId }
+                val defense = monsterSpawn?.defense ?: 0
                 // Port Combat.cs attack = 15 base + EquipCombatBonus(attr 70).
                 // equipment_attributes.tsv stores the same panel key 70; sum all equipped items.
                 val equipmentAttack = EquipmentAttributeCatalog
@@ -3839,7 +3866,7 @@ class GameTcpProtocolServer(
         monsters.forEach { spawn ->
             val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
             val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
-            val maxHp = 60f + maxOf(0, spawn.level - 1) * 30f
+            val maxHp = spawn.maxHp
             val sceneObject = Proto.message {
                 int64(1, spawn.spawnSn.toLong())
                 int32(2, spawn.creatureSn)
