@@ -258,7 +258,7 @@
 
 - 源码清点：本轮重新扫描 /mnt/data/源码.zip：归档共 7044 个条目、2176 个唯一 .cs 文件；其中 ZxProtocol 1991、ZxGame 160、ZxUiShell 17、ZxGateway 4、ZxTools 4。GitHub 当前分支未跟踪原始 .cs 文件（0个），因此源码映射清册仍需逐批建立，不能把仓库里没有原始文件误判为已转换。
 - C#依据：ZxGame/Shop.cs::HandleShopBuy/PushShopLimit；ZxProtocol/Messages/CSShopBuy.cs（30361，goodsSn/num/silent）；SCShopBuy.cs（30362，goodsSn/num/result/silent）；CSQueryShopLimit.cs（30381空请求）；SCSyncShopLimit.cs（30363 repeated DGoodsBuyRecord）；DGoodsBuyRecord.cs（goodsSn/times）；GameConf.cs::GetGoods。
-- 配置映射：从 conf_ShopGoods.tsv 提取444条商品记录，字段按源列号映射 goodsSn/itemSn/currency/onePointNum/price/bind/biggestNumber/minLevel；再按 conf_Item.tsv 的 overlapNum 补充物品堆叠上限，压缩存入 assets/data/shop_goods.tsv.gz.b64。
+- 配置映射：从 conf_ShopGoods.tsv 提取444条商品记录，字段按源列号映射 goodsSn/itemSn/currency/onePointNum/price/bind/biggestNumber/minLevel；再按 conf_Item.tsv 的 overlapNum/itemQuality 补充物品堆叠上限与品质；4条商品未找到对应conf_Item行，沿用C# GetItem为空时的默认overlap=999、quality=0，压缩存入 assets/data/shop_goods.tsv.gz.b64。
 - Kotlin转换：新增 ShopGoodsCatalog.kt；GameTcpProtocolServer.kt 接入30361购买和30381限购查询，成功返回30362并同步30344货币、30001物品变化及30363限购账本；GameDatabase.purchaseShopGoods 在单个SQLite事务内校验限购/背包堆叠/余额，扣币、发货、递增限购次数，避免部分成功或并发重复购买。
 - 数据层修复：replaceShopLimits 统一拒绝非法角色ID、商品SN和负购买数；空Map仍可清空账本。
 - 测试：新增 ShopGoodsCatalogTest、ShopLimitSemanticsTest；当前新提交CI待完成，未宣称测试通过。
