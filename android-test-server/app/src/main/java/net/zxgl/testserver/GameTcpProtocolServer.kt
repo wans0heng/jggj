@@ -1192,6 +1192,7 @@ class GameTcpProtocolServer(
                         }
                         CS_NPC_SHOP_SALE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("出售物品前尚未登录角色")
+                            synchronized(stateLock) {
                             val ids = Proto.readRepeatedInt64Field(payload, 2)
                             val nums = Proto.readRepeatedInt32Field(payload, 3)
                             var ledger = NpcShopLedger.decode(database.loadRoleData(roleId, "npc_shop"))
@@ -1229,6 +1230,7 @@ class GameTcpProtocolServer(
                                 bytes(2, ByteArray(0))
                             })
                             ServerLog.add(context, "NPC出售：roleId=$roleId requested=${ids.size} success=$soldCount copper=+$totalCopper")
+                            }
                         }
                         CS_NPC_SHOP_SALE_RECORDS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询NPC出售记录前尚未登录角色")
@@ -1247,6 +1249,7 @@ class GameTcpProtocolServer(
                         }
                         CS_NPC_SHOP_RESTORE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("赎回NPC物品前尚未登录角色")
+                            synchronized(stateLock) {
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
                             val requested = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
                             val count = requested
@@ -1273,6 +1276,7 @@ class GameTcpProtocolServer(
                                 } else {
                                     ServerLog.add(context, "NPC赎回拒绝：roleId=$roleId itemId=$itemId count=$count copper=$copper cost=$cost")
                                 }
+                            }
                             }
                         }
                         CS_SHOP_BUY -> {
