@@ -1262,3 +1262,13 @@
 - 代码提交：8b374228bfffc3e13b980aa3ca97b532688bbd55。
 - 详细报告：analysis/2026-12-19-character-query-30202-legacy-field-alignment.md，提交 2e72e462dd5d0e8c2786ce3afc3666dfd2827434。
 - CI run 50458153435（Android Test Server CI）和 50458153507（APK build）记录时 queued；未进行真机角色界面验收。
+
+
+## 2026-12-19：30204 角色创建响应字段对齐
+
+- 对照上传源码 `ZxGame/Login.cs` 的 `ToDCharacter` 和 `HandleCharCreate`：旧服务端成功响应仅序列化 DCharacter field 1/2/3/4/5/14；失败响应只设置 result=1。
+- Kotlin `scCharacterCreate` 原先额外发送 field6=0，而旧 ToDCharacter 未设置该字段，protobuf 默认值应省略。已删除多余 field6。
+- 保留已有 field25/26 非零自定义外观及 field15 删除保护扩展逻辑。
+- 代码提交：`8e01a6b8819c6798765c969e528d1a4a4b59c3b1`。
+- 报告：`analysis/2026-12-19-character-create-30204-field-alignment.md`。
+- 本次代码修改后的 CI/签名 APK 构建待验；未进行原版客户端真机建角测试。
