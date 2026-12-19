@@ -255,6 +255,7 @@ class GameTcpProtocolServer(
         if (running.get()) return
         QuestCatalog.load(context)
         ShopGoodsCatalog.load(context)
+        ItemRecoveryCatalog.load(context)
         ProtocolReplyMap.load(context)
         val server = ServerSocket()
         server.reuseAddress = true
@@ -1203,10 +1204,7 @@ class GameTcpProtocolServer(
                                 val count = if (requested > 0) requested else 1
                                 val item = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
                                     ?: return@forEachIndexed
-                                val recoverValue = when (item.itemSn) {
-                                    203479, 203480 -> 1L
-                                    else -> 0L
-                                }
+                                val recoverValue = ItemRecoveryCatalog.load(context)[item.itemSn] ?: 0L
                                 val unit = NpcShopRules.unitPrice(recoverValue, item.quality)
                                 val proceeds = unit * count.toLong()
                                 if (unit > 0L && (proceeds / unit != count.toLong() || Long.MAX_VALUE - totalCopper < proceeds)) {
