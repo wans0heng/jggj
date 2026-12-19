@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 19
+        private const val DATABASE_VERSION = 20
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
@@ -257,6 +257,19 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL(
+            """CREATE TABLE union_auction_mail_outbox (
+                item_id INTEGER PRIMARY KEY,
+                role_id INTEGER NOT NULL,
+                item_sn INTEGER NOT NULL,
+                item_count INTEGER NOT NULL,
+                quality INTEGER NOT NULL DEFAULT 0,
+                paid_amount INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                delivered_at INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE giftcodes (
                 card TEXT PRIMARY KEY,
                 created_at INTEGER NOT NULL,
@@ -433,6 +446,22 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     updated_at INTEGER NOT NULL
                 )"""
             )
+        }
+        if (oldVersion < 20 && newVersion >= 20) {
+            db.execSQL(
+                """CREATE TABLE union_auction_mail_outbox (
+                    item_id INTEGER PRIMARY KEY,
+                    role_id INTEGER NOT NULL,
+                    item_sn INTEGER NOT NULL,
+                    item_count INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    paid_amount INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    delivered_at INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL("CREATE INDEX idx_union_auction_outbox_role ON union_auction_mail_outbox(role_id, delivered_at)")
         }
         if (oldVersion < 19 && newVersion >= 19) {
             // C# role_equip uses PRIMARY KEY(role_id,pos), not a globally unique item_id.
@@ -1369,6 +1398,72 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         } finally {
             db.endTransaction()
         }
+    }
+
+    data class UnionAuctionMailOutbox(
+        val itemId: Long, val roleId: Long, val itemSn: Int, val count: Int,
+        val quality: Int, val paidAmount: Long, val createdAt: Long
+    )
+
+    /**
+     * Removes due lots from the snapshot and inserts one durable mail-outbox row per winner
+     * in the same SQLite transaction. item_id is the idempotency key.
+     */
+    fun commitUnionAuctionSettlement(
+        ledgerJson: String, settlements: List<UnionAuctionSettlement>, nowSeconds: Long
+    ): Boolean {
+        if (ledgerJson.length > 256_000 || nowSeconds <= 0L || settlements.any {
+                it.item.itemId <= 0L || it.winnerRoleId <= 0L || it.item.sn <= 0 ||
+                    it.item.num <= 0 || it.paidAmount < 0L
+            }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_auction"); put("value", ledgerJson); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            settlements.forEach { settlement ->
+                db.insertWithOnConflict("union_auction_mail_outbox", null, ContentValues().apply {
+                    put("item_id", settlement.item.itemId)
+                    put("role_id", settlement.winnerRoleId)
+                    put("item_sn", settlement.item.sn)
+                    put("item_count", settlement.item.num)
+                    put("quality", settlement.item.quality)
+                    put("paid_amount", settlement.paidAmount)
+                    put("created_at", nowSeconds)
+                    put("delivered_at", 0L)
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun pendingUnionAuctionMail(roleId: Long, limit: Int = 50): List<UnionAuctionMailOutbox> {
+        if (roleId <= 0L) return emptyList()
+        return readableDatabase.rawQuery(
+            "SELECT item_id, role_id, item_sn, item_count, quality, paid_amount, created_at " +
+                "FROM union_auction_mail_outbox WHERE role_id = ? AND delivered_at = 0 ORDER BY created_at, item_id LIMIT ?",
+            arrayOf(roleId.toString(), limit.coerceIn(1, 200).toString())
+        ).use { cursor -> buildList {
+            while (cursor.moveToNext()) add(UnionAuctionMailOutbox(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2), cursor.getInt(3),
+                cursor.getInt(4), cursor.getLong(5), cursor.getLong(6)
+            ))
+        } }
+    }
+
+    /** Mark only after a real mail record has been durably written. */
+    fun markUnionAuctionMailDelivered(itemId: Long, deliveredAt: Long): Boolean {
+        if (itemId <= 0L || deliveredAt <= 0L) return false
+        return writableDatabase.update("union_auction_mail_outbox",
+            ContentValues().apply { put("delivered_at", deliveredAt) },
+            "item_id = ? AND delivered_at = 0", arrayOf(itemId.toString())) == 1
     }
 
     /**
