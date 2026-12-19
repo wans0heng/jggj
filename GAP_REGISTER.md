@@ -735,3 +735,11 @@
 - 审查GameDatabase.addInventoryItem发现：原函数只写入min(overlapNum,count)，遇到conf_AwardRand数量5/10且overlapNum=1时会静默丢弃剩余数量。
 - 修复：新增addInventoryItems，在单个SQLite事务中先填充相同品质的现有堆叠，再按conf_Item.overlapNum拆分剩余数量为多个物品行；击杀即时入包和60096背包满载重试均发送所有SC_ITEM_CHANGE，确保数量不截断。
 - 新增splitInventoryCount单元测试覆盖不可堆叠数量5、堆叠上限999时数量1000以及非法输入。
+
+
+## 2026-12-20：怪物属性表由硬编码改为原始配置加载
+
+- 原始链路已核实：conf_Creature.attrSn -> conf_CreatureCommonAttr.sn；属性数组中的value-id 11=HP、71=攻击、91=防御（conf_Attribute.tsv定义）。此前误把conf_CreatureCommonAttr描述为空，重新读取原始Release数据后确认其实际包含有效属性。
+- scene_301实际使用的28种怪物模板均能解析出正数HP/攻击/防御；例如山猪21001 attrSn=95 -> HP79/攻击20/防御11，狂暴野狼21101 attrSn=180 -> HP1280/攻击35/防御14。
+- 转换：新增CreatureCombatCatalog与压缩资源 creature_combat.tsv.gz.b64；运行时按creatureSn查找源配置，替代GameTcpProtocolServer中的28条手写属性映射。加载失败时保留旧的等级公式回退。
+- 当前接入：怪物出生/共享运行时HP上限使用源HP；攻击、防御随Spawn保留。怪物AI当前攻击伤害仍遵循现有Scene.cs验证到的3..7随机逻辑，不擅自改成攻击属性计算；玩家对怪物伤害公式也不据此猜测。

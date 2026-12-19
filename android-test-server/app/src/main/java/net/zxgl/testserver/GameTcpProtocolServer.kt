@@ -45,41 +45,6 @@ private val LEVEL_EXP_THRESHOLDS = longArrayOf(
 )
 private fun expForLevel(level: Int): Long = if (level in LEVEL_EXP_THRESHOLDS.indices && LEVEL_EXP_THRESHOLDS[level] > 0L) LEVEL_EXP_THRESHOLDS[level] else 1_000_000L
 
-// Values decoded from conf_Creature.attrSn -> conf_CreatureCommonAttr
-// attr1..attr40. Attribute value-id 11=HP, 71=attack, 91=defense.
-// The table covers every monster template used by the currently shipped scene_301.tsv.
-private data class CreatureCombatStats(val maxHp: Float, val attack: Int, val defense: Int)
-private val SCENE_301_CREATURE_STATS = mapOf(
-    21001 to CreatureCombatStats(79f, 20, 11),
-    21002 to CreatureCombatStats(128f, 32, 14),
-    21003 to CreatureCombatStats(169f, 44, 21),
-    21004 to CreatureCombatStats(169f, 44, 21),
-    21005 to CreatureCombatStats(169f, 44, 21),
-    21006 to CreatureCombatStats(218f, 70, 28),
-    21007 to CreatureCombatStats(218f, 70, 28),
-    21008 to CreatureCombatStats(218f, 70, 28),
-    21009 to CreatureCombatStats(79f, 20, 11),
-    21010 to CreatureCombatStats(128f, 32, 14),
-    21011 to CreatureCombatStats(169f, 44, 21),
-    21012 to CreatureCombatStats(218f, 70, 28),
-    21013 to CreatureCombatStats(169f, 44, 21),
-    21014 to CreatureCombatStats(218f, 70, 28),
-    21015 to CreatureCombatStats(218f, 70, 28),
-    21016 to CreatureCombatStats(169f, 44, 21),
-    21017 to CreatureCombatStats(128f, 32, 14),
-    21101 to CreatureCombatStats(1280f, 35, 14),
-    21102 to CreatureCombatStats(1690f, 51, 21),
-    21103 to CreatureCombatStats(2180f, 78, 28),
-    21104 to CreatureCombatStats(2560f, 38, 16),
-    21105 to CreatureCombatStats(3380f, 57, 23),
-    21106 to CreatureCombatStats(4360f, 87, 36),
-    21107 to CreatureCombatStats(3840f, 41, 14),
-    21108 to CreatureCombatStats(5070f, 64, 21),
-    21109 to CreatureCombatStats(6540f, 95, 28),
-    21110 to CreatureCombatStats(1080f, 95, 52),
-    21111 to CreatureCombatStats(1014f, 51, 21)
-)
-
 private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
 private data class DropOwnership(val teamId: Long, val pickFlag: Int, val assignedRoleId: Long, val eligibleRoleIds: List<Long>)
 
@@ -94,10 +59,9 @@ private data class OnlinePeerState(
 private data class SceneMonsterSpawn(
     val spawnSn: Int, val creatureSn: Int, val level: Int,
     val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0,
-    val maxHp: Float = SCENE_301_CREATURE_STATS[creatureSn]?.maxHp
-        ?: (60f + maxOf(0, level - 1) * 30f),
-    val attack: Int = SCENE_301_CREATURE_STATS[creatureSn]?.attack ?: 0,
-    val defense: Int = SCENE_301_CREATURE_STATS[creatureSn]?.defense ?: 0
+    val maxHp: Float = 60f + maxOf(0, level - 1) * 30f,
+    val attack: Int = 0,
+    val defense: Int = 0
 )
 
 private val INITIAL_SCENE_301_MONSTERS = listOf(
@@ -303,6 +267,7 @@ class GameTcpProtocolServer(
     private val sharedDropLedgerLock = Any()
     private val sharedDropLedger by lazy { SharedDropLedger.decode(database.loadServerData("shared_drops")) }
     private val creatureDropCatalog by lazy { CreatureDropCatalog.load(context) }
+    private val creatureCombatCatalog by lazy { CreatureCombatCatalog.load(context) }
     private val unionMailLock = Any()
     private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
@@ -3844,10 +3809,15 @@ class GameTcpProtocolServer(
                         if (sceneSn != TEST_SCENE_SN || type != 2 || spawnCause == 5) return@mapNotNull null
                         val spawnSn = p[0].toIntOrNull() ?: return@mapNotNull null
                         val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
+                        val level = p[5].toIntOrNull() ?: 1
+                        val stats = creatureCombatCatalog.get(creatureSn)
                         SceneMonsterSpawn(
-                            spawnSn, creatureSn, p[5].toIntOrNull() ?: 1,
+                            spawnSn, creatureSn, level,
                             p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12],
-                            p.getOrNull(14)?.toIntOrNull() ?: 0
+                            p.getOrNull(14)?.toIntOrNull() ?: 0,
+                            stats?.maxHp ?: (60f + maxOf(0, level - 1) * 30f),
+                            stats?.attack ?: 0,
+                            stats?.defense ?: 0
                         )
                     }.toList()
                 }
