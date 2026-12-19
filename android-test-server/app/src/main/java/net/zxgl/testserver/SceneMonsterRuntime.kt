@@ -29,11 +29,14 @@ internal class SceneMonsterRuntime {
         val spawnSn: Long,
         val level: Int,
         val homeX: Float,
-        val homeZ: Float
+        val homeZ: Float,
+        // Production callers pass the original conf_CreatureCommonAttr value-id 11.
+        // The default keeps isolated policy tests/source-compatible until they supply config.
+        val maxHp: Float = 60f + maxOf(0, level - 1) * 30f
     )
 
     private class Entry(spawn: Spawn) {
-        val maxHp = 60f + maxOf(0, spawn.level - 1) * 30f
+        val maxHp = spawn.maxHp.takeIf { it.isFinite() && it > 0f } ?: 1f
         var hp = maxHp
         var dead = false
         var respawnAtMs = 0L
