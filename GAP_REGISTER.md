@@ -551,3 +551,11 @@
 - 版本号提升至0.5.26 / versionCode 78，避免新签名APK继续覆盖0.5.25旧测试版本。
 - 提交：`f287ba02a980c53286560c84fdc8549eb29b6d0e`、`8007dd407ae0a853de3fe110bd1dfbf697bf2c42`、`646192a30003eb332da701925c34b61ec96163ef`。
 - 上一轮验证的0.5.25签名APK已由Actions成功重建并覆盖原release资产（SHA256: `5343a1948b61521fa045d4b85757e3a0132eb8d458e825a6c9a9697739ba1ee6`）；但新版本0.5.26需等待本轮Actions完成。
+
+
+## 2026-12-20：队伍设置 PickFlag 协议字段
+
+- 对照 `CSTeamSettings.cs` 与 `DTeamBaseInfo.cs`，补齐请求 field11 `pickFlag` 的存储、持久化及 DTeamBaseInfo.field15 回显。
+- 当前只保留并回显该协议值，不推断其掉落分配含义，也不改变现有奖励归属；队内掉落策略仍待确认原客户端枚举/行为证据。
+- 新增设置字段跨重启回归断言。
+- 提交：`17e13309a844d987424afa3e8021073ec25a09cb`、`ee31ac8a53cbea3d034115cacb0682c4850ea670`、`db6887ffab9884958db9eb2d406ae4e7bfbcfb7d`。
