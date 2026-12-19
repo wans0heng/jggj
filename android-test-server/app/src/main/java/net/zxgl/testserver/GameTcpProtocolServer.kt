@@ -1483,8 +1483,8 @@ class GameTcpProtocolServer(
 
     private fun scCharacterLogin(errorCode: Int = 0): ByteArray = Proto.message {
         int32(1, errorCode)
-        int64(2, 0)
-        // C# SCCharacterLogin success response sets serverTimeZone=8.
+        // Legacy Login.cs sets Result and ServerTimeZone only; BanEndTime (field 2)
+        // is absent, not explicitly serialized as zero.
         int32(3, 8)
     }
 
