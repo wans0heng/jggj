@@ -122,4 +122,38 @@ class PartyLedgerTest {
         assertEquals(3, restored.goalSn)
     }
 
+
+    @Test fun autoAcceptPromotesPendingApplicantsWithinCapacityAndPersistsFlag() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(90, 0, 1, 99, "auto")!!
+        ledger.apply(team.id, 91)
+        ledger.apply(team.id, 92)
+        val enabled = ledger.setAutoAccept(team.id, 90, true)!!
+        assertTrue(enabled.autoAccept)
+        assertEquals(listOf(90L, 91L, 92L), enabled.members)
+        assertTrue(enabled.applicants.isEmpty())
+        val restored = PartyLedger.decode(ledger.encode()).teamFor(90)!!
+        assertTrue(restored.autoAccept)
+        val disabled = ledger.setAutoAccept(team.id, 90, false)!!
+        assertFalse(disabled.autoAccept)
+    }
+
+    @Test fun autoAcceptDoesNotPutOneRoleIntoTwoPartiesOrExceedFiveMembers() {
+        val ledger = PartyLedger.decode(null)
+        val first = ledger.create(100, 0, 1, 99, "first")!!
+        ledger.join(first.id, 101)
+        val second = ledger.create(110, 0, 1, 99, "second")!!
+        ledger.apply(second.id, 101)
+        ledger.apply(second.id, 111)
+        ledger.apply(second.id, 112)
+        ledger.apply(second.id, 113)
+        ledger.apply(second.id, 114)
+        ledger.apply(second.id, 115)
+        val enabled = ledger.setAutoAccept(second.id, 110, true)!!
+        assertFalse(101L in enabled.members)
+        assertEquals(5, enabled.members.size)
+        assertTrue(101L in enabled.applicants)
+        assertTrue(115L in enabled.applicants)
+    }
+
 }
