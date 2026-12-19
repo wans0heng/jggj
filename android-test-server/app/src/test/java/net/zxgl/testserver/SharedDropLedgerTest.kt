@@ -42,6 +42,31 @@ class SharedDropLedgerTest {
         assertNull(ledger.remove(91))
     }
 
+    @Test fun nonRoundRobinTeamDropIsVisibleToKillTimeMembersButClaimStaysAssigned() {
+        val ledger = SharedDropLedger.decode(null)
+        val membersAtKill = listOf(10L, 11L, 12L)
+        ledger.create(
+            requestedId = 501L, sceneSn = 301, spawnSn = 30102018L,
+            itemSn = 203479, itemCount = 1, killerRoleId = 10L,
+            teamId = 77L, pickFlag = PartyLedger.PICK_FLAG_FREE,
+            eligibleRoleIds = membersAtKill, createdAtMs = 100L,
+            assignedRoleId = 10L
+        )
+        assertTrue(ledger.canAccess(501L, 10L))
+        assertTrue(ledger.canAccess(501L, 11L))
+        assertTrue(ledger.canAccess(501L, 12L))
+        assertFalse(ledger.canAccess(501L, 13L))
+        assertTrue(ledger.canClaim(501L, 10L))
+        assertFalse(ledger.canClaim(501L, 11L))
+        assertFalse(ledger.canClaim(501L, 12L))
+
+        // Party changes after the kill do not expand or revoke the persisted kill-time snapshot.
+        val restored = SharedDropLedger.decode(ledger.encode())
+        assertTrue(restored.canAccess(501L, 11L))
+        assertFalse(restored.canAccess(501L, 13L))
+        assertFalse(restored.canClaim(501L, 11L))
+    }
+
     @Test fun soloKillBelongsOnlyToKillerAndRejectsInvalidRecords() {
         val ledger = SharedDropLedger.decode(null)
         assertNull(ledger.create(1, 301, 1, 203479, 1, 5, 0, 0, listOf(6), 1))
