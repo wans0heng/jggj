@@ -37,15 +37,8 @@ object ClientGatewayProtocol {
                     try {
                         val account = db.findActiveAccountByUid(uid)
                             ?: return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
-                        val now = System.currentTimeMillis()
-                        db.purgeExpiredAuthTickets(now)
-                        val ticket = WebAccountAuth.issueTicket(now)
-                        if (!db.storeAuthTicket(account.id, ticket.tokenDigest, now, ticket.expiresAtMillis)) {
-                            return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
-                                JSONObject().put("ret", 500).put("errMsg", "登录暂不可用"))
-                        }
-                        ServerLog.add(context, "网关 UID 兼容登录成功 accountId=" + account.id)
-                        json(NanoHTTPD.Response.Status.OK, loginResponse(account.uid, ticket.rawToken))
+                        ServerLog.add(context, "网关 UID 免票据登录成功 accountId=" + account.id)
+                        json(NanoHTTPD.Response.Status.OK, loginResponse(account.uid))
                     } finally {
                         db.close()
                     }
@@ -91,15 +84,8 @@ object ClientGatewayProtocol {
                         ServerLog.add(context, "网关账号密码认证失败")
                         return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
                     }
-                    val now = System.currentTimeMillis()
-                    db.purgeExpiredAuthTickets(now)
-                    val ticket = WebAccountAuth.issueTicket(now)
-                    if (!db.storeAuthTicket(credentials.account.id, ticket.tokenDigest, now, ticket.expiresAtMillis)) {
-                        return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
-                            JSONObject().put("ret", 500).put("errMsg", "登录暂不可用"))
-                    }
-                    ServerLog.add(context, "网关账号密码认证成功 accountId=" + credentials.account.id)
-                    json(NanoHTTPD.Response.Status.OK, loginResponse(credentials.account.uid, ticket.rawToken))
+                    ServerLog.add(context, "网关账号密码认证成功（免票据） accountId=" + credentials.account.id)
+                    json(NanoHTTPD.Response.Status.OK, loginResponse(credentials.account.uid))
                 } finally {
                     db.close()
                 }
@@ -142,7 +128,7 @@ object ClientGatewayProtocol {
                             .put("level", role.level)
                             .put("sid", TEST_SERVER_ID))
                     }
-                    ServerLog.add(context, "网关票据角色查询成功 accountId=" + account.id + " roles=" + roles.length())
+                    ServerLog.add(context, "网关 UID 角色查询成功 accountId=" + account.id + " roles=" + roles.length())
                     json(NanoHTTPD.Response.Status.OK,
                         JSONObject().put("ret", 0).put("errMsg", "").put("serverNum", 1).put("roleList", roles))
                 } finally {
@@ -257,11 +243,11 @@ object ClientGatewayProtocol {
     private fun authenticationFailed(): JSONObject =
         JSONObject().put("ret", 1).put("errMsg", "账号或密码错误")
 
-    private fun loginResponse(uid: String, ticket: String): JSONObject {
+    private fun loginResponse(uid: String): JSONObject {
         val response = JSONObject()
             .put("ret", 0)
             .put("cdk", "")
-            .put("token", ticket)
+            .put("token", "")
             .put("uid", uid)
             .put("ts", false)
             .put("lastLoginServerSId", TEST_SERVER_ID.toString())
