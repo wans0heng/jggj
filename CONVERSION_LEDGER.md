@@ -1667,3 +1667,16 @@ Kotlin修正：
 - 本批主要代码提交：`ee1e7b33f71708bd455224749b208478e56e98fd`（领取事务）；`5e822eefc1cf7a81d9227f1b9d15fa21db1e4753`（邮件读/领/删handler）；`8494e1253db236c3f30c13eef2e24561cf89331e`（堆叠上限取值修正）；`bcc1223dbdf791d2249a7575ebea1da82dc17d3a` 与 `2644c63265e0c874934eb88bf0101cd10489c90f`（品质字段和货币刷新修正）；`964f056539de21eb26c5c98b62983d399ba0692a`、`8c86c1c636f1fe026325994cb4d6be28e97243a3`、`2ef0aba124b8df132c666337de90d29e9ad7d18d`（协议清册及测试）。
 - 尚未完成：30409/30410红点邮件；31625/31626帮派邮件；MailOnLogin欢迎礼包和在线DeliverMail推送；背包容量/满包时GiveItem的原版行为需进一步对照。当前邮件读/领/删和拍卖邮件查询已接入，但不等于Mail.cs全文件及所有投递来源完整移植。
 - 验证状态：最近CI/APK run需等待最终Actions结果；此前快速连续提交触发的旧run已被取消，不能将cancelled算作通过。无原版APK真机验收。
+
+
+## 2026-12-20：未读红点与帮派邮件（第五批）
+
+- 本轮重新扫描 `源码.zip`：7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，未发现新增文件。
+- 重新直接检查 `源码/ZxGame/Mail.cs`、`源码/ZxGame/UnionReal.cs` 及 `CSRedPointMail.cs`、`SCRedPointMail.cs`、`CSSendUnionMail.cs`、`SCSendUnionMail.cs`。确认30409请求无字段、30410 field1 repeated bool；31625 title/content分别field1/2，31626 errorCode/mailTimes分别field1/2。
+- 新增30409/30410未读红点查询handler：按邮件Type分组，逐组返回是否存在未读邮件。
+- 新增31625/31626帮派邮件发送handler：只允许UnionBook中LeaderId对应帮主发送；给其他成员创建Type=1、MailType=1、14天有效的普通邮件；更新UnionData.MailTimes并回包。
+- 扩充 `SourceProtocolContract.kt` 与 `MailProtocolContractTest.kt`，登记30409/30410和31625/31626的原始字段合同。
+- 关键限制：源代码只证明MailTimes递增，未发现每日重置/次数上限规则，本移植不擅自添加；源代码帮邮发送者排除帮主本人；当前实现为逐个成员保存邮箱，再更新帮派MailTimes，尚非跨角色单事务，若中途DB写失败可能出现部分成员收到邮件，需后续补成事务式批量投递；在线成员的即时30401推送暂未接入。
+- 本批提交：`c9f3609a17e4584cff3ebe1a8206c7b39f0e1c91`（红点和帮邮handler）；`7859a74bedf421dbeea237c7b7327c58c56bb2c8`（协议清册）；`63f52f24495d078854c9ec3b02d7b044f86c011c`（协议测试）。
+- 尚未完成：MailOnLogin开服贺礼及WelcomeSent持久化；在线DeliverMail的30401推送；帮派邮件历史31654；GM邮件入口；帮邮跨角色事务化；原版APK真机验收。
+- 验证状态：本批提交触发CI/APK构建，等待最终结果；不能将旧run cancelled计作通过。
