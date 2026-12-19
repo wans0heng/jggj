@@ -266,7 +266,7 @@ class CSLogin {
                 162L -> { _deviceSys = reader.readString(); hasDeviceSys=true }
                 170L -> { _deviceRam = reader.readString(); hasDeviceRam=true }
                 176L -> { _platformOS = reader.readInt32(); hasPlatformOS=true }
-                else -> { /* C# source switch has no default: consume tag only. */ }
+                else -> reader.skipField(tag)
             }
         }
     }
