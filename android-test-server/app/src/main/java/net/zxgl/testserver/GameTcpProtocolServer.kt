@@ -816,7 +816,10 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
                             } else if (role.deleteOverTime > 0L) {
                                 activeRoleId = null
-                                ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId")
+                                // Never leave the stock client waiting for a response when a
+                                // role is temporarily unavailable during its deletion window.
+                                send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
+                                ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId result=1")
                             } else {
                                 activeRoleId = role.id
                                 bindOnlineRole(role.id, client, sentMonsterIds)
