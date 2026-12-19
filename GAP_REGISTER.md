@@ -61,13 +61,13 @@
 ### GAP-003 — 角色数据持久化与重启恢复
 - **C#依据**：`ZxGame/RoleDb.cs` 的角色保存/读取、背包、装备、任务、位置、技能及角色属性相关方法。
 - **Kotlin对应**：`GameDatabase.kt`、`GameTcpProtocolServer.kt`、各 Catalog。
-- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。已转换 role_shop_limit 与 server_data CRUD（DB v16）。本轮继续转换 C# RoleDb.SaveProgress：Kotlin roles 新增 REAL 类型 xp/hp/mp；DB v17迁移从旧 role_currency(1104) 和 role_data.core_progress 尽可能回填；新增 getRoleProgress/saveRoleProgress/saveRoleExperience；登录读取浮点进度，经验奖励和断线存档写回 canonical REAL 字段。断线存档一次更新 level/xp/hp/mp，旧 currency 1104 仅保留为客户端兼容镜像。旧版本已把小数XP转成整数的部分无法从历史数据库恢复。仍未关闭：商店 handler 尚未调用限购 API；其余角色数据写入时机、背包/装备/任务完整恢复和端到端重启验收仍待核对。
+- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。已转换 role_shop_limit 与 server_data CRUD（DB v16）。C# RoleDb.SaveProgress 已转换为 REAL 类型 xp/hp/mp（DB v17），登录恢复、经验奖励与断线存档已接线。C# RoleDb.LoadBag/SaveBag 本轮进一步对齐：DB v18 将 role_inventory 改为 `PRIMARY KEY(role_id,item_id)`，移除会错误合并同 SN 物品的唯一约束；新增事务式 replaceInventory 全量快照替换，保留 item_id、sn、num、bag_type，并兼容 Kotlin 的 page_id/quality 扩展字段。旧版本已把小数XP转成整数的部分无法从历史数据库恢复。仍未关闭：商店 handler 尚未调用限购 API；背包增减/堆叠协议、装备/任务完整恢复和端到端重启验收仍待核对。
 - **验收**：逐字段映射表 + 写入/断线/进程重启后恢复测试；检查旧连接不能覆盖新会话数据。
 
 ### GAP-004 — 多场景、出生点、实体刷新与切场景
 - **C#依据**：`ZxGame/Scene.cs`、`SpawnData.cs`、`GameConf.cs`。
 - **Kotlin对应**：`GameTcpProtocolServer.kt`、`ResourceCatalog.kt`、场景数据 assets。
-- **现状**：scene 301 部分怪物生成、视野和共享状态已实现；不是完整多场景/切场景实现。
+- **现状**：scene 301 怪物生成、视野和共享状态已实现；CSTransfer(30366) 已接入并按 C# 返回 30367/60001(changeType=9)，但当前 Android 资源仍只有 scene_301 刷新表，因此处理器只放行 301。原始 C# conf_Scene 与 scene_302..306.tsv 已核实入口坐标和刷新记录，但 302..306 尚未打包进 Android assets；多场景切换仍未闭环。
 - **验收**：加载多个场景配置，切场景后实体、玩家位置、视野、AI和重生正确。
 
 ### GAP-005 — 移动协议完整语义
