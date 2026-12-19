@@ -106,4 +106,20 @@ class PartyLedgerTest {
         assertTrue(restored.openRobot)
     }
 
+
+    @Test fun autoMatchCanOnlyBeChangedByLeaderAndSurvivesRestart() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(80, 1, 1, 99, "match")!!
+        ledger.join(team.id, 81)
+        assertNull(ledger.setAutoMatch(team.id, 81, true, 3))
+        val started = ledger.setAutoMatch(team.id, 80, true, 3)!!
+        assertTrue(started.autoMatch)
+        assertEquals(3, started.goalSn)
+        val stopped = ledger.setAutoMatch(team.id, 80, false, null)!!
+        assertFalse(stopped.autoMatch)
+        val restored = PartyLedger.decode(ledger.encode()).teamFor(80)!!
+        assertFalse(restored.autoMatch)
+        assertEquals(3, restored.goalSn)
+    }
+
 }
