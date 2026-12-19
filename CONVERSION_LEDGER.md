@@ -1198,3 +1198,13 @@
 - 使用协议已确认的 field 3 UID、field 12 HumanId/roleId；仅允许启用账号及其拥有的当前测试服角色。
 - 成功绑定 accountId/roleId并返回 30104；不签发或验证票据。删除中的角色及无效账号/角色拒绝。
 - 报告：`analysis/2026-12-19-ticketless-account-reconnect.md`。尚未设备实测，需继续验证客户端断线重连及场景恢复。
+
+
+## 2026-12-19：账号密码登录自动解析UID
+
+- 用户确认原版客户端登录界面只有账号密码框，没有UID输入框。
+- `ClientGatewayProtocol.kt` 的POST `/login` 已调整为只强制要求username/password；UID可选兼容。验证密码成功后，登录响应中的UID始终取自数据库账号记录；若客户端传入UID则校验一致性。
+- 提交：`6d54218a9ca439e5bb0b3d485c3f51b06a3757fd`。
+- 分析报告：`analysis/2026-12-19-account-password-login-no-uid.md`。
+- **未决**：用户实际日志是GET `/game/login`，当前GET仍按UID查询，POST修复不等于当前设备登录已修复。必须继续检查GET请求参数/ret及原版客户端账号密码到SDK/网关的调用链。
+- 状态：代码已提交；CI和真实客户端回归待验证。
