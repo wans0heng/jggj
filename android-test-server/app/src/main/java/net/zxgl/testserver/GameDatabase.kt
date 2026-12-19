@@ -1525,6 +1525,102 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    data class MailClaimResult(
+        val success: Boolean,
+        val claimedMailIds: List<Long>,
+        val items: List<InventoryChange>,
+        val copper: Long
+    )
+
+    /** Atomically grants mail attachments/copper, marks mail claimed and persists mailbox. */
+    fun claimMailAttachments(
+        roleId: Long, mailIds: Set<Long>, itemOverlaps: Map<Int, Int>, nowSeconds: Long
+    ): MailClaimResult {
+        if (roleId <= 0L || mailIds.isEmpty() || mailIds.any { it <= 0L } || nowSeconds <= 0L)
+            return MailClaimResult(false, emptyList(), emptyList(), 0L)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'mail' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
+            val selected = (0 until mails.length()).mapNotNull { mails.optJSONObject(it) }
+                .filter { mailIds.contains(it.optLong("Id", 0L)) && !it.optBoolean("Claimed", false) }
+            if (selected.isEmpty()) { db.setTransactionSuccessful(); return MailClaimResult(false, emptyList(), emptyList(), 0L) }
+            val changes = mutableListOf<InventoryChange>()
+            var copper = 0L
+            selected.forEach { mail ->
+                val attachments = mail.optJSONArray("Items") ?: org.json.JSONArray()
+                for (i in 0 until attachments.length()) {
+                    val item = attachments.optJSONObject(i) ?: continue
+                    val sn = item.optInt("Sn", 0)
+                    var remaining = item.optInt("Num", 0)
+                    val quality = item.optInt("Quality", 0)
+                    val overlap = itemOverlaps[sn] ?: 999
+                    check(sn > 0 && remaining > 0 && overlap > 0) { "invalid mail attachment" }
+                    while (remaining > 0) {
+                        val existing = db.rawQuery(
+                            "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND item_count < ? ORDER BY item_id LIMIT 1",
+                            arrayOf(roleId.toString(), sn.toString(), overlap.toString())
+                        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
+                        if (existing != null) {
+                            val add = minOf(remaining, overlap - existing.second)
+                            val next = existing.second + add
+                            db.update("role_inventory", ContentValues().apply {
+                                put("item_count", next); put("quality", quality); put("updated_at", System.currentTimeMillis())
+                            }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                            val row = InventoryItem(existing.first, sn, next, 1, 0, quality)
+                            changes += InventoryChange(row, false)
+                            remaining -= add
+                        } else {
+                            val add = minOf(remaining, overlap)
+                            val id = db.rawQuery(
+                                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                                arrayOf(roleId.toString())
+                            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                            db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                                put("item_id", id); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
+                                put("item_sn", sn); put("item_count", add); put("quality", quality)
+                                put("updated_at", System.currentTimeMillis())
+                            })
+                            changes += InventoryChange(InventoryItem(id, sn, add, 1, 0, quality), true)
+                            remaining -= add
+                        }
+                    }
+                }
+                val amount = mail.optLong("Copper", 0L)
+                check(amount >= 0L) { "negative mail currency" }
+                if (amount > 0L) {
+                    val current = db.rawQuery(
+                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                        arrayOf(roleId.toString())
+                    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                    val next = Math.addExact(current, amount)
+                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                        put("role_id", roleId); put("currency_key", 1103); put("amount", next)
+                        put("updated_at", System.currentTimeMillis())
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                    copper = Math.addExact(copper, amount)
+                }
+                mail.put("Read", true).put("Claimed", true)
+            }
+            val saved = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "mail"); put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            check(saved != -1L) { "failed to persist claimed mailbox" }
+            db.setTransactionSuccessful()
+            return MailClaimResult(true, selected.map { it.optLong("Id", 0L) }, changes, copper)
+        } catch (_: Exception) {
+            return MailClaimResult(false, emptyList(), emptyList(), 0L)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Mark only after a real mail record has been durably written. */
     fun markUnionAuctionMailDelivered(itemId: Long, deliveredAt: Long): Boolean {
         if (itemId <= 0L || deliveredAt <= 0L) return false
