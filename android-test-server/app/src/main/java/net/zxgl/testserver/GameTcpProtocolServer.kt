@@ -386,6 +386,8 @@ class GameTcpProtocolServer(
             var pendingLoginRestorePosition: Triple<Float, Float, Float>? = null
             var maxHp = 150f
             var currentHp = 150f
+            var lastHurtAtMs = 0L
+            var lastHpRecoveryAtMs = 0L
             var maxMp = 120f
             var currentMp = 120f
             var currentLevel = 1
@@ -674,6 +676,22 @@ class GameTcpProtocolServer(
                         if (currentSceneSn != TEST_SCENE_SN) continue
                         val now = System.currentTimeMillis()
 
+                        // Match Scene.cs TickSession: after 6 seconds without damage,
+                        // regenerate 2 HP per 500ms tick (4 HP/sec), using absolute HP updates.
+                        synchronized(stateLock) {
+                            if (!isDead.get() && currentHp > 0f && currentHp < maxHp &&
+                                CombatRecoveryPolicy.healAmount(currentHp, maxHp, lastHurtAtMs, now) > 0f &&
+                                now - lastHpRecoveryAtMs >= 500L
+                            ) {
+                                currentHp = minOf(maxHp, currentHp + CombatRecoveryPolicy.healAmount(currentHp, maxHp, lastHurtAtMs, now))
+                                lastHpRecoveryAtMs = now
+                                val healedHp = currentHp
+                                val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, healedHp); int64(5, roleId) }
+                                send(output, SC_UPDATE_HP, hpUpdate)
+                                publishPeerState(roleId)
+                            }
+                        }
+
                         // 25 秒重生：玩家仍在 100m 范围内时重新下发同一 spawnSn。
                         sceneMonsterSpawns.forEach { spawn ->
                             val id = spawn.spawnSn.toLong()
@@ -741,6 +759,8 @@ class GameTcpProtocolServer(
                                         if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
                                         val damage = kotlin.random.Random.Default.nextInt(3, 8)
                                         currentHp = maxOf(0f, currentHp - damage)
+                                        lastHurtAtMs = System.currentTimeMillis()
+                                        lastHpRecoveryAtMs = lastHurtAtMs
                                         // Other clients build late-entering peer views from this snapshot.
                                         publishPeerState(roleId)
                                         if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
