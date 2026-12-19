@@ -1450,3 +1450,11 @@
 - 新增 `RolePositionSemanticsTest.kt` 覆盖原点与X/Z判定。
 - 提交：`75058a0c1478e03df89b67ecc5bc462f74d278ef`、`b26b56b3588ad0ba954fbd731ea0c3b7d02ccc63`、`36a2cd78b3cae4929d48e298fb569ec361b75e97`、`47258d6c10bca59b385d3a12aaa37b976a98fb66`、`746fb08c63ded3e406e9e0b16f1a4ced1b56fc3a`。
 - CI：Android run `50467583669`，APK run `50467583663`；检查时前者 queued、后者 in_progress，未判定通过。
+
+
+## 2026-12-19：位置/场景读异常回退补齐
+
+- C# `RoleDb.GetSceneSn` 捕获读取异常后回退301；`GetPos` 捕获读取异常后返回 `Ok=false`。
+- Kotlin `GameDatabase.getSceneSn` 和 `getPosition` 已补齐相同的异常回退。
+- 提交：`d8f77928371ad17ad724ebf4530581539bf1c892`。
+- 最新验证：Android CI run `50467692326` pending；签名 APK run `50467692418` in_progress。
