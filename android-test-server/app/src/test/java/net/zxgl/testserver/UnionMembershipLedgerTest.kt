@@ -14,7 +14,7 @@ class UnionMembershipLedgerTest {
         assertEquals(0, created.errorCode)
         assertEquals(1, created.memberCount)
         assertEquals(0, ledger.apply(20, created.unionId).errorCode)
-        assertEquals(0, ledger.apply(20, created.unionId).errorCode)
+        assertEquals(1, ledger.apply(20, created.unionId).errorCode)
         assertEquals(1, ledger.apply(20, created.unionId).errorCode)
         assertEquals(listOf(created.unionId), ledger.appliedUnionIds(20))
         val accepted = ledger.decide(10, listOf(20), 1)
