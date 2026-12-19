@@ -695,57 +695,45 @@ class GameTcpProtocolServer(
                             }
                         }
 
-                        // 25 秒重生：玩家仍在 100m 范围内时重新下发同一 spawnSn。
+                        // Scene-wide respawn: the runtime atomically allows exactly one worker to publish it.
                         sceneMonsterSpawns.forEach { spawn ->
                             val id = spawn.spawnSn.toLong()
-                            val respawnAt = monsterRespawnAt[id] ?: 0L
-                            if (respawnAt > 0L && now >= respawnAt) {
-                                val dx = currentX - spawn.x
-                                val dz = currentZ - spawn.z
-                                val respawned = synchronized(monsterStateLock) {
-                                    val dueAt = monsterRespawnAt[id] ?: 0L
-                                    if (dx * dx + dz * dz <= 100f * 100f &&
-                                        dueAt > 0L && now >= dueAt && deadMonsterIds.remove(id)
-                                    ) {
-                                        monsterRespawnAt.remove(id)
-                                        monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
-                                        true
-                                    } else false
-                                }
-                                if (respawned) {
-                                    val enterPayload = scSceneObjectEnterView(listOf(spawn))
-                                    if (sentMonsterIds.add(id)) {
-                                        send(output, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload)
-                                    }
-                                    monsterAiStates[id]?.apply {
-                                        x = spawn.x
-                                        z = spawn.z
-                                        aggro = false
-                                        nextAttackAtMs = 0L
-                                        nextActionAtMs = now + kotlin.random.Random.Default.nextLong(800L, 3_001L)
-                                    }
-                                    ServerLog.add(context, "会话怪物重生：roleId=$roleId spawnSn=$id")
-                                }
+                            val respawned = sceneMonsterRuntime.respawnIfDue(currentSceneSn, id, now)
+                            if (respawned != null) {
+                                monsterHp[id] = respawned.hp
+                                deadMonsterIds.remove(id)
+                                monsterRespawnAt.remove(id)
+                                val enterPayload = scSceneObjectEnterView(listOf(spawn), mapOf(id to respawned.hp))
+                                broadcastMonsterMessage(currentSceneSn, spawn, null, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, radius = 100f, visibilityMonsterId = id, visibilityAdded = true)
+                                ServerLog.add(context, "场景怪物重生：sceneSn=$currentSceneSn spawnSn=$id")
                             }
                         }
 
                         if (isDead.get()) continue
                         sceneMonsterSpawns.forEach { spawn ->
                             val id = spawn.spawnSn.toLong()
-                            if (!sentMonsterIds.contains(id) || !monsterHp.containsKey(id) || deadMonsterIds.contains(id)) return@forEach
-                            val aiState = monsterAiStates[id] ?: return@forEach
+                            val sharedState = sceneMonsterRuntime.snapshot(currentSceneSn, id) ?: return@forEach
+                            if (!sentMonsterIds.contains(id) || sharedState.dead) return@forEach
+                            val targetPeer = onlinePeers.values.asSequence()
+                                .filter { it.sceneSn == currentSceneSn && !it.socket.isClosed }
+                                .minByOrNull { peer ->
+                                    val dx = peer.x - spawn.x; val dz = peer.z - spawn.z
+                                    dx * dx + dz * dz
+                                } ?: return@forEach
+                            if (targetPeer.roleId != roleId || !sceneMonsterRuntime.claimAiTick(currentSceneSn, id, now)) return@forEach
+                            val aiState = sceneMonsterRuntime.aiState(currentSceneSn, id) ?: return@forEach
+                            monsterAiStates[id] = aiState
                             val startX = aiState.x
                             val startZ = aiState.z
                             val patrolX = spawn.x + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
                             val patrolZ = spawn.z + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
-                            val decision = MonsterAiPolicy.tick(aiState, currentX, currentZ, now, patrolX, patrolZ)
+                            val decision = synchronized(aiState) { MonsterAiPolicy.tick(aiState, currentX, currentZ, now, patrolX, patrolZ) }
                             when (decision.action) {
                                 MonsterAiPolicy.Action.CHASE,
                                 MonsterAiPolicy.Action.RETURN_HOME,
                                 MonsterAiPolicy.Action.PATROL -> {
-                                    send(output, SC_START_MOVE, MonsterAiProtocol.startMove(
-                                        id, startX, spawn.y, startZ, decision.targetX, spawn.y, decision.targetZ
-                                    ))
+                                    val movePayload = MonsterAiProtocol.startMove(id, startX, spawn.y, startZ, decision.targetX, spawn.y, decision.targetZ)
+                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_START_MOVE, movePayload)
                                 }
                                 MonsterAiPolicy.Action.ATTACK -> {
                                     val attackX = aiState.x
@@ -756,7 +744,7 @@ class GameTcpProtocolServer(
                                     val monsterCast = Proto.message {
                                         int64(1, id); int32(2, 301501); bytes(3, castTarget); bytes(4, casterPos)
                                     }
-                                    send(output, SC_CAST_FIRE, monsterCast)
+                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_CAST_FIRE, monsterCast)
                                     Thread {
                                         try {
                                             Thread.sleep(550L)
