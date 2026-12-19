@@ -1458,6 +1458,73 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         } }
     }
 
+    /**
+     * Moves durable auction outbox rows into reference MailBoxState JSON atomically.
+     * Outbox completion and role_data(mail) update cannot split on crash.
+     */
+    fun deliverUnionAuctionOutboxToMail(roleId: Long, nowSeconds: Long): Int {
+        if (roleId <= 0L || nowSeconds <= 0L) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'mail' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray().also { root.put("Mails", it) }
+            var nextMailId = 1L
+            for (i in 0 until mails.length()) {
+                val id = mails.optJSONObject(i)?.optLong("Id", 0L) ?: 0L
+                if (id >= nextMailId) nextMailId = id + 1L
+            }
+            val pending = db.rawQuery(
+                "SELECT item_id, item_sn, item_count, quality, paid_amount FROM union_auction_mail_outbox " +
+                    "WHERE role_id = ? AND delivered_at = 0 ORDER BY created_at, item_id LIMIT 100",
+                arrayOf(roleId.toString())
+            ).use { cursor -> buildList {
+                while (cursor.moveToNext()) add(UnionAuctionMailOutbox(
+                    cursor.getLong(0), roleId, cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getLong(4), nowSeconds
+                ))
+            } }
+            if (pending.isEmpty()) { db.setTransactionSuccessful(); return 0 }
+            pending.forEach { row ->
+                val items = org.json.JSONArray().put(org.json.JSONObject()
+                    .put("Sn", row.itemSn).put("Num", row.count))
+                mails.put(org.json.JSONObject()
+                    .put("Id", nextMailId++)
+                    .put("Date", nowSeconds)
+                    .put("EndTime", nowSeconds + 30L * 86_400L)
+                    .put("Copper", 0)
+                    .put("Type", 1)
+                    .put("MailType", 1)
+                    .put("From", "帮派拍卖")
+                    .put("Title", "帮派拍卖成交")
+                    .put("Content", "恭喜竞拍成功，物品已附在邮件中。成交帮贡：" + row.paidAmount)
+                    .put("Read", false)
+                    .put("Claimed", false)
+                    .put("Items", items))
+                val changed = db.update("union_auction_mail_outbox",
+                    ContentValues().apply { put("delivered_at", nowSeconds) },
+                    "item_id = ? AND role_id = ? AND delivered_at = 0",
+                    arrayOf(row.itemId.toString(), roleId.toString()))
+                check(changed == 1) { "auction outbox row changed during delivery" }
+            }
+            val saved = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "mail"); put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            check(saved != -1L) { "failed to persist auction mail" }
+            db.setTransactionSuccessful()
+            return pending.size
+        } catch (_: Exception) {
+            return 0
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Mark only after a real mail record has been durably written. */
     fun markUnionAuctionMailDelivered(itemId: Long, deliveredAt: Long): Boolean {
         if (itemId <= 0L || deliveredAt <= 0L) return false
