@@ -1231,3 +1231,12 @@
 - 详细报告：`analysis/2026-12-19-uploaded-source-zip-login-chain-review.md`，提交 `655a23eb72205b89e6bc541053972713bbe9152b`。
 - 同期 Android Test Server CI run `50457173738` 成功（协议回归、注册回归、全量单测、Debug APK构建及上传）；APK build run `50457173748` 成功。Release `testserver-v0.5.21` 已更新 APK，SHA-256 `1d576a3f4dcf77fbc6b519c27b660e618706c7f5371a54c6ef9771342804a5df`；下载地址 `https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.21/zx.server0.5.21.apk`。Actions artifact 因仓库配额耗尽跳过。CI通过不代表设备登录已验证。
 - 客户端缺口仍是：原版账号密码输入值尚未被证明已接入自建网关；当前 ZIP 不含客户端补丁入口/运行时程序集，不能据此虚构客户端 override。保持原版账号密码UI，不增加UID输入框。
+
+
+## 2026-12-19：旧版 ZxGame 服务端源码借鉴方案
+
+- 用户要求将上传的旧服务端源码作为当前项目参考。进一步核对 GatewayHost.cs、Login.cs、RoleDb.cs 及 CSLogin/SCLogin/CSCharacterLogin/SCCharacterLogin 协议定义。
+- 可迁移经验：Protobuf 解码按 wire type 安全跳过未知字段（旧客户端0.3.30新增字段曾触发旧 MergeFrom read-past-limit）；登录/角色查询/创建/角色进入世界分阶段处理；角色列表按会话UID查库；30207进入世界前校验角色存在、角色属主一致、删除保护期；数据库显式列名、参数化查询和分域持久化。
+- 明确不照搬旧版缺陷：GatewayHost GET /login 默认UID a12580并直接 ret=0；/rolelist 固定空列表；TCP CSLogin缺UID时guest放行且无条件成功；模拟token不具备认证价值。
+- 迁移建议报告：analysis/2026-12-19-legacy-server-source-reuse-plan.md，提交 c5365a9c490d52ed8c6edbdc9b4b91be9bf1d470。
+- 以上是旧源码静态分析及实施计划；尚未声称对应改动已落入Android服务端，也未完成真机验收。后续逐项对照当前Kotlin实现并增加回归测试。
