@@ -300,3 +300,10 @@
 - 纠正此前仅根据 `Shop.cs` 判断兑换逻辑的遗漏：实际业务在独立 `ZxGame/Exchange.cs::HandleExchange`。
 - 已接入源配置 `exchange_money.tsv`（sn=1，1102付出、1101换入、multiple=1）、30020请求和30021响应；数据库扣款/入账为同一SQLite事务，成功后同步30344货币。
 - 当前待验证：本轮CI、签名APK、原版客户端兑换回放；未关闭327xx交易、3736x摆摊/拍卖及全量物品目录缺口。
+
+
+### GAP-013 补充：钱庄/证券交易域
+- **C#依据**：`ZxGame/SecuritiesTrade.cs::HandleSecuritiesTrade`，协议 39101–39118。
+- **Kotlin对应**：`SourceProtocolContract.kt`（仅登记 wire contract）；`SecuritiesTradeProtocolContractTest.kt`。
+- **现状**：18 个协议消息与4个嵌套数据结构已登记并有测试；运行时业务处理尚未移植。账户余额持久化、存取款、密码/解锁、挂单冻结、撤单解冻、盘口、订单记录仍为未完成。
+- **边界**：原始 C# 文件明确说明无权威撮合/成交价优先级，不应擅自自动撮合；订单超时亦缺服务端定时结算证据。
