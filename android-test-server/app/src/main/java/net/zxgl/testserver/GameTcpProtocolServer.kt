@@ -2249,7 +2249,7 @@ class GameTcpProtocolServer(
         val team = synchronized(partyLedgerLock) { partyLedger.teamFor(roleId) }
         val payload = partyPanel(team)
         onlinePeers[roleId]?.let { peer ->
-            try { send(peer.output, 30697, payload) } catch (_: Exception) { }
+            try { send(peer.output, 30695, Proto.message { int64(1, team?.id ?: 0L) }); send(peer.output, 30697, payload) } catch (_: Exception) { }
         }
     }
 
@@ -2258,7 +2258,7 @@ class GameTcpProtocolServer(
         val payload = partyPanel(team)
         team.members.forEach { roleId ->
             onlinePeers[roleId]?.let { peer ->
-                try { send(peer.output, 30697, payload) } catch (_: Exception) { }
+                try { send(peer.output, 30695, Proto.message { int64(1, team.id) }); send(peer.output, 30697, payload) } catch (_: Exception) { }
             }
         }
     }
@@ -2286,7 +2286,7 @@ class GameTcpProtocolServer(
                 }
                 30603, 30672 -> {
                     val ids = if (messageId == 30603)
-                        ProtoWireRuntime.repeatedInt64(ProtoWireRuntime.decode(payload), 1)
+                        ProtoWireRuntime.repeatedInt64(ProtoWireRuntime.decode(payload), 2)
                     else listOf(Proto.readVarintField(payload, 1) ?: 0L)
                     val applied = mutableListOf<Long>()
                     ids.forEach { id ->
@@ -2351,6 +2351,7 @@ class GameTcpProtocolServer(
                     val body = Proto.message { int32(1, 0); int64(2, roleId); int64(3, leader); int32(4, 0) }
                     old?.members?.forEach { sendPartyToRole(it, 30619, body) }
                     send(output, 30619, body)
+                    onlinePeers[roleId]?.let { peer -> try { send(peer.output, 30695, Proto.message { int64(1, 0L) }) } catch (_: Exception) { } }
                     pushPartyPanel(updated)
                 }
                 30626 -> {
