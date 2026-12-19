@@ -1417,6 +1417,13 @@ class GameTcpProtocolServer(
                                             .put("Read", false).put("Claimed", false).put("Items", org.json.JSONArray()))
                                         mailbox.put("Mails", rows)
                                         check(database.saveRoleData(target, "mail", mailbox.toString())) { "保存帮派邮件失败" }
+                                        // Match DeliverMailItems: immediately refresh an online recipient's mailbox.
+                                        onlinePeers[target]?.let { peer ->
+                                            try { sendMailList(target, peer.output) }
+                                            catch (e: Exception) {
+                                                ServerLog.add(context, "帮派邮件在线推送失败：roleId=$target ${e.message}")
+                                            }
+                                        }
                                     }
                                     mailTimes = union.optInt("MailTimes", 0) + 1
                                     union.put("MailTimes", mailTimes)
