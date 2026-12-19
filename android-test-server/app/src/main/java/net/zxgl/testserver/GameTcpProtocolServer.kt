@@ -1420,14 +1420,7 @@ class GameTcpProtocolServer(
                                     if (level >= maxLevel) {
                                         3
                                     } else {
-                                        val levelRows = rows.filter { it.level == level }
-                                        val costs = if (levelRows.isEmpty()) {
-                                            mapOf(1103 to 100L * level)
-                                        } else {
-                                            levelRows.filter { it.costValue > 0L }
-                                                .groupBy { it.costKey }
-                                                .mapValues { (_, entries) -> entries.sumOf { it.costValue } }
-                                        }
+                                        val costs = MagicCostCatalog.costsForLevel(rows, level)
                                         val enough = costs.all { (key, amount) -> database.getCurrency(roleId, key) >= amount }
                                         if (!enough) {
                                             2
