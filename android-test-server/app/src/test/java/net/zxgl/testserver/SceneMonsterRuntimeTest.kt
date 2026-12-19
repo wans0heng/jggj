@@ -72,7 +72,7 @@ class SceneMonsterRuntimeTest {
         runtime.ensure(spawn(), 0L)
         runtime.ensure(SceneMonsterRuntime.Spawn(302, 30102018L, 1, 0f, 0f), 0L)
         runtime.damage(301, 30102018L, 30f, 1_000L)
-        assertEquals(30f, runtime.snapshot(302, 30102018L)!!.hp, 0f)
+        assertEquals(60f, runtime.snapshot(302, 30102018L)!!.hp, 0f)
     }
     @Test
     fun onlyOneSessionWorkerCanClaimEachSceneAiTickWindow() {
