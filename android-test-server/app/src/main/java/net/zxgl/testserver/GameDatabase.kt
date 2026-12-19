@@ -61,6 +61,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
 
     data class RolePosition(val roleId: Long, val x: Float, val y: Float, val z: Float)
+    data class ShopPurchaseResult(
+        val resultCode: Int, val currencyKey: Int = 0, val currencyBalance: Long = 0L,
+        val inventoryChange: InventoryChange? = null, val boughtCount: Int = 0
+    )
     data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
 
     data class InventoryItem(
@@ -1025,6 +1029,96 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    /**
+     * Atomic port of Shop.cs::HandleShopBuy: charge currency, grant the configured item,
+     * and increment the per-role goods purchase count in one SQLite transaction.
+     * Result codes match SCShopBuy: 0 success, 1 invalid goods/count, 2 insufficient funds,
+     * 3 purchase/stack limit, 4 level requirement (checked by the protocol handler).
+     */
+    fun purchaseShopGoods(
+        roleId: Long, goodsSn: Int, count: Int, currencyKey: Int, unitPrice: Int,
+        itemSn: Int, itemCount: Int, overlap: Int, biggestNumber: Int
+    ): ShopPurchaseResult {
+        if (roleId <= 0L || goodsSn <= 0 || count !in 1..999 || currencyKey <= 0 ||
+            unitPrice < 0 || itemSn <= 0 || itemCount <= 0 || overlap <= 0 || biggestNumber < 0) {
+            return ShopPurchaseResult(1)
+        }
+        val cost = runCatching { Math.multiplyExact(unitPrice.toLong(), count.toLong()) }.getOrNull()
+            ?: return ShopPurchaseResult(1)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                arrayOf(roleId.toString(), currencyKey.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+            val bought = db.rawQuery(
+                "SELECT bought FROM role_shop_limit WHERE role_id = ? AND goods_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), goodsSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+            if (biggestNumber > 0 && bought.toLong() + count.toLong() > biggestNumber.toLong()) {
+                return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
+            }
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
+            val have = existing?.second ?: 0
+            if (have.toLong() + itemCount.toLong() > overlap.toLong()) {
+                return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
+            }
+            if (balance < cost) return ShopPurchaseResult(2, currencyKey, balance, boughtCount = bought)
+
+            val now = System.currentTimeMillis()
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", currencyKey)
+                put("amount", balance - cost)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+
+            val inventoryChange = if (existing != null) {
+                val nextCount = have + itemCount
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                InventoryChange(
+                    InventoryItem(existing.first, itemSn, nextCount, 1, 0, 0), isNew = false
+                )
+            } else {
+                val nextId = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", nextId)
+                    put("role_id", roleId)
+                    put("bag_type", 1)
+                    put("page_id", 0)
+                    put("item_sn", itemSn)
+                    put("item_count", itemCount)
+                    put("quality", 0)
+                    put("updated_at", now)
+                })
+                InventoryChange(InventoryItem(nextId, itemSn, itemCount, 1, 0, 0), isNew = true)
+            }
+            val nextBought = bought + count
+            db.insertWithOnConflict("role_shop_limit", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("goods_sn", goodsSn)
+                put("bought", nextBought)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return ShopPurchaseResult(0, currencyKey, balance - cost, inventoryChange, nextBought)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return ShopPurchaseResult(1)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** C# RoleDb.LoadMagic parity: preserve the exact learned-skill map, including absent keys. */
     fun listMagicLevels(roleId: Long): Map<Int, Int> =
         readableDatabase.rawQuery(
