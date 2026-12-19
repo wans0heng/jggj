@@ -1272,3 +1272,12 @@
 - 代码提交：`8e01a6b8819c6798765c969e528d1a4a4b59c3b1`。
 - 报告：`analysis/2026-12-19-character-create-30204-field-alignment.md`。
 - 本次代码修改后的 CI/签名 APK 构建待验；未进行原版客户端真机建角测试。
+
+
+## 2026-12-19：30208 角色登录响应 presence 对齐
+
+- 对照上传的 `源码/ZxGame/Login.cs`：成功时只设置 `SCCharacterLogin.Result=0` 和 `ServerTimeZone=8`，未设置 BanEndTime。
+- Kotlin 原先显式发送 field2=0；现已移除，避免将 optional 字段“未设置”错误编码为“显式零值”。
+- 代码提交：`5e9b615223d337bab374cbbd54d4d6b6df5ec0e4`。
+- 报告：`analysis/2026-12-19-character-login-30208-presence-alignment.md`。
+- CI、签名 APK 与真机客户端验证待完成。
