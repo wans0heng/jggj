@@ -145,7 +145,7 @@ form.addEventListener('submit',async e=>{
  btn.disabled=true;btn.textContent='正在提交…';
  try{
   const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:data.toString()});
-  const j=await r.json();msg.textContent=j.uid?(j.message+'\\n游戏 UID：'+j.uid):(j.message||'请求完成');msg.style.whiteSpace='pre-line';msg.style.display='block';
+  const j=await r.json();msg.textContent=j.uid?(j.message+'\n游戏 UID：'+j.uid):(j.message||'请求完成');msg.style.whiteSpace='pre-line';msg.style.display='block';
   msg.style.background=j.ok?'#e8f5ef':'#fff0ed';msg.style.color=j.ok?'#216b50':'#9a3c32';
   if(j.ok){form.reset();btn.textContent='注册成功';}
  }catch(_){msg.textContent='连接服务端失败，请确认服务已启动。';msg.style.display='block';msg.style.background='#fff0ed';msg.style.color='#9a3c32'}
