@@ -19,11 +19,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 17
+        private const val DATABASE_VERSION = 18
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
         internal fun hasSavedPosition(x: Float, z: Float): Boolean = x != 0f || z != 0f
+        internal fun hasUniqueInventoryItemIds(items: List<InventoryItem>): Boolean =
+            items.map { it.itemId }.distinct().size == items.size
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
         private const val DEFAULT_PROFESSION = 1001
@@ -155,8 +157,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 item_count INTEGER NOT NULL,
                 quality INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
-                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
-                UNIQUE(role_id, bag_type, page_id, item_sn)
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             )"""
         )
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
@@ -412,6 +413,33 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     updated_at INTEGER NOT NULL
                 )"""
             )
+        }
+        if (oldVersion < 18 && newVersion >= 18) {
+            // C# RoleDb.SaveBag stores independent item instances. Multiple rows may
+            // share the same item SN/bag type; the old Kotlin UNIQUE constraint
+            // incorrectly forced those rows into one stack. Rebuild without losing IDs.
+            db.execSQL(
+                """CREATE TABLE role_inventory_v18 (
+                    item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    role_id INTEGER NOT NULL,
+                    bag_type INTEGER NOT NULL,
+                    page_id INTEGER NOT NULL DEFAULT 0,
+                    item_sn INTEGER NOT NULL,
+                    item_count INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL(
+                """INSERT INTO role_inventory_v18
+                   (item_id, role_id, bag_type, page_id, item_sn, item_count, quality, updated_at)
+                   SELECT item_id, role_id, bag_type, page_id, item_sn, item_count, quality, updated_at
+                   FROM role_inventory"""
+            )
+            db.execSQL("DROP TABLE role_inventory")
+            db.execSQL("ALTER TABLE role_inventory_v18 RENAME TO role_inventory")
+            db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
         }
         if (oldVersion < 17 && newVersion >= 17) {
             // C# RoleDb.SaveProgress stores XP/HP/MP as REAL columns. Restore the
@@ -1308,6 +1336,38 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
                 cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
             ))
+        }
+    }
+
+    /**
+     * C# RoleDb.SaveBag parity: replace the complete bag snapshot atomically while
+     * preserving each item instance ID. Repeated item SNs are valid separate rows.
+     */
+    fun replaceInventory(roleId: Long, items: List<InventoryItem>): Boolean {
+        if (!hasUniqueInventoryItemIds(items)) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_inventory", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            items.forEach { item ->
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", item.itemId)
+                    put("role_id", roleId)
+                    put("bag_type", item.bagType)
+                    put("page_id", item.pageId)
+                    put("item_sn", item.itemSn)
+                    put("item_count", item.count)
+                    put("quality", item.quality)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
         }
     }
 
