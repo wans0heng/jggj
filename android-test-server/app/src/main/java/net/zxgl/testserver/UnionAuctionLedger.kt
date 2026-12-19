@@ -8,7 +8,8 @@ internal data class UnionAuctionParams(
     val bidTimeMinutes: Int = 20,
     val maxBidCount: Int = 2,
     val markupPercentages: List<Int> = listOf(10, 20, 30, 50, 100),
-    val contributionCurrency: Int = 1106
+    val contributionCurrency: Int = 1106,
+    val basePriceByItemSn: Map<Int, Int> = emptyMap()
 )
 
 internal data class UnionAuctionItem(
@@ -131,7 +132,7 @@ internal class UnionAuctionLedger private constructor(
     }
 
     private fun isValidPrice(item: UnionAuctionItem, price: Int, params: UnionAuctionParams): Boolean {
-        val base = if (item.price > 0) item.price else item.basePrice
+        val base = if (item.price > 0) item.price else (params.basePriceByItemSn[item.sn] ?: item.basePrice)
         if (base <= 0 || price <= 0) return false
         return params.markupPercentages.any { markup ->
             val expected = (base.toFloat() * (1f + markup / 100f)).toInt()
