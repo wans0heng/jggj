@@ -1147,3 +1147,14 @@
 - 结论：在可信绑定完成前，真实客户端UID不能登录；不得放宽UID匹配或让登录请求自行修改绑定。分支Git树没有跟踪原始.cs文件，未声称完成新一轮C#源码逐行对照。
 - 未进行真实登录、设备测试、APK安装或部署。
 - 报告：analysis/2026-12-19-uid-binding-blocker-and-build-verification-followup.md；报告提交：5b4441881c95970f8581ac6a9c11f797a0b4d817。
+
+
+### 2026-12-19：网页注册自动分配六位数字 UID
+- 按用户确认，网页注册改为由服务端自动分配唯一六位数字 UID（100000–999999），注册成功响应和页面向玩家显示UID。
+- GameDatabase 新增 `registerWebAccountWithUid()`；在SQLite事务内生成随机数字UID并检查唯一性，密码仍以PBKDF2-HMAC-SHA256保存；保留原Boolean注册方法作为兼容入口。
+- 数据库版本升级至14；迁移已有 `web:<username>` 网页账号为六位数字UID，保留账号ID、密码hash和角色数据。
+- Gateway登录仍严格要求 username、password、uid 三字段；UID格式限制为六位数字，且必须与密码验证通过的账号绑定值精确一致。新增回归测试覆盖非数字/位数错误。
+- 边界：该UID是本测试服本地分配的账号UID，不是第三方SDK平台UID；不提供UID单独登录或自行覆盖绑定。
+- 提交：GameDatabase `37cde5781e07808a425a7fa3777ee172a9f8d16c`；注册页面 `e82eabc13af8160eda1aa4a43f12eae9c44df21a`；网关UID规则 `9aae0064455e214cec7853f1ee93e57797ce7f95`；回归测试 `d7e84b2ca68681383ef99dbcad74bc8323e73eb0`；页面换行修正 `750a7058ad4be5ca6eb692b200cd31abb5bd82a2`。
+- CI run 50454677572 对应最终页面修正提交，报告创建时尚未完成；尚未设备实测、真实登录或发布新APK。
+- 报告：`analysis/2026-12-19-web-registration-numeric-uid.md`。
