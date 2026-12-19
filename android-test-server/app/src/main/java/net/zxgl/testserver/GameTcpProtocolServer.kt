@@ -446,8 +446,8 @@ class GameTcpProtocolServer(
                     sharedDropLedger.visibleForRole(currentSceneSn, roleId)
                 }.mapNotNull { record ->
                     val spawn = monsterById[record.spawnSn] ?: return@mapNotNull null
-                    val dx = spawn.x - currentX
-                    val dz = spawn.z - currentZ
+                    val dx = (record.dropX ?: spawn.x) - currentX
+                    val dz = (record.dropZ ?: spawn.z) - currentZ
                     if (dx * dx + dz * dz > 130f * 130f) null else record to spawn
                 }
                 val visibleKeep = candidates.map { it.first.dropId }.toSet()
@@ -518,6 +518,7 @@ class GameTcpProtocolServer(
                 currentXp = updated.second
                 val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
                 val rolledDrops = creatureDropCatalog.roll(spawn.creatureSn, dropRate)
+                val monsterPositionAtDeath = sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())
                 rolledDrops.forEach { reward ->
                     val itemSn = reward.itemSn
                     val itemCount = reward.itemCount
@@ -543,12 +544,15 @@ class GameTcpProtocolServer(
                             teamId = ownership.teamId, pickFlag = ownership.pickFlag,
                             eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
                             assignedRoleId = ownership.assignedRoleId,
-                            itemQuality = reward.quality, overlap = reward.overlap
+                            itemQuality = reward.quality, overlap = reward.overlap,
+                            dropX = monsterPositionAtDeath?.x ?: spawn.x,
+                            dropY = spawn.y,
+                            dropZ = monsterPositionAtDeath?.z ?: spawn.z
                         ) ?: error("duplicate or invalid shared drop record: $dropId")
                         persistSharedDropLedger()
                         created
                     }
-                    send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn, itemCount))
+                    send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropRecord))
                     broadcastSceneDrop(dropRecord, spawn)
                     val changes = database.addInventoryItems(
                         ownership.assignedRoleId, itemSn, itemCount, quality = reward.quality,
@@ -3548,7 +3552,11 @@ class GameTcpProtocolServer(
         drops.forEach { (record, spawn) ->
             val ownerName = database.findRoleById(record.assignedRoleId)?.name.orEmpty()
             val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
-            val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.15f); float32(3, spawn.z) }
+            val position = Proto.message {
+                float32(1, record.dropX ?: spawn.x)
+                float32(2, (record.dropY ?: spawn.y) + 0.15f)
+                float32(3, record.dropZ ?: spawn.z)
+            }
             val base = Proto.message {
                 int64(1, record.dropId)
                 int32(2, record.itemSn)
@@ -3576,8 +3584,8 @@ class GameTcpProtocolServer(
         val radius2 = 130f * 130f
         onlinePeers.values.toList().forEach { peer ->
             if (peer.sceneSn != record.sceneSn || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
-            val dx = peer.x - spawn.x
-            val dz = peer.z - spawn.z
+            val dx = peer.x - (record.dropX ?: spawn.x)
+            val dz = peer.z - (record.dropZ ?: spawn.z)
             if (dx * dx + dz * dz > radius2) return@forEach
             val visible = onlineDropViews[peer.roleId] ?: return@forEach
             if (!visible.add(record.dropId)) return@forEach
@@ -3596,9 +3604,15 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int, itemCount: Int = 1): ByteArray = Proto.message {
-        bytes(1, Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.5f); float32(3, spawn.z) })
-        bytes(2, Proto.message { int32(1, itemSn); int32(2, itemCount); int32(3, 0); int64(5, dropId) })
+    private fun scMonsterDropAward(spawn: SceneMonsterSpawn, record: SharedDropLedger.DropRecord): ByteArray = Proto.message {
+        bytes(1, Proto.message {
+            float32(1, record.dropX ?: spawn.x)
+            float32(2, (record.dropY ?: spawn.y) + 0.5f)
+            float32(3, record.dropZ ?: spawn.z)
+        })
+        bytes(2, Proto.message {
+            int32(1, record.itemSn); int32(2, record.itemCount); int32(3, 0); int64(5, record.dropId)
+        })
         int32(3, 0)
         int64(4, 0)
     }

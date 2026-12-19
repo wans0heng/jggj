@@ -30,6 +30,31 @@ class SharedDropLedgerTest {
         assertFalse(restored.canAccess(9001L, 99L))
     }
 
+    @Test fun dropPositionIsPersistedAcrossLedgerRestart() {
+        val ledger = SharedDropLedger.decode(null)
+        val record = ledger.create(
+            requestedId = 7001L, sceneSn = 301, spawnSn = 30102018L,
+            itemSn = 203479, itemCount = 2, killerRoleId = 10L,
+            teamId = 77L, pickFlag = PartyLedger.PICK_FLAG_FREE,
+            eligibleRoleIds = listOf(10L, 11L), createdAtMs = 100L,
+            dropX = 1234.5f, dropY = 51.25f, dropZ = 1198.75f
+        )!!
+        val restored = SharedDropLedger.decode(ledger.encode()).get(7001L)!!
+        assertEquals(1234.5f, restored.dropX!!, 0f)
+        assertEquals(51.25f, restored.dropY!!, 0f)
+        assertEquals(1198.75f, restored.dropZ!!, 0f)
+        assertEquals(record, restored)
+    }
+
+    @Test fun legacyDropRecordsWithoutPositionRemainBackwardCompatible() {
+        val legacy = SharedDropLedger.decode(null)
+        legacy.create(7002L, 301, 30102018L, 203479, 1, 10, 0, 0, listOf(10), 100)
+        val restored = SharedDropLedger.decode(legacy.encode()).get(7002L)!!
+        assertNull(restored.dropX)
+        assertNull(restored.dropY)
+        assertNull(restored.dropZ)
+    }
+
     @Test fun sceneVisibilityUsesKillTimeEligibilityAndConsumedDropsDisappear() {
         val ledger = SharedDropLedger.decode(null)
         ledger.create(91, 301, 30102018L, 203479, 1, 10, 77, 1, listOf(10, 11), 100)
