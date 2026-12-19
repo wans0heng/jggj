@@ -27,7 +27,7 @@ GitHub 分支：server-0.5.17-protocol-repair
 
 | C# 源文件 | 关键类型/方法/消息 | Kotlin目标 | 状态 | 验证/边界 |
 |---|---|---|---|---|
-| ZxGame/Shop.cs | HandleShopBuy(30361)、PushShopLimit(30381/30363)、HandleNpcSale(30343/30348) | GameTcpProtocolServer.kt、GameDatabase.kt、ShopGoodsCatalog.kt、ItemRecoveryCatalog.kt、NpcShopLedger.kt | 部分转换 | 已接入购买、限购、NPC出售；NPC赎回/出售记录由NpcShop.cs接入；仍缺全量物品回收配置和事务化 |
+| ZxGame/Shop.cs | HandleShopBuy(30361)、PushShopLimit(30381/30363)、HandleNpcSale(30343/30348) | GameTcpProtocolServer.kt、GameDatabase.kt、ShopGoodsCatalog.kt、ItemRecoveryCatalog.kt、NpcShopLedger.kt | 部分转换 | 已接入购买、限购、NPC出售/赎回/出售记录；出售/赎回已事务化；仍缺全量非商店物品回收价/堆叠配置及客户端验收 |
 | ZxGame/GameConf.cs | GetGoods、GetItem、conf_ShopGoods与conf_Item加载 | ShopGoodsCatalog.kt、ItemRecoveryCatalog.kt、assets/data/shop_goods.tsv.gz.b64、shop_item_recovery.tsv.gz.b64 | 部分转换 | 444条商品；381个关联itemSn中导入271条正recoverValue；全量conf_Item和非商店物品overlap仍未导入 |
 | ZxProtocol/Messages/CSShopBuy.cs | MessageID 30361；goodsSn=1、num=2、silent=3 | GameTcpProtocolServer.kt（Proto字段解析） | 已接入业务解析 | 尚无独立CSShopBuy Kotlin DTO |
 | ZxProtocol/Messages/SCShopBuy.cs | MessageID 30362；goodsSn=1、num=2、result=3、silent=4 | GameTcpProtocolServer.kt（Proto响应构造） | 已接入业务响应 | 尚无独立SCShopBuy Kotlin DTO |
@@ -88,3 +88,10 @@ GitHub 分支：server-0.5.17-protocol-repair
 | ZxProtocol/Messages/CSNPCShopSaleRecords.cs | 30353空请求 | GameTcpProtocolServer.kt | ported handler | 尚无独立DTO |
 | ZxProtocol/Messages/SCNPCShopSaleRecords.cs | 30354 repeated DItem field1 | GameTcpProtocolServer.kt | ported handler | DItem内联编码 |
 | ZxGame/GameConf.cs | GetItem RecoverValue/Quality/Overlap | ItemRecoveryCatalog.kt、ShopGoodsCatalog.kt | partial | 仅381个ShopGoods关联itemSn；全量conf_Item未导入 |
+
+
+### NPC商店事务化补记
+
+- `GameDatabase.sellNpcItems` 在单事务内扣除多个持久化itemId物品、增加1103铜钱并写入npc_shop出售账本；任何溢出异常回滚整批。
+- `GameDatabase.restoreNpcSale` 在单事务内校验出售记录和铜钱，恢复背包物品、扣除1103铜钱并减少出售账本；不足余额、超额赎回、堆叠空间不足均回滚。
+- `GameTcpProtocolServer`改用以上原子API，仍以stateLock串行处理同一服务进程中的请求。
