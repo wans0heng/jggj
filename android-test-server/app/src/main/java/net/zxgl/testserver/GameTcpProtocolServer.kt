@@ -135,6 +135,7 @@ class GameTcpProtocolServer(
         private const val CS_REMOVE_MAIL = 30406
         private const val CS_RED_POINT_MAIL = 30409
         private const val CS_SEND_UNION_MAIL = 31625
+        private const val CS_UNION_MAIL_LIST = 31654
         private const val CS_UNION_AUCTION_BID = 31670
         private const val CS_SECURITIES_DEPOSIT = 39101
         private const val CS_SECURITIES_WITHDRAW = 39103
@@ -1390,6 +1391,35 @@ class GameTcpProtocolServer(
                             })
                             ServerLog.add(context, "邮件红点查询：roleId=$roleId unreadTypes=" + unreadByType.count { (_, rows) -> rows.any { !it.optBoolean("Read", false) } })
                         }
+                        CS_UNION_MAIL_LIST -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询帮派邮件历史前尚未登录角色")
+                            val raw = database.loadServerData("unions")
+                            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+                            val unions = root.optJSONArray("Unions") ?: org.json.JSONArray()
+                            val union = (0 until unions.length()).mapNotNull { unions.optJSONObject(it) }
+                                .firstOrNull { row ->
+                                    val members = row.optJSONArray("Members") ?: org.json.JSONArray()
+                                    (0 until members.length()).any { members.optLong(it) == roleId }
+                                }
+                            val historyRoot = org.json.JSONObject(database.loadServerData("union_mail") ?: "{}")
+                            val historyMap = historyRoot.optJSONObject("Mails")
+                            val history = union?.let { row ->
+                                historyMap?.optJSONArray(row.optLong("Id").toString())
+                            } ?: org.json.JSONArray()
+                            send(output, 31655, Proto.message {
+                                for (i in 0 until history.length()) {
+                                    val mail = history.optJSONObject(i) ?: continue
+                                    bytes(1, Proto.message {
+                                        int64(1, mail.optLong("SenderId", 0L))
+                                        string(2, mail.optString("SenderName", ""))
+                                        int64(3, mail.optLong("Time", 0L))
+                                        string(4, mail.optString("Title", ""))
+                                        string(5, mail.optString("Content", ""))
+                                    })
+                                }
+                                int32(2, union?.optInt("MailTimes", 0) ?: 0)
+                            })
+                        }
                         CS_SEND_UNION_MAIL -> {
                             synchronized(unionMailLock) {
                                 val roleId = activeRoleId ?: throw IllegalStateException("发送帮派邮件前尚未登录角色")
@@ -1408,6 +1438,19 @@ class GameTcpProtocolServer(
                                         val members = union.optJSONArray("Members") ?: org.json.JSONArray()
                                         val now = System.currentTimeMillis() / 1000L
                                         val mailboxes = linkedMapOf<Long, String>()
+                                        val historyRoot = org.json.JSONObject(database.loadServerData("union_mail") ?: "{}")
+                                        val historyMap = historyRoot.optJSONObject("Mails")
+                                            ?: org.json.JSONObject().also { historyRoot.put("Mails", it) }
+                                        val unionKey = union.optLong("Id").toString()
+                                        val historyRows = historyMap.optJSONArray(unionKey)
+                                            ?: org.json.JSONArray().also { historyMap.put(unionKey, it) }
+                                        historyRows.put(org.json.JSONObject()
+                                            .put("SenderId", roleId)
+                                            .put("SenderName", database.findRoleById(roleId)?.name ?: "")
+                                            .put("Time", now)
+                                            .put("Title", title)
+                                            .put("Content", content))
+                                        while (historyRows.length() > 30) historyRows.remove(0)
                                         val recipients = linkedSetOf<Long>()
                                         for (i in 0 until members.length()) {
                                             val target = members.optLong(i)
@@ -1430,7 +1473,7 @@ class GameTcpProtocolServer(
                                         }
                                         mailTimes = union.optInt("MailTimes", 0) + 1
                                         union.put("MailTimes", mailTimes)
-                                        if (database.commitUnionMailDelivery(root.toString(), mailboxes)) {
+                                        if (database.commitUnionMailDelivery(root.toString(), historyRoot.toString(), mailboxes)) {
                                             committedRecipients = mailboxes.keys.toList()
                                             error = 0
                                         } else {
