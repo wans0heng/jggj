@@ -1424,3 +1424,7 @@
 - 安全边界：这是本地协议测试模式，同一服务端App安装上的客户端共享guest账号，不是生产级多用户认证，不应公网开放。
 - 复核报告：analysis/2026-12-19-stock-client-legacy-login-path-reconciliation.md。
 - 验证：commit a411e997a1e88fcd23ce84647b9a5731b0754390 的Android CI及签名APK均成功；无原版客户端真机登录验收。
+
+## 2026-12-19 角色登录失败响应与监听边界复核
+
+修复 `CS_CHARACTER_LOGIN (30207)` 请求命中删除保护期角色时未返回 `SC_CHARACTER_LOGIN (30208)` 的静默分支，统一返回 result=1，避免客户端等待无响应。代码提交：`f3667ddeddfe04481db6e3b41c0dc5810777e912`。同时确认服务监听资源HTTP 8787、登录网关19011、游戏TCP 19012；当前区服IP固定127.0.0.1，仅适用于客户端与服务端同设备的本机测试。跨设备连接尚未实现/验证。审计报告：`analysis/2026-12-19-character-login-rejection-and-loopback-boundary.md`。该提交CI待验证，未进行真机测试。
