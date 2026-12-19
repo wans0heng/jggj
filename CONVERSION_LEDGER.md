@@ -1091,3 +1091,16 @@
 - ILRuntimeHelper.LoadFromBundle `0xF08514` 经 IProjectResource.LoadAssetAsync(slot6) 加载静态string参数；尚未映射真实assetName。
 - 报告 `analysis/2026-12-19-bundle-path-and-ilproject-key-run25.md`；Run26 workflow提交后续可查。
 - 未做登录、设备、APK构建或部署。
+
+
+### 2026-12-19：Run 26 GetBundlePath完整分支
+- Run #50417649785 success；artifact ID `17280601461`。
+- `GOEngine.Implement.AssetReferenceManager.GetBundlePath(string)` RVA `0x13F6718` 完整导出。路径逻辑按 `GameState.CurrentState` 分支。
+- 同版States常量：PRELOAD=1、LOGIN=2、SWITCHROLES=3、CREATEROLE=4、NORMAL=5。
+- PRELOAD分支使用Dictionary<string,string>.TryGetValue(bundleName,out path)，native泛型实例RVA `0x21B0204`。
+- SWITCHROLES分支读取管理对象字段+0x50，调用Func<string,bool>委托RVA `0x17D0248`，并进一步调用ExistBundle；委托目标和具体路径尚未确定。
+- CREATEROLE分支调用Application.dataPath并执行String.Concat(null,dataPath,bundleName)，确认该状态路径拼接为dataPath+bundleName；不可推广到所有状态。
+- DownloadCallback `0x13F6B68` 读取bundleName→GetBundlePath→File.Exists→AssetBundle.LoadFromFileAsync `0x25CF750`。
+- SysConf.cctor仍只确认BUNDLEMAP_FILE_SERVER从另一类static_fields[0]复制，两个TypeInfo slot类名未解析；GAME_RES_URL未在cctor写入。
+- 报告 `analysis/2026-12-19-getbundlepath-state-branches-run26.md`。
+- 未做登录、设备、APK构建或部署。
