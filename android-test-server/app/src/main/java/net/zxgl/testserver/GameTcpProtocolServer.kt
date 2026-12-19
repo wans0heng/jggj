@@ -676,7 +676,7 @@ class GameTcpProtocolServer(
                 monsterHp[targetId] = newHp
                 if (transition.killedNow) {
                     deadMonsterIds.add(targetId)
-                    monsterRespawnAt[targetId] = now + 25_000L
+                    monsterRespawnAt[targetId] = now + SceneMonsterRuntime.RESPAWN_DELAY_MS
                 }
                 val hpUpdate = Proto.message {
                     int64(1, targetId)
@@ -760,17 +760,30 @@ class GameTcpProtocolServer(
                             }
                         }
 
-                        // Scene-wide respawn: the runtime atomically allows exactly one worker to publish it.
-                        sceneMonsterSpawns.forEach { spawn ->
-                            val id = spawn.spawnSn.toLong()
-                            val respawned = sceneMonsterRuntime.respawnIfDue(currentSceneSn, id, now)
-                            if (respawned != null) {
-                                monsterHp[id] = respawned.hp
-                                deadMonsterIds.remove(id)
-                                monsterRespawnAt.remove(id)
-                                val enterPayload = scSceneObjectEnterView(listOf(spawn), mapOf(id to respawned.hp))
-                                broadcastMonsterMessage(currentSceneSn, spawn, null, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, radius = 100f, visibilityMonsterId = id, visibilityAdded = true)
-                                ServerLog.add(context, "场景怪物重生：sceneSn=$currentSceneSn spawnSn=$id")
+                        // A single worker per scene scans respawns every 450ms; joins never reset a dead spawn.
+                        // Match the original MON_R_IN rule: revive only after the fixed 25s cooldown
+                        // and only while at least one live player is within the 100m enter radius.
+                        if (sceneMonsterRuntime.claimRespawnSweep(currentSceneSn, now)) {
+                            val observers = onlinePeers.values.filter {
+                                it.sceneSn == currentSceneSn && !it.socket.isClosed
+                            }
+                            sceneMonsterSpawns.forEach { spawn ->
+                                val id = spawn.spawnSn.toLong()
+                                val observerPresent = observers.any { peer ->
+                                    val dx = peer.x - spawn.x
+                                    val dz = peer.z - spawn.z
+                                    dx * dx + dz * dz <= 100f * 100f
+                                }
+                                if (!observerPresent) return@forEach
+                                val respawned = sceneMonsterRuntime.respawnIfDue(currentSceneSn, id, now, observerPresent = true)
+                                if (respawned != null) {
+                                    monsterHp[id] = respawned.hp
+                                    deadMonsterIds.remove(id)
+                                    monsterRespawnAt.remove(id)
+                                    val enterPayload = scSceneObjectEnterView(listOf(spawn), mapOf(id to respawned.hp))
+                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, radius = 100f, visibilityMonsterId = id, visibilityAdded = true)
+                                    ServerLog.add(context, "场景怪物重生：sceneSn=$currentSceneSn spawnSn=$id cooldown=${SceneMonsterRuntime.RESPAWN_DELAY_MS}ms")
+                                }
                             }
                         }
 

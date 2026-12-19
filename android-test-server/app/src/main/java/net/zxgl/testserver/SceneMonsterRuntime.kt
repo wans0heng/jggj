@@ -7,6 +7,13 @@ import java.util.concurrent.ConcurrentHashMap
  * View subscriptions belong to TCP sessions; HP/death/respawn/AI do not.
  */
 internal class SceneMonsterRuntime {
+    companion object {
+        // Matches the original server's MON_RESPAWN_MS = 25_000.
+        const val RESPAWN_DELAY_MS = 25_000L
+        const val RESPAWN_SWEEP_INTERVAL_MS = 450L
+        const val RESPAWN_AI_WARMUP_MIN_MS = 800L
+        const val RESPAWN_AI_WARMUP_MAX_MS = 3_000L
+    }
     internal data class Key(val sceneSn: Int, val spawnSn: Long)
 
     internal data class Snapshot(
@@ -45,6 +52,19 @@ internal class SceneMonsterRuntime {
     }
 
     private val entries = ConcurrentHashMap<Key, Entry>()
+    private val lastRespawnSweepAtMs = ConcurrentHashMap<Int, Long>()
+    private val respawnSweepLock = Any()
+
+    /** Only one session worker scans scene respawns during each shared 450ms window. */
+    fun claimRespawnSweep(sceneSn: Int, nowMs: Long, intervalMs: Long = RESPAWN_SWEEP_INTERVAL_MS): Boolean =
+        synchronized(respawnSweepLock) {
+            val previous = lastRespawnSweepAtMs[sceneSn]
+            if (previous != null && nowMs - previous < intervalMs) false
+            else {
+                lastRespawnSweepAtMs[sceneSn] = nowMs
+                true
+            }
+        }
 
     fun ensure(spawn: Spawn, nowMs: Long): Snapshot {
         // Reject malformed source stats before creating shared state for every observer.
@@ -70,7 +90,7 @@ internal class SceneMonsterRuntime {
         return synchronized(entry) { !entry.dead && entry.hp > 0f }
     }
 
-    fun damage(sceneSn: Int, spawnSn: Long, amount: Float, nowMs: Long, respawnDelayMs: Long = 25_000L): DamageResult? {
+    fun damage(sceneSn: Int, spawnSn: Long, amount: Float, nowMs: Long, respawnDelayMs: Long = RESPAWN_DELAY_MS): DamageResult? {
         if (!amount.isFinite() || amount <= 0f) return null
         val entry = entries[Key(sceneSn, spawnSn)] ?: return null
         return synchronized(entry) {
@@ -87,7 +107,8 @@ internal class SceneMonsterRuntime {
     }
 
     /** Returns true exactly once when a dead monster becomes alive again. */
-    fun respawnIfDue(sceneSn: Int, spawnSn: Long, nowMs: Long): Snapshot? {
+    fun respawnIfDue(sceneSn: Int, spawnSn: Long, nowMs: Long, observerPresent: Boolean): Snapshot? {
+        if (!observerPresent) return null
         val entry = entries[Key(sceneSn, spawnSn)] ?: return null
         return synchronized(entry) {
             if (!entry.dead || entry.respawnAtMs <= 0L || nowMs < entry.respawnAtMs) {
@@ -100,7 +121,10 @@ internal class SceneMonsterRuntime {
             entry.ai.z = entry.ai.homeZ
             entry.ai.aggro = false
             entry.ai.nextAttackAtMs = 0L
-            entry.ai.nextActionAtMs = nowMs
+            // Original Scene.cs delays the first post-respawn AI action by 0.8-3.0s.
+            entry.ai.nextActionAtMs = nowMs + kotlin.random.Random.Default.nextLong(
+                RESPAWN_AI_WARMUP_MIN_MS, RESPAWN_AI_WARMUP_MAX_MS + 1L
+            )
             entry.snapshot(sceneSn, spawnSn)
         }
     }

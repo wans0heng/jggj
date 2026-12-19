@@ -20,7 +20,7 @@ class SceneMonsterRuntimeTest {
         assertEquals(79f, initial.maxHp, 0f)
         assertEquals(79f, initial.hp, 0f)
         runtime.damage(301, 30102018L, 80f, 1_000L, 25_000L)
-        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L)
+        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L, observerPresent = true)
         assertNotNull(respawn)
         assertEquals(79f, respawn!!.maxHp, 0f)
         assertEquals(79f, respawn.hp, 0f)
@@ -78,12 +78,12 @@ class SceneMonsterRuntimeTest {
         val runtime = SceneMonsterRuntime()
         runtime.ensure(spawn(), 0L)
         runtime.damage(301, 30102018L, 100f, 1_000L, 25_000L)
-        assertNull(runtime.respawnIfDue(301, 30102018L, 25_999L))
-        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L)
+        assertNull(runtime.respawnIfDue(301, 30102018L, 25_999L, observerPresent = true))
+        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L, observerPresent = true)
         assertNotNull(respawn)
         assertEquals(60f, respawn!!.hp, 0f)
         assertFalse(respawn.dead)
-        assertNull(runtime.respawnIfDue(301, 30102018L, 27_000L))
+        assertNull(runtime.respawnIfDue(301, 30102018L, 27_000L, observerPresent = true))
     }
 
     @Test
@@ -95,8 +95,40 @@ class SceneMonsterRuntimeTest {
         assertTrue(kill!!.killedNow)
         assertFalse(runtime.isAlive(301, 30102018L))
         assertFalse(runtime.isAlive(302, 30102018L))
-        assertNotNull(runtime.respawnIfDue(301, 30102018L, 26_000L))
+        assertNotNull(runtime.respawnIfDue(301, 30102018L, 26_000L, observerPresent = true))
         assertTrue(runtime.isAlive(301, 30102018L))
+    }
+
+    @Test
+    fun respawnWaitsForCooldownAndAnActiveNearbyObserver() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        runtime.damage(301, 30102018L, 100f, 1_000L)
+        assertNull(runtime.respawnIfDue(301, 30102018L, 40_000L, observerPresent = false))
+        assertTrue(runtime.snapshot(301, 30102018L)!!.dead)
+        assertNull(runtime.respawnIfDue(301, 30102018L, 25_999L, observerPresent = true))
+        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L, observerPresent = true)
+        assertNotNull(respawn)
+        assertFalse(respawn!!.dead)
+    }
+
+    @Test
+    fun respawnSweepIsClaimedOncePerSceneIntervalAcrossWorkers() {
+        val runtime = SceneMonsterRuntime()
+        val pool = Executors.newFixedThreadPool(8)
+        val gate = CountDownLatch(1)
+        val claims = (1..8).map {
+            pool.submit<Boolean> {
+                gate.await()
+                runtime.claimRespawnSweep(301, 10_000L)
+            }
+        }
+        gate.countDown()
+        assertEquals(1, claims.count { it.get() })
+        pool.shutdownNow()
+        assertFalse(runtime.claimRespawnSweep(301, 10_100L))
+        assertTrue(runtime.claimRespawnSweep(301, 10_450L))
+        assertTrue(runtime.claimRespawnSweep(302, 10_100L))
     }
 
     @Test
