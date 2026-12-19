@@ -309,3 +309,5 @@
 - **边界**：原始 C# 文件明确说明无权威撮合/成交价优先级，不应擅自自动撮合；订单超时亦缺服务端定时结算证据。
 
 - **帮派拍卖补充**：C# `ZxGame/UnionAuction.cs::HandleUnionAuction` 有 31668–31671 真实列表/竞价业务；Kotlin 当前仅登记消息契约，运行时拍卖账本、出价扣款、被超越退款、惰性结算/邮件发货尚未移植。原始上架来源也无权威表，不自动生成拍卖标的。
+
+- **证券交易进度更新**：`SecuritiesTradeLedger.kt` 与 `SecuritiesTradeLedgerTest.kt` 已实现领域规则层（存取款规则、密码、冻结/撤单、盘口、订单记录、JSON状态序列化）；仍缺 TCP 39101–39118 handler 接线、`server_data(securities_trade)` 持久化和角色货币原子转账，因此客户端尚不能使用。
