@@ -261,6 +261,6 @@
 - 配置映射：从 conf_ShopGoods.tsv 提取444条商品记录，字段按源列号映射 goodsSn/itemSn/currency/onePointNum/price/bind/biggestNumber/minLevel；再按 conf_Item.tsv 的 overlapNum/itemQuality 补充物品堆叠上限与品质；4条商品未找到对应conf_Item行，沿用C# GetItem为空时的默认overlap=999、quality=0，压缩存入 assets/data/shop_goods.tsv.gz.b64。
 - Kotlin转换：新增 ShopGoodsCatalog.kt；GameTcpProtocolServer.kt 接入30361购买和30381限购查询，成功返回30362并同步30344货币、30001物品变化及30363限购账本；GameDatabase.purchaseShopGoods 在单个SQLite事务内校验限购/背包堆叠/余额，扣币、发货、递增限购次数，避免部分成功或并发重复购买。
 - 数据层修复：replaceShopLimits 统一拒绝非法角色ID、商品SN和负购买数；空Map仍可清空账本。
-- 测试：新增 ShopGoodsCatalogTest、ShopLimitSemanticsTest；当前新提交CI待完成，未宣称测试通过。
+- 测试：新增 ShopGoodsCatalogTest、ShopLimitSemanticsTest；Android Test Server CI run 50470914886 已 success（全量单测及debug APK步骤均通过）；签名APK run 50470914895 已 success。
 - 边界：购买handler缺少设备端协议回放/真机验证；NPC出售30343和其余Shop域交易/摆摊/拍卖协议不属于本批完成范围。GAP-003/GAP-009/GAP-011继续进行中。
 - 代码提交链：96d45ae8（配置资源）、e6d27e88（Catalog）、42088dcc（解析测试）、31706866（堆叠上限配置）、8c92e5a6（Catalog字段）、1861ac10（测试修正）、9ed2a38f（原子购买存储）、bd3e87d7（协议接线）。
