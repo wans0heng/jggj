@@ -31,6 +31,19 @@ class SharedDropLedgerTest {
         assertNull(ledger.create(2, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 2))
     }
 
+    @Test fun allocatedIdsContinueAfterRestartAndNeverReuseRetainedIds() {
+        val first = SharedDropLedger.decode(null)
+        val id1 = first.allocateDropId()
+        assertEquals(1L, id1)
+        first.create(id1, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 1)
+        first.create(9001L, 301, 2, 203479, 1, 5, 0, 0, listOf(5), 2)
+        val restored = SharedDropLedger.decode(first.encode())
+        assertEquals(9002L, restored.allocateDropId())
+        restored.create(9002L, 301, 3, 203479, 1, 5, 0, 0, listOf(5), 3)
+        val restartedAgain = SharedDropLedger.decode(restored.encode())
+        assertEquals(9003L, restartedAgain.allocateDropId())
+    }
+
     @Test fun corruptStorageSafelyStartsEmptyAndHistoryIsBounded() {
         assertTrue(SharedDropLedger.decode("{broken").all().isEmpty())
         val ledger = SharedDropLedger.decode(null)
