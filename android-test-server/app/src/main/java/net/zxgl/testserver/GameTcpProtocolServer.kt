@@ -1110,11 +1110,7 @@ class GameTcpProtocolServer(
                                 // aggro and attack cooldown when returning to town. Keep the
                                 // per-connection AI state aligned before the next 500ms tick.
                                 val reviveNow = System.currentTimeMillis()
-                                monsterAiStates.values.forEach { monster ->
-                                    monster.aggro = false
-                                    monster.nextAttackAtMs = 0L
-                                    monster.nextActionAtMs = reviveNow
-                                }
+                                MonsterAiPolicy.resetForTownRevive(monsterAiStates.values, reviveNow)
                                 currentSceneSn = TEST_SCENE_SN
                                 currentX = 1188.5f
                                 currentY = 51.3000488f
