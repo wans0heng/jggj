@@ -204,3 +204,14 @@
 - 代码提交：`fc944db756f09729cfb53c6cf9f94a7ffc2c8240`。
 - 验证：Android CI run `50468018168`、签名 APK run `50468018159` 已触发，检查时均 in_progress；尚未取得编译/测试结论，也未做原版 APK 真机传送验收。
 - 范围限制：已重新确认源码归档包含 conf_Scene 及 scene_301..scene_306，但当前 Android assets 仅包含 scene_301 刷新表；因此 302..306 的资源打包、场景配置解析、刷怪视野及真实传送仍未完成。GAP-004 保持进行中。
+
+
+## 2026-12-19：RoleDb.LoadBag/SaveBag 背包快照语义转换
+
+- C# 源码：`源码/ZxGame/RoleDb.cs::LoadBag/SaveBag`。读取字段为 `item_id,sn,num,bag_type`；保存采用角色范围内全量替换，`PRIMARY KEY(role_id,item_id)`，同一物品 SN 可有多个独立实例行，删除+插入在同一事务内提交。
+- Kotlin 修改：`GameDatabase.kt` 数据库版本 17→18；将 `role_inventory` 从全局 item_id 主键和 `UNIQUE(role_id,bag_type,page_id,item_sn)` 改为与 C# 一致的 `PRIMARY KEY(role_id,item_id)`，移除按物品 SN 合并的表级唯一约束；升级时重建表并保留既有 item_id、数量、背包类型、页签、品质和更新时间。
+- 新增 `replaceInventory(roleId, items)`：事务内删除角色旧快照、按原 item_id 插入全部行，任何主键/外键冲突均回滚；同一 item SN 可保留多个独立实例。新增物品 ID 改为角色范围内分配，消耗/更新/删除均同时限定 role_id 与 item_id，避免跨角色 ID 冲突。
+- 测试：新增 `InventorySnapshotSemanticsTest.kt`，验证相同 item SN 的多行快照合法、重复实例 ID 被拒绝。
+- 代码提交：`8fc8f34ace74dfe03d3c0c889c914ba19aab8306`（快照 API/迁移）；`9003a23e2211495490b71e14fd4c1fd60cbaf9ca`（语义测试）；`255f0dcc2d9fb89a09d8c227b3cdb64fb84fbad8`（复合主键及角色内 ID 修正）。
+- 验证：最新 HEAD 的 Android CI run `50468437728` pending，签名 APK run `50468437737` queued；尚未取得最终结果。未进行旧数据库真机升级验收。
+- 边界：这是持久化层的 C# 语义对齐；现有客户端背包增减/堆叠协议仍需逐项核对，不能据此宣称背包完整业务闭环完成。
