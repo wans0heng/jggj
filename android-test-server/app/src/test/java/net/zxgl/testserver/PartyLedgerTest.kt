@@ -4,6 +4,34 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PartyLedgerTest {
+    @Test fun roundRobinLootFollowsMemberOrderAndCursorSurvivesRestart() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(200, 0, 1, 99, "loot")!!
+        ledger.join(team.id, 201)
+        ledger.join(team.id, 202)
+        ledger.join(team.id, 203)
+        ledger.updateSettings(team.id, 200, null, null, null, null, null, null, null, 1)
+        assertEquals(200L, ledger.nextLootRecipient(team.id))
+        assertEquals(201L, ledger.nextLootRecipient(team.id))
+        val restored = PartyLedger.decode(ledger.encode())
+        assertEquals(202L, restored.nextLootRecipient(team.id))
+        assertEquals(203L, restored.nextLootRecipient(team.id))
+        assertEquals(200L, restored.nextLootRecipient(team.id))
+    }
+
+    @Test fun roundRobinLootCursorAdaptsToMembershipChangesWithoutInvalidRecipient() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(210, 0, 1, 99, "loot-membership")!!
+        ledger.join(team.id, 211)
+        ledger.join(team.id, 212)
+        ledger.updateSettings(team.id, 210, null, null, null, null, null, null, null, 1)
+        assertEquals(210L, ledger.nextLootRecipient(team.id))
+        assertEquals(211L, ledger.nextLootRecipient(team.id))
+        ledger.leave(212)
+        assertEquals(210L, ledger.nextLootRecipient(team.id))
+        assertEquals(211L, ledger.nextLootRecipient(team.id))
+    }
+
     @Test fun membershipIsExclusiveAndPartyIsCappedAtFive() {
         val ledger = PartyLedger.decode(null)
         val team = ledger.create(1, 0, 1, 99, "alpha")!!
