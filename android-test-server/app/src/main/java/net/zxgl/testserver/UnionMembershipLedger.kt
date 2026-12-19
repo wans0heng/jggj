@@ -19,7 +19,8 @@ internal data class UnionRecord(
     val applies: MutableList<Long> = mutableListOf(),
     var levelLimit: Int = 0,
     var joinType: Int = 1,
-    var powerLimit: Long = 0L
+    var powerLimit: Long = 0L,
+    var legacyJson: String = ""
 )
 
 internal data class UnionMutationResult(
@@ -111,7 +112,7 @@ internal class UnionMembershipLedger private constructor(
     /** Emit the original C# UnionBookState field layout (Members is a list of role IDs). */
     fun encode(): String = JSONObject().put("Unions", JSONArray().apply {
         unions.forEach { union ->
-            put(JSONObject()
+            put(JSONObject(union.legacyJson.ifBlank { "{}" })
                 .put("Id", union.id).put("LeaderId", union.leaderId).put("Fund", union.fund)
                 .put("Name", union.name).put("Notice", union.notice).put("Declaration", union.declaration)
                 .put("LvLimit", union.levelLimit).put("JoinType", union.joinType)
@@ -196,7 +197,8 @@ internal class UnionMembershipLedger private constructor(
                         row.stringIgnoreCase("name"), row.stringIgnoreCase("notice", "欢迎加入"),
                         row.stringIgnoreCase("declaration"), members, applies,
                         row.intIgnoreCase("lvLimit").coerceAtLeast(0),
-                        row.intIgnoreCase("joinType", 1), row.longIgnoreCase("powerLimit").coerceAtLeast(0L)
+                        row.intIgnoreCase("joinType", 1), row.longIgnoreCase("powerLimit").coerceAtLeast(0L),
+                        row.toString()
                     )
                 }
                 val seen = mutableSetOf<Long>()
