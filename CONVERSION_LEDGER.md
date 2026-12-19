@@ -1214,3 +1214,5 @@
 - 交叉核对既有客户端审计后确认：原版GET登录的UID由客户端登录/SDK链路自动提供并进入CSLogin field 3；UI无UID框是正常的。该UID并未证明等同于网页账号UID。用户目标为不依赖官方SDK的自建账号体系，仍需客户端侧把现有账号密码输入值接入自建网关，再复用服务端返回UID；不得要求手填UID或把密码放进GET/TCP字段。详见 `analysis/2026-12-19-account-password-login-no-uid.md`。
 
 - CI结果：提交 `747ad426c08916ce71b9c3c8240b3eaf59ea109a` 对应 Android Test Server CI run `50456867521` 成功，APK release build run `50456867492` 成功。更新后的测试APK位于 `testserver-v0.5.21` Release，SHA-256 `a7abb8b4f35c815a9c0d8026b5311a3a1dec411135f9538e9c08adc5bb0e24c2`。CI成功不代表原版客户端网页登录实测成功；客户端仍使用GET UID流程，需补账号密码桥接。
+
+- 为排查用户日志中的 GET `/game/login -> HTTP 200` 歧义，`ClientGatewayProtocol.kt` 增加脱敏诊断：仅记录 query key、UID长度、token是否存在及业务ret/accountFound状态，不记录UID/token值。提交 `5ea952ec5411f2a4f063e5434a5139af6e34332b`；不改变现有GET UID免票据测试行为。CI待验。
