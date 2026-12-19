@@ -114,3 +114,40 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(21, upgraded.version)
     }
 }
+
+    @Test fun processRestartAfterInventoryCommitRecoversWithoutDuplicateGrant() {
+        val owner = createRole("restart-owner")
+        val ledger = SharedDropLedger.decode(null)
+        ledger.create(
+            requestedId = 77L, sceneSn = 301, spawnSn = 1001L,
+            itemSn = 203479, itemCount = 3, killerRoleId = owner,
+            teamId = 0L, pickFlag = PartyLedger.PICK_FLAG_FREE,
+            eligibleRoleIds = listOf(owner), createdAtMs = 100L,
+            assignedRoleId = owner, overlap = 5
+        )
+        assertTrue(database.saveServerData("shared_drops", ledger.encode()))
+
+        // Simulate process death after the bag transaction commits but before
+        // SharedDropLedger.markGranted() is persisted.
+        assertNotNull(database.addInventoryItems(
+            owner, 203479, 3, 0, 5,
+            grantKey = SharedDropLedger.inventoryGrantKey(77L)
+        ))
+        assertEquals(3, inventoryCount(owner))
+        database.close()
+
+        // New database/ledger instances model a fresh server process.
+        database = GameDatabase(context)
+        val recovered = SharedDropLedger.decode(database.loadServerData("shared_drops"))
+        assertFalse(recovered.get(77L)!!.granted)
+        assertEquals(emptyList<GameDatabase.InventoryChange>(), database.addInventoryItems(
+            owner, 203479, 3, 0, 5,
+            grantKey = SharedDropLedger.inventoryGrantKey(77L)
+        ))
+        assertEquals(3, inventoryCount(owner))
+
+        recovered.markGranted(77L)
+        assertTrue(database.saveServerData("shared_drops", recovered.encode()))
+        assertTrue(SharedDropLedger.decode(database.loadServerData("shared_drops")).get(77L)!!.granted)
+    }
+
