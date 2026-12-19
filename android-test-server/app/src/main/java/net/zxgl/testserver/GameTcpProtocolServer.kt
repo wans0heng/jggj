@@ -3791,6 +3791,11 @@ class GameTcpProtocolServer(
         }
     }
 
+    private fun withCreatureCombatStats(spawn: SceneMonsterSpawn): SceneMonsterSpawn {
+        val stats = creatureCombatCatalog.get(spawn.creatureSn) ?: return spawn
+        return spawn.copy(maxHp = stats.maxHp, attack = stats.attack, defense = stats.defense)
+    }
+
     private fun loadSceneMonsterSpawns(): List<SceneMonsterSpawn> {
         return try {
             val compressed = ByteArrayOutputStream()
@@ -3824,10 +3829,10 @@ class GameTcpProtocolServer(
             if (loaded.isNotEmpty()) {
                 ServerLog.add(context, "已加载 scene_301 全量怪物刷新点：${loaded.size} 个；已排除客户端本地 NPC")
                 loaded
-            } else INITIAL_SCENE_301_MONSTERS
+            } else INITIAL_SCENE_301_MONSTERS.map(::withCreatureCombatStats)
         } catch (ex: Exception) {
             ServerLog.add(context, "读取 scene_301 数据失败，回退到初始怪物样本：${ex.message}")
-            INITIAL_SCENE_301_MONSTERS
+            INITIAL_SCENE_301_MONSTERS.map(::withCreatureCombatStats)
         }
     }
 

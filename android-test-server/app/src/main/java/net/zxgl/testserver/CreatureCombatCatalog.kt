@@ -11,6 +11,7 @@ internal class CreatureCombatCatalog private constructor(
     private val statsByCreature: Map<Int, CreatureCombatStats>
 ) {
     fun get(creatureSn: Int): CreatureCombatStats? = statsByCreature[creatureSn]
+    val size: Int get() = statsByCreature.size
 
     companion object {
         fun load(context: Context): CreatureCombatCatalog = try {
@@ -19,8 +20,11 @@ internal class CreatureCombatCatalog private constructor(
             val compressed = Base64.getMimeDecoder().decode(encoded)
             val text = GZIPInputStream(ByteArrayInputStream(compressed))
                 .bufferedReader(Charsets.UTF_8).use { it.readText() }
-            fromTsv(text)
-        } catch (_: Exception) {
+            val catalog = fromTsv(text)
+            ServerLog.add(context, "已加载怪物战斗属性：${catalog.size}种模板")
+            catalog
+        } catch (ex: Exception) {
+            ServerLog.add(context, "读取怪物战斗属性失败：${ex.message}")
             empty()
         }
 

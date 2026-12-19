@@ -15,6 +15,11 @@ class CreatureCombatCatalogTest {
         assertEquals(CreatureCombatStats(1280f, 35, 14), catalog.get(21101))
     }
 
+    @Test fun preservesSourceSpecialMonsterValuesWithoutInventingCombatRules() {
+        val catalog = CreatureCombatCatalog.fromTsv("22001\\t261\\t10\\t0\\t99999999\\n")
+        assertEquals(CreatureCombatStats(10f, 0, 99999999), catalog.get(22001))
+    }
+
     @Test fun ignoresMalformedOrNonPositiveStats() {
         val catalog = CreatureCombatCatalog.fromTsv(
             "21001\t95\t0\t20\t11\n" +
