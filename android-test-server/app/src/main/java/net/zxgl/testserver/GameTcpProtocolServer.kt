@@ -875,8 +875,8 @@ class GameTcpProtocolServer(
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
                                 database.ensureQuestState(role.id)
+                                currentSceneSn = database.getSceneSn(role.id)
                                 val savedPosition = database.getPosition(role.id)
-                                currentSceneSn = savedPosition?.sceneSn ?: TEST_SCENE_SN
                                 // Enter at the scene spawn point first; restore the logout
                                 // position with SCChangePosition after initial scene objects.
                                 currentX = 1188.5f
@@ -894,7 +894,7 @@ class GameTcpProtocolServer(
                                 currentHp = savedProgress?.hp?.coerceIn(0f, maxHp) ?: maxHp
                                 currentMp = savedProgress?.mp?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
-                                if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
+                                if (savedPosition == null) database.savePosition(role.id, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
@@ -984,7 +984,7 @@ class GameTcpProtocolServer(
                                 currentX = 1188.5f
                                 currentY = 51.3000488f
                                 currentZ = 1155.0f
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                                 val reviveX = currentX
                                 val reviveY = currentY
                                 val reviveZ = currentZ
