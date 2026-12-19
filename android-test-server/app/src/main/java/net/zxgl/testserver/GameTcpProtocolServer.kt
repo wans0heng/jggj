@@ -1469,7 +1469,6 @@ class GameTcpProtocolServer(
             int32(3, roleData.characterSn)
             int32(4, roleData.profession)
             int32(5, roleData.level)
-            int64(6, 0)
             if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
             int64(14, roleData.lastLoginAt)
             if (roleData.faceId != 0) int32(25, roleData.faceId)
