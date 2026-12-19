@@ -388,7 +388,7 @@ class GameTcpProtocolServer(
             val monsterRespawnAt = ConcurrentHashMap<Long, Long>()
             val monsterStateLock = Any()
             val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
-            val monsterAiStates = mutableMapOf<Long, MonsterAiPolicy.State>()
+            val monsterAiStates = ConcurrentHashMap<Long, MonsterAiPolicy.State>()
             var lastCastTick = 0L
             var lastCastMagic = 0
             var lastCastTarget = 0L
@@ -601,7 +601,7 @@ class GameTcpProtocolServer(
                 // Formula 1003: max(minDamage, max(0, attack - defense + skillAttack)).
                 val attack = 15f + equipmentAttack
                 val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(attack - defense + skillAttack).toInt()))
-                // Serialize concurrent hits from different players against the same world monster.
+                // Serialize concurrent hits within this TCP session; other sessions own independent monster HP/death state.
                 val transition = synchronized(monsterStateLock) {
                     val hp = monsterHp[targetId] ?: return@synchronized null
                     val updatedHp = maxOf(0f, hp - damage)
