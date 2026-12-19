@@ -7,8 +7,8 @@ import org.junit.Test
 class ShopGoodsCatalogTest {
     @Test fun parsesSourceGoodsColumnsAndDefaultsPurchaseUnitToOne() {
         val rows = ShopGoodsCatalog.parse(
-            "goodsSn\\titemSn\\tcurrency\\tonePointNum\\tprice\\tbind\\tbiggestNumber\\tminLevel\\n" +
-                "11001\\t203388\\t1101\\t0\\t600\\t1\\t3\\t5\\n"
+            "goodsSn\titemSn\tcurrency\tonePointNum\tprice\tbind\tbiggestNumber\tminLevel\titemOverlap\n" +
+                "11001\t203388\t1101\t0\t600\t1\t3\t5\t99\n"
         )
         val goods = rows.getValue(11001)
         assertEquals(203388, goods.itemSn)
@@ -17,11 +17,12 @@ class ShopGoodsCatalogTest {
         assertEquals(600, goods.price)
         assertEquals(3, goods.biggestNumber)
         assertEquals(5, goods.minLevel)
+        assertEquals(99, goods.itemOverlap)
     }
 
     @Test fun ignoresMalformedAndInvalidRows() {
         val rows = ShopGoodsCatalog.parse(
-            "header\\nnot-a-row\\n0\\t203388\\t1101\\t1\\t600\\t0\\t0\\t1\\n"
+            "header\nnot-a-row\n0\t203388\t1101\t1\t600\t0\t0\t1\t99\n"
         )
         assertTrue(rows.isEmpty())
     }
