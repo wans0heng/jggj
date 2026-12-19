@@ -1,6 +1,8 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import android.provider.Settings
+import java.util.UUID
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,15 +43,14 @@ object ClientGatewayProtocol {
                     "网关 GET 登录请求 queryKeys=$queryKeys uidLength=${rawUid?.length ?: 0} tokenPresent=$tokenPresent"
                 )
                 return try {
-                    val uid = parseUidOnlyLoginParameters(session.parameters)
+                    validateLegacyAutoLoginParameters(session.parameters)
                     val db = GameDatabase(context)
                     try {
-                        val account = db.findActiveAccountByUid(uid)
-                        if (account == null) {
-                            ServerLog.add(context, "网关 GET UID 登录失败 ret=1 accountFound=false")
-                            return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
-                        }
-                        ServerLog.add(context, "网关 GET UID 免票据登录成功 ret=0 accountId=" + account.id)
+                        // The legacy client may send a platform UID/token. Passwordless
+                        // test identity is server-assigned and bound to this server-app
+                        // installation; client-supplied identity values are never trusted.
+                        val account = db.findOrCreateGuestAccount(guestDeviceIdentity(context))
+                        ServerLog.add(context, "网关 GET 自动免密登录成功 ret=0 accountId=" + account.id)
                         json(NanoHTTPD.Response.Status.OK, loginResponse(account.uid))
                     } finally {
                         db.close()
@@ -191,6 +192,32 @@ object ClientGatewayProtocol {
                 " version=" + params["version"]?.firstOrNull().orEmpty() +
                 " responseKeys=" + body.keys().asSequence().toList().joinToString(","))
         return json(NanoHTTPD.Response.Status.OK, body)
+    }
+
+    internal fun validateLegacyAutoLoginParameters(parameters: Map<String, List<String>>) {
+        val allowed = setOf("uid", "serviceId", "version", "token")
+        require(parameters.keys.all { it in allowed }) { "登录参数无效" }
+        for (key in allowed) require(parameters[key].orEmpty().size <= 1) { "登录请求字段重复" }
+        require(parameters["uid"]?.singleOrNull().orEmpty().length <= 256) { "UID 参数过长" }
+        require(parameters["token"]?.singleOrNull().orEmpty().length <= 2048) { "Token 参数过长" }
+        require(parameters["serviceId"]?.singleOrNull().orEmpty().length <= 32) { "serviceId 参数过长" }
+        require(parameters["version"]?.singleOrNull().orEmpty().length <= 32) { "version 参数过长" }
+    }
+
+    private fun guestDeviceIdentity(context: Context): String {
+        val androidId = Settings.Secure.getString(
+            context.contentResolver, Settings.Secure.ANDROID_ID
+        )?.takeIf { it.isNotBlank() && it != "9774d56d682e549c" }
+        if (androidId != null) return "android-id:$androidId"
+
+        val prefs = context.getSharedPreferences("guest_login_identity", Context.MODE_PRIVATE)
+        val saved = prefs.getString("install_id", null)
+        if (!saved.isNullOrBlank()) return "install-id:$saved"
+        val generated = UUID.randomUUID().toString()
+        check(prefs.edit().putString("install_id", generated).commit()) {
+            "无法保存本机测试身份"
+        }
+        return "install-id:$generated"
     }
 
     internal fun parseUidOnlyLoginParameters(parameters: Map<String, List<String>>): String {
