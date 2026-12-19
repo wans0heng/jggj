@@ -40,6 +40,8 @@ class LegacySqliteImporterTest {
             role_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
             PRIMARY KEY(role_id,key))""")
         source.execSQL("CREATE TABLE server_data(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        source.execSQL("CREATE TABLE giftcodes(card TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expire_at INTEGER NOT NULL, disabled INTEGER NOT NULL DEFAULT 0, used_by INTEGER NOT NULL DEFAULT 0, used_at INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '')")
+        source.execSQL("INSERT INTO giftcodes(card,created_at,expire_at,note) VALUES('TEST-CODE',1,9999,'fixture')")
         source.execSQL("""INSERT INTO roles VALUES(7,'legacy-account','OldHero',1001,36,123.5,88,44,1000,2000,1.5,2.5,3.5,302)""")
         source.execSQL("INSERT INTO role_bag VALUES(7,9001,203479,12,1)")
         source.execSQL("INSERT INTO role_currency VALUES(7,1103,987654)")
@@ -65,6 +67,9 @@ class LegacySqliteImporterTest {
             "SELECT r.role_id FROM roles r JOIN accounts a ON a.account_id=r.account_id WHERE a.client_uid=? AND r.role_name=?",
             arrayOf("legacy-account", "OldHero")
         ).use { assertTrue(it.moveToFirst()); it.getLong(0) }
+        assertEquals(7L, roleId)
+        val giftCodeCount = db.rawQuery("SELECT COUNT(*) FROM giftcodes WHERE card = ?", arrayOf("TEST-CODE")).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(1, giftCodeCount)
         db.rawQuery(
             "SELECT item_sn,item_count FROM role_inventory WHERE role_id=?",
             arrayOf(roleId.toString())

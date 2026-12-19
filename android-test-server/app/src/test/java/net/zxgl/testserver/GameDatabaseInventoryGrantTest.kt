@@ -117,7 +117,7 @@ class GameDatabaseInventoryGrantTest {
             assertTrue(it.moveToFirst())
             assertEquals("preserve-me", it.getString(0))
         }
-        assertEquals(21, upgraded.version)
+        assertEquals(22, upgraded.version)
     }
 
 

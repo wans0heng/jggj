@@ -53,7 +53,7 @@ class GameDatabaseSharedDropLedgerTest {
     @Test fun normalizedLedgerStoresSnapshotsLargerThanFourMegabytes() {
         val rows = JSONArray()
         val owners = JSONArray()
-        repeat(150) { owners.put(it + 1) }
+        repeat(200) { owners.put(it + 1) }
         repeat(5000) { i ->
             rows.put(JSONObject().put("dropId", i + 1L).put("sceneSn", 301).put("spawnSn", i + 1L)
                 .put("itemSn", 203479).put("itemCount", 1).put("killerRoleId", 1).put("teamId", 1)

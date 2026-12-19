@@ -79,6 +79,7 @@ internal object LegacySqliteImporter {
                     }
 
                     val roleValues = ContentValues().apply {
+                        put("role_id", oldId)
                         put("account_id", accountId)
                         put("server_id", 1)
                         put("role_name", roleName)
@@ -94,12 +95,13 @@ internal object LegacySqliteImporter {
                     }
                     target.insertWithOnConflict("roles", null, roleValues, SQLiteDatabase.CONFLICT_IGNORE)
                     val newId = target.rawQuery(
-                        "SELECT role_id FROM roles WHERE account_id = ? AND server_id = 1 AND role_name = ? LIMIT 1",
-                        arrayOf(accountId.toString(), roleName)
+                        "SELECT role_id FROM roles WHERE role_id = ? AND account_id = ? AND server_id = 1 AND role_name = ? LIMIT 1",
+                        arrayOf(oldId.toString(), accountId.toString(), roleName)
                     ).use { c ->
-                        check(c.moveToFirst()) { "Unable to resolve imported role $roleName" }
+                        check(c.moveToFirst()) { "Legacy role id collision or failed import for role $oldId ($roleName)" }
                         c.getLong(0)
                     }
+                    // Keep original role IDs so server_data JSON references remain valid.
                     roleIds[oldId] = newId
 
                     val position = ContentValues().apply {
@@ -158,6 +160,7 @@ internal object LegacySqliteImporter {
                 copyRoleShopLimits(source, target, oldRoleId, newRoleId, nowMillis)
                 copyRoleDelete(source, target, oldRoleId, newRoleId)
             }
+            copyGiftCodes(source, target)
             copyServerData(source, target, nowMillis)
 
             val marker = ContentValues().apply {
@@ -250,6 +253,20 @@ internal object LegacySqliteImporter {
         }
     }
 
+    private fun copyGiftCodes(source: SQLiteDatabase, target: SQLiteDatabase) {
+        if (!tableExists(source, "giftcodes")) return
+        source.rawQuery("SELECT card, created_at, expire_at, disabled, used_by, used_at, note FROM giftcodes", null).use { c ->
+            while (c.moveToNext()) {
+                val values = ContentValues().apply {
+                    put("card", c.string("card")); put("created_at", c.long("created_at"))
+                    put("expire_at", c.long("expire_at")); put("disabled", c.int("disabled"))
+                    put("used_by", c.long("used_by")); put("used_at", c.long("used_at"))
+                    put("note", c.string("note"))
+                }
+                target.insertWithOnConflict("giftcodes", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+        }
+    }
     private fun copyServerData(source: SQLiteDatabase, target: SQLiteDatabase, now: Long) {
         if (!tableExists(source, "server_data")) return
         source.rawQuery("SELECT key, value FROM server_data", null).use { c ->
