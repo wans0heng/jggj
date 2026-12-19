@@ -1409,7 +1409,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      * Removes due lots from the snapshot and inserts one durable mail-outbox row per winner
      * in the same SQLite transaction. item_id is the idempotency key.
      */
-    fun commitUnionAuctionSettlement(
+    internal fun commitUnionAuctionSettlement(
         ledgerJson: String, settlements: List<UnionAuctionSettlement>, nowSeconds: Long
     ): Boolean {
         if (ledgerJson.length > 256_000 || nowSeconds <= 0L || settlements.any {
