@@ -967,3 +967,11 @@
 - 报告：`analysis/2026-12-19-main-onilassemblyloadfinish-expanded-run12.md`，提交 `2d50d82215fbc44a9929869dc260a52075553541`。
 - 新增匹配 APK + metadata 的 Il2CppDumper 符号映射步骤；Run #50414487723 仍在运行。工作流提交 `9eaad406efb1fb28c0b56a33cd7bac6843655f53`。
 - 继续保持无登录测试、无APK构建和无部署。
+
+
+### 2026-12-19：Il2CppDumper 符号映射失败与诊断重跑
+- Run #50414487723 下载 1.87GB APK 成功，提取 ARM64 `libil2cpp.so` 与 `global-metadata.dat` 成功；Il2CppDumper 进程异常终止（exit 134 / Aborted），导致 `dump.cs` 未生成，符号映射步骤失败。
+- 失败发生在工具处理阶段，不代表 APK 文件或客户端运行失败。由于原步骤把标准输出/错误重定向到 `output/dumper.log`，首轮 Actions 日志没有展示内部异常信息。
+- 已更新工作流：启用 `DOTNET_gcServer=0` 重试，并在失败时直接输出 dumper 日志、写入 `dumper-failure.txt`；artifact 上传改为 `if: always()`，确保失败诊断材料仍可下载。
+- 诊断重跑 Run #50414771330 queued/in_progress，工作流提交 `343561f47af3160dac6a236f2dae2a5ee2b9cb50`。
+- 目前尚未获得 AssetMod 字段名或 RVA 托管方法名；不会以 native 地址猜测托管符号。无登录测试、无APK构建、无部署。
