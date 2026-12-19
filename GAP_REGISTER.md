@@ -838,3 +838,5 @@
 - **游标推进修复**：提交`bd54a956`新增`peekNextLootRecipient`、`advanceLootCursor`、`rollbackLootCursor`；掉落记录成功保存后才提交轮转游标；增加回归测试。该提交尚不能关闭掉落/游标跨事务的全部故障恢复缺口。
 - **仍开放**：SharedDropLedger仍以单个`server_data(shared_drops)`值保存，数据库单字段上限4,000,000字符；超过该容量时`persistSharedDropLedger`会抛异常。还未改为分片/规范化表，也未完成保存失败时账本内存状态回滚与故障注入测试。
 - **仍开放**：掉落记录、PartyLedger游标和inventory_grants/背包发放不属于同一个SQLite事务。inventory grantKey能防止背包事务成功后granted标记未保存导致重复入包，但尚未验证掉落创建与游标提交之间所有崩溃点。
+
+- **最终Actions结果（提交 bd54a956）**：Android Test Server CI run `50554257978` completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。签名APK workflow run `50554257916` completed/success；永久签名构建及私有测试Release资产发布成功，artifact upload因仓库配额耗尽而跳过。

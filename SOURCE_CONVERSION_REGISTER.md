@@ -316,3 +316,5 @@ GitHub 分支：server-0.5.17-protocol-repair
 - P2：scene_302–306场景出生点/场景运行时接入尚未完成。
 - P2：DDropItem字段6/7/8/10/12及EligiblePickUpRoleIds原版运行时语义未确认。
 - P2：原始Combat.cs真实掉落算法为TODO，货币/固定奖励和其他击杀副作用仍需按真实证据扩展。
+
+- **最终Actions结果（提交 bd54a956）**：Android Test Server CI run `50554257978` completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。签名APK workflow run `50554257916` completed/success；永久签名构建及私有测试Release资产发布成功，artifact upload因仓库配额耗尽而跳过。

@@ -1713,3 +1713,5 @@ Kotlin修正：
 - 重新核对怪物/掉落源文件：`ZxGame/Combat.cs`、`Scene.cs`、`Program.cs`、`Party.cs`，以及`CSTeamSettings.cs`、`DDropItem.cs`。映射与缺口详见SOURCE_CONVERSION_REGISTER本轮章节及GAP-021。
 - 重要更正：Party.cs 30635注释声明field11=PickFlag，但handler循环实际未应用field11；Kotlin自由/轮流拾取实现不能标记为已证明的原版服务器行为。
 - 最新代码提交`bd54a956cb6999aea46709868c140b2c9a8f97b6`：轮流拾取游标改为先peek、持久化掉落、再commit游标，保存游标失败回滚内存游标；新增PartyLedgerTest覆盖。该提交的自动化CI仍在运行时，签名APK workflow已成功（run 50554257916）；CI run 50554257978的协议回归与Web注册回归已通过，全量单测尚在运行，不得提前标记CI成功。
+
+- **最终Actions结果（提交 bd54a956）**：Android Test Server CI run `50554257978` completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。签名APK workflow run `50554257916` completed/success；永久签名构建及私有测试Release资产发布成功，artifact upload因仓库配额耗尽而跳过。

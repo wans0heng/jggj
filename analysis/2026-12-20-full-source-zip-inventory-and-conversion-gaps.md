@@ -42,7 +42,7 @@
 ## 本轮变更与验证
 
 - 代码提交：`bd54a956cb6999aea46709868c140b2c9a8f97b6`（轮流拾取游标先peek，掉落保存成功后commit；失败回滚内存游标）。
-- CI run 50554257978：协议合同回归、Web注册回归已通过；全量单测运行中，尚未完成。
-- 签名APK run 50554257916：success。
+- CI run 50554257978：completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。
+- 签名APK run 50554257916：completed/success；永久签名构建和私有测试Release资产发布成功；Actions artifact upload因仓库配额耗尽而跳过。
 - 完整路径清单：`source_zip_inventory_2026-12-20.csv`，7044行，仅含路径和元数据，不含任何文件内容。
 - 敏感文件：1 PFX、5 DB、4 DB-WAL、4 DB-SHM、27 LOG；仅登记元数据，不读取内容或上传原件。
