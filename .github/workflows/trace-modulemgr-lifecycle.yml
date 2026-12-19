@@ -69,9 +69,16 @@ jobs:
             printf "Il2CppDumper failed with exit code %s\\n" "$DUMPER_STATUS" > output/dumper-failure.txt
             exit "$DUMPER_STATUS"
           fi
-          python3 - <<'PY'
-          import pathlib,re
-          lines=pathlib.Path("output/dump.cs").read_text(errors="ignore").splitlines()
+          DUMP_CS="$(find output/dump -type f \( -name dump.cs -o -name Dump.cs \) | head -n 1)"
+          if [ -z "$DUMP_CS" ]; then
+            echo "dump.cs not found; generated files:"
+            find output/dump -maxdepth 3 -type f -printf "%p %s bytes\\n" || true
+            exit 1
+          fi
+          echo "Using generated symbol file: $DUMP_CS"
+          python3 - "$DUMP_CS" <<'PY'
+          import pathlib,re,sys
+          lines=pathlib.Path(sys.argv[1]).read_text(errors="ignore").splitlines()
           targets={0x10CB3F4,0x10EBC94,0x21AD15C,0x1DF989C,0x16CCB94,0xF08B58}
           out=[]
           for i,line in enumerate(lines):
