@@ -1,0 +1,30 @@
+# 2026-12-19：账号密码登录不再要求客户端提交 UID
+
+## 用户界面约束
+
+原版客户端登录界面只有账号和密码输入框，没有 UID 输入框。UID 是网页注册时由服务端分配并绑定到账号记录的六位数字身份。
+
+## 修改内容
+
+文件：`android-test-server/app/src/main/java/net/zxgl/testserver/ClientGatewayProtocol.kt`
+
+提交：`6d54218a9ca439e5bb0b3d485c3f51b06a3757fd`
+
+- POST `/login` 现在要求 `username`、`password`，UID成为可选字段。
+- 成功验证密码后，响应UID始终来自数据库中的 `credentials.account.uid`。
+- 若兼容客户端仍提交UID，则验证其与数据库绑定UID一致；不一致拒绝登录。
+- 同步放宽表单解析器和遗留的body解析器，使其允许不带UID的账号密码请求。
+- 密码不写入日志。
+
+## 重要未决问题：原版客户端当前请求是 GET
+
+用户提供的服务端日志显示 `HTTP GET /game/login -> 200`。当前网关GET分支只接受 `uid`、`serviceId`、`version`、`token`，并按UID查询账号；它不会验证账号密码。原客户端历史请求模板为 `login?serviceId={1}&uid={2}&version={3}`，因此UID可能由客户端SDK或登录适配层提供。
+
+因此本次POST改动不能直接解释为已修复用户当前的GET登录失败。还需检查GET请求实际query（尤其UID是否存在、是否为网页注册分配的UID）、客户端账号密码表单到网关的调用链，以及GET响应体中的ret。HTTP状态200本身不代表登录成功；登录业务结果应检查JSON的ret。
+
+## 验证状态
+
+- 已提交代码；本报告提交时尚未运行/验收新的CI。
+- 未做真实设备登录回归。
+- 未宣称客户端登录已成功。
+- 下一步：检查HTTP访问日志是否记录请求query字段（严禁记录密码），补充GET请求的参数/ret诊断；追查原版登录UI调用的SDK适配路径。确认账号密码在客户端侧如何被消费后，再决定是否需要客户端登录桥接，而不是盲目把GET改为匿名登录。
