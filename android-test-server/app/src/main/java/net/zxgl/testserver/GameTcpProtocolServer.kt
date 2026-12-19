@@ -1330,13 +1330,20 @@ class GameTcpProtocolServer(
                         CS_PICKUP_DROP_ITEM -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("拾取掉落前尚未登录角色")
                             val dropId = Proto.readVarintField(payload, 1) ?: 0L
-                            val pending = pendingDrops.remove(dropId)
-                            if (pending != null && !pending.second) {
-                                val change = database.addInventoryItem(roleId, pending.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
-                                if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            val ownership = synchronized(sharedDropLedgerLock) { sharedDropLedger.get(dropId) }
+                            if (ownership != null && !ownership.canAccess(roleId)) {
+                                // The kill-time party snapshot is authoritative; outsiders cannot spoof a visible drop id.
+                                send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
+                                ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId eligible=${ownership.eligibleRoleIds}")
+                            } else {
+                                val pending = pendingDrops.remove(dropId)
+                                if (pending != null && !pending.second) {
+                                    val change = database.addInventoryItem(roleId, pending.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                                    if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                }
+                                send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
+                                ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${pending?.second ?: true} eligible=${ownership?.eligibleRoleIds ?: listOf(roleId)}")
                             }
-                            send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
-                            ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${pending?.second ?: true}")
                         }
                         CS_NPC_SHOP_SALE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("出售物品前尚未登录角色")
