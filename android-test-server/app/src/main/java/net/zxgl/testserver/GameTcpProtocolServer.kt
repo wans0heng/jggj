@@ -1997,6 +1997,19 @@ class GameTcpProtocolServer(
             val ledger = UnionAuctionLedger.decode(database.loadServerData("union_auction"))
             val now = System.currentTimeMillis()
             if (messageId == CS_UNION_AUCTION_LIST) {
+                // Match UnionAuction.cs lazy timeout settlement: remove expired lots once,
+                // and durably enqueue winner delivery before exposing the refreshed list.
+                val due = ledger.settleDue(now)
+                if (due.isNotEmpty()) {
+                    val committed = database.commitUnionAuctionSettlement(
+                        ledger.encode(), due, now / 1000L
+                    )
+                    if (!committed) {
+                        send(output, 31669, Proto.message {})
+                        ServerLog.add(context, "帮派拍卖到期结算落库失败：roleId=" + roleId + " lots=" + due.size)
+                        return
+                    }
+                }
                 val rows = if (union == null) emptyList() else ledger.activeItems(union.id, now)
                 send(output, 31669, Proto.message { rows.forEach { bytes(1, unionAuctionItemInfo(it)) } })
                 return
