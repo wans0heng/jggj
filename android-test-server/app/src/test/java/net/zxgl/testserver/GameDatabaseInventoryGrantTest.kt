@@ -34,8 +34,11 @@ class GameDatabaseInventoryGrantTest {
             "INSERT INTO accounts(client_uid, created_at, last_login_at) VALUES(?, 1, 1)",
             arrayOf("test-$name")
         )
-        val accountId = db.rawQuery("SELECT last_insert_rowid()", null).use {
-            it.moveToFirst()
+        val accountId = db.rawQuery(
+            "SELECT account_id FROM accounts WHERE client_uid = ? LIMIT 1",
+            arrayOf("test-$name")
+        ).use {
+            check(it.moveToFirst()) { "test account was not inserted" }
             it.getLong(0)
         }
         db.execSQL(
