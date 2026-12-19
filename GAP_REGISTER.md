@@ -596,3 +596,13 @@
 - 全量检索ZIP后，`PickFlag` 在可读C#业务源码中的命中仅有 `Party.cs` 的30635协议注释；其字段循环实际只处理1/2/3/4/8/9/10，**没有处理请求field11**，也没有发现PickFlag枚举或掉落分配逻辑。
 - `CSTeamSettings.cs`定义上行field11，`SCTeamSettings.cs`定义回显field12，`DTeamBaseInfo.cs`定义field15；这些仅证明数据结构，不证明取值语义。
 - 因此服务端保留pickFlag原值并回显是协议兼容性处理；不可将0/1/2臆测为自由拾取/队长分配/轮流拾取。需要客户端代码、配置或实测协议样本才能继续。
+
+
+## 2026-12-20：共享掉落ID重启连续性修复（0.5.28）
+
+- 修复固定从1,000,001开始分配dropId的问题：进程重启后可能与持久化账本中的旧ID冲突，导致新掉落记录创建失败。
+- `SharedDropLedger.allocateDropId()`现在在账本同步锁内从持久化`nextId`分配单调递增ID；恢复时沿用JSON的nextId，并以保留记录最大ID+1作为下限。
+- 怪物击杀路径改为从共享账本分配ID，不再使用每进程重置的AtomicLong。
+- 新增重启恢复回归测试：跨多次encode/decode仍连续分配，不复用旧ID。
+- 提交：`118c9f8fa463d5802e01d5dad812c1ddc7b630cf`、`17e168db3884c3863b44230c8de5b2640ed5cf8c`、`4f72a84c8c19fef66a2d9cb22dfac8a06c6e13fe`、版本号提交`233d9e63af7eeea21cdddcffa7a10288cbcfa2b6`。
+- 版本号：0.5.28 / versionCode 80。等待本轮CI和永久签名APK验证；未进行客户端实机测试。
