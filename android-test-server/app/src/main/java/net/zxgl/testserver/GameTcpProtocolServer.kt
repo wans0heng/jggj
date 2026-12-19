@@ -195,6 +195,8 @@ class GameTcpProtocolServer(
     private val onlineRoleSockets = ConcurrentHashMap<Long, Socket>()
     // Published only after scene entry; used for 60003/60004 peer synchronization.
     private val onlinePeers = ConcurrentHashMap<Long, OnlinePeerState>()
+    // Per-role monster visibility membership; kept in sync with scene enter/leave broadcasts.
+    private val onlineMonsterViews = ConcurrentHashMap<Long, MutableSet<Long>>()
     // Scene monster state is owned by the server, not by an individual TCP connection.
     // spawnSn is globally unique within the currently hosted scene set.
     private val monsterHp = ConcurrentHashMap<Long, Float>()
@@ -571,7 +573,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload)
                             }
                             monsterById[targetId]?.let { spawn ->
-                                broadcastMonsterMessage(currentSceneSn, spawn, activeRoleId, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload)
+                                broadcastMonsterMessage(currentSceneSn, spawn, activeRoleId, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload, 130f, targetId, false)
                             }
                         } catch (_: Exception) { }
                     }.start()
@@ -609,7 +611,7 @@ class GameTcpProtocolServer(
                                     if (sentMonsterIds.add(id)) {
                                         send(output, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload)
                                     }
-                                    broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, 100f)
+                                    broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, 100f, id, true)
                                     ServerLog.add(context, "共享场景怪物重生：spawnSn=$id")
                                 }
                             }
@@ -816,7 +818,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId")
                             } else {
                                 activeRoleId = role.id
-                                bindOnlineRole(role.id, client)
+                                bindOnlineRole(role.id, client, sentMonsterIds)
                                 boundRoleId = role.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
@@ -1391,6 +1393,7 @@ class GameTcpProtocolServer(
                 val roleId = boundRoleId
                 if (roleId != null && onlineRoleSockets.remove(roleId, client)) {
                     onlinePeers.remove(roleId)?.let { broadcastPeerLeave(it) }
+                    onlineMonsterViews.remove(roleId, sentMonsterIds)
                     try {
                         database.updateRoleLevel(roleId, currentLevel)
                         database.setCurrency(roleId, 1104, currentXp.toLong().coerceAtLeast(0L))
@@ -1455,8 +1458,9 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "同伴离场广播：roleId=\${left.roleId} scene=\${left.sceneSn} recipients=\${peers.size}")
     }
 
-    private fun bindOnlineRole(roleId: Long, socket: Socket) {
+    private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>) {
         onlinePeers.remove(roleId) // the previous connection is no longer a visible scene peer
+        onlineMonsterViews[roleId] = monsterView
         val previous = onlineRoleSockets.put(roleId, socket)
         if (previous != null && previous !== socket) {
             ServerLog.add(context, "同角色新连接接管：roleId=$roleId，关闭旧连接")
@@ -1496,7 +1500,9 @@ class GameTcpProtocolServer(
         exceptRoleId: Long?,
         messageId: Int,
         payload: ByteArray,
-        radius: Float = 130f
+        radius: Float = 130f,
+        visibilityMonsterId: Long? = null,
+        visibilityAdded: Boolean = true
     ) {
         val radius2 = radius * radius
         onlinePeers.values.toList().forEach { peer ->
@@ -1504,7 +1510,14 @@ class GameTcpProtocolServer(
             val dx = peer.x - spawn.x
             val dz = peer.z - spawn.z
             if (dx * dx + dz * dz > radius2) return@forEach
-            try { send(peer.output, messageId, payload) } catch (_: Exception) { }
+            try {
+                send(peer.output, messageId, payload)
+                visibilityMonsterId?.let { monsterId ->
+                    onlineMonsterViews[peer.roleId]?.let { view ->
+                        if (visibilityAdded) view.add(monsterId) else view.remove(monsterId)
+                    }
+                }
+            } catch (_: Exception) { }
         }
     }
 
