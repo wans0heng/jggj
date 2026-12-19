@@ -131,7 +131,7 @@ internal object SourceProtocolContract {
         "DMail" to listOf(v(1, "id"), m(2, "from", "string"), v(3, "state"), m(4, "title", "string"), m(5, "content", "string"), m(6, "items", "DItem", repeated = true), v(7, "date"), v(8, "mailCfgId"), m(9, "titleParams", "string", repeated = true), m(10, "contentParams", "string", repeated = true), v(11, "endTime"), v(12, "mailType")),
         "DEndTime" to listOf(v(1, "mailId"), v(2, "endTime")),
         "DMailType" to listOf(m(1, "mails", "packed-int64", repeated = true), v(2, "type")),
-        "DAward" to listOf(m(1, "items", "DItem", repeated = true), m(2, "beans", "DAwardBean")),
+        "DAward" to listOf(m(1, "items", "DItem", repeated = true), m(2, "beans", "DAwardBean", repeated = true)),
         "DAwardBean" to listOf(v(1, "type"), v(2, "value")),
         "DUnionAuctionItemInfo" to listOf(m(1, "item", "DItem"), v(2, "inTime"), v(3, "bidder"), v(4, "price"), v(5, "bidTime")),
         "DFundsData" to listOf(v(1, "moneyType"), v(2, "moneyCount")),
