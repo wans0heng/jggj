@@ -1116,3 +1116,12 @@
 - SysConf.cctor将另一类static_fields[0]复制到BUNDLEMAP_FILE_SERVER；TypeInfo slots `0x3269028`、`0x3278ED0`类名未解析；GAME_RES_URL未在cctor写入。
 - 报告 `analysis/2026-12-19-getbundlepath-state-branches-run26.md`。
 - 未做登录、设备、APK构建或部署。
+
+
+### 2026-12-19：Run 27 SysConf TypeInfo全库交叉引用
+- Run #50418150402 success；artifact ID `17279688137`。
+- 全库扫描原客户端ARM64指令中对0x3269000、0x3278000、0x3267000页的ADRP引用。
+- 精确TypeInfo槽位0x3269028（ADRP 0x3269000 + LDR #0x28）和0x3278ED0（ADRP 0x3278000 + LDR #0xED0）的直接引用仍集中于SysConf.cctor RVA `0x15A5114`；同页其他偏移是不同TypeInfo槽位，不能混淆。
+- SysConf类型已由TypeDefIndex 8507确认；第二槽位类名/字段名和GAME_RES_URL初始化者仍未解析。
+- 报告 `analysis/2026-12-19-sysconf-typeinfo-global-xrefs-run27.md`。
+- 未做登录、设备、APK构建或部署。
