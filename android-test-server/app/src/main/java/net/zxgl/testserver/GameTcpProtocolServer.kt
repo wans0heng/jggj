@@ -367,20 +367,27 @@ class GameTcpProtocolServer(
             }
 
             fun refreshSceneMonsters(): Pair<Int, Int> {
-                val visibleAdd = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
-                    .filter { it.spawnSn.toLong() !in deadMonsterIds }
-                val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f).map { it.spawnSn.toLong() }.toSet()
+                val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f)
+                    .map { it.spawnSn.toLong() }.toSet()
                 val removeIds = sentMonsterIds.filter { it !in visibleKeep }
                 if (removeIds.isNotEmpty()) {
                     send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(removeIds))
                     sentMonsterIds.removeAll(removeIds.toSet())
                 }
-                val addMonsters = visibleAdd.filter { it.spawnSn.toLong() !in sentMonsterIds }
-                addMonsters.forEach { spawn ->
-                    val id = spawn.spawnSn.toLong()
-                    monsterHp.putIfAbsent(id, 60f + maxOf(0, spawn.level - 1) * 30f)
-                    sentMonsterIds.add(id)
+                val candidates = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
+                    .filter { it.spawnSn.toLong() !in sentMonsterIds }
+                // Death-state check and first-visibility HP initialization must be atomic
+                // with the shared kill transition; otherwise a stale visibility snapshot
+                // can recreate HP immediately after another player kills the monster.
+                val addMonsters = synchronized(monsterWorldLock) {
+                    candidates.filter { spawn ->
+                        val id = spawn.spawnSn.toLong()
+                        if (deadMonsterIds.contains(id)) return@filter false
+                        monsterHp.putIfAbsent(id, 60f + maxOf(0, spawn.level - 1) * 30f)
+                        true
+                    }
                 }
+                addMonsters.forEach { sentMonsterIds.add(it.spawnSn.toLong()) }
                 if (addMonsters.isNotEmpty()) send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters))
                 return addMonsters.size to removeIds.size
             }
