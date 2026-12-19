@@ -1024,3 +1024,15 @@
 - 报告：`analysis/2026-12-19-ilruntimehelper-load-chain-run17.md`。
 - 工作流增加协程/回调定点反汇编及 ELF 字符串筛选：`3ffdee3`、`7f2482a`。
 - 本轮未构建、部署或登录测试。
+
+
+### 2026-12-19：Run 19 确认 ILRuntime DLL 字节加载链
+- Run #50416024562 success，artifact ID `17279062138`（约14.3MB）。
+- `<LoadDllCorroutine>d__14.MoveNext()` RVA `0xEFB66C`：调用 `Application.get_dataPath()`，与两个静态字符串做 `String.Concat`，创建 `UnityEngine.WWW(url)`，等待 isDone，取 WWW.bytes 写入 `ILRuntimeHelper.mDllBytes`（+0x28），再调用 `FinishLoadDynamicDLL()`。此代码路径呈现本地路径式 WWW 读取；两个静态字符串尚未精确映射，不能说成 CDN HTTP。
+- `LoadFromBundle()` RVA `0xF08514` 经 `IProjectResource.LoadAssetAsync`（接口 Slot 6）取得资源，保存 `dllLoader`；`<LoadFromBundle>b__15_0` RVA `0xF08E10` 成功时通过 `TextAsset.get_bytes()` 写入 `mDllBytes`，释放 loader 并调用 FinishLoadDynamicDLL。
+- ProjectResource.LoadAssetAsync RVA `0x15918A0`；AssetLoader.LoadAssetAsync/OnLoadBundleAsync/OnLoadFinishAsync/OnLoadAssetAsync 分别为 `0x13F6F5C/0x13F6F8C/0x13F71E4/0x13F759C`，后续要追 bundle 下载策略。
+- `<FinishLoadDynamicDLL>b__18_0` RVA `0xF09070` 明确按 PDB 是否存在调用 `Assembly.Load(byte[],byte[])` RVA `0x170F658` 或 `Assembly.Load(byte[])` RVA `0x170F620`，保存到 `assembly` +0x38。
+- stringliteral确认 `ILProject.bytes`、`/../Bin/Res/ILProject.bytes`、`/Res/ScriptLib/ILProject.bytes` 等路径字面量；但尚未把每个常量与特定静态字段/运行路径对应，未声称唯一实际路径。
+- 报告：`analysis/2026-12-19-ilruntime-dll-byte-loading-and-resource-path-run19.md`。
+- 工作流定点反汇编扩展：`0c5a2a4`，后修正资源加载方法范围：`b5c3059`。
+- 未构建、部署或登录测试。
