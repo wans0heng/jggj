@@ -43,7 +43,7 @@ class GameDatabaseInventoryGrantTest {
         }
         db.execSQL(
             """INSERT INTO roles(account_id, server_id, role_name, character_sn, profession, created_at, updated_at)
-               VALUES(?, 1, ?, 1, 1001, 1, 1)""",
+               VALUES(?, 1, ?, 1001, 1001, 1, 1)""",
             arrayOf(accountId, name)
         )
         return db.rawQuery("SELECT last_insert_rowid()", null).use {
