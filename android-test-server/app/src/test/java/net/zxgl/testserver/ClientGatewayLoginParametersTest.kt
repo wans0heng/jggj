@@ -6,6 +6,28 @@ import org.junit.Test
 
 class ClientGatewayLoginParametersTest {
     @Test
+    fun acceptsLegacyUidOnlyLoginAndRoleListParameters() {
+        assertEquals("123456", ClientGatewayProtocol.parseUidOnlyLoginParameters(
+            mapOf("serviceId" to listOf("1"), "uid" to listOf("123456"), "version" to listOf("0.1.270"))
+        ))
+        assertEquals("123456", ClientGatewayProtocol.parseUidOnlyRoleListParameters(
+            mapOf("serviceId" to listOf("1"), "uid" to listOf("123456"), "version" to listOf("0.1.270"))
+        ))
+    }
+
+    @Test
+    fun rejectsMalformedUidOnlyLoginParameters() {
+        listOf("12345", "abc123", "1234567").forEach { uid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                ClientGatewayProtocol.parseUidOnlyLoginParameters(mapOf("uid" to listOf(uid)))
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ClientGatewayProtocol.parseUidOnlyLoginParameters(mapOf("uid" to listOf("123456"), "unexpected" to listOf("x")))
+        }
+    }
+
+    @Test
     fun requiresUsernamePasswordAndUid() {
         val parsed = ClientGatewayProtocol.parseLoginParameters(
             mapOf(
