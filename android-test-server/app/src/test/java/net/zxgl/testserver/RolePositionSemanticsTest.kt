@@ -7,7 +7,7 @@ import org.junit.Test
 class RolePositionSemanticsTest {
     @Test fun originIsNotAStoredPosition() {
         assertFalse(GameDatabase.hasSavedPosition(0f, 0f))
-        assertFalse(GameDatabase.hasSavedPosition(0f, 12f).not()) // Z alone is sufficient
+        assertTrue(GameDatabase.hasSavedPosition(0f, 12f)) // Z alone is sufficient
     }
 
     @Test fun xOrZMakesPositionValidButYAloneDoesNot() {
