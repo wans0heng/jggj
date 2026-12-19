@@ -52,6 +52,14 @@ internal class SharedDropLedger private constructor(
         return record
     }
 
+    /** Allocates a monotonically increasing ID across process restarts. */
+    @Synchronized fun allocateDropId(): Long {
+        val allocated = nextId.coerceAtLeast(1L)
+        check(allocated < Long.MAX_VALUE) { "shared drop ID space exhausted" }
+        nextId = allocated + 1L
+        return allocated
+    }
+
     @Synchronized fun get(dropId: Long): DropRecord? = records[dropId]
     @Synchronized fun canAccess(dropId: Long, roleId: Long): Boolean =
         records[dropId]?.canAccess(roleId) == true
