@@ -1414,3 +1414,13 @@
 - 代码提交：1a3ba8ec814fcb6b8ff8974fe1e44045bbf8626e、a411e997a1e88fcd23ce84647b9a5731b0754390。
 - 报告：analysis/2026-12-19-peer-monster-visibility-membership.md。
 - 验证边界：等待本次提交CI与APK构建；尚无双客户端移动离开/返回及怪物重生真机测试。
+
+
+## 2026-12-19：原版客户端旧式HTTP登录链路复核
+
+- 复核当前分支后确认，旧式 GET `/game/login` 已不再返回405：路径映射到 `/login`，校验旧式查询参数后返回安装级guest账号UID。
+- GET `/game/roleList` 对应路径读取同一安装级guest账号的角色；TCP 30101 CSLogin也绑定同一GuestDeviceIdentity，不信任SDK传入的UID/token作为认证凭据。
+- 因此先前“GET /game/login仍被405阻塞”的判断已过时。当前服务端链路在实现上闭合，但仍未证明原版客户端实际请求命中本地网关、解析返回JSON并连接到TCP服务端。
+- 安全边界：这是本地协议测试模式，同一服务端App安装上的客户端共享guest账号，不是生产级多用户认证，不应公网开放。
+- 复核报告：analysis/2026-12-19-stock-client-legacy-login-path-reconciliation.md。
+- 验证：commit a411e997a1e88fcd23ce84647b9a5731b0754390 的Android CI及签名APK均成功；无原版客户端真机登录验收。
