@@ -1386,3 +1386,12 @@
 - 代码提交：5a3af1b2fcea91ea6058c7fc2a70a0f1ae707a46。
 - 分析报告：analysis/2026-12-19-shared-monster-respawn-radius-guard.md（提交 0a59cef65171f6ae38c8988e3632f054492f21dd）。
 - 验证边界：等待当前提交CI；尚无真机多人重生测试。
+
+
+## 2026-12-19：战斗公式与加权掉落证据审计
+
+- 复核当前TCP战斗代码：伤害仍为基础攻击15 + conf_Magic.skillAttack，minDamage兜底；经验使用场景spawn exp与等级经验曲线；掉落仍是按怪物等级发放药品的简化方案。
+- 当前仓库资产含equipment_attributes、item_hp_heal、magic combat、quest、scene_301等数据，但没有conf_Creature、conf_Award、conf_AwardRand表或已核实的等价提取物。
+- 装备属性key 10已用于升级最大生命值；其他属性key尚未与旧Combat.cs攻击/防御公式建立可靠映射，因此未猜测攻击属性或擅自改伤害。
+- 结论：目前无法安全实现真实加权掉落及旧版完整攻防公式，必须先获得Creature.drop/Award/AwardRand配置与Combat.cs公式证据。保留现有fallback并明确标记缺口。
+- 报告：analysis/2026-12-19-combat-drop-evidence-audit.md（提交 d68888e61df92cdf2ecc108d0998bf9276b0e934）。
