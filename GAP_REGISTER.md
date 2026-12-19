@@ -61,7 +61,7 @@
 ### GAP-003 — 角色数据持久化与重启恢复
 - **C#依据**：`ZxGame/RoleDb.cs` 的角色保存/读取、背包、装备、任务、位置、技能及角色属性相关方法。
 - **Kotlin对应**：`GameDatabase.kt`、`GameTcpProtocolServer.kt`、各 Catalog。
-- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。本轮继续转换 `RoleDb.cs`：新增 `role_shop_limit` 持久化表及 `loadShopLimit/saveShopLimit`，新增全局 `server_data` 表及 `loadServerData/saveServerData`，数据库版本升至16并加入旧库迁移。C# `role_delete` 在 Kotlin 由 `roles.delete_over_time` + 外键级联实现，不重复建独立表。仍未关闭：业务 handler 尚未调用商店限购 API；角色进度/背包/装备等写入时机、事务边界、登录恢复和断线覆盖仍需逐字段核对。
+- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。已转换 role_shop_limit 与 server_data CRUD（DB v16）。本轮继续转换 C# RoleDb.SaveProgress：Kotlin roles 新增 REAL 类型 xp/hp/mp；DB v17迁移从旧 role_currency(1104) 和 role_data.core_progress 尽可能回填；新增 getRoleProgress/saveRoleProgress/saveRoleExperience；登录读取浮点进度，经验奖励和断线存档写回 canonical REAL 字段。断线存档一次更新 level/xp/hp/mp，旧 currency 1104 仅保留为客户端兼容镜像。旧版本已把小数XP转成整数的部分无法从历史数据库恢复。仍未关闭：商店 handler 尚未调用限购 API；其余角色数据写入时机、背包/装备/任务完整恢复和端到端重启验收仍待核对。
 - **验收**：逐字段映射表 + 写入/断线/进程重启后恢复测试；检查旧连接不能覆盖新会话数据。
 
 ### GAP-004 — 多场景、出生点、实体刷新与切场景
@@ -149,7 +149,7 @@
 
 ### GAP-018 — 原始 C# 逐文件清册
 - **范围**：原始解决方案各项目、尤其 ZxGame 的 C# 文件、辅助类、继承/调用依赖、配置表和协议消息。
-- **现状**：已有功能域审计和转换台账；历史报告记录 ZxGame 有约150个顶层 C# 文件，但尚未形成每个文件/每个关键方法的可追踪状态表。本轮 Python 源码包读取工具不可用，因此本轮不声称重新完成压缩包全量扫描。
+- **现状**：已有功能域审计和转换台账；历史报告记录 ZxGame 有约150个顶层 C# 文件，但尚未形成每个文件/每个关键方法的可追踪状态表。本轮已通过容器直接读取 /mnt/data/源码.zip 并重新检查 源码/ZxGame/RoleDb.cs 的 SaveProgress/SavePosition/SaveScene/GetSceneSn/GetPos/ReadRow，及其在 AutoSave.cs、Combat.cs、Program.cs、AdminTool.cs 的 SaveProgress 调用点；逐文件清册仍未完成。
 - **验收**：建立源文件路径、类型/方法、依赖、Kotlin位置、迁移状态、测试证据列；每轮逐项更新。
 
 ### GAP-019 — TCP 待处理掉落会话隔离
@@ -176,3 +176,11 @@
 - 当前分支 HEAD：`94a35c5e0577683ff917e9c43c39b45791afc829`（仅分析记录提交）。
 - 本轮代码修复提交：`0e2cc0e25930f21af58aec1b7e534f6d8cef622b`。
 - 本轮核对 C# 依据：本轮未能重新打开上传的源码 ZIP；沿用仓库已有源码审计记录，不将其冒充为本轮重新扫描。下一轮优先恢复 ZIP 逐文件审计，并检查 `RoleDb.cs` 与 `GameDatabase.kt` 的持久化字段。
+
+## 2026-12-19：RoleDb 角色浮点进度保存转换（代码优先）
+
+- 原始源码：源码/ZxGame/RoleDb.cs 的 SaveProgress(id, level, xp, hp, mp) 更新 roles.level/xp/hp/mp，xp/hp/mp 均为 REAL/float；SavePosition 写 pos_x/y/z；SaveScene/GetSceneSn 写读 scene_sn；GetPos 在 x/z 非零时返回有效位置；ReadRow 按固定列序读取 float xp/hp/mp。调用点还包括 AutoSave.cs、Combat.cs、Program.cs、AdminTool.cs。
+- Kotlin转换：GameDatabase.kt DB版本16→17，roles新增 REAL xp/hp/mp；升级时从旧 currency key 1104 和 role_data.core_progress 迁移可用数据；新增 RoleProgress/getRoleProgress/saveRoleProgress/saveRoleExperience。GameTcpProtocolServer.kt 登录读取浮点进度，经验奖励保存浮点XP，当前会话断线时原子保存 level/xp/hp/mp；currency 1104 继续作为兼容镜像。
+- 代码提交：cc3c6629c4fdd898f4f80c60db567d8bdb5512b8（DB/API）；a78f5236867b767914bb2a741395c43a3eecafba（TCP接线）；7ca60d0e7f75043cbbde49e22e8cf436ddb930f0（修正旧列名）；3618305862e4812a518430948fcccd6426588141（迁移游标安全性）。
+- 验证状态：当前最新代码提交 3618305862e4812a518430948fcccd6426588141 对应 Android CI run 50467192830、签名 APK run 50467192827；CI尚在排队/运行中，未宣称通过。未做真机重启恢复验收。
+- 剩余边界：旧版本将XP转成整数后已丢失的小数部分无法恢复；SavePosition/SaveScene 在 Kotlin 由 role_position(scene_sn,x,y,z) 合并保存，仍需继续对照切场景时序与位置落库入口。
