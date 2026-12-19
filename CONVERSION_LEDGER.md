@@ -1438,6 +1438,8 @@
 - 测试：新增 `RoleSnapshotSemanticsTest.kt`，验证装备槽位唯一性、角色归属及跨角色item_id可重复。
 - 边界：数据层迁移已做，业务协议读写接线和设备旧库升级验收仍未完成。
 
+- 读取补齐：新增 `listCurrencies` 与 `listMagicLevels`，分别对应 C# `LoadCurrency`、`LoadMagic` 的Map读取语义；不会把未保存的技能项伪造成默认等级。
+
 ## 缺口总清单维护入口
 
 所有未完成、进行中、待验证及已关闭的移植缺口统一维护于 [`GAP_REGISTER.md`](GAP_REGISTER.md)。每轮必须先核对编号和状态，再追加新发现并保留历史编号；关闭缺口必须附代码、测试及所需端到端证据。当前清单含 GAP-001 至 GAP-019。
