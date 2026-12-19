@@ -262,7 +262,7 @@
 - Kotlin转换：新增 ShopGoodsCatalog.kt；GameTcpProtocolServer.kt 接入30361购买和30381限购查询，成功返回30362并同步30344货币、30001物品变化及30363限购账本；GameDatabase.purchaseShopGoods 在单个SQLite事务内校验限购/背包堆叠/余额，扣币、发货、递增限购次数，避免部分成功或并发重复购买。
 - 数据层修复：replaceShopLimits 统一拒绝非法角色ID、商品SN和负购买数；空Map仍可清空账本。
 - 测试：新增 ShopGoodsCatalogTest、ShopLimitSemanticsTest；Android Test Server CI run 50470914886 已 success（全量单测及debug APK步骤均通过）；签名APK run 50470914895 已 success。
-- 边界：购买handler缺少设备端协议回放/真机验证；NPC出售30343已在后续批次接入，但完整RecoverValue/Overlap配置、赎回原子事务及真机验收仍未完成；交易/摆摊/拍卖协议仍未转换。GAP-003/GAP-009/GAP-011继续进行中。
+- 边界：购买handler缺少设备端协议回放/真机验证；NPC出售30343、30353记录查询和30336赎回已接入，背包/货币/role_data三者现由单个SQLite事务提交；仍缺全量RecoverValue/Overlap配置及真机验收；交易/摆摊/拍卖协议仍未转换。GAP-003/GAP-009/GAP-011继续进行中。
 - 代码提交链：96d45ae8（配置资源）、e6d27e88（Catalog）、42088dcc（解析测试）、31706866（堆叠上限配置）、8c92e5a6（Catalog字段）、1861ac10（测试修正）、9ed2a38f（原子购买存储）、bd3e87d7（协议接线）。
 
 
@@ -273,6 +273,6 @@
 - Kotlin接线：GameTcpProtocolServer.kt新增30343出售、30353记录查询、30336赎回；出售按持久化itemId扣背包，发30001物品变化、30344铜钱变化及30348结果；出售记录存role_data/npc_shop并按DItem字段1/2/3/11回30354；赎回验证账本数量与铜钱余额，返还物品、扣铜钱并回30337。出售和赎回流程在服务进程内使用stateLock串行化。
 - 新增NpcShopLedger.kt：出售记录JSON持久化、按itemId合并、赎回数量校验、回收单价规则；新增NpcShopLedgerTest。
 - 新增ItemRecoveryCatalog.kt和shop_item_recovery.tsv.gz.b64：本批从conf_Item对应到conf_ShopGoods的381个唯一itemSn中导入271条正recoverValue；其余recoverValue=0按C#质量兜底。未覆盖非商店商品的完整conf_Item recoverValue/overlap配置。
-- 未完成差异：NPC出售/赎回当前不是单个SQLite事务（背包、货币、role_data分步提交）；赎回overlap仅对已导入ShopGoods商品精确，其他物品临时默认999；RecoverValue配置仅覆盖ShopGoods商品。服务崩溃窗口/跨进程并发仍需修复。客户端实际卖出、30354记录列表及赎回流程未真机验收。
+- 未完成差异：NPC出售/赎回出售和赎回已改为单个SQLite事务提交背包、货币和role_data，服务进程内stateLock串行化；赎回overlap仅对已导入ShopGoods商品精确，其他物品临时默认999；RecoverValue配置仅覆盖ShopGoods关联商品。仍需原版客户端验收。客户端实际卖出、30354记录列表及赎回流程未真机验收。
 - 其他Shop.cs域（交易、摆摊、拍卖、兑换货币、NPC商店恢复等）仍未全量转换，不得标记Shop.cs整体完成。
 - 本批测试新增：NpcShopLedgerTest、ItemRecoveryCatalogTest；当前CI待结果。
