@@ -168,3 +168,15 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `UnionReal.cs` 现有Kotlin转换仅覆盖基础成员关系：建帮、申请/审批、离帮、踢人、我的帮派、帮派列表、成员列表。源文件其他管理入口及其依赖（任命/职位、改名、宣言、入帮规则、申请列表、建筑/技能/副本/红包等）尚未逐方法映射，不能标记该C#文件全量转换。
 - `UnionAuction.cs` 当前Kotlin工作分支只登记了wire contract；31668/31670运行时请求处理、31669/31671真实响应、帮贡原子结算和邮件交付尚未在当前分支证明完成。
 - 后续每轮按此流程：扫描ZIP文件清单→检查本分支源文件映射→先挑能直接转换的代码实现→转换中遇到可由源码证据修复的缺陷则修复→不能当轮完成的差异写入GAP与本清册→运行测试并记录真实CI状态。
+
+
+## 2026-12-20：UnionAuction.cs 领域账本移入主工作分支（首批）
+
+- 本轮复核 `feature/union-auction-ledger` 的 `UnionAuctionLedger.kt` 与 `UnionAuctionLedgerTest.kt`，确认该实现是独立领域层，未依赖拍卖运行时handler；逐项检查了价格档位、当前竞拍人并发校验(error 7)、自竞价(error 6)、最多两件、帮贡余额校验、旧领先者退款信息、竞价后20分钟截止、无出价4320分钟下架及有出价结算记录。
+- 已将领域文件与测试文件移植到当前 `server-0.5.17-protocol-repair`：
+  - `UnionAuctionLedger.kt` commit `b5934b1615d091dbebef50311a2730edbb39b7d1`
+  - `UnionAuctionLedgerTest.kt` commit `933f08ef0761d2686c8ad273be1844a8758a28fc`
+- 代码目前只完成领域账本层；尚未写入 `server_data(union_auction)`、尚未与角色1106帮贡余额原子扣款/退款、尚未接31668–31671 TCP处理、尚未做邮件发货事务。因此不得将帮派拍卖标记为运行时完成。
+- 源码证据边界：`UnionAuction.cs` 没有权威上架来源，`addItem` 只能由后续验证过的掉落/奖励入口调用；不自动生成标的。入帮600秒校验缺少持久化JoinTime，仍未启用。
+- 下一批优先转换 `GameDatabase` 的拍卖账本持久化与跨角色帮贡原子事务，再接31668列表/31670竞价请求和31669/31671响应；结算邮件需幂等发放。
+- 验证状态：文件已提交；当前提交后CI尚未取得结果，不能标记测试通过。
