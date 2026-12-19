@@ -69,6 +69,13 @@ internal class SharedDropLedger private constructor(
         val record = records[dropId] ?: return false
         return hasPendingClaim && record.killerRoleId == roleId && record.canAccess(roleId)
     }
+    /** Active scene drops visible to this role under the kill-time party snapshot. */
+    @Synchronized fun visibleForRole(sceneSn: Int, roleId: Long): List<DropRecord> =
+        records.values.filter { it.sceneSn == sceneSn && it.canAccess(roleId) }
+
+    /** Removes a consumed drop so it is no longer re-announced after movement/reconnect. */
+    @Synchronized fun remove(dropId: Long): DropRecord? = records.remove(dropId)
+
     @Synchronized fun all(): List<DropRecord> = records.values.toList()
 
     @Synchronized fun encode(): String {
