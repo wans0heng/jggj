@@ -24,6 +24,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         private const val DEFAULT_SCENE_SN = 301
 
         internal fun hasSavedPosition(x: Float, z: Float): Boolean = x != 0f || z != 0f
+        internal fun starterCurrencyDefaults(existing: Map<Int, Long>): Map<Int, Long> = buildMap {
+            putAll(existing)
+            putIfAbsent(1103, 100_000L)
+            putIfAbsent(1101, 100_000L)
+        }
+        internal fun shouldGrantStarterMedicine(existingCurrencies: Map<Int, Long>, inventoryEmpty: Boolean): Boolean =
+            existingCurrencies.isEmpty() && inventoryEmpty
         internal fun hasUniqueInventoryItemIds(items: List<InventoryItem>): Boolean =
             items.map { it.itemId }.distinct().size == items.size
         internal fun hasUniqueEquipmentSlots(items: List<EquippedItem>): Boolean =
@@ -1444,8 +1451,20 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /**
+     * C# State.cs -> LoadPlayerState parity: seed missing copper/silver balances,
+     * but grant the five-item starter medicine only to a genuinely fresh role.
+     */
     fun ensureStarterInventory(roleId: Long) {
-        if (listInventory(roleId).isEmpty()) addInventoryItem(roleId, 203480, 1, 0, 999)
+        val existingCurrencies = listCurrencies(roleId)
+        val defaults = starterCurrencyDefaults(existingCurrencies)
+        defaults.filter { (key, amount) -> existingCurrencies[key] != amount }
+            .forEach { (key, amount) -> setCurrency(roleId, key, amount) }
+
+        val inventoryEmpty = listInventory(roleId).isEmpty()
+        if (shouldGrantStarterMedicine(existingCurrencies, inventoryEmpty)) {
+            addInventoryItem(roleId, 203479, 5, 0, 999)
+        }
     }
 
     fun addInventoryItem(
