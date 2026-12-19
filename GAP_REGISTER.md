@@ -335,3 +335,15 @@
 - 当前分支仍缺少预期的 `CONVERSION_LEDGER.md` 文件；已有 `GAP_REGISTER.md` 与 `SOURCE_CONVERSION_REGISTER.md`。本轮将补建转换台账，避免只有总缺口与源文件清册、缺少按批次的转换记录。
 - 本轮发现的明确缺口：UnionAuction.cs 31668–31671 已有协议契约测试，但当前工作分支没有拍卖领域账本/运行时handler；UnionReal.cs 当前只覆盖基础成员关系消息，未覆盖原始文件其余帮派管理消息、建筑/技能/副本/红包等状态域。继续以实际源码方法为单位拆分，不把基础成员关系标成 UnionReal 全文件完成。
 - 本轮未修改业务代码；原因是当前分支与独立拍卖分支的集成基线需要先核实，避免直接覆盖/丢失已有拍卖账本工作。下一批优先把拍卖分支代码逐文件审查后安全移植到当前工作分支，并补齐原子帮贡/邮件结算边界。
+
+
+## 2026-12-20：UnionAuction.cs 领域账本移入主工作分支（首批）
+
+- 本轮复核 `feature/union-auction-ledger` 的 `UnionAuctionLedger.kt` 与 `UnionAuctionLedgerTest.kt`，确认该实现是独立领域层，未依赖拍卖运行时handler；逐项检查了价格档位、当前竞拍人并发校验(error 7)、自竞价(error 6)、最多两件、帮贡余额校验、旧领先者退款信息、竞价后20分钟截止、无出价4320分钟下架及有出价结算记录。
+- 已将领域文件与测试文件移植到当前 `server-0.5.17-protocol-repair`：
+  - `UnionAuctionLedger.kt` commit `b5934b1615d091dbebef50311a2730edbb39b7d1`
+  - `UnionAuctionLedgerTest.kt` commit `933f08ef0761d2686c8ad273be1844a8758a28fc`
+- 代码目前只完成领域账本层；尚未写入 `server_data(union_auction)`、尚未与角色1106帮贡余额原子扣款/退款、尚未接31668–31671 TCP处理、尚未做邮件发货事务。因此不得将帮派拍卖标记为运行时完成。
+- 源码证据边界：`UnionAuction.cs` 没有权威上架来源，`addItem` 只能由后续验证过的掉落/奖励入口调用；不自动生成标的。入帮600秒校验缺少持久化JoinTime，仍未启用。
+- 下一批优先转换 `GameDatabase` 的拍卖账本持久化与跨角色帮贡原子事务，再接31668列表/31670竞价请求和31669/31671响应；结算邮件需幂等发放。
+- 验证状态：文件已提交；当前提交后CI尚未取得结果，不能标记测试通过。
