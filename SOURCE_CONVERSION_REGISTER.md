@@ -1,0 +1,68 @@
+# 原始 C# 源码转换清册（持续增量）
+
+最后扫描：2026-12-19  
+源归档：用户上传的 /mnt/data/源码.zip  
+GitHub 分支：server-0.5.17-protocol-repair
+
+## 源码总量基线
+
+本轮通过 zipfile 重新读取归档，不使用历史摘要代替源文件检查：
+
+| 项目 | 数量 |
+|---|---:|
+| ZIP 条目 | 7044 |
+| 唯一 C# 文件（.cs） | 2176 |
+| ZxProtocol | 1991 |
+| ZxGame | 160 |
+| ZxUiShell | 17 |
+| ZxGateway | 4 |
+| ZxTools | 4 |
+| 当前分支已跟踪 C# 文件 | 0 |
+| 当前分支 Kotlin 主源码 | 59 |
+| 当前分支 Kotlin 测试源码 | 24 |
+
+注意：GitHub 中没有原始 C# 文件，不等于这些文件已转换。2176 个 C# 文件是后续逐文件核对的完整基线。现有 CONVERSION_LEDGER.md 记录了已处理批次，但尚未把2176个源文件全部逐一映射到Kotlin；未建立映射的文件均不能标记为已转换。
+
+## 本轮逐文件映射
+
+| C# 源文件 | 关键类型/方法/消息 | Kotlin目标 | 状态 | 验证/边界 |
+|---|---|---|---|---|
+| ZxGame/Shop.cs | HandleShopBuy(30361)、PushShopLimit(30381/30363) | GameTcpProtocolServer.kt、GameDatabase.kt、ShopGoodsCatalog.kt | 部分转换 | 已接入购买与限购查询；未完成Shop.cs其余NPC出售/交易/摆摊/拍卖域 |
+| ZxGame/GameConf.cs | GetGoods、conf_ShopGoods与conf_Item加载 | ShopGoodsCatalog.kt、assets/data/shop_goods.tsv.gz.b64 | 部分转换 | 提取444条商品配置，包含itemOverlap/itemQuality；其他GameConf配置域另行登记 |
+| ZxProtocol/Messages/CSShopBuy.cs | MessageID 30361；goodsSn=1、num=2、silent=3 | GameTcpProtocolServer.kt（Proto字段解析） | 已接入业务解析 | 尚无独立CSShopBuy Kotlin DTO |
+| ZxProtocol/Messages/SCShopBuy.cs | MessageID 30362；goodsSn=1、num=2、result=3、silent=4 | GameTcpProtocolServer.kt（Proto响应构造） | 已接入业务响应 | 尚无独立SCShopBuy Kotlin DTO |
+| ZxProtocol/Messages/CSQueryShopLimit.cs | MessageID 30381；空请求 | GameTcpProtocolServer.kt | 已接入 | 请求后返回30363 |
+| ZxProtocol/Messages/SCSyncShopLimit.cs | MessageID 30363；repeated DGoodsBuyRecord field1 | GameTcpProtocolServer.kt | 已接入 | repeated嵌套结构已按字段号编码 |
+| ZxProtocol/Messages/DGoodsBuyRecord.cs | goodsSn=1、times=2 | GameTcpProtocolServer.kt | 已接入内嵌编码 | 尚无独立Kotlin DTO |
+
+## 已有历史映射（非本轮重新逐文件扫描）
+
+以下文件在现有转换台账/GAP记录中有方法级或消息级证据；每个文件仍须按方法范围确认是否完整，不因列在此处就视为全文件转换：
+
+| C# 文件 | 已登记范围 | 当前判断 |
+|---|---|---|
+| ZxGame/RoleDb.cs | 角色进度、位置/场景、背包、货币、装备、技能、限购、server_data快照读写 | 部分转换；若干业务协议接线及重启验收未完成 |
+| ZxGame/State.cs | LoadPlayerState/SavePlayerState、新角色货币与初始药品 | 部分转换 |
+| ZxGame/Login.cs | 角色登录、全量状态同步及初始化消息顺序 | 部分转换 |
+| ZxGame/Magic.cs | HandleMagicLevelup消耗规则 | 已移植技能升级主要规则；客户端端到端仍待验证 |
+| ZxGame/Scene.cs | HandleTransfer/TransferTo、位置与场景存档调用 | 部分转换；目前仅放行scene_301 |
+| ZxGame/MoveState.cs | 移动状态与同步 | 部分转换，完整状态机未验收 |
+| ZxGame/Combat.cs | 战斗、经验、击杀奖励调用链 | 部分转换；伤害公式与真实掉落仍有缺口 |
+| ZxGame/GameConf.cs | 商品/技能/任务/怪物等配置入口 | 部分转换；配置域需逐项清点 |
+
+## 本轮新发现与未覆盖项
+
+1. Shop.cs 的真实购买handler之前未在Android Kotlin TCP switch中接入；本轮按原始字段和配置补齐30361购买、30381限购查询。
+2. 商店购买数据层此前只有限购快照CRUD，没有扣币、发货、限购计数同事务闭环；本轮新增 purchaseShopGoods。
+3. C# HandleShopBuy限制购买数量1..999、等级、biggestNumber和物品overlap；Kotlin按同一错误码返回。C#的ShopGoods.Bind字段在该HandleShopBuy/GiveItem路径没有被消费，不作为当前购买流程差异。
+4. 尚未转换的Shop域消息包括30343 NPC出售及Shop.cs中其余交易、摆摊、拍卖等case；本轮不将整个Shop.cs标记为完成。
+5. 本轮未将2176条文件路径全部逐行写入本文件；该总量是已验证的扫描基线。后续将按ZxGame、ZxProtocol、ZxUiShell、ZxGateway、ZxTools分批扩展逐文件映射，新增/删除源文件时重新扫描总数。
+
+## 维护规则
+
+- 每轮重新读取ZIP中央目录并核对总条目数、C#文件数、目录分布；不能只复述历史统计。
+- 新增的C#源文件必须先登记，再转换；已有文件新增转换方法时更新该行范围。
+- 状态只允许：not-started、partial、ported、verified、blocked。只有源文件方法范围、Kotlin映射和测试证据齐全才可标verified。
+- 协议消息字段已接入内联handler，不代表独立DTO类也已转换；两者分别记录。
+- 任何配置数据必须记录源TSV列号和输出资产路径；不确定的字段不得猜测。
+- 每轮更新本清册、GAP_REGISTER.md和CONVERSION_LEDGER.md。
