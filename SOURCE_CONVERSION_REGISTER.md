@@ -150,3 +150,11 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `GameDatabase.commitSecuritiesTrade` 将证券账本JSON与角色货币增减写入同一SQLite事务；存款扣币与账本入账、取款账本扣减与角色货币入账不再分两步提交。事务失败时不保存账本变更。
 - 专用锁串行化账本操作；成功存取款后按30344同步角色货币。
 - 当前为源码转换/构建验证阶段，原版客户端真机回放尚未完成；不自动撮合、不生成成交记录、不擅自进行订单超时结算。
+
+## 2026-12-19 — UnionReal.cs 基础成员关系运行时移植
+- **源文件**：`ZxGame/UnionReal.cs`；状态键 `server_data(unions)`；基础协议31601–31619、31633–31634。
+- **Kotlin实现**：`UnionMembershipLedger.kt`、`GameDatabase.commitUnionLedger`、`GameTcpProtocolServer.handleUnionMessage`。
+- 建帮5000铜钱扣款和帮派账本落库原子提交；成员唯一性、申请者身份校验、帮主转交和空帮派删除已实现。
+- JSON保留旧C#字段及未移植模块数据，避免本次基础功能覆盖帮派建筑/技能/副本等状态。
+- APK编译通过；全量测试/原版客户端回放尚未验收。帮派拍卖依赖此成员映射，继续后续移植。
+

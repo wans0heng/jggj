@@ -19,7 +19,8 @@ internal data class UnionRecord(
     val applies: MutableList<Long> = mutableListOf(),
     var levelLimit: Int = 0,
     var joinType: Int = 1,
-    var powerLimit: Long = 0L
+    var powerLimit: Long = 0L,
+    var legacyJson: String = ""
 )
 
 internal data class UnionMutationResult(
@@ -106,17 +107,21 @@ internal class UnionMembershipLedger private constructor(
         return UnionMutationResult(0, union.id, union.members.size, listOf(memberId))
     }
 
-    fun encode(): String = JSONObject().put("nextUnionId", nextUnionId).put("unions", JSONArray().apply {
+    fun nextIdValue(): Long = nextUnionId
+
+    /** Emit the original C# UnionBookState field layout (Members is a list of role IDs). */
+    fun encode(): String = JSONObject().put("Unions", JSONArray().apply {
         unions.forEach { union ->
-            put(JSONObject()
-                .put("id", union.id).put("leaderId", union.leaderId).put("fund", union.fund)
-                .put("name", union.name).put("notice", union.notice).put("declaration", union.declaration)
-                .put("levelLimit", union.levelLimit).put("joinType", union.joinType)
-                .put("powerLimit", union.powerLimit)
-                .put("members", JSONArray().apply {
-                    union.members.forEach { put(JSONObject().put("roleId", it.roleId).put("position", it.position)) }
+            put(JSONObject(union.legacyJson.ifBlank { "{}" })
+                .put("Id", union.id).put("LeaderId", union.leaderId).put("Fund", union.fund)
+                .put("Name", union.name).put("Notice", union.notice).put("Declaration", union.declaration)
+                .put("LvLimit", union.levelLimit).put("JoinType", union.joinType)
+                .put("PowerLimit", union.powerLimit)
+                .put("Members", JSONArray().apply { union.members.forEach { put(it.roleId) } })
+                .put("Applies", JSONArray().apply { union.applies.forEach(::put) })
+                .put("Positions", JSONObject().apply {
+                    union.members.forEach { put(it.roleId.toString(), it.position) }
                 })
-                .put("applies", JSONArray().apply { union.applies.forEach(::put) })
             )
         }
     }).toString()
@@ -127,48 +132,83 @@ internal class UnionMembershipLedger private constructor(
     )
 
     companion object {
-        fun decode(raw: String?): UnionMembershipLedger {
-            if (raw.isNullOrBlank()) return UnionMembershipLedger()
+        private fun JSONObject.valueIgnoreCase(name: String): Any? {
+            val keys = keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (key.equals(name, ignoreCase = true)) return opt(key)
+            }
+            return null
+        }
+
+        private fun JSONObject.longIgnoreCase(name: String, fallback: Long = 0L): Long =
+            (valueIgnoreCase(name) as? Number)?.toLong() ?: fallback
+
+        private fun JSONObject.intIgnoreCase(name: String, fallback: Int = 0): Int =
+            (valueIgnoreCase(name) as? Number)?.toInt() ?: fallback
+
+        private fun JSONObject.stringIgnoreCase(name: String, fallback: String = ""): String =
+            valueIgnoreCase(name) as? String ?: fallback
+
+        private fun JSONObject.objectIgnoreCase(name: String): JSONObject? =
+            valueIgnoreCase(name) as? JSONObject
+
+        private fun JSONObject.arrayIgnoreCase(name: String): JSONArray? =
+            valueIgnoreCase(name) as? JSONArray
+
+        fun decode(raw: String?, nextIdFloor: Long = 1L): UnionMembershipLedger {
+            if (raw.isNullOrBlank()) return UnionMembershipLedger(nextIdFloor.coerceAtLeast(1L), mutableListOf())
             return try {
                 val root = JSONObject(raw)
                 val rows = mutableListOf<UnionRecord>()
-                val array = root.optJSONArray("unions") ?: JSONArray()
+                val array = root.arrayIgnoreCase("unions") ?: JSONArray()
                 for (i in 0 until array.length()) {
                     val row = array.optJSONObject(i) ?: continue
-                    val id = row.optLong("id")
-                    val leader = row.optLong("leaderId")
+                    val id = row.longIgnoreCase("id")
+                    val leader = row.longIgnoreCase("leaderId")
                     if (id <= 0L || leader <= 0L) continue
                     val members = mutableListOf<UnionMemberRecord>()
-                    val memberArray = row.optJSONArray("members") ?: JSONArray()
+                    val positions = row.objectIgnoreCase("positions")
+                    val memberArray = row.arrayIgnoreCase("members") ?: JSONArray()
                     for (j in 0 until memberArray.length()) {
-                        val m = memberArray.optJSONObject(j) ?: continue
-                        val roleId = m.optLong("roleId")
+                        val rawMember = memberArray.opt(j)
+                        val roleId: Long
+                        val position: Int
+                        if (rawMember is JSONObject) {
+                            roleId = rawMember.longIgnoreCase("roleId")
+                            position = rawMember.intIgnoreCase("position", 5)
+                        } else if (rawMember is Number) {
+                            roleId = rawMember.toLong()
+                            position = positions?.optInt(roleId.toString(), if (roleId == leader) 1 else 5)
+                                ?: if (roleId == leader) 1 else 5
+                        } else continue
                         if (roleId > 0L && members.none { it.roleId == roleId })
-                            members += UnionMemberRecord(roleId, m.optInt("position", 5))
+                            members += UnionMemberRecord(roleId, position)
                     }
                     if (members.none { it.roleId == leader }) continue
                     val applies = mutableListOf<Long>()
-                    val applyArray = row.optJSONArray("applies") ?: JSONArray()
+                    val applyArray = row.arrayIgnoreCase("applies") ?: JSONArray()
                     for (j in 0 until applyArray.length()) {
                         val roleId = applyArray.optLong(j)
                         if (roleId > 0L && !applies.contains(roleId)) applies += roleId
                     }
                     rows += UnionRecord(
-                        id, leader, row.optLong("fund").coerceAtLeast(0L),
-                        row.optString("name"), row.optString("notice", "欢迎加入"),
-                        row.optString("declaration"), members, applies,
-                        row.optInt("levelLimit").coerceAtLeast(0),
-                        row.optInt("joinType", 1), row.optLong("powerLimit").coerceAtLeast(0L)
+                        id, leader, row.longIgnoreCase("fund").coerceAtLeast(0L),
+                        row.stringIgnoreCase("name"), row.stringIgnoreCase("notice", "欢迎加入"),
+                        row.stringIgnoreCase("declaration"), members, applies,
+                        row.intIgnoreCase("lvLimit").coerceAtLeast(0),
+                        row.intIgnoreCase("joinType", 1), row.longIgnoreCase("powerLimit").coerceAtLeast(0L),
+                        row.toString()
                     )
                 }
-                // Repair legacy/corrupt duplicate membership deterministically: first union wins.
                 val seen = mutableSetOf<Long>()
                 rows.forEach { union -> union.members.removeAll { !seen.add(it.roleId) } }
                 rows.removeAll { union -> union.members.isEmpty() || union.members.none { it.roleId == union.leaderId } }
-                val next = maxOf(root.optLong("nextUnionId", 1L), (rows.maxOfOrNull { it.id } ?: 0L) + 1L)
+                val next = maxOf(nextIdFloor, root.longIgnoreCase("nextUnionId", 1L),
+                    (rows.maxOfOrNull { it.id } ?: 0L) + 1L)
                 UnionMembershipLedger(next, rows)
             } catch (_: Exception) {
-                UnionMembershipLedger()
+                UnionMembershipLedger(nextIdFloor.coerceAtLeast(1L), mutableListOf())
             }
         }
     }

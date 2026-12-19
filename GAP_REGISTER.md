@@ -318,3 +318,10 @@
 - 已新增 `GameDatabase.commitSecuritiesTrade`：同一 SQLite 事务提交全局 `server_data(securities_trade)` JSON账本和角色货币delta；存款使用负delta扣款，取款使用正delta入账，任一余额不足/溢出/数据库异常则事务回滚。
 - TCP会话使用证券交易专用锁串行化账本读改写；成功存取款后发送30344货币余额更新。
 - 当前实现仍待本轮HEAD CI全量单测/构建结果及原版APK协议回放；不要将“已接线”误报为“已真机验收”。原始C#不支持自动撮合和自动超时结算，Kotlin保持空成交记录。
+
+### GAP-013 补充：帮派成员关系运行时（2026-12-19）
+- 新增 `UnionMembershipLedger.kt`：建帮、申请、接受/拒绝、退帮、帮主交接、踢人、帮派/成员查询；同一角色全局只允许加入一个帮派。
+- `GameTcpProtocolServer.kt` 已接入 31601/31603/31613/31607/31609/31617/31619/31633；建帮5000铜钱与 `server_data(unions)` 写入同一 SQLite 事务，其他成员变更通过统一账本提交。
+- JSON读写兼容原 C# `UnionBookState` 的 PascalCase 字段、`Members`角色ID数组和 `Positions` 字典，并保留暂未移植的帮派字段，避免破坏旧状态。
+- 代码构建已通过（feature分支Build APK工作流）；全量CI与原版客户端协议回放仍待验收。帮派拍卖31668–31671尚未接TCP handler。
+
