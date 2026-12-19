@@ -81,6 +81,14 @@ internal object SourceProtocolContract {
         Message(39116, "SCRefreshPendingOrder", "ZxProtocol/Messages/SCRefreshPendingOrder.cs", listOf(m(1, "sellDepth", "DSecurityTradeData", repeated = true), m(2, "buyDepth", "DSecurityTradeData", repeated = true), v(3, "copperAmount"), v(4, "silverIngots"), v(5, "errorCode"))),
         Message(39117, "CSQueryOrderRecord", "ZxProtocol/Messages/CSQueryOrderRecord.cs", emptyList()),
         Message(39118, "SCQueryOrderRecord", "ZxProtocol/Messages/SCQueryOrderRecord.cs", listOf(m(1, "operationRecords", "DOperationRecord", repeated = true), m(2, "dealRecords", "DDealRecord", repeated = true), v(3, "errorCode"))),
+        Message(30401, "SCQueryMails", "ZxProtocol/Messages/SCQueryMails.cs", listOf(m(1, "mails", "DMailInfo", repeated = true))),
+        Message(30402, "CSReadMail", "ZxProtocol/Messages/CSReadMail.cs", listOf(m(1, "ids", "packed-int64", repeated = true), v(2, "type"))),
+        Message(30404, "CSPickupMailItem", "ZxProtocol/Messages/CSPickupMailItem.cs", listOf(m(1, "ids", "packed-int64", repeated = true))),
+        Message(30405, "SCPickupItemMailResult", "ZxProtocol/Messages/SCPickupItemMailResult.cs", listOf(m(1, "mailsInfo", "DEndTime", repeated = true), v(2, "result"), m(3, "award", "DAward"))),
+        Message(30406, "CSMailRemove", "ZxProtocol/Messages/CSMailRemove.cs", listOf(m(1, "ids", "packed-int64", repeated = true), v(2, "type"))),
+        Message(30407, "SCMailRemove", "ZxProtocol/Messages/SCMailRemove.cs", listOf(m(1, "mailTypes", "DMailType", repeated = true))),
+        Message(30408, "CSQueryMails", "ZxProtocol/Messages/CSQueryMails.cs", emptyList()),
+        Message(30411, "SCReadMail", "ZxProtocol/Messages/SCReadMail.cs", listOf(m(1, "mailsInfo", "DEndTime", repeated = true))),
         Message(31668, "CSUnionAuctionList", "ZxProtocol/Messages/CSUnionAuctionList.cs", emptyList()),
         Message(31669, "SCUnionAuctionList", "ZxProtocol/Messages/SCUnionAuctionList.cs", listOf(m(1, "items", "DUnionAuctionItemInfo", repeated = true))),
         Message(31670, "CSUnionAuctionBid", "ZxProtocol/Messages/CSUnionAuctionBid.cs", listOf(v(1, "itemId"), v(2, "price"), v(3, "nowBidder"))),
@@ -119,6 +127,12 @@ internal object SourceProtocolContract {
 
     /** Nested data object used by SCCharacterQuery. Field numbers follow DCharacter.WriteTo. */
     val dataTypes: Map<String, List<Field>> = mapOf(
+        "DMailInfo" to listOf(m(1, "mails", "DMail", repeated = true), v(2, "type"), v(3, "left")),
+        "DMail" to listOf(v(1, "id"), m(2, "from", "string"), v(3, "state"), m(4, "title", "string"), m(5, "content", "string"), m(6, "items", "DItem", repeated = true), v(7, "date"), v(8, "mailCfgId"), m(9, "titleParams", "string", repeated = true), m(10, "contentParams", "string", repeated = true), v(11, "endTime"), v(12, "mailType")),
+        "DEndTime" to listOf(v(1, "mailId"), v(2, "endTime")),
+        "DMailType" to listOf(m(1, "mails", "packed-int64", repeated = true), v(2, "type")),
+        "DAward" to listOf(m(1, "items", "DItem", repeated = true), m(2, "beans", "DAwardBean")),
+        "DAwardBean" to listOf(v(1, "type"), v(2, "value")),
         "DUnionAuctionItemInfo" to listOf(m(1, "item", "DItem"), v(2, "inTime"), v(3, "bidder"), v(4, "price"), v(5, "bidTime")),
         "DFundsData" to listOf(v(1, "moneyType"), v(2, "moneyCount")),
         "DSecurityTradeData" to listOf(v(1, "price"), v(2, "amount")),
