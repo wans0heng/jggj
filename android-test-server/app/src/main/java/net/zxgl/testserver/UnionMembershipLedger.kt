@@ -211,4 +211,5 @@ internal class UnionMembershipLedger private constructor(
                 UnionMembershipLedger(nextIdFloor.coerceAtLeast(1L), mutableListOf())
             }
         }
-    }\n}
+    }
+}
