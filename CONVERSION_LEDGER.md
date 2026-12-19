@@ -1569,3 +1569,13 @@ Kotlin修正：
 - 明确原始 `Shop.cs` 中30020货币兑换、327xx交易、3736x摆摊等消息仍进入C# `DomainReply` 通用应答。当前没有足够原始业务逻辑证据支持把这些case实现为真实兑换/交易/摆摊功能，故记录为缺口而非臆造。
 - `GameConf.cs` 的 `ExchangeMoneyRow` 映射为 `sn/exchange/need/multiple`，源表 `ZxGame/data/exchange_money.tsv`；需进一步找到真实请求调用链和协议消息字段后再接入。
 - 本轮CI验证的是HEAD `dfa897e7204ad0eb173bbff3ae067718de3b44aa`：Android CI run `50472850661` success（协议契约、Web注册回归、完整单测、debug APK均通过）；签名APK run `50472850635` success，发布 `testserver-v0.5.24` 的 `zx.server0.5.24.apk`。这不代表原版客户端业务验收。
+
+
+## 2026-12-19：Exchange.cs 货币兑换业务首批转换
+
+- 原始C#：`ZxGame/Exchange.cs::HandleExchange`，`CSExchangeMoney.cs`（30020：sn=1、times=2、sequence=3），`SCExchangeMoney.cs`（30021：result=1、sequence=2、sn=3、times=4）。
+- 配置：`ZxGame/data/exchange_money.tsv`唯一行 `1 / 1101 / 1102 / 1`，对应兑换目标货币1101、支付货币1102、每次支付倍率1。
+- Kotlin：新增 `ExchangeMoneyCatalog.kt`、资产 `data/exchange_money.tsv`；`GameTcpProtocolServer.kt`接入30020，按C#规则times限制1..999，配置不存在回result=1、余额不足回result=2；成功时回30344支付/获得货币快照及30021。
+- 数据库：新增 `GameDatabase.exchangeCurrency`，同一SQLite事务中校验余额、扣除支付货币、增加目标货币；溢出异常回滚。
+- 测试：新增 `ExchangeMoneyCatalogTest`；补充 `SourceProtocolContract` 中30020/30021字段表。待最新CI与客户端实测。
+- 边界：只转换货币兑换；交易/摆摊/拍卖仍需继续逐文件追踪，不以Shop.cs通用应答代替真实业务实现。
