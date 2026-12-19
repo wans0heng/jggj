@@ -281,7 +281,6 @@ class GameTcpProtocolServer(
     // Authoritative monster HP/death/respawn/AI state is shared by all sessions in a scene.
     private val sceneMonsterRuntime = SceneMonsterRuntime()
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
-    private val dropIdSequence = AtomicLong(1_000_000L)
 
     @Synchronized
     fun start() {
@@ -497,7 +496,7 @@ class GameTcpProtocolServer(
                 val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
                 if (kotlin.random.Random.Default.nextInt(100) < dropRate) {
                     val itemSn = if (spawn.level <= 15) 203479 else if (spawn.level <= 45) 203480 else 203482
-                    val dropId = dropIdSequence.incrementAndGet()
+                    val dropId = synchronized(sharedDropLedgerLock) { sharedDropLedger.allocateDropId() }
                     val ownership = synchronized(partyLedgerLock) {
                         val team = partyLedger.teamFor(roleId)
                         if (team == null) Triple(0L, 0, listOf(roleId))
