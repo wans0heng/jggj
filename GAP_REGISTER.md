@@ -796,3 +796,5 @@
 - `app/build.gradle` 增加Robolectric 4.14.1和Android资源测试支持。
 - **状态**：代码已推送到 `server-0.5.17-protocol-repair`；等待CI执行。CI通过前不将SQLite事务集成测试标记为通过。
 - **边界**：掉落账本和库存都存于同一SQLite数据库，但当前分属不同事务：先持久化掉落记录，再以稳定grantKey发放库存，最后标记账本granted。崩溃后重试依靠grantKey幂等，设计上可避免重复发奖；仍需补充事务边界故障注入/进程重启测试，验证各崩溃点的恢复行为。
+
+- 补充进程重启恢复集成测试：模拟背包事务已提交、`SharedDropLedger.granted` 尚未保存时退出；重启后从 `server_data` 恢复掉落记录，使用相同 `monster-drop:<id>` 凭证重试，必须返回空变更且背包数量不变，再持久化 granted 状态。该测试等待当前CI验证。
