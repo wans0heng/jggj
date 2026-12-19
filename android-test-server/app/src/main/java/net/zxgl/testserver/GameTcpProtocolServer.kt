@@ -1395,6 +1395,7 @@ class GameTcpProtocolServer(
                             val content = Proto.readStringField(payload, 2).orEmpty()
                             var error = 1
                             var mailTimes = 0
+                            var committedRecipients: List<Long> = emptyList()
                             if (title.isNotBlank() && title.length <= 64 && content.length <= 2000) {
                                 val raw = database.loadServerData("unions")
                                 val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
@@ -1404,35 +1405,49 @@ class GameTcpProtocolServer(
                                 if (union != null) {
                                     val members = union.optJSONArray("Members") ?: org.json.JSONArray()
                                     val now = System.currentTimeMillis() / 1000L
+                                    val mailboxes = linkedMapOf<Long, String>()
+                                    val recipients = linkedSetOf<Long>()
                                     for (i in 0 until members.length()) {
                                         val target = members.optLong(i)
-                                        if (target <= 0L || target == roleId) continue
+                                        if (target <= 0L || target == roleId || !recipients.add(target)) continue
                                         val mailbox = org.json.JSONObject(database.loadRoleData(target, "mail") ?: "{}")
                                         val rows = mailbox.optJSONArray("Mails") ?: org.json.JSONArray()
+                                        var nextId = now * 1000L + i + 1L
+                                        for (j in 0 until rows.length()) {
+                                            val existingId = rows.optJSONObject(j)?.optLong("Id", 0L) ?: 0L
+                                            if (existingId >= nextId) nextId = existingId + 1L
+                                        }
                                         rows.put(org.json.JSONObject()
-                                            .put("Id", now * 1000L + i + 1L).put("Date", now)
+                                            .put("Id", nextId).put("Date", now)
                                             .put("EndTime", now + 14L * 86400L).put("Copper", 0)
                                             .put("Type", 1).put("MailType", 1).put("From", union.optString("Name", "帮派"))
                                             .put("Title", title).put("Content", content)
                                             .put("Read", false).put("Claimed", false).put("Items", org.json.JSONArray()))
                                         mailbox.put("Mails", rows)
-                                        check(database.saveRoleData(target, "mail", mailbox.toString())) { "保存帮派邮件失败" }
-                                        // Match DeliverMailItems: immediately refresh an online recipient's mailbox.
-                                        onlinePeers[target]?.let { peer ->
-                                            try { sendMailList(target, peer.output) }
-                                            catch (e: Exception) {
-                                                ServerLog.add(context, "帮派邮件在线推送失败：roleId=$target ${e.message}")
-                                            }
-                                        }
+                                        mailboxes[target] = mailbox.toString()
                                     }
                                     mailTimes = union.optInt("MailTimes", 0) + 1
                                     union.put("MailTimes", mailTimes)
-                                    check(database.saveServerData("unions", root.toString())) { "保存帮派邮件次数失败" }
-                                    error = 0
+                                    if (database.commitUnionMailDelivery(root.toString(), mailboxes)) {
+                                        committedRecipients = mailboxes.keys.toList()
+                                        error = 0
+                                    } else {
+                                        mailTimes = union.optInt("MailTimes", 1) - 1
+                                    }
+                                }
+                            }
+                            if (error == 0) {
+                                committedRecipients.forEach { target ->
+                                    onlinePeers[target]?.let { peer ->
+                                        try { sendMailList(target, peer.output) }
+                                        catch (e: Exception) {
+                                            ServerLog.add(context, "帮派邮件在线推送失败：roleId=$target ${e.message}")
+                                        }
+                                    }
                                 }
                             }
                             send(output, 31626, Proto.message { int32(1, error); int32(2, mailTimes) })
-                            ServerLog.add(context, "帮派邮件发送：roleId=$roleId error=$error mailTimes=$mailTimes")
+                            ServerLog.add(context, "帮派邮件发送：roleId=$roleId error=$error mailTimes=$mailTimes recipients=${committedRecipients.size}")
                         }
                         CS_QUERY_MAILS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询邮件前尚未登录角色")
