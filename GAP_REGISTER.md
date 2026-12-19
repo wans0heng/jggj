@@ -61,7 +61,7 @@
 ### GAP-003 — 角色数据持久化与重启恢复
 - **C#依据**：`ZxGame/RoleDb.cs` 的角色保存/读取、背包、装备、任务、位置、技能及角色属性相关方法。
 - **Kotlin对应**：`GameDatabase.kt`、`GameTcpProtocolServer.kt`、各 Catalog。
-- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。已转换 role_shop_limit 与 server_data CRUD（DB v16）。C# RoleDb.SaveProgress 已转换为 REAL 类型 xp/hp/mp（DB v17），登录恢复、经验奖励与断线存档已接线。C# RoleDb.LoadBag/SaveBag 本轮进一步对齐：DB v18 将 role_inventory 改为 `PRIMARY KEY(role_id,item_id)`，移除会错误合并同 SN 物品的唯一约束；新增事务式 replaceInventory 全量快照替换，保留 item_id、sn、num、bag_type，并兼容 Kotlin 的 page_id/quality 扩展字段。旧版本已把小数XP转成整数的部分无法从历史数据库恢复。仍未关闭：商店 handler 尚未调用限购 API；本轮发现并修复 `replaceShopLimits` 与 `saveShopLimit` 校验不一致的问题（拒绝非正 roleId/goodsSn、负购买数），新增 `ShopLimitSemanticsTest`；购买协议/handler仍未接线。背包增减/堆叠协议、装备/任务完整恢复和端到端重启验收仍待核对。
+- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。已转换 role_shop_limit 与 server_data CRUD（DB v16）。C# RoleDb.SaveProgress 已转换为 REAL 类型 xp/hp/mp（DB v17），登录恢复、经验奖励与断线存档已接线。C# RoleDb.LoadBag/SaveBag 本轮进一步对齐：DB v18 将 role_inventory 改为 `PRIMARY KEY(role_id,item_id)`，移除会错误合并同 SN 物品的唯一约束；新增事务式 replaceInventory 全量快照替换，保留 item_id、sn、num、bag_type，并兼容 Kotlin 的 page_id/quality 扩展字段。旧版本已把小数XP转成整数的部分无法从历史数据库恢复。仍未关闭：商店购买与限购查询已按 Shop.cs 接入 30361/30381：加载原始 conf_ShopGoods.tsv（444行）和 conf_Item.tsv 堆叠上限，30362返回购买结果、30363同步限购；SQLite 单事务扣币/发物品/更新限购账本。replaceShopLimits 输入校验也已补齐。尚缺原版客户端实测、购买事务集成测试及 bind 物品绑定语义（当前库存模型未存该字段）。背包增减/堆叠协议、装备/任务完整恢复和端到端重启验收仍待核对。
 - **本轮源码复核补充**：重新读取用户上传的 `源码.zip`，对照 `ZxGame/State.cs::LoadPlayerState/SavePlayerState`、`ZxGame/RoleDb.cs::LoadCurrency/LoadBag` 与 `ZxGame/Login.cs::SyncFullState`。确认原版新角色缺少货币记录时补入铜钱1103=100000、银元宝1101=100000；仅当货币账本为空且背包为空时发放狗皮膏药203479×5。Kotlin 原先错误发放粗制小黄丹203480×1，且没有按源逻辑初始化两种货币。本轮已修正 `GameDatabase.ensureStarterInventory` 并新增 `StarterStateParityTest`；提交后等待CI，不能提前标记验证通过。登录流程当前确实发送普通背包、已装备物品、装备槽快照、货币快照和32902技能快照；商店限购虽有数据库读写接口，但登录/购买协议闭环仍未核验。
 - **验收**：逐字段映射表 + 写入/断线/进程重启后恢复测试；检查旧连接不能覆盖新会话数据。
 
@@ -252,3 +252,15 @@
 - 新增 `ShopLimitSemanticsTest` 覆盖合法记录、非法角色/商品SN/负数购买数及空快照。
 - 边界：只修复数据层输入约束；未发现可直接核实的商店请求/响应协议字段，因此没有臆造购买handler。GAP-003/GAP-011继续进行中。
 - 代码提交：`009986b474fd6bcc00ce094cdc36e5e3b7655c72`；测试提交：`85c424b953db6ebdda7fa225b21c19813f899963`。等待CI验证。
+
+
+## 2026-12-19：Shop.cs 商店购买与限购查询协议转换
+
+- 源码清点：本轮重新扫描 /mnt/data/源码.zip：归档共 7044 个条目、2176 个唯一 .cs 文件；其中 ZxProtocol 1991、ZxGame 160、ZxUiShell 17、ZxGateway 4、ZxTools 4。GitHub 当前分支未跟踪原始 .cs 文件（0个），因此源码映射清册仍需逐批建立，不能把仓库里没有原始文件误判为已转换。
+- C#依据：ZxGame/Shop.cs::HandleShopBuy/PushShopLimit；ZxProtocol/Messages/CSShopBuy.cs（30361，goodsSn/num/silent）；SCShopBuy.cs（30362，goodsSn/num/result/silent）；CSQueryShopLimit.cs（30381空请求）；SCSyncShopLimit.cs（30363 repeated DGoodsBuyRecord）；DGoodsBuyRecord.cs（goodsSn/times）；GameConf.cs::GetGoods。
+- 配置映射：从 conf_ShopGoods.tsv 提取444条商品记录，字段按源列号映射 goodsSn/itemSn/currency/onePointNum/price/bind/biggestNumber/minLevel；再按 conf_Item.tsv 的 overlapNum 补充物品堆叠上限，压缩存入 assets/data/shop_goods.tsv.gz.b64。
+- Kotlin转换：新增 ShopGoodsCatalog.kt；GameTcpProtocolServer.kt 接入30361购买和30381限购查询，成功返回30362并同步30344货币、30001物品变化及30363限购账本；GameDatabase.purchaseShopGoods 在单个SQLite事务内校验限购/背包堆叠/余额，扣币、发货、递增限购次数，避免部分成功或并发重复购买。
+- 数据层修复：replaceShopLimits 统一拒绝非法角色ID、商品SN和负购买数；空Map仍可清空账本。
+- 测试：新增 ShopGoodsCatalogTest、ShopLimitSemanticsTest；当前新提交CI待完成，未宣称测试通过。
+- 边界：原版 bind 字段目前未进入 Kotlin 库存实例模型；购买handler缺少设备端协议回放/真机验证；NPC出售30343和其余Shop域交易/摆摊/拍卖协议不属于本批完成范围。GAP-003/GAP-009/GAP-011继续进行中。
+- 代码提交链：96d45ae8（配置资源）、e6d27e88（Catalog）、42088dcc（解析测试）、31706866（堆叠上限配置）、8c92e5a6（Catalog字段）、1861ac10（测试修正）、9ed2a38f（原子购买存储）、bd3e87d7（协议接线）。
