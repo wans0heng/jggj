@@ -1552,4 +1552,6 @@ Kotlin修正：
 - 30354返回 repeated DItem，字段1=itemId、2=sn、3=num、11=quality。出售记录使用role_data key=npc_shop保存，NpcShopLedger.kt负责JSON读写和合并；30336根据itemId/num核对出售记录，检查铜钱和背包堆叠空间，返还物品、扣铜钱、减少出售记录并回30337。
 - 原始conf_Item中recoverValue非零的ShopGoods关联物品共271条，生成shop_item_recovery.tsv.gz.b64；其余ShopGoods商品按C# recoverValue=0时的quality兜底。没有把全体conf_Item误报为已导入。
 - 新增NpcShopLedgerTest与ItemRecoveryCatalogTest。CI run 50471921732/50471921784正在排队/运行，需等待最终结果。
-- 重要边界：出售和赎回的背包/货币/role_data目前为多个数据库事务，依靠同进程stateLock串行，尚非崩溃安全的原子事务；赎回overlap目前只对ShopGoods关联物品精确，非ShopGoods默认999；尚未进行原版客户端真机回放。后续应将出售/赎回三类状态变更合并到单个SQLite事务，并导入全量conf_Item恢复价/堆叠上限。
+- 后续修复：新增GameDatabase.sellNpcItems/restoreNpcSale，将背包、铜钱和role_data/npc_shop账本变更合并到单个SQLite事务；进程内stateLock仍用于协议handler串行化。当前ItemRecoveryCatalog仅覆盖ShopGoods关联itemSn中271条正recoverValue，赎回overlap仅对ShopGoods商品精确，其他物品默认999；非商店物品的全量conf_Item recoverValue/overlap仍待导入。尚未进行原版客户端真机回放。
+
+- 原子化实现提交：`323a65be`（sellNpcItems/restoreNpcSale事务）、`19cc1d6a`（handler改为调用原子API）。
