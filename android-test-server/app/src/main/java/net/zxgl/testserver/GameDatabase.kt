@@ -3,6 +3,7 @@ package net.zxgl.testserver
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
 
 internal fun splitInventoryCount(count: Int, overlap: Int): List<Int> {
     if (count <= 0 || overlap <= 0) return emptyList()
@@ -15,7 +16,6 @@ internal fun splitInventoryCount(count: Int, overlap: Int): List<Int> {
     }
     return chunks
 }
-import android.database.sqlite.SQLiteOpenHelper
 
 /**
  * Private, device-local persistence for the protocol test server.
