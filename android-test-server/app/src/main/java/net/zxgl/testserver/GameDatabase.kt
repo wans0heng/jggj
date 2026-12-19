@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 15
+        private const val DATABASE_VERSION = 16
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -212,6 +212,23 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL(
+            """CREATE TABLE role_shop_limit (
+                role_id INTEGER NOT NULL,
+                goods_sn INTEGER NOT NULL,
+                bought INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, goods_sn),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE server_data (
+                data_key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE giftcodes (
                 card TEXT PRIMARY KEY,
                 created_at INTEGER NOT NULL,
@@ -369,6 +386,25 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 15 && newVersion >= 15) {
             db.execSQL("ALTER TABLE accounts ADD COLUMN guest_device_hash TEXT")
             db.execSQL("CREATE UNIQUE INDEX idx_accounts_guest_device_hash ON accounts(guest_device_hash)")
+        }
+        if (oldVersion < 16 && newVersion >= 16) {
+            db.execSQL(
+                """CREATE TABLE role_shop_limit (
+                    role_id INTEGER NOT NULL,
+                    goods_sn INTEGER NOT NULL,
+                    bought INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, goods_sn),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL(
+                """CREATE TABLE server_data (
+                    data_key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL
+                )"""
+            )
         }
         if (oldVersion < 14 && newVersion >= 14) {
             // Preserve existing web accounts, password hashes and roles while assigning numeric UIDs.
@@ -979,6 +1015,66 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 put("data_key", key)
                 put("value", value)
                 put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    /**
+     * Source-port of RoleDb.LoadShopLimit/SaveShopLimit. Counts are keyed by goods
+     * SN and replaced atomically so a failed write cannot leave a partial purchase ledger.
+     */
+    fun loadShopLimit(roleId: Long): Map<Int, Int> {
+        if (roleId <= 0L) return emptyMap()
+        return readableDatabase.rawQuery(
+            "SELECT goods_sn, bought FROM role_shop_limit WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getInt(1))
+            }
+        }
+    }
+
+    fun saveShopLimit(roleId: Long, bought: Map<Int, Int>): Boolean {
+        if (roleId <= 0L || bought.any { (goodsSn, count) -> goodsSn <= 0 || count < 0 }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.delete("role_shop_limit", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            bought.forEach { (goodsSn, count) ->
+                db.insertOrThrow("role_shop_limit", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("goods_sn", goodsSn)
+                    put("bought", count)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Source-port of RoleDb.LoadServerData/SaveServerData for server-wide JSON state. */
+    fun loadServerData(key: String): String? {
+        if (key.isBlank() || key.length > 128) return null
+        return readableDatabase.rawQuery(
+            "SELECT value FROM server_data WHERE data_key = ? LIMIT 1",
+            arrayOf(key)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }
+
+    fun saveServerData(key: String, value: String): Boolean {
+        if (key.isBlank() || key.length > 128 || value.length > 256_000) return false
+        return writableDatabase.insertWithOnConflict(
+            "server_data", null, ContentValues().apply {
+                put("data_key", key)
+                put("value", value)
+                put("updated_at", System.currentTimeMillis())
             }, SQLiteDatabase.CONFLICT_REPLACE
         ) != -1L
     }
