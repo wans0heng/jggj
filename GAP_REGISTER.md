@@ -616,3 +616,12 @@
 - 新增单测覆盖未知ID、队友、非队友、无pending claim和击杀者有效领取。
 - 相关提交：`77a311156db88a67f95f1792049a3e35989090b9`、`b8489bc8fb799268598a4c8cc69a6a3eba1f5632`、`5b0ec3e35628f0ff35c2e4e1695277cf7d097938`、`48b0fc861e7be7c4da5fc9caa2a9b7821889fdbe`、版本提交`6256cfa049d32adcae4d53aa2852e20b0765fb2a`。
 - 版本号：0.5.29 / versionCode 81。等待CI和永久签名APK验证。
+
+
+## 2026-12-20：共享怪物AI状态隔离修正（0.5.29候选构建）
+
+- `SceneMonsterRuntime.aiState()`原先向会话代码暴露可变的场景全局AI状态引用；现已移除该接口。
+- 移除会话本地`monsterAiStates`镜像和玩家回城时对其执行的`resetForTownRevive`。玩家回城不再重置其他观察者正在共享的怪物仇恨/攻击冷却。
+- 共享AI推进仍由`SceneMonsterRuntime.tickAi`在实体锁内原子执行；会话只管理视野订阅，不持有或重置全局AI对象。
+- 代码提交：`8877f20245157c2f24e23377712ee6d7d519ff2c`、`5f2a78044069495c3b45e990b4b2184bf6ce7578`。
+- 当前最新CI/APK针对`5f2a780`排队；先前0.5.29构建仍在运行，必须以包含全部最终提交的最新构建为准。
