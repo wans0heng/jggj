@@ -1367,3 +1367,13 @@
 - 代码提交：ff07edeaeb048fd1f8706b92f5d2816b3035ae92；并发冷却补充提交：9657b08a5c3b3495ea5a874eccf0339bbc16310d。
 - 分析报告：analysis/2026-12-19-shared-scene-monster-state-port.md（提交 b883e1193b674edec216d4903760a55a125bf6a4）。
 - 验证边界：等待最新CI；尚未双客户端真机验证；当前共享范围为单个服务端进程，不是多进程分布式世界状态。
+
+
+## 2026-12-19：怪物AI攻击与玩家受伤状态的同屏广播
+
+- 怪物释放攻击动作 SC_CAST_FIRE 不再只发给抢到共享AI冷却的单个TCP连接，而是同步广播给同场景附近玩家。
+- 怪物对玩家造成伤害后的 SC_UPDATE_HP、SC_MAGIC_EFFECT 广播给目标附近玩家；致死时同时广播现有 SC_ROLE_DEATH。
+- 新增以受击玩家位置为中心的同屏广播方法，范围130m，排除目标自身以避免重复收到包。
+- 代码提交：a1659ef5aee5b6a2b78fa1525325b4ab8cd50bd2。
+- 分析报告：analysis/2026-12-19-monster-ai-peer-broadcast.md（提交 afecf20ba973daebc280fdb40ba08a899db1d0ed）。
+- 验证边界：等待该提交后的Android CI；尚未双客户端真机确认攻击动画、血条、受击特效和死亡UI。
