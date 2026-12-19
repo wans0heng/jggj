@@ -91,6 +91,8 @@ internal object SourceProtocolContract {
         Message(30410, "SCRedPointMail", "ZxProtocol/Messages/SCRedPointMail.cs", listOf(v(1, "redState", repeated = true))),
         Message(31625, "CSSendUnionMail", "ZxProtocol/Messages/CSSendUnionMail.cs", listOf(m(1, "title", "string"), m(2, "content", "string"))),
         Message(31626, "SCSendUnionMail", "ZxProtocol/Messages/SCSendUnionMail.cs", listOf(v(1, "errorCode"), v(2, "mailTimes"))),
+        Message(31654, "CSUnionMailList", "ZxProtocol/Messages/CSUnionMailList.cs", emptyList()),
+        Message(31655, "SCUnionMailList", "ZxProtocol/Messages/SCUnionMailList.cs", listOf(m(1, "mailList", "DUnionMailInfo", repeated = true), v(2, "sendMailToday"))),
         Message(30408, "CSQueryMails", "ZxProtocol/Messages/CSQueryMails.cs", emptyList()),
         Message(30411, "SCReadMail", "ZxProtocol/Messages/SCReadMail.cs", listOf(m(1, "mailsInfo", "DEndTime", repeated = true))),
         Message(31668, "CSUnionAuctionList", "ZxProtocol/Messages/CSUnionAuctionList.cs", emptyList()),
