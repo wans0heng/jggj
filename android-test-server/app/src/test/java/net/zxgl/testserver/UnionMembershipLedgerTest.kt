@@ -3,6 +3,7 @@ package net.zxgl.testserver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.json.JSONObject
 import org.junit.Test
 
 class UnionMembershipLedgerTest {
@@ -60,6 +61,21 @@ class UnionMembershipLedgerTest {
         assertEquals(1L, restored.unionOf(2)?.leaderId)
         assertEquals(2, restored.unionOf(1)?.members?.size)
         assertFalse(restored.encode().isBlank())
+    }
+
+    @Test
+    fun readsOriginalCSharpFieldNamesAndPreservesUnportedUnionState() {
+        val legacy = """{"Unions":[{"Id":9,"LeaderId":41,"Fund":120,"Name":"旧帮派","Notice":"公告","Members":[41,42],"Applies":[43],"Positions":{"41":1,"42":7},"Magics":{"1001":2},"Buildings":{"1":3},"AgentLeader":42}]}]"""
+        val ledger = UnionMembershipLedger.decode(legacy, nextIdFloor = 15)
+        val union = ledger.unionOf(42)
+        assertEquals(9L, union?.id)
+        assertEquals(7, union?.members?.firstOrNull { it.roleId == 42 }?.position)
+        assertEquals(listOf(9L), ledger.appliedUnionIds(43))
+        assertEquals(15L, ledger.nextIdValue())
+        val saved = JSONObject(ledger.encode()).getJSONArray("Unions").getJSONObject(0)
+        assertEquals(2, saved.getJSONObject("Magics").getInt("1001"))
+        assertEquals(3, saved.getJSONObject("Buildings").getInt("1"))
+        assertEquals(42L, saved.getLong("AgentLeader"))
     }
 
     @Test
