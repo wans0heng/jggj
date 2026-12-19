@@ -1075,14 +1075,26 @@ class GameTcpProtocolServer(
                                 currentY = 51.3000488f
                                 currentZ = 1155.0f
                                 database.savePosition(roleId, currentX, currentY, currentZ)
+                                // Match ZxGame/Scene.cs HandleRevive: refresh this connection's
+                                // monster visibility after moving to the town spawn, then issue
+                                // the authoritative 60010 teleport immediately.
+                                refreshSceneMonsters()
+                                publishPeerState(roleId)
                                 val reviveX = currentX
                                 val reviveY = currentY
                                 val reviveZ = currentZ
+                                val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
+                                val position = Proto.message { float32(1, reviveX); float32(2, reviveY); float32(3, reviveZ) }
+                                send(output, SC_CHANGE_POSITION, Proto.message {
+                                    int64(1, roleId)
+                                    bytes(2, direction)
+                                    bytes(3, position)
+                                })
+                                // The source server retries after the revive animation to prevent
+                                // the character controller from snapping back to its old position.
                                 Thread {
                                     try {
                                         Thread.sleep(500L)
-                                        val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
-                                        val position = Proto.message { float32(1, reviveX); float32(2, reviveY); float32(3, reviveZ) }
                                         send(output, SC_CHANGE_POSITION, Proto.message {
                                             int64(1, roleId)
                                             bytes(2, direction)
