@@ -1251,3 +1251,14 @@
 - 提交：ProtoWireRuntime e2b9ff1c9a65cd1a4555e41a4139e5b19360dbb5；CSLogin b6fade8ec8f77d58da4271c983bd0e0230cb1c5b；SCLogin 64ca047be4602cb1c43238db03861675574a78d1；CSCharacterLogin 1938315cc0a29e2008303a1849b6e8c7dd83f769；SCCharacterLogin e4963b28f4c7d2097521b9aed110125677d9d101；测试 854cae75f1c5543e40f399a5fc1936c989e3199d。
 - 详细对照：analysis/2026-12-19-legacy-source-kotlin-protocol-diff.md，提交 265a2a5743721c86cd5f7340972a352f8a6eaf15。
 - CI run 50457832369（Android Test Server CI）与 50457832389（APK build）已触发；记录时为 queued，等待结果。尚未设备实测。
+
+
+## 2026-12-19：30202 角色列表响应与旧 C# 服务端字段对齐
+
+- 对照上传源码 ZxGame/Build60001.cs Build30202、ZxGame/Login.cs ToDCharacter、ZxProtocol/Messages/DCharacter.cs。
+- 旧版角色列表 DCharacter 字段：1 ID、2 Name、3/4 ProfessionSn、5 Level、14 LastLoginTime、25 FaceId默认10001、26 HairId默认10015；存在删除保护期时 field15。
+- 发现当前 Kotlin scCharacterQuery 额外发送 field6=0，且 face/hair 为0时省略字段25/26。
+- 已移除多余field6；脸型/发型无自定义值时回退旧版默认10001/10015，非零保存值保持优先。
+- 代码提交：8b374228bfffc3e13b980aa3ca97b532688bbd55。
+- 详细报告：analysis/2026-12-19-character-query-30202-legacy-field-alignment.md，提交 2e72e462dd5d0e8c2786ce3afc3666dfd2827434。
+- CI run 50458153435（Android Test Server CI）和 50458153507（APK build）记录时 queued；未进行真机角色界面验收。
