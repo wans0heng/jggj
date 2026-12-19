@@ -393,7 +393,6 @@ class GameTcpProtocolServer(
             val monsterRespawnAt = ConcurrentHashMap<Long, Long>()
             val monsterStateLock = Any()
             val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
-            val monsterAiStates = ConcurrentHashMap<Long, MonsterAiPolicy.State>()
             var lastCastTick = 0L
             var lastCastMagic = 0
             var lastCastTarget = 0L
@@ -456,7 +455,6 @@ class GameTcpProtocolServer(
                             monsterHp.remove(id)
                             deadMonsterIds.remove(id)
                             monsterRespawnAt.remove(id)
-                            monsterAiStates.remove(id)
                         }
                     }
                 }
@@ -471,7 +469,6 @@ class GameTcpProtocolServer(
                     )
                     if (shared.dead) return@filter false
                     monsterHp[id] = shared.hp
-                    sceneMonsterRuntime.aiState(currentSceneSn, id)?.let { monsterAiStates[id] = it }
                     true
                 }
                 addMonsters.forEach { sentMonsterIds.add(it.spawnSn.toLong()) }
@@ -1164,11 +1161,8 @@ class GameTcpProtocolServer(
                             // Refresh peer state immediately; town relocation below may update it again.
                             publishPeerState(roleId)
                             if (TownRevivePolicy.isTownRevive(reviveType)) {
-                                // ZxGame/Scene.cs HandleRevive resets every session monster's
-                                // aggro and attack cooldown when returning to town. Keep the
-                                // per-connection AI state aligned before the next 500ms tick.
-                                val reviveNow = System.currentTimeMillis()
-                                MonsterAiPolicy.resetForTownRevive(monsterAiStates.values, reviveNow)
+                                // Monster AI is scene-global now. A single player's town
+                                // revive must not reset aggro or attack cooldown for other observers.
                                 currentSceneSn = TEST_SCENE_SN
                                 currentX = 1188.5f
                                 currentY = 51.3000488f
@@ -2041,7 +2035,6 @@ class GameTcpProtocolServer(
                                         monsterHp.clear()
                                         deadMonsterIds.clear()
                                         monsterRespawnAt.clear()
-                                        monsterAiStates.clear()
                                     }
                                 }
                                 val counts = refreshSceneMonsters()
