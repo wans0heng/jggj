@@ -1158,3 +1158,15 @@
 - 提交：GameDatabase `37cde5781e07808a425a7fa3777ee172a9f8d16c`；注册页面 `e82eabc13af8160eda1aa4a43f12eae9c44df21a`；网关UID规则 `9aae0064455e214cec7853f1ee93e57797ce7f95`；回归测试 `d7e84b2ca68681383ef99dbcad74bc8323e73eb0`；页面换行修正 `750a7058ad4be5ca6eb692b200cd31abb5bd82a2`。
 - CI run 50454677572 对应最终页面修正提交，报告创建时尚未完成；尚未设备实测、真实登录或发布新APK。
 - 报告：`analysis/2026-12-19-web-registration-numeric-uid.md`。
+
+
+## 2026-12-19 独立账号体系与数字 UID 验证更新
+
+- 按用户决定，游戏服务端不依赖官方 SDK；测试服自建账号体系继续使用网页注册、账号+密码+六位数字 UID、服务端短期票据。
+- 网页注册 UID 变更相关代码提交经 GitHub commit 文件列表核对：GameDatabase.kt `37cde5781e07808a425a7fa3777ee172a9f8d16c`；RegistrationWeb.kt `e82eabc13af8160eda1aa4a43f12eae9c44df21a`；ClientGatewayProtocol.kt `9aae0064455e214cec7853f1ee93e57797ce7f95`；ClientGatewayLoginParametersTest.kt `d7e84b2ca68681383ef99dbcad74bc8323e73eb0`。
+- Android Test Server CI run `50454677572`（head `750a7058ad4be5ca6eb692b200cd31abb5bd82a2`）成功：协议回归、注册回归、全量单元测试、Debug APK、checksum 和 artifact 上传全部成功。Artifact `zx-server-0.5.21-ci-223`，SHA-256 `ef0074ec0aa15d6a850c7f327e12b3c9a02cf76c67e28cfc2e1abd98f71f5d7f`。
+- Android APK build run `50454677615` 成功；Release `testserver-v0.5.21` 发布 `zx.server0.5.21.apk`（1,218,935 bytes），SHA-256 `3543d42346b257ba5869fb5bec52eb40eed9ae378abfc57448808cb53019b222`。Actions artifact 因仓库额度不足而跳过，但 Release asset 上传成功。
+- 客户端链路静态复核：TCP `CSLogin`（30101）字段3作为UID身份声明、字段4必须是账号密码登录后签发的短期票据；票据成功后设置 `activeAccountId` 并返回 `SCLogin`。`CSCharacterQuery`（30201）、`CSCharacterCreate`（30203）、`CSCharacterLogin`（30207）均要求已有 `activeAccountId`；角色查询按账号ID取角色，创建角色写入数据库，角色登录验证角色归属并发送初始化数据。
+- 安全边界：`CSAccountReconnect`（30103）当前明确拒绝，因为旧逻辑仅凭UID/角色ID免密重连；不可恢复UID免密。若客户端在首次CSLogin之后依赖该旧重连消息，仍需实现绑定短期会话票据的安全重连，而不是放开UID重连。
+- HTTP `/roleList` 当前要求 `Authorization: Bearer <短期票据>` 并返回账号角色列表；静态证据尚不能确认原客户端 HTTP 层是否自动添加此Header。因此原客户端登录→角色列表是否无修改可用，仍需继续核对请求构造/头部注入点。
+- 以上为源码与自动化测试结果，不是设备实测。尚未在真机上完成网页注册、HTTP登录、选区、角色列表、创建角色、TCP角色登录及进入场景验证。
