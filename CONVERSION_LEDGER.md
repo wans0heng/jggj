@@ -1190,3 +1190,11 @@
 - CSAccountReconnect（30103）仍禁用，避免在未核实字段/角色恢复流程前扩大改动。
 - 本模式仅用于受控测试服；UID泄露可导致账号冒用。
 - 报告：`analysis/2026-12-19-disable-auth-tickets-temporary.md`。
+
+
+## 2026-12-19 免票据重连兼容
+
+- 按用户关闭票据的测试模式要求，恢复 CSAccountReconnect（30103）UID重连。
+- 使用协议已确认的 field 3 UID、field 12 HumanId/roleId；仅允许启用账号及其拥有的当前测试服角色。
+- 成功绑定 accountId/roleId并返回 30104；不签发或验证票据。删除中的角色及无效账号/角色拒绝。
+- 报告：`analysis/2026-12-19-ticketless-account-reconnect.md`。尚未设备实测，需继续验证客户端断线重连及场景恢复。
