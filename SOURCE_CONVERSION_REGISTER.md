@@ -113,3 +113,13 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 新确认原始 `Shop.cs` 中 30020 货币兑换、交易 32701/32705/32707/32709/32711/32714/32719/32721/32723、摆摊 37361/37367/37369/37371/37373/37375/37377/37379/37381/37383 等仍处于 C# 的 `DomainReply` 通用应答分支；该文件头注释声明本域有43条通用缺口。原始 `HandleShop` 对这些消息本身没有真实交易/兑换/摆摊业务逻辑，不能把通用应答转换成真实业务闭环。
 - `GameConf.cs` 已有 `ExchangeMoneyRow` 配置模型及 `exchange_money.tsv` 读取（字段：sn、exchange、need、multiple），但 `Shop.cs` 的 30020 仍走通用应答；因此仅移植配置不等于完成货币兑换协议。需要继续寻找其它原始处理文件/调用链和客户端字段证据后再实现。
 - 本轮不关闭 Shop 域缺口：完整 2991 条 items.tsv 尚未成为 APK 资产；交易/摆摊/拍卖/兑换真实业务仍未转换；NPC链路仍缺原版客户端回放。
+
+
+## 2026-12-19：Exchange.cs 货币兑换 30020/30021 首次真实转换
+
+- 本轮重新扫描 `源码.zip`：7044 ZIP 条目、2176 唯一 C# 文件，目录分布 ZxProtocol 1991 / ZxGame 160 / ZxUiShell 17 / ZxGateway 4 / ZxTools 4；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 新发现此前只按 `Shop.cs` 分发清单检查时遗漏了独立业务文件 `ZxGame/Exchange.cs`。该文件实际实现 `HandleExchange`：30020 请求字段1=sn、2=times、3=sequence；30021响应字段1=result、2=sequence、3=sn、4=times；配置读取 `GameConf.GetExchangeMoney`，余额不足返回2、配置不存在返回1。
+- 源配置 `ZxGame/data/exchange_money.tsv` 唯一数据行为 `sn=1, exchange=1101, need=1102, multiple=1`。Kotlin新增 `ExchangeMoneyCatalog.kt` 与 `assets/data/exchange_money.tsv`，按源列读取配置。
+- Kotlin新增 `GameDatabase.exchangeCurrency`，将扣除need货币和增加exchange货币合并为单个SQLite事务，余额不足不提交；协议handler接入30020并返回30021，成功时同步30344两种货币余额。字段序号按原始CS/SC Message WriteTo核对，并补充SourceProtocolContract记录。
+- 新增 `ExchangeMoneyCatalogTest` 覆盖真实配置解析和非法配置过滤。当前尚未取得本次HEAD Actions结果，也未进行原版客户端兑换回放。
+- 本转换仅覆盖30020/30021；不代表327xx交易、3736x摆摊或其他兑换域完成。
