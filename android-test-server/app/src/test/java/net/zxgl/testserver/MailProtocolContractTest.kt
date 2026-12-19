@@ -8,9 +8,13 @@ import org.junit.Test
 class MailProtocolContractTest {
     @Test
     fun registersMailRequestAndResponseIds() {
-        val ids = listOf(30401, 30402, 30404, 30405, 30406, 30407, 30408, 30411)
+        val ids = listOf(30401, 30402, 30404, 30405, 30406, 30407, 30408, 30409, 30410, 30411, 31625, 31626)
         ids.forEach { assertNotNull("missing mail message $it", SourceProtocolContract.message(it)) }
         assertEquals(emptyList<Int>(), SourceProtocolContract.message(30408)!!.fields.map { it.number })
+        assertEquals(emptyList<Int>(), SourceProtocolContract.message(30409)!!.fields.map { it.number })
+        assertEquals(listOf(1), SourceProtocolContract.message(30410)!!.fields.map { it.number })
+        assertEquals(listOf(1, 2), SourceProtocolContract.message(31625)!!.fields.map { it.number })
+        assertEquals(listOf(1, 2), SourceProtocolContract.message(31626)!!.fields.map { it.number })
         assertEquals(listOf(1, 2), SourceProtocolContract.message(30402)!!.fields.map { it.number })
         assertEquals(listOf(1), SourceProtocolContract.message(30404)!!.fields.map { it.number })
         assertEquals(listOf(1, 2, 3), SourceProtocolContract.message(30405)!!.fields.map { it.number })
