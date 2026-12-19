@@ -120,6 +120,28 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(21, upgraded.version)
     }
 
+
+    @Test fun maximumSharedDropLedgerPersistsBeyondLegacy256KbLimit() {
+        val ledger = SharedDropLedger.decode(null)
+        repeat(5_000) { index ->
+            val id = index + 1L
+            assertNotNull(ledger.create(
+                requestedId = id, sceneSn = 301, spawnSn = 30102018L,
+                itemSn = 203479, itemCount = 1, killerRoleId = 10L,
+                teamId = 77L, pickFlag = PartyLedger.PICK_FLAG_ROUND_ROBIN,
+                eligibleRoleIds = listOf(10L, 11L, 12L, 13L, 14L),
+                createdAtMs = 1_700_000_000_000L + id,
+                assignedRoleId = 10L, itemQuality = 3, overlap = 999
+            ))
+        }
+        val encoded = ledger.encode()
+        assertTrue("fixture must exceed the old 256 KB server_data limit", encoded.length > 256_000)
+        assertTrue("fixture must remain below the bounded 4 MB storage limit", encoded.length < 4_000_000)
+        assertTrue(database.saveServerData("shared_drops", encoded))
+        assertEquals(encoded, database.loadServerData("shared_drops"))
+        assertEquals(5_000, SharedDropLedger.decode(database.loadServerData("shared_drops")).all().size)
+    }
+
     @Test fun processRestartAfterInventoryCommitRecoversWithoutDuplicateGrant() {
         val owner = createRole("restart-owner")
         val ledger = SharedDropLedger.decode(null)
