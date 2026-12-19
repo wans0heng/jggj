@@ -1437,6 +1437,7 @@
 - 关键结构修正：C# `role_equip` 的主键是 `(role_id,pos)`，不是全局 item_id。数据库版本18→19，重建 `role_equipment` 为 `PRIMARY KEY(role_id,slot_id)`，并同步修正新库建表结构。
 - 测试：新增 `RoleSnapshotSemanticsTest.kt`，验证装备槽位唯一性、角色归属及跨角色item_id可重复。
 - 边界：数据层迁移已做，业务协议读写接线和设备旧库升级验收仍未完成。
+- 验证补充：v18→v19 SQLite迁移SQL已在独立SQLite环境执行，旧装备行保留、同角色重复槽位拒绝、跨角色重复item_id允许；该模拟不替代Android设备真实升级。签名APK workflow run 50468790635 已 success，发布资产为 `zx.server0.5.21.apk`；Android完整单元测试run 50468790620仍在运行。
 
 - 读取补齐：新增 `listCurrencies` 与 `listMagicLevels`，分别对应 C# `LoadCurrency`、`LoadMagic` 的Map读取语义；不会把未保存的技能项伪造成默认等级。
 
