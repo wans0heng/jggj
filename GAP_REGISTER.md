@@ -794,7 +794,7 @@
 - `GameDatabase.addInventoryItems` 的 `grantKey` 先在SQLite事务内占位，再更新背包；相同key同角色重试返回空变更，其他角色复用同key拒绝。
 - 新增 `GameDatabaseInventoryGrantTest`，通过Robolectric实际SQLite覆盖：重复发放不重复入包、不同角色不能盗用key、背包写入失败时grant占位回滚、全新数据库建表、v20升级v21保留既有数据。
 - `app/build.gradle` 增加Robolectric 4.14.1和Android资源测试支持。
-- **状态**：代码已推送到 `server-0.5.17-protocol-repair`；等待CI执行。CI通过前不将SQLite事务集成测试标记为通过。
+- **状态（2026-12-20复核）**：SQLite事务集成测试已在提交 `4a843d028c99ecc351982e8ff8f2e4951dfd6b31` 通过CI（run `50550099724`）：协议合同回归、Web注册回归、完整单测（含Robolectric SQLite测试）、Debug APK构建及APK校验/上传步骤全部成功。测试夹具按 `account_id + role_name` 查询真实 `role_id`，不再依赖 `last_insert_rowid()`。这只关闭自动化测试验证，不代表队伍掉落实机端到端验收完成。
 - **边界**：掉落账本和库存都存于同一SQLite数据库，但当前分属不同事务：先持久化掉落记录，再以稳定grantKey发放库存，最后标记账本granted。崩溃后重试依靠grantKey幂等，设计上可避免重复发奖；仍需补充事务边界故障注入/进程重启测试，验证各崩溃点的恢复行为。
 
 - 补充进程重启恢复集成测试：模拟背包事务已提交、`SharedDropLedger.granted` 尚未保存时退出；重启后从 `server_data` 恢复掉落记录，使用相同 `monster-drop:<id>` 凭证重试，必须返回空变更且背包数量不变，再持久化 granted 状态。该测试等待当前CI验证。
