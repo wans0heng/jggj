@@ -2050,7 +2050,6 @@ class GameTcpProtocolServer(
                                     int32(2, sn)
                                     int32(3, count)
                                     int32(7, 1)
-                                    int32(11, item.optInt("Quality", 0))
                                 })
                             }
                             // The source DMail contract has no copper field. Copper-only
