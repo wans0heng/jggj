@@ -19,6 +19,25 @@ class PartyLedgerTest {
         assertEquals(200L, restored.nextLootRecipient(team.id))
     }
 
+    @Test fun roundRobinPeekDoesNotAdvanceUntilExpectedRecipientIsCommitted() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(205, 0, 1, 99, "loot-preview")!!
+        ledger.join(team.id, 206)
+        ledger.join(team.id, 207)
+        ledger.updateSettings(team.id, 205, null, null, null, null, null, null, null, 1)
+
+        assertEquals(205L, ledger.peekNextLootRecipient(team.id))
+        assertEquals(205L, ledger.peekNextLootRecipient(team.id))
+        assertFalse(ledger.advanceLootCursor(team.id, 206L))
+        assertEquals(205L, ledger.peekNextLootRecipient(team.id))
+        assertTrue(ledger.advanceLootCursor(team.id, 205L))
+        assertEquals(206L, ledger.peekNextLootRecipient(team.id))
+        assertTrue(ledger.rollbackLootCursor(team.id, 205L))
+        assertEquals(205L, ledger.peekNextLootRecipient(team.id))
+        assertTrue(ledger.advanceLootCursor(team.id, 205L))
+        assertEquals(206L, ledger.peekNextLootRecipient(team.id))
+    }
+
     @Test fun roundRobinLootCursorAdaptsToMembershipChangesWithoutInvalidRecipient() {
         val ledger = PartyLedger.decode(null)
         val team = ledger.create(210, 0, 1, 99, "loot-membership")!!

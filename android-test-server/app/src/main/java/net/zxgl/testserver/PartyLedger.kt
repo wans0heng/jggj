@@ -222,14 +222,37 @@ internal class PartyLedger private constructor(
         return MembershipSnapshot(team.id, team.leaderId, team.members.toList())
     }
 
-    /** Assigns the next round-robin loot recipient using the current ordered member list. */
-    @Synchronized fun nextLootRecipient(teamId: Long): Long? {
+    /** Returns the next round-robin recipient without consuming the cursor. */
+    @Synchronized fun peekNextLootRecipient(teamId: Long): Long? {
         val team = teams.firstOrNull { it.id == teamId && it.pickFlag == PICK_FLAG_ROUND_ROBIN } ?: return null
         if (team.members.isEmpty()) return null
+        return team.members[Math.floorMod(team.lootCursor, team.members.size)]
+    }
+
+    /** Commits one assignment only if the expected role is still next in line. */
+    @Synchronized fun advanceLootCursor(teamId: Long, expectedRoleId: Long): Boolean {
+        val team = teams.firstOrNull { it.id == teamId && it.pickFlag == PICK_FLAG_ROUND_ROBIN } ?: return false
+        if (team.members.isEmpty()) return false
         val index = Math.floorMod(team.lootCursor, team.members.size)
-        val recipient = team.members[index]
+        if (team.members[index] != expectedRoleId) return false
         team.lootCursor = (index + 1) % team.members.size
-        return recipient
+        return true
+    }
+
+    /** Rolls back the most recent assignment when its persistence fails. */
+    @Synchronized fun rollbackLootCursor(teamId: Long, assignedRoleId: Long): Boolean {
+        val team = teams.firstOrNull { it.id == teamId && it.pickFlag == PICK_FLAG_ROUND_ROBIN } ?: return false
+        if (team.members.isEmpty()) return false
+        val previousIndex = Math.floorMod(team.lootCursor - 1, team.members.size)
+        if (team.members[previousIndex] != assignedRoleId) return false
+        team.lootCursor = previousIndex
+        return true
+    }
+
+    /** Assigns and consumes the next round-robin recipient. */
+    @Synchronized fun nextLootRecipient(teamId: Long): Long? {
+        val recipient = peekNextLootRecipient(teamId) ?: return null
+        return if (advanceLootCursor(teamId, recipient)) recipient else null
     }
 
     @Synchronized fun encode(): String {

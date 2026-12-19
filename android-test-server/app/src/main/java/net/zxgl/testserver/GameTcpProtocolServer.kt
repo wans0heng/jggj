@@ -523,34 +523,52 @@ class GameTcpProtocolServer(
                     val itemSn = reward.itemSn
                     val itemCount = reward.itemCount
                     val dropId = synchronized(sharedDropLedgerLock) { sharedDropLedger.allocateDropId() }
-                    val ownership = synchronized(partyLedgerLock) {
+                    val (ownership, dropRecord) = synchronized(partyLedgerLock) {
                         val team = partyLedger.teamFor(roleId)
-                        when {
+                        val roundRobin = team?.pickFlag == PartyLedger.PICK_FLAG_ROUND_ROBIN
+                        val assignedRoleId = if (roundRobin) {
+                            partyLedger.peekNextLootRecipient(team!!.id) ?: roleId
+                        } else {
+                            roleId
+                        }
+                        val ownership = when {
                             team == null -> DropOwnership(0L, PartyLedger.PICK_FLAG_FREE, roleId, listOf(roleId))
-                            team.pickFlag == PartyLedger.PICK_FLAG_ROUND_ROBIN -> {
-                                val assigned = partyLedger.nextLootRecipient(team.id) ?: roleId
-                                persistPartyLedger()
-                                DropOwnership(team.id, team.pickFlag, assigned, team.members.toList())
-                            }
+                            roundRobin -> DropOwnership(
+                                team.id, team.pickFlag, assignedRoleId, team.members.toList()
+                            )
                             else -> DropOwnership(
                                 team.id, PartyLedger.PICK_FLAG_FREE, roleId, team.members.toList()
                             )
                         }
-                    }
-                    val dropRecord = synchronized(sharedDropLedgerLock) {
-                        val created = sharedDropLedger.create(
-                            requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
-                            itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
-                            teamId = ownership.teamId, pickFlag = ownership.pickFlag,
-                            eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
-                            assignedRoleId = ownership.assignedRoleId,
-                            itemQuality = reward.quality, overlap = reward.overlap,
-                            dropX = monsterPositionAtDeath?.x ?: spawn.x,
-                            dropY = spawn.y,
-                            dropZ = monsterPositionAtDeath?.z ?: spawn.z
-                        ) ?: error("duplicate or invalid shared drop record: $dropId")
-                        persistSharedDropLedger()
-                        created
+                        // Persist the drop before consuming the party cursor. A failed create/save
+                        // must not skip the member who was next in the round-robin order.
+                        val created = synchronized(sharedDropLedgerLock) {
+                            val record = sharedDropLedger.create(
+                                requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
+                                itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
+                                teamId = ownership.teamId, pickFlag = ownership.pickFlag,
+                                eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
+                                assignedRoleId = ownership.assignedRoleId,
+                                itemQuality = reward.quality, overlap = reward.overlap,
+                                dropX = monsterPositionAtDeath?.x ?: spawn.x,
+                                dropY = spawn.y,
+                                dropZ = monsterPositionAtDeath?.z ?: spawn.z
+                            ) ?: error("duplicate or invalid shared drop record: $dropId")
+                            persistSharedDropLedger()
+                            record
+                        }
+                        if (roundRobin) {
+                            check(partyLedger.advanceLootCursor(team!!.id, assignedRoleId)) {
+                                "round-robin loot cursor changed before commit"
+                            }
+                            try {
+                                persistPartyLedger()
+                            } catch (error: Exception) {
+                                partyLedger.rollbackLootCursor(team.id, assignedRoleId)
+                                throw error
+                            }
+                        }
+                        ownership to created
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropRecord))
                     broadcastSceneDrop(dropRecord, spawn)
