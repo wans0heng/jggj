@@ -48,6 +48,17 @@ class ClientGatewayLoginParametersTest {
     }
 
     @Test
+    fun rejectsNonNumericOrNonSixDigitUid() {
+        listOf("abc123", "12345", "1234567", "12-456").forEach { uid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                ClientGatewayProtocol.parseLoginParameters(
+                    mapOf("username" to listOf("player_01"), "password" to listOf("correct#123"), "uid" to listOf(uid))
+                )
+            }
+        }
+    }
+
+    @Test
     fun rejectsMalformedUidAndInvalidCredentialsShape() {
         assertThrows(IllegalArgumentException::class.java) {
             ClientGatewayProtocol.parseLoginParameters(
