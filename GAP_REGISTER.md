@@ -80,7 +80,7 @@
 ### GAP-006 — 战斗伤害、技能效果、死亡/复活规则
 - **C#依据**：`ZxGame/Combat.cs`、`Scene.cs`、`Equip.cs`、`GameConf.cs`。
 - **Kotlin对应**：`GameTcpProtocolServer.kt`、`MagicCatalog.kt`、`MagicCostCatalog.kt`、`EquipmentAttributeCatalog.kt`。
-- **现状**：基础施法、怪物共享HP/AI、部分技能攻击、玩家受伤/死亡/复活已有实现。原版 C# 注释与实际伤害语句存在差异；当前配置防御映射属于额外配置驱动实现，不得误称为原版实际公式。技能效果、职业/状态修正、完整装备攻防仍未验收。
+- **现状**：基础施法、每TCP会话独立的怪物HP/死亡/重生/AI、部分技能攻击、玩家受伤/死亡/复活已有实现。原版 C# 注释与实际伤害语句存在差异；当前配置防御映射属于额外配置驱动实现，不得误称为原版实际公式。技能效果、职业/状态修正、完整装备攻防仍未验收。
 - **验收**：按 C# 执行代码而非注释建立公式对照；每类技能、怪物攻击、死亡/复活分别测试。
 
 ### GAP-007 — 怪物真实掉落与奖励配置链
@@ -134,7 +134,7 @@
 ### GAP-015 — 双客户端同屏与共享世界专项验收
 - **C#依据**：`Scene.cs`、`MoveState.cs`、`Combat.cs`。
 - **Kotlin对应**：`ScenePeerProtocol.kt`、`MoveSyncProtocol.kt`、`GameTcpProtocolServer.kt`。
-- **现状**：服务端共享怪物状态、同屏广播、在线玩家/怪物视野登记已有实现；仍缺两台客户端或双实例专项验证，部分竞态风险需持续审计。
+- **现状**：玩家角色同屏广播、在线玩家/怪物视野登记已有实现；怪物HP/死亡/重生/AI按原版C# Session.Mon/Session.Hp语义隔离于每个TCP会话，不是共享世界怪物。仍缺两台客户端或双实例专项验证，部分竞态风险需持续审计。
 - **验收**：双角色移动、进入/离开视野、怪物死亡/重生、受击/复活、断线重连测试。
 
 ### GAP-016 — 跨设备网络连接
@@ -429,3 +429,14 @@
 - 代码提交：`ccc4821a4ef93222bdaeba20738641ec773563d4`、`0ede07bbec4252f182029d442c531d4e8ac97ba1`、`9a242b1c956d9c7eee6ecf580bc7dcd9b60b8355`、`6ba7a04d`、`2c66ffbc45c23ca6927344d3c608c9436ed66bde`、`808e126450c737aec9c044d535e1a1527e9d1030`。
 - 验证：`9a242b1c` 的Android CI与签名APK workflow均成功；`6ba7a04d` 的签名APK workflow成功，但对应CI被后续提交取消；最新协议合同测试提交 `808e1264` 的CI/APK run需以其自身Actions最终状态为准。无原版APK真机验收。
 - 尚存边界：MailTimes原始字段注释为“今日帮邮已发次数”，源码中可见递增但未找到每日重置/次数限制实现，因此没有自行增加重置逻辑；帮派日志31646/31647事件contentId来源仍无证据；GM邮件入口仍未实现。
+
+
+## 2026-12-20：怪物会话状态并发安全与原版语义复核
+
+- 本轮重新扫描 `源码.zip`：7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 重新检查 `源码/ZxGame/Scene.cs` 的 `SendMonsters/TickSession/RespawnMonster` 和 `源码/ZxGame/Combat.cs::HandleCast`：原版每个 `Session` 保存自己的 `Monsters/Mon/Hp`；怪物伤害、死亡与重生消息只发送当前socket。离开视距时删除该session对应的Mon/Hp；重生延迟为25000ms；满血公式为60+(level-1)*30。
+- Kotlin对应 `GameTcpProtocolServer.kt`：`monsterHp`、`deadMonsterIds`、`monsterRespawnAt`、`monsterAiStates` 均在TCP会话worker内；玩家A击杀不会直接改写玩家B会话的怪物状态。该行为忠实匹配当前C#源逻辑，但不等于共享世界MMO怪物模型。
+- 并发修复：`monsterAiStates` 从普通MutableMap改为ConcurrentHashMap，避免AI线程与会话处理线程并发增删时发生容器级竞态。注意State内部可变字段仍需持续审计；ConcurrentHashMap本身不自动保证State对象字段的原子性。
+- 提交：`24cc1d05592520b62785c4da1780ea72d30ce2df`（fix: make per-session monster AI state concurrency-safe）。
+- 验证：该提交触发Android CI run `50535525085` 与签名APK run `50535525108`；本记录更新时均在运行中，CI协议合同及Web注册回归步骤已成功，完整单测/APK步骤尚未结束。此前提交 `0f9f9df` 的CI和APK构建均成功。尚无双客户端实机验收。
+- 更正：GAP-006与GAP-015中“怪物共享HP/AI/共享怪物状态”的旧描述不准确，已改为每TCP会话独立怪物状态；玩家角色的同屏广播仍然是共享的。
