@@ -1125,3 +1125,15 @@
 - SysConf类型已由TypeDefIndex 8507确认；第二槽位类名/字段名和GAME_RES_URL初始化者仍未解析。
 - 报告 `analysis/2026-12-19-sysconf-typeinfo-global-xrefs-run27.md`。
 - 未做登录、设备、APK构建或部署。
+
+
+### 2026-12-19：临时账号 + 密码 + UID 登录适配
+- 按用户临时要求，网关 POST /login 与 /game/login alias 改为严格要求 username、password、uid 三字段；不允许缺失、重复或额外字段。
+- 密码仍必须通过已有 PBKDF2-HMAC-SHA256 verifier；UID只与服务端账号记录中已绑定的 client_uid 精确比较，不用于查找/创建账号。验证通过后才签发短期票据。
+- /roleList 仍只接受 Bearer 短期票据；未恢复 UID-only、测试登录或任意UID回退。
+- 新增 ClientGatewayLoginParametersTest.kt，覆盖正确三字段、缺失UID、未知字段、重复UID、非法UID及无效账号/密码字段。
+- 关键限制：当前网页注册 GameDatabase.registerWebAccount() 仍将 client_uid 设置为 web:<username>，并未完成真实游戏/SDK UID可信绑定。因此新注册账号输入真实客户端UID会被拒绝，直到管理员可信映射完成；不能让用户自行声明UID作为归属证明。
+- GitHub提交：网关逻辑 8a930a838d2b694bf5a5eb869d70f725c0e945cc；回归测试 09cfdaf6eaba04fc58cb7bfc245a490d9ace4abd；旧解析器同步 8f94de0b5ba531438a026eb3ba2b20b26bf9d35b；本报告提交 99978906d48d376ade184bcc3a04232f57b660a8。
+- Actions：Android Test Server CI run 50454032280；Build Android Test Server App run 50454032355（报告创建时尚未完成）。
+- 当前仓库未跟踪原始 .cs 文件，本轮未声称完成新的C#逐行对照。未执行真实登录、设备测试、APK安装或部署。
+- 报告：analysis/2026-12-19-temporary-username-password-uid-login-adaptation.md
