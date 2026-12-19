@@ -1519,6 +1519,44 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /**
+     * Atomically persists all union-mail recipient mailboxes and the union MailTimes counter.
+     * The caller sends live socket notifications only after this transaction succeeds.
+     */
+    fun commitUnionMailDelivery(
+        unionJson: String,
+        recipientMailboxes: Map<Long, String>
+    ): Boolean {
+        if (unionJson.length > 256_000 || recipientMailboxes.size > 500 ||
+            recipientMailboxes.any { (roleId, mailbox) ->
+                roleId <= 0L || mailbox.length > 256_000
+            }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            recipientMailboxes.forEach { (roleId, mailbox) ->
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("data_key", "mail")
+                    put("value", mailbox)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "unions")
+                put("value", unionJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun deliverUnionAuctionOutboxToMail(roleId: Long, nowSeconds: Long): Int {
         if (roleId <= 0L || nowSeconds <= 0L) return 0
         val db = writableDatabase
