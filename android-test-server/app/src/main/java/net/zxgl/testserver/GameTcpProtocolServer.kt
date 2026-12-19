@@ -270,6 +270,8 @@ class GameTcpProtocolServer(
     private val database = GameDatabase(context)
     private val securitiesTradeLock = Any()
     private val unionMembershipLock = Any()
+    private val partyLedgerLock = Any()
+    private val partyLedger by lazy { PartyLedger.decode(database.loadServerData("parties")) }
     private val unionMailLock = Any()
     private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
@@ -803,6 +805,11 @@ class GameTcpProtocolServer(
                     val messageId = uint32(header, 0).toInt()
                     val payload = readExact(input, (frameLength - HEADER_SIZE).toInt())
                     ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
+                    val partyRoleId = activeRoleId
+                    if (partyRoleId != null && isPartyMessage(messageId)) {
+                        handlePartyMessage(messageId, payload, partyRoleId, output)
+                        continue
+                    }
                     when (messageId) {
                         CS_LOGIN -> {
                             // Local passwordless test mode: use the same installation-bound
@@ -848,7 +855,7 @@ class GameTcpProtocolServer(
                                         send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(
                                             role, currentSceneSn, currentX, currentY, currentZ,
                                             currentHp, maxHp, currentMp, maxMp, currentXp,
-                                            expForLevel(currentLevel).toFloat(), changeType = 9
+                                            expForLevel(currentLevel).toFloat(), changeType = 9, teamId = partyLedger.teamFor(roleId)?.id ?: 0L
                                         ))
                                         refreshSceneMonsters()
                                         publishPeerState(roleId)?.let { broadcastPeerEnter(it) }
@@ -1043,7 +1050,7 @@ class GameTcpProtocolServer(
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
-                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat()))
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
                                 // NPCs in this scene are client-local (spawnCause=5); send the
                                 // initial server-owned monster view before restoring the saved
                                 // position, matching Login.cs -> SendMonsters -> 60010.
@@ -1071,6 +1078,7 @@ class GameTcpProtocolServer(
                                 publishPeerState(role.id)?.let { broadcastPeerEnter(it) }
                                 database.ensureWelcomeMail(role.id, System.currentTimeMillis() / 1000L)
                                 sendMailList(role.id, output)
+                                sendPartyPanel(role.id)
                             }
                         }
                         CS_REVIVE -> {
@@ -2202,6 +2210,190 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "邮件列表推送：roleId=$roleId count=${mails.length()} auctionDelivered=$delivered")
     }
 
+
+    private fun isPartyMessage(id: Int): Boolean = id in setOf(
+        30601, 30603, 30605, 30607, 30611, 30616, 30618, 30626, 30628, 30647, 30666, 30672, 30696
+    )
+
+    private fun persistPartyLedger() {
+        check(database.saveServerData("parties", partyLedger.encode())) { "party ledger persistence failed" }
+    }
+
+    private fun partyMemberPayload(team: PartyLedger.Team, roleId: Long, index: Int): ByteArray {
+        val peer = onlinePeers[roleId]
+        val role = database.findRoleById(roleId)
+        val name = peer?.name ?: role?.name ?: "侠客$roleId"
+        val level = peer?.level ?: role?.level ?: 1
+        val profession = peer?.profession ?: role?.profession ?: 1
+        return Proto.message {
+            int64(1, team.id); int64(2, roleId); int32(3, level); string(4, name)
+            int32(9, index); int32(10, if (peer != null && !peer.socket.isClosed) 1 else 0)
+            float32(13, peer?.hp ?: 150f); float32(14, peer?.maxHp ?: 150f); int32(15, profession)
+        }
+    }
+
+    private fun partyTeamInfo(team: PartyLedger.Team): ByteArray = Proto.message {
+        bytes(1, Proto.message {
+            int64(1, team.id); int64(2, team.leaderId); int32(4, team.goalSn); int32(5, 5)
+            int32(8, team.minLevel); int32(9, team.maxLevel); string(13, team.name)
+        })
+        team.members.forEachIndexed { index, roleId -> bytes(2, partyMemberPayload(team, roleId, index + 1)) }
+    }
+
+    private fun partyPanel(team: PartyLedger.Team?): ByteArray = Proto.message {
+        int64(1, team?.id ?: 0L)
+        team?.members?.forEachIndexed { index, roleId -> bytes(2, partyMemberPayload(team, roleId, index + 1)) }
+    }
+
+    private fun sendPartyPanel(roleId: Long) {
+        val team = synchronized(partyLedgerLock) { partyLedger.teamFor(roleId) }
+        val payload = partyPanel(team)
+        onlinePeers[roleId]?.let { peer ->
+            try { send(peer.output, 30697, payload) } catch (_: Exception) { }
+        }
+    }
+
+    private fun pushPartyPanel(team: PartyLedger.Team?) {
+        if (team == null) return
+        val payload = partyPanel(team)
+        team.members.forEach { roleId ->
+            onlinePeers[roleId]?.let { peer ->
+                try { send(peer.output, 30697, payload) } catch (_: Exception) { }
+            }
+        }
+    }
+
+    private fun sendPartyToRole(roleId: Long, messageId: Int, payload: ByteArray) {
+        onlinePeers[roleId]?.let { peer -> try { send(peer.output, messageId, payload) } catch (_: Exception) { } }
+    }
+
+    private fun handlePartyMessage(messageId: Int, payload: ByteArray, roleId: Long, output: OutputStream) {
+        synchronized(partyLedgerLock) {
+            when (messageId) {
+                30601 -> {
+                    val team = partyLedger.create(roleId,
+                        (Proto.readVarintField(payload, 2) ?: 0L).toInt(),
+                        (Proto.readVarintField(payload, 3) ?: 1L).toInt(),
+                        (Proto.readVarintField(payload, 4) ?: 99L).toInt(),
+                        Proto.readStringField(payload, 8).orEmpty().ifBlank { "队伍" })
+                    if (team != null) persistPartyLedger()
+                    send(output, 30602, Proto.message {
+                        int32(1, if (team == null) 1 else 0)
+                        if (team != null) bytes(2, partyTeamInfo(team))
+                        bool(3, Proto.readVarintField(payload, 6) == 1L)
+                    })
+                    pushPartyPanel(team)
+                }
+                30603, 30672 -> {
+                    val ids = if (messageId == 30603)
+                        ProtoWireRuntime.repeatedInt64(ProtoWireRuntime.decode(payload), 1)
+                    else listOf(Proto.readVarintField(payload, 1) ?: 0L)
+                    val applied = mutableListOf<Long>()
+                    ids.forEach { id ->
+                        if (partyLedger.apply(id, roleId) != null) applied.add(id)
+                    }
+                    if (applied.isNotEmpty()) persistPartyLedger()
+                    send(output, 30604, Proto.message {
+                        int32(1, 0); applied.forEach { int64(2, it) }
+                    })
+                    applied.forEach { id ->
+                        val leader = partyLedger.team(id)?.leaderId ?: 0L
+                        sendPartyToRole(leader, 30654, Proto.message {
+                            bytes(1, Proto.message {
+                                int64(1, roleId)
+                                string(2, onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name.orEmpty())
+                                int32(3, onlinePeers[roleId]?.level ?: database.findRoleById(roleId)?.level ?: 1)
+                                int32(4, onlinePeers[roleId]?.profession ?: database.findRoleById(roleId)?.profession ?: 1)
+                            })
+                        })
+                    }
+                }
+                30607 -> {
+                    val applicant = Proto.readVarintField(payload, 1) ?: 0L
+                    val agree = Proto.readVarintField(payload, 2) == 1L
+                    val team = partyLedger.teamFor(roleId)
+                    val updated = if (team != null) partyLedger.approve(team.id, roleId, applicant, agree) else null
+                    if (updated != null) persistPartyLedger()
+                    send(output, 30608, Proto.message { int32(1, if (updated == null) 1 else 0); int64(2, applicant) })
+                    if (updated != null && agree && applicant in updated.members) {
+                        sendPartyToRole(applicant, 30661, Proto.message { bytes(1, partyTeamInfo(updated)) })
+                        pushPartyPanel(updated)
+                    }
+                }
+                30611 -> {
+                    val invited = Proto.readVarintField(payload, 1) ?: 0L
+                    val team = partyLedger.teamFor(roleId)
+                    val inviteeTeam = partyLedger.teamFor(invited)
+                    send(output, 30612, Proto.message {
+                        int32(1, if (team == null || inviteeTeam != null || team.members.size >= 5) 1 else 0)
+                        int64(2, invited)
+                        string(3, onlinePeers[invited]?.name ?: database.findRoleById(invited)?.name.orEmpty())
+                    })
+                    if (team != null && inviteeTeam == null)
+                        sendPartyToRole(invited, 30610, Proto.message { int32(1, 0); int32(2, 1); int64(4, team.id) })
+                }
+                30616 -> {
+                    val teamId = Proto.readVarintField(payload, 1) ?: 0L
+                    val agree = Proto.readVarintField(payload, 2) == 1L
+                    val team = if (agree) partyLedger.join(teamId, roleId) else partyLedger.team(teamId)
+                    if (agree && team != null) persistPartyLedger()
+                    send(output, 30617, Proto.message { int32(1, if (team == null) 1 else 0); int64(2, teamId); bool(3, agree) })
+                    if (agree && team != null) {
+                        sendPartyToRole(roleId, 30661, Proto.message { bytes(1, partyTeamInfo(team)) })
+                        pushPartyPanel(team)
+                    }
+                }
+                30618 -> {
+                    val old = partyLedger.teamFor(roleId)
+                    val updated = partyLedger.leave(roleId)
+                    persistPartyLedger()
+                    val leader = updated?.leaderId ?: 0L
+                    val body = Proto.message { int32(1, 0); int64(2, roleId); int64(3, leader); int32(4, 0) }
+                    old?.members?.forEach { sendPartyToRole(it, 30619, body) }
+                    send(output, 30619, body)
+                    pushPartyPanel(updated)
+                }
+                30626 -> {
+                    val kicked = Proto.readVarintField(payload, 1) ?: 0L
+                    val before = partyLedger.teamFor(roleId)
+                    val updated = partyLedger.kick(roleId, kicked)
+                    if (updated != null || (before != null && partyLedger.teamFor(kicked) == null)) persistPartyLedger()
+                    val body = Proto.message { int32(1, 0); int64(2, kicked); int64(3, 0); int32(4, 2) }
+                    sendPartyToRole(kicked, 30619, body)
+                    before?.members?.filter { it != kicked }?.forEach { sendPartyToRole(it, 30619, body) }
+                    pushPartyPanel(updated)
+                }
+                30628 -> {
+                    val newLeader = Proto.readVarintField(payload, 1) ?: 0L
+                    val before = partyLedger.teamFor(roleId)
+                    val updated = partyLedger.transferLeadership(roleId, newLeader)
+                    if (updated != null) persistPartyLedger()
+                    if (updated != null) {
+                        val body = Proto.message { int64(1, newLeader); int64(2, roleId); int32(3, if (onlinePeers[roleId] != null) 1 else 0) }
+                        updated.members.forEach { sendPartyToRole(it, 30662, body) }
+                        pushPartyPanel(updated)
+                    }
+                }
+                30647 -> {
+                    val goal = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                    val teams = partyLedger.allTeams().filter { goal == 0 || it.goalSn == goal }
+                    send(output, 30648, Proto.message {
+                        int32(1, goal); teams.forEach { bytes(2, partyTeamInfo(it)) }
+                    })
+                }
+                30605 -> send(output, 30606, Proto.message { int32(1, 0) })
+                30666 -> {
+                    val target = Proto.readVarintField(payload, 1) ?: 0L
+                    val team = partyLedger.teamFor(target)
+                    val applied = team?.let { partyLedger.apply(it.id, roleId) }
+                    if (applied != null) persistPartyLedger()
+                    send(output, 30604, Proto.message { int32(1, if (applied == null) 1 else 0); if (applied != null) int64(2, applied.id) })
+                }
+                30696 -> send(output, 30697, partyPanel(partyLedger.teamFor(roleId)))
+            }
+        }
+    }
+
     private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>) {
         onlinePeers.remove(roleId) // the previous connection is no longer a visible scene peer
         onlineMonsterViews[roleId] = monsterView
@@ -3249,7 +3441,8 @@ class GameTcpProtocolServer(
         maxMp: Float,
         xp: Float,
         maxXp: Float,
-        changeType: Int = 1
+        changeType: Int = 1,
+        teamId: Long = 0L
     ): ByteArray {
         // Field layout follows the supplied C# Build60001.BuildEnterScene implementation.
         val spawn = Proto.message {
@@ -3296,7 +3489,7 @@ class GameTcpProtocolServer(
         }
         val sceneRoleStruct = Proto.message {
             bytes(1, sceneObject)
-            int32(2, 0) // teamId
+            int64(2, teamId)
             bytes(6, scHumanModel(roleData.id))
             int32(9, 0) // power
             int32(13, 1) // EPKMode.PEACE
