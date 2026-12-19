@@ -70,3 +70,9 @@ CI通过只证明自动化测试和构建成功，不证明原版客户端已完
 提交：`5ea952ec5411f2a4f063e5434a5139af6e34332b`。
 
 这项修改不改变 GET 登录协议行为；仅让下一次运行日志能够区分“请求抵达并返回HTTP 200”与“业务ret=0/ret=1”。当前GET仍是隔离测试环境的UID免票据模式。
+
+## 原版 GET query 兼容回归
+
+- `ClientGatewayLoginParametersTest.kt` 增加历史客户端 GET query 测试：包含 serviceId、六位UID、version 和可选 SDK token 时，UID参数解析仍通过。
+- 测试只验证旧请求形状兼容；当前私人测试网关按用户要求暂时关闭票据校验，不代表 SDK token 被验证或可信。
+- 测试提交：`dd10917233b0acb811da69e7b663ebdec6bcce5c`。
