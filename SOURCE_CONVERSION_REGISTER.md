@@ -203,3 +203,14 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 代码提交：`f495fa025f557f2a86c771dca25f2a5b4a78f553`（数据库版本20/outbox）；`ef6f58f0d35f33d7d244f708cb0a4a8060f70c1c`（列表惰性结算）；`9824350e4454e2a2161d4e12767337dc0a98e9f5`（结算断言）。
 - 重要限制：outbox 已持久化且幂等，但当前Kotlin服务端尚无30401/30404完整邮件箱和附件领取handler，因此不能称“邮件已发到客户端”或“物品已交付”。后续需将outbox消费者接入Mail.cs邮箱协议，并将领取与背包入库做原子事务。
 - 验证状态：本批提交后的CI/APK构建尚待Actions结果；无原版APK真机验收。
+
+
+## 2026-12-20：拍卖发货队列接入原版邮箱查询
+
+- 复核原始 `源码/ZxGame/Mail.cs` 与协议消息：30408请求邮件列表、30401响应；30404领取附件/30405结果；30402已读/30411；30406删除/30407。原始MailEntry字段包括Id/Date/EndTime/Copper/Type/MailType/From/Title/Content/Read/Claimed/Items，拍卖邮件标题“帮派拍卖成交”、type=1、30天有效。
+- 新增 `GameDatabase.deliverUnionAuctionOutboxToMail`：在同一SQLite事务中把未投递outbox行追加到角色 `role_data(mail)` 邮箱JSON，并标记outbox完成；事务失败时两者一起回滚。邮件附件按Mail.cs Items字段保存。
+- TCP新增30408处理：先将该角色拍卖outbox投递到mail，再按原版SCQueryMails/DMailInfo/DMail字段结构回30401；邮件分组、状态、附件和时间均从持久化邮箱读取。
+- 代码提交：`5b57b64860a588fd85a72cf6bfe6cb6221849fb6`（原子写入邮箱）；`afad540b44b40ab6c44190fafec74a6268b37ef6`（30408/30401邮件查询）。
+- 尚未完成：30404领取附件/30405回包、30402已读、30406删除；物品附件领取尚未原子写入背包，因此不能声称邮件完整功能或物品领取完成。还需对照原版GiveItem/GrantMoney的背包叠加、容量、品质与货币行为实现事务化领取。
+- 源码复扫仍为7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 本轮CI/APK构建需以最新Actions结果为准，原版APK真机未验收。
