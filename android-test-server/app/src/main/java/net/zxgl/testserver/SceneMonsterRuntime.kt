@@ -1,0 +1,103 @@
+package net.zxgl.testserver
+
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * One authoritative monster state per (sceneSn, spawnSn).
+ * View subscriptions belong to TCP sessions; HP/death/respawn/AI do not.
+ */
+internal class SceneMonsterRuntime {
+    internal data class Key(val sceneSn: Int, val spawnSn: Long)
+
+    internal data class Snapshot(
+        val sceneSn: Int,
+        val spawnSn: Long,
+        val hp: Float,
+        val maxHp: Float,
+        val dead: Boolean,
+        val respawnAtMs: Long
+    )
+
+    internal data class DamageResult(
+        val beforeHp: Float,
+        val hp: Float,
+        val killedNow: Boolean
+    )
+
+    internal data class Spawn(
+        val sceneSn: Int,
+        val spawnSn: Long,
+        val level: Int,
+        val homeX: Float,
+        val homeZ: Float
+    )
+
+    private class Entry(spawn: Spawn) {
+        val maxHp = 60f + maxOf(0, spawn.level - 1) * 30f
+        var hp = maxHp
+        var dead = false
+        var respawnAtMs = 0L
+        val ai = MonsterAiPolicy.State(spawn.homeX, spawn.homeZ, spawn.homeX, spawn.homeZ)
+    }
+
+    private val entries = ConcurrentHashMap<Key, Entry>()
+
+    fun ensure(spawn: Spawn, nowMs: Long): Snapshot {
+        val key = Key(spawn.sceneSn, spawn.spawnSn)
+        val entry = entries.computeIfAbsent(key) { Entry(spawn) }
+        return synchronized(entry) { entry.snapshot(spawn) }
+    }
+
+    fun snapshot(sceneSn: Int, spawnSn: Long): Snapshot? {
+        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        return synchronized(entry) { entry.snapshot(sceneSn, spawnSn) }
+    }
+
+    fun damage(sceneSn: Int, spawnSn: Long, amount: Float, nowMs: Long, respawnDelayMs: Long = 25_000L): DamageResult? {
+        if (!amount.isFinite() || amount <= 0f) return null
+        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        return synchronized(entry) {
+            if (entry.dead || entry.hp <= 0f) return@synchronized null
+            val before = entry.hp
+            entry.hp = maxOf(0f, before - amount)
+            val killed = entry.hp <= 0f
+            if (killed) {
+                entry.dead = true
+                entry.respawnAtMs = nowMs + respawnDelayMs
+            }
+            DamageResult(before, entry.hp, killed)
+        }
+    }
+
+    /** Returns true exactly once when a dead monster becomes alive again. */
+    fun respawnIfDue(sceneSn: Int, spawnSn: Long, nowMs: Long): Snapshot? {
+        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        return synchronized(entry) {
+            if (!entry.dead || entry.respawnAtMs <= 0L || nowMs < entry.respawnAtMs) {
+                return@synchronized null
+            }
+            entry.dead = false
+            entry.hp = entry.maxHp
+            entry.respawnAtMs = 0L
+            entry.ai.x = entry.ai.homeX
+            entry.ai.z = entry.ai.homeZ
+            entry.ai.aggro = false
+            entry.ai.nextAttackAtMs = 0L
+            entry.ai.nextActionAtMs = nowMs
+            entry.snapshot(sceneSn, spawnSn)
+        }
+    }
+
+    fun aiState(sceneSn: Int, spawnSn: Long): MonsterAiPolicy.State? =
+        entries[Key(sceneSn, spawnSn)]?.ai
+
+    fun snapshots(sceneSn: Int): List<Snapshot> = entries.entries
+        .filter { it.key.sceneSn == sceneSn }
+        .mapNotNull { (key, entry) -> synchronized(entry) { entry.snapshot(key.sceneSn, key.spawnSn) } }
+
+    private fun Entry.snapshot(spawn: Spawn) =
+        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs)
+
+    private fun Entry.snapshot(sceneSn: Int, spawnSn: Long) =
+        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs)
+}
