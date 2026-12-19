@@ -191,6 +191,6 @@
 - 调用链：`Scene.cs` 传送时先 `SavePosition` 再 `SaveScene`；`Scene.cs` 移动停止和 `Program.cs` 断线保存只写位置；`AutoSave.cs` 定时保存也只写位置。登录 `Login.cs` 先独立恢复场景，再独立判断位置是否有效。
 - Kotlin修改：`GameDatabase.kt` 增加 `getSceneSn/saveScene`，调整 `getPosition/savePosition` 与 C# 一致；位置无效判断沿用 x/z 条件；`GameTcpProtocolServer.kt` 登录分别读取场景和位置，所有移动/复活/断线坐标写入移除 scene 参数。
 - 回归测试：新增 `RolePositionSemanticsTest.kt`，覆盖原点无效、X/Z 单独非零有效。
-- 代码提交：`75058a0c1478e03df89b67ecc5bc462f74d278ef`（DB API）、`b26b56b3588ad0ba954fbd731ea0c3b7d02ccc63`（TCP接线）、`36a2cd78b3cae4929d48e298fb569ec361b75e97`（测试）、`47258d6c10bca59b385d3a12aaa37b976a98fb66`（测试断言修正）、`746fb08c63ded3e406e9e0b16f1a4ced1b56fc3a`（修正全部 SavePosition 调用签名）。
-- 验证：Android CI run `50467583669`，签名 APK run `50467583663`；检查时CI为queued、APK build为in_progress，尚未通过。无真机切场景/重启验证。
+- 代码提交：`75058a0c1478e03df89b67ecc5bc462f74d278ef`（DB API）、`b26b56b3588ad0ba954fbd731ea0c3b7d02ccc63`（TCP接线）、`36a2cd78b3cae4929d48e298fb569ec361b75e97`（测试）、`47258d6c10bca59b385d3a12aaa37b976a98fb66`（测试断言修正）、`746fb08c63ded3e406e9e0b16f1a4ced1b56fc3a`（修正全部 SavePosition 调用签名）、`d8f77928371ad17ad724ebf4530581539bf1c892`（补齐 C# 读取异常默认值回退）。
+- 验证：早期 Android CI run `50467583669`、签名 APK run `50467583663` 被后续 push 的新运行取代；当前 HEAD `d8f77928371ad17ad724ebf4530581539bf1c892` 对应 Android CI run `50467692326`（pending）、签名 APK run `50467692418`（in_progress），尚未通过。无真机切场景/重启验证。
 - 剩余：Kotlin场景切换业务入口仍未完整移植；`saveScene` 数据层API已就位，待切场景handler接线。GAP-003/GAP-004保持进行中。
