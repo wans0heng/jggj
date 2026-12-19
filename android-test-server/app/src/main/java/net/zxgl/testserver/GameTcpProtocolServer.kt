@@ -2267,7 +2267,7 @@ class GameTcpProtocolServer(
 
 
     private fun isPartyMessage(id: Int): Boolean = id in setOf(
-        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 61409
+        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 30620, 30629, 30630, 30667, 30669, 61409
     )
 
     private fun persistPartyLedger() {
@@ -2502,6 +2502,64 @@ class GameTcpProtocolServer(
                         party.members.filter { it != roleId }.forEach { sendPartyToRole(it, 30652, response) }
                         pushPartyPanel(updated)
                     }
+                }
+                30620 -> {
+                    // Source Party.cs: leader call; notify only currently-online teammates.
+                    val team = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    team?.members?.filter { it != roleId }?.forEach { memberId ->
+                        sendPartyToRole(memberId, 30622, Proto.message {
+                            string(1, onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name.orEmpty())
+                        })
+                    }
+                }
+                30630 -> {
+                    // Source Party.cs: member applies to become captain; leader receives 30632.
+                    val team = partyLedger.teamFor(roleId)
+                    val error = if (team == null || team.leaderId == roleId || team.members.size < 2) 1 else 0
+                    send(output, 30631, Proto.message { int32(1, error) })
+                    if (error == 0 && team != null) {
+                        sendPartyToRole(team.leaderId, 30632, Proto.message {
+                            int64(1, roleId)
+                            string(2, onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name.orEmpty())
+                        })
+                    }
+                }
+                30629 -> {
+                    // Source Party.cs: only the current leader can approve a current member.
+                    val applicant = Proto.readVarintField(payload, 1) ?: 0L
+                    val agree = Proto.readVarintField(payload, 2) == 1L
+                    val before = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = if (agree && before != null && applicant in before.members)
+                        partyLedger.transferLeadership(roleId, applicant) else null
+                    if (updated != null) {
+                        persistPartyLedger()
+                        val body = Proto.message {
+                            int64(1, applicant); int64(2, roleId)
+                            int32(3, if (onlinePeers[roleId] != null) 1 else 0)
+                        }
+                        updated.members.forEach { sendPartyToRole(it, 30662, body) }
+                        pushPartyPanel(updated)
+                    }
+                }
+                30667 -> {
+                    // Source Party.cs: start auto-match, response 30668{goalSn,startTime}.
+                    val requestedGoal = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                    val team = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = team?.let { partyLedger.setAutoMatch(it.id, roleId, true, requestedGoal) }
+                    if (updated != null) persistPartyLedger()
+                    send(output, 30668, Proto.message {
+                        int32(1, updated?.goalSn ?: requestedGoal)
+                        int32(2, (System.currentTimeMillis() / 1000L).toInt())
+                    })
+                }
+                30669 -> {
+                    // Source Party.cs: cancel auto-match; response echoes type and goal.
+                    val type = (Proto.readVarintField(payload, 1) ?: 1L).toInt()
+                    val goal = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                    val team = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = team?.let { partyLedger.setAutoMatch(it.id, roleId, false, null) }
+                    if (updated != null) persistPartyLedger()
+                    send(output, 30670, Proto.message { int32(1, type); int32(2, goal) })
                 }
                 30635 -> {
                     // Source Party.cs: CSTeamSettings request fields 1..4, 8..10;
