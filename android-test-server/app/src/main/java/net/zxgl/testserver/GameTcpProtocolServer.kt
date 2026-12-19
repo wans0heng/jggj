@@ -1258,18 +1258,15 @@ class GameTcpProtocolServer(
                                 val copper = database.getCurrency(roleId, 1103)
                                 val overlap = ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == row.itemSn }?.itemOverlap ?: 999
                                 val alreadyOwned = database.listInventory(roleId).filter { it.itemSn == row.itemSn }.sumOf { it.count.toLong() }
-                                if (copper >= cost && alreadyOwned + count.toLong() <= overlap.toLong() && database.addInventoryItem(
+                                val restoreChange = if (copper >= cost && alreadyOwned + count.toLong() <= overlap.toLong()) {
+                                    database.addInventoryItem(
                                         roleId, row.itemSn, count, quality = row.quality, overlap = overlap, bagType = 1, pageId = 0
-                                    ) != null
-                                ) {
+                                    )
+                                } else null
+                                if (restoreChange != null) {
                                     database.setCurrency(roleId, 1103, copper - cost)
                                     database.saveRoleData(roleId, "npc_shop", nextLedger.encode())
-                                    val restoredItem = database.listInventory(roleId).firstOrNull { it.itemSn == row.itemSn && it.quality == row.quality }
-                                    if (restoredItem != null) {
-                                        send(output, SC_ITEM_CHANGE, scItemChange(
-                                            GameDatabase.InventoryChange(restoredItem, isNew = false), from = 1
-                                        ))
-                                    }
+                                    send(output, SC_ITEM_CHANGE, scItemChange(restoreChange, from = 1))
                                     send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, copper - cost))
                                     send(output, SC_NPC_SHOP_RESTORE, ByteArray(0))
                                     ServerLog.add(context, "NPC赎回：roleId=$roleId itemId=$itemId count=$count cost=$cost")
