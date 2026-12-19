@@ -1228,7 +1228,7 @@ class GameTcpProtocolServer(
                                 bool(1, soldCount > 0)
                                 bytes(2, ByteArray(0))
                             })
-                            ServerLog.add(context, "NPC出售：roleId=$roleId requested=\${ids.size} success=$soldCount copper=+$totalCopper")
+                            ServerLog.add(context, "NPC出售：roleId=$roleId requested=${ids.size} success=$soldCount copper=+$totalCopper")
                         }
                         CS_NPC_SHOP_SALE_RECORDS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询NPC出售记录前尚未登录角色")
