@@ -9,7 +9,7 @@ class MonsterAiPolicyTest {
     @Test
     fun aggroChasesAtCappedHalfSecondSpeed() {
         val state = MonsterAiPolicy.State(0f, 0f, 0f, 0f)
-        val decision = MonsterAiPolicy.tick(state, 10f, 0f, 1_000L, 2f, 0f)
+        val decision = MonsterAiPolicy.tick(state, 7f, 0f, 1_000L, 2f, 0f)
         assertEquals(MonsterAiPolicy.Action.CHASE, decision.action)
         assertEquals(1.75f, decision.targetX, 0.001f)
         assertEquals(0f, decision.targetZ, 0f)
