@@ -501,3 +501,12 @@
 - 从原始 `源码/ZxGame/data/all_conf/conf_TeamTask.tsv` 提取真实三行目标定义（SN 1/2/3），加入Android assets `data/team_tasks.tsv`，推荐逻辑仅接受这些已验证目标；资源缺失时关闭推荐，不放宽过滤。
 - 提交：`1b9a4fa1910a292f35b1da052083754ac39998da`（31233）、`1847b079668c893084ec2950cf01f84a0824fc4c`（conf_TeamTask资产）、`1729e9431b8358504f47a6c59310c21643a67363`（30700/30701）、`96e3a14a3880256bfed511668746bc89fe496b79`（未登录保护）。
 - 待验证：本轮最新提交尚未通过新的完整CI/APK run；队伍掉落共享所有权/拾取分配仍未实现，队内分配策略不能擅自选定。
+
+
+## 2026-12-20：Party 申请列表 30605/30606 补齐
+
+- 复核原始 `源码/ZxGame/Party.cs`：30605 由队长查询自己的申请人列表，30606 响应字段为 f1=errCode、f2=repeated DHumanSummary；申请人条目通过 `HumanSummaryOf(roleId,name,level,profession)` 构造。
+- 复核原始 `源码/ZxGame/GameData.cs`：DHumanSummary字段1=serverId(当前单服值1)、2=humanId、3=level、4=name、9=profession。
+- Kotlin原处理仅返回30606 f1=0空列表，导致队长无法查看申请者。本次改为读取当前队伍账本中的 applicants，并按在线会话优先、角色数据库回退，逐个序列化完整DHumanSummary到30606 field2；无队伍或非队长仍返回成功空列表。
+- 代码提交：`6ca08b9822c27fb5575e14a94a19fc15588322c9`（feat: return real party application list）。
+- 验证状态：提交已触发Android CI与签名APK构建，等待本次HEAD的Actions最终结果；尚未原版客户端实机验证。
