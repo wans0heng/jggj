@@ -206,8 +206,6 @@ class PartyLedgerTest {
         assertFalse(130L in afterLeave.viceLeaders)
     }
 
-}
-
 
     @Test fun roundRobinLootFollowsOrderedMembersAndCursorSurvivesRestart() {
         val ledger = PartyLedger.decode(null)
@@ -228,3 +226,4 @@ class PartyLedgerTest {
         val updated = ledger.updateSettings(team.id, 150, null, null, null, null, null, null, null, 99)!!
         assertEquals(PartyLedger.PICK_FLAG_FREE, updated.pickFlag)
     }
+}
