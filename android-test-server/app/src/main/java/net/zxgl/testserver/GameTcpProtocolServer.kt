@@ -1047,6 +1047,8 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "登录位置恢复：roleId=${role.id} pos=($currentX,$currentY,$currentZ)")
                                 }
                                 publishPeerState(role.id)?.let { broadcastPeerEnter(it) }
+                                database.ensureWelcomeMail(role.id, System.currentTimeMillis() / 1000L)
+                                sendMailList(role.id, output)
                             }
                         }
                         CS_REVIVE -> {
@@ -1427,48 +1429,7 @@ class GameTcpProtocolServer(
                         }
                         CS_QUERY_MAILS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询邮件前尚未登录角色")
-                            val delivered = database.deliverUnionAuctionOutboxToMail(roleId, System.currentTimeMillis() / 1000L)
-                            val root = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
-                            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
-                            val byType = (0 until mails.length()).mapNotNull { mails.optJSONObject(it) }
-                                .groupBy { it.optInt("Type", 1) }.toSortedMap()
-                            send(output, 30401, Proto.message {
-                                byType.forEach { (type, rows) ->
-                                    bytes(1, Proto.message {
-                                        rows.forEach { mail ->
-                                            bytes(1, Proto.message {
-                                                val mailId = mail.optLong("Id", 0L)
-                                                int64(1, mailId)
-                                                string(2, mail.optString("From", ""))
-                                                int32(3, if (mail.optBoolean("Claimed", false)) 2 else if (mail.optBoolean("Read", false)) 1 else 0)
-                                                string(4, mail.optString("Title", ""))
-                                                string(5, mail.optString("Content", ""))
-                                                val attachments = mail.optJSONArray("Items") ?: org.json.JSONArray()
-                                                for (index in 0 until attachments.length()) {
-                                                    val item = attachments.optJSONObject(index) ?: continue
-                                                    val sn = item.optInt("Sn", 0)
-                                                    val count = item.optInt("Num", 0)
-                                                    if (sn <= 0 || count <= 0) continue
-                                                    bytes(6, Proto.message {
-                                                        int64(1, mailId * 1000L + index + 1L)
-                                                        int32(2, sn)
-                                                        int32(3, count)
-                                                        int32(7, 1)
-                                                        int32(11, 0)
-                                                    })
-                                                }
-                                                int64(7, mail.optLong("Date", 0L))
-                                                int32(8, 1)
-                                                int64(11, mail.optLong("EndTime", 0L))
-                                                int32(12, mail.optInt("MailType", 1))
-                                            })
-                                        }
-                                        int32(2, type)
-                                        bool(3, true)
-                                    })
-                                }
-                            })
-                            ServerLog.add(context, "邮件查询：roleId=" + roleId + " count=" + mails.length() + " auctionDelivered=" + delivered)
+                            sendMailList(roleId, output)
                         }
                         CS_UNION_AUCTION_LIST, CS_UNION_AUCTION_BID -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("帮派拍卖前尚未登录角色")
@@ -2058,6 +2019,62 @@ class GameTcpProtocolServer(
             catch (e: Exception) { ServerLog.add(context, "同伴离场广播失败：roleId=\${peer.roleId} \${e.message}") }
         }
         ServerLog.add(context, "同伴离场广播：roleId=\${left.roleId} scene=\${left.sceneSn} recipients=\${peers.size}")
+    }
+
+    private fun sendMailList(roleId: Long, output: OutputStream) {
+        val now = System.currentTimeMillis() / 1000L
+        val delivered = database.deliverUnionAuctionOutboxToMail(roleId, now)
+        val root = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
+        val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
+        val byType = (0 until mails.length()).mapNotNull { mails.optJSONObject(it) }
+            .groupBy { it.optInt("Type", 1) }.toSortedMap()
+        send(output, 30401, Proto.message {
+            byType.forEach { (type, rows) ->
+                bytes(1, Proto.message {
+                    rows.forEach { mail ->
+                        bytes(1, Proto.message {
+                            val mailId = mail.optLong("Id", 0L)
+                            int64(1, mailId)
+                            string(2, mail.optString("From", ""))
+                            int32(3, if (mail.optBoolean("Claimed", false)) 2 else if (mail.optBoolean("Read", false)) 1 else 0)
+                            string(4, mail.optString("Title", ""))
+                            string(5, mail.optString("Content", ""))
+                            val attachments = mail.optJSONArray("Items") ?: org.json.JSONArray()
+                            for (index in 0 until attachments.length()) {
+                                val item = attachments.optJSONObject(index) ?: continue
+                                val sn = item.optInt("Sn", 0)
+                                val count = item.optInt("Num", 0)
+                                if (sn <= 0 || count <= 0) continue
+                                bytes(6, Proto.message {
+                                    int64(1, mailId * 1000L + index + 1L)
+                                    int32(2, sn)
+                                    int32(3, count)
+                                    int32(7, 1)
+                                    int32(11, item.optInt("Quality", 0))
+                                })
+                            }
+                            // The source DMail contract has no copper field. Copper-only
+                            // messages use a synthetic DItem attachment with currency SN 1103.
+                            if (attachments.length() == 0 && mail.optLong("Copper", 0L) > 0L) {
+                                bytes(6, Proto.message {
+                                    int64(1, mailId * 1000L)
+                                    int32(2, 1103)
+                                    int32(3, mail.optLong("Copper", 0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                                    int32(7, 1)
+                                })
+                            }
+                            int64(7, mail.optLong("Date", 0L))
+                            int32(8, 1)
+                            int64(11, mail.optLong("EndTime", 0L))
+                            int32(12, mail.optInt("MailType", 1))
+                        })
+                    }
+                    int32(2, type)
+                    bool(3, true)
+                })
+            }
+        })
+        ServerLog.add(context, "邮件列表推送：roleId=$roleId count=${mails.length()} auctionDelivered=$delivered")
     }
 
     private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>) {
