@@ -119,6 +119,7 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_TRANSFER = 30366
         private const val CS_MAGIC_CAST = 61001
         private const val CS_CAST_INTERRUPT = 61009
         private const val CS_CAST_FIRE = 61011
@@ -751,6 +752,48 @@ class GameTcpProtocolServer(
                             activeRoleId = null
                             send(output, SC_LOGIN, scLogin())
                             ServerLog.add(context, "CSLogin 本机免密测试账号验证成功 accountId=" + account.id)
+                        }
+                        CS_TRANSFER -> {
+                            val roleId = activeRoleId
+                            if (roleId == null) {
+                                send(output, 30367, byteArrayOf())
+                                ServerLog.add(context, "拒绝 CSTransfer：当前 TCP 会话尚未登录角色")
+                            } else {
+                                val transferType = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                                val targetSceneSn = Proto.readRepeatedInt32Field(payload, 2).firstOrNull() ?: 0
+                                // C# Scene.HandleTransfer validates conf_Scene type=1 and a non-empty
+                                // SpawnData.ForScene list. This Android build currently ships verified
+                                // server spawn data for scene 301 only; never fabricate other scenes.
+                                if (targetSceneSn != TEST_SCENE_SN || sceneMonsterSpawns.isEmpty()) {
+                                    send(output, 30367, byteArrayOf())
+                                    ServerLog.add(context, "CSTransfer 拒绝：type=$transferType target=$targetSceneSn（当前已验证场景仅 $TEST_SCENE_SN），返回30367")
+                                } else {
+                                    val previous = onlinePeers[roleId]
+                                    if (previous != null) broadcastPeerLeave(previous)
+                                    currentSceneSn = TEST_SCENE_SN
+                                    currentX = 1188.5f
+                                    currentY = 51.3000488f
+                                    currentZ = 1155.0f
+                                    sentMonsterIds.clear()
+                                    pendingDrops.clear()
+                                    database.savePosition(roleId, currentX, currentY, currentZ)
+                                    database.saveScene(roleId, currentSceneSn)
+                                    val role = database.findRoleById(roleId)
+                                    if (role != null) {
+                                        send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(
+                                            role, currentSceneSn, currentX, currentY, currentZ,
+                                            currentHp, maxHp, currentMp, maxMp, currentXp,
+                                            expForLevel(currentLevel).toFloat(), changeType = 9
+                                        ))
+                                        refreshSceneMonsters()
+                                        publishPeerState(roleId)?.let { broadcastPeerEnter(it) }
+                                        ServerLog.add(context, "CSTransfer 成功：type=$transferType scene=$currentSceneSn enter=($currentX,$currentY,$currentZ) changeType=WORLD_MAP")
+                                    } else {
+                                        send(output, 30367, byteArrayOf())
+                                        ServerLog.add(context, "CSTransfer 失败：角色记录不存在 roleId=$roleId")
+                                    }
+                                }
+                            }
                         }
                         CS_ACCOUNT_RECONNECT -> {
                             // A reconnect establishes a new role/session binding; discard stale
@@ -2337,7 +2380,8 @@ class GameTcpProtocolServer(
         mp: Float,
         maxMp: Float,
         xp: Float,
-        maxXp: Float
+        maxXp: Float,
+        changeType: Int = 1
     ): ByteArray {
         // Field layout follows the supplied C# Build60001.BuildEnterScene implementation.
         val spawn = Proto.message {
@@ -2414,7 +2458,7 @@ class GameTcpProtocolServer(
         return Proto.message {
             bytes(1, stage)
             bytes(2, sceneRole)
-            int32(4, 1) // EChangeSceneType.LOGIN
+            int32(4, changeType) // LOGIN=1; WORLD_MAP_TRANSFER=9
             int32(6, 1) // hostingServerMsg
         }
     }
