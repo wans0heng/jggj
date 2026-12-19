@@ -275,6 +275,7 @@ class GameTcpProtocolServer(
     private val unionMailLock = Any()
     private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
+    private val teamTaskIds: Set<Int> by lazy { loadTeamTaskIds() }
     // Authoritative monster HP/death/respawn/AI state is shared by all sessions in a scene.
     private val sceneMonsterRuntime = SceneMonsterRuntime()
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
@@ -814,6 +815,36 @@ class GameTcpProtocolServer(
                         continue
                     }
                     when (messageId) {
+                        30700 -> {
+                            // Source TeamRecommend.cs: only recommend teams whose goal exists in conf_TeamTask.
+                            val level = onlinePeers[activeRoleId]?.level
+                                ?: database.findRoleById(activeRoleId)?.level ?: 1
+                            val mine = synchronized(partyLedgerLock) { partyLedger.teamFor(activeRoleId)?.id ?: 0L }
+                            val candidate = synchronized(partyLedgerLock) {
+                                partyLedger.allTeams()
+                                    .asSequence()
+                                    .filter { it.id != mine && it.members.isNotEmpty() && it.members.size < 5 }
+                                    .filter { it.minLevel <= 0 || level >= it.minLevel }
+                                    .filter { it.maxLevel <= 0 || level <= it.maxLevel }
+                                    .filter { it.goalSn > 0 && teamTaskIds.contains(it.goalSn) }
+                                    .sortedWith(compareByDescending<PartyLedger.Team> { it.members.size }.thenBy { it.id })
+                                    .firstOrNull()
+                            }
+                            if (candidate != null) {
+                                val leaderName = onlinePeers[candidate.leaderId]?.name
+                                    ?: database.findRoleById(candidate.leaderId)?.name
+                                    ?: "侠客${candidate.leaderId}"
+                                send(output, 30701, Proto.message {
+                                    int64(1, candidate.id)
+                                    string(2, leaderName)
+                                    int32(3, candidate.goalSn)
+                                })
+                                ServerLog.add(context, "推荐队伍：roleId=$activeRoleId level=$level teamId=${candidate.id} goal=${candidate.goalSn}")
+                            } else {
+                                // Match source behavior: no candidate means no reply; client retries on its timer.
+                                ServerLog.add(context, "推荐队伍：roleId=$activeRoleId level=$level 无合规队伍")
+                            }
+                        }
                         31233 -> {
                             // Source SocialQuery.cs: 31233 f1=humanId; 31234 f1=teamId, f2=unionId, f3=humanId.
                             val humanId = Proto.readVarintField(payload, 1) ?: 0L
@@ -3320,6 +3351,19 @@ class GameTcpProtocolServer(
                 int32(1, key)
                 int32(2, value)
             })
+        }
+    }
+
+    private fun loadTeamTaskIds(): Set<Int> {
+        return try {
+            context.assets.open("data/team_tasks.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+                lines.filter { it.isNotBlank() && !it.startsWith("#") }
+                    .mapNotNull { it.substringBefore('\t').toIntOrNull() }
+                    .filter { it > 0 }.toSet()
+            }.also { ServerLog.add(context, "已加载 conf_TeamTask 有效目标：${it.size} 项") }
+        } catch (ex: Exception) {
+            ServerLog.add(context, "读取 conf_TeamTask 失败，关闭队伍推荐以避免无效目标：${ex.message}")
+            emptySet()
         }
     }
 
