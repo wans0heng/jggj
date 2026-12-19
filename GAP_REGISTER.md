@@ -589,3 +589,10 @@
 - Release：`testserver-v0.5.27`，APK `zx.server0.5.27.apk`，大小1,426,097 bytes；GitHub资产SHA256：`5b2c42f81b74c105b459e3c8d4d39347aa2ec59a39f02532ff30bcc6926a3412`。
 - 下载：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.27/zx.server0.5.27.apk`；校验文件：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.27/SHA256SUMS.txt`。
 - 本次签名APK包含共享掉落账本和拾取保护，但不代表队内分配功能完成；尚未做双客户端实机验证。
+
+
+## 2026-12-20：PickFlag 源码追查补充
+
+- 全量检索ZIP后，`PickFlag` 在可读C#业务源码中的命中仅有 `Party.cs` 的30635协议注释；其字段循环实际只处理1/2/3/4/8/9/10，**没有处理请求field11**，也没有发现PickFlag枚举或掉落分配逻辑。
+- `CSTeamSettings.cs`定义上行field11，`SCTeamSettings.cs`定义回显field12，`DTeamBaseInfo.cs`定义field15；这些仅证明数据结构，不证明取值语义。
+- 因此服务端保留pickFlag原值并回显是协议兼容性处理；不可将0/1/2臆测为自由拾取/队长分配/轮流拾取。需要客户端代码、配置或实测协议样本才能继续。
