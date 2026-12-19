@@ -61,7 +61,7 @@
 ### GAP-003 — 角色数据持久化与重启恢复
 - **C#依据**：`ZxGame/RoleDb.cs` 的角色保存/读取、背包、装备、任务、位置、技能及角色属性相关方法。
 - **Kotlin对应**：`GameDatabase.kt`、`GameTcpProtocolServer.kt`、各 Catalog。
-- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储；仍需逐字段核对 C# 写入时机、事务边界、登录恢复和断线覆盖冲突。
+- **现状**：已有账号/角色、背包、装备、货币、任务、技能、位置等存储。本轮继续转换 `RoleDb.cs`：新增 `role_shop_limit` 持久化表及 `loadShopLimit/saveShopLimit`，新增全局 `server_data` 表及 `loadServerData/saveServerData`，数据库版本升至16并加入旧库迁移。C# `role_delete` 在 Kotlin 由 `roles.delete_over_time` + 外键级联实现，不重复建独立表。仍未关闭：业务 handler 尚未调用商店限购 API；角色进度/背包/装备等写入时机、事务边界、登录恢复和断线覆盖仍需逐字段核对。
 - **验收**：逐字段映射表 + 写入/断线/进程重启后恢复测试；检查旧连接不能覆盖新会话数据。
 
 ### GAP-004 — 多场景、出生点、实体刷新与切场景
@@ -158,6 +158,18 @@
 - **修复**：提交 `0e2cc0e25930f21af58aec1b7e534f6d8cef622b`，在账号登录、重连、角色登录、登出和连接 finally 清理连接本地待处理掉落 ID。
 - **验证**：Android Test Server CI run `50466129659` success；签名 APK workflow run `50466129590` success。
 - **限制**：这关闭的是跨角色/断线残留隔离，不代表掉落经济、背包满载、真实掉落表或多人地面掉落实体已完成；这些仍由 GAP-007/GAP-015 追踪。
+
+## 最近代码转换记录（2026-12-19）
+
+### RoleDb.cs → GameDatabase.kt（部分完成）
+- **C# 源码检查**：`源码/ZxGame/RoleDb.cs`，重点检查 `Init`、`LoadServerData`、`SaveServerData`、`LoadShopLimit`、`SaveShopLimit`、`SaveProgress`、`SavePosition`、`SaveScene`、`LoadQuest`、`SaveQuest`、`LoadBag`、`SaveBag`、`LoadCurrency`、`SaveCurrency`、`LoadEquip`、`SaveEquip`、`LoadMagic`、`SaveMagic`、`PurgeExpiredDeletes`。
+- **Kotlin 修改**：`android-test-server/app/src/main/java/net/zxgl/testserver/GameDatabase.kt`。
+- **本轮转换**：C# 的 `role_shop_limit` 和 `server_data` 表结构与 CRUD 接口；SQLite schema version 15→16；新增显式升级迁移；限购批量覆写采用事务，避免先删后插失败造成部分账本。
+- **对应缺口**：GAP-003 部分推进；GAP-018 增加 RoleDb 方法级转换证据。
+- **尚未转换/接线**：商店业务协议/handler 对限购表的实际读写；全局 server_data 具体业务消费者；RoleDb其余写入时序与Kotlin会话状态对照。
+- **代码提交**：`aa1d3919fb56d23fdd0b66ce25e55f7d961e029f`。
+- **验证**：Android Test Server CI run `50466777151`、APK workflow run `50466777159` 已排队；本清单更新时尚未取得最终结果。
+- **源码覆盖边界**：本轮只检查并转换上述 RoleDb 数据层方法，不代表 RoleDb.cs 全文件迁移完成。
 
 ## 本轮新增检查/状态记录
 
