@@ -626,12 +626,14 @@ class GameTcpProtocolServer(
                             val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
                             val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
                             val casterPos = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
-                            send(output, SC_CAST_FIRE, Proto.message {
+                            val monsterCast = Proto.message {
                                 int64(1, id)
                                 int32(2, 301501)
                                 bytes(3, castTarget)
                                 bytes(4, casterPos)
-                            })
+                            }
+                            send(output, SC_CAST_FIRE, monsterCast)
+                            broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_CAST_FIRE, monsterCast)
                             Thread {
                                 try {
                                     Thread.sleep(550L)
@@ -646,13 +648,21 @@ class GameTcpProtocolServer(
                                         publishPeerState(roleId)
                                         if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
                                             val count = deadCount.incrementAndGet()
-                                            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) })
-                                            send(output, SC_ROLE_DEATH, scRoleDeath(spawn, count))
+                                            val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) }
+                                            send(output, SC_UPDATE_HP, hpUpdate)
+                                            broadcastPeerMessage(roleId, SC_UPDATE_HP, hpUpdate)
+                                            val deathNotice = scRoleDeath(spawn, count)
+                                            send(output, SC_ROLE_DEATH, deathNotice)
+                                            broadcastPeerMessage(roleId, SC_ROLE_DEATH, deathNotice)
                                             ServerLog.add(context, "角色死亡：roleId=$roleId killer=${spawn.creatureSn}/${spawn.name} deadCount=$count")
                                         } else {
-                                            send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, id) })
+                                            val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, id) }
+                                            send(output, SC_UPDATE_HP, hpUpdate)
+                                            broadcastPeerMessage(roleId, SC_UPDATE_HP, hpUpdate)
                                             val effect = Proto.message { int32(1, 1); int32(2, 0); int64(3, roleId); int32(4, damage); float32(6, currentHp); int64(9, id) }
-                                            send(output, SC_MAGIC_EFFECT, Proto.message { int64(1, id); int32(2, 301501); int64(3, id); bytes(4, effect) })
+                                            val effectUpdate = Proto.message { int64(1, id); int32(2, 301501); int64(3, id); bytes(4, effect) }
+                                            send(output, SC_MAGIC_EFFECT, effectUpdate)
+                                            broadcastPeerMessage(roleId, SC_MAGIC_EFFECT, effectUpdate)
                                         }
                                     }
                                 } catch (_: Exception) { }
@@ -1452,6 +1462,23 @@ class GameTcpProtocolServer(
         val hp = values[0].toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: return null
         val mp = values[1].toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: return null
         return hp to mp
+    }
+
+    private fun broadcastPeerMessage(
+        targetRoleId: Long,
+        messageId: Int,
+        payload: ByteArray,
+        radius: Float = 130f
+    ) {
+        val target = onlinePeers[targetRoleId] ?: return
+        val radius2 = radius * radius
+        onlinePeers.values.toList().forEach { peer ->
+            if (peer.roleId == targetRoleId || peer.sceneSn != target.sceneSn || peer.socket.isClosed) return@forEach
+            val dx = peer.x - target.x
+            val dz = peer.z - target.z
+            if (dx * dx + dz * dz > radius2) return@forEach
+            try { send(peer.output, messageId, payload) } catch (_: Exception) { }
+        }
     }
 
     private fun broadcastMonsterMessage(
