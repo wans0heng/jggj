@@ -1218,3 +1218,16 @@
 - 为排查用户日志中的 GET `/game/login -> HTTP 200` 歧义，`ClientGatewayProtocol.kt` 增加脱敏诊断：仅记录 query key、UID长度、token是否存在及业务ret/accountFound状态，不记录UID/token值。提交 `5ea952ec5411f2a4f063e5434a5139af6e34332b`；不改变现有GET UID免票据测试行为。CI待验。
 
 - 回归测试补充原版GET登录query（serviceId、六位UID、version、可选SDK token）解析兼容，提交 `dd10917233b0acb811da69e7b663ebdec6bcce5c`。只验证参数形状；按用户要求票据校验暂时关闭，不把SDK token当作可信凭证。
+
+
+## 2026-12-19 上传源码.zip 登录链路复核
+
+- 已重新读取用户上传的 `源码.zip`：7,044 个条目，展开约 0.52 GB。内容主要是 ZxGame/ZxGateway/ZxProtocol 服务端源码、协议消息、配置数据和运行文件；未发现 ClientPatch、ILProject、LoginMod、PatchHost、PatchExtension 或 Android 客户端工程。
+- `ZxGame/GatewayHost.cs` 的旧模拟网关 GET /login 默认 UID 为 `a12580`，直接返回 ret=0 并回显 UID/模拟 token，不读取账号密码或查询账号库；/rolelist 固定返回空数组。
+- `ZxGame/Login.cs` 的旧 TCP HandleCSLogin 从 CSLogin field3 取 UID、field4取token，设置 sess.Uid 后无条件返回 SCLogin.ResultCode=0，不验证UID或token。30201角色查询再按 sess.Uid 调用 RoleDb.ListByUid；因此错误/默认UID会导致角色列表为空。该静态结论仅适用于 ZIP 中这份旧桌面服务端，不可直接当作 Android Test Server 当前实现。
+- CSAccountReconnect 协议字段3=UID、字段12=HumanId；旧服务端按角色记录核对 UID 所属关系，拒绝非本人角色（35005）及无效/删除保护角色（35006）。
+- 压缩包内网关日志 830 行，仅脱敏统计路径/query key：/getVersion 350、/login 191、/serverMaintenanceInfo 100、/recommendserverlist 61、/rolelist 60；未将日志原文或参数值上传。
+- 安全：ZIP 含 gateway.pfx 证书容器及含原始 query 的日志；未上传这些文件。若 PFX 是真实在用私钥，应按已暴露处理并轮换/撤销。
+- 详细报告：`analysis/2026-12-19-uploaded-source-zip-login-chain-review.md`，提交 `655a23eb72205b89e6bc541053972713bbe9152b`。
+- 同期 Android Test Server CI run `50457173738` 成功（协议回归、注册回归、全量单测、Debug APK构建及上传）；APK build run `50457173748` 成功。Release `testserver-v0.5.21` 已更新 APK，SHA-256 `1d576a3f4dcf77fbc6b519c27b660e618706c7f5371a54c6ef9771342804a5df`；下载地址 `https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.21/zx.server0.5.21.apk`。Actions artifact 因仓库配额耗尽跳过。CI通过不代表设备登录已验证。
+- 客户端缺口仍是：原版账号密码输入值尚未被证明已接入自建网关；当前 ZIP 不含客户端补丁入口/运行时程序集，不能据此虚构客户端 override。保持原版账号密码UI，不增加UID输入框。
