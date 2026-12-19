@@ -1329,6 +1329,42 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Atomically saves the global union ledger and charges the creator's copper. */
+    fun commitUnionLedger(ledgerJson: String, creatorRoleId: Long? = null, copperCost: Long = 0L): Long? {
+        if (ledgerJson.length > 256_000 || copperCost < 0L ||
+            (creatorRoleId == null && copperCost != 0L) ||
+            (creatorRoleId != null && creatorRoleId <= 0L)) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var balance = 0L
+            if (creatorRoleId != null && copperCost > 0L) {
+                val current = getCurrency(creatorRoleId, 1103)
+                if (current < copperCost) return null
+                balance = current - copperCost
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", creatorRoleId)
+                    put("currency_key", 1103)
+                    put("amount", balance)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            } else if (creatorRoleId != null) {
+                balance = getCurrency(creatorRoleId, 1103)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "unions")
+                put("value", ledgerJson)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balance
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun saveServerData(key: String, value: String): Boolean {
         if (key.isBlank() || key.length > 128 || value.length > 256_000) return false
         return writableDatabase.insertWithOnConflict(
