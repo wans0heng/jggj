@@ -613,9 +613,16 @@ class GameTcpProtocolServer(
                             val dx = currentX - spawn.x
                             val dz = currentZ - spawn.z
                             if (dx * dx + dz * dz > 8f * 8f) return@forEach
-                            val nextAttack = nextMonsterAttackAt[id] ?: 0L
-                            if (now < nextAttack) return@forEach
-                            nextMonsterAttackAt[id] = now + 3_200L
+                            // A single shared cooldown claim prevents every connected worker
+                            // from independently triggering the same monster attack.
+                            val attackClaimed = synchronized(monsterWorldLock) {
+                                val nextAttack = nextMonsterAttackAt[id] ?: 0L
+                                if (now < nextAttack) false else {
+                                    nextMonsterAttackAt[id] = now + 3_200L
+                                    true
+                                }
+                            }
+                            if (!attackClaimed) return@forEach
                             val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
                             val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
                             val casterPos = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
