@@ -74,4 +74,23 @@ class SceneMonsterRuntimeTest {
         runtime.damage(301, 30102018L, 30f, 1_000L)
         assertEquals(30f, runtime.snapshot(302, 30102018L)!!.hp, 0f)
     }
+    @Test
+    fun onlyOneSessionWorkerCanClaimEachSceneAiTickWindow() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        val pool = Executors.newFixedThreadPool(8)
+        val gate = CountDownLatch(1)
+        val claims = (1..8).map {
+            pool.submit<Boolean> {
+                gate.await()
+                runtime.claimAiTick(301, 30102018L, 5_000L)
+            }
+        }
+        gate.countDown()
+        assertEquals(1, claims.count { it.get() })
+        pool.shutdownNow()
+        assertFalse(runtime.claimAiTick(301, 30102018L, 5_100L))
+        assertTrue(runtime.claimAiTick(301, 30102018L, 5_500L))
+    }
+
 }
