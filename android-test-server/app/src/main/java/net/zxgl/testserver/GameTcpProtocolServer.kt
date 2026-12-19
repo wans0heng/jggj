@@ -1082,6 +1082,8 @@ class GameTcpProtocolServer(
                                 database.ensureWelcomeMail(role.id, System.currentTimeMillis() / 1000L)
                                 sendMailList(role.id, output)
                                 sendPartyPanel(role.id)
+                                // Online state is part of DTeamMember; notify existing teammates too.
+                                pushPartyPanel(partyLedger.teamFor(role.id))
                             }
                         }
                         CS_REVIVE -> {
@@ -2091,6 +2093,8 @@ class GameTcpProtocolServer(
                 val roleId = boundRoleId
                 if (roleId != null && onlineRoleSockets.remove(roleId, client)) {
                     onlinePeers.remove(roleId)?.let { broadcastPeerLeave(it) }
+                    // Refresh online/offline indicators for the remaining party members.
+                    pushPartyPanel(partyLedger.teamFor(roleId))
                     onlineMonsterViews.remove(roleId, sentMonsterIds)
                     try {
                         check(database.saveRoleProgress(
