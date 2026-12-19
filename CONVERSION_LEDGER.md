@@ -1530,3 +1530,13 @@ Kotlin修正：
 - 新增纯规则校验 `isValidShopLimitSnapshot` 并在事务前拒绝非法快照；空Map仍代表合法清空。
 - `ShopLimitSemanticsTest` 覆盖有效、非法及清空三类边界。
 - 提交：`009986b474fd6bcc00ce094cdc36e5e3b7655c72`（实现）、`85c424b953db6ebdda7fa225b21c19813f899963`（测试）。购买协议handler尚未转换，不将数据层修复计为商店功能完成。
+
+
+## 2026-12-19：Shop.cs / 商店协议购买闭环（首批）
+
+- 对照 ZxGame/Shop.cs::HandleShopBuy/PushShopLimit 和消息源码 CSShopBuy(30361)、SCShopBuy(30362)、CSQueryShopLimit(30381)、SCSyncShopLimit(30363)、DGoodsBuyRecord，转换请求/响应字段和限购记录嵌套结构。
+- 原始配置从 conf_ShopGoods.tsv 取444行商品，按列映射商品SN、物品SN、货币、单次发货数、价格、绑定标记、限购数、最低等级；再从 conf_Item.tsv 读取物品堆叠上限。压缩资源新增 android-test-server/app/src/main/assets/data/shop_goods.tsv.gz.b64，解析器为 ShopGoodsCatalog.kt。
+- GameTcpProtocolServer.kt 接入30361购买、30381限购查询。成功路径发30344货币更新、30001物品变化、30363限购同步，再回30362；错误码按C#映射：1无效商品/数量、2余额不足、3限购/堆叠上限、4等级不足。
+- GameDatabase.purchaseShopGoods 将余额扣除、背包堆叠/新增、限购次数更新放进一个SQLite事务；避免旧式分步写入造成扣款后未发货。replaceShopLimits 输入校验已统一。
+- 测试：ShopGoodsCatalogTest、ShopLimitSemanticsTest；本次最新CI/签名APK尚待结果。未进行原版客户端真实购买回放。
+- 未覆盖：bind 标记尚未映射到Kotlin库存字段；30343 NPC出售及Shop.cs其余交易/摆摊/拍卖case未转换。本批不代表整个Shop.cs完成。
