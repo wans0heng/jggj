@@ -651,3 +651,8 @@
 - 代码提交：`1c61dd6c54c9d7bb61d0b2e3718e505308f0a0c6`（账本视野/消费接口）、`74415e5a3c16938c6881713b91c62d4860a60e4c`（测试）、`b4d5dfc15f2c9426bfd617eefae3afe3a8ed9949`（60003掉落场景对象与广播）、`8d9d6612620f811f956b54925de79244fc3eaadd`（版本升级）、`b1d67a4b7a8b839028eecc82c0b5f3ec0d341b0c`（CI版本化命名）。
 - 最新HEAD `b1d67a4b7a8b839028eecc82c0b5f3ec0d341b0c` 的Android CI run `50541625479` 正在运行；永久签名APK run `50541620122` 对应同一份应用代码和0.5.30版本，正在构建。完成前不宣称0.5.30可下载。
 - **限制仍在**：当前可见成员可看到地面掉落对象，但队内谁能实际领取/物品如何分配仍只允许已验证的击杀者领取；PickFlag含义未知，不能宣称完整队伍共享领取已经完成。
+
+- **0.5.30构建验证完成**：Android CI run `50541625479` completed/success，协议契约检查、web注册回归、全量单元测试、Debug APK构建、checksum及上传全部通过；永久签名构建run `50541620122` completed/success。
+- Release：`testserver-v0.5.30`，APK `zx.server0.5.30.apk`，大小1,426,993 bytes；GitHub Release SHA256：`7d2a0cef3d5f380f76b3aae9c2cff5bdb86850ca00eddc8af432cc92c362902b`。
+- 下载：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.30/zx.server0.5.30.apk`；校验文件：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.30/SHA256SUMS.txt`。
+- 本次构建验证的是地面掉落场景对象/视野同步及账本代码。队伍内真正的拾取分配仍只允许击杀者领取，不能把队伍可见误报为队友可领。
