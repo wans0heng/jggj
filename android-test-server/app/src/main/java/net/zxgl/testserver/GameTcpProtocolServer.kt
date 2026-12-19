@@ -2046,7 +2046,7 @@ class GameTcpProtocolServer(
                                 val count = item.optInt("Num", 0)
                                 if (sn <= 0 || count <= 0) continue
                                 bytes(6, Proto.message {
-                                    int64(1, mailId * 1000L + index + 1L)
+                                    int64(1, sn.toLong())
                                     int32(2, sn)
                                     int32(3, count)
                                     int32(7, 1)
@@ -2056,7 +2056,7 @@ class GameTcpProtocolServer(
                             // messages use a synthetic DItem attachment with currency SN 1103.
                             if (attachments.length() == 0 && mail.optLong("Copper", 0L) > 0L) {
                                 bytes(6, Proto.message {
-                                    int64(1, mailId * 1000L)
+                                    int64(1, 1103L)
                                     int32(2, 1103)
                                     int32(3, mail.optLong("Copper", 0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
                                     int32(7, 1)
