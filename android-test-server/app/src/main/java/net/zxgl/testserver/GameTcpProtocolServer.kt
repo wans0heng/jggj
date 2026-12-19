@@ -1337,9 +1337,13 @@ class GameTcpProtocolServer(
                                     }
                                     int64(3, account.copperAmount)
                                     int64(4, account.silverIngots)
-                                    if (messageId == CS_SECURITIES_INFO) bool(5, account.password.isNotEmpty())
-                                    bool(if (messageId == CS_SECURITIES_INFO) 6 else 5, account.pwdUnlocked)
-                                    int32(if (messageId == CS_SECURITIES_INFO) 7 else 6, 0)
+                                    if (messageId == CS_SECURITIES_INFO) {
+                                        bool(5, account.password.isNotEmpty())
+                                        bool(6, account.pwdUnlocked)
+                                        int32(7, 0)
+                                    } else {
+                                        int32(5, 0)
+                                    }
                                 })
                             }
                         }
