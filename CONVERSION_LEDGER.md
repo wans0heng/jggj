@@ -1441,3 +1441,12 @@
 - 迁移限制：旧版已截断的小数XP无法从旧数据库恢复；旧HP/MP文本格式可解析时迁移，非法值保留默认值。
 - 提交：cc3c6629c4fdd898f4f80c60db567d8bdb5512b8、a78f5236867b767914bb2a741395c43a3eecafba、7ca60d0e7f75043cbbde49e22e8cf436ddb930f0、3618305862e4812a518430948fcccd6426588141。
 - 最新代码验证：Android CI run 50467192830、签名APK run 50467192827；等待完成。
+
+## 2026-12-19：RoleDb 场景与位置持久化语义拆分
+
+- C# `RoleDb.SavePosition` 只写坐标；`SaveScene` 独立写场景。登录分别调用 `GetSceneSn` 和 `GetPos`；位置有效条件严格为 x!=0 或 z!=0。
+- `Scene.cs` 传送先保存坐标再保存场景；移动停止、AutoSave 和 Program 断线存档只保存坐标。
+- Kotlin `GameDatabase.kt` 新增独立 `getSceneSn/saveScene`，修正 `getPosition/savePosition`；TCP 登录分别恢复场景/坐标，移动和断线写入不再覆盖场景。
+- 新增 `RolePositionSemanticsTest.kt` 覆盖原点与X/Z判定。
+- 提交：`75058a0c1478e03df89b67ecc5bc462f74d278ef`、`b26b56b3588ad0ba954fbd731ea0c3b7d02ccc63`、`36a2cd78b3cae4929d48e298fb569ec361b75e97`、`47258d6c10bca59b385d3a12aaa37b976a98fb66`、`746fb08c63ded3e406e9e0b16f1a4ced1b56fc3a`。
+- CI：Android run `50467583669`，APK run `50467583663`；检查时前者 queued、后者 in_progress，未判定通过。
