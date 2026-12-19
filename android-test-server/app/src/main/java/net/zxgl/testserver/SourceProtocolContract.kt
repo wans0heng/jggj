@@ -81,6 +81,10 @@ internal object SourceProtocolContract {
         Message(39116, "SCRefreshPendingOrder", "ZxProtocol/Messages/SCRefreshPendingOrder.cs", listOf(m(1, "sellDepth", "DSecurityTradeData", repeated = true), m(2, "buyDepth", "DSecurityTradeData", repeated = true), v(3, "copperAmount"), v(4, "silverIngots"), v(5, "errorCode"))),
         Message(39117, "CSQueryOrderRecord", "ZxProtocol/Messages/CSQueryOrderRecord.cs", emptyList()),
         Message(39118, "SCQueryOrderRecord", "ZxProtocol/Messages/SCQueryOrderRecord.cs", listOf(m(1, "operationRecords", "DOperationRecord", repeated = true), m(2, "dealRecords", "DDealRecord", repeated = true), v(3, "errorCode"))),
+        Message(31668, "CSUnionAuctionList", "ZxProtocol/Messages/CSUnionAuctionList.cs", emptyList()),
+        Message(31669, "SCUnionAuctionList", "ZxProtocol/Messages/SCUnionAuctionList.cs", listOf(m(1, "items", "DUnionAuctionItemInfo", repeated = true))),
+        Message(31670, "CSUnionAuctionBid", "ZxProtocol/Messages/CSUnionAuctionBid.cs", listOf(v(1, "itemId"), v(2, "price"), v(3, "nowBidder"))),
+        Message(31671, "SCUnionAuctionBid", "ZxProtocol/Messages/SCUnionAuctionBid.cs", listOf(v(1, "errorCode"), m(2, "item", "DUnionAuctionItemInfo"))),
         Message(61001, "CSMagicCast", "ZxProtocol/Messages/CSMagicCast.cs", listOf(
             v(1, "magicSn"), m(2, "magicTarget", "DMagciTarget"),
             m(3, "casterDirection", "DVector3"), v(4, "actualMagicSn"),
@@ -115,6 +119,7 @@ internal object SourceProtocolContract {
 
     /** Nested data object used by SCCharacterQuery. Field numbers follow DCharacter.WriteTo. */
     val dataTypes: Map<String, List<Field>> = mapOf(
+        "DUnionAuctionItemInfo" to listOf(m(1, "item", "DItem"), v(2, "inTime"), v(3, "bidder"), v(4, "price"), v(5, "bidTime")),
         "DFundsData" to listOf(v(1, "moneyType"), v(2, "moneyCount")),
         "DSecurityTradeData" to listOf(v(1, "price"), v(2, "amount")),
         "DOperationRecord" to listOf(v(1, "orderId"), v(2, "orderType"), v(3, "amount"), v(4, "price"), v(5, "status"), v(6, "happenTime")),
