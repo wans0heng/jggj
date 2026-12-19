@@ -744,12 +744,18 @@ class GameTcpProtocolServer(
                             // or token fields as proof of identity.
                             CSLoginIdentity.parse(payload) // retain wire parsing diagnostics/compatibility
                             val account = database.findOrCreateGuestAccount(GuestDeviceIdentity.resolve(context))
+                            // Drop presentation IDs are scoped to the authenticated session.
+                            // Never let a pending pickup survive an account identity change.
+                            pendingDrops.clear()
                             activeAccountId = account.id
                             activeRoleId = null
                             send(output, SC_LOGIN, scLogin())
                             ServerLog.add(context, "CSLogin 本机免密测试账号验证成功 accountId=" + account.id)
                         }
                         CS_ACCOUNT_RECONNECT -> {
+                            // A reconnect establishes a new role/session binding; discard stale
+                            // drop IDs from any previous binding on this TCP connection.
+                            pendingDrops.clear()
                             // Ticket-disabled test mode: reconnect by six-digit UID + owned role ID.
                             // Source protocol: field 3 UID, field 12 HumanId (role ID).
                             val uid = Proto.readStringField(payload, 3).orEmpty()
@@ -774,6 +780,7 @@ class GameTcpProtocolServer(
                         CS_ACCOUNT_LOGOUT -> {
                             // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
                             val roleId = activeRoleId
+                            pendingDrops.clear()
                             // boundRoleId intentionally remains until this socket's finally block.
                             activeRoleId = null
                             activeAccountId = null
@@ -846,6 +853,8 @@ class GameTcpProtocolServer(
                             }
                         }
                         CS_CHARACTER_LOGIN -> {
+                            // Drop IDs are per active role session, not reusable across role switches.
+                            pendingDrops.clear()
                             val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
                             val roleId = Proto.readVarintField(payload, 1) ?: 0L
                             val role = database.findOwnedRole(accountId, roleId)
@@ -1431,6 +1440,9 @@ class GameTcpProtocolServer(
             } catch (e: Exception) {
                 if (running.get()) ServerLog.add(context, "TCP 会话结束：${e.javaClass.simpleName}: ${e.message}")
             } finally {
+                // Pending drop IDs are connection-local presentation state and must not
+                // remain reachable after disconnect, logout, or role replacement.
+                pendingDrops.clear()
                 // Only the currently registered socket may persist. A superseded connection
                 // must never write stale HP/MP, XP, level or position over the new session.
                 val roleId = boundRoleId
