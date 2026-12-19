@@ -656,3 +656,12 @@
 - Release：`testserver-v0.5.30`，APK `zx.server0.5.30.apk`，大小1,426,993 bytes；GitHub Release SHA256：`7d2a0cef3d5f380f76b3aae9c2cff5bdb86850ca00eddc8af432cc92c362902b`。
 - 下载：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.30/zx.server0.5.30.apk`；校验文件：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.30/SHA256SUMS.txt`。
 - 本次构建验证的是地面掉落场景对象/视野同步及账本代码。队伍内真正的拾取分配仍只允许击杀者领取，不能把队伍可见误报为队友可领。
+
+
+## 2026-12-20：队伍设置 PickFlag 回包修复（0.5.31候选）
+
+- 重新核对原始 `SCTeamSettings.cs`：`PickFlag`明确是响应字段12；字段13是`FromWhere`。原0.5.30的30636回包只写到字段11，漏掉字段12，虽然请求字段11已被服务端保存进`PartyLedger.pickFlag`，但客户端读取设置时拿不到回显值。
+- 已在30636响应中补充`int32(12, updated?.pickFlag ?: 0)`，并修正协议注释；不推断PickFlag的枚举含义，也不改变任何拾取授权策略。
+- `PartyLedgerTest.leaderSettingsArePersistedAndNonLeaderCannotChangeThem`已覆盖队长更新PickFlag、编码重启恢复及非队长禁止修改；本次回包字段修复将由Android CI完整测试验证。
+- 原始ZIP本轮复核：7044 entries、2176 unique C#、SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。`Party.cs`注释确认请求field11是PickFlag，但原始Party.cs处理循环未处理field11；Kotlin端已保存该字段，当前补齐下行field12。
+- 版本提升为`0.5.31 / versionCode 83`。代码提交：`91b7376d528e60ae0ad06da13313a073c32b5afb`。等待CI与永久签名APK结果，尚未宣称0.5.31可下载。
