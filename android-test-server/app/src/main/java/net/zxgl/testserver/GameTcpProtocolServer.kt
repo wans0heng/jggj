@@ -1287,10 +1287,11 @@ class GameTcpProtocolServer(
                                 val balances = if (error == 0) committed!! else emptyMap()
                                 val replyId = if (messageId == CS_SECURITIES_DEPOSIT) 39102 else 39104
                                 send(output, replyId, Proto.message {
-                                    val a = if (error == 0) ledger.account(roleId)
-                                        else SecuritiesTradeLedger.decode(database.loadServerData("securities_trade")).account(roleId)
-                                    bytes(1, Proto.message { int32(1, 1101); int64(2, a.silverIngots) })
-                                    bytes(1, Proto.message { int32(1, 1103); int64(2, a.copperAmount) })
+                                    if (error == 0) {
+                                        val a = ledger.account(roleId)
+                                        bytes(1, Proto.message { int32(1, 1101); int64(2, a.silverIngots) })
+                                        bytes(1, Proto.message { int32(1, 1103); int64(2, a.copperAmount) })
+                                    }
                                     int32(2, error)
                                 })
                                 if (error == 0) balances.forEach { (type, amount) ->
