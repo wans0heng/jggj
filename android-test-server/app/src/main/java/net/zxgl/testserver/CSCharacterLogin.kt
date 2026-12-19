@@ -35,7 +35,7 @@ class CSCharacterLogin {
         while (true) {
             when (val tag = reader.readTag() ?: return) {
                 8L -> { _id = reader.readInt64(); hasId=true }
-                else -> { /* C# source switch has no default: consume tag only. */ }
+                else -> reader.skipField(tag)
             }
         }
     }
