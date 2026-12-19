@@ -1181,3 +1181,12 @@
 - 自动化验证运行中：Android Test Server CI `50455408386`；APK build `50455408405`。尚未验收通过，也未生成包含本次改动的新 APK。
 - 安全提示：UID 现在可作为登录凭据，泄露 UID 可导致账号冒用；仅限隔离测试服，不应开放公网正式服。
 - TCP 首次 `CSLogin` 仍使用 UID HTTP 登录响应签发的短期票据；`CSAccountReconnect`（30103）仍禁用 UID 免密重连。
+
+## 2026-12-19 临时关闭登录票据
+
+- 按用户明确要求，临时关闭 HTTP 登录票据签发和 TCP CSLogin票据校验。
+- GET UID登录和 POST账号密码UID登录成功响应的 token 均为空字符串；TCP CSLogin只校验字段3六位数字UID并查找启用账号，字段4不再参与认证。
+- HTTP角色列表UID fallback保留；角色仍按数据库账号ID绑定。
+- CSAccountReconnect（30103）仍禁用，避免在未核实字段/角色恢复流程前扩大改动。
+- 本模式仅用于受控测试服；UID泄露可导致账号冒用。
+- 报告：`analysis/2026-12-19-disable-auth-tickets-temporary.md`。
