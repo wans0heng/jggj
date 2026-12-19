@@ -133,6 +133,8 @@ class GameTcpProtocolServer(
         private const val CS_READ_MAIL = 30402
         private const val CS_PICKUP_MAIL_ITEMS = 30404
         private const val CS_REMOVE_MAIL = 30406
+        private const val CS_RED_POINT_MAIL = 30409
+        private const val CS_SEND_UNION_MAIL = 31625
         private const val CS_UNION_AUCTION_BID = 31670
         private const val CS_SECURITIES_DEPOSIT = 39101
         private const val CS_SECURITIES_WITHDRAW = 39103
@@ -1371,6 +1373,57 @@ class GameTcpProtocolServer(
                                 bytes(1, Proto.message { ids.forEach { int64(1, it) }; int32(2, type) })
                             })
                             ServerLog.add(context, "邮件删除：roleId=" + roleId + " count=" + if (saved) ids.size else 0)
+                        }
+                        CS_RED_POINT_MAIL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询邮件红点前尚未登录角色")
+                            val root = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
+                            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
+                            val unreadByType = (0 until mails.length()).mapNotNull { mails.optJSONObject(it) }
+                                .groupBy { it.optInt("Type", 1) }.toSortedMap()
+                            send(output, 30410, Proto.message {
+                                unreadByType.values.forEach { rows ->
+                                    bool(1, rows.any { !it.optBoolean("Read", false) })
+                                }
+                            })
+                            ServerLog.add(context, "邮件红点查询：roleId=$roleId unreadTypes=" + unreadByType.count { (_, rows) -> rows.any { !it.optBoolean("Read", false) } })
+                        }
+                        CS_SEND_UNION_MAIL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("发送帮派邮件前尚未登录角色")
+                            val title = Proto.readStringField(payload, 1).orEmpty()
+                            val content = Proto.readStringField(payload, 2).orEmpty()
+                            var error = 1
+                            var mailTimes = 0
+                            if (title.isNotBlank() && title.length <= 64 && content.length <= 2000) {
+                                val raw = database.loadServerData("unions")
+                                val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+                                val unions = root.optJSONArray("Unions") ?: org.json.JSONArray()
+                                val union = (0 until unions.length()).mapNotNull { unions.optJSONObject(it) }
+                                    .firstOrNull { it.optLong("LeaderId", 0L) == roleId }
+                                if (union != null) {
+                                    val members = union.optJSONArray("Members") ?: org.json.JSONArray()
+                                    val now = System.currentTimeMillis() / 1000L
+                                    for (i in 0 until members.length()) {
+                                        val target = members.optLong(i)
+                                        if (target <= 0L || target == roleId) continue
+                                        val mailbox = org.json.JSONObject(database.loadRoleData(target, "mail") ?: "{}")
+                                        val rows = mailbox.optJSONArray("Mails") ?: org.json.JSONArray()
+                                        rows.put(org.json.JSONObject()
+                                            .put("Id", now * 1000L + i + 1L).put("Date", now)
+                                            .put("EndTime", now + 14L * 86400L).put("Copper", 0)
+                                            .put("Type", 1).put("MailType", 1).put("From", union.optString("Name", "帮派"))
+                                            .put("Title", title).put("Content", content)
+                                            .put("Read", false).put("Claimed", false).put("Items", org.json.JSONArray()))
+                                        mailbox.put("Mails", rows)
+                                        check(database.saveRoleData(target, "mail", mailbox.toString())) { "保存帮派邮件失败" }
+                                    }
+                                    mailTimes = union.optInt("MailTimes", 0) + 1
+                                    union.put("MailTimes", mailTimes)
+                                    check(database.saveServerData("unions", root.toString())) { "保存帮派邮件次数失败" }
+                                    error = 0
+                                }
+                            }
+                            send(output, 31626, Proto.message { int32(1, error); int32(2, mailTimes) })
+                            ServerLog.add(context, "帮派邮件发送：roleId=$roleId error=$error mailTimes=$mailTimes")
                         }
                         CS_QUERY_MAILS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询邮件前尚未登录角色")
