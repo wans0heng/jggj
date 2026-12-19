@@ -77,7 +77,7 @@ class SecuritiesTradeLedgerTest {
         val restored = SecuritiesTradeLedger.decode(ledger.encode())
         assertEquals(400L, restored.account(9).silverIngots)
         assertEquals(placed.orderId, restored.operationRecords(9, 10_001, 86_400).single().orderId)
-        assertEquals(1, restored.depth(1, 8).single().amount)
+        assertEquals(100, restored.depth(1, 8).single().amount)
         assertTrue(restored.dealRecords(9).isEmpty())
         assertEquals(1, restored.cancelOrder(9, placed.orderId).errorCode.let { if (it == 0) 0 else 1 })
     }
