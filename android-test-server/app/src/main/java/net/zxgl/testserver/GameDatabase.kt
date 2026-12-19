@@ -19,13 +19,18 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 18
+        private const val DATABASE_VERSION = 19
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
         internal fun hasSavedPosition(x: Float, z: Float): Boolean = x != 0f || z != 0f
         internal fun hasUniqueInventoryItemIds(items: List<InventoryItem>): Boolean =
             items.map { it.itemId }.distinct().size == items.size
+        internal fun hasUniqueEquipmentSlots(items: List<EquippedItem>): Boolean =
+            items.map { it.slotId }.distinct().size == items.size
+        internal fun hasValidEquipmentSnapshot(roleId: Long, items: List<EquippedItem>): Boolean =
+            roleId > 0L && items.all { it.roleId == roleId && it.itemId > 0L && it.slotId > 0 && it.itemSn > 0 } &&
+                hasUniqueEquipmentSlots(items)
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
         private const val DEFAULT_PROFESSION = 1001
@@ -414,6 +419,34 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     updated_at INTEGER NOT NULL
                 )"""
             )
+        }
+        if (oldVersion < 19 && newVersion >= 19) {
+            // C# role_equip uses PRIMARY KEY(role_id,pos), not a globally unique item_id.
+            // Rebuild to preserve the original per-role slot identity semantics.
+            db.execSQL("DROP INDEX IF EXISTS idx_equipment_role_slot")
+            db.execSQL(
+                """CREATE TABLE role_equipment_v19 (
+                    item_id INTEGER NOT NULL,
+                    role_id INTEGER NOT NULL,
+                    slot_id INTEGER NOT NULL,
+                    item_sn INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    refine_level INTEGER NOT NULL DEFAULT 0,
+                    bag_type INTEGER NOT NULL DEFAULT 1,
+                    page_id INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                    PRIMARY KEY(role_id, slot_id)
+                )"""
+            )
+            db.execSQL(
+                """INSERT INTO role_equipment_v19
+                   (item_id, role_id, slot_id, item_sn, quality, refine_level, bag_type, page_id, updated_at)
+                   SELECT item_id, role_id, slot_id, item_sn, quality, refine_level, bag_type, page_id, updated_at
+                   FROM role_equipment"""
+            )
+            db.execSQL("DROP TABLE role_equipment")
+            db.execSQL("ALTER TABLE role_equipment_v19 RENAME TO role_equipment")
         }
         if (oldVersion < 18 && newVersion >= 18) {
             // C# RoleDb.SaveBag stores independent item instances. Multiple rows may
@@ -1247,6 +1280,34 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** C# RoleDb.SaveEquip parity: replace the complete equipped-slot snapshot atomically. */
+    fun replaceEquipment(roleId: Long, items: List<EquippedItem>): Boolean {
+        if (!hasValidEquipmentSnapshot(roleId, items)) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_equipment", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            items.forEach { item ->
+                db.insertOrThrow("role_equipment", null, ContentValues().apply {
+                    put("item_id", item.itemId)
+                    put("role_id", roleId)
+                    put("slot_id", item.slotId)
+                    put("item_sn", item.itemSn)
+                    put("quality", item.quality)
+                    put("refine_level", item.refineLevel)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /**
      * Atomically moves one non-stackable inventory equipment instance into a slot.
      * Replaced equipment is returned to the same inventory with its persistent item ID.
@@ -1475,6 +1536,30 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** C# RoleDb.SaveCurrency parity: atomically replace every currency key for a role. */
+    fun replaceCurrency(roleId: Long, values: Map<Int, Long>): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_currency", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            values.forEach { (key, amount) ->
+                db.insertOrThrow("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", key)
+                    put("amount", amount)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun addCurrency(roleId: Long, currencyKey: Int, delta: Long): Long {
         if (delta <= 0L) return getCurrency(roleId, currencyKey)
         val db = writableDatabase
@@ -1490,6 +1575,39 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
             return next
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.SaveMagic parity: atomically replace the complete learned-magic map. */
+    fun replaceMagic(roleId: Long, levels: Map<Int, Int>): Boolean =
+        replaceIntRoleMap("role_magic", "magic_sn", "level", roleId, levels)
+
+    /** C# RoleDb.SaveShopLimit parity: atomically replace the complete shop-limit map. */
+    fun replaceShopLimits(roleId: Long, bought: Map<Int, Int>): Boolean =
+        replaceIntRoleMap("role_shop_limit", "goods_sn", "bought", roleId, bought)
+
+    private fun replaceIntRoleMap(
+        table: String, keyColumn: String, valueColumn: String,
+        roleId: Long, values: Map<Int, Int>
+    ): Boolean {
+        require(table == "role_magic" || table == "role_shop_limit")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete(table, "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            values.forEach { (key, value) ->
+                db.execSQL(
+                    "INSERT INTO $table(role_id, $keyColumn, $valueColumn, updated_at) VALUES(?, ?, ?, ?)",
+                    arrayOf(roleId, key, value, now)
+                )
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
         } finally {
             db.endTransaction()
         }
