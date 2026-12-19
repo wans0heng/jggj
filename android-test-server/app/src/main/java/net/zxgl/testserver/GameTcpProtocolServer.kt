@@ -1205,6 +1205,7 @@ class GameTcpProtocolServer(
                                         itemSn = goods.itemSn,
                                         itemCount = giveCount.toInt(),
                                         overlap = goods.itemOverlap,
+                                        itemQuality = goods.itemQuality,
                                         biggestNumber = goods.biggestNumber
                                     )
                                     resultCode = purchase.resultCode
