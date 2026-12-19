@@ -26,7 +26,12 @@ internal class PartyLedger private constructor(
         var autoAccept: Boolean = false,
         val members: MutableList<Long>,
         val applicants: MutableList<Long>,
-        val followStates: MutableMap<Long, Int> = mutableMapOf()
+        val followStates: MutableMap<Long, Int> = mutableMapOf(),
+        var teamType: Int = 0,
+        val viceLeaders: MutableList<Long> = mutableListOf(),
+        val voiceStates: MutableMap<Long, Int> = mutableMapOf(),
+        val readyStates: MutableMap<Long, Boolean> = mutableMapOf(),
+        var readyLast: Long = 0L
     )
 
     data class MembershipSnapshot(val teamId: Long, val leaderId: Long, val memberRoleIds: List<Long>)
@@ -76,6 +81,9 @@ internal class PartyLedger private constructor(
         team.members.remove(roleId)
         team.applicants.remove(roleId)
         team.followStates.remove(roleId)
+        team.viceLeaders.remove(roleId)
+        team.voiceStates.remove(roleId)
+        team.readyStates.remove(roleId)
         if (team.members.isEmpty()) {
             teams.remove(team)
             return null
@@ -88,6 +96,9 @@ internal class PartyLedger private constructor(
         val team = teams.firstOrNull { it.leaderId == leaderId } ?: return null
         if (memberId == leaderId || !team.members.remove(memberId)) return null
         team.followStates.remove(memberId)
+        team.viceLeaders.remove(memberId)
+        team.voiceStates.remove(memberId)
+        team.readyStates.remove(memberId)
         if (team.members.isEmpty()) teams.remove(team)
         return team.copyDeep()
     }
@@ -142,6 +153,50 @@ internal class PartyLedger private constructor(
         return team.copyDeep()
     }
 
+    @Synchronized fun changeTeamType(teamId: Long, leaderId: Long, type: Int): Team? {
+        if (type !in 0..1) return null
+        val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
+        if (team.teamType == type) return team.copyDeep()
+        team.teamType = type
+        team.members.forEach { member ->
+            val isManager = member == team.leaderId || member in team.viceLeaders
+            val voice = team.voiceStates[member] ?: 1
+            if (type == 0 || !isManager) if (voice == 1) team.voiceStates[member] = 2
+        }
+        return team.copyDeep()
+    }
+
+    @Synchronized fun promoteVice(teamId: Long, leaderId: Long, memberId: Long, promote: Boolean, maxDeputies: Int = 2): Team? {
+        val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
+        if (memberId == leaderId || memberId !in team.members) return null
+        if (promote) {
+            if (memberId in team.viceLeaders || team.viceLeaders.size >= maxDeputies.coerceAtLeast(1)) return null
+            team.viceLeaders.add(memberId)
+        } else if (!team.viceLeaders.remove(memberId)) return null
+        return team.copyDeep()
+    }
+
+    @Synchronized fun setVoice(teamId: Long, roleId: Long, state: Int): Team? {
+        val team = teams.firstOrNull { it.id == teamId && roleId in it.members } ?: return null
+        if (state !in 1..3 || (team.voiceStates[roleId] ?: 1) == state) return null
+        team.voiceStates[roleId] = state
+        return team.copyDeep()
+    }
+
+    @Synchronized fun startReady(teamId: Long, roleId: Long, now: Long, cooldownSeconds: Int): Team? {
+        val team = teams.firstOrNull { it.id == teamId && (it.leaderId == roleId || roleId in it.viceLeaders) } ?: return null
+        if (team.readyLast > 0L && now - team.readyLast < cooldownSeconds.coerceAtLeast(1)) return null
+        team.readyLast = now
+        team.readyStates.clear()
+        return team.copyDeep()
+    }
+
+    @Synchronized fun replyReady(teamId: Long, roleId: Long, agree: Boolean): Team? {
+        val team = teams.firstOrNull { it.id == teamId && roleId in it.members } ?: return null
+        team.readyStates[roleId] = agree
+        return team.copyDeep()
+    }
+
     @Synchronized fun membershipSnapshot(roleId: Long): MembershipSnapshot? {
         val team = teams.firstOrNull { roleId in it.members } ?: return null
         return MembershipSnapshot(team.id, team.leaderId, team.members.toList())
@@ -157,13 +212,21 @@ internal class PartyLedger private constructor(
                 .put("password", t.password).put("applyAuto", t.applyAuto)
                  .put("openRobot", t.openRobot).put("autoMatch", t.autoMatch).put("autoAccept", t.autoAccept)
                 .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants))
-                .put("followStates", JSONObject().also { states -> t.followStates.forEach { (id, state) -> states.put(id.toString(), state) } }))
+                .put("followStates", JSONObject().also { states -> t.followStates.forEach { (id, state) -> states.put(id.toString(), state) } })
+                .put("teamType", t.teamType).put("readyLast", t.readyLast)
+                .put("viceLeaders", JSONArray(t.viceLeaders))
+                .put("voiceStates", JSONObject().also { states -> t.voiceStates.forEach { (id, state) -> states.put(id.toString(), state) } })
+                .put("readyStates", JSONObject().also { states -> t.readyStates.forEach { (id, state) -> states.put(id.toString(), state) } }))
         }
         root.put("teams", rows)
         return root.toString()
     }
 
-    private fun Team.copyDeep() = copy(members = members.toMutableList(), applicants = applicants.toMutableList(), followStates = followStates.toMutableMap())
+    private fun Team.copyDeep() = copy(
+        members = members.toMutableList(), applicants = applicants.toMutableList(),
+        followStates = followStates.toMutableMap(), viceLeaders = viceLeaders.toMutableList(),
+        voiceStates = voiceStates.toMutableMap(), readyStates = readyStates.toMutableMap()
+    )
 
     companion object {
         fun decode(json: String?): PartyLedger {
@@ -189,11 +252,33 @@ internal class PartyLedger private constructor(
                         val state = followJson.optInt(key, 0)
                         if (roleId in members && roleId != leader && state in 0..2) followStates[roleId] = state
                     }
+                    val viceJson = row.optJSONArray("viceLeaders") ?: JSONArray()
+                    val viceLeaders = (0 until viceJson.length()).map { viceJson.optLong(it) }
+                        .filter { it in members && it != leader }.distinct().take(2).toMutableList()
+                    fun readIntMap(key: String): MutableMap<Long, Int> {
+                        val json = row.optJSONObject(key) ?: JSONObject()
+                        val result = mutableMapOf<Long, Int>()
+                        json.keys().forEach { k ->
+                            val id = k.toLongOrNull() ?: return@forEach
+                            val v = json.optInt(k, 0)
+                            if (id in members) result[id] = v
+                        }
+                        return result
+                    }
+                    val voiceStates = readIntMap("voiceStates").filterValues { it in 1..3 }.toMutableMap()
+                    val readyJson = row.optJSONObject("readyStates") ?: JSONObject()
+                    val readyStates = mutableMapOf<Long, Boolean>()
+                    readyJson.keys().forEach { k ->
+                        val id = k.toLongOrNull() ?: return@forEach
+                        if (id in members) readyStates[id] = readyJson.optBoolean(k, false)
+                    }
                     teams.add(Team(row.optLong("id"), leader, row.optInt("goalSn"),
                         row.optInt("minLevel", 1), row.optInt("maxLevel", 99),
                         row.optString("name", "队伍"), row.optString("password", ""),
                         row.optBoolean("applyAuto", false), row.optBoolean("openRobot", false),
-                        row.optBoolean("autoMatch", false), row.optBoolean("autoAccept", false), members, applicants, followStates))
+                        row.optBoolean("autoMatch", false), row.optBoolean("autoAccept", false), members, applicants, followStates,
+                        row.optInt("teamType", 0).coerceIn(0, 1), viceLeaders, voiceStates, readyStates,
+                        row.optLong("readyLast")))
                 }
                 // Repair corrupt legacy snapshots: keep each role in only the first team.
                 val seen = HashSet<Long>()
