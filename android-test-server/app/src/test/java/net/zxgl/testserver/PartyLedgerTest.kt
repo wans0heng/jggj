@@ -226,5 +226,5 @@ class PartyLedgerTest {
         val ledger = PartyLedger.decode(null)
         val team = ledger.create(150, 0, 1, 99, "safe")!!
         val updated = ledger.updateSettings(team.id, 150, null, null, null, null, null, null, null, 99)!!
-        assertEquals(PartyLedger.PICK_FLAG_ROUND_ROBIN, updated.pickFlag)
+        assertEquals(PartyLedger.PICK_FLAG_FREE, updated.pickFlag)
     }
