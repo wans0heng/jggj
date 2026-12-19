@@ -1016,6 +1016,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(now, now, roleId)
         )
     }
+    /** C# RoleDb.LoadMagic parity: preserve the exact learned-skill map, including absent keys. */
+    fun listMagicLevels(roleId: Long): Map<Int, Int> =
+        readableDatabase.rawQuery(
+            "SELECT magic_sn, level FROM role_magic WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getInt(1))
+            }
+        }
+
     fun getMagicLevel(roleId: Long, magicSn: Int): Int = readableDatabase.rawQuery(
         "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
         arrayOf(roleId.toString(), magicSn.toString())
@@ -1519,6 +1530,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             db.endTransaction()
         }
     }
+
+    /** C# RoleDb.LoadCurrency parity: return only persisted keys, without synthetic defaults. */
+    fun listCurrencies(roleId: Long): Map<Int, Long> =
+        readableDatabase.rawQuery(
+            "SELECT currency_key, amount FROM role_currency WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getLong(1))
+            }
+        }
 
     fun getCurrency(roleId: Long, currencyKey: Int): Long = readableDatabase.rawQuery(
         "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
