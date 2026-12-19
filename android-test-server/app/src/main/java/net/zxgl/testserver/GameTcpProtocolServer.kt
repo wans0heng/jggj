@@ -1327,7 +1327,7 @@ class GameTcpProtocolServer(
                                     val inv = change.item
                                     send(output, SC_ITEM_CHANGE, scItemChange(inv, from = 1))
                                 }
-                                if (result.copper > 0L) send(output, 30344, Proto.message { int32(1, 1103); int64(2, result.copper) })
+                                if (result.copper > 0L) send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, database.getCurrency(roleId, 1103)))
                             }
                             send(output, 30405, Proto.message {
                                 result.claimedMailIds.forEach { id ->
