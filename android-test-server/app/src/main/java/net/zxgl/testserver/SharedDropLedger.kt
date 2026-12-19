@@ -1,0 +1,103 @@
+package net.zxgl.testserver
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Scene-independent persisted ownership snapshot for monster drops.
+ *
+ * Eligibility is captured at kill time. This ledger deliberately does not choose
+ * a party distribution policy (free-for-all, leader allocation, rotation, or per-member).
+ */
+internal class SharedDropLedger private constructor(
+    private val records: LinkedHashMap<Long, DropRecord>,
+    private var nextId: Long
+) {
+    data class DropRecord(
+        val dropId: Long,
+        val sceneSn: Int,
+        val spawnSn: Long,
+        val itemSn: Int,
+        val itemCount: Int,
+        val killerRoleId: Long,
+        val teamId: Long,
+        val pickFlag: Int,
+        val eligibleRoleIds: List<Long>,
+        val createdAtMs: Long
+    ) {
+        fun canAccess(roleId: Long): Boolean = roleId > 0L && roleId in eligibleRoleIds
+    }
+
+    @Synchronized fun create(
+        requestedId: Long,
+        sceneSn: Int,
+        spawnSn: Long,
+        itemSn: Int,
+        itemCount: Int,
+        killerRoleId: Long,
+        teamId: Long,
+        pickFlag: Int,
+        eligibleRoleIds: List<Long>,
+        createdAtMs: Long
+    ): DropRecord? {
+        if (requestedId <= 0L || sceneSn <= 0 || spawnSn <= 0L || itemSn <= 0 ||
+            itemCount <= 0 || killerRoleId <= 0L || records.containsKey(requestedId)) return null
+        val owners = eligibleRoleIds.filter { it > 0L }.distinct()
+        if (killerRoleId !in owners) return null
+        val record = DropRecord(requestedId, sceneSn, spawnSn, itemSn, itemCount,
+            killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L))
+        records[requestedId] = record
+        while (records.size > MAX_RECORDS) records.remove(records.keys.first())
+        nextId = maxOf(nextId, requestedId + 1L)
+        return record
+    }
+
+    @Synchronized fun get(dropId: Long): DropRecord? = records[dropId]
+    @Synchronized fun canAccess(dropId: Long, roleId: Long): Boolean =
+        records[dropId]?.canAccess(roleId) == true
+    @Synchronized fun all(): List<DropRecord> = records.values.toList()
+
+    @Synchronized fun encode(): String {
+        val rows = JSONArray()
+        records.values.forEach { r ->
+            rows.put(JSONObject()
+                .put("dropId", r.dropId).put("sceneSn", r.sceneSn).put("spawnSn", r.spawnSn)
+                .put("itemSn", r.itemSn).put("itemCount", r.itemCount)
+                .put("killerRoleId", r.killerRoleId).put("teamId", r.teamId)
+                .put("pickFlag", r.pickFlag).put("eligibleRoleIds", JSONArray(r.eligibleRoleIds))
+                .put("createdAtMs", r.createdAtMs))
+        }
+        return JSONObject().put("nextId", nextId).put("records", rows).toString()
+    }
+
+    companion object {
+        private const val MAX_RECORDS = 5000
+
+        fun decode(raw: String?): SharedDropLedger {
+            if (raw.isNullOrBlank()) return SharedDropLedger(linkedMapOf(), 1L)
+            return try {
+                val root = JSONObject(raw)
+                val records = linkedMapOf<Long, DropRecord>()
+                val rows = root.optJSONArray("records") ?: JSONArray()
+                for (i in 0 until rows.length()) {
+                    val row = rows.optJSONObject(i) ?: continue
+                    val ids = row.optJSONArray("eligibleRoleIds") ?: JSONArray()
+                    val owners = (0 until ids.length()).map { ids.optLong(it) }.filter { it > 0L }.distinct()
+                    val record = DropRecord(
+                        row.optLong("dropId"), row.optInt("sceneSn"), row.optLong("spawnSn"),
+                        row.optInt("itemSn"), row.optInt("itemCount", 1), row.optLong("killerRoleId"),
+                        row.optLong("teamId"), row.optInt("pickFlag"), owners, row.optLong("createdAtMs")
+                    )
+                    if (record.dropId > 0L && record.sceneSn > 0 && record.spawnSn > 0L &&
+                        record.itemSn > 0 && record.itemCount > 0 && record.killerRoleId in owners) {
+                        records[record.dropId] = record
+                    }
+                }
+                val bounded = records.entries.takeLast(MAX_RECORDS).associateTo(linkedMapOf()) { it.toPair() }
+                SharedDropLedger(bounded, maxOf(root.optLong("nextId", 1L), (bounded.keys.maxOrNull() ?: 0L) + 1L))
+            } catch (_: Exception) {
+                SharedDropLedger(linkedMapOf(), 1L)
+            }
+        }
+    }
+}
