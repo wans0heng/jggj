@@ -70,6 +70,7 @@ internal class PartyLedger private constructor(
         val team = teams.firstOrNull { roleId in it.members } ?: return null
         team.members.remove(roleId)
         team.applicants.remove(roleId)
+        team.followStates.remove(roleId)
         if (team.members.isEmpty()) {
             teams.remove(team)
             return null
@@ -81,6 +82,7 @@ internal class PartyLedger private constructor(
     @Synchronized fun kick(leaderId: Long, memberId: Long): Team? {
         val team = teams.firstOrNull { it.leaderId == leaderId } ?: return null
         if (memberId == leaderId || !team.members.remove(memberId)) return null
+        team.followStates.remove(memberId)
         if (team.members.isEmpty()) teams.remove(team)
         return team.copyDeep()
     }
