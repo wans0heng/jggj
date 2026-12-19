@@ -653,8 +653,9 @@ class GameTcpProtocolServer(
                         val candidateState = sceneMonsterRuntime.snapshot(currentSceneSn, candidateId) ?: return@forEach
                         if (candidateState.dead) return@forEach
                         val spawn = monsterById[candidateId] ?: return@forEach
-                        val dx = spawn.x - px
-                        val dz = spawn.z - pz
+                        // Target fallback must use the authoritative moved position, not the spawn origin.
+                        val dx = candidateState.x - px
+                        val dz = candidateState.z - pz
                         val distance2 = dx * dx + dz * dz
                         val sameCreature = targetId > 0L && (spawn.creatureSn.toLong() == targetId || spawn.spawnSn.toLong() == targetId)
                         val limit = if (sameCreature) 80f * 80f else 10f * 10f
