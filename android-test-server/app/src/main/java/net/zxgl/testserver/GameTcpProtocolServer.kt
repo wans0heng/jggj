@@ -578,12 +578,14 @@ class GameTcpProtocolServer(
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn, itemCount))
                     broadcastSceneDrop(dropRecord, spawn)
-                    val change = database.addInventoryItem(ownership.assignedRoleId, itemSn, itemCount, quality = reward.quality, overlap = reward.overlap, bagType = 1, pageId = 0)
-                    val granted = change != null
-                    if (change != null) {
+                    val changes = database.addInventoryItems(ownership.assignedRoleId, itemSn, itemCount, quality = reward.quality, overlap = reward.overlap, bagType = 1, pageId = 0)
+                    val granted = changes != null
+                    if (changes != null) {
                         val recipientOutput = onlinePeers[ownership.assignedRoleId]?.output
                             ?: if (ownership.assignedRoleId == roleId) output else null
-                        recipientOutput?.let { send(it, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }
+                        recipientOutput?.let { target ->
+                            changes.forEach { change -> send(target, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }
+                        }
                         synchronized(sharedDropLedgerLock) {
                             sharedDropLedger.markGranted(dropId)
                             persistSharedDropLedger()
@@ -1412,12 +1414,12 @@ class GameTcpProtocolServer(
                                 val granted = synchronized(sharedDropLedgerLock) {
                                     val current = sharedDropLedger.get(dropId) ?: return@synchronized false
                                     if (current.granted) true else {
-                                        val change = database.addInventoryItem(
+                                        val changes = database.addInventoryItems(
                                             roleId, current.itemSn, current.itemCount,
                                             quality = current.itemQuality, overlap = current.overlap, bagType = 1, pageId = 0
                                         )
-                                        if (change == null) false else {
-                                            send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                        if (changes == null) false else {
+                                            changes.forEach { change -> send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }
                                             sharedDropLedger.markGranted(dropId)
                                             persistSharedDropLedger()
                                             true

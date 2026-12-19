@@ -3,6 +3,18 @@ package net.zxgl.testserver
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+
+internal fun splitInventoryCount(count: Int, overlap: Int): List<Int> {
+    if (count <= 0 || overlap <= 0) return emptyList()
+    val chunks = mutableListOf<Int>()
+    var remaining = count
+    while (remaining > 0) {
+        val chunk = minOf(overlap, remaining)
+        chunks += chunk
+        remaining -= chunk
+    }
+    return chunks
+}
 import android.database.sqlite.SQLiteOpenHelper
 
 /**
@@ -2095,6 +2107,75 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             }
             db.setTransactionSuccessful()
             return change
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Adds the full item count while respecting source-configured stack limits.
+     * Existing stacks of the same quality are filled first; any remainder is split
+     * into additional inventory rows in the same SQLite transaction.
+     */
+    fun addInventoryItems(
+        roleId: Long, itemSn: Int, count: Int, quality: Int, overlap: Int,
+        bagType: Int = 1, pageId: Int = 0
+    ): List<InventoryChange>? {
+        if (count <= 0 || overlap <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var remaining = count
+            val changes = mutableListOf<InventoryChange>()
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = ? AND page_id = ? AND item_sn = ? AND quality = ? ORDER BY item_id",
+                arrayOf(roleId.toString(), bagType.toString(), pageId.toString(), itemSn.toString(), quality.toString())
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1))
+                }
+            }
+            val now = System.currentTimeMillis()
+            for ((itemId, currentCount) in existing) {
+                if (remaining <= 0) break
+                val added = minOf(remaining, (overlap - currentCount).coerceAtLeast(0))
+                if (added <= 0) continue
+                val nextCount = currentCount + added
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
+                changes += InventoryChange(
+                    InventoryItem(itemId, itemSn, nextCount, bagType, pageId, quality),
+                    false
+                )
+                remaining -= added
+            }
+            var nextId = db.rawQuery(
+                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                arrayOf(roleId.toString())
+            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+            splitInventoryCount(remaining, overlap).forEach { chunk ->
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", nextId)
+                    put("role_id", roleId)
+                    put("bag_type", bagType)
+                    put("page_id", pageId)
+                    put("item_sn", itemSn)
+                    put("item_count", chunk)
+                    put("quality", quality)
+                    put("updated_at", now)
+                })
+                changes += InventoryChange(
+                    InventoryItem(nextId, itemSn, chunk, bagType, pageId, quality),
+                    true
+                )
+                nextId += 1L
+            }
+            db.setTransactionSuccessful()
+            return changes
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
         } finally {
             db.endTransaction()
         }

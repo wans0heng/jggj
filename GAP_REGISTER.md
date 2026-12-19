@@ -728,3 +728,10 @@
 - 转换：新增压缩资源 drop_item_meta.tsv.gz.b64；CreatureDropCatalog将conf_Item的itemQuality/overlapNum与AwardRand的物品数量合并到每条抽取结果；SharedDropLedger持久化品质和堆叠上限；击杀入包与背包满载后的拾取重试均使用相同配置，避免品质丢失和统一按999堆叠。
 - 旧掉落账本兼容：历史记录缺少品质/堆叠字段时按旧行为quality=0、overlap=999恢复；新记录使用源配置。
 - 尚未转换：物品绑定、限时、离开副本删除等规则需确认conf_Item与conf_ItemRule的实际关联，当前未推测。
+
+
+## 2026-12-20：多堆叠掉落入包完整性
+
+- 审查GameDatabase.addInventoryItem发现：原函数只写入min(overlapNum,count)，遇到conf_AwardRand数量5/10且overlapNum=1时会静默丢弃剩余数量。
+- 修复：新增addInventoryItems，在单个SQLite事务中先填充相同品质的现有堆叠，再按conf_Item.overlapNum拆分剩余数量为多个物品行；击杀即时入包和60096背包满载重试均发送所有SC_ITEM_CHANGE，确保数量不截断。
+- 新增splitInventoryCount单元测试覆盖不可堆叠数量5、堆叠上限999时数量1000以及非法输入。
