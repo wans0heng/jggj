@@ -1104,3 +1104,15 @@
 - SysConf.cctor仍只确认BUNDLEMAP_FILE_SERVER从另一类static_fields[0]复制，两个TypeInfo slot类名未解析；GAME_RES_URL未在cctor写入。
 - 报告 `analysis/2026-12-19-getbundlepath-state-branches-run26.md`。
 - 未做登录、设备、APK构建或部署。
+
+
+### 2026-12-19：Run 26 GetBundlePath完整分支
+- Run #50417649785 success；artifact ID `17280601461`。
+- `AssetReferenceManager.GetBundlePath(string)` RVA `0x13F6718` 按 GameState 分支：PRELOAD=1、LOGIN=2、SWITCHROLES=3、CREATEROLE=4、NORMAL=5。
+- PRELOAD分支使用Dictionary<string,string>.TryGetValue(bundleName,out path)，RVA `0x21B0204`；映射写入点待查。
+- SWITCHROLES分支读取管理对象字段+0x50并调用Func<string,bool>.Invoke `0x17D0248`，之后调用ExistBundle；委托目标、字段所属类和路径算法未解析。
+- CREATEROLE分支调用Application.dataPath并String.Concat(null,dataPath,bundleName)，确认该状态路径=dataPath+bundleName，不可泛化。
+- DownloadCallback `0x13F6B68`：bundleName→GetBundlePath→File.Exists→AssetBundle.LoadFromFileAsync `0x25CF750`。
+- SysConf.cctor将另一类static_fields[0]复制到BUNDLEMAP_FILE_SERVER；TypeInfo slots `0x3269028`、`0x3278ED0`类名未解析；GAME_RES_URL未在cctor写入。
+- 报告 `analysis/2026-12-19-getbundlepath-state-branches-run26.md`。
+- 未做登录、设备、APK构建或部署。
