@@ -56,3 +56,17 @@
 - Release：`https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.21`
 
 CI通过只证明自动化测试和构建成功，不证明原版客户端已完成账号密码登录。当前GET客户端与POST网页账号认证之间仍缺客户端侧桥接。
+
+## 原版 GET 登录诊断日志增强
+
+为避免把 HTTP 200 误判为登录成功，已在 `ClientGatewayProtocol.kt` 的 GET `/login` 路径增加脱敏诊断：
+
+- 记录 query 参数名集合、UID长度、token是否存在。
+- UID未绑定账号时明确记录 `ret=1 accountFound=false`。
+- UID格式/参数错误时记录 `ret=400` 与UID长度。
+- 成功时记录 `ret=0` 和内部 accountId。
+- 不记录UID值、SDK token值或密码。
+
+提交：`5ea952ec5411f2a4f063e5434a5139af6e34332b`。
+
+这项修改不改变 GET 登录协议行为；仅让下一次运行日志能够区分“请求抵达并返回HTTP 200”与“业务ret=0/ret=1”。当前GET仍是隔离测试环境的UID免票据模式。
