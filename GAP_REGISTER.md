@@ -795,4 +795,4 @@
 - 新增 `GameDatabaseInventoryGrantTest`，通过Robolectric实际SQLite覆盖：重复发放不重复入包、不同角色不能盗用key、背包写入失败时grant占位回滚、全新数据库建表、v20升级v21保留既有数据。
 - `app/build.gradle` 增加Robolectric 4.14.1和Android资源测试支持。
 - **状态**：代码已推送到 `server-0.5.17-protocol-repair`；等待CI执行。CI通过前不将SQLite事务集成测试标记为通过。
-- **边界**：本测试验证库存与grantKey处于同一SQLite事务；掉落账本自身仍是独立持久化层，账本创建/持久化与库存事务的跨存储崩溃窗口仍需单独处理。
+- **边界**：掉落账本和库存都存于同一SQLite数据库，但当前分属不同事务：先持久化掉落记录，再以稳定grantKey发放库存，最后标记账本granted。崩溃后重试依靠grantKey幂等，设计上可避免重复发奖；仍需补充事务边界故障注入/进程重启测试，验证各崩溃点的恢复行为。
