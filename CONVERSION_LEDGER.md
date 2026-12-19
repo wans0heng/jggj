@@ -1543,3 +1543,13 @@ Kotlin修正：
 
 
 - 后续源码精度补齐：商品配置资产现包含 conf_Item.itemQuality 与 overlapNum；4个商品SN缺少 conf_Item 对应行，沿用 C# GameConf.GetItem 返回 null 后的 overlap=999/quality=0 默认。购买次数计数增加 Int.MAX_VALUE 溢出保护。相关提交：a438111f（资产品质列）、5ad2177d（Catalog品质字段）、01af92a9（字段测试）、36073a2a（购买品质持久化）、ae6a8182（handler传入品质）、3e5c616f（限购计数溢出保护）。
+
+
+## 2026-12-19：NPC商店出售/出售记录/赎回协议首批转换
+
+- 对照C#源码 ZxGame/Shop.cs::HandleNpcSale 与 ZxGame/NpcShop.cs::HandleNpcShopReal，接入CSNPCShopSale(30343)→SCNPCShopSale(30348)、CSNPCShopSaleRecords(30353)→SCNPCShopSaleRecords(30354)、CSNPCShopRestore(30336)→SCNPCShopRestore(30337)。
+- 30343按field2 repeated itemIds、field3 repeated nums读取；缺少数量时默认1，非正数量按原版出售逻辑归一为1；逐项通过持久化itemId消费背包，再同步30001物品变化、30344铜钱和30348结果。
+- 30354返回 repeated DItem，字段1=itemId、2=sn、3=num、11=quality。出售记录使用role_data key=npc_shop保存，NpcShopLedger.kt负责JSON读写和合并；30336根据itemId/num核对出售记录，检查铜钱和背包堆叠空间，返还物品、扣铜钱、减少出售记录并回30337。
+- 原始conf_Item中recoverValue非零的ShopGoods关联物品共271条，生成shop_item_recovery.tsv.gz.b64；其余ShopGoods商品按C# recoverValue=0时的quality兜底。没有把全体conf_Item误报为已导入。
+- 新增NpcShopLedgerTest与ItemRecoveryCatalogTest。CI run 50471921732/50471921784正在排队/运行，需等待最终结果。
+- 重要边界：出售和赎回的背包/货币/role_data目前为多个数据库事务，依靠同进程stateLock串行，尚非崩溃安全的原子事务；赎回overlap目前只对ShopGoods关联物品精确，非ShopGoods默认999；尚未进行原版客户端真机回放。后续应将出售/赎回三类状态变更合并到单个SQLite事务，并导入全量conf_Item恢复价/堆叠上限。
