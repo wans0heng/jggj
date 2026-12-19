@@ -1203,20 +1203,20 @@ class GameTcpProtocolServer(
                                 val count = if (requested > 0) requested else 1
                                 val item = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
                                     ?: return@forEachIndexed
-                                val change = database.consumeInventoryItem(roleId, itemId, count)
-                                    ?: return@forEachIndexed
-                                changes.add(change)
                                 val recoverValue = when (item.itemSn) {
                                     203479, 203480 -> 1L
                                     else -> 0L
                                 }
                                 val unit = NpcShopRules.unitPrice(recoverValue, item.quality)
                                 val proceeds = unit * count.toLong()
-                                if (unit > 0L && proceeds / unit != count.toLong()) {
+                                if (unit > 0L && (proceeds / unit != count.toLong() || Long.MAX_VALUE - totalCopper < proceeds)) {
                                     ServerLog.add(context, "NPC出售金额溢出：roleId=$roleId itemId=$itemId")
                                     return@forEachIndexed
                                 }
-                                totalCopper = if (Long.MAX_VALUE - totalCopper < proceeds) Long.MAX_VALUE else totalCopper + proceeds
+                                val change = database.consumeInventoryItem(roleId, itemId, count)
+                                    ?: return@forEachIndexed
+                                changes.add(change)
+                                totalCopper += proceeds
                                 ledger = NpcShopRules.mergeSale(ledger, item.itemId, item.itemSn, count, unit, now, item.quality)
                                 soldCount++
                             }
@@ -1251,7 +1251,7 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("赎回NPC物品前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
                             val requested = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
-                            val count = if (requested > 0) requested else 1
+                            val count = requested
                             val ledger = NpcShopLedger.decode(database.loadRoleData(roleId, "npc_shop"))
                             val restored = NpcShopRules.restore(ledger, itemId, count, System.currentTimeMillis() / 1000L)
                             if (restored != null) {
@@ -1259,7 +1259,8 @@ class GameTcpProtocolServer(
                                 val (row, cost) = detail
                                 val copper = database.getCurrency(roleId, 1103)
                                 val overlap = ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == row.itemSn }?.itemOverlap ?: 999
-                                if (copper >= cost && database.addInventoryItem(
+                                val alreadyOwned = database.listInventory(roleId).filter { it.itemSn == row.itemSn }.sumOf { it.count.toLong() }
+                                if (copper >= cost && alreadyOwned + count.toLong() <= overlap.toLong() && database.addInventoryItem(
                                         roleId, row.itemSn, count, quality = row.quality, overlap = overlap, bagType = 1, pageId = 0
                                     ) != null
                                 ) {
