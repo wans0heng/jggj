@@ -18,7 +18,7 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y unzip python3 llvm curl
+          sudo apt-get install -y unzip python3 llvm curl util-linux
           mkdir -p tools/il2cppdumper
           curl -fL --retry 3 -o /tmp/il2cppdumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
           unzip -q /tmp/il2cppdumper.zip -d tools/il2cppdumper
@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
           DUMPER="$(find tools/il2cppdumper -name Il2CppDumper.dll | head -n 1)"
           set +e
-          DOTNET_gcServer=0 dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/dump > output/dumper.log 2>&1
+          printf "\\n" | script -q -e -c "env DOTNET_gcServer=0 dotnet \\\"$DUMPER\\\" work/libil2cpp.so work/global-metadata.dat output/dump" /dev/null > output/dumper.log 2>&1
           DUMPER_STATUS=$?
           set -e
           echo "Il2CppDumper exit code: $DUMPER_STATUS"
