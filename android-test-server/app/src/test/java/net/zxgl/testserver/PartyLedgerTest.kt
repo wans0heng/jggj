@@ -188,4 +188,20 @@ class PartyLedgerTest {
         assertFalse(121L in afterLeave.viceLeaders)
     }
 
+
+    @Test fun successionRemovesNewLeaderFromViceRoster() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(130, 1, 1, 99, "succession")!!
+        ledger.join(team.id, 131)
+        ledger.join(team.id, 132)
+        ledger.promoteVice(team.id, 130, 131, true, 2)
+        ledger.promoteVice(team.id, 130, 132, true, 2)
+        val transferred = ledger.transferLeadership(130, 131)!!
+        assertEquals(131L, transferred.leaderId)
+        assertFalse(131L in transferred.viceLeaders)
+        val afterLeave = ledger.leave(131)!!
+        assertEquals(130L, afterLeave.leaderId)
+        assertFalse(130L in afterLeave.viceLeaders)
+    }
+
 }
