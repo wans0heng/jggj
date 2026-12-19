@@ -113,7 +113,6 @@ class GameDatabaseInventoryGrantTest {
         }
         assertEquals(21, upgraded.version)
     }
-}
 
     @Test fun processRestartAfterInventoryCommitRecoversWithoutDuplicateGrant() {
         val owner = createRole("restart-owner")
@@ -150,4 +149,4 @@ class GameDatabaseInventoryGrantTest {
         assertTrue(database.saveServerData("shared_drops", recovered.encode()))
         assertTrue(SharedDropLedger.decode(database.loadServerData("shared_drops")).get(77L)!!.granted)
     }
-
+}
