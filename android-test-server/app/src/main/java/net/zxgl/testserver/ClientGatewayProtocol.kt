@@ -9,7 +9,7 @@ import org.json.JSONObject
  * Local HTTP gateway shim. The client patch redirects selected API calls to
  * 127.0.0.1:19011 using short paths (for example /login), while the bundled
  * SERVER_LIST_HOST path can still reach game-prefixed API aliases on port 8787.
- * Web-account password login is handled here; game TCP sessions still require a separate ticket handshake.
+ * Passwordless local test login uses an installation-bound guest identity; optional bearer tickets remain supported for other flows.
  */
 object ClientGatewayProtocol {
     private const val TEST_SERVER_ID = 1
@@ -147,7 +147,7 @@ object ClientGatewayProtocol {
                             .put("level", role.level)
                             .put("sid", TEST_SERVER_ID))
                     }
-                    ServerLog.add(context, "网关 UID 角色查询成功 accountId=" + account.id + " roles=" + roles.length())
+                    ServerLog.add(context, "网关角色查询成功 accountId=" + account.id + " roles=" + roles.length())
                     json(NanoHTTPD.Response.Status.OK,
                         JSONObject().put("ret", 0).put("errMsg", "").put("serverNum", 1).put("roleList", roles))
                 } finally {
