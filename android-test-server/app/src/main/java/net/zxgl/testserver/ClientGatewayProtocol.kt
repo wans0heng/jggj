@@ -55,6 +55,7 @@ object ClientGatewayProtocol {
                 session.parseBody(files)
                 val form = parseLoginParameters(session.parameters)
                 val username = form.getValue("username")
+                val requestedUid = form.getValue("uid")
                 val password = form.getValue("password").toCharArray()
                 val db = GameDatabase(context)
                 try {
@@ -65,7 +66,10 @@ object ClientGatewayProtocol {
                     } else {
                         WebAccountAuth.verifyPassword(password, credentials.saltBase64, credentials.hashBase64)
                     }
-                    if (credentials == null || !credentials.enabled || !passwordOk) {
+                    // UID is an account attribute, not an identity source. It must match
+                    // the UID already bound in the server database after password proof.
+                    val uidMatches = credentials?.account?.uid == requestedUid
+                    if (credentials == null || !credentials.enabled || !passwordOk || !uidMatches) {
                         ServerLog.add(context, "网关账号密码认证失败")
                         return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
                     }
@@ -162,8 +166,8 @@ object ClientGatewayProtocol {
     }
 
     internal fun parseLoginParameters(parameters: Map<String, List<String>>): Map<String, String> {
-        val allowed = setOf("username", "password")
-        require(parameters.keys == allowed) { "账号或密码不能为空" }
+        val allowed = setOf("username", "password", "uid")
+        require(parameters.keys == allowed) { "账号、密码或 UID 不能为空" }
         val values = LinkedHashMap<String, String>()
         for (key in allowed) {
             val entries = parameters[key].orEmpty()
@@ -176,6 +180,7 @@ object ClientGatewayProtocol {
         require(encodedSize <= 4096) { "登录请求内容过大" }
         require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
         require(values.getValue("password").length in 6..32) { "账号或密码错误" }
+        require(values.getValue("uid").matches(Regex("[A-Za-z0-9._:-]{1,128}"))) { "UID 格式错误" }
         return values
     }
 
@@ -191,9 +196,10 @@ object ClientGatewayProtocol {
             require(!values.containsKey(key)) { "登录请求字段重复" }
             values[key] = value
         }
-        require(values.keys == setOf("username", "password")) { "账号或密码不能为空" }
+        require(values.keys == setOf("username", "password", "uid")) { "账号、密码或 UID 不能为空" }
         require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
         require(values.getValue("password").length in 6..32) { "账号或密码错误" }
+        require(values.getValue("uid").matches(Regex("[A-Za-z0-9._:-]{1,128}"))) { "UID 格式错误" }
         return values
     }
 
