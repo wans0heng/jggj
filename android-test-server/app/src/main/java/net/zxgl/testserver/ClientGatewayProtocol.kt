@@ -180,7 +180,7 @@ object ClientGatewayProtocol {
         require(encodedSize <= 4096) { "登录请求内容过大" }
         require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
         require(values.getValue("password").length in 6..32) { "账号或密码错误" }
-        require(values.getValue("uid").matches(Regex("[A-Za-z0-9._:-]{1,128}"))) { "UID 格式错误" }
+        require(values.getValue("uid").matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" }
         return values
     }
 
@@ -199,7 +199,7 @@ object ClientGatewayProtocol {
         require(values.keys == setOf("username", "password", "uid")) { "账号、密码或 UID 不能为空" }
         require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
         require(values.getValue("password").length in 6..32) { "账号或密码错误" }
-        require(values.getValue("uid").matches(Regex("[A-Za-z0-9._:-]{1,128}"))) { "UID 格式错误" }
+        require(values.getValue("uid").matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" }
         return values
     }
 
