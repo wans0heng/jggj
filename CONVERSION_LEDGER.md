@@ -1590,3 +1590,9 @@ Kotlin修正：
 ## 2026-12-19 — UnionAuction.cs 协议契约登记
 - 对照 C# 消息 `CSUnionAuctionList`、`SCUnionAuctionList`、`CSUnionAuctionBid`、`SCUnionAuctionBid` 和 `DUnionAuctionItemInfo`，登记 31668–31671 wire schema。
 - 新增 `UnionAuctionProtocolContractTest.kt`。本次仅转换协议元数据，运行时帮派拍卖功能仍未移植。
+
+
+## 2026-12-19 — SecuritiesTrade 领域逻辑初步移植
+- 新增 `SecuritiesTradeLedger.kt` 与对应单元测试，完成核心账本规则和JSON快照。
+- 严格遵循原始服务端边界：不自动撮合、不生成虚构成交、不执行无证据的超时结算。
+- 目前尚未接入 TCP dispatcher 与 SQLite/角色货币事务，后续仍需完成运行时闭环。
