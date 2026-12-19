@@ -69,7 +69,7 @@ internal class SharedDropLedger private constructor(
      * PendingDrops queue is empty; in that case it only plays/removes the pickup visual.
      * A real inventory grant still requires the pending claim in the protocol session.
      */
-    @Synchronized fun canClaim(dropId: Long, roleId: Long, hasPendingClaim: Boolean): Boolean {
+    @Synchronized fun canClaim(dropId: Long, roleId: Long): Boolean {
         val record = records[dropId] ?: return false
         return record.killerRoleId == roleId && record.canAccess(roleId)
     }
