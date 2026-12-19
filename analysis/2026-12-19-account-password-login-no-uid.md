@@ -44,3 +44,15 @@
 - 登录界面没有UID输入框并不意味着请求没有UID；UID由客户端登录/SDK链路自动取得并带入网关请求，随后由LoginMod写入TCP CSLogin field 3。用户不需要也不应该手工输入UID。
 - 但现有证据并未证明这个SDK UID就是网页注册账号对应的UID，也未证明客户端把用户输入的网页账号密码提交给自建服务端。旧版客户端SDK token不能直接视为自建服务端票据。
 - 当前用户目标是自建账号体系且不依赖官方SDK，因此仅改服务端POST不能让原版GET客户端自动完成网页登录。需要客户端侧登录适配：把现有账号密码输入框的值安全提交给自建网关，成功后用服务端返回的UID继续既有选服/CSLogin链路；不能要求用户增加UID输入框，也不能把密码塞进GET query或TCP Token字段。
+
+## CI 与 APK 构建结果（2026-12-19）
+
+针对提交 `747ad426c08916ce71b9c3c8240b3eaf59ea109a`：
+
+- Android Test Server CI：run `50456867521`，结论 `success`。该工作流包含登录参数回归检查、网页注册回归测试、完整单元测试及 debug APK 构建。
+- Android APK release build：run `50456867492`，结论 `success`。Actions artifact 上传步骤因仓库配额耗尽被跳过，但构建工作流已将APK与校验文件更新到私有测试 Release。
+- 测试APK：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.21/zx.server0.5.21.apk`
+- SHA-256：`a7abb8b4f35c815a9c0d8026b5311a3a1dec411135f9538e9c08adc5bb0e24c2`
+- Release：`https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.21`
+
+CI通过只证明自动化测试和构建成功，不证明原版客户端已完成账号密码登录。当前GET客户端与POST网页账号认证之间仍缺客户端侧桥接。
