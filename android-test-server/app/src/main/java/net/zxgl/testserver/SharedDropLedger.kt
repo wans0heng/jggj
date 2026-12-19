@@ -93,7 +93,8 @@ internal class SharedDropLedger private constructor(
                         records[record.dropId] = record
                     }
                 }
-                val bounded = records.entries.takeLast(MAX_RECORDS).associateTo(linkedMapOf()) { it.toPair() }
+                val bounded = linkedMapOf<Long, DropRecord>()
+                records.values.toList().takeLast(MAX_RECORDS).forEach { bounded[it.dropId] = it }
                 SharedDropLedger(bounded, maxOf(root.optLong("nextId", 1L), (bounded.keys.maxOrNull() ?: 0L) + 1L))
             } catch (_: Exception) {
                 SharedDropLedger(linkedMapOf(), 1L)
