@@ -596,7 +596,10 @@ class GameTcpProtocolServer(
                     publishPeerState(roleId)
                     val questState = database.getQuestState(roleId)
                     val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
-                    if (spawn != null && questState != null && quest?.goalType == 2) {
+                    // Combat.cs QuestKillProgress only advances an UNDERWAY quest.
+                    // Do not keep emitting progress updates for FINISHED/SUBMITTED quests.
+                    if (spawn != null && questState != null &&
+                        questState.state == 1 && quest?.goalType == 2) {
                         val monsterKey = currentSceneSn * 100000 + spawn.creatureSn
                         if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
                             advanceQuest(output, roleId, questState, questState.progress + 1, ::scheduleQuestCompletion)
