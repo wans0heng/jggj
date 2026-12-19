@@ -214,3 +214,16 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 尚未完成：30404领取附件/30405回包、30402已读、30406删除；物品附件领取尚未原子写入背包，因此不能声称邮件完整功能或物品领取完成。还需对照原版GiveItem/GrantMoney的背包叠加、容量、品质与货币行为实现事务化领取。
 - 源码复扫仍为7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
 - 本轮CI/APK构建需以最新Actions结果为准，原版APK真机未验收。
+
+
+## 2026-12-20：Mail.cs 邮件读/领/删链路移植（第四批）
+
+- 本轮复扫 `源码.zip`：7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，与既有基线一致。
+- 按 `源码/ZxGame/Mail.cs` 及 `DMail.cs`、`DMailInfo.cs`、`DEndTime.cs`、`DAward.cs`、`DAwardBean.cs`、`DMailType.cs` 的 WriteTo 字段逐项核对：30408/30401邮件查询、30402/30411已读、30404/30405领取、30406/30407删除。
+- 新增 `GameDatabase.claimMailAttachments`：SQLite单事务读取邮箱、校验未领取状态、将物品按目录堆叠上限分堆写入背包、发放铜钱1103、标记邮件已读/已领取并持久化邮箱。事务任一步失败则回滚，避免双领和先标记后发奖导致丢失。
+- TCP新增30402、30404、30406 handler；领取成功下发30001物品变化、30344铜钱余额刷新和30405领取结果。邮件列表30401按原始DMail字段编号序列化，删除响应按SCMailRemove的repeated DMailType结构回包。
+- 拍卖outbox投递生成的邮件附件现在保留品质字段；领取邮件时按ItemRecoveryCatalog提供的堆叠上限分堆入包。
+- 新增 `MailProtocolContractTest.kt`，并扩充 `SourceProtocolContract.kt`，登记8个304xx消息和DMail/DMailInfo/DEndTime/DAward字段合同。
+- 本批主要代码提交：`ee1e7b33f71708bd455224749b208478e56e98fd`（领取事务）；`5e822eefc1cf7a81d9227f1b9d15fa21db1e4753`（邮件读/领/删handler）；`8494e1253db236c3f30c13eef2e24561cf89331e`（堆叠上限取值修正）；`bcc1223dbdf791d2249a7575ebea1da82dc17d3a` 与 `2644c63265e0c874934eb88bf0101cd10489c90f`（品质字段和货币刷新修正）；`964f056539de21eb26c5c98b62983d399ba0692a`、`8c86c1c636f1fe026325994cb4d6be28e97243a3`、`2ef0aba124b8df132c666337de90d29e9ad7d18d`（协议清册及测试）。
+- 尚未完成：30409/30410红点邮件；31625/31626帮派邮件；MailOnLogin欢迎礼包和在线DeliverMail推送；背包容量/满包时GiveItem的原版行为需进一步对照。当前邮件读/领/删和拍卖邮件查询已接入，但不等于Mail.cs全文件及所有投递来源完整移植。
+- 验证状态：最近CI/APK run需等待最终Actions结果；此前快速连续提交触发的旧run已被取消，不能将cancelled算作通过。无原版APK真机验收。
