@@ -1433,3 +1433,11 @@
 ## 缺口总清单维护入口
 
 所有未完成、进行中、待验证及已关闭的移植缺口统一维护于 [`GAP_REGISTER.md`](GAP_REGISTER.md)。每轮必须先核对编号和状态，再追加新发现并保留历史编号；关闭缺口必须附代码、测试及所需端到端证据。当前清单含 GAP-001 至 GAP-019。
+
+## 2026-12-19：RoleDb 浮点进度字段与登录恢复转换
+
+- 原始 C#：源码/ZxGame/RoleDb.cs::SaveProgress 将 level/xp/hp/mp 一次更新到 roles；xp/hp/mp 为 float。AutoSave.cs、Combat.cs、Program.cs、AdminTool.cs 均调用该方法。
+- Kotlin：GameDatabase.kt schema v17 增加 REAL xp/hp/mp，迁移旧整数XP镜像及 core_progress HP/MP；增加读取/完整保存/经验保存API。GameTcpProtocolServer.kt 登录读取新字段，奖励写回 float XP，断线仅由当前socket执行完整角色进度保存。
+- 迁移限制：旧版已截断的小数XP无法从旧数据库恢复；旧HP/MP文本格式可解析时迁移，非法值保留默认值。
+- 提交：cc3c6629c4fdd898f4f80c60db567d8bdb5512b8、a78f5236867b767914bb2a741395c43a3eecafba、7ca60d0e7f75043cbbde49e22e8cf436ddb930f0、3618305862e4812a518430948fcccd6426588141。
+- 最新代码验证：Android CI run 50467192830、签名APK run 50467192827；等待完成。
