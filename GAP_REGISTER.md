@@ -307,3 +307,5 @@
 - **Kotlin对应**：`SourceProtocolContract.kt`（仅登记 wire contract）；`SecuritiesTradeProtocolContractTest.kt`。
 - **现状**：18 个协议消息与4个嵌套数据结构已登记并有测试；运行时业务处理尚未移植。账户余额持久化、存取款、密码/解锁、挂单冻结、撤单解冻、盘口、订单记录仍为未完成。
 - **边界**：原始 C# 文件明确说明无权威撮合/成交价优先级，不应擅自自动撮合；订单超时亦缺服务端定时结算证据。
+
+- **帮派拍卖补充**：C# `ZxGame/UnionAuction.cs::HandleUnionAuction` 有 31668–31671 真实列表/竞价业务；Kotlin 当前仅登记消息契约，运行时拍卖账本、出价扣款、被超越退款、惰性结算/邮件发货尚未移植。原始上架来源也无权威表，不自动生成拍卖标的。
