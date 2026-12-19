@@ -68,4 +68,21 @@ class PartyLedgerTest {
         assertTrue(ledger.team(second.id)!!.applicants.contains(51L))
     }
 
+
+    @Test fun followStateIsPersistedAndOnlyAppliesToEligibleMembers() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(60, 0, 1, 99, "follow")!!
+        ledger.join(team.id, 61)
+        ledger.join(team.id, 62)
+        val updated = ledger.setFollowStates(team.id, listOf(61L, 62L, 60L), 1)!!
+        assertEquals(1, updated.followStates[61L])
+        assertEquals(1, updated.followStates[62L])
+        assertNull(updated.followStates[60L])
+        val restored = PartyLedger.decode(ledger.encode())
+        assertEquals(1, restored.teamFor(60)!!.followStates[61L])
+        assertEquals(1, restored.teamFor(60)!!.followStates[62L])
+        ledger.leave(61)
+        assertNull(ledger.team(team.id)!!.followStates[61L])
+    }
+
 }
