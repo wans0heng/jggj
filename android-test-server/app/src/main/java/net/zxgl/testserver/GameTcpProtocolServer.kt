@@ -1193,43 +1193,23 @@ class GameTcpProtocolServer(
                         CS_NPC_SHOP_SALE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("出售物品前尚未登录角色")
                             synchronized(stateLock) {
-                            val ids = Proto.readRepeatedInt64Field(payload, 2)
-                            val nums = Proto.readRepeatedInt32Field(payload, 3)
-                            var ledger = NpcShopLedger.decode(database.loadRoleData(roleId, "npc_shop"))
-                            var totalCopper = 0L
-                            var soldCount = 0
-                            val changes = ArrayList<GameDatabase.InventoryChange>()
-                            val now = System.currentTimeMillis() / 1000L
-                            ids.forEachIndexed { index, itemId ->
-                                val requested = nums.getOrNull(index) ?: 1
-                                val count = if (requested > 0) requested else 1
-                                val item = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
-                                    ?: return@forEachIndexed
-                                val recoverValue = ItemRecoveryCatalog.load(context)[item.itemSn] ?: 0L
-                                val unit = NpcShopRules.unitPrice(recoverValue, item.quality)
-                                val proceeds = unit * count.toLong()
-                                if (unit > 0L && (proceeds / unit != count.toLong() || Long.MAX_VALUE - totalCopper < proceeds)) {
-                                    ServerLog.add(context, "NPC出售金额溢出：roleId=$roleId itemId=$itemId")
-                                    return@forEachIndexed
+                                val ids = Proto.readRepeatedInt64Field(payload, 2)
+                                val nums = Proto.readRepeatedInt32Field(payload, 3)
+                                val requests = ids.mapIndexed { index, itemId -> itemId to (nums.getOrNull(index) ?: 1) }
+                                val result = database.sellNpcItems(
+                                    roleId, requests, ItemRecoveryCatalog.load(context), System.currentTimeMillis() / 1000L
+                                )
+                                result?.changes?.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
+                                if (result != null && result.totalCopper > 0L) {
+                                    send(output, SC_REFRESH_CURRENCY,
+                                        scRefreshCurrencyUpdate(1103, result.currencyBalance))
                                 }
-                                val change = database.consumeInventoryItem(roleId, itemId, count)
-                                    ?: return@forEachIndexed
-                                changes.add(change)
-                                totalCopper += proceeds
-                                ledger = NpcShopRules.mergeSale(ledger, item.itemId, item.itemSn, count, unit, now, item.quality)
-                                soldCount++
-                            }
-                            changes.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
-                            if (totalCopper > 0L) {
-                                val balance = database.addCurrency(roleId, 1103, totalCopper)
-                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, balance))
-                            }
-                            if (soldCount > 0) database.saveRoleData(roleId, "npc_shop", ledger.encode())
-                            send(output, SC_NPC_SHOP_SALE, Proto.message {
-                                bool(1, soldCount > 0)
-                                bytes(2, ByteArray(0))
-                            })
-                            ServerLog.add(context, "NPC出售：roleId=$roleId requested=${ids.size} success=$soldCount copper=+$totalCopper")
+                                val success = result?.changes?.isNotEmpty() == true
+                                send(output, SC_NPC_SHOP_SALE, Proto.message {
+                                    bool(1, success)
+                                    bytes(2, ByteArray(0))
+                                })
+                                ServerLog.add(context, "NPC出售：roleId=$roleId requested=${ids.size} success=$success copper=+${result?.totalCopper ?: 0L}")
                             }
                         }
                         CS_NPC_SHOP_SALE_RECORDS -> {
@@ -1250,33 +1230,22 @@ class GameTcpProtocolServer(
                         CS_NPC_SHOP_RESTORE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("赎回NPC物品前尚未登录角色")
                             synchronized(stateLock) {
-                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
-                            val requested = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
-                            val count = requested
-                            val ledger = NpcShopLedger.decode(database.loadRoleData(roleId, "npc_shop"))
-                            val restored = NpcShopRules.restore(ledger, itemId, count, System.currentTimeMillis() / 1000L)
-                            if (restored != null) {
-                                val (nextLedger, detail) = restored
-                                val (row, cost) = detail
-                                val copper = database.getCurrency(roleId, 1103)
-                                val overlap = ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == row.itemSn }?.itemOverlap ?: 999
-                                val alreadyOwned = database.listInventory(roleId).filter { it.itemSn == row.itemSn }.sumOf { it.count.toLong() }
-                                val restoreChange = if (copper >= cost && alreadyOwned + count.toLong() <= overlap.toLong()) {
-                                    database.addInventoryItem(
-                                        roleId, row.itemSn, count, quality = row.quality, overlap = overlap, bagType = 1, pageId = 0
-                                    )
-                                } else null
-                                if (restoreChange != null) {
-                                    database.setCurrency(roleId, 1103, copper - cost)
-                                    database.saveRoleData(roleId, "npc_shop", nextLedger.encode())
-                                    send(output, SC_ITEM_CHANGE, scItemChange(restoreChange, from = 1))
-                                    send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, copper - cost))
+                                val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                                val count = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
+                                val ledger = NpcShopLedger.decode(database.loadRoleData(roleId, "npc_shop"))
+                                val row = ledger.sold.firstOrNull { it.itemId == itemId && it.count >= count }
+                                val overlap = row?.let { ShopGoodsCatalog.load(context).values.firstOrNull { goods -> goods.itemSn == it.itemSn }?.itemOverlap } ?: 999
+                                val result = database.restoreNpcSale(
+                                    roleId, itemId, count, overlap, System.currentTimeMillis() / 1000L
+                                )
+                                if (result != null) {
+                                    send(output, SC_ITEM_CHANGE, scItemChange(result.change, from = 1))
+                                    send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, result.currencyBalance))
                                     send(output, SC_NPC_SHOP_RESTORE, ByteArray(0))
-                                    ServerLog.add(context, "NPC赎回：roleId=$roleId itemId=$itemId count=$count cost=$cost")
+                                    ServerLog.add(context, "NPC赎回：roleId=$roleId itemId=$itemId count=$count cost=${result.cost}")
                                 } else {
-                                    ServerLog.add(context, "NPC赎回拒绝：roleId=$roleId itemId=$itemId count=$count copper=$copper cost=$cost")
+                                    ServerLog.add(context, "NPC赎回拒绝：roleId=$roleId itemId=$itemId count=$count")
                                 }
-                            }
                             }
                         }
                         CS_SHOP_BUY -> {
