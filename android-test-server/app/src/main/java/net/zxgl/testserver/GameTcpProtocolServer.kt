@@ -265,7 +265,7 @@ class GameTcpProtocolServer(
     private val partyLedgerLock = Any()
     private val partyLedger by lazy { PartyLedger.decode(database.loadServerData("parties")) }
     private val sharedDropLedgerLock = Any()
-    private val sharedDropLedger by lazy { SharedDropLedger.decode(database.loadServerData("shared_drops")) }
+    private val sharedDropLedger by lazy { SharedDropLedger.decode(database.loadSharedDropLedger() ?: database.loadServerData("shared_drops")) }
     private val creatureDropCatalog by lazy { CreatureDropCatalog.load(context) }
     private val creatureCombatCatalog by lazy { CreatureCombatCatalog.load(context) }
     private val unionMailLock = Any()
@@ -561,9 +561,8 @@ class GameTcpProtocolServer(
                                         "round-robin loot cursor changed before commit"
                                     }
                                 }
-                                val values = linkedMapOf("shared_drops" to sharedDropLedger.encode())
-                                if (roundRobin) values["parties"] = partyLedger.encode()
-                                check(database.saveServerDataBatch(values)) {
+                                val relatedValues = if (roundRobin) mapOf("parties" to partyLedger.encode()) else emptyMap()
+                                check(database.saveSharedDropLedgerBatch(sharedDropLedger.encode(), relatedValues)) {
                                     "shared drop and party cursor atomic persistence failed"
                                 }
                                 record
@@ -2412,7 +2411,7 @@ class GameTcpProtocolServer(
     }
 
     private fun persistSharedDropLedger() {
-        check(database.saveServerData("shared_drops", sharedDropLedger.encode())) { "shared drop ledger persistence failed" }
+        check(database.saveSharedDropLedger(sharedDropLedger.encode())) { "shared drop ledger persistence failed" }
     }
 
     private fun partyMemberPayload(team: PartyLedger.Team, roleId: Long, index: Int): ByteArray {

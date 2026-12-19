@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal fun splitInventoryCount(count: Int, overlap: Int): List<Int> {
     if (count <= 0 || overlap <= 0) return emptyList()
@@ -31,7 +33,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 21
+        private const val DATABASE_VERSION = 22
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
@@ -311,9 +313,24 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 created_at INTEGER NOT NULL
             )"""
         )
+        db.execSQL("""CREATE TABLE shared_drop_records (
+            drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
+        )""")
+        db.execSQL("""CREATE TABLE shared_drop_meta (
+            meta_key TEXT PRIMARY KEY, meta_value TEXT NOT NULL
+        )""")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 22 && newVersion >= 22) {
+        db.execSQL("""CREATE TABLE shared_drop_records (
+            drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
+        )""")
+        db.execSQL("""CREATE TABLE shared_drop_meta (
+            meta_key TEXT PRIMARY KEY, meta_value TEXT NOT NULL
+        )""")
+        }
+
         // Keep migrations explicit. Never drop player data during an upgrade.
         if (oldVersion < 2 && newVersion >= 2) {
             db.execSQL("ALTER TABLE roles ADD COLUMN face_id INTEGER NOT NULL DEFAULT 0")
@@ -1801,6 +1818,49 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Reads normalized drops and migrates the old JSON snapshot on first access. */
+    fun loadSharedDropLedger(): String? {
+        val count = readableDatabase.rawQuery("SELECT COUNT(*) FROM shared_drop_records", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        val initialized = readableDatabase.rawQuery("SELECT 1 FROM shared_drop_meta WHERE meta_key = ?", arrayOf("initialized")).use { it.moveToFirst() }
+        if (count == 0 && !initialized) {
+            val legacy = loadServerData("shared_drops") ?: return null
+            if (!saveSharedDropLedger(legacy)) return legacy
+        }
+        val rows = JSONArray()
+        readableDatabase.rawQuery("SELECT payload FROM shared_drop_records ORDER BY drop_id", null).use { c -> while (c.moveToNext()) rows.put(JSONObject(c.getString(0))) }
+        val nextId = readableDatabase.rawQuery("SELECT meta_value FROM shared_drop_meta WHERE meta_key = ?", arrayOf("next_id")).use { if (it.moveToFirst()) it.getString(0).toLongOrNull() ?: 1L else 1L }
+        return JSONObject().put("nextId", nextId).put("records", rows).toString()
+    }
+
+    fun saveSharedDropLedger(encoded: String): Boolean = saveSharedDropLedgerBatch(encoded, emptyMap())
+
+    /** Atomically replaces normalized drop rows and persists related server state. */
+    fun saveSharedDropLedgerBatch(encoded: String, serverValues: Map<String, String>): Boolean {
+        val root = try { JSONObject(encoded) } catch (_: Exception) { return false }
+        val records = root.optJSONArray("records") ?: return false
+        val nextId = root.optLong("nextId", 1L)
+        if (nextId <= 0L || serverValues.any { it.key.isBlank() || it.key.length > 128 || it.value.length > 4_000_000 }) return false
+        val parsed = ArrayList<Pair<Long, String>>(records.length())
+        val seen = HashSet<Long>()
+        for (i in 0 until records.length()) {
+            val row = records.optJSONObject(i) ?: return false
+            val id = row.optLong("dropId", 0L)
+            if (id <= 0L || !seen.add(id)) return false
+            parsed += id to row.toString()
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("shared_drop_records", null, null)
+            parsed.forEach { (id, payload) -> db.insertOrThrow("shared_drop_records", null, ContentValues().apply { put("drop_id", id); put("payload", payload) }) }
+            db.insertWithOnConflict("shared_drop_meta", null, ContentValues().apply { put("meta_key", "next_id"); put("meta_value", nextId.toString()) }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("shared_drop_meta", null, ContentValues().apply { put("meta_key", "initialized"); put("meta_value", "1") }, SQLiteDatabase.CONFLICT_REPLACE)
+            val now = System.currentTimeMillis()
+            serverValues.forEach { (key, value) -> db.insertWithOnConflict("server_data", null, ContentValues().apply { put("data_key", key); put("value", value); put("updated_at", now) }, SQLiteDatabase.CONFLICT_REPLACE) }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) { return false } finally { db.endTransaction() }
+    }
     fun saveServerData(key: String, value: String): Boolean {
         if (key.isBlank() || key.length > 128 || value.length > 4_000_000) return false
         return writableDatabase.insertWithOnConflict(
