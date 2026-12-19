@@ -588,7 +588,9 @@ class GameTcpProtocolServer(
                                 val dz = currentZ - spawn.z
                                 val respawned = synchronized(monsterWorldLock) {
                                     val dueAt = monsterRespawnAt[id] ?: 0L
-                                    if (dueAt > 0L && now >= dueAt && deadMonsterIds.remove(id)) {
+                                    if (dx * dx + dz * dz <= 100f * 100f &&
+                                        dueAt > 0L && now >= dueAt && deadMonsterIds.remove(id)
+                                    ) {
                                         monsterRespawnAt.remove(id)
                                         monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
                                         nextMonsterAttackAt.remove(id)
