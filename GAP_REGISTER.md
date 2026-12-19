@@ -488,3 +488,7 @@
 - CI回归修复：此前完整单测发现 `SceneMonsterRuntimeTest.sameSpawnNumberInDifferentScenesHasIndependentState` 的断言期望值错误（场景302怪物未受场景301伤害，应为满血60而非30），修正为60。代码提交 `975f625c65c08fb06f648914a4b8003c3eb7139b`。
 - AI调度进一步加固：只有当前确实订阅该怪物视野的在线玩家连接才可成为该怪物AI tick执行者，避免场景内未看到怪物的玩家因距离排序错误而阻断AI。提交 `9f42647a4b2a3fed3aa7cc9c5e25ad6f1794d0d5`。
 - 最新CI/APK run：CI `50537328332`、APK `50537328252`，由上述测试修复提交触发；之后AI调度修复有新提交，仍需最新HEAD最终构建确认。
+
+
+- 队伍在线状态同步：角色登录/重连后，除给本人下发30697外，也向现有队友刷新完整队伍面板；角色正常断线清理后向剩余队员刷新在线状态。提交 `ac7fa95aae04488e96d940194910efa1ff025c21`。
+- 已修正 Party 规则测试引用：`de050982335cc2bc424968ededbdf1bde28c93db`、`5866bcbf870a7d8c48913924e177b5ab2aeac7d1`、`975f625c65c08fb06f648914a4b8003c3eb7139b`、`9f42647a4b2a3fed3aa7cc9c5e25ad6f1794d0d5`、`ac7fa95aae04488e96d940194910efa1ff025c21`。
