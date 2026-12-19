@@ -138,6 +138,21 @@ internal object ProtoWireRuntime {
             return tag
         }
 
+        /**
+         * Consume an unrecognized field without losing stream alignment.
+         * This mirrors the defensive wire-type handling used by the legacy
+         * server's CSLogin handler when newer clients add fields.
+         */
+        fun skipField(tag: Long) {
+            when ((tag and 7L).toInt()) {
+                0 -> readRawVarint64()
+                1 -> requireWithinLimit(8).also { position += 8 }
+                2 -> readBytes()
+                5 -> requireWithinLimit(4).also { position += 4 }
+                else -> throw ParseException("protobuf unknown field wire type 不支持：${tag and 7L}")
+            }
+        }
+
         fun readRawVarint32(): Long {
             if (position >= currentLimit) throw ParseException("protobuf varint 超出当前 limit")
             var result = 0L
