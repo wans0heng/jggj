@@ -66,7 +66,9 @@ object ClientGatewayProtocol {
                 session.parseBody(files)
                 val form = parseLoginParameters(session.parameters)
                 val username = form.getValue("username")
-                val requestedUid = form.getValue("uid")
+                // The original client login screen only supplies username/password.
+                // UID is assigned at registration and is always read from the account row.
+                val requestedUid = form["uid"]
                 val password = form.getValue("password").toCharArray()
                 val db = GameDatabase(context)
                 try {
@@ -77,9 +79,10 @@ object ClientGatewayProtocol {
                     } else {
                         WebAccountAuth.verifyPassword(password, credentials.saltBase64, credentials.hashBase64)
                     }
-                    // UID is an account attribute, not an identity source. It must match
-                    // the UID already bound in the server database after password proof.
-                    val uidMatches = credentials?.account?.uid == requestedUid
+                    // Never trust a client-supplied UID as the identity source.
+                    // For older patched clients that still send it, require an exact match;
+                    // for the stock username/password form, resolve UID from the account row.
+                    val uidMatches = requestedUid == null || credentials?.account?.uid == requestedUid
                     if (credentials == null || !credentials.enabled || !passwordOk || !uidMatches) {
                         ServerLog.add(context, "网关账号密码认证失败")
                         return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
@@ -197,10 +200,13 @@ object ClientGatewayProtocol {
     }
 
     internal fun parseLoginParameters(parameters: Map<String, List<String>>): Map<String, String> {
-        val allowed = setOf("username", "password", "uid")
-        require(parameters.keys == allowed) { "账号、密码或 UID 不能为空" }
+        val required = setOf("username", "password")
+        val allowed = required + "uid"
+        require(parameters.keys.containsAll(required) && parameters.keys.all { it in allowed }) {
+            "账号或密码不能为空"
+        }
         val values = LinkedHashMap<String, String>()
-        for (key in allowed) {
+        for (key in parameters.keys) {
             val entries = parameters[key].orEmpty()
             require(entries.size == 1) { "登录请求字段重复" }
             values[key] = entries.single()
@@ -208,10 +214,10 @@ object ClientGatewayProtocol {
         val encodedSize = values.entries.sumOf {
             it.key.toByteArray(Charsets.UTF_8).size + it.value.toByteArray(Charsets.UTF_8).size
         }
-        require(encodedSize <= 4096) { "登录请求内容过大" }
+        require(encodedSize in 1..4096) { "登录请求内容为空或过大" }
         require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
         require(values.getValue("password").length in 6..32) { "账号或密码错误" }
-        require(values.getValue("uid").matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" }
+        values["uid"]?.let { require(it.matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" } }
         return values
     }
 
@@ -227,10 +233,10 @@ object ClientGatewayProtocol {
             require(!values.containsKey(key)) { "登录请求字段重复" }
             values[key] = value
         }
-        require(values.keys == setOf("username", "password", "uid")) { "账号、密码或 UID 不能为空" }
+        require(values.keys.containsAll(setOf("username", "password"))) { "账号或密码不能为空" }
         require(values.getValue("username").matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号或密码错误" }
         require(values.getValue("password").length in 6..32) { "账号或密码错误" }
-        require(values.getValue("uid").matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" }
+        values["uid"]?.let { require(it.matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" } }
         return values
     }
 
