@@ -665,3 +665,16 @@
 - `PartyLedgerTest.leaderSettingsArePersistedAndNonLeaderCannotChangeThem`已覆盖队长更新PickFlag、编码重启恢复及非队长禁止修改；本次回包字段修复将由Android CI完整测试验证。
 - 原始ZIP本轮复核：7044 entries、2176 unique C#、SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。`Party.cs`注释确认请求field11是PickFlag，但原始Party.cs处理循环未处理field11；Kotlin端已保存该字段，当前补齐下行field12。
 - 版本提升为`0.5.31 / versionCode 83`。代码提交：`91b7376d528e60ae0ad06da13313a073c32b5afb`。等待CI与永久签名APK结果，尚未宣称0.5.31可下载。
+
+
+## 0.5.31 发布验证完成（2026-12-20）
+
+- Android CI run `50542056905`：completed/success；协议契约检查、web注册回归、全量单元测试、Debug APK构建、checksum及上传全部通过。
+- 永久签名构建 run `50542056920`：completed/success；签名APK构建、版本化命名、Release发布全部通过。
+- Release：`testserver-v0.5.31`；APK `zx.server0.5.31.apk`，大小 1,427,061 bytes。
+- APK SHA256（GitHub Release asset digest）：`a6970f19f9fd4bb79b198e2361a39db34a4faed51d5ad8ff63ab9333dcdee6b9`。
+- SHA256SUMS.txt asset digest：`d849b82ee06fb99e8d64b3a8555a6a7e8c701a06d0725ac17653298894bde05e`。
+- 下载：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.31/zx.server0.5.31.apk`。
+- 本轮源文件复核：`DDropItem.cs`明确字段6=pickupType、7=belongCountdown、8=bind、10=belongRoleUnionId、11=eligiblePickUpRoleIds、12=dropItemDetail；这些字段虽为可选序列化字段，但源码没有揭示其业务取值/规则，当前不填猜测值。
+- `SCTeamSettings.cs`确认响应field12=PickFlag、field13=FromWhere；`CSTeamSettings.cs`确认请求field11=PickFlag。原始`Party.cs`的30635处理循环只应用field1..4、8..10，注释虽标注field11但该循环没有写入PickFlag；本移植端保留请求field11的持久化，并已在30636响应field12回显。
+- 当前队伍掉落：场景可见和击杀时队伍资格快照已实现；队友实际拾取/分配策略仍无客户端/服务端业务证据，不能擅自开放领取。怪物共享HP、死亡、重生和AI第一阶段仍保持。
