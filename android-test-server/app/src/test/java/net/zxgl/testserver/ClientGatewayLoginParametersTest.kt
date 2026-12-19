@@ -38,6 +38,35 @@ class ClientGatewayLoginParametersTest {
     }
 
     @Test
+    fun acceptsLegacyAutoLoginWithOrWithoutPlatformIdentity() {
+        ClientGatewayProtocol.validateLegacyAutoLoginParameters(
+            mapOf("serviceId" to listOf("4001"), "version" to listOf("0.1.251"))
+        )
+        ClientGatewayProtocol.validateLegacyAutoLoginParameters(
+            mapOf(
+                "serviceId" to listOf("4001"),
+                "uid" to listOf("platform-user-123"),
+                "version" to listOf("0.1.251"),
+                "token" to listOf("opaque-platform-token")
+            )
+        )
+    }
+
+    @Test
+    fun rejectsDuplicateOrUnexpectedLegacyAutoLoginParameters() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ClientGatewayProtocol.validateLegacyAutoLoginParameters(
+                mapOf("uid" to listOf("one", "two"))
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ClientGatewayProtocol.validateLegacyAutoLoginParameters(
+                mapOf("password" to listOf("not-allowed"))
+            )
+        }
+    }
+
+    @Test
     fun acceptsUsernamePasswordWithoutUidAndOptionalLegacyUid() {
         val parsed = ClientGatewayProtocol.parseLoginParameters(
             mapOf(
