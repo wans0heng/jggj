@@ -62,6 +62,10 @@ class UnionAuctionLedgerTest {
         val due = ledger.settleDue(2_001L + 20 * 60_000L, params)
         assertEquals(1, due.size)
         assertEquals(11L, due.first().winnerRoleId)
+        assertEquals(110L, due.first().paidAmount)
+        assertEquals(lot.itemId, due.first().item.itemId)
+        assertEquals(9001, due.first().item.sn)
+        assertEquals(1, due.first().item.num)
         assertTrue(ledger.activeItems(7, 10_000_000L, params).isEmpty())
     }
 
