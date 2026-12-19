@@ -22,6 +22,18 @@ class SharedDropLedgerTest {
         assertFalse(restored.canAccess(9001L, 99L))
     }
 
+    @Test fun sceneVisibilityUsesKillTimeEligibilityAndConsumedDropsDisappear() {
+        val ledger = SharedDropLedger.decode(null)
+        ledger.create(91, 301, 30102018L, 203479, 1, 10, 77, 1, listOf(10, 11), 100)
+        ledger.create(92, 302, 30102019L, 203480, 1, 10, 77, 1, listOf(10, 11), 101)
+        assertEquals(listOf(91L), ledger.visibleForRole(301, 11).map { it.dropId })
+        assertTrue(ledger.visibleForRole(301, 12).isEmpty())
+        assertTrue(ledger.visibleForRole(302, 11).single().dropId == 92L)
+        assertEquals(91L, ledger.remove(91)?.dropId)
+        assertTrue(ledger.visibleForRole(301, 11).isEmpty())
+        assertNull(ledger.remove(91))
+    }
+
     @Test fun soloKillBelongsOnlyToKillerAndRejectsInvalidRecords() {
         val ledger = SharedDropLedger.decode(null)
         assertNull(ledger.create(1, 301, 1, 203479, 1, 5, 0, 0, listOf(6), 1))
