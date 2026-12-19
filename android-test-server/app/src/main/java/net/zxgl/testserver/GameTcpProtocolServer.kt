@@ -1349,7 +1349,7 @@ class GameTcpProtocolServer(
                                             int32(7, item.bagType); int32(11, item.quality)
                                         })
                                     }
-                                    if (result.copper > 0L) bytes(2, Proto.message { int32(1, 1103); int64(2, result.copper) })
+                                    if (result.copper > 0L) bytes(2, Proto.message { int32(1, 1103); int32(2, result.copper.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) })
                                 })
                             })
                             ServerLog.add(context, "邮件附件领取：roleId=" + roleId + " success=" + result.success + " items=" + result.items.size)
