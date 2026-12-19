@@ -31,7 +31,8 @@ internal class PartyLedger private constructor(
         val viceLeaders: MutableList<Long> = mutableListOf(),
         val voiceStates: MutableMap<Long, Int> = mutableMapOf(),
         val readyStates: MutableMap<Long, Boolean> = mutableMapOf(),
-        var readyLast: Long = 0L
+        var readyLast: Long = 0L,
+        var pickFlag: Int = 0
     )
 
     data class MembershipSnapshot(val teamId: Long, val leaderId: Long, val memberRoleIds: List<Long>)
@@ -115,7 +116,7 @@ internal class PartyLedger private constructor(
 
     @Synchronized fun updateSettings(
         teamId: Long, leaderId: Long, goalSn: Int?, applyAuto: Boolean?, minLevel: Int?,
-        maxLevel: Int?, openRobot: Boolean?, name: String?, password: String?
+        maxLevel: Int?, openRobot: Boolean?, name: String?, password: String?, pickFlag: Int? = null
     ): Team? {
         val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
         if (goalSn != null) team.goalSn = goalSn
@@ -125,6 +126,7 @@ internal class PartyLedger private constructor(
         if (openRobot != null) team.openRobot = openRobot
         if (name != null) team.name = name.take(32)
         if (password != null) team.password = password.take(32)
+        if (pickFlag != null) team.pickFlag = pickFlag
         return team.copyDeep()
     }
 
@@ -217,7 +219,7 @@ internal class PartyLedger private constructor(
                  .put("openRobot", t.openRobot).put("autoMatch", t.autoMatch).put("autoAccept", t.autoAccept)
                 .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants))
                 .put("followStates", JSONObject().also { states -> t.followStates.forEach { (id, state) -> states.put(id.toString(), state) } })
-                .put("teamType", t.teamType).put("readyLast", t.readyLast)
+                .put("teamType", t.teamType).put("readyLast", t.readyLast).put("pickFlag", t.pickFlag)
                 .put("viceLeaders", JSONArray(t.viceLeaders))
                 .put("voiceStates", JSONObject().also { states -> t.voiceStates.forEach { (id, state) -> states.put(id.toString(), state) } })
                 .put("readyStates", JSONObject().also { states -> t.readyStates.forEach { (id, state) -> states.put(id.toString(), state) } }))
@@ -282,7 +284,7 @@ internal class PartyLedger private constructor(
                         row.optBoolean("applyAuto", false), row.optBoolean("openRobot", false),
                         row.optBoolean("autoMatch", false), row.optBoolean("autoAccept", false), members, applicants, followStates,
                         row.optInt("teamType", 0).coerceIn(0, 1), viceLeaders, voiceStates, readyStates,
-                        row.optLong("readyLast")))
+                        row.optLong("readyLast"), row.optInt("pickFlag", 0)))
                 }
                 // Repair corrupt legacy snapshots: keep each role in only the first team.
                 val seen = HashSet<Long>()
