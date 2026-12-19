@@ -1561,3 +1561,11 @@ Kotlin修正：
 ### 2026-12-19 NPC物品配置扩展补记
 
 重新扫描归档中的 `ZxGame/data/items.tsv`，共2991条唯一物品。核对 `GameConf.cs::ItemInfo` 的映射字段后，扩展 `ItemRecoveryCatalog` 解析 overlap/recoverKey/recoverValue/quality，并让NPC赎回优先使用该目录的堆叠上限。完整资产仍未打入APK，运行时兼容旧271条恢复价资产；因此该项状态仍为部分转换，非商店物品堆叠上限仍有缺口。
+
+
+## 2026-12-19：本轮重新核对 Shop.cs 转换边界
+
+- 重新读取原始 `Shop.cs`、`NpcShop.cs`、`GameConf.cs` 并与 Kotlin handler / SQLite 数据层核对。已存在的30361、30381、30343、30353、30336处理器均有对应Kotlin接线，本轮未重复造轮子。
+- 明确原始 `Shop.cs` 中30020货币兑换、327xx交易、3736x摆摊等消息仍进入C# `DomainReply` 通用应答。当前没有足够原始业务逻辑证据支持把这些case实现为真实兑换/交易/摆摊功能，故记录为缺口而非臆造。
+- `GameConf.cs` 的 `ExchangeMoneyRow` 映射为 `sn/exchange/need/multiple`，源表 `ZxGame/data/exchange_money.tsv`；需进一步找到真实请求调用链和协议消息字段后再接入。
+- 本轮CI验证的是HEAD `dfa897e7204ad0eb173bbff3ae067718de3b44aa`：Android CI run `50472850661` success（协议契约、Web注册回归、完整单测、debug APK均通过）；签名APK run `50472850635` success，发布 `testserver-v0.5.24` 的 `zx.server0.5.24.apk`。这不代表原版客户端业务验收。
