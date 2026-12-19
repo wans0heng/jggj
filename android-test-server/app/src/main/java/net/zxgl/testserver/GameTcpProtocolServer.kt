@@ -1970,7 +1970,10 @@ class GameTcpProtocolServer(
 
     private fun handleUnionMessage(messageId: Int, payload: ByteArray, roleId: Long, output: OutputStream) {
         synchronized(unionMembershipLock) {
-            var ledger = UnionMembershipLedger.decode(\n                database.loadServerData("unions"),\n                (database.loadServerData("union_id")?.toLongOrNull() ?: 0L) + 1L\n            )
+            var ledger = UnionMembershipLedger.decode(
+                database.loadServerData("unions"),
+                (database.loadServerData("union_id")?.toLongOrNull() ?: 0L) + 1L
+            )
             when (messageId) {
                 31601 -> {
                     val role = database.findRoleById(roleId) ?: return
@@ -2026,7 +2029,7 @@ class GameTcpProtocolServer(
                     val applied = ledger.appliedUnionIds(roleId).toSet()
                     send(output, 31620, Proto.message {
                         unions.forEach { bytes(1, unionInfoPayload(it)) }
-                        applied.forEach { int64(2, it) }
+                        for (appliedId: Long in applied) int64(2, appliedId)
                         int64(3, 0)
                     })
                 }
@@ -2034,8 +2037,10 @@ class GameTcpProtocolServer(
                     val union = ledger.unionOf(roleId)
                     send(output, 31634, Proto.message {
                         int32(1, if (union == null) 1 else 0)
-                        union?.members?.forEach { member ->
-                            unionMemberPayload(member)?.let { bytes(2, it) }
+                        val memberRows: List<UnionMemberRecord> = union?.members ?: emptyList()
+                        for (member in memberRows) {
+                            val encoded = unionMemberPayload(member)
+                            if (encoded != null) bytes(2, encoded)
                         }
                     })
                 }
