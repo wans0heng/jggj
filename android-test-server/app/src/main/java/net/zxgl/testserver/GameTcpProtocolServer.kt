@@ -2026,8 +2026,12 @@ class GameTcpProtocolServer(
             send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1106, balances[roleId] ?: 0L))
             if (result.refundRoleId > 0L && result.refundRoleId != roleId) {
                 onlineRoleSockets[result.refundRoleId]?.let { peerSocket ->
-                    // Currency refresh is sent on the winner's active socket only when available.
-                    // The durable balance is already committed for offline and online recipients.
+                    try {
+                        peerSocket.getOutputStream().let { peerOutput ->
+                            send(peerOutput, SC_REFRESH_CURRENCY,
+                                scRefreshCurrencyUpdate(1106, balances[result.refundRoleId] ?: 0L))
+                        }
+                    } catch (_: Exception) { /* durable refund remains available on next login */ }
                 }
             }
             send(output, 31671, Proto.message {
