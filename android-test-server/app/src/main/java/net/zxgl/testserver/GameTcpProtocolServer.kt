@@ -817,9 +817,10 @@ class GameTcpProtocolServer(
                     when (messageId) {
                         30700 -> {
                             // Source TeamRecommend.cs: only recommend teams whose goal exists in conf_TeamTask.
-                            val level = onlinePeers[activeRoleId]?.level
-                                ?: database.findRoleById(activeRoleId)?.level ?: 1
-                            val mine = synchronized(partyLedgerLock) { partyLedger.teamFor(activeRoleId)?.id ?: 0L }
+                            val recommendRoleId = activeRoleId ?: throw IllegalStateException("查询推荐队伍前尚未登录角色")
+                            val level = onlinePeers[recommendRoleId]?.level
+                                ?: database.findRoleById(recommendRoleId)?.level ?: 1
+                            val mine = synchronized(partyLedgerLock) { partyLedger.teamFor(recommendRoleId)?.id ?: 0L }
                             val candidate = synchronized(partyLedgerLock) {
                                 partyLedger.allTeams()
                                     .asSequence()
@@ -839,10 +840,10 @@ class GameTcpProtocolServer(
                                     string(2, leaderName)
                                     int32(3, candidate.goalSn)
                                 })
-                                ServerLog.add(context, "推荐队伍：roleId=$activeRoleId level=$level teamId=${candidate.id} goal=${candidate.goalSn}")
+                                ServerLog.add(context, "推荐队伍：roleId=$recommendRoleId level=$level teamId=${candidate.id} goal=${candidate.goalSn}")
                             } else {
                                 // Match source behavior: no candidate means no reply; client retries on its timer.
-                                ServerLog.add(context, "推荐队伍：roleId=$activeRoleId level=$level 无合规队伍")
+                                ServerLog.add(context, "推荐队伍：roleId=$recommendRoleId level=$level 无合规队伍")
                             }
                         }
                         31233 -> {
