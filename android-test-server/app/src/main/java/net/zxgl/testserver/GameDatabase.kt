@@ -1462,6 +1462,63 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      * Moves durable auction outbox rows into reference MailBoxState JSON atomically.
      * Outbox completion and role_data(mail) update cannot split on crash.
      */
+    /**
+     * Source-port of MailOnLogin: send the opening gift only when the mailbox is empty
+     * and WelcomeSent has never been set. The flag and mail row commit together.
+     */
+    fun ensureWelcomeMail(roleId: Long, nowSeconds: Long): Boolean {
+        if (roleId <= 0L || nowSeconds <= 0L) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'mail' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray().also { root.put("Mails", it) }
+            if (root.optBoolean("WelcomeSent", false) || mails.length() != 0) {
+                db.setTransactionSuccessful()
+                return false
+            }
+            var nextMailId = 1L
+            for (i in 0 until mails.length()) {
+                val id = mails.optJSONObject(i)?.optLong("Id", 0L) ?: 0L
+                if (id >= nextMailId) nextMailId = id + 1L
+            }
+            val items = org.json.JSONArray().put(org.json.JSONObject()
+                .put("Sn", 203479).put("Num", 3))
+            mails.put(org.json.JSONObject()
+                .put("Id", nextMailId)
+                .put("Date", nowSeconds)
+                .put("EndTime", nowSeconds + 30L * 86_400L)
+                .put("Copper", 888)
+                .put("Type", 1)
+                .put("MailType", 1)
+                .put("From", "系统")
+                .put("Title", "开服贺礼")
+                .put("Content", "欢迎来到 1区-梦起河阳，附件已备好，请及时领取。")
+                .put("Read", false)
+                .put("Claimed", false)
+                .put("Items", items))
+            root.put("WelcomeSent", true)
+            root.put("Mails", mails)
+            val saved = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "mail")
+                put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            check(saved != -1L) { "failed to persist welcome mail" }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun deliverUnionAuctionOutboxToMail(roleId: Long, nowSeconds: Long): Int {
         if (roleId <= 0L || nowSeconds <= 0L) return 0
         val db = writableDatabase
