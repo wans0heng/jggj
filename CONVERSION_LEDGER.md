@@ -1430,6 +1430,14 @@
 修复 `CS_CHARACTER_LOGIN (30207)` 请求命中删除保护期角色时未返回 `SC_CHARACTER_LOGIN (30208)` 的静默分支，统一返回 result=1，避免客户端等待无响应。代码提交：`f3667ddeddfe04481db6e3b41c0dc5810777e912`。同时确认服务监听资源HTTP 8787、登录网关19011、游戏TCP 19012；当前区服IP固定127.0.0.1，仅适用于客户端与服务端同设备的本机测试。跨设备连接尚未实现/验证。审计报告：`analysis/2026-12-19-character-login-rejection-and-loopback-boundary.md`。该提交CI待验证，未进行真机测试。
 
 
+## 2026-12-19：RoleDb 货币/装备/技能快照与装备主键迁移
+
+- 原始源码：重新读取 `源码/ZxGame/RoleDb.cs`。`SaveCurrency` 删除角色全部货币行后插入Map；`SaveEquip` 删除角色全部装备槽后插入(pos,item_id,sn)；`SaveMagic` 与 `SaveShopLimit` 通过 `SaveIntMap` 实现同样的事务全量替换。
+- Kotlin：`GameDatabase.kt` 新增 `replaceCurrency`、`replaceEquipment`、`replaceMagic`、`replaceShopLimits`；事务失败回滚，不残留半份快照。
+- 关键结构修正：C# `role_equip` 的主键是 `(role_id,pos)`，不是全局 item_id。数据库版本18→19，重建 `role_equipment` 为 `PRIMARY KEY(role_id,slot_id)`，并同步修正新库建表结构。
+- 测试：新增 `RoleSnapshotSemanticsTest.kt`，验证装备槽位唯一性、角色归属及跨角色item_id可重复。
+- 边界：数据层迁移已做，业务协议读写接线和设备旧库升级验收仍未完成。
+
 ## 缺口总清单维护入口
 
 所有未完成、进行中、待验证及已关闭的移植缺口统一维护于 [`GAP_REGISTER.md`](GAP_REGISTER.md)。每轮必须先核对编号和状态，再追加新发现并保留历史编号；关闭缺口必须附代码、测试及所需端到端证据。当前清单含 GAP-001 至 GAP-019。
