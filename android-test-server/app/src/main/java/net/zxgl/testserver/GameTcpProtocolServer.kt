@@ -1332,19 +1332,28 @@ class GameTcpProtocolServer(
                             val pending = pendingDrops[dropId]
                             val isKiller = ownership?.killerRoleId == roleId
                             val isEligible = ownership?.canAccess(roleId) == true
-                            if (ownership != null && (!isEligible || !isKiller || pending == null)) {
-                                // Ownership is kill-time party-scoped, but party allocation is intentionally disabled
-                                // until the original pickFlag behavior is verified; never report a phantom success.
+                            // Unknown, foreign, party-only, and already-consumed drops must never
+                            // fall through to a successful response.
+                            if (ownership == null || !isEligible || !isKiller || pending == null) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
-                                ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId killer=${ownership.killerRoleId} eligible=${ownership.eligibleRoleIds} allocation=unverified")
+                                ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} eligible=${ownership?.eligibleRoleIds} pending=${pending != null}")
                             } else {
-                                val grantedDrop = pendingDrops.remove(dropId)
-                                if (grantedDrop != null && !grantedDrop.second) {
+                                var grantedDrop = pendingDrops.remove(dropId)
+                                if (!grantedDrop.second) {
                                     val change = database.addInventoryItem(roleId, grantedDrop.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
-                                    if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    if (change == null) {
+                                        // Inventory persistence failed (for example, bag full): keep
+                                        // the pending claim retryable and tell the client it did not pick up.
+                                        pendingDrops[dropId] = grantedDrop
+                                        send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
+                                        ServerLog.add(context, "CSPickupDropItem发放失败：roleId=$roleId dropId=$dropId itemSn=${grantedDrop.first}")
+                                        continue
+                                    }
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    grantedDrop = grantedDrop.first to true
                                 }
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
-                                ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${grantedDrop?.second ?: true} eligible=${ownership?.eligibleRoleIds ?: listOf(roleId)}")
+                                ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${grantedDrop.second} eligible=${ownership.eligibleRoleIds}")
                             }
                         }
                         CS_NPC_SHOP_SALE -> {
