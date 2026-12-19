@@ -240,3 +240,13 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 本批提交：`c9f3609a17e4584cff3ebe1a8206c7b39f0e1c91`（红点和帮邮handler）；`7859a74bedf421dbeea237c7b7327c58c56bb2c8`（协议清册）；`63f52f24495d078854c9ec3b02d7b044f86c011c`（协议测试）。
 - 尚未完成：MailOnLogin开服贺礼及WelcomeSent持久化；在线DeliverMail的30401推送；帮派邮件历史31654；GM邮件入口；帮邮跨角色事务化；原版APK真机验收。
 - 验证状态：本批提交触发CI/APK构建，等待最终结果；不能将旧run cancelled计作通过。
+
+
+### 2026-12-20：登录欢迎邮件 MailOnLogin 移植
+
+- 原始依据：`源码/ZxGame/Mail.cs` 的 `MailOnLogin`：仅当 `WelcomeSent=false` 且邮箱为空时创建欢迎邮件；设置 `WelcomeSent=true`；邮件发件人“系统”、标题“开服贺礼”、内容“欢迎来到 1区-梦起河阳，附件已备好，请及时领取。”、铜钱888、物品203479×3、有效期30天；登录收尾推送30401。
+- Kotlin 新增 `GameDatabase.ensureWelcomeMail(roleId, nowSeconds)`，在SQLite事务中原子写入欢迎邮件与 `WelcomeSent`，旧邮箱JSON无该字段时默认false；邮箱非空时不发，已发标志为true时不重发。
+- 新增 `sendMailList` 统一构造30401，角色登录场景初始化及同伴状态发布后执行欢迎邮件检查并推送；30408查询邮件复用同一构造器。邮件附件字段保留品质映射；铜钱领取仍由既有30404事务处理。
+- 提交：`05ae4b56a7933c1640d28f732bbc444939992d6a`（数据库事务）、`ea3b513a4273730b5be1dc8d9d2fcb38d1fca45`（登录推送）。
+- 验证状态：新提交已触发 Android CI 与签名 APK workflow，run 仍排队；在两条流水线成功前不标记构建通过，尚未原版APK真机验收。
+- 源码复扫：`源码.zip` 7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，与既有基线一致。
