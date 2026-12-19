@@ -1281,3 +1281,13 @@
 - 代码提交：`5e9b615223d337bab374cbbd54d4d6b6df5ec0e4`。
 - 报告：`analysis/2026-12-19-character-login-30208-presence-alignment.md`。
 - CI、签名 APK 与真机客户端验证待完成。
+
+
+## 2026-12-19：30209/30210 初始化复核与最新 CI/APK 验收
+
+- Android Test Server CI run 50458516908（run #243，head 5e9b615223d337bab374cbbd54d4d6b6df5ec0e4）最终 success：协议合同回归、网页注册回归、全量单测、Debug APK、checksum 与测试 APK artifact 上传均通过。Artifact zx-server-0.5.21-ci-243，SHA-256 d2dd4f7e39342a99fd055a1403105dcd18dbc27de8a774a40b7454e65f49210c。
+- APK build run 50458516842（run #573）最终 success：永久签名 APK 构建及私有 Release 发布成功；Actions artifact 因仓库额度耗尽跳过。Release testserver-v0.5.21 的 zx.server0.5.21.apk 大小 1,221,239 bytes，SHA-256 6a065dab5c46af5f2ca3bbab07d89d2f7533ffffd5382f2634d03b5012ef7f36。
+- 再次逐字段对照上传源码 Build60001.cs 与 Kotlin：30209 Human/外层字段及时间语义一致；30210 背包、装备槽、功能开放、冷却组、title/pay/dress/firstLogin/vigor等字段一致。本轮未发现新字段差异，未作猜测性修改。
+- 进入世界初始化仍未完整等价：C# Login.cs 在30210后重放 s2cRef 参考包序列并替换角色身份数据；Kotlin只实现部分对应包。下一步继续按客户端消费者和请求触发条件逐包核对，不盲目重放。
+- 客户端桥接仍未闭环：当前 ClientPatch 只缓存网关UID并补缺失UID query；没有账号密码POST桥接、没有已确认的Bearer header注入。LoginMod CSLogin构造及Native NetMod.Send路径已知，但Functions.Net.Send委托绑定和选服后LOGIN状态迁移仍待确认。保持用户要求的免票据测试模式，不把密码放入GET/TCP字段。
+- 报告：analysis/2026-12-19-role-bootstrap-ci-and-client-bridge-followup.md。仅完成静态分析、自动化测试和Release核验；未进行真机安装或登录验收。
