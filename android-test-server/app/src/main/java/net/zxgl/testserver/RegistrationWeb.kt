@@ -34,15 +34,19 @@ object RegistrationWeb {
             val confirm = form["confirm"].orEmpty()
             if (password != confirm) return json(NanoHTTPD.Response.Status.BAD_REQUEST, false, "两次输入的密码不一致")
             val db = GameDatabase(context)
-            val created = try {
-                db.registerWebAccount(username, password.toCharArray())
+            val assignedUid = try {
+                db.registerWebAccountWithUid(username, password.toCharArray())
             } finally {
                 db.close()
             }
-            if (!created) json(NanoHTTPD.Response.Status.CONFLICT, false, "账号已存在，请更换账号名")
+            if (assignedUid == null) json(NanoHTTPD.Response.Status.CONFLICT, false, "账号已存在或 UID 分配失败，请重试")
             else {
-                ServerLog.add(context, "网页注册成功 username=$username")
-                json(NanoHTTPD.Response.Status.CREATED, true, "注册成功。当前账号已保存到服务端数据库；游戏登录关联仍需完成客户端身份对接。")
+                ServerLog.add(context, "网页注册成功 username=$username uid=$assignedUid")
+                json(
+                    NanoHTTPD.Response.Status.CREATED, true,
+                    "注册成功！请保存下方六位数字游戏 UID，登录时需要同时填写账号、密码和 UID。",
+                    assignedUid
+                )
             }
         } catch (e: IllegalArgumentException) {
             json(NanoHTTPD.Response.Status.BAD_REQUEST, false, e.message ?: "注册信息不符合要求")
@@ -87,8 +91,13 @@ object RegistrationWeb {
         return values
     }
 
-    private fun json(status: NanoHTTPD.Response.IStatus, ok: Boolean, message: String) =
-        response(status, "application/json; charset=utf-8", JSONObject().put("ok", ok).put("message", message).toString())
+    private fun json(
+        status: NanoHTTPD.Response.IStatus, ok: Boolean, message: String, uid: String? = null
+    ): NanoHTTPD.Response {
+        val body = JSONObject().put("ok", ok).put("message", message)
+        if (uid != null) body.put("uid", uid)
+        return response(status, "application/json; charset=utf-8", body.toString())
+    }
 
     private fun response(status: NanoHTTPD.Response.IStatus, mime: String, body: String) =
         NanoHTTPD.newFixedLengthResponse(status, mime, body).apply {
@@ -118,14 +127,14 @@ button:disabled{opacity:.6}.hint{font-size:12px;color:#858e99;line-height:1.6;ma
 </style></head>
 <body><main class="panel">
 <div class="mark">诛</div><h1>创建游戏账号</h1>
-<p class="sub">注册本地测试服账号。账号为3-16位字母、数字或下划线，密码为6-32位。请勿重复使用其他网站的密码。</p>
+<p class="sub">注册本地测试服账号。账号为3-16位字母、数字或下划线，密码为6-32位。注册成功后系统自动分配六位数字游戏 UID，请妥善保存。</p>
 <form id="form">
 <label for="username">账号名称</label><input id="username" name="username" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="3-16位字母、数字或下划线" required>
 <label for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="6-32位" required>
 <label for="confirm">确认密码</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="再次输入密码" required>
 <button id="submit" type="submit">注册账号</button>
 </form><div id="msg" role="status"></div>
-<div class="warn">当前注册页面使用 HTTP，仅建议在可信的私人局域网测试环境使用。不要填写其他网站正在使用的密码。账号注册数据已写入本地服务端，但与游戏客户端 SDK 登录身份的自动关联尚未完成。</div>
+<div class="warn">当前注册页面使用 HTTP，仅建议在可信的私人局域网测试环境使用。不要填写其他网站正在使用的密码。账号与数字 UID 已写入本地服务端。该 UID 是本测试服分配的账号标识，不代表第三方 SDK 平台 UID。</div>
 <p class="hint">注册信息保存在运行本页面的服务端设备中。请勿关闭服务端或清除应用数据。</p>
 </main>
 <script>
@@ -136,9 +145,9 @@ form.addEventListener('submit',async e=>{
  btn.disabled=true;btn.textContent='正在提交…';
  try{
   const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:data.toString()});
-  const j=await r.json();msg.textContent=j.message||'请求完成';msg.style.display='block';
+  const j=await r.json();msg.textContent=j.uid?(j.message+'\\n游戏 UID：'+j.uid):(j.message||'请求完成');msg.style.whiteSpace='pre-line';msg.style.display='block';
   msg.style.background=j.ok?'#e8f5ef':'#fff0ed';msg.style.color=j.ok?'#216b50':'#9a3c32';
-  if(j.ok)form.reset();
+  if(j.ok){form.reset();btn.textContent='注册成功';}
  }catch(_){msg.textContent='连接服务端失败，请确认服务已启动。';msg.style.display='block';msg.style.background='#fff0ed';msg.style.color='#9a3c32'}
  finally{btn.disabled=false;btn.textContent='注册账号'}
 });
