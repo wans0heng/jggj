@@ -69,7 +69,7 @@ class UnionMembershipLedgerTest {
         val ledger = UnionMembershipLedger.decode(legacy, nextIdFloor = 15)
         val union = ledger.unionOf(42)
         assertEquals(9L, union?.id)
-        assertEquals(7, union?.members?.firstOrNull { it.roleId == 42 }?.position)
+        assertEquals(7, union?.members?.firstOrNull { it.roleId == 42L }?.position)
         assertEquals(listOf(9L), ledger.appliedUnionIds(43))
         assertEquals(15L, ledger.nextIdValue())
         val saved = JSONObject(ledger.encode()).getJSONArray("Unions").getJSONObject(0)
