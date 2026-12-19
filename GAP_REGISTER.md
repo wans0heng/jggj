@@ -606,3 +606,13 @@
 - 新增重启恢复回归测试：跨多次encode/decode仍连续分配，不复用旧ID。
 - 提交：`118c9f8fa463d5802e01d5dad812c1ddc7b630cf`、`17e168db3884c3863b44230c8de5b2640ed5cf8c`、`4f72a84c8c19fef66a2d9cb22dfac8a06c6e13fe`、版本号提交`233d9e63af7eeea21cdddcffa7a10288cbcfa2b6`。
 - 版本号：0.5.28 / versionCode 80。等待本轮CI和永久签名APK验证；未进行客户端实机测试。
+
+
+## 2026-12-20：掉落领取成功判定加固（0.5.29）
+
+- 修复未知dropId因ownership为null而落入成功分支的问题。
+- 修复库存写入失败仍回60097 result=0的问题；失败时恢复session pending claim，返回result=1供客户端重试。
+- 将当前已验证的领取规则集中到`SharedDropLedger.canClaim`：必须存在账本记录、当前角色是击杀者、在击杀时资格快照内且session仍有pending claim。队友资格不等于已获分配权限，PickFlag语义未证实前仍拒绝队友领取。
+- 新增单测覆盖未知ID、队友、非队友、无pending claim和击杀者有效领取。
+- 相关提交：`77a311156db88a67f95f1792049a3e35989090b9`、`b8489bc8fb799268598a4c8cc69a6a3eba1f5632`、`5b0ec3e35628f0ff35c2e4e1695277cf7d097938`、`48b0fc861e7be7c4da5fc9caa2a9b7821889fdbe`、版本提交`6256cfa049d32adcae4d53aa2852e20b0765fb2a`。
+- 版本号：0.5.29 / versionCode 81。等待CI和永久签名APK验证。
