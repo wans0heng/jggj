@@ -861,3 +861,22 @@
 - 原子边界：共享掉落账本和轮流拾取队伍游标通过同一SQLite事务写入；写入失败时数据库回滚，内存掉落账本恢复快照、队伍游标回滚。背包奖励仍由独立事务发放，依靠`inventory_grants`稳定grantKey保证重复请求不重复入包。
 - 仍未关闭：共享掉落账本单字段4MB限制；SQLite完全不可用时掉落奖励会失败并抛出异常，调用层韧性/重试策略还需继续验证；掉落记录与背包发奖不是同一事务，但现有幂等键覆盖已确认的崩溃窗口。
 - ZIP本轮重新全量扫描：7044条目、唯一路径7044、CRC通过、SHA256仍为`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。新清单`source_zip_inventory_2026-12-20-r2.csv`（7044条路径元数据）及ZxGame初筛审计表`zxgame_source_method_audit_2026-12-20.csv`保存在本轮对话文件输出中。
+
+
+## GAP-023 — 原始 C# SQLite 数据库到 Kotlin 数据库的显式迁移/导入尚未完成
+
+- **证据**：本轮实际读取ZIP中的5个SQLite数据库及关联WAL/SHM副本，均通过只读`integrity_check`。原始C#数据库使用`roles/role_bag/role_currency/role_data/role_equip/role_magic/role_quest/role_shop_limit/server_data`等表；Kotlin侧使用`accounts/roles/role_inventory/role_currency/role_data/server_data/inventory_grants`等表，字段、主键和账户关系均有差异。
+- **现状**：旧库含真实角色、背包、货币、角色状态及队伍等数据。当前Kotlin的`GameDatabase.onCreate`创建的是新schema；尚未证明已存在完整旧库导入器，也不能将新建空库当作旧服数据迁移完成。
+- **要求**：新增只读源库解析与显式迁移层；先备份并校验源库/WAL一致性，再在目标SQLite事务中导入，保留角色ID映射、物品实例ID、货币键值、角色JSON状态和server_data状态；迁移需可重复执行、冲突可检测、失败整体回滚，并提供旧库fixture测试。不得提交原始数据库或个人数据。
+- **状态**：未完成，P1。当前只完成数据库结构与数据规模审计，尚未修改生产迁移代码。
+
+
+## 2026-12-20：原始 SQLite/WAL/SHM 与运行日志实读（本轮新增证据）
+
+- 本轮重新扫描归档：7044 entries、7044 unique paths、0 duplicates、ZIP CRC通过；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。本轮实际隔离提取并读取5个`.db`、4个`.db-wal`、4个`.db-shm`、27个`.log`；未读取`.pfx`。所有原件仅在本地分析副本中使用，未上传原始数据库、日志或身份字段。
+- 5个数据库均能通过SQLite只读检查，`PRAGMA integrity_check=ok`。其中Debug服务端库`源码/ZxGame/bin/Debug/net8.0/zx.db`含177个角色、226条背包记录、366条货币记录、2162条role_data、35条server_data；Release publish库含171个角色、223条背包记录、360条货币记录、2089条role_data、35条server_data。不同构建目录数据库是不同快照，不能相互覆盖或当成同一份库。
+- 原始C#数据库表结构与Android Kotlin测试服务器数据库不是同一schema。原库主要为`roles(id,uid,name,profession_sn,level,xp,hp,mp,create_time,last_login,pos_x,pos_y,pos_z,scene_sn)`、`role_bag(role_id,item_id,sn,num,bag_type)`、`role_currency(role_id,key,value)`、`role_data(role_id,key,value)`、`role_equip`、`role_magic`、`role_quest`、`role_shop_limit`、`giftcodes`、`server_data(key,value)`；Kotlin侧为`accounts/roles/role_inventory/role_currency/role_data/server_data/inventory_grants`等。必须增加显式、事务化、可重复验证的旧库导入/字段映射；不能把原始数据库忽略后只创建空数据集，也不能把两个schema名称直接等同。
+- 原始`server_data`中真实存在`parties`、`groups`、`unions`、`union_mail`等状态键；`parties` JSON包含Teams数组及LeaderId、TeamType、Members等字段。当前样本没有足够证据证明原版PickFlag运行时分配规则，不能仅凭该持久化结构推断自由/轮流拾取语义。
+- 原始运行日志提供了可核实的场景行为证据：多份ZxGame日志出现`60003`场景怪物进入/增量同步、`60004`移除同步、`61306/61013`击杀、`60041`掉落对象；日志样本中存在掉落物品SN `203479`，部分旧日志记录怪物移除延迟约1.5秒，另有`[AI] ... respawn`记录。该日志是构建运行日志，不能替代C#源码对25秒复活常量和100m门控的权威证据；不同日志批次也可能对应不同版本/参数，不能把1.5秒移除延迟误读为复活时间。
+- 日志样本的掉落行为证明旧运行版本确实向客户端发送地面掉落对象，但不能证明完整掉落概率、队伍分配、PickFlag、拾取权限或所有物品来源。原始`Combat.cs`中的真实奖励算法仍有TODO；Kotlin配置驱动掉落是移植侧实现，不得宣称已逐字复刻原版奖励算法。
+- 本轮只输出脱敏结构与统计，不输出UID、角色名、密码散列、票据或完整业务JSON。原始数据库与日志未提交GitHub。
