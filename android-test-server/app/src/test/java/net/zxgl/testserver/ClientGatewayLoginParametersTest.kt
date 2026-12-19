@@ -67,6 +67,27 @@ class ClientGatewayLoginParametersTest {
     }
 
     @Test
+    fun acceptsLegacyGuestRoleListWithPlatformUid() {
+        ClientGatewayProtocol.validateLegacyGuestRoleListParameters(
+            mapOf("serviceId" to listOf("4001"), "uid" to listOf("platform-id-from-sdk"), "version" to listOf("0.1.251"))
+        )
+    }
+
+    @Test
+    fun rejectsMalformedLegacyGuestRoleListParameters() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ClientGatewayProtocol.validateLegacyGuestRoleListParameters(
+                mapOf("uid" to listOf("one", "two"))
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ClientGatewayProtocol.validateLegacyGuestRoleListParameters(
+                mapOf("uid" to listOf("123"), "unexpected" to listOf("x"))
+            )
+        }
+    }
+
+    @Test
     fun acceptsUsernamePasswordWithoutUidAndOptionalLegacyUid() {
         val parsed = ClientGatewayProtocol.parseLoginParameters(
             mapOf(
