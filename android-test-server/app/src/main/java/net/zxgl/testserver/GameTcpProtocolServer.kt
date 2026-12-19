@@ -494,8 +494,13 @@ class GameTcpProtocolServer(
                 }
                 addMonsters.forEach { sentMonsterIds.add(it.spawnSn.toLong()) }
                 if (addMonsters.isNotEmpty()) {
-                    val hpById = addMonsters.mapNotNull { spawn -> sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())?.let { spawn.spawnSn.toLong() to it.hp } }.toMap()
-                    send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters, hpById))
+                    val sharedById = addMonsters.mapNotNull { spawn ->
+                        sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())
+                            ?.let { spawn.spawnSn.toLong() to it }
+                    }.toMap()
+                    val hpById = sharedById.mapValues { it.value.hp }
+                    val positionById = sharedById.mapValues { it.value.x to it.value.z }
+                    send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters, hpById, positionById))
                 }
                 refreshSceneDrops()
                 return addMonsters.size to removeIds.size
@@ -800,7 +805,7 @@ class GameTcpProtocolServer(
                                 .filter { it.sceneSn == currentSceneSn && !it.socket.isClosed &&
                                     onlineMonsterViews[it.roleId]?.contains(id) == true }
                                 .minByOrNull { peer ->
-                                    val dx = peer.x - spawn.x; val dz = peer.z - spawn.z
+                                    val dx = peer.x - sharedState.x; val dz = peer.z - sharedState.z
                                     dx * dx + dz * dz
                                 } ?: return@forEach
                             if (targetPeer.roleId != roleId) return@forEach
@@ -2906,10 +2911,13 @@ class GameTcpProtocolServer(
         visibilityAdded: Boolean = true
     ) {
         val radius2 = radius * radius
+        val currentPosition = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong())
+        val monsterX = currentPosition?.x ?: spawn.x
+        val monsterZ = currentPosition?.z ?: spawn.z
         onlinePeers.values.toList().forEach { peer ->
             if (peer.sceneSn != sceneSn || peer.roleId == exceptRoleId || peer.socket.isClosed) return@forEach
-            val dx = peer.x - spawn.x
-            val dz = peer.z - spawn.z
+            val dx = peer.x - monsterX
+            val dz = peer.z - monsterZ
             if (dx * dx + dz * dz > radius2) return@forEach
             // Damage, effects and AI updates are sent only to current observers; enter/leave
             // messages intentionally establish or remove that observer membership.
@@ -3862,8 +3870,9 @@ class GameTcpProtocolServer(
     private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
         if (sceneSn != TEST_SCENE_SN) return emptyList()
         return sceneMonsterSpawns.filter { spawn ->
-            val dx = spawn.x - centerX
-            val dz = spawn.z - centerZ
+            val position = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong())
+            val dx = (position?.x ?: spawn.x) - centerX
+            val dz = (position?.z ?: spawn.z) - centerZ
             dx * dx + dz * dz <= radius * radius
         }
     }
@@ -3872,10 +3881,19 @@ class GameTcpProtocolServer(
         ids.forEach { int64(2, it) }
     }
 
-    private fun scSceneObjectEnterView(monsters: List<SceneMonsterSpawn>, currentHpBySpawn: Map<Long, Float> = emptyMap()): ByteArray = Proto.message {
+    private fun scSceneObjectEnterView(
+        monsters: List<SceneMonsterSpawn>,
+        currentHpBySpawn: Map<Long, Float> = emptyMap(),
+        currentPositionBySpawn: Map<Long, Pair<Float, Float>> = emptyMap()
+    ): ByteArray = Proto.message {
         monsters.forEach { spawn ->
             val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
-            val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
+            val currentPosition = currentPositionBySpawn[spawn.spawnSn.toLong()]
+            val position = Proto.message {
+                float32(1, currentPosition?.first ?: spawn.x)
+                float32(2, spawn.y)
+                float32(3, currentPosition?.second ?: spawn.z)
+            }
             val maxHp = spawn.maxHp
             val sceneObject = Proto.message {
                 int64(1, spawn.spawnSn.toLong())

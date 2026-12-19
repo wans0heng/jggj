@@ -22,7 +22,9 @@ internal class SceneMonsterRuntime {
         val hp: Float,
         val maxHp: Float,
         val dead: Boolean,
-        val respawnAtMs: Long
+        val respawnAtMs: Long,
+        val x: Float,
+        val z: Float
     )
 
     internal data class DamageResult(
@@ -173,8 +175,8 @@ internal class SceneMonsterRuntime {
         .mapNotNull { (key, entry) -> synchronized(entry) { entry.snapshot(key.sceneSn, key.spawnSn) } }
 
     private fun Entry.snapshot(spawn: Spawn) =
-        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs)
+        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z)
 
     private fun Entry.snapshot(sceneSn: Int, spawnSn: Long) =
-        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs)
+        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z)
 }

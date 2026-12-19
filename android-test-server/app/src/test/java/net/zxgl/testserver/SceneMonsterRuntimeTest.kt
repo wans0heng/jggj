@@ -132,6 +132,18 @@ class SceneMonsterRuntimeTest {
     }
 
     @Test
+    fun sharedSnapshotRetainsAuthoritativeMonsterPositionAfterAiMovement() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        val moved = runtime.tickAi(301, 30102018L, 1_000L, 7f, 0f, 1f, 0f)
+        assertNotNull(moved)
+        assertEquals(1.75f, moved!!.currentX, 0.001f)
+        val observerSnapshot = runtime.snapshot(301, 30102018L)!!
+        assertEquals(moved.currentX, observerSnapshot.x, 0f)
+        assertEquals(moved.currentZ, observerSnapshot.z, 0f)
+    }
+
+    @Test
     fun leavingAViewDoesNotDeleteSceneMonsterState() {
         val runtime = SceneMonsterRuntime()
         runtime.ensure(spawn(), 0L)
