@@ -169,7 +169,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
         db.execSQL(
             """CREATE TABLE role_equipment (
-                item_id INTEGER PRIMARY KEY,
+                item_id INTEGER NOT NULL,
                 role_id INTEGER NOT NULL,
                 slot_id INTEGER NOT NULL,
                 item_sn INTEGER NOT NULL,
@@ -179,10 +179,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 page_id INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
                 FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
-                UNIQUE(role_id, slot_id)
+                PRIMARY KEY(role_id, slot_id)
             )"""
         )
-        db.execSQL("CREATE UNIQUE INDEX idx_equipment_role_slot ON role_equipment(role_id, slot_id)")
 
         db.execSQL(
             """CREATE TABLE role_position (
