@@ -1323,3 +1323,15 @@
 - APK下载地址：https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.21/zx.server0.5.21.apk
 - Release页：https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.21
 - 仍未完成真机安装及端到端 HTTP→roleList→TCP→进入游戏验证；构建成功不等于登录实测成功。
+
+
+## 2026-12-19：当前 Kotlin 功能域覆盖复核（更正与剩余范围）
+
+- 直接检查当前 Android Git tree 及 `GameTcpProtocolServer.kt`、`GameDatabase.kt`、`GiftCodeManagerActivity.kt`、`QuestCatalog.kt`、`ProtocolReplyMap.kt`。
+- 更正：礼品码并非完全未转换。GameDatabase 已实现礼品码生成、列表、禁用、单次核销；GiftCodeManagerActivity 提供本地管理界面。但这不等于旧版 AdminTool.cs 的远程管理 API 全部移植。
+- GameTcpProtocolServer 当前有显式分支处理登录/角色、单场景、移动、部分物品/装备、部分技能/战斗、任务/引导和属性查询等消息。未命中消息进入通用 ProtocolReplyMap 或“暂未实现”日志；通用映射回包不能计为业务 handler 已转换。
+- 主要仍属部分转换：Login.cs 角色进入世界完整初始化、Scene.cs/SpawnData.cs 多场景与实体生命周期、MoveState.cs 完整移动语义、Combat.cs 完整伤害/死亡/技能效果、物品装备效果及所有任务 GoalType 触发方式。
+- 未证明完整转换：AdminTool.cs 全部管理 API、好友/邮件/帮会/宠物/交易/充值/婚姻等玩法域，以及 MessageBase.cs/ICodedStreams.cs 公共抽象层。
+- 旧版 ZxGame 约 150 个顶层 C# 文件的完整逐文件清单尚未随仓库保存，因此本次不伪造 150 项完成率；本报告按当前 Kotlin 功能域证据分类。
+- 详细报告：`analysis/2026-12-19-current-kotlin-coverage-reaudit.md`，报告提交 `4ce918414869c03315068b76eb1e63d374dbe7a1`。
+- 本轮仅静态复核和文档更新；未修改 Kotlin 业务代码、未触发 CI、未构建 APK、未做真机验证。
