@@ -32,6 +32,36 @@ class PartyLedgerTest {
         assertEquals(211L, ledger.nextLootRecipient(team.id))
     }
 
+    @Test fun roundRobinCursorKeepsNextRecipientWhenEarlierMemberLeaves() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(220, 0, 1, 99, "leave-cursor")!!
+        ledger.join(team.id, 221)
+        ledger.join(team.id, 222)
+        ledger.join(team.id, 223)
+        ledger.updateSettings(team.id, 220, null, null, null, null, null, null, null, 1)
+        assertEquals(220L, ledger.nextLootRecipient(team.id))
+        assertEquals(221L, ledger.nextLootRecipient(team.id))
+        ledger.leave(221)
+        val restored = PartyLedger.decode(ledger.encode())
+        assertEquals(222L, restored.nextLootRecipient(team.id))
+        assertEquals(223L, restored.nextLootRecipient(team.id))
+        assertEquals(220L, restored.nextLootRecipient(team.id))
+    }
+
+    @Test fun roundRobinCursorKeepsNextRecipientWhenEarlierMemberIsKicked() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(230, 0, 1, 99, "kick-cursor")!!
+        ledger.join(team.id, 231)
+        ledger.join(team.id, 232)
+        ledger.join(team.id, 233)
+        ledger.updateSettings(team.id, 230, null, null, null, null, null, null, null, 1)
+        assertEquals(230L, ledger.nextLootRecipient(team.id))
+        assertEquals(231L, ledger.nextLootRecipient(team.id))
+        ledger.kick(230, 231)
+        assertEquals(232L, ledger.nextLootRecipient(team.id))
+        assertEquals(233L, ledger.nextLootRecipient(team.id))
+    }
+
     @Test fun membershipIsExclusiveAndPartyIsCappedAtFive() {
         val ledger = PartyLedger.decode(null)
         val team = ledger.create(1, 0, 1, 99, "alpha")!!

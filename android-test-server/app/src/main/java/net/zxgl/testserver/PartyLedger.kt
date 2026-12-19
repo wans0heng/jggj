@@ -80,7 +80,7 @@ internal class PartyLedger private constructor(
 
     @Synchronized fun leave(roleId: Long): Team? {
         val team = teams.firstOrNull { roleId in it.members } ?: return null
-        team.members.remove(roleId)
+        removeMemberAndAdjustLootCursor(team, roleId)
         team.applicants.remove(roleId)
         team.followStates.remove(roleId)
         team.viceLeaders.remove(roleId)
@@ -99,13 +99,26 @@ internal class PartyLedger private constructor(
 
     @Synchronized fun kick(leaderId: Long, memberId: Long): Team? {
         val team = teams.firstOrNull { it.leaderId == leaderId } ?: return null
-        if (memberId == leaderId || !team.members.remove(memberId)) return null
+        if (memberId == leaderId || !removeMemberAndAdjustLootCursor(team, memberId)) return null
         team.followStates.remove(memberId)
         team.viceLeaders.remove(memberId)
         team.voiceStates.remove(memberId)
         team.readyStates.remove(memberId)
         if (team.members.isEmpty()) teams.remove(team)
         return team.copyDeep()
+    }
+
+    /** Preserve the next round-robin recipient when an earlier member leaves the ordered list. */
+    private fun removeMemberAndAdjustLootCursor(team: Team, roleId: Long): Boolean {
+        val index = team.members.indexOf(roleId)
+        if (index < 0) return false
+        val oldSize = team.members.size
+        val cursor = Math.floorMod(team.lootCursor, oldSize)
+        team.members.removeAt(index)
+        team.lootCursor = if (team.members.isEmpty()) 0 else {
+            Math.floorMod(if (index < cursor) cursor - 1 else cursor, team.members.size)
+        }
+        return true
     }
 
     @Synchronized fun transferLeadership(leaderId: Long, newLeaderId: Long): Team? {
