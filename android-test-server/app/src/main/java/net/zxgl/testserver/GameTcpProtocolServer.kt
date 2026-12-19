@@ -2267,7 +2267,7 @@ class GameTcpProtocolServer(
 
 
     private fun isPartyMessage(id: Int): Boolean = id in setOf(
-        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696
+        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 61409
     )
 
     private fun persistPartyLedger() {
@@ -2283,6 +2283,7 @@ class GameTcpProtocolServer(
         return Proto.message {
             int64(1, team.id); int64(2, roleId); int32(3, level); string(4, name)
             int32(9, index); int32(10, if (peer != null && !peer.socket.isClosed) 1 else 0)
+            int32(11, if (roleId == team.leaderId) 3 else team.followStates[roleId] ?: 0)
             float32(13, peer?.hp ?: 150f); float32(14, peer?.maxHp ?: 150f); int32(15, profession)
         }
     }
@@ -2478,6 +2479,28 @@ class GameTcpProtocolServer(
                     send(output, 30648, Proto.message {
                         int32(1, goal); teams.forEach { bytes(2, partyTeamInfo(it)) }
                     })
+                }
+                61409 -> {
+                    // Source PlayerStates.cs: EFollowState None=0, FollowLeader=1, OutLine=2, Leader=3.
+                    val requested = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                    val party = partyLedger.teamFor(roleId)
+                    val error = when {
+                        requested !in 0..2 -> 1
+                        party == null -> 2
+                        requested == 1 && party.leaderId == roleId -> 3
+                        else -> 0
+                    }
+                    if (error != 0) {
+                        send(output, 30652, Proto.message { int32(1, error); int32(2, requested) })
+                    } else {
+                        val affected = if (party!!.leaderId == roleId) party.members.filter { it != roleId } else listOf(roleId)
+                        val updated = partyLedger.setFollowStates(party.id, affected, requested)
+                        if (updated != null) persistPartyLedger()
+                        val response = Proto.message { int32(1, 0); int32(2, requested); affected.forEach { int64(3, it) } }
+                        send(output, 30652, response)
+                        party.members.filter { it != roleId }.forEach { sendPartyToRole(it, 30652, response) }
+                        pushPartyPanel(updated)
+                    }
                 }
                 30605 -> {
                     // Source Party.cs: 30606 f1=errCode, f2=repeated DHumanSummary.
