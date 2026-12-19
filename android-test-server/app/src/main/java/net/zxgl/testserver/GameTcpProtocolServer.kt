@@ -130,6 +130,9 @@ class GameTcpProtocolServer(
         private const val CS_UNION_MEMBERS = 31633
         private const val CS_UNION_AUCTION_LIST = 31668
         private const val CS_QUERY_MAILS = 30408
+        private const val CS_READ_MAIL = 30402
+        private const val CS_PICKUP_MAIL_ITEMS = 30404
+        private const val CS_REMOVE_MAIL = 30406
         private const val CS_UNION_AUCTION_BID = 31670
         private const val CS_SECURITIES_DEPOSIT = 39101
         private const val CS_SECURITIES_WITHDRAW = 39103
@@ -1280,6 +1283,81 @@ class GameTcpProtocolServer(
                         CS_UNION_LIST, CS_UNION_MEMBERS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("帮派操作前尚未登录角色")
                             handleUnionMessage(messageId, payload, roleId, output)
+                        }
+                        CS_READ_MAIL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("标记邮件已读前尚未登录角色")
+                            val ids = Proto.readRepeatedInt64Field(payload, 1).toSet()
+                            val root = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
+                            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
+                            val ends = mutableListOf<Pair<Long, Long>>()
+                            for (i in 0 until mails.length()) {
+                                val mail = mails.optJSONObject(i) ?: continue
+                                val id = mail.optLong("Id", 0L)
+                                if (ids.contains(id)) {
+                                    mail.put("Read", true)
+                                    ends += id to mail.optLong("EndTime", 0L)
+                                }
+                            }
+                            val saved = database.saveRoleData(roleId, "mail", root.toString())
+                            send(output, 30411, Proto.message {
+                                if (saved) ends.forEach { (id, end) -> bytes(1, Proto.message { int64(1, id); int64(2, end) }) }
+                            })
+                            ServerLog.add(context, "邮件已读：roleId=" + roleId + " count=" + if (saved) ends.size else 0)
+                        }
+                        CS_PICKUP_MAIL_ITEMS -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("领取邮件附件前尚未登录角色")
+                            val ids = Proto.readRepeatedInt64Field(payload, 1).toSet()
+                            val overlaps = ItemRecoveryCatalog.runCatchingOverlaps(context, ids, database, roleId)
+                            val result = database.claimMailAttachments(roleId, ids, overlaps, System.currentTimeMillis() / 1000L)
+                            if (result.success) {
+                                result.items.forEach { change ->
+                                    val inv = change.item
+                                    send(output, SC_ITEM_CHANGE, scItemChange(inv, from = 1))
+                                }
+                                if (result.copper > 0L) send(output, 30344, Proto.message { int32(1, 1103); int64(2, result.copper) })
+                            }
+                            send(output, 30405, Proto.message {
+                                result.claimedMailIds.forEach { id ->
+                                    val root = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
+                                    val rows = root.optJSONArray("Mails") ?: org.json.JSONArray()
+                                    var end = 0L
+                                    for (i in 0 until rows.length()) {
+                                        val mail = rows.optJSONObject(i) ?: continue
+                                        if (mail.optLong("Id", 0L) == id) { end = mail.optLong("EndTime", 0L); break }
+                                    }
+                                    bytes(1, Proto.message { int64(1, id); int64(2, end) })
+                                }
+                                bool(2, result.success)
+                                bytes(3, Proto.message {
+                                    result.items.forEach { change ->
+                                        val item = change.item
+                                        bytes(1, Proto.message {
+                                            int64(1, item.itemId); int32(2, item.itemSn); int32(3, item.count)
+                                            int32(7, item.bagType); int32(11, item.quality)
+                                        })
+                                    }
+                                    if (result.copper > 0L) bytes(2, Proto.message { int32(1, 1103); int64(2, result.copper) })
+                                })
+                            })
+                            ServerLog.add(context, "邮件附件领取：roleId=" + roleId + " success=" + result.success + " items=" + result.items.size)
+                        }
+                        CS_REMOVE_MAIL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("删除邮件前尚未登录角色")
+                            val ids = Proto.readRepeatedInt64Field(payload, 1).toSet()
+                            val type = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
+                            val root = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
+                            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
+                            val kept = org.json.JSONArray()
+                            for (i in 0 until mails.length()) {
+                                val mail = mails.optJSONObject(i) ?: continue
+                                if (!ids.contains(mail.optLong("Id", 0L))) kept.put(mail)
+                            }
+                            root.put("Mails", kept)
+                            val saved = database.saveRoleData(roleId, "mail", root.toString())
+                            send(output, 30407, Proto.message {
+                                bytes(1, Proto.message { ids.forEach { int64(1, it) }; int32(2, type) })
+                            })
+                            ServerLog.add(context, "邮件删除：roleId=" + roleId + " count=" + if (saved) ids.size else 0)
                         }
                         CS_QUERY_MAILS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询邮件前尚未登录角色")
