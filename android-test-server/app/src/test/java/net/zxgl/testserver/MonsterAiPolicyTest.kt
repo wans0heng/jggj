@@ -78,4 +78,18 @@ class MonsterAiPolicyTest {
         assertEquals(1f, ProtoWireRuntime.float(face, 1)!!, 0.001f)
     }
 
+    @Test
+    fun townReviveClearsAggroAndAttackCooldownForEveryMonster() {
+        val states = listOf(
+            MonsterAiPolicy.State(4f, 5f, 0f, 0f, aggro = true, nextActionAtMs = 100L, nextAttackAtMs = 900L),
+            MonsterAiPolicy.State(8f, 9f, 8f, 9f, aggro = true, nextActionAtMs = 200L, nextAttackAtMs = 1_000L)
+        )
+        MonsterAiPolicy.resetForTownRevive(states, 5_000L)
+        states.forEach { state ->
+            assertFalse(state.aggro)
+            assertEquals(0L, state.nextAttackAtMs)
+            assertEquals(5_000L, state.nextActionAtMs)
+        }
+    }
+
 }
