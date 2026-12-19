@@ -119,6 +119,8 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_SHOP_BUY = 30361
+        private const val CS_QUERY_SHOP_LIMIT = 30381
         private const val CS_TRANSFER = 30366
         private const val CS_MAGIC_CAST = 61001
         private const val CS_CAST_INTERRUPT = 61009
@@ -158,6 +160,8 @@ class GameTcpProtocolServer(
         private const val SC_LOGIN = 30102
         private const val SC_ITEM_CHANGE = 30001
         private const val SC_REFRESH_CURRENCY = 30344
+        private const val SC_SHOP_BUY = 30362
+        private const val SC_SYNC_SHOP_LIMIT = 30363
         private const val SC_ACCOUNT_RECONNECT_RESULT = 30104
         private const val SC_ACCOUNT_LOGOUT = 30222
         private const val SC_PONG = 30312
@@ -244,6 +248,7 @@ class GameTcpProtocolServer(
     fun start() {
         if (running.get()) return
         QuestCatalog.load(context)
+        ShopGoodsCatalog.load(context)
         ProtocolReplyMap.load(context)
         val server = ServerSocket()
         server.reuseAddress = true
@@ -1178,6 +1183,58 @@ class GameTcpProtocolServer(
                             send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
                             ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${pending?.second ?: true}")
                         }
+                        CS_SHOP_BUY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("购买商品前尚未登录角色")
+                            val goodsSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val requestedCount = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val silent = (Proto.readVarintField(payload, 3) ?: 0L) != 0L
+                            val goods = ShopGoodsCatalog.load(context)[goodsSn]
+                            var resultCode = 1
+                            var purchase: GameDatabase.ShopPurchaseResult? = null
+                            if (goods != null && requestedCount in 1..999) {
+                                val giveCount = requestedCount.toLong() * goods.onePointNum.toLong()
+                                if (currentLevel < goods.minLevel) {
+                                    resultCode = 4
+                                } else if (giveCount <= Int.MAX_VALUE.toLong()) {
+                                    purchase = database.purchaseShopGoods(
+                                        roleId = roleId,
+                                        goodsSn = goods.goodsSn,
+                                        count = requestedCount,
+                                        currencyKey = goods.currency,
+                                        unitPrice = goods.price,
+                                        itemSn = goods.itemSn,
+                                        itemCount = giveCount.toInt(),
+                                        overlap = goods.itemOverlap,
+                                        biggestNumber = goods.biggestNumber
+                                    )
+                                    resultCode = purchase.resultCode
+                                }
+                            }
+                            if (resultCode == 0 && purchase != null) {
+                                send(output, SC_REFRESH_CURRENCY,
+                                    scRefreshCurrencyUpdate(purchase.currencyKey, purchase.currencyBalance))
+                                purchase.inventoryChange?.let {
+                                    send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1))
+                                }
+                                send(output, SC_SYNC_SHOP_LIMIT, scShopLimitSnapshot(roleId))
+                                ServerLog.add(context, "商店购买成功：roleId=" + roleId + " goods=" + goodsSn +
+                                    " count=" + requestedCount + " currency=" + purchase.currencyKey +
+                                    " balance=" + purchase.currencyBalance)
+                            } else {
+                                ServerLog.add(context, "商店购买拒绝：roleId=" + roleId + " goods=" + goodsSn +
+                                    " count=" + requestedCount + " result=" + resultCode)
+                            }
+                            send(output, SC_SHOP_BUY, Proto.message {
+                                int32(1, goodsSn)
+                                int32(2, requestedCount)
+                                int32(3, resultCode)
+                                bool(4, silent)
+                            })
+                        }
+                        CS_QUERY_SHOP_LIMIT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询商店限购前尚未登录角色")
+                            send(output, SC_SYNC_SHOP_LIMIT, scShopLimitSnapshot(roleId))
+                        }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
@@ -1873,6 +1930,13 @@ class GameTcpProtocolServer(
             else -> bytes(2, dItemBytes(change.item))
         }
         int32(4, from)
+    }
+
+    /** SCSyncShopLimit (30363): repeated DGoodsBuyRecord fields goodsSn=1, times=2. */
+    private fun scShopLimitSnapshot(roleId: Long): ByteArray = Proto.message {
+        database.loadShopLimit(roleId).toSortedMap().forEach { (goodsSn, times) ->
+            bytes(1, Proto.message { int32(1, goodsSn); int32(2, times) })
+        }
     }
 
     private fun scRefreshCurrencyExpSnapshot(roleId: Long): ByteArray = Proto.message {
