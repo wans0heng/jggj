@@ -689,3 +689,13 @@
 - 更新`SharedDropLedgerTest.pickupClaimRequiresKnownDropKillerEligibilityAndPendingState`，覆盖无pending时仅允许击杀者完成视觉确认，队友/外人仍不能领取。
 - 原始ZIP本轮复核：7044 entries、2176 unique C#、SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。二进制扫描确认上传包内没有客户端Unity DLL；拾取规则的额外客户端证据仍缺失，队友物品分配策略不作猜测。
 - 版本升级为`0.5.32 / versionCode 84`。相关代码提交：`42dca2cb2f077098d3c2b69bf1ca6e2aa48afbda`、`0b4abc659ae064dd6c0315a8e95612e1242de01b`、`f3f81a188e627d4c2924e2cdeb53b1c0738a33d2`。等待CI验证。
+
+
+## 2026-12-20：共享怪物接入原版基础属性（当前工作分支）
+
+- 本轮重新扫描完整 `源码.zip`：7044个ZIP条目、7044个唯一路径、2176个C#文件；SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。逐目录确认ZxGame原始数据、Debug/Release重复资源、ZxUiShell发布资源和ZxProtocol程序集均在清单中；未发现路径遗漏或重复条目。
+- 使用原始 `ZxGame/data/all_conf/conf_Creature.tsv` 的 `attrSn` 连接 `conf_CreatureCommonAttr.tsv`，并用 `conf_Attribute.tsv` 核对 value-id：11=HP上限、71=攻击、91=防御。当前scene_301实际使用的28种怪物模板均能解析出对应三项属性。
+- 发现并修正当前共享怪物运行时的一个真实转换缺口：`SceneMonsterRuntime.Entry`原先统一按 `60 + (level-1)*30` 生成最大HP，未使用原版怪物配置。现将scene_301的28种怪物HP/攻击/防御原始值映射到运行时；新生成的场景对象HP、共享实体初始HP及重生HP统一使用配置HP；玩家攻击怪物时的防御值也从同一配置记录读取，不再使用独立且容易漂移的防御表。
+- 增加共享怪物配置HP及重生回归测试。未修改AI怪物对玩家伤害的3..7随机值，因为本轮尚未找到能证明该随机范围的原版AI伤害公式/配置依据。
+- 本轮代码提交后以对应HEAD的Actions为准；未完成的验证不提前关闭缺口。
+- **仍开放的转换缺口**：scene_302及后续场景资源未导入Android assets；其他场景怪物模板属性未接入；原版怪物AI攻击伤害/技能选择/仇恨参数仍未全量转换；真实掉落仍需沿 `Creature.drop → Award → AwardRand` 核对随机语义并接入；队内掉落实际分配/领取策略仍缺客户端/服务端业务证据。
