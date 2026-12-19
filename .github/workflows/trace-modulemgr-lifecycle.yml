@@ -59,7 +59,16 @@ jobs:
         run: |
           set -euo pipefail
           DUMPER="$(find tools/il2cppdumper -name Il2CppDumper.dll | head -n 1)"
-          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/dump > output/dumper.log 2>&1
+          set +e
+          DOTNET_gcServer=0 dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/dump > output/dumper.log 2>&1
+          DUMPER_STATUS=$?
+          set -e
+          echo "Il2CppDumper exit code: $DUMPER_STATUS"
+          cat output/dumper.log
+          if [ "$DUMPER_STATUS" -ne 0 ]; then
+            printf "Il2CppDumper failed with exit code %s\\n" "$DUMPER_STATUS" > output/dumper-failure.txt
+            exit "$DUMPER_STATUS"
+          fi
           python3 - <<'PY'
           import pathlib,re
           lines=pathlib.Path("output/dump.cs").read_text(errors="ignore").splitlines()
@@ -115,6 +124,7 @@ jobs:
           print("\n".join(out))
           PY
       - name: Upload analysis artifact
+        if: always()
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
