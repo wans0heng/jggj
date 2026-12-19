@@ -171,6 +171,15 @@
 - **验证**：Android Test Server CI run `50466777151`、APK workflow run `50466777159` 已排队；本清单更新时尚未取得最终结果。
 - **源码覆盖边界**：本轮只检查并转换上述 RoleDb 数据层方法，不代表 RoleDb.cs 全文件迁移完成。
 
+## 2026-12-19：RoleDb 货币/装备/技能快照迁移（数据层）
+
+- 本轮重新读取上传的 `源码/ZxGame/RoleDb.cs`，核对 `LoadCurrency/SaveCurrency`、`LoadEquip/SaveEquip`、`LoadMagic/SaveMagic`、`LoadShopLimit/SaveShopLimit`。
+- C# 语义：货币、装备、技能、商店限购均按角色全量替换；货币主键为(role_id,key)，装备主键为(role_id,pos)，技能/限购分别以角色+业务SN为复合主键；写入均在事务中删除旧快照后插入新快照。
+- Kotlin：`GameDatabase.kt` 新增 `replaceCurrency`、`replaceEquipment`、`replaceMagic`、`replaceShopLimits`，统一事务式全量替换；装备快照验证角色归属和槽位唯一性。
+- 数据库版本18→19：`role_equipment` 从全局 `item_id PRIMARY KEY` 调整为 C# 对应的 `PRIMARY KEY(role_id,slot_id)`，迁移保留原有装备ID、槽位、SN、品质、强化、背包类型和页签。新建数据库也采用复合主键。
+- 新增 `RoleSnapshotSemanticsTest.kt`，覆盖装备槽位唯一、目标角色归属及跨角色可复用相同 item_id 的语义。
+- 尚未完成：以上是数据层快照API；TCP装备/技能/货币业务消息尚未全部接入这些完整快照接口；未进行真实旧库设备升级验收。
+
 ## 本轮新增检查/状态记录
 
 - 当前分支 HEAD：`94a35c5e0577683ff917e9c43c39b45791afc829`（仅分析记录提交）。
