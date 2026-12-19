@@ -1658,7 +1658,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         roleId: Long,
         requests: List<Pair<Long, Int>>,
         recoveryValues: Map<Int, Long>,
-        nowSeconds: Long
+        nowSeconds: Long,
+        qualityValues: Map<Int, Int> = emptyMap()
     ): NpcSaleBatchResult? {
         if (roleId <= 0L) return null
         val db = writableDatabase
@@ -1684,7 +1685,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     )
                 } ?: return@forEach
                 if (item.count < count) return@forEach
-                val unit = NpcShopRules.unitPrice(recoveryValues[item.itemSn] ?: 0L, item.quality)
+                val sourceQuality = qualityValues[item.itemSn] ?: item.quality
+                val unit = recoveryValues[item.itemSn] ?: NpcShopRules.unitPrice(0L, sourceQuality)
                 val proceeds = try { Math.multiplyExact(unit, count.toLong()) } catch (_: ArithmeticException) { return null }
                 total = try { Math.addExact(total, proceeds) } catch (_: ArithmeticException) { return null }
                 val remaining = item.count - count
@@ -1701,7 +1703,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 }
                 changes.add(change)
                 ledger = NpcShopRules.mergeSale(
-                    ledger, item.itemId, item.itemSn, count, unit, nowSeconds, item.quality
+                    ledger, item.itemId, item.itemSn, count, unit, nowSeconds, sourceQuality
                 )
             }
             val currentCopper = db.rawQuery(
