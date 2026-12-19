@@ -678,3 +678,14 @@
 - 本轮源文件复核：`DDropItem.cs`明确字段6=pickupType、7=belongCountdown、8=bind、10=belongRoleUnionId、11=eligiblePickUpRoleIds、12=dropItemDetail；这些字段虽为可选序列化字段，但源码没有揭示其业务取值/规则，当前不填猜测值。
 - `SCTeamSettings.cs`确认响应field12=PickFlag、field13=FromWhere；`CSTeamSettings.cs`确认请求field11=PickFlag。原始`Party.cs`的30635处理循环只应用field1..4、8..10，注释虽标注field11但该循环没有写入PickFlag；本移植端保留请求field11的持久化，并已在30636响应field12回显。
 - 当前队伍掉落：场景可见和击杀时队伍资格快照已实现；队友实际拾取/分配策略仍无客户端/服务端业务证据，不能擅自开放领取。怪物共享HP、死亡、重生和AI第一阶段仍保持。
+
+
+## 0.5.32候选：恢复原版60096无PendingDrops时的视觉确认（2026-12-20）
+
+- 对照原始`源码/ZxGame/Item.cs`第40-52行：当session的`PendingDrops`为空时，原版仍返回`60097 result=0 + dropItemId`，注释明确这是“别处/历史掉落”，只触发客户端飞入身上动画，不重复发放物品。
+- Android移植之前把`pendingDrops == null`一律拒绝，导致持久化地面掉落在重连后无法清理；并且场景转移时清空pending队列，但没有清理持久化ledger，回到原场景后同样会出现无法完成视觉拾取的掉落。
+- 修复：`SharedDropLedger.canClaim`只验证记录存在、击杀者身份和击杀时资格快照；`60096`遇到无pending记录时只返回成功视觉确认、移除该掉落ledger并广播60004，不发放第二份物品。未知dropId、队友、非队员仍拒绝。真正补发物品仍只走原pending claim路径。
+- 场景转移不再清空当前角色的pendingDrops；账号登录、角色重连/注销仍清理session队列，避免身份串用。
+- 更新`SharedDropLedgerTest.pickupClaimRequiresKnownDropKillerEligibilityAndPendingState`，覆盖无pending时仅允许击杀者完成视觉确认，队友/外人仍不能领取。
+- 原始ZIP本轮复核：7044 entries、2176 unique C#、SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。二进制扫描确认上传包内没有客户端Unity DLL；拾取规则的额外客户端证据仍缺失，队友物品分配策略不作猜测。
+- 版本升级为`0.5.32 / versionCode 84`。相关代码提交：`42dca2cb2f077098d3c2b69bf1ca6e2aa48afbda`、`0b4abc659ae064dd6c0315a8e95612e1242de01b`、`f3f81a188e627d4c2924e2cdeb53b1c0738a33d2`。等待CI验证。
