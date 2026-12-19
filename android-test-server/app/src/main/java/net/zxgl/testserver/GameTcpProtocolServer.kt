@@ -540,35 +540,39 @@ class GameTcpProtocolServer(
                                 team.id, PartyLedger.PICK_FLAG_FREE, roleId, team.members.toList()
                             )
                         }
-                        // Persist the drop before consuming the party cursor. A failed create/save
-                        // must not skip the member who was next in the round-robin order.
-                        val created = synchronized(sharedDropLedgerLock) {
-                            val record = sharedDropLedger.create(
-                                requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
-                                itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
-                                teamId = ownership.teamId, pickFlag = ownership.pickFlag,
-                                eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
-                                assignedRoleId = ownership.assignedRoleId,
-                                itemQuality = reward.quality, overlap = reward.overlap,
-                                dropX = monsterPositionAtDeath?.x ?: spawn.x,
-                                dropY = spawn.y,
-                                dropZ = monsterPositionAtDeath?.z ?: spawn.z
-                            ) ?: error("duplicate or invalid shared drop record: $dropId")
-                            persistSharedDropLedger()
-                            record
-                        }
-                        if (roundRobin) {
-                            check(partyLedger.advanceLootCursor(team!!.id, assignedRoleId)) {
-                                "round-robin loot cursor changed before commit"
-                            }
+                        synchronized(sharedDropLedgerLock) {
+                            // Snapshot before create because capacity pruning may evict a completed row.
+                            // Drop record and round-robin cursor are committed together in SQLite.
+                            val before = sharedDropLedger.encode()
                             try {
-                                persistPartyLedger()
+                                val record = sharedDropLedger.create(
+                                    requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
+                                    itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
+                                    teamId = ownership.teamId, pickFlag = ownership.pickFlag,
+                                    eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
+                                    assignedRoleId = ownership.assignedRoleId,
+                                    itemQuality = reward.quality, overlap = reward.overlap,
+                                    dropX = monsterPositionAtDeath?.x ?: spawn.x,
+                                    dropY = spawn.y,
+                                    dropZ = monsterPositionAtDeath?.z ?: spawn.z
+                                ) ?: error("duplicate or invalid shared drop record: $dropId")
+                                if (roundRobin) {
+                                    check(partyLedger.advanceLootCursor(team!!.id, assignedRoleId)) {
+                                        "round-robin loot cursor changed before commit"
+                                    }
+                                }
+                                val values = linkedMapOf("shared_drops" to sharedDropLedger.encode())
+                                if (roundRobin) values["parties"] = partyLedger.encode()
+                                check(database.saveServerDataBatch(values)) {
+                                    "shared drop and party cursor atomic persistence failed"
+                                }
+                                record
                             } catch (error: Exception) {
-                                partyLedger.rollbackLootCursor(team.id, assignedRoleId)
+                                if (roundRobin) partyLedger.rollbackLootCursor(team!!.id, assignedRoleId)
+                                sharedDropLedger.restore(before)
                                 throw error
                             }
-                        }
-                        ownership to created
+                        }.let { ownership to it }
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropRecord))
                     broadcastSceneDrop(dropRecord, spawn)

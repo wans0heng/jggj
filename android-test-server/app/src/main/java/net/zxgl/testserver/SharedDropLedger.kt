@@ -102,6 +102,14 @@ internal class SharedDropLedger private constructor(
     /** Removes a consumed drop so it is no longer re-announced after movement/reconnect. */
     @Synchronized fun remove(dropId: Long): DropRecord? = records.remove(dropId)
 
+    /** Restores an in-memory snapshot after a failed atomic persistence operation. */
+    @Synchronized fun restore(encodedSnapshot: String) {
+        val snapshot = decode(encodedSnapshot)
+        records.clear()
+        records.putAll(snapshot.records)
+        nextId = snapshot.nextId
+    }
+
     @Synchronized fun all(): List<DropRecord> = records.values.toList()
 
     @Synchronized fun encode(): String {

@@ -142,6 +142,23 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(5_000, SharedDropLedger.decode(database.loadServerData("shared_drops")).all().size)
     }
 
+    @Test fun saveServerDataBatchRollsBackAllRowsWhenSecondWriteFails() {
+        database.saveServerData("shared_drops", "old-drop-state")
+        database.saveServerData("parties", "old-party-state")
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_party_ledger BEFORE INSERT ON server_data
+               WHEN NEW.data_key = 'parties'
+               BEGIN SELECT RAISE(ABORT, 'forced party persistence failure'); END"""
+        )
+
+        assertFalse(database.saveServerDataBatch(linkedMapOf(
+            "shared_drops" to "new-drop-state",
+            "parties" to "new-party-state"
+        )))
+        assertEquals("old-drop-state", database.loadServerData("shared_drops"))
+        assertEquals("old-party-state", database.loadServerData("parties"))
+    }
+
     @Test fun processRestartAfterInventoryCommitRecoversWithoutDuplicateGrant() {
         val owner = createRole("restart-owner")
         val ledger = SharedDropLedger.decode(null)

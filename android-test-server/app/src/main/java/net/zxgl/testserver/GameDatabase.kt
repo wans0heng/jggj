@@ -1812,6 +1812,37 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         ) != -1L
     }
 
+    /**
+     * Atomically persists related server ledgers in one SQLite transaction.
+     * A failed write must not leave the drop record and party cursor out of sync.
+     */
+    fun saveServerDataBatch(values: Map<String, String>): Boolean {
+        if (values.isEmpty() || values.any { (key, value) ->
+                key.isBlank() || key.length > 128 || value.length > 4_000_000
+            }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            for ((key, value) in values) {
+                val rowId = db.insertWithOnConflict(
+                    "server_data", null, ContentValues().apply {
+                        put("data_key", key)
+                        put("value", value)
+                        put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE
+                )
+                if (rowId == -1L) return false
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** C# RoleDb.GetSceneSn: scene is stored independently from the last position. */
     fun getSceneSn(roleId: Long): Int = try {
         readableDatabase.rawQuery(
