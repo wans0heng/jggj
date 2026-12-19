@@ -1881,8 +1881,20 @@ class GameTcpProtocolServer(
         bool(4, true)
     }
 
-    private fun scRefreshCurrencySnapshot(roleId: Long): ByteArray = Proto.message {
-        bytes(1, Proto.message { int32(1, 1103); int64(2, database.getCurrency(roleId, 1103)) })
+    /**
+     * Login currency snapshot: restore every persisted non-EXP currency, not only copper.
+     * EXP (1104) is intentionally sent in its own silent packet to match Login.cs.
+     * Copper (1103) remains present even for legacy roles with no currency row.
+     */
+    private fun scRefreshCurrencySnapshot(roleId: Long): ByteArray {
+        val currencies = database.listCurrencies(roleId).toMutableMap()
+        currencies.remove(1104)
+        currencies.putIfAbsent(1103, database.getCurrency(roleId, 1103))
+        return Proto.message {
+            currencies.toSortedMap().forEach { (key, value) ->
+                bytes(1, Proto.message { int32(1, key); int64(2, value) })
+            }
+        }
     }
 
     private fun scRefreshCurrencyUpdate(currencyKey: Int, value: Long, delta: Long = 0L): ByteArray = Proto.message {
