@@ -156,4 +156,36 @@ class PartyLedgerTest {
         assertTrue(115L in enabled.applicants)
     }
 
+
+    @Test fun teamGroupDeputyVoiceAndReadyStatesPersistAndRespectPermissions() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(120, 1, 1, 99, "group")!!
+        ledger.join(team.id, 121)
+        ledger.join(team.id, 122)
+        assertNull(ledger.promoteVice(team.id, 121, 122, true, 2))
+        val deputy = ledger.promoteVice(team.id, 120, 121, true, 2)!!
+        assertEquals(listOf(121L), deputy.viceLeaders)
+        assertNull(ledger.promoteVice(team.id, 120, 121, true, 2))
+        val grouped = ledger.changeTeamType(team.id, 120, 1)!!
+        assertEquals(1, grouped.teamType)
+        assertEquals(2, grouped.voiceStates[122L])
+        assertEquals(1, grouped.voiceStates[121L] ?: 1)
+        assertNull(ledger.startReady(team.id, 122, 1000, 30))
+        val ready = ledger.startReady(team.id, 121, 1000, 30)!!
+        assertEquals(1000L, ready.readyLast)
+        assertNull(ledger.startReady(team.id, 120, 1010, 30))
+        val replied = ledger.replyReady(team.id, 122, true)!!
+        assertEquals(true, replied.readyStates[122L])
+        val voiced = ledger.setVoice(team.id, 122, 3)!!
+        assertEquals(3, voiced.voiceStates[122L])
+        val restored = PartyLedger.decode(ledger.encode()).teamFor(120)!!
+        assertEquals(listOf(121L), restored.viceLeaders)
+        assertEquals(1, restored.teamType)
+        assertEquals(3, restored.voiceStates[122L])
+        assertEquals(true, restored.readyStates[122L])
+        ledger.leave(121)
+        val afterLeave = ledger.team(team.id)!!
+        assertFalse(121L in afterLeave.viceLeaders)
+    }
+
 }
