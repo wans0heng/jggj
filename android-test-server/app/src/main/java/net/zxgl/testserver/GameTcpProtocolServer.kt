@@ -447,6 +447,8 @@ class GameTcpProtocolServer(
                         return
                     }
                     currentMp = maxOf(0f, currentMp - magicConf.costMp)
+                    // Keep the scene peer snapshot consistent with the caster's current resources.
+                    publishPeerState(roleId)
                     if (magicConf.cdTimeMs > 0L) castCooldowns[magicSn] = now + magicConf.cdTimeMs
                 }
 
@@ -524,6 +526,8 @@ class GameTcpProtocolServer(
                 if (newHp <= 0f) {
                     val spawn = monsterById[targetId]
                     if (spawn != null) grantKillRewards(roleId, spawn)
+                    // Kill rewards can level the role and change max HP/XP shown to scene peers.
+                    publishPeerState(roleId)
                     val questState = database.getQuestState(roleId)
                     val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
                     if (spawn != null && questState != null && quest?.goalType == 2) {
@@ -599,6 +603,8 @@ class GameTcpProtocolServer(
                                         if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
                                         val damage = kotlin.random.Random.Default.nextInt(3, 8)
                                         currentHp = maxOf(0f, currentHp - damage)
+                                        // Other clients build late-entering peer views from this snapshot.
+                                        publishPeerState(roleId)
                                         if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
                                             val count = deadCount.incrementAndGet()
                                             send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) })
@@ -858,6 +864,8 @@ class GameTcpProtocolServer(
                                 float32(2, currentHp)
                                 float32(3, currentMp)
                             })
+                            // Refresh peer state immediately; town relocation below may update it again.
+                            publishPeerState(roleId)
                             val townReviveTypes = setOf(4, 10, 11, 12, 24, 41, 51, 52, 53, 55)
                             if (reviveType in townReviveTypes) {
                                 currentSceneSn = TEST_SCENE_SN
