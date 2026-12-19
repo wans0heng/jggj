@@ -1490,3 +1490,12 @@
 - 代码提交：`8fc8f34ace74dfe03d3c0c889c914ba19aab8306`（快照 API/迁移）；`9003a23e2211495490b71e14fd4c1fd60cbaf9ca`（语义测试）；`255f0dcc2d9fb89a09d8c227b3cdb64fb84fbad8`（复合主键及角色内 ID 修正）。
 - 验证：最新 HEAD 的 Android CI run `50468437728` pending，签名 APK run `50468437737` queued；尚未取得最终结果。未进行旧数据库真机升级验收。
 - 边界：这是持久化层的 C# 语义对齐；现有客户端背包增减/堆叠协议仍需逐项核对，不能据此宣称背包完整业务闭环完成。
+
+
+## 2026-12-19 — Magic.cs 技能升级消耗规则回归覆盖
+
+- C# `Magic.cs::HandleMagicLevelup` 与 Kotlin `GameTcpProtocolServer.kt` 的升级扣费规则已逐分支对照。
+- 将 Kotlin 规则提取到 `MagicCostCatalog.costsForLevel`，并新增 `MagicCostSemanticsTest`：同币种多行累加、显式0消耗保持免费、等级配置缺失时才使用铜钱兜底。
+- 原有 `GameDatabase.tryUpgradeMagic` 已在同一SQLite事务中完成余额校验、扣费和技能等级递增；登录/查询通过 `scGetMagicInfo` 读取数据库等级。此处未改动数据库事务实现。
+- 提交：`8ddf985c171f5ccf00734d1067bc0cf7b9f4ab00`、`3afdb2dde12ce81f7d0be3eea66764fee646912c`、`8c8773f2eefeb576249ec9ae3c3dbdb4277381f4`。
+- 验证：等待提交后的 Android CI；尚无原版客户端真机升级/重登验证。
