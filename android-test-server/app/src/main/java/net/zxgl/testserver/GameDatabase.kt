@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 16
+        private const val DATABASE_VERSION = 17
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -42,6 +42,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
 
     data class RolePosition(val roleId: Long, val sceneSn: Int, val x: Float, val y: Float, val z: Float)
+    data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
 
     data class InventoryItem(
         val itemId: Long, val itemSn: Int, val count: Int,
@@ -116,6 +117,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 character_sn INTEGER NOT NULL,
                 profession INTEGER NOT NULL,
                 level INTEGER NOT NULL DEFAULT 1,
+                xp REAL NOT NULL DEFAULT 0,
+                hp REAL NOT NULL DEFAULT 150,
+                mp REAL NOT NULL DEFAULT 120,
                 face_id INTEGER NOT NULL DEFAULT 0,
                 hair_id INTEGER NOT NULL DEFAULT 0,
                 character_diy TEXT NOT NULL DEFAULT '',
@@ -405,6 +409,34 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     updated_at INTEGER NOT NULL
                 )"""
             )
+        }
+        if (oldVersion < 17 && newVersion >= 17) {
+            // C# RoleDb.SaveProgress stores XP/HP/MP as REAL columns. Restore the
+            // best values available from the previous Kotlin representation.
+            db.execSQL("ALTER TABLE roles ADD COLUMN xp REAL NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE roles ADD COLUMN hp REAL NOT NULL DEFAULT 150")
+            db.execSQL("ALTER TABLE roles ADD COLUMN mp REAL NOT NULL DEFAULT 120")
+            db.execSQL(
+                """UPDATE roles SET xp = COALESCE((
+                    SELECT CAST(amount AS REAL) FROM role_currency
+                    WHERE role_currency.role_id = roles.role_id AND currency_key = 1104
+                ), 0)"""
+            )
+            db.rawQuery(
+                "SELECT role_id, data_value FROM role_data WHERE data_key = 'core_progress'",
+                null
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val values = cursor.getString(1).split(',', limit = 2)
+                    val hp = values.getOrNull(0)?.toFloatOrNull()
+                    val mp = values.getOrNull(1)?.toFloatOrNull()
+                    if (hp != null && hp.isFinite() && hp >= 0f &&
+                        mp != null && mp.isFinite() && mp >= 0f) {
+                        db.execSQL("UPDATE roles SET hp = ?, mp = ? WHERE role_id = ?",
+                            arrayOf(hp, mp, cursor.getLong(0)))
+                    }
+                }
+            }
         }
         if (oldVersion < 14 && newVersion >= 14) {
             // Preserve existing web accounts, password hashes and roles while assigning numeric UIDs.
@@ -1381,6 +1413,39 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
             )
         }
+    }
+
+    /** Reads the canonical C# RoleDb.SaveProgress fields without integer conversion. */
+    fun getRoleProgress(roleId: Long): RoleProgress? = readableDatabase.rawQuery(
+        "SELECT level, xp, hp, mp FROM roles WHERE role_id = ? LIMIT 1",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else RoleProgress(
+            cursor.getInt(0), cursor.getFloat(1), cursor.getFloat(2), cursor.getFloat(3)
+        )
+    }
+
+    /** Atomic port of RoleDb.SaveProgress(level, xp, hp, mp). */
+    fun saveRoleProgress(roleId: Long, level: Int, xp: Float, hp: Float, mp: Float): Boolean {
+        if (roleId <= 0L || level < 1 || !xp.isFinite() || !hp.isFinite() || !mp.isFinite() ||
+            xp < 0f || hp < 0f || mp < 0f) return false
+        return writableDatabase.update("roles", ContentValues().apply {
+            put("level", level)
+            put("xp", xp)
+            put("hp", hp)
+            put("mp", mp)
+            put("updated_at", System.currentTimeMillis())
+        }, "role_id = ?", arrayOf(roleId.toString())) == 1
+    }
+
+    /** Persists level/XP on reward without truncating the fractional XP component. */
+    fun saveRoleExperience(roleId: Long, level: Int, xp: Float): Boolean {
+        if (roleId <= 0L || level < 1 || !xp.isFinite() || xp < 0f) return false
+        return writableDatabase.update("roles", ContentValues().apply {
+            put("level", level)
+            put("xp", xp)
+            put("updated_at", System.currentTimeMillis())
+        }, "role_id = ?", arrayOf(roleId.toString())) == 1
     }
 
     fun updateRoleLevel(roleId: Long, level: Int) {
