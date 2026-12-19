@@ -180,3 +180,14 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 源码证据边界：`UnionAuction.cs` 没有权威上架来源，`addItem` 只能由后续验证过的掉落/奖励入口调用；不自动生成标的。入帮600秒校验缺少持久化JoinTime，仍未启用。
 - 下一批优先转换 `GameDatabase` 的拍卖账本持久化与跨角色帮贡原子事务，再接31668列表/31670竞价请求和31669/31671响应；结算邮件需幂等发放。
 - 验证状态：文件已提交；当前提交后CI尚未取得结果，不能标记测试通过。
+
+
+## 2026-12-20：UnionAuction.cs 持久化与竞价协议接线（第二批）
+
+- 本轮重新扫描 `源码.zip`：7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，与前轮一致。
+- 新增 `GameDatabase.commitUnionAuction(ledgerJson, currencyDeltas)`：在同一个SQLite事务内提交 `server_data(union_auction)` 和任意多个角色的1106帮贡余额变更；负delta扣款、正delta退款，余额不足/溢出/SQLite异常时整体回滚。
+- 接入TCP请求31668/31670，响应31669/31671。列表按当前角色帮派过滤；竞价使用当前持久化帮派和拍卖账本、验证nowBidder、价格、最多两件、帮贡余额，并将竞价扣款与上一领先者退款连同账本原子提交。在线上一领先者会收到1106余额刷新；离线退款留在数据库余额中。
+- 代码提交：`e38aba24fcfdccfeff01a50dd1e3309ccc929517`（SQLite事务）；`a2b4052fed2daec4f9dfd1ff00e085419a43beb4`（TCP接线）；`af6c9c322b42ae81976f9f3cda1966a6dfd597c8`（退款在线刷新）。
+- 当前仍未实现：超时惰性结算和邮件发货/幂等；无权威上架来源，未开放自动上架；列表只返回当前未过期标的，不会自行移除过期行；角色退出/入帮变化时拍卖归属策略仍待按原版客户端行为验证。
+- 协议响应按原始 `UnionAuction.cs` 字段定义构造，DItem bagType暂按1；需原版APK抓包确认该字段值及整包行为。
+- 验证状态：代码已提交，CI/APK构建待本轮Actions完成；没有原版APK真机验收。
