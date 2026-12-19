@@ -1273,7 +1273,7 @@ class GameTcpProtocolServer(
                                 }
                                 val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
                                 val params = SecuritiesTradeParams()
-                                val currencies = database.getRoleCurrencies(roleId)
+                                val currencies = database.listCurrencies(roleId)
                                 val result = if (messageId == CS_SECURITIES_DEPOSIT) {
                                     ledger.deposit(roleId, currentLevel, requests, currencies, params)
                                 } else {
@@ -1285,24 +1285,12 @@ class GameTcpProtocolServer(
                                     database.commitSecuritiesTrade(roleId, ledger.encode(), deltas) else null
                                 val error = if (result.errorCode != 0 || committed == null) 1 else 0
                                 val balances = if (error == 0) committed!! else emptyMap()
-                                val finalLedger = if (error == 0) result else {
-                                    val persisted = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
-                                    val a = persisted.account(roleId)
-                                    SecuritiesFundsResult(1, a.silverIngots, a.copperAmount)
-                                }
                                 val replyId = if (messageId == CS_SECURITIES_DEPOSIT) 39102 else 39104
                                 send(output, replyId, Proto.message {
-                                    if (error == 0) {
-                                        int32Array(1, emptyList())
-                                        requests.groupBy { it.moneyType }.forEach { (type, rows) ->
-                                            val count = rows.sumOf { it.count }
-                                            bytes(1, Proto.message { int32(1, type); int64(2, count) })
-                                        }
-                                    } else {
-                                        val a = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade")).account(roleId)
-                                        bytes(1, Proto.message { int32(1, 1101); int64(2, a.silverIngots) })
-                                        bytes(1, Proto.message { int32(1, 1103); int64(2, a.copperAmount) })
-                                    }
+                                    val a = if (error == 0) ledger.account(roleId)
+                                        else SecuritiesTradeLedger.decode(database.loadServerData("securities_trade")).account(roleId)
+                                    bytes(1, Proto.message { int32(1, 1101); int64(2, a.silverIngots) })
+                                    bytes(1, Proto.message { int32(1, 1103); int64(2, a.copperAmount) })
                                     int32(2, error)
                                 })
                                 if (error == 0) balances.forEach { (type, amount) ->
