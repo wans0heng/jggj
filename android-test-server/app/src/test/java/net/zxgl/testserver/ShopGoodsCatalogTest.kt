@@ -18,6 +18,7 @@ class ShopGoodsCatalogTest {
         assertEquals(3, goods.biggestNumber)
         assertEquals(5, goods.minLevel)
         assertEquals(99, goods.itemOverlap)
+        assertEquals(2, goods.itemQuality)
     }
 
     @Test fun ignoresMalformedAndInvalidRows() {
