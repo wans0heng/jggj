@@ -1555,3 +1555,9 @@ Kotlin修正：
 - 后续修复：新增GameDatabase.sellNpcItems/restoreNpcSale，将背包、铜钱和role_data/npc_shop账本变更合并到单个SQLite事务；进程内stateLock仍用于协议handler串行化。当前ItemRecoveryCatalog仅覆盖ShopGoods关联itemSn中271条正recoverValue，赎回overlap仅对ShopGoods商品精确，其他物品默认999；非商店物品的全量conf_Item recoverValue/overlap仍待导入。尚未进行原版客户端真机回放。
 
 - 原子化实现提交：`323a65be`（sellNpcItems/restoreNpcSale事务）、`19cc1d6a`（handler改为调用原子API）。
+
+
+
+### 2026-12-19 NPC物品配置扩展补记
+
+重新扫描归档中的 `ZxGame/data/items.tsv`，共2991条唯一物品。核对 `GameConf.cs::ItemInfo` 的映射字段后，扩展 `ItemRecoveryCatalog` 解析 overlap/recoverKey/recoverValue/quality，并让NPC赎回优先使用该目录的堆叠上限。完整资产仍未打入APK，运行时兼容旧271条恢复价资产；因此该项状态仍为部分转换，非商店物品堆叠上限仍有缺口。
