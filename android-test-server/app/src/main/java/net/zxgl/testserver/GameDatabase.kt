@@ -1037,7 +1037,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      */
     fun purchaseShopGoods(
         roleId: Long, goodsSn: Int, count: Int, currencyKey: Int, unitPrice: Int,
-        itemSn: Int, itemCount: Int, overlap: Int, biggestNumber: Int
+        itemSn: Int, itemCount: Int, overlap: Int, itemQuality: Int, biggestNumber: Int
     ): ShopPurchaseResult {
         if (roleId <= 0L || goodsSn <= 0 || count !in 1..999 || currencyKey <= 0 ||
             unitPrice < 0 || itemSn <= 0 || itemCount <= 0 || overlap <= 0 || biggestNumber < 0) {
@@ -1081,10 +1081,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 val nextCount = have + itemCount
                 db.update("role_inventory", ContentValues().apply {
                     put("item_count", nextCount)
+                    put("quality", itemQuality)
                     put("updated_at", now)
                 }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
                 InventoryChange(
-                    InventoryItem(existing.first, itemSn, nextCount, 1, 0, 0), isNew = false
+                    InventoryItem(existing.first, itemSn, nextCount, 1, 0, itemQuality), isNew = false
                 )
             } else {
                 val nextId = db.rawQuery(
@@ -1098,10 +1099,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     put("page_id", 0)
                     put("item_sn", itemSn)
                     put("item_count", itemCount)
-                    put("quality", 0)
+                    put("quality", itemQuality)
                     put("updated_at", now)
                 })
-                InventoryChange(InventoryItem(nextId, itemSn, itemCount, 1, 0, 0), isNew = true)
+                InventoryChange(InventoryItem(nextId, itemSn, itemCount, 1, 0, itemQuality), isNew = true)
             }
             val nextBought = bought + count
             db.insertWithOnConflict("role_shop_limit", null, ContentValues().apply {
