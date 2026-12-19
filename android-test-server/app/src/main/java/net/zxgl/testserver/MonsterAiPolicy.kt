@@ -23,6 +23,14 @@ internal object MonsterAiPolicy {
         var nextAttackAtMs: Long = 0L
     )
 
+    fun resetForTownRevive(states: Collection<State>, nowMs: Long) {
+        states.forEach { state ->
+            state.aggro = false
+            state.nextAttackAtMs = 0L
+            state.nextActionAtMs = nowMs
+        }
+    }
+
     data class Decision(
         val action: Action,
         val targetX: Float = 0f,
