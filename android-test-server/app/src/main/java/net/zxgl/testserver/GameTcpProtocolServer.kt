@@ -2252,6 +2252,9 @@ class GameTcpProtocolServer(
             val dx = peer.x - spawn.x
             val dz = peer.z - spawn.z
             if (dx * dx + dz * dz > radius2) return@forEach
+            // Damage, effects and AI updates are sent only to current observers; enter/leave
+            // messages intentionally establish or remove that observer membership.
+            if (visibilityMonsterId == null && onlineMonsterViews[peer.roleId]?.contains(spawn.spawnSn.toLong()) != true) return@forEach
             try {
                 send(peer.output, messageId, payload)
                 visibilityMonsterId?.let { monsterId ->
