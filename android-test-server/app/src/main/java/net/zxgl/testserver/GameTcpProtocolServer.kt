@@ -885,14 +885,14 @@ class GameTcpProtocolServer(
                                 pendingLoginRestorePosition = savedPosition?.let {
                                     Triple(it.x, it.y, it.z)
                                 }
-                                currentLevel = role.level
-                                currentXp = database.getCurrency(role.id, 1104).toFloat()
+                                val savedProgress = database.getRoleProgress(role.id)
+                                currentLevel = savedProgress?.level ?: role.level
+                                currentXp = savedProgress?.xp ?: database.getCurrency(role.id, 1104).toFloat()
                                 val loginEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(role.id))
                                 maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (loginEquipmentBonus[10] ?: 0f)
                                 maxMp = 120f
-                                val restoredVitals = restoreRoleVitals(role.id)
-                                currentHp = restoredVitals?.first?.coerceIn(0f, maxHp) ?: maxHp
-                                currentMp = restoredVitals?.second?.coerceIn(0f, maxMp) ?: maxMp
+                                currentHp = savedProgress?.hp?.coerceIn(0f, maxHp) ?: maxHp
+                                currentMp = savedProgress?.mp?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
@@ -1450,10 +1450,12 @@ class GameTcpProtocolServer(
                     onlinePeers.remove(roleId)?.let { broadcastPeerLeave(it) }
                     onlineMonsterViews.remove(roleId, sentMonsterIds)
                     try {
-                        database.updateRoleLevel(roleId, currentLevel)
+                        check(database.saveRoleProgress(
+                            roleId, currentLevel, currentXp.coerceAtLeast(0f),
+                            currentHp.coerceAtLeast(0f), currentMp.coerceAtLeast(0f)
+                        )) { "角色进度行不存在或存档参数非法" }
                         database.setCurrency(roleId, 1104, currentXp.toLong().coerceAtLeast(0L))
                         database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
-                        database.saveRoleData(roleId, "core_progress", "${currentHp.coerceAtLeast(0f)},${currentMp.coerceAtLeast(0f)}")
                         ServerLog.add(context, "角色断线状态已保存：roleId=$roleId level=$currentLevel xp=$currentXp scene=$currentSceneSn")
                     } catch (e: Exception) {
                         ServerLog.add(context, "角色断线存档失败：roleId=$roleId ${e.message}")
@@ -2070,6 +2072,9 @@ class GameTcpProtocolServer(
             send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, newMaxHp); int64(5, roleId) })
             send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
             send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, level))
+        }
+        check(database.saveRoleExperience(roleId, level, xp)) {
+            "角色经验存档失败 roleId=$roleId"
         }
         database.setCurrency(roleId, 1104, xp.toLong())
         send(output, SC_UPDATE_XP, Proto.message { float32(1, xp) })
