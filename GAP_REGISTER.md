@@ -285,3 +285,11 @@
 - Kotlin `ItemRecoveryCatalog` 已扩展为支持完整五列规则（itemSn、overlap、recoverKey、recoverValue、quality），NPC赎回优先从该Catalog取堆叠上限，NPC出售价格表改为使用源 `RecoverValue`，无正回收价时按 `max(1, Quality)` 计算；出售账本品质优先使用源配置。
 - **重要边界**：本次提交尚未把完整 2991 条规则资产写入 APK。运行时仍兼容旧的 `shop_item_recovery.tsv.gz.b64`，因此目前实际加载仍是旧的271条正回收价子集；非商店物品 overlap 暂时回退到 ShopGoods配置或999。全量配置导入未完成，不能关闭相关缺口。
 - 自动化测试覆盖完整五列解析和出售价格回退规则；CI结果以本次提交的Actions为准。
+
+
+## 2026-12-19：本轮 Shop 域源码复核与缺口边界
+
+- 本轮重新扫描上传归档：7044 个条目、2176 个唯一 C# 文件，SHA-256 与此前基线一致；并重新读取 `ZxGame/Shop.cs`、`NpcShop.cs`、`GameConf.cs`。
+- Kotlin 当前已接入 30361购买、30381限购查询、30343 NPC出售、30353出售记录、30336赎回；本轮没有重复实现已存在的handler。
+- 原始 `Shop.cs` 的 30020货币兑换、327xx交易、3736x摆摊等仍是 `DomainReply` 通用应答分支。原始文件本身没有这些功能的真实业务逻辑；`GameConf.cs`虽读取 `exchange_money.tsv`，仍不足以推导完整30020请求/响应和扣币发币行为。
+- 当前仍开放：全量2991条物品目录资源未打包；Shop域交易/摆摊/拍卖/兑换真实业务缺口；NPC链路原版客户端验收；不因Actions通过关闭GAP-017。
