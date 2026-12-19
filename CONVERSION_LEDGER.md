@@ -1060,3 +1060,14 @@
 - 报告：`analysis/2026-12-19-bundle-map-and-assetbundle-download-path-run22.md`。
 - Run #23 扩展工作流提交 `9223ee0`。
 - 未做登录/设备测试、APK构建或部署。
+
+
+### 2026-12-19：Run 23 bundle map / UnityWebRequest 与 SysConf 字段
+- Run #50416859505 success；artifact ID `17280051999`。
+- `GOEngine.SysConf` TypeDefIndex8507：`BUNDLEMAP_FILE="bundlemap.map.txt"`，静态字段 `BUNDLEMAP_FILE_SERVER`、`GAME_RES_URL`；另有 `FILELIST`、`update.txt`、`ResIdxMapFact.bytes`、`index_map.bundle` 等资源配置常量。静态字段赋值待跟踪。
+- `AssetReferenceManager.<LoadFile>d__17` 用 UnityWebRequest，url作为协程参数，成功后回调文本；MoveNext RVA `0x182684C`。不是 Editor-only WWW协程。
+- `AssetReferenceManager` 持有 asset2BundleMap、referenceMap、bundleName2AtlasMap、downloadedBundleMap；解析函数 `parseBundleReference 0x13FBD2C`，依赖 `addBundleDepencies 0x13FC254`，GetBundlePath `0x13F6718`。
+- AssetBundleObject.LoadBundleAsync `0x13F648C`、DownloadCallback `0x13F6B68`；实际URL与磁盘缓存路径仍未确认。
+- ILProject.bytes的字符串存在，但实际LoadAssetAsync key未确认。
+- 报告 `analysis/2026-12-19-bundle-map-unitywebrequest-and-sysconf-run23.md`；Run #24工作流 `9223ee0`之后的新提交见下。
+- 未做登录、设备、APK构建或部署。
