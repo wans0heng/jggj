@@ -2479,7 +2479,25 @@ class GameTcpProtocolServer(
                         int32(1, goal); teams.forEach { bytes(2, partyTeamInfo(it)) }
                     })
                 }
-                30605 -> send(output, 30606, Proto.message { int32(1, 0) })
+                30605 -> {
+                    // Source Party.cs: 30606 f1=errCode, f2=repeated DHumanSummary.
+                    // DHumanSummary fields are serverId=1, humanId=2, level=3, name=4, profession=9.
+                    val team = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    send(output, 30606, Proto.message {
+                        int32(1, 0)
+                        team?.applicants.orEmpty().forEach { applicantId ->
+                            val peer = onlinePeers[applicantId]
+                            val role = database.findRoleById(applicantId)
+                            bytes(2, Proto.message {
+                                int32(1, 1)
+                                int64(2, applicantId)
+                                int32(3, peer?.level ?: role?.level ?: 1)
+                                string(4, peer?.name ?: role?.name ?: "侠客$applicantId")
+                                int32(9, peer?.profession ?: role?.profession ?: 1)
+                            })
+                        }
+                    })
+                }
                 30666 -> {
                     val target = Proto.readVarintField(payload, 1) ?: 0L
                     val team = partyLedger.teamFor(target)
