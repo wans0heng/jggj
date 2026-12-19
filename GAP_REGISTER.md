@@ -518,3 +518,12 @@
 - 61409/30652：原始 `PlayerStates.cs` 证实 EFollowState 为 None=0、FollowLeader=1、OutLine=2、Leader=3；请求1为新状态。普通成员可设置自身0..2；队长设置时影响全体其他成员；无队伍、队长跟随自己、非法状态分别返回错误。Kotlin已将跟随状态持久化到PartyLedger，按规则计算受影响成员，回30652并向队友广播；队伍面板DTeamMember.field11同步跟随状态，队长显示3。离队/踢人清理旧跟随状态。
 - 新增PartyLedger测试覆盖队长设置范围、状态持久化恢复和离队清理。相关提交：`a2dcde4bae139e3e0898e65bcde56a3d4ef2f9fd`、`078abec719d4c03e1ec66bdbe734bc9cc71b0ab6`、`8140ee440cd40844911ae3df5f1d90124eed9d46`、`07bfb8fd4c840c6d37e3cb2ba9c88d0221264021`。
 - 验证状态：最新代码HEAD `07bfb8fd4c840c6d37e3cb2ba9c88d0221264021` 的Android CI run `50538045096` 与签名APK run `50538045186` 已启动；本记录更新时仍在Gradle初始化阶段，尚无最终构建结论。尚未原版客户端实机验证。
+
+
+## 2026-12-20：Party 设置、自动匹配、召集/队长申请与自动接受
+
+- 30635/30636：对照 `源码/ZxGame/Party.cs` 与 `CSTeamSettings.cs`、`SCTeamSettings.cs`，补齐队长设置字段。请求：f1 goalSn、f2 applyAuto、f3 minLevel、f4 maxLevel、f8 openRobot、f9 name、f10 password（f11 pickFlag当前原服务端也未消费）；响应：f1..f4对应目标/自动申请/等级范围，f5自动匹配开始时间（仅启用时），f9 openRobot、f10 name、f11 password。PartyLedger持久化password/applyAuto/openRobot/autoMatch，DTeamInfo同步applyAuto/openRobot/password。相关提交：`e1c97783c2be7fbee389b99a89c2bcd549010412`、`837533afeb1e3e634121ae0bce57964d026d48a9`、`653b9393b30dfe514fae7bc143da0e0125d70db1`、`9950481003fa7c86f42fe1e7fe6ca506d9890bf1`。
+- 30667/30668、30669/30670：队长开启/取消自动匹配，持久化autoMatch并按原协议返回目标和时间。30620/30622队长召集在线成员；30630/30631/30632队员申请队长、队长收到申请；30629/30662批准后变更队长并广播。相关提交：`330d5f907f068018535e781a3d7bbb9b1bfdde92`、`599d1c43f956f3424d5df80ba563511472521b90`、`51b8b71a1b6cdabacc440ac3d8c832f10fff0cbc`。
+- 30653自动接受：对照 `源码/ZxGame/TeamGroup.cs`，flag=1开启并把已有申请者按名额加入；flag=0关闭并把首位待申请者推给队长。30603申请路径在AutoAccept开启时即时入队，通知申请者30661、现有队员30664并刷新30697；队伍满员后申请继续留待处理，跨队成员不会重复加入。30672仍按原逻辑仅申请，不错误触发自动接受。PartyLedger持久化autoAccept。相关提交：`af59b3c73424830af98dcb678ad7e515f05dc3f8`、`0d31a5869262c109f9ded14e3c3f37a6156807cd`、`0a92d1882eb5771164bf1ec6fb9af23fcff5c16f`。
+- 新增设置权限/持久化、自动匹配状态、自动接受/队伍容量/跨队互斥测试。
+- 验证：此前HEAD `07bfb8fd4c840c6d37e3cb2ba9c88d0221264021` 已通过Android CI与签名APK构建，发布版本 `testserver-v0.5.25`。本轮较新的HEAD `0a92d1882eb5771164bf1ec6fb9af23fcff5c16f` 的CI run `50538545454` 与签名APK run `50538545537` 当时仍在运行；协议契约检查已通过，web注册回归与签名APK构建尚未结束，故本轮新功能未宣称构建通过。尚未原版客户端实机验证。
