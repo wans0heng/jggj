@@ -1118,25 +1118,33 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /** C# RoleDb.GetSceneSn: scene is stored independently from the last position. */
-    fun getSceneSn(roleId: Long): Int = readableDatabase.rawQuery(
-        "SELECT scene_sn FROM role_position WHERE role_id = ? LIMIT 1",
-        arrayOf(roleId.toString())
-    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else DEFAULT_SCENE_SN }
+    fun getSceneSn(roleId: Long): Int = try {
+        readableDatabase.rawQuery(
+            "SELECT scene_sn FROM role_position WHERE role_id = ? LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else DEFAULT_SCENE_SN }
+    } catch (_: Exception) {
+        DEFAULT_SCENE_SN
+    }
 
     /**
      * C# RoleDb.GetPos: (0,0,0) is the create-character default, not a saved location.
      * The original test is x != 0 OR z != 0; Y alone does not make a position valid.
      */
-    fun getPosition(roleId: Long): RolePosition? = readableDatabase.rawQuery(
-        "SELECT role_id, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
-        arrayOf(roleId.toString())
-    ).use { cursor ->
-        if (!cursor.moveToFirst()) null else {
-            val x = cursor.getFloat(1)
-            val y = cursor.getFloat(2)
-            val z = cursor.getFloat(3)
-            if (hasSavedPosition(x, z)) RolePosition(cursor.getLong(0), x, y, z) else null
+    fun getPosition(roleId: Long): RolePosition? = try {
+        readableDatabase.rawQuery(
+            "SELECT role_id, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else {
+                val x = cursor.getFloat(1)
+                val y = cursor.getFloat(2)
+                val z = cursor.getFloat(3)
+                if (hasSavedPosition(x, z)) RolePosition(cursor.getLong(0), x, y, z) else null
+            }
         }
+    } catch (_: Exception) {
+        null
     }
 
     /** C# RoleDb.SavePosition updates coordinates only; it must not change scene_sn. */
