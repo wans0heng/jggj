@@ -51,7 +51,12 @@ internal class SceneMonsterRuntime {
         require(spawn.maxHp.isFinite() && spawn.maxHp > 0f) { "monster max HP must be a positive finite value" }
         val key = Key(spawn.sceneSn, spawn.spawnSn)
         val entry = entries.computeIfAbsent(key) { Entry(spawn) }
-        return synchronized(entry) { entry.snapshot(spawn) }
+        return synchronized(entry) {
+            check(kotlin.math.abs(entry.maxHp - spawn.maxHp) <= 0.001f) {
+                "conflicting max HP for shared monster ${spawn.sceneSn}/${spawn.spawnSn}"
+            }
+            entry.snapshot(spawn)
+        }
     }
 
     fun snapshot(sceneSn: Int, spawnSn: Long): Snapshot? {
