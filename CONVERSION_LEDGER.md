@@ -1291,3 +1291,12 @@
 - 进入世界初始化仍未完整等价：C# Login.cs 在30210后重放 s2cRef 参考包序列并替换角色身份数据；Kotlin只实现部分对应包。下一步继续按客户端消费者和请求触发条件逐包核对，不盲目重放。
 - 客户端桥接仍未闭环：当前 ClientPatch 只缓存网关UID并补缺失UID query；没有账号密码POST桥接、没有已确认的Bearer header注入。LoginMod CSLogin构造及Native NetMod.Send路径已知，但Functions.Net.Send委托绑定和选服后LOGIN状态迁移仍待确认。保持用户要求的免票据测试模式，不把密码放入GET/TCP字段。
 - 报告：analysis/2026-12-19-role-bootstrap-ci-and-client-bridge-followup.md。仅完成静态分析、自动化测试和Release核验；未进行真机安装或登录验收。
+
+
+## 2026-12-19：Gen 账号密码登录接入边界审计
+
+- 新增报告：`analysis/2026-12-19-gen-username-password-login-integration-audit.md`。
+- 确认服务端 POST /login 已支持 username/password body，并从账号记录解析 UID；原版客户端当前已知请求模板仍为 GET /login?serviceId&uid&version[&token]，两者尚未桥接。
+- 确认当前 ClientPatch 只缓存登录响应 UID/补目录 UID，不包含已证实的 Gen 账号密码 UI hook 或 POST body 请求；原生反汇编中可见 WMOnePlugin.LoginCallback(userId, token)，不能将其误认作账号密码登录。
+- 后续实施必须定位目标客户端 Gen 模块的真实输入回调与请求构造点，安全 POST 账号密码，再把服务端 UID 接回原版网关/选区/TCP流程；密码不进入 URL 或 TCP token。
+- 状态：静态审计已提交；Gen 模块具体类型及客户端运行时桥接仍待确认，未构建客户端补丁、未做真机登录验证。
