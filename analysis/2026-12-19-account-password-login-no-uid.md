@@ -35,3 +35,12 @@
 - 保留缺失账号/密码、未知字段、重复字段及非法UID拒绝用例。
 - 测试提交：`747ad426c08916ce71b9c3c8240b3eaf59ea109a`。
 - 新提交触发的 CI 尚待完成；此前对代码提交 `6d54218` 触发的构建和测试仍在运行中。
+
+## 与原版客户端调用链的交叉核对
+
+进一步对照仓库已有的 `CLIENT_LOGIN_IDENTITY_AUDIT.md`、`analysis/2026-12-17-ilruntime-loginmod-location.md` 和 `analysis/2026-12-17-loginmod-cslogin-delegate-writer-confirmed.md`：
+
+- 原版客户端网关请求是GET `/login?serviceId=...&uid=...&version=...&token=...`，不是账号密码POST。
+- 登录界面没有UID输入框并不意味着请求没有UID；UID由客户端登录/SDK链路自动取得并带入网关请求，随后由LoginMod写入TCP CSLogin field 3。用户不需要也不应该手工输入UID。
+- 但现有证据并未证明这个SDK UID就是网页注册账号对应的UID，也未证明客户端把用户输入的网页账号密码提交给自建服务端。旧版客户端SDK token不能直接视为自建服务端票据。
+- 当前用户目标是自建账号体系且不依赖官方SDK，因此仅改服务端POST不能让原版GET客户端自动完成网页登录。需要客户端侧登录适配：把现有账号密码输入框的值安全提交给自建网关，成功后用服务端返回的UID继续既有选服/CSLogin链路；不能要求用户增加UID输入框，也不能把密码塞进GET query或TCP Token字段。
