@@ -1049,3 +1049,14 @@
 - 报告：`analysis/2026-12-19-assetbundle-manager-and-ilruntime-entry-correction-run21.md`。
 - 下一轮 workflow 追踪 AssetBundleObject、AssetBundleManager、AssetReferenceManager 配置和下载判断：`e46d4e5`。
 - 未构建、部署或登录测试。
+
+
+### 2026-12-19：Run 22 Bundle map 与资源下载符号定位
+- Run #50416656209 success；artifact ID `17279837333`。
+- AssetReferenceManager TypeDefIndex8538：asset2BundleMap、referenceMap、bundleName2AtlasMap、downloadedBundleMap；`&BundleInfo%` 元数据前缀。
+- 确认方法：Init `0x13FA880`；GetBundleName `0x13F7F00`；GetDependencies `0x13F7FC8`；GetBundlePath `0x13F6718`；IsNeedDownloadBundle `0x13FB6B4`；initMapConfig `0x13FA964`；LoadFile `0x13FBCB4` / iterator MoveNext `0x182684C`；loadMapConfigCallback `0x13FB7BC`；parseBundleReference `0x13FBD2C`；addBundleDepencies `0x13FC254`。
+- 字符串表确认 `/bundlemap.map.txt`、`bundlemap.map.txt`、`bundlemap.map.server.txt`，以及资源映射完成/缺失、Bundle开始下载等日志。仍未由字符串单独确定实际运行时URL和文件选择分支。
+- AssetBundleObject LoadBundleAsync `0x13F648C`、DownloadCallback `0x13F6B68`；AssetBundleManager CreateBundle `0x13F545C`、loadBundle `0x13F580C`。具体本地缓存路径、CDN URL、ILProject资源key尚待反汇编确认。
+- 报告：`analysis/2026-12-19-bundle-map-and-assetbundle-download-path-run22.md`。
+- Run #23 扩展工作流提交 `9223ee0`。
+- 未做登录/设备测试、APK构建或部署。
