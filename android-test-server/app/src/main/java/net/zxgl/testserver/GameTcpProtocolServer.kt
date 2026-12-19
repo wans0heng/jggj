@@ -1891,6 +1891,10 @@ class GameTcpProtocolServer(
                             } else if (requestedRoleId == null || requestedRoleId != loggedInRoleId) {
                                 ServerLog.add(context, "拒绝 CSSceneObjectsInView：请求角色 ID 不匹配，requested=$requestedRoleId active=$loggedInRoleId")
                             } else {
+                                // Match ZxGame/Program.cs:60002 uses forceResend=true because
+                                // the client clears ActorMgr during scene loading. The per-session
+                                // visibility cache must not suppress the post-load 60003 monster burst.
+                                SceneMonsterVisibility.resetForSceneReady(sentMonsterIds)
                                 val counts = refreshSceneMonsters()
                                 publishPeerState(loggedInRoleId)
                                 sendScenePeers(output, currentSceneSn, loggedInRoleId)
