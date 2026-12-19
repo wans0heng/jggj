@@ -1330,11 +1330,12 @@ class GameTcpProtocolServer(
                             val dropId = Proto.readVarintField(payload, 1) ?: 0L
                             val ownership = synchronized(sharedDropLedgerLock) { sharedDropLedger.get(dropId) }
                             val pending = pendingDrops[dropId]
-                            val isKiller = ownership?.killerRoleId == roleId
-                            val isEligible = ownership?.canAccess(roleId) == true
                             // Unknown, foreign, party-only, and already-consumed drops must never
                             // fall through to a successful response.
-                            if (ownership == null || !isEligible || !isKiller || pending == null) {
+                            val canClaim = synchronized(sharedDropLedgerLock) {
+                                sharedDropLedger.canClaim(dropId, roleId, pending != null)
+                            }
+                            if (!canClaim) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
                                 ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} eligible=${ownership?.eligibleRoleIds} pending=${pending != null}")
                             } else {
