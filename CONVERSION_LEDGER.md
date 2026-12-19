@@ -1335,3 +1335,13 @@
 - 旧版 ZxGame 约 150 个顶层 C# 文件的完整逐文件清单尚未随仓库保存，因此本次不伪造 150 项完成率；本报告按当前 Kotlin 功能域证据分类。
 - 详细报告：`analysis/2026-12-19-current-kotlin-coverage-reaudit.md`，报告提交 `4ce918414869c03315068b76eb1e63d374dbe7a1`。
 - 本轮仅静态复核和文档更新；未修改 Kotlin 业务代码、未触发 CI、未构建 APK、未做真机验证。
+
+
+## 2026-12-19：同屏角色朝向快照同步修复
+
+- 复核 `GameTcpProtocolServer.kt` 的 61367（CS_SYNC_DIRECTION）处理：连接内 currentDirX/Y/Z 已更新，但 `onlinePeers` 快照未刷新。
+- 影响：其他角色之后进入视野时，可能从在线角色快照拿到旧朝向。
+- 修复：成功解析朝向后调用 `publishPeerState(roleId)`，将最新朝向同步到同屏角色快照；不改变协议字段、消息顺序或认证逻辑。
+- 代码提交：`c3e8ae6f442534d7cd61ffa8f0c158ac52922d54`。
+- 报告：`analysis/2026-12-19-scene-peer-facing-snapshot-fix.md`，提交 `fc2e4b100678d504f27a80adc5c4ca61637bdbf2`。
+- 验证边界：尚无双客户端同屏专项测试；需等待CI并在两客户端场景验证后来者看到最新朝向。未声称真机验证通过。
