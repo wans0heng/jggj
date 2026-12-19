@@ -26,6 +26,14 @@ class SceneMonsterRuntimeTest {
         assertEquals(79f, respawn.hp, 0f)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidConfiguredMonsterHpIsRejected() {
+        SceneMonsterRuntime().ensure(
+            SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f, Float.NaN),
+            0L
+        )
+    }
+
     @Test
     fun twoObserversReadOneSharedHpAndDeathState() {
         val runtime = SceneMonsterRuntime()
