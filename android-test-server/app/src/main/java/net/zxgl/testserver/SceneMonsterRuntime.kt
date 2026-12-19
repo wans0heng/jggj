@@ -37,6 +37,7 @@ internal class SceneMonsterRuntime {
         var hp = maxHp
         var dead = false
         var respawnAtMs = 0L
+        var lastAiTickAtMs = 0L
         val ai = MonsterAiPolicy.State(spawn.homeX, spawn.homeZ, spawn.homeX, spawn.homeZ)
     }
 
@@ -90,6 +91,15 @@ internal class SceneMonsterRuntime {
 
     fun aiState(sceneSn: Int, spawnSn: Long): MonsterAiPolicy.State? =
         entries[Key(sceneSn, spawnSn)]?.ai
+
+    /** Multiple session workers may poll, but only one may advance a scene monster per interval. */
+    fun claimAiTick(sceneSn: Int, spawnSn: Long, nowMs: Long, intervalMs: Long = 450L): Boolean {
+        val entry = entries[Key(sceneSn, spawnSn)] ?: return false
+        return synchronized(entry) {
+            if (entry.dead || nowMs - entry.lastAiTickAtMs < intervalMs) false
+            else { entry.lastAiTickAtMs = nowMs; true }
+        }
+    }
 
     fun snapshots(sceneSn: Int): List<Snapshot> = entries.entries
         .filter { it.key.sceneSn == sceneSn }
