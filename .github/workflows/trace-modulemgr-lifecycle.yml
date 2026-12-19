@@ -59,6 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           DUMPER="$(find tools/il2cppdumper -name Il2CppDumper.dll | head -n 1)"
+          mkdir -p output/dump
           set +e
           printf "\\n" | script -q -e -c "env DOTNET_gcServer=0 dotnet $DUMPER work/libil2cpp.so work/global-metadata.dat output/dump" /dev/null > output/dumper.log 2>&1
           DUMPER_STATUS=$?
@@ -69,10 +70,12 @@ jobs:
             printf "Il2CppDumper failed with exit code %s\\n" "$DUMPER_STATUS" > output/dumper-failure.txt
             exit "$DUMPER_STATUS"
           fi
-          DUMP_CS="$(find output/dump -type f \( -name dump.cs -o -name Dump.cs \) | head -n 1)"
+          echo "Generated files under output:"
+          find output -maxdepth 5 -type f -printf "%p %s bytes\\n" || true
+          DUMP_CS="$(find output -type f \( -name dump.cs -o -name Dump.cs \) | head -n 1)"
           if [ -z "$DUMP_CS" ]; then
             echo "dump.cs not found; generated files:"
-            find output/dump -maxdepth 3 -type f -printf "%p %s bytes\\n" || true
+            find output -maxdepth 5 -type f -printf "%p %s bytes\\n" || true
             exit 1
           fi
           echo "Using generated symbol file: $DUMP_CS"
