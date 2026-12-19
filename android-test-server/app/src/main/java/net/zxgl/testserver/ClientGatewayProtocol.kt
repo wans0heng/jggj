@@ -30,20 +30,38 @@ object ClientGatewayProtocol {
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val path = endpoint(session.uri)
         if (path == "/login") {
-            if (session.method != NanoHTTPD.Method.POST) {
-                if (session.method == NanoHTTPD.Method.GET) {
-                    val safeQueryShape = session.parameters.entries
-                        .sortedBy { it.key }
-                        .joinToString(",") { entry -> entry.key.take(40) + ":" + entry.value.size +
-                            "x" + (entry.value.firstOrNull()?.length ?: 0) }
-                    ServerLog.add(context, "网关 GET /login 查询参数结构（不含值）：" +
-                        if (safeQueryShape.isBlank()) "none" else safeQueryShape)
+            if (session.method == NanoHTTPD.Method.GET) {
+                return try {
+                    val uid = parseUidOnlyLoginParameters(session.parameters)
+                    val db = GameDatabase(context)
+                    try {
+                        val account = db.findActiveAccountByUid(uid)
+                            ?: return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
+                        val now = System.currentTimeMillis()
+                        db.purgeExpiredAuthTickets(now)
+                        val ticket = WebAccountAuth.issueTicket(now)
+                        if (!db.storeAuthTicket(account.id, ticket.tokenDigest, now, ticket.expiresAtMillis)) {
+                            return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                                JSONObject().put("ret", 500).put("errMsg", "登录暂不可用"))
+                        }
+                        ServerLog.add(context, "网关 UID 兼容登录成功 accountId=" + account.id)
+                        json(NanoHTTPD.Response.Status.OK, loginResponse(account.uid, ticket.rawToken))
+                    } finally {
+                        db.close()
+                    }
+                } catch (e: IllegalArgumentException) {
+                    json(NanoHTTPD.Response.Status.BAD_REQUEST,
+                        JSONObject().put("ret", 400).put("errMsg", e.message ?: "登录请求无效"))
+                } catch (e: Exception) {
+                    ServerLog.add(context, "网关 UID 登录异常：" + e.javaClass.simpleName)
+                    json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                        JSONObject().put("ret", 500).put("errMsg", "gateway internal error"))
                 }
-                return json(
-                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
-                    JSONObject().put("ret", 405).put("errMsg", "请使用 POST 提交账号和密码")
-                )
             }
+            if (session.method != NanoHTTPD.Method.POST) return json(
+                NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                JSONObject().put("ret", 405).put("errMsg", "method not allowed")
+            )
             return try {
                 val contentType = session.headers["content-type"]?.substringBefore(';')?.trim()?.lowercase()
                 if (contentType != "application/x-www-form-urlencoded") return json(
@@ -100,14 +118,19 @@ object ClientGatewayProtocol {
                 JSONObject().put("ret", 405).put("errMsg", "method not allowed")
             )
             return try {
-                val token = bearerToken(session.headers["authorization"])
-                    ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
-                val digest = WebAccountAuth.digestPresentedTicket(token)
-                    ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
                 val db = GameDatabase(context)
                 try {
-                    val account = db.resolveAuthTicket(digest, System.currentTimeMillis())
-                        ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
+                    // Legacy client compatibility: allow a six-digit UID query on the isolated test server.
+                    // If a Bearer ticket is present, it takes precedence and remains account-bound.
+                    val token = bearerToken(session.headers["authorization"])
+                    val account = if (token != null) {
+                        val digest = WebAccountAuth.digestPresentedTicket(token)
+                            ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
+                        db.resolveAuthTicket(digest, System.currentTimeMillis())
+                    } else {
+                        val uid = parseUidOnlyRoleListParameters(session.parameters)
+                        db.findActiveAccountByUid(uid)
+                    } ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
                     val roles = JSONArray()
                     db.listRoles(account.id, TEST_SERVER_ID).forEach { role ->
                         roles.put(JSONObject()
@@ -163,6 +186,28 @@ object ClientGatewayProtocol {
                 " version=" + params["version"]?.firstOrNull().orEmpty() +
                 " responseKeys=" + body.keys().asSequence().toList().joinToString(","))
         return json(NanoHTTPD.Response.Status.OK, body)
+    }
+
+    internal fun parseUidOnlyLoginParameters(parameters: Map<String, List<String>>): String {
+        val allowed = setOf("uid", "serviceId", "version", "token")
+        require(parameters.keys.all { it in allowed } && parameters.keys.contains("uid")) {
+            "UID 登录参数无效"
+        }
+        for (key in allowed) require(parameters[key].orEmpty().size <= 1) { "登录请求字段重复" }
+        val uid = parameters["uid"]?.singleOrNull().orEmpty()
+        require(uid.matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" }
+        return uid
+    }
+
+    internal fun parseUidOnlyRoleListParameters(parameters: Map<String, List<String>>): String {
+        val allowed = setOf("uid", "serviceId", "version")
+        require(parameters.keys.all { it in allowed } && parameters.keys.contains("uid")) {
+            "角色列表 UID 参数无效"
+        }
+        for (key in allowed) require(parameters[key].orEmpty().size <= 1) { "角色列表参数重复" }
+        val uid = parameters["uid"]?.singleOrNull().orEmpty()
+        require(uid.matches(Regex("[0-9]{6}"))) { "UID 必须为六位数字" }
+        return uid
     }
 
     internal fun parseLoginParameters(parameters: Map<String, List<String>>): Map<String, String> {
