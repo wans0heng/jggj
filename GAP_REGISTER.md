@@ -311,3 +311,10 @@
 - **帮派拍卖补充**：C# `ZxGame/UnionAuction.cs::HandleUnionAuction` 有 31668–31671 真实列表/竞价业务；Kotlin 当前仅登记消息契约，运行时拍卖账本、出价扣款、被超越退款、惰性结算/邮件发货尚未移植。原始上架来源也无权威表，不自动生成拍卖标的。
 
 - **证券交易进度更新**：`SecuritiesTradeLedger.kt` 与 `SecuritiesTradeLedgerTest.kt` 已实现领域规则层（存取款规则、密码、冻结/撤单、盘口、订单记录、JSON状态序列化）；仍缺 TCP 39101–39118 handler 接线、`server_data(securities_trade)` 持久化和角色货币原子转账，因此客户端尚不能使用。
+
+
+### GAP-013 补充：证券交易 TCP/SQLite 接线（2026-12-19）
+- 已在 `GameTcpProtocolServer.kt` 接入 39101–39118 全部请求/响应路径：存取款、密码设置/解锁、总览、挂单、撤单、刷新盘口、订单记录。
+- 已新增 `GameDatabase.commitSecuritiesTrade`：同一 SQLite 事务提交全局 `server_data(securities_trade)` JSON账本和角色货币delta；存款使用负delta扣款，取款使用正delta入账，任一余额不足/溢出/数据库异常则事务回滚。
+- TCP会话使用证券交易专用锁串行化账本读改写；成功存取款后发送30344货币余额更新。
+- 当前实现仍待本轮HEAD CI全量单测/构建结果及原版APK协议回放；不要将“已接线”误报为“已真机验收”。原始C#不支持自动撮合和自动超时结算，Kotlin保持空成交记录。
