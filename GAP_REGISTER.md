@@ -570,3 +570,12 @@
 - **未实现队伍内具体分配**：当前仍沿用既有击杀者即时入包行为；虽然记录了队伍成员权限和pickFlag，但在客户端枚举/行为未证实、产品未确认之前，不实现先到先得、队长分配、轮流或每人独立发放。队伍成员共享地面拾取和库存分配仍是下一阶段缺口。
 - 提交：`22fef5640bb127b00f53661a9ce356e51bb6d82d`、`77f84acfbe5b63a8330468d17e06f9b09d97f2d0`、`a5b44166ce6b88a9306bfd3744bae79be7553e6c`、`b566e79c17c68a77d162bdf7fa4755f76c67bfd1`、`12d6b1c084300a7e7544f7b691da1a1e5f3c9390`。
 - 版本号提升为0.5.27 / versionCode 79，等待最终CI与签名APK验证；未进行客户端实机测试。
+
+
+## 2026-12-20：共享掉落拾取安全边界修正
+
+- 依据原版 `Build60001.cs`，60041消息结构是位置field1、repeated DItemView field2、dropSn field3、dropperId field4；DItemView包含sn/count/quality/itemId。原版 `DDropItem` 的eligiblePickUpRoleIds字段11并不等于60041载荷，不能把它直接塞入60041。
+- 原版 `TeamGroup.cs` 未找到PickFlag枚举或实际分配逻辑；`CSTeamSettings.cs`只证明请求field11是整数，`DTeamSetting.cs`响应field12回显整数。当前无法从给定源码证明0/1/2各自分配含义。
+- Kotlin拾取处理已修正：掉落账本存在时，只有击杀者且有本Session待处理记录才会收到成功60097；队伍其他成员即使在eligibleRoleIds快照中，也暂不被谎报拾取成功。队内分配策略未确认前不发放物品，避免虚假成功或重复奖励。
+- 共享掉落账本和拾取保护提交：`22fef5640bb127b00f53661a9ce356e51bb6d82d`、`77f84acfbe5b63a8330468d17e06f9b09d97f2d0`、`a5b44166ce6b88a9306bfd3744bae79be7553e6c`、`b566e79c17c68a77d162bdf7fa4755f76c67bfd1`、`c31216e93eea8f34dff5cf60f28e5c3c588e915e`、`b86e3ee73894c98766980e2132f556a5d530b373`。
+- `12d6b1c` 对应的签名APK构建失败，日志明确为 `SharedDropLedger.kt:96` 的集合类型 `takeLast` 不兼容；已在 `c31216e` 修复。最新CI/APK针对 `b86e3ee` 正在排队/运行，尚未宣称通过。
