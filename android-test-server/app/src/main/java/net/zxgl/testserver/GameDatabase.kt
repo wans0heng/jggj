@@ -1056,7 +1056,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 "SELECT bought FROM role_shop_limit WHERE role_id = ? AND goods_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), goodsSn.toString())
             ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
-            if (biggestNumber > 0 && bought.toLong() + count.toLong() > biggestNumber.toLong()) {
+            if (bought < 0 || bought.toLong() + count.toLong() > Int.MAX_VALUE.toLong() ||
+                (biggestNumber > 0 && bought.toLong() + count.toLong() > biggestNumber.toLong())) {
                 return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
             }
             val existing = db.rawQuery(
