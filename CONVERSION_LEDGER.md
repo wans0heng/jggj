@@ -1208,3 +1208,5 @@
 - 分析报告：`analysis/2026-12-19-account-password-login-no-uid.md`。
 - **未决**：用户实际日志是GET `/game/login`，当前GET仍按UID查询，POST修复不等于当前设备登录已修复。必须继续检查GET请求参数/ret及原版客户端账号密码到SDK/网关的调用链。
 - 状态：代码已提交；CI和真实客户端回归待验证。
+
+- 回归测试：`ClientGatewayLoginParametersTest.kt` 已改为覆盖无UID账号密码请求及可选旧UID兼容，提交 `747ad426c08916ce71b9c3c8240b3eaf59ea109a`；CI待执行/验收。
