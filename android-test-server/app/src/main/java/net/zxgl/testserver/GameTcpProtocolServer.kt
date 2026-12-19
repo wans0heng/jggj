@@ -265,13 +265,6 @@ class GameTcpProtocolServer(
     private val onlinePeers = ConcurrentHashMap<Long, OnlinePeerState>()
     // Per-role monster visibility membership; kept in sync with scene enter/leave broadcasts.
     private val onlineMonsterViews = ConcurrentHashMap<Long, MutableSet<Long>>()
-    // Scene monster state is owned by the server, not by an individual TCP connection.
-    // spawnSn is globally unique within the currently hosted scene set.
-    private val monsterHp = ConcurrentHashMap<Long, Float>()
-    private val deadMonsterIds = ConcurrentHashMap.newKeySet<Long>()
-    private val monsterRespawnAt = ConcurrentHashMap<Long, Long>()
-    private val nextMonsterAttackAt = ConcurrentHashMap<Long, Long>()
-    private val monsterWorldLock = Any()
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
@@ -325,12 +318,6 @@ class GameTcpProtocolServer(
         onlineRoleSockets.clear()
         onlinePeers.clear()
         onlineMonsterViews.clear()
-        synchronized(monsterWorldLock) {
-            monsterHp.clear()
-            deadMonsterIds.clear()
-            monsterRespawnAt.clear()
-            nextMonsterAttackAt.clear()
-        }
         // Do not close SQLite until handler finally blocks have had a chance to persist state.
         database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
@@ -395,14 +382,13 @@ class GameTcpProtocolServer(
             var currentXp = 0f
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+            // All monster runtime state is session-local, matching C# Session.Mon / Session.Hp.
+            val monsterHp = ConcurrentHashMap<Long, Float>()
+            val deadMonsterIds = ConcurrentHashMap.newKeySet<Long>()
+            val monsterRespawnAt = ConcurrentHashMap<Long, Long>()
+            val monsterStateLock = Any()
             val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
-            // Session-local monster state mirrors C# Session.Mon.
-            val monsterAiStates = sceneMonsterSpawns.associate { spawn ->
-                spawn.spawnSn.toLong() to MonsterAiPolicy.State(
-                    spawn.x, spawn.z, spawn.x, spawn.z,
-                    nextActionAtMs = System.currentTimeMillis() + kotlin.random.Random.Default.nextLong(800L, 3_001L)
-                )
-            }.toMutableMap()
+            val monsterAiStates = mutableMapOf<Long, MonsterAiPolicy.State>()
             var lastCastTick = 0L
             var lastCastMagic = 0
             var lastCastTarget = 0L
@@ -460,17 +446,27 @@ class GameTcpProtocolServer(
                 if (removeIds.isNotEmpty()) {
                     send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(removeIds))
                     sentMonsterIds.removeAll(removeIds.toSet())
+                    synchronized(monsterStateLock) {
+                        removeIds.forEach { id ->
+                            monsterHp.remove(id)
+                            deadMonsterIds.remove(id)
+                            monsterRespawnAt.remove(id)
+                            monsterAiStates.remove(id)
+                        }
+                    }
                 }
                 val candidates = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
                     .filter { it.spawnSn.toLong() !in sentMonsterIds }
-                // Death-state check and first-visibility HP initialization must be atomic
-                // with the shared kill transition; otherwise a stale visibility snapshot
-                // can recreate HP immediately after another player kills the monster.
-                val addMonsters = synchronized(monsterWorldLock) {
+                // Each connection owns its own HP/death/respawn/AI state, as in C# Session.
+                val addMonsters = synchronized(monsterStateLock) {
                     candidates.filter { spawn ->
                         val id = spawn.spawnSn.toLong()
                         if (deadMonsterIds.contains(id)) return@filter false
-                        monsterHp.putIfAbsent(id, 60f + maxOf(0, spawn.level - 1) * 30f)
+                        monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
+                        monsterAiStates[id] = MonsterAiPolicy.State(
+                            spawn.x, spawn.z, spawn.x, spawn.z,
+                            nextActionAtMs = System.currentTimeMillis() + kotlin.random.Random.Default.nextLong(600L, 6_000L)
+                        )
                         true
                     }
                 }
@@ -606,7 +602,7 @@ class GameTcpProtocolServer(
                 val attack = 15f + equipmentAttack
                 val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(attack - defense + skillAttack).toInt()))
                 // Serialize concurrent hits from different players against the same world monster.
-                val transition = synchronized(monsterWorldLock) {
+                val transition = synchronized(monsterStateLock) {
                     val hp = monsterHp[targetId] ?: return@synchronized null
                     val updatedHp = maxOf(0f, hp - damage)
                     if (updatedHp > 0f) monsterHp[targetId] = updatedHp else {
@@ -640,10 +636,6 @@ class GameTcpProtocolServer(
                     bytes(4, effect)
                 }
                 send(output, SC_MAGIC_EFFECT, effectUpdate)
-                monsterById[targetId]?.let { spawn ->
-                    broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_UPDATE_HP, hpUpdate)
-                    broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_MAGIC_EFFECT, effectUpdate)
-                }
                 ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
                 if (newHp <= 0f) {
                     val spawn = monsterById[targetId]
@@ -667,9 +659,6 @@ class GameTcpProtocolServer(
                             val leavePayload = scSceneObjectLeaveView(listOf(targetId))
                             if (sentMonsterIds.remove(targetId)) {
                                 send(output, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload)
-                            }
-                            monsterById[targetId]?.let { spawn ->
-                                broadcastMonsterMessage(currentSceneSn, spawn, activeRoleId, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload, 130f, targetId, false)
                             }
                         } catch (_: Exception) { }
                     }.start()
@@ -707,7 +696,7 @@ class GameTcpProtocolServer(
                             if (respawnAt > 0L && now >= respawnAt) {
                                 val dx = currentX - spawn.x
                                 val dz = currentZ - spawn.z
-                                val respawned = synchronized(monsterWorldLock) {
+                                val respawned = synchronized(monsterStateLock) {
                                     val dueAt = monsterRespawnAt[id] ?: 0L
                                     if (dx * dx + dz * dz <= 100f * 100f &&
                                         dueAt > 0L && now >= dueAt && deadMonsterIds.remove(id)
@@ -723,7 +712,6 @@ class GameTcpProtocolServer(
                                     if (sentMonsterIds.add(id)) {
                                         send(output, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload)
                                     }
-                                    broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, 100f, id, true)
                                     monsterAiStates[id]?.apply {
                                         x = spawn.x
                                         z = spawn.z
@@ -731,7 +719,7 @@ class GameTcpProtocolServer(
                                         nextAttackAtMs = 0L
                                         nextActionAtMs = now + kotlin.random.Random.Default.nextLong(800L, 3_001L)
                                     }
-                                    ServerLog.add(context, "共享场景怪物重生：spawnSn=$id")
+                                    ServerLog.add(context, "会话怪物重生：roleId=$roleId spawnSn=$id")
                                 }
                             }
                         }
@@ -1956,7 +1944,15 @@ class GameTcpProtocolServer(
                                 // Match ZxGame/Program.cs:60002 uses forceResend=true because
                                 // the client clears ActorMgr during scene loading. The per-session
                                 // visibility cache must not suppress the post-load 60003 monster burst.
-                                SceneMonsterVisibility.resetForSceneReady(sentMonsterIds)
+                                if (sentMonsterIds.isNotEmpty()) {
+                                    SceneMonsterVisibility.resetForSceneReady(sentMonsterIds)
+                                    synchronized(monsterStateLock) {
+                                        monsterHp.clear()
+                                        deadMonsterIds.clear()
+                                        monsterRespawnAt.clear()
+                                        monsterAiStates.clear()
+                                    }
+                                }
                                 val counts = refreshSceneMonsters()
                                 publishPeerState(loggedInRoleId)
                                 sendScenePeers(output, currentSceneSn, loggedInRoleId)
