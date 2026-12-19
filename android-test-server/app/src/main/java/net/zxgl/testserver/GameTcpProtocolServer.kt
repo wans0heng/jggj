@@ -1877,8 +1877,17 @@ class GameTcpProtocolServer(
                                 database.savePosition(roleId, currentX, currentY, currentZ)
                             }
                             val arg = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
-                            val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
-                            send(output, SC_SYNC_POSITION, Proto.message { int64(1, roleId); bytes(2, pos); int32(3, arg) })
+                            val syncPosition = PositionSyncProtocol.response(roleId, currentX, currentY, currentZ, arg)
+                            send(output, SC_SYNC_POSITION, syncPosition)
+                            // Match ZxGame/Scene.cs: broadcast the same 60101 correction to every
+                            // online peer in this scene, not only to the requesting connection.
+                            peersInScene(currentSceneSn, roleId).forEach { peer ->
+                                try {
+                                    send(peer.output, SC_SYNC_POSITION, syncPosition)
+                                } catch (e: Exception) {
+                                    ServerLog.add(context, "位置同步广播失败：roleId=${peer.roleId} mover=$roleId ${e.message}")
+                                }
+                            }
                             refreshSceneMonsters()
                             publishPeerState(roleId)
                             ServerLog.add(context, "CSSynchronizePosition：roleId=$roleId pos=($currentX,$currentY,$currentZ) arg=$arg")
