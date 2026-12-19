@@ -1307,8 +1307,21 @@ class GameTcpProtocolServer(
                         CS_PICKUP_MAIL_ITEMS -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("领取邮件附件前尚未登录角色")
                             val ids = Proto.readRepeatedInt64Field(payload, 1).toSet()
-                            val overlaps = ItemRecoveryCatalog.runCatchingOverlaps(context, ids, database, roleId)
-                            val result = database.claimMailAttachments(roleId, ids, overlaps, System.currentTimeMillis() / 1000L)
+                            val mailRoot = org.json.JSONObject(database.loadRoleData(roleId, "mail") ?: "{}")
+                            val mailRows = mailRoot.optJSONArray("Mails") ?: org.json.JSONArray()
+                            val overlapMap = buildMap<Int, Int> {
+                                for (i in 0 until mailRows.length()) {
+                                    val mail = mailRows.optJSONObject(i) ?: continue
+                                    if (!ids.contains(mail.optLong("Id", 0L)) || mail.optBoolean("Claimed", false)) continue
+                                    val attachments = mail.optJSONArray("Items") ?: org.json.JSONArray()
+                                    for (j in 0 until attachments.length()) {
+                                        val item = attachments.optJSONObject(j) ?: continue
+                                        val sn = item.optInt("Sn", 0)
+                                        if (sn > 0) put(sn, ItemRecoveryCatalog.overlap(context, sn))
+                                    }
+                                }
+                            }
+                            val result = database.claimMailAttachments(roleId, ids, overlapMap, System.currentTimeMillis() / 1000L)
                             if (result.success) {
                                 result.items.forEach { change ->
                                     val inv = change.item
