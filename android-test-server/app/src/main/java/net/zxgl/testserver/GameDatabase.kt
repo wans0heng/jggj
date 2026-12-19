@@ -65,6 +65,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val resultCode: Int, val currencyKey: Int = 0, val currencyBalance: Long = 0L,
         val inventoryChange: InventoryChange? = null, val boughtCount: Int = 0
     )
+    data class NpcSaleBatchResult(val changes: List<InventoryChange>, val totalCopper: Long, val currencyBalance: Long)
+    data class NpcRestoreResult(val change: InventoryChange, val cost: Long, val currencyBalance: Long)
     data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
 
     data class InventoryItem(
@@ -1643,6 +1645,149 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             }
             db.setTransactionSuccessful()
             return change
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Atomically consumes NPC-sale inventory rows, credits copper, and updates role_data/npc_shop.
+     * The reference server stores the same sale ledger beside the inventory and currency state.
+     */
+    fun sellNpcItems(
+        roleId: Long,
+        requests: List<Pair<Long, Int>>,
+        recoveryValues: Map<Int, Long>,
+        nowSeconds: Long
+    ): NpcSaleBatchResult? {
+        if (roleId <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val ledgerJson = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'npc_shop' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            var ledger = NpcShopLedger.decode(ledgerJson)
+            val changes = ArrayList<InventoryChange>()
+            var total = 0L
+            requests.forEach { (itemId, requestedCount) ->
+                val count = if (requestedCount > 0) requestedCount else 1
+                if (itemId <= 0L) return@forEach
+                val item = db.rawQuery(
+                    "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                    arrayOf(roleId.toString(), itemId.toString())
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else InventoryItem(
+                        cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                        cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                    )
+                } ?: return@forEach
+                if (item.count < count) return@forEach
+                val unit = NpcShopRules.unitPrice(recoveryValues[item.itemSn] ?: 0L, item.quality)
+                val proceeds = try { Math.multiplyExact(unit, count.toLong()) } catch (_: ArithmeticException) { return null }
+                total = try { Math.addExact(total, proceeds) } catch (_: ArithmeticException) { return null }
+                val remaining = item.count - count
+                val change = if (remaining == 0) {
+                    db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString()))
+                    InventoryChange(item.copy(count = 0), false, true)
+                } else {
+                    db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                    InventoryChange(item.copy(count = remaining), false, false)
+                }
+                changes.add(change)
+                ledger = NpcShopRules.mergeSale(
+                    ledger, item.itemId, item.itemSn, count, unit, nowSeconds, item.quality
+                )
+            }
+            val currentCopper = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            val nextCopper = try { Math.addExact(currentCopper, total) } catch (_: ArithmeticException) { return null }
+            if (changes.isNotEmpty()) {
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId); put("currency_key", 1103); put("amount", nextCopper)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId); put("data_key", "npc_shop"); put("value", ledger.encode())
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return NpcSaleBatchResult(changes, total, nextCopper)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomically checks the sale ledger, restores the item, debits copper, and decrements the ledger. */
+    fun restoreNpcSale(
+        roleId: Long,
+        itemId: Long,
+        count: Int,
+        overlap: Int,
+        nowSeconds: Long
+    ): NpcRestoreResult? {
+        if (roleId <= 0L || itemId <= 0L || count <= 0 || overlap <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val ledgerJson = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'npc_shop' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val ledger = NpcShopLedger.decode(ledgerJson)
+            val restored = NpcShopRules.restore(ledger, itemId, count, nowSeconds) ?: return null
+            val (nextLedger, detail) = restored
+            val (row, cost) = detail
+            val copper = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (copper < cost) return null
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), row.itemSn.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) to it.getInt(1) else null }
+            val ownedCount = db.rawQuery(
+                "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ? AND item_sn = ?",
+                arrayOf(roleId.toString(), row.itemSn.toString())
+            ).use { it.moveToFirst(); it.getLong(0) }
+            if (ownedCount + count.toLong() > overlap.toLong()) return null
+            val now = System.currentTimeMillis()
+            val change = if (existing != null) {
+                val nextCount = existing.second + count
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount); put("quality", row.quality); put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                InventoryChange(InventoryItem(existing.first, row.itemSn, nextCount, 1, 0, row.quality), false)
+            } else {
+                val newId = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { it.moveToFirst(); it.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", newId); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
+                    put("item_sn", row.itemSn); put("item_count", count); put("quality", row.quality)
+                    put("updated_at", now)
+                })
+                InventoryChange(InventoryItem(newId, row.itemSn, count, 1, 0, row.quality), true)
+            }
+            val nextCopper = copper - cost
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId); put("currency_key", 1103); put("amount", nextCopper); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "npc_shop"); put("value", nextLedger.encode()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return NpcRestoreResult(change, cost, nextCopper)
         } finally {
             db.endTransaction()
         }
