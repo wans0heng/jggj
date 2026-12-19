@@ -543,7 +543,7 @@ class GameTcpProtocolServer(
                 val creatureSn = sceneMonsterSpawns.firstOrNull { it.spawnSn.toLong() == targetId }?.creatureSn
                 val defense = creatureSn?.let { SCENE_301_CREATURE_DEFENSE[it] } ?: 0
                 // Formula 1003: max(minDamage, max(0, attack - defense + skillAttack)).
-                // Current verified base attack is 15; equipment bonuses are handled separately as they are ported.
+                // Current Kotlin base attack is 15; equipment-derived attack bonuses remain a separate porting gap.
                 val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(15f - defense + skillAttack).toInt()))
                 // Serialize concurrent hits from different players against the same world monster.
                 val transition = synchronized(monsterWorldLock) {
