@@ -44,6 +44,16 @@ class SharedDropLedgerTest {
         assertEquals(9003L, restartedAgain.allocateDropId())
     }
 
+    @Test fun pickupClaimRequiresKnownDropKillerEligibilityAndPendingState() {
+        val ledger = SharedDropLedger.decode(null)
+        ledger.create(77, 301, 30102018L, 203479, 1, 10, 5, 0, listOf(10, 11), 100)
+        assertFalse(ledger.canClaim(999, 10, true)) // unknown ID
+        assertFalse(ledger.canClaim(77, 11, true)) // teammate: allocation policy not yet verified
+        assertFalse(ledger.canClaim(77, 12, true)) // outsider
+        assertFalse(ledger.canClaim(77, 10, false)) // already consumed / no session claim
+        assertTrue(ledger.canClaim(77, 10, true))
+    }
+
     @Test fun corruptStorageSafelyStartsEmptyAndHistoryIsBounded() {
         assertTrue(SharedDropLedger.decode("{broken").all().isEmpty())
         val ledger = SharedDropLedger.decode(null)
