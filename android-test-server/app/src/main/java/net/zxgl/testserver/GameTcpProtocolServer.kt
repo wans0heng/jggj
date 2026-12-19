@@ -2765,8 +2765,8 @@ class GameTcpProtocolServer(
                     }
                 }
                 30635 -> {
-                    // Source Party.cs: CSTeamSettings request fields 1..4, 8..10;
-                    // SCTeamSettings response uses fields 1..5 and 9..11.
+                    // CSTeamSettings request: fields 1..4, 8..11.
+                    // SCTeamSettings response: fields 1..5, 9..13 (field 12 is PickFlag).
                     val before = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
                     val updated = before?.let { team ->
                         partyLedger.updateSettings(
@@ -2791,6 +2791,7 @@ class GameTcpProtocolServer(
                         bool(9, updated?.openRobot ?: false)
                         string(10, updated?.name.orEmpty())
                         string(11, updated?.password.orEmpty())
+                        int32(12, updated?.pickFlag ?: 0)
                     })
                 }
                 30605 -> {
