@@ -16,8 +16,9 @@
 
 ## 验证状态
 - GitHub源码更新和提交已完成。
-- Android Test Server CI 已触发；最新的修正提交对应 run 50454677572，报告创建时仍在排队/执行，尚不能宣称测试通过。
-- 尚未在设备上实际打开注册页面、注册账号或执行真实客户端登录；尚未发布新APK。
+- Android Test Server CI run 50454677572（代码 head `750a7058ad4be5ca6eb692b200cd31abb5bd82a2`）已成功：协议回归、网页注册回归、全量单元测试、Debug APK、checksum 和 Actions artifact upload 均通过。Artifact：`zx-server-0.5.21-ci-223`，SHA-256 `ef0074ec0aa15d6a850c7f327e12b3c9a02cf76c67e28cfc2e1abd98f71f5d7f`。
+- Android APK build run 50454677615 已成功；Release `testserver-v0.5.21` 已更新，APK `zx.server0.5.21.apk`（1,218,935 bytes），SHA-256 `3543d42346b257ba5869fb5bec52eb40eed9ae378abfc57448808cb53019b222`。Actions artifact 因仓库额度不足跳过，但 Release APK 已发布。
+- 尚未在设备上实际打开注册页面、注册账号或执行真实客户端登录；尚未验证原客户端 HTTP Header、角色流程和进入场景。
 
 ## 相关提交
 - GameDatabase UID生成与数据库迁移：`37cde5781e07808a425a7fa3777ee172a9f8d16c`
