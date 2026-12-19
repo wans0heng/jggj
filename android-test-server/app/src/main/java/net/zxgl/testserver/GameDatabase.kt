@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 14
+        private const val DATABASE_VERSION = 15
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -86,6 +86,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             """CREATE TABLE accounts (
                 account_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 client_uid TEXT NOT NULL UNIQUE,
+                guest_device_hash TEXT UNIQUE,
                 web_username TEXT UNIQUE,
                 password_salt TEXT,
                 password_hash TEXT,
@@ -105,6 +106,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
+        db.execSQL("CREATE UNIQUE INDEX idx_accounts_guest_device_hash ON accounts(guest_device_hash)")
         db.execSQL(
             """CREATE TABLE roles (
                 role_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -364,6 +366,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )
             db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
         }
+        if (oldVersion < 15 && newVersion >= 15) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN guest_device_hash TEXT")
+            db.execSQL("CREATE UNIQUE INDEX idx_accounts_guest_device_hash ON accounts(guest_device_hash)")
+        }
         if (oldVersion < 14 && newVersion >= 14) {
             // Preserve existing web accounts, password hashes and roles while assigning numeric UIDs.
             val legacyIds = db.rawQuery(
@@ -561,6 +567,58 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             arrayOf(uid)
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
+    /**
+     * Creates or reuses one passwordless test account per server-app installation.
+     * Only a SHA-256 digest of the Android installation identity is persisted.
+     */
+    fun findOrCreateGuestAccount(deviceIdentity: String): Account {
+        require(deviceIdentity.isNotBlank() && deviceIdentity.length <= 256) { "设备身份无效" }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(deviceIdentity.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = db.rawQuery(
+                "SELECT account_id, client_uid, status FROM accounts WHERE guest_device_hash = ? LIMIT 1",
+                arrayOf(digest)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null
+                else Triple(cursor.getLong(0), cursor.getString(1), cursor.getInt(2))
+            }
+            if (existing != null) {
+                check(existing.third == 1) { "设备测试账号已停用" }
+                db.setTransactionSuccessful()
+                return Account(existing.first, existing.second)
+            }
+
+            val random = java.security.SecureRandom()
+            var uid: String? = null
+            repeat(128) {
+                if (uid != null) return@repeat
+                val candidate = (100000 + random.nextInt(900000)).toString()
+                val occupied = db.rawQuery(
+                    "SELECT 1 FROM accounts WHERE client_uid = ? LIMIT 1", arrayOf(candidate)
+                ).use { it.moveToFirst() }
+                if (!occupied) uid = candidate
+            }
+            val assignedUid = uid ?: throw IllegalStateException("暂时无法分配测试 UID")
+            val now = System.currentTimeMillis()
+            val values = ContentValues().apply {
+                put("client_uid", assignedUid)
+                put("guest_device_hash", digest)
+                put("created_at", now)
+                put("last_login_at", now)
+                put("status", 1)
+            }
+            val accountId = db.insertOrThrow("accounts", null, values)
+            db.setTransactionSuccessful()
+            return Account(accountId, assignedUid)
+        } finally {
+            db.endTransaction()
         }
     }
 
