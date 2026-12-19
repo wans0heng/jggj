@@ -553,6 +553,17 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** UID-only compatibility lookup for the isolated test server; disabled accounts never resolve. */
+    fun findActiveAccountByUid(uid: String): Account? {
+        if (!uid.matches(Regex("[0-9]{6}"))) return null
+        return readableDatabase.rawQuery(
+            "SELECT account_id, client_uid FROM accounts WHERE client_uid = ? AND status = 1 LIMIT 1",
+            arrayOf(uid)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
     fun listRoles(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): List<Role> {
         val result = ArrayList<Role>()
         readableDatabase.rawQuery(
