@@ -1,0 +1,77 @@
+package net.zxgl.testserver
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+
+class SceneMonsterRuntimeTest {
+    private fun spawn() = SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f)
+
+    @Test
+    fun twoObserversReadOneSharedHpAndDeathState() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 1_000L)
+        val hit = runtime.damage(301, 30102018L, 20f, 2_000L)!!
+        assertEquals(40f, hit.hp, 0f)
+        assertEquals(40f, runtime.snapshot(301, 30102018L)!!.hp, 0f)
+        assertFalse(runtime.snapshot(301, 30102018L)!!.dead)
+        val kill = runtime.damage(301, 30102018L, 50f, 3_000L)!!
+        assertTrue(kill.killedNow)
+        assertTrue(runtime.snapshot(301, 30102018L)!!.dead)
+        assertNull(runtime.damage(301, 30102018L, 1f, 4_000L))
+    }
+
+    @Test
+    fun concurrentHitsCanOnlyProduceOneKillTransition() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        val pool = Executors.newFixedThreadPool(8)
+        val gate = CountDownLatch(1)
+        val results = (1..8).map {
+            pool.submit<Boolean> {
+                gate.await()
+                runtime.damage(301, 30102018L, 100f, 10_000L)?.killedNow == true
+            }
+        }
+        gate.countDown()
+        val kills = results.count { it.get() }
+        pool.shutdownNow()
+        assertEquals(1, kills)
+    }
+
+    @Test
+    fun respawnOccursOnceAndRestoresFullHp() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        runtime.damage(301, 30102018L, 100f, 1_000L, 25_000L)
+        assertNull(runtime.respawnIfDue(301, 30102018L, 25_999L))
+        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L)
+        assertNotNull(respawn)
+        assertEquals(60f, respawn!!.hp, 0f)
+        assertFalse(respawn.dead)
+        assertNull(runtime.respawnIfDue(301, 30102018L, 27_000L))
+    }
+
+    @Test
+    fun leavingAViewDoesNotDeleteSceneMonsterState() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        runtime.damage(301, 30102018L, 15f, 1_000L)
+        // Session visibility is deliberately not represented in this scene-owned runtime.
+        assertEquals(45f, runtime.snapshot(301, 30102018L)!!.hp, 0f)
+    }
+
+    @Test
+    fun sameSpawnNumberInDifferentScenesHasIndependentState() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        runtime.ensure(SceneMonsterRuntime.Spawn(302, 30102018L, 1, 0f, 0f), 0L)
+        runtime.damage(301, 30102018L, 30f, 1_000L)
+        assertEquals(30f, runtime.snapshot(302, 30102018L)!!.hp, 0f)
+    }
+}
