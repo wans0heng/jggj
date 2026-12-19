@@ -65,7 +65,7 @@ class SecuritiesTradeLedgerTest {
         assertEquals(0, canceled.errorCode)
         assertEquals(1_000L, canceled.silverIngots)
         assertEquals(3, canceled.order!!.status)
-        assertEquals(0, ledger.cancelOrder(1, sell.order.orderId).errorCode.let { if (it == 1) 1 else 0 })
+        assertEquals(1, ledger.cancelOrder(1, sell.order.orderId).errorCode)
     }
 
     @Test
@@ -79,7 +79,9 @@ class SecuritiesTradeLedgerTest {
         assertEquals(placed.orderId, restored.operationRecords(9, 10_001, 86_400).single().orderId)
         assertEquals(100, restored.depth(1, 8).single().amount)
         assertTrue(restored.dealRecords(9).isEmpty())
-        assertEquals(1, restored.cancelOrder(9, placed.orderId).errorCode.let { if (it == 0) 0 else 1 })
+        val canceled = restored.cancelOrder(9, placed.orderId)
+        assertEquals(0, canceled.errorCode)
+        assertEquals(500L, canceled.silverIngots)
     }
 
     @Test
