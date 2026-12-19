@@ -20,7 +20,8 @@ internal class PartyLedger private constructor(
         var maxLevel: Int,
         var name: String,
         val members: MutableList<Long>,
-        val applicants: MutableList<Long>
+        val applicants: MutableList<Long>,
+        val followStates: MutableMap<Long, Int> = mutableMapOf()
     )
 
     data class MembershipSnapshot(val teamId: Long, val leaderId: Long, val memberRoleIds: List<Long>)
@@ -90,6 +91,13 @@ internal class PartyLedger private constructor(
         return team.copyDeep()
     }
 
+    @Synchronized fun setFollowStates(teamId: Long, roleIds: Collection<Long>, state: Int): Team? {
+        if (state !in 0..2) return null
+        val team = teams.firstOrNull { it.id == teamId } ?: return null
+        roleIds.filter { it in team.members && it != team.leaderId }.forEach { team.followStates[it] = state }
+        return team.copyDeep()
+    }
+
     @Synchronized fun membershipSnapshot(roleId: Long): MembershipSnapshot? {
         val team = teams.firstOrNull { roleId in it.members } ?: return null
         return MembershipSnapshot(team.id, team.leaderId, team.members.toList())
@@ -102,13 +110,14 @@ internal class PartyLedger private constructor(
             rows.put(JSONObject()
                 .put("id", t.id).put("leaderId", t.leaderId).put("goalSn", t.goalSn)
                 .put("minLevel", t.minLevel).put("maxLevel", t.maxLevel).put("name", t.name)
-                .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants)))
+                .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants))
+                .put("followStates", JSONObject().also { states -> t.followStates.forEach { (id, state) -> states.put(id.toString(), state) } }))
         }
         root.put("teams", rows)
         return root.toString()
     }
 
-    private fun Team.copyDeep() = copy(members = members.toMutableList(), applicants = applicants.toMutableList())
+    private fun Team.copyDeep() = copy(members = members.toMutableList(), applicants = applicants.toMutableList(), followStates = followStates.toMutableMap())
 
     companion object {
         fun decode(json: String?): PartyLedger {
@@ -127,9 +136,16 @@ internal class PartyLedger private constructor(
                     if (row.optLong("id") <= 0L || leader !in members || members.isEmpty()) continue
                     val applicants = (0 until applicantsJson.length()).map { applicantsJson.optLong(it) }
                         .filter { it > 0L && it !in members }.distinct().toMutableList()
+                    val followJson = row.optJSONObject("followStates") ?: JSONObject()
+                    val followStates = mutableMapOf<Long, Int>()
+                    followJson.keys().forEach { key ->
+                        val roleId = key.toLongOrNull() ?: return@forEach
+                        val state = followJson.optInt(key, 0)
+                        if (roleId in members && roleId != leader && state in 0..2) followStates[roleId] = state
+                    }
                     teams.add(Team(row.optLong("id"), leader, row.optInt("goalSn"),
                         row.optInt("minLevel", 1), row.optInt("maxLevel", 99),
-                        row.optString("name", "队伍"), members, applicants))
+                        row.optString("name", "队伍"), members, applicants, followStates))
                 }
                 // Repair corrupt legacy snapshots: keep each role in only the first team.
                 val seen = HashSet<Long>()
