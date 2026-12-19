@@ -510,3 +510,11 @@
 - Kotlin原处理仅返回30606 f1=0空列表，导致队长无法查看申请者。本次改为读取当前队伍账本中的 applicants，并按在线会话优先、角色数据库回退，逐个序列化完整DHumanSummary到30606 field2；无队伍或非队长仍返回成功空列表。
 - 代码提交：`6ca08b9822c27fb5575e14a94a19fc15588322c9`（feat: return real party application list）。
 - 验证状态：提交已触发Android CI与签名APK构建，等待本次HEAD的Actions最终结果；尚未原版客户端实机验证。
+
+
+## 2026-12-20：Party 申请列表与跟随状态补齐
+
+- 30605/30606：原始 `Party.cs` 证实队长查询自己的申请人列表，响应 f1=errCode、f2=repeated DHumanSummary；`GameData.cs` 证实摘要字段1=serverId(单服值1)、2=humanId、3=level、4=name、9=profession。Kotlin已从PartyLedger读取申请人，并按在线会话优先、角色数据库回退，返回真实摘要，不再回空列表。代码提交 `6ca08b9822c27fb5575e14a94a19fc15588322c9`。
+- 61409/30652：原始 `PlayerStates.cs` 证实 EFollowState 为 None=0、FollowLeader=1、OutLine=2、Leader=3；请求1为新状态。普通成员可设置自身0..2；队长设置时影响全体其他成员；无队伍、队长跟随自己、非法状态分别返回错误。Kotlin已将跟随状态持久化到PartyLedger，按规则计算受影响成员，回30652并向队友广播；队伍面板DTeamMember.field11同步跟随状态，队长显示3。离队/踢人清理旧跟随状态。
+- 新增PartyLedger测试覆盖队长设置范围、状态持久化恢复和离队清理。相关提交：`a2dcde4bae139e3e0898e65bcde56a3d4ef2f9fd`、`078abec719d4c03e1ec66bdbe734bc9cc71b0ab6`、`8140ee440cd40844911ae3df5f1d90124eed9d46`、`07bfb8fd4c840c6d37e3cb2ba9c88d0221264021`。
+- 验证状态：最新代码HEAD `07bfb8fd4c840c6d37e3cb2ba9c88d0221264021` 的Android CI run `50538045096` 与签名APK run `50538045186` 已启动；本记录更新时仍在Gradle初始化阶段，尚无最终构建结论。尚未原版客户端实机验证。
