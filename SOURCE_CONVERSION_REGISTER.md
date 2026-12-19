@@ -123,3 +123,10 @@ GitHub 分支：server-0.5.17-protocol-repair
 - Kotlin新增 `GameDatabase.exchangeCurrency`，将扣除need货币和增加exchange货币合并为单个SQLite事务，余额不足不提交；协议handler接入30020并返回30021，成功时同步30344两种货币余额。字段序号按原始CS/SC Message WriteTo核对，并补充SourceProtocolContract记录。
 - 新增 `ExchangeMoneyCatalogTest` 覆盖真实配置解析和非法配置过滤。当前尚未取得本次HEAD Actions结果，也未进行原版客户端兑换回放。
 - 本转换仅覆盖30020/30021；不代表327xx交易、3736x摆摊或其他兑换域完成。
+
+
+## 2026-12-19 — SecuritiesTrade.cs 源码协议登记（仅契约层）
+- 原始证据：`ZxGame/SecuritiesTrade.cs::HandleSecuritiesTrade`；消息类位于 `ZxProtocol/Messages/CSDepositFunds.cs` 至 `SCQueryOrderRecord.cs`，覆盖 39101–39118。
+- 已登记：18 个请求/响应消息及 `DFundsData`、`DSecurityTradeData`、`DOperationRecord`、`DDealRecord` 四种嵌套结构；新增 `SecuritiesTradeProtocolContractTest.kt` 锁定消息编号、重复字段和嵌套类型。
+- **范围声明：目前只完成协议契约元数据与测试，不代表 391xx 运行时 handler、账户账本、挂单冻结/撤销、密码锁和记录查询已移植。**
+- C# 业务语义已初步核对：1101 银元宝、1103 铜币；39101/39103 存取款，39105/39107 密码设置/解锁，39109/39115 盘口，39111/39113 挂单/撤单，39117 订单记录。成交撮合和超时规则仍需保留源码边界，不得自行补造。
