@@ -28,7 +28,7 @@ GitHub 分支：server-0.5.17-protocol-repair
 | C# 源文件 | 关键类型/方法/消息 | Kotlin目标 | 状态 | 验证/边界 |
 |---|---|---|---|---|
 | ZxGame/Shop.cs | HandleShopBuy(30361)、PushShopLimit(30381/30363) | GameTcpProtocolServer.kt、GameDatabase.kt、ShopGoodsCatalog.kt | 部分转换 | 已接入购买与限购查询；未完成Shop.cs其余NPC出售/交易/摆摊/拍卖域 |
-| ZxGame/GameConf.cs | GetGoods、conf_ShopGoods与conf_Item加载 | ShopGoodsCatalog.kt、assets/data/shop_goods.tsv.gz.b64 | 部分转换 | 提取444条商品配置，包含itemOverlap/itemQuality；其他GameConf配置域另行登记 |
+| ZxGame/GameConf.cs | GetGoods、conf_ShopGoods与conf_Item加载 | ShopGoodsCatalog.kt、assets/data/shop_goods.tsv.gz.b64 | 部分转换 | 提取444条商品配置，包含itemOverlap/itemQuality；4条商品无conf_Item匹配，采用C#空配置回退；其他GameConf配置域另行登记 |
 | ZxProtocol/Messages/CSShopBuy.cs | MessageID 30361；goodsSn=1、num=2、silent=3 | GameTcpProtocolServer.kt（Proto字段解析） | 已接入业务解析 | 尚无独立CSShopBuy Kotlin DTO |
 | ZxProtocol/Messages/SCShopBuy.cs | MessageID 30362；goodsSn=1、num=2、result=3、silent=4 | GameTcpProtocolServer.kt（Proto响应构造） | 已接入业务响应 | 尚无独立SCShopBuy Kotlin DTO |
 | ZxProtocol/Messages/CSQueryShopLimit.cs | MessageID 30381；空请求 | GameTcpProtocolServer.kt | 已接入 | 请求后返回30363 |
