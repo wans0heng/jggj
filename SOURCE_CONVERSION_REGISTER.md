@@ -66,3 +66,10 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 协议消息字段已接入内联handler，不代表独立DTO类也已转换；两者分别记录。
 - 任何配置数据必须记录源TSV列号和输出资产路径；不确定的字段不得猜测。
 - 每轮更新本清册、GAP_REGISTER.md和CONVERSION_LEDGER.md。
+
+
+## 本轮验证补记
+
+- Android Test Server CI run 50470914886：success；协议契约检查、Web注册回归、完整单元测试、debug APK构建均通过。
+- 签名APK run 50470914895：success；签名构建与Release资产上传完成，覆盖更新 testserver-v0.5.21 的 zx.server0.5.21.apk。
+- 该证据只证明当前提交编译与自动化测试通过，不等于原版客户端真机购买、扣款UI、限购红点和重登恢复已验收。
