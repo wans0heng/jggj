@@ -120,6 +120,7 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
         private const val CS_SHOP_BUY = 30361
+        private const val CS_EXCHANGE_MONEY = 30020
         private const val CS_NPC_SHOP_RESTORE = 30336
         private const val CS_NPC_SHOP_SALE = 30343
         private const val CS_NPC_SHOP_SALE_RECORDS = 30353
@@ -164,6 +165,7 @@ class GameTcpProtocolServer(
         private const val SC_ITEM_CHANGE = 30001
         private const val SC_REFRESH_CURRENCY = 30344
         private const val SC_SHOP_BUY = 30362
+        private const val SC_EXCHANGE_MONEY = 30021
         private const val SC_NPC_SHOP_RESTORE = 30337
         private const val SC_NPC_SHOP_SALE = 30348
         private const val SC_NPC_SHOP_SALE_RECORDS = 30354
@@ -255,6 +257,7 @@ class GameTcpProtocolServer(
         if (running.get()) return
         QuestCatalog.load(context)
         ShopGoodsCatalog.load(context)
+        ExchangeMoneyCatalog.load(context)
         ItemRecoveryCatalog.load(context)
         ProtocolReplyMap.load(context)
         val server = ServerSocket()
@@ -1248,6 +1251,40 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "NPC赎回拒绝：roleId=$roleId itemId=$itemId count=$count")
                                 }
                             }
+                        }
+                        CS_EXCHANGE_MONEY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("货币兑换前尚未登录角色")
+                            val sn = (Proto.readVarintField(payload, 1) ?: 1L).toInt()
+                            var times = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
+                            val sequence = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            val rule = ExchangeMoneyCatalog.load(context)[sn]
+                            var resultCode = 0
+                            if (rule == null) {
+                                resultCode = 1
+                            } else {
+                                times = times.coerceIn(1, 999)
+                                val amountToPay = times.toLong() * rule.multiple.toLong()
+                                val amountToGrant = times.toLong()
+                                val result = database.exchangeCurrency(
+                                    roleId, rule.needCurrency, rule.exchangeCurrency,
+                                    amountToPay, amountToGrant
+                                )
+                                if (result == null) {
+                                    resultCode = 2
+                                } else {
+                                    send(output, SC_REFRESH_CURRENCY,
+                                        scRefreshCurrencyUpdate(rule.needCurrency, result.sourceBalance))
+                                    send(output, SC_REFRESH_CURRENCY,
+                                        scRefreshCurrencyUpdate(rule.exchangeCurrency, result.targetBalance))
+                                }
+                            }
+                            send(output, SC_EXCHANGE_MONEY, Proto.message {
+                                int32(1, resultCode)
+                                int32(2, sequence)
+                                int32(3, sn)
+                                int32(4, times)
+                            })
+                            ServerLog.add(context, "货币兑换：roleId=$roleId sn=$sn times=$times result=$resultCode")
                         }
                         CS_SHOP_BUY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("购买商品前尚未登录角色")
