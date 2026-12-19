@@ -1525,9 +1525,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      */
     fun commitUnionMailDelivery(
         unionJson: String,
+        unionMailJson: String,
         recipientMailboxes: Map<Long, String>
     ): Boolean {
-        if (unionJson.length > 256_000 || recipientMailboxes.size > 500 ||
+        if (unionJson.length > 256_000 || unionMailJson.length > 256_000 ||
+            recipientMailboxes.size > 500 ||
             recipientMailboxes.any { (roleId, mailbox) ->
                 roleId <= 0L || mailbox.length > 256_000
             }) return false
@@ -1546,6 +1548,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             db.insertWithOnConflict("server_data", null, ContentValues().apply {
                 put("data_key", "unions")
                 put("value", unionJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_mail")
+                put("value", unionMailJson)
                 put("updated_at", now)
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
