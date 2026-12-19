@@ -59,3 +59,20 @@ Branch: `server-0.5.17-protocol-repair`
 - At report creation, CI run `50461079599` and APK build run `50461079603` were queued/pending. Final pass/fail and APK asset verification must be recorded after the runs complete.
 - No device install, live HTTP login, TCP login, role-list response, or in-game entry has been verified yet.
 - This change updates the server app only. It does not claim that a new client APK has been built or that the original client has been tested end-to-end.
+
+
+## Final CI / release result
+
+- Android Test Server CI run `50461079599`: **success**. Protocol contract regression, web registration regression, full unit test suite, debug APK build and artifact upload all completed successfully.
+- Signed APK workflow run `50461079603`: **success**. Permanent signing key step, signed APK build and private test release asset upload completed successfully.
+- The existing prerelease `testserver-v0.5.21` was updated in place. APK asset: `zx.server0.5.21.apk`, 1,224,011 bytes.
+- Download: https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.21/zx.server0.5.21.apk
+- Release page: https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.21
+- CI artifact `zx-server-0.5.21-ci-251`, archive SHA-256: `2b27e98072a1e79e99fd61f9e51096ffe3fd095d96e73cc9347c75f78fc126d3`.
+- Build success validates compilation and automated tests only. It does not establish that the original game client has been patched to call the GET login path, nor that HTTP → roleList → TCP → world entry works on a device.
+
+## Next integration boundary
+
+The current server guest account is one persistent identity for the Android installation running the server app. It is not a per-remote-game-client identity. This is suitable for a single-user isolated test setup; multiple remote clients connecting to the same server app would share the same guest UID and should not be treated as separate players.
+
+The original client still needs its login entry bridged to the server's GET `/game/login` and must consume the returned UID before its normal directory/role/TCP flow. Existing DiagnosticPatch evidence only confirms gateway-response UID caching and role-directory URL UID rewriting; it does not prove an automatic HTTP login request is installed. No client APK was modified in these server-side commits.
