@@ -318,3 +318,31 @@ GitHub 分支：server-0.5.17-protocol-repair
 - P2：原始Combat.cs真实掉落算法为TODO，货币/固定奖励和其他击杀副作用仍需按真实证据扩展。
 
 - **最终Actions结果（提交 bd54a956）**：Android Test Server CI run `50554257978` completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。签名APK workflow run `50554257916` completed/success；永久签名构建及私有测试Release资产发布成功，artifact upload因仓库配额耗尽而跳过。
+
+## 2026-12-20：ZxGame 150个业务源码文件的全量初筛（逐方法映射仍在推进）
+
+本轮从`源码.zip`逐一读取全部150个非bin/obj的`ZxGame/*.cs`文件，生成本地文件级审计表：
+`zxgame_source_method_audit_2026-12-20.csv`（150行；SHA-256 `e8d67fd9e5d12c50e18d7a944a66321b8a27dc3121d513820cba8b23a22f8117`）。
+该表记录源文件路径、字节数、行数、协议case数量、DomainReply调用、注释声明缺口数、TODO标记、粗略方法名、候选Kotlin目标和审计状态。方法名提取使用静态正则初筛，可能包含语法边界误识别，不能作为编译级AST证据。
+
+### 初筛统计
+
+- ZxGame非生成源码：150个。
+- 静态提取协议case：1096个。
+- 含`DomainReply(...)`通用回包路径的文件：16个（其中Dungeon.cs和ProtocolMap.cs没有“缺口N条”注释）。
+- 14个域文件显式注释的通用回包缺口合计609条；这些是原始C#文件自己的注释统计，不代表Kotlin分支当前仍有609条未实现。必须逐消息ID与Kotlin处理器对照后才能判断是否关闭。
+- 含TODO/待实现/未实现标记的文件：4个。
+- 重点文件映射：
+  - `Combat.cs` → `GameTcpProtocolServer.kt`、`SceneMonsterRuntime.kt`、`MonsterAiPolicy.kt`、`CreatureCombatCatalog.kt`、`CreatureDropCatalog.kt`、`SharedDropLedger.kt`（部分转换；GrantKillRewards原始逻辑本身为TODO）。
+  - `Scene.cs` → `GameTcpProtocolServer.kt`、`SceneMonsterRuntime.kt`、`SceneMonsterVisibility.kt`、`ScenePeerProtocol.kt`、`PositionSyncProtocol.kt`、`MoveSyncProtocol.kt`（scene_301主要生命周期已移植；302–306运行时未接入）。
+  - `Party.cs` / `Team.cs` → `PartyLedger.kt`、`GameTcpProtocolServer.kt`（部分转换；PickFlag field11原版handler未消费）。
+  - `Item.cs` → `GameTcpProtocolServer.kt`、`GameDatabase.kt`、`SharedDropLedger.kt`、`ItemEffectCatalog.kt`（拾取/背包幂等发奖路径已移植，其他物品handler仍需核对）。
+  - `Bag.cs` → `GameTcpProtocolServer.kt`、`GameDatabase.kt`、`ItemRecoveryCatalog.kt`（原始17个case中只有30007专用逻辑，其余走DomainReply；Kotlin逐ID覆盖未完成）。
+  - `Equip.cs` → `GameTcpProtocolServer.kt`、`EquipmentCatalog.kt`、`EquipmentAttributeCatalog.kt`（原始62个case走DomainReply；Kotlin逐ID覆盖未完成）。
+  - `Social.cs` → `GameTcpProtocolServer.kt`、`PartyLedger.kt`、`UnionMembershipLedger.kt`（原始31个case走DomainReply；Kotlin逐ID覆盖未完成）。
+  - `Role.cs` → `GameTcpProtocolServer.kt`、角色登录/角色DTO文件（原始73个case走DomainReply；Kotlin逐ID覆盖未完成）。
+- 其他13个业务域文件的详细路径、粗略方法名和统计见上述150行CSV。未列出具体Kotlin目标的文件仍保持“待逐方法映射”，不推断为已转换。
+
+### 重要判读限制
+
+原始C#的`DomainReply`只是当前归档中服务端的通用回包兜底。Kotlin可能已经对部分相同消息ID实现专用处理，因此609不能直接作为Kotlin未实现数。下一步按消息ID逐条扫描Kotlin处理器，并核对响应字段与状态副作用；没有专用逻辑或测试证据的仍列为缺口。

@@ -1715,3 +1715,11 @@ Kotlin修正：
 - 最新代码提交`bd54a956cb6999aea46709868c140b2c9a8f97b6`：轮流拾取游标改为先peek、持久化掉落、再commit游标，保存游标失败回滚内存游标；新增PartyLedgerTest覆盖。该提交的自动化CI仍在运行时，签名APK workflow已成功（run 50554257916）；CI run 50554257978的协议回归与Web注册回归已通过，全量单测尚在运行，不得提前标记CI成功。
 
 - **最终Actions结果（提交 bd54a956）**：Android Test Server CI run `50554257978` completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。签名APK workflow run `50554257916` completed/success；永久签名构建及私有测试Release资产发布成功，artifact upload因仓库配额耗尽而跳过。
+
+## 2026-12-20：ZxGame 150文件全量初筛与缺口推进
+
+- 重新读取ZIP内全部150个非生成ZxGame C#文件，生成文件级方法审计CSV（150行，SHA256 `e8d67fd9e5d12c50e18d7a944a66321b8a27dc3121d513820cba8b23a22f8117`）。
+- 初筛统计：1096个协议case；16个文件有DomainReply；14个域文件注释声明的通用回包缺口合计609；4个文件含TODO/待实现标记。
+- 609只代表原始C#源码注释，不代表Kotlin当前缺口。后续必须按消息ID检查Kotlin分发和业务副作用。
+- 新增GAP-022，P1；重点映射Combat/Scene/Party/Team/Item/Bag/Equip/Social/Role。
+- 本轮代码提交`2f4c28e6562bb9e4a50fc1ff5e84a66a463a4805`：新增SQLite批量原子保存；共享掉落记录与轮流拾取游标一起提交；失败时恢复内存账本快照；新增数据库触发器回滚测试。CI与签名构建正在运行，待结果。

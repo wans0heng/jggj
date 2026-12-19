@@ -840,3 +840,14 @@
 - **仍开放**：掉落记录、PartyLedger游标和inventory_grants/背包发放不属于同一个SQLite事务。inventory grantKey能防止背包事务成功后granted标记未保存导致重复入包，但尚未验证掉落创建与游标提交之间所有崩溃点。
 
 - **最终Actions结果（提交 bd54a956）**：Android Test Server CI run `50554257978` completed/success；协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传全部成功。签名APK workflow run `50554257916` completed/success；永久签名构建及私有测试Release资产发布成功，artifact upload因仓库配额耗尽而跳过。
+
+## GAP-022 — ZxGame 业务源码逐消息ID的 C#→Kotlin 覆盖核验未完成
+
+- **范围**：`源码/ZxGame/*.cs`，150个非bin/obj源码文件。
+- **静态证据**：本轮提取到1096个协议case；16个文件存在DomainReply调用；其中14个文件显式注释通用回包缺口合计609条；4个文件含TODO/待实现标记。
+- **重要限制**：609是原始C#源码注释所述的缺口数，不是Kotlin当前未实现数。Kotlin可能已对同一消息ID做专用实现，必须逐消息ID对比，禁止直接将609当作Kotlin缺口总数。
+- **Kotlin目标树**：75个主源码文件；多个C#域合并到`GameTcpProtocolServer.kt`、`GameDatabase.kt`、Catalog/Policy/Ledger及协议DTO。
+- **审计附件**：`zxgame_source_method_audit_2026-12-20.csv`，150行，SHA-256 `e8d67fd9e5d12c50e18d7a944a66321b8a27dc3121d513820cba8b23a22f8117`。方法名通过正则初筛，不作为AST级完整解析。
+- **已明确映射**：Combat、Scene、Party、Team、Item、Bag、Equip、Social、Role对应的Kotlin目标及未关闭项，见SOURCE_CONVERSION_REGISTER本轮章节。
+- **状态**：进行中，P1。
+- **验收**：逐个消息ID记录C# handler、Kotlin分发分支、响应消息、字段构造、持久化/状态副作用和测试；只有存在专用逻辑且通过回归测试才能标记已转换。
