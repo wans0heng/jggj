@@ -1197,7 +1197,8 @@ class GameTcpProtocolServer(
                                 val nums = Proto.readRepeatedInt32Field(payload, 3)
                                 val requests = ids.mapIndexed { index, itemId -> itemId to (nums.getOrNull(index) ?: 1) }
                                 val result = database.sellNpcItems(
-                                    roleId, requests, ItemRecoveryCatalog.load(context), System.currentTimeMillis() / 1000L
+                                    roleId, requests, ItemRecoveryCatalog.load(context), System.currentTimeMillis() / 1000L,
+                                    ItemRecoveryCatalog.qualityValues(context)
                                 )
                                 result?.changes?.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
                                 if (result != null && result.totalCopper > 0L) {
@@ -1234,7 +1235,7 @@ class GameTcpProtocolServer(
                                 val count = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
                                 val ledger = NpcShopLedger.decode(database.loadRoleData(roleId, "npc_shop"))
                                 val row = ledger.sold.firstOrNull { it.itemId == itemId && it.count >= count }
-                                val overlap = row?.let { ShopGoodsCatalog.load(context).values.firstOrNull { goods -> goods.itemSn == it.itemSn }?.itemOverlap } ?: 999
+                                val overlap = row?.let { ItemRecoveryCatalog.overlap(context, it.itemSn) } ?: 999
                                 val result = database.restoreNpcSale(
                                     roleId, itemId, count, overlap, System.currentTimeMillis() / 1000L
                                 )
