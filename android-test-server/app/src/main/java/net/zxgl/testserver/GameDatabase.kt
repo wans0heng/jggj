@@ -1286,6 +1286,49 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }
 
+    /**
+     * Atomically commits the server-wide securities ledger and the role-currency deltas.
+     * Negative deltas spend role currency; positive deltas grant it. A failed balance check
+     * or serialization write rolls back both sides of the transfer.
+     */
+    fun commitSecuritiesTrade(roleId: Long, ledgerJson: String, currencyDeltas: Map<Int, Long>): Map<Int, Long>? {
+        if (roleId <= 0L || ledgerJson.length > 256_000 ||
+            currencyDeltas.keys.any { it <= 0 }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balances = linkedMapOf<Int, Long>()
+            currencyDeltas.forEach { (key, delta) ->
+                val current = getCurrency(roleId, key)
+                val next = Math.addExact(current, delta)
+                if (next < 0L) return null
+                balances[key] = next
+            }
+            val now = System.currentTimeMillis()
+            balances.forEach { (key, amount) ->
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", key)
+                    put("amount", amount)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "securities_trade")
+                put("value", ledgerJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balances
+        } catch (_: ArithmeticException) {
+            return null
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun saveServerData(key: String, value: String): Boolean {
         if (key.isBlank() || key.length > 128 || value.length > 256_000) return false
         return writableDatabase.insertWithOnConflict(
