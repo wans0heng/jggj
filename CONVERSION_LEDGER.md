@@ -1603,3 +1603,11 @@ Kotlin修正：
 - `GameDatabase.commitSecuritiesTrade` 在单个SQLite事务中同时写入 `server_data(securities_trade)` 与角色货币余额delta，保证存款扣款/证券入账、取款证券扣减/角色入账原子提交；失败回滚。
 - 通过证券专用锁保护服务端全局账本读改写，避免并发覆盖。
 - 状态：运行时接线代码已提交；本轮最新HEAD CI仍需完成，且尚未完成原版APK真实协议回放。成交记录保持空，不实现无源码依据的撮合/超时结算。
+
+## 2026-12-19 — UnionReal.cs 基础成员关系运行时
+- 新增 `UnionMembershipLedger.kt` 与 `UnionMembershipLedgerTest.kt`，覆盖建帮、申请/审批、退帮、帮主交接、踢人、唯一成员关系及持久化。
+- `GameDatabase.commitUnionLedger` 原子保存 `server_data(unions)` 并扣除建帮5000铜钱；单调 `union_id` 也在同一事务更新。
+- `GameTcpProtocolServer.kt` 接入31601、31603、31613、31607、31609、31617、31619、31633，成员摘要按数据库真实角色信息构造。
+- 兼容原 C# `UnionBookState` JSON PascalCase、数值 Members 数组、Positions 字典；保留未移植字段。
+- feature分支APK编译通过；完整单元测试及客户端协议回放待验收。
+
