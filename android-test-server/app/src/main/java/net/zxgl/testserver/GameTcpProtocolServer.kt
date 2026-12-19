@@ -1327,7 +1327,7 @@ class GameTcpProtocolServer(
                             if (result.success) {
                                 result.items.forEach { change ->
                                     val inv = change.item
-                                    send(output, SC_ITEM_CHANGE, scItemChange(inv, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
                                 }
                                 if (result.copper > 0L) send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, database.getCurrency(roleId, 1103)))
                             }
