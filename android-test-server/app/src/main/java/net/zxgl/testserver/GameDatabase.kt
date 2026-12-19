@@ -422,19 +422,22 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     WHERE role_currency.role_id = roles.role_id AND currency_key = 1104
                 ), 0)"""
             )
-            db.rawQuery(
+            val legacyVitals = db.rawQuery(
                 "SELECT role_id, value FROM role_data WHERE data_key = 'core_progress'",
                 null
             ).use { cursor ->
-                while (cursor.moveToNext()) {
-                    val values = cursor.getString(1).split(',', limit = 2)
-                    val hp = values.getOrNull(0)?.toFloatOrNull()
-                    val mp = values.getOrNull(1)?.toFloatOrNull()
-                    if (hp != null && hp.isFinite() && hp >= 0f &&
-                        mp != null && mp.isFinite() && mp >= 0f) {
-                        db.execSQL("UPDATE roles SET hp = ?, mp = ? WHERE role_id = ?",
-                            arrayOf(hp, mp, cursor.getLong(0)))
-                    }
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1))
+                }
+            }
+            legacyVitals.forEach { (roleId, saved) ->
+                val values = saved.split(',', limit = 2)
+                val hp = values.getOrNull(0)?.toFloatOrNull()
+                val mp = values.getOrNull(1)?.toFloatOrNull()
+                if (hp != null && hp.isFinite() && hp >= 0f &&
+                    mp != null && mp.isFinite() && mp >= 0f) {
+                    db.execSQL("UPDATE roles SET hp = ?, mp = ? WHERE role_id = ?",
+                        arrayOf(hp, mp, roleId))
                 }
             }
         }
