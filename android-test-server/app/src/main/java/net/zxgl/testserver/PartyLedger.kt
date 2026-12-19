@@ -1,0 +1,147 @@
+package net.zxgl.testserver
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Persistent party membership ledger ported from the source Party.cs.
+ * Union membership is intentionally unrelated. A role may belong to at most one party;
+ * parties are capped at five members.
+ */
+internal class PartyLedger private constructor(
+    private val teams: MutableList<Team>,
+    private var nextId: Long
+) {
+    internal data class Team(
+        val id: Long,
+        var leaderId: Long,
+        var goalSn: Int,
+        var minLevel: Int,
+        var maxLevel: Int,
+        var name: String,
+        val members: MutableList<Long>,
+        val applicants: MutableList<Long>
+    )
+
+    data class MembershipSnapshot(val teamId: Long, val leaderId: Long, val memberRoleIds: List<Long>)
+
+    @Synchronized fun teamFor(roleId: Long): Team? = teams.firstOrNull { roleId in it.members }?.copyDeep()
+    @Synchronized fun team(teamId: Long): Team? = teams.firstOrNull { it.id == teamId }?.copyDeep()
+    @Synchronized fun allTeams(): List<Team> = teams.map { it.copyDeep() }
+
+    @Synchronized fun create(roleId: Long, goalSn: Int, minLevel: Int, maxLevel: Int, name: String): Team? {
+        if (roleId <= 0L || teams.any { roleId in it.members }) return null
+        val team = Team(nextId++, roleId, goalSn, minLevel.coerceAtLeast(1),
+            maxLevel.coerceAtLeast(minLevel.coerceAtLeast(1)), name.take(32).ifBlank { "队伍" },
+            mutableListOf(roleId), mutableListOf())
+        teams.add(team)
+        return team.copyDeep()
+    }
+
+    @Synchronized fun join(teamId: Long, roleId: Long): Team? {
+        val team = teams.firstOrNull { it.id == teamId } ?: return null
+        if (roleId <= 0L || teams.any { roleId in it.members } || team.members.size >= 5) return null
+        team.members.add(roleId)
+        team.applicants.remove(roleId)
+        return team.copyDeep()
+    }
+
+    @Synchronized fun apply(teamId: Long, roleId: Long): Team? {
+        val team = teams.firstOrNull { it.id == teamId } ?: return null
+        if (roleId <= 0L || teams.any { roleId in it.members } || team.members.size >= 5) return null
+        if (roleId !in team.applicants) team.applicants.add(roleId)
+        return team.copyDeep()
+    }
+
+    @Synchronized fun approve(teamId: Long, leaderId: Long, applicantId: Long, agree: Boolean): Team? {
+        val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
+        if (!team.applicants.remove(applicantId)) return null
+        if (agree) {
+            if (teams.any { applicantId in it.members } || team.members.size >= 5) return null
+            team.members.add(applicantId)
+        }
+        return team.copyDeep()
+    }
+
+    @Synchronized fun leave(roleId: Long): Team? {
+        val team = teams.firstOrNull { roleId in it.members } ?: return null
+        team.members.remove(roleId)
+        team.applicants.remove(roleId)
+        if (team.members.isEmpty()) {
+            teams.remove(team)
+            return null
+        }
+        if (team.leaderId == roleId) team.leaderId = team.members.first()
+        return team.copyDeep()
+    }
+
+    @Synchronized fun kick(leaderId: Long, memberId: Long): Team? {
+        val team = teams.firstOrNull { it.leaderId == leaderId } ?: return null
+        if (memberId == leaderId || !team.members.remove(memberId)) return null
+        if (team.members.isEmpty()) teams.remove(team)
+        return team.copyDeep()
+    }
+
+    @Synchronized fun transferLeadership(leaderId: Long, newLeaderId: Long): Team? {
+        val team = teams.firstOrNull { it.leaderId == leaderId && newLeaderId in it.members } ?: return null
+        team.leaderId = newLeaderId
+        return team.copyDeep()
+    }
+
+    @Synchronized fun membershipSnapshot(roleId: Long): MembershipSnapshot? {
+        val team = teams.firstOrNull { roleId in it.members } ?: return null
+        return MembershipSnapshot(team.id, team.leaderId, team.members.toList())
+    }
+
+    @Synchronized fun encode(): String {
+        val root = JSONObject().put("nextId", nextId)
+        val rows = JSONArray()
+        teams.forEach { t ->
+            rows.put(JSONObject()
+                .put("id", t.id).put("leaderId", t.leaderId).put("goalSn", t.goalSn)
+                .put("minLevel", t.minLevel).put("maxLevel", t.maxLevel).put("name", t.name)
+                .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants)))
+        }
+        root.put("teams", rows)
+        return root.toString()
+    }
+
+    private fun Team.copyDeep() = copy(members = members.toMutableList(), applicants = applicants.toMutableList())
+
+    companion object {
+        fun decode(json: String?): PartyLedger {
+            if (json.isNullOrBlank()) return PartyLedger(mutableListOf(), 1L)
+            return try {
+                val root = JSONObject(json)
+                val teams = mutableListOf<Team>()
+                val rows = root.optJSONArray("teams") ?: JSONArray()
+                for (i in 0 until rows.length()) {
+                    val row = rows.optJSONObject(i) ?: continue
+                    val membersJson = row.optJSONArray("members") ?: JSONArray()
+                    val applicantsJson = row.optJSONArray("applicants") ?: JSONArray()
+                    val members = (0 until membersJson.length()).map { membersJson.optLong(it) }
+                        .filter { it > 0L }.distinct().take(5).toMutableList()
+                    val leader = row.optLong("leaderId")
+                    if (row.optLong("id") <= 0L || leader !in members || members.isEmpty()) continue
+                    val applicants = (0 until applicantsJson.length()).map { applicantsJson.optLong(it) }
+                        .filter { it > 0L && it !in members }.distinct().toMutableList()
+                    teams.add(Team(row.optLong("id"), leader, row.optInt("goalSn"),
+                        row.optInt("minLevel", 1), row.optInt("maxLevel", 99),
+                        row.optString("name", "队伍"), members, applicants))
+                }
+                // Repair corrupt legacy snapshots: keep each role in only the first team.
+                val seen = HashSet<Long>()
+                val repaired = teams.mapNotNull { t ->
+                    t.members.removeAll { !seen.add(it) }
+                    if (t.members.isEmpty()) null else {
+                        if (t.leaderId !in t.members) t.leaderId = t.members.first()
+                        t
+                    }
+                }.toMutableList()
+                PartyLedger(repaired, maxOf(root.optLong("nextId", 1L), (repaired.maxOfOrNull { it.id } ?: 0L) + 1L))
+            } catch (_: Exception) {
+                PartyLedger(mutableListOf(), 1L)
+            }
+        }
+    }
+}
