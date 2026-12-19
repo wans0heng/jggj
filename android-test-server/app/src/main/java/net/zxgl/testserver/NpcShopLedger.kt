@@ -8,7 +8,8 @@ internal data class NpcSaleRecord(
     val itemSn: Int,
     val count: Int,
     val unitPrice: Long,
-    val soldAt: Long
+    val soldAt: Long,
+    val quality: Int = 0
 )
 
 internal data class NpcShopLedger(
@@ -26,6 +27,7 @@ internal data class NpcShopLedger(
                     put("num", row.count)
                     put("unit", row.unitPrice)
                     put("at", row.soldAt)
+                    put("quality", row.quality)
                 })
             }
         })
@@ -48,7 +50,7 @@ internal data class NpcShopLedger(
                         val count = row.optInt("num")
                         val unit = row.optLong("unit")
                         if (id > 0 && sn > 0 && count > 0 && unit >= 0) {
-                            add(NpcSaleRecord(id, sn, count, unit, row.optLong("at")))
+                            add(NpcSaleRecord(id, sn, count, unit, row.optLong("at"), row.optInt("quality")))
                         }
                     }
                 }
@@ -73,7 +75,8 @@ internal object NpcShopRules {
         itemSn: Int,
         count: Int,
         unitPrice: Long,
-        soldAt: Long
+        soldAt: Long,
+        quality: Int = 0
     ): NpcShopLedger {
         if (itemId <= 0 || itemSn <= 0 || count <= 0 || unitPrice < 0) return ledger
         val rows = ledger.sold.toMutableList()
@@ -83,10 +86,11 @@ internal object NpcShopRules {
             rows[index] = old.copy(
                 count = (old.count.toLong() + count).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 unitPrice = unitPrice,
-                soldAt = soldAt
+                soldAt = soldAt,
+                quality = quality
             )
         } else {
-            rows.add(NpcSaleRecord(itemId, itemSn, count, unitPrice, soldAt))
+            rows.add(NpcSaleRecord(itemId, itemSn, count, unitPrice, soldAt, quality))
         }
         return ledger.copy(sold = rows, saleCount = (ledger.saleCount + 1).coerceAtMost(Int.MAX_VALUE))
     }
