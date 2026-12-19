@@ -91,7 +91,7 @@ class PartyLedgerTest {
         val team = ledger.create(70, 1, 1, 99, "old")!!
         ledger.join(team.id, 71)
         assertNull(ledger.updateSettings(team.id, 71, 2, true, 10, 50, true, "intruder", "pw"))
-        val changed = ledger.updateSettings(team.id, 70, 3, true, 12, 45, true, "new-name", "secret")!!
+        val changed = ledger.updateSettings(team.id, 70, 3, true, 12, 45, true, "new-name", "secret", 2)!!
         assertEquals(3, changed.goalSn)
         assertTrue(changed.applyAuto)
         assertEquals(12, changed.minLevel)
@@ -99,9 +99,11 @@ class PartyLedgerTest {
         assertTrue(changed.openRobot)
         assertEquals("new-name", changed.name)
         assertEquals("secret", changed.password)
+        assertEquals(2, changed.pickFlag)
         val restored = PartyLedger.decode(ledger.encode()).teamFor(70)!!
         assertEquals("new-name", restored.name)
         assertEquals("secret", restored.password)
+        assertEquals(2, restored.pickFlag)
         assertTrue(restored.applyAuto)
         assertTrue(restored.openRobot)
     }
