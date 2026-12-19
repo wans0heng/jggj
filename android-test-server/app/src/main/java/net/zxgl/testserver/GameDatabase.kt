@@ -1845,6 +1845,44 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    data class CurrencyExchangeResult(val sourceBalance: Long, val targetBalance: Long)
+
+    /** Atomically spends one currency and grants another, matching Exchange.cs::HandleExchange. */
+    fun exchangeCurrency(
+        roleId: Long, sourceKey: Int, targetKey: Int, amountToPay: Long, amountToGrant: Long
+    ): CurrencyExchangeResult? {
+        if (roleId <= 0L || sourceKey <= 0 || targetKey <= 0 ||
+            amountToPay <= 0L || amountToGrant <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val source = getCurrency(roleId, sourceKey)
+            if (source < amountToPay) return null
+            val target = if (sourceKey == targetKey) source - amountToPay else getCurrency(roleId, targetKey)
+            val newSource = source - amountToPay
+            val newTarget = Math.addExact(target, amountToGrant)
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", sourceKey)
+                put("amount", if (sourceKey == targetKey) newTarget else newSource)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            if (sourceKey != targetKey) {
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", targetKey)
+                    put("amount", newTarget)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return if (sourceKey == targetKey) CurrencyExchangeResult(newTarget, newTarget)
+                else CurrencyExchangeResult(newSource, newTarget)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun addCurrency(roleId: Long, currencyKey: Int, delta: Long): Long {
         if (delta <= 0L) return getCurrency(roleId, currencyKey)
         val db = writableDatabase
