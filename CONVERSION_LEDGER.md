@@ -1538,7 +1538,7 @@ Kotlin修正：
 - 原始配置从 conf_ShopGoods.tsv 取444行商品，按列映射商品SN、物品SN、货币、单次发货数、价格、绑定标记、限购数、最低等级；再从 conf_Item.tsv 读取物品堆叠上限与品质；4条商品的itemSn未出现在该配置表，沿用C# GetItem为空时的默认值overlap=999、quality=0。压缩资源新增 android-test-server/app/src/main/assets/data/shop_goods.tsv.gz.b64，解析器为 ShopGoodsCatalog.kt。
 - GameTcpProtocolServer.kt 接入30361购买、30381限购查询。成功路径发30344货币更新、30001物品变化、30363限购同步，再回30362；错误码按C#映射：1无效商品/数量、2余额不足、3限购/堆叠上限、4等级不足。
 - GameDatabase.purchaseShopGoods 将余额扣除、背包堆叠/新增、限购次数更新放进一个SQLite事务；避免旧式分步写入造成扣款后未发货。replaceShopLimits 输入校验已统一。
-- 测试：ShopGoodsCatalogTest、ShopLimitSemanticsTest；本次最新CI/签名APK尚待结果。未进行原版客户端真实购买回放。
+- 测试：ShopGoodsCatalogTest、ShopLimitSemanticsTest；Android Test Server CI run 50470914886 success（全量单元测试通过）；签名APK run 50470914895 success，已覆盖更新 testserver-v0.5.21 Release 的 zx.server0.5.21.apk（资产更新时间 2026-12-19 09:30:41Z）。未进行原版客户端真实购买回放。
 - 未覆盖：30343 NPC出售及Shop.cs其余交易/摆摊/拍卖case未转换。原版HandleShopBuy虽读取bind列，但实际GiveItem链未消费该值，当前不作为购买逻辑缺口。本批不代表整个Shop.cs完成。
 
 
