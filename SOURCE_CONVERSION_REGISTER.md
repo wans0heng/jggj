@@ -1,6 +1,6 @@
 # 原始 C# 源码转换清册（持续增量）
 
-最后扫描：2026-12-19  
+最后扫描：2026-12-20（全量 ZIP 盘点与 Kotlin 树复核）  
 源归档：用户上传的 /mnt/data/源码.zip  
 GitHub 分支：server-0.5.17-protocol-repair
 
@@ -11,15 +11,16 @@ GitHub 分支：server-0.5.17-protocol-repair
 | 项目 | 数量 |
 |---|---:|
 | ZIP 条目 | 7044 |
-| 唯一 C# 文件（.cs） | 2176 |
+| ZIP 内 C# 文件（含 bin/obj 生成物） | 2176 |
+| C# 非 bin/obj 源码候选 | 2148 |
 | ZxProtocol | 1991 |
 | ZxGame | 160 |
 | ZxUiShell | 17 |
 | ZxGateway | 4 |
 | ZxTools | 4 |
 | 当前分支已跟踪 C# 文件 | 0 |
-| 当前分支 Kotlin 主源码 | 59 |
-| 当前分支 Kotlin 测试源码 | 24 |
+| 当前分支 Kotlin 主源码 | 75 |
+| 当前分支 Kotlin 测试源码 | 45 |
 
 注意：GitHub 中没有原始 C# 文件，不等于这些文件已转换。2176 个 C# 文件是后续逐文件核对的完整基线。现有 CONVERSION_LEDGER.md 记录了已处理批次，但尚未把2176个源文件全部逐一映射到Kotlin；未建立映射的文件均不能标记为已转换。
 
@@ -262,3 +263,56 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 代码提交：`ccc4821a4ef93222bdaeba20738641ec773563d4`、`0ede07bbec4252f182029d442c531d4e8ac97ba1`、`9a242b1c956d9c7eee6ecf580bc7dcd9b60b8355`、`6ba7a04d`、`2c66ffbc45c23ca6927344d3c608c9436ed66bde`、`808e126450c737aec9c044d535e1a1527e9d1030`。
 - 验证：`9a242b1c` 的Android CI与签名APK workflow均成功；`6ba7a04d` 的签名APK workflow成功，但对应CI被后续提交取消；最新协议合同测试提交 `808e1264` 的CI/APK run需以其自身Actions最终状态为准。无原版APK真机验收。
 - 尚存边界：MailTimes原始字段注释为“今日帮邮已发次数”，源码中可见递增但未找到每日重置/次数限制实现，因此没有自行增加重置逻辑；帮派日志31646/31647事件contentId来源仍无证据；GM邮件入口仍未实现。
+
+
+## 2026-12-20：全量源码 ZIP 与当前 Kotlin 树逐项覆盖复核
+
+### 归档完整盘点（本轮重新执行，不沿用旧统计）
+
+- 归档：`/mnt/data/源码.zip`
+- ZIP 条目：7044；唯一路径：7044；重复路径：0；`ZipFile.testzip()`：通过（返回None）。
+- SHA-256：`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 压缩数据总量：155,600,741 bytes；解压后总量：555,223,432 bytes。
+- 扩展名分布：TSV 4131、CS 2176、无扩展名314、DLL89、SO60、CACHE49、JSON46、LOG27、PDB26、DYLIB20、EXE17、TXT17、EDITORCONFIG9、PROPS8、UP2DATE7、PS1 6、A 5、DB 5、TARGETS5、CSPROJ5、DB-SHM4、DB-WAL4、MD3、PNG3、BAK_1203 2、PFX1、BIN1、SLN1、ICO1、BAK_175434 1、CMD1。
+- C# 项目分布（归档内全部文件）：ZxProtocol 1991、ZxGame 160、ZxUiShell 17、ZxGateway 4、ZxTools 4。排除路径段 bin/obj 中的28个生成文件后，源码候选2148：ZxProtocol 1985、ZxGame 150、ZxUiShell 11、ZxGateway 1、ZxTools 1。
+- 归档中 Kotlin=0、Java=0；该 ZIP 是原始 C# 服务端/协议/配置资源包，不是 Kotlin 移植包。转换映射必须以 GitHub 当前分支为目标端。
+- 本轮生成完整 7044 条路径/大小/扩展名/处理类别清单：`source_zip_inventory_2026-12-20.csv`（每条归档路径一行；不包含文件内容）。证书、数据库、WAL/SHM和日志只登记路径与大小，不抽取内容、不上传原件。
+
+### 当前 GitHub 转换树盘点
+
+- 分支：`server-0.5.17-protocol-repair`；审计基准 HEAD：`bd54a956cb6999aea46709868c140b2c9a8f97b6`。
+- Kotlin 文件共120：主源码75、测试源码45；Java=0；分支跟踪的C#源码=0。
+- Kotlin文件数不能与C#文件数直接相除作为转换率：多个C#协议/业务文件合并到`GameTcpProtocolServer.kt`、`GameDatabase.kt`、Catalog/Policy/Ledger等模块；必须按C#类型/方法/消息逐项映射，协议元数据不能算作运行时业务转换。
+- **全量映射状态：未完成。** 2148个非构建产物C#源码候选尚未全部形成逐文件/逐方法映射；现有`CONVERSION_LEDGER.md`是已完成批次证据，不代表清册覆盖率为100%。
+
+### 本轮核心业务源文件映射（怪物/队伍掉落）
+
+| 原始 C# 路径 | 原始证据范围 | Kotlin 对应 | 当前状态 | 未关闭缺口 |
+|---|---|---|---|---|
+| `ZxGame/Combat.cs` | 击杀标记、RespawnAt、GrantKillRewards调用 | `GameTcpProtocolServer.kt`、`SceneMonsterRuntime.kt`、`CreatureDropCatalog.kt`、`SharedDropLedger.kt` | 部分转换 | 原始GrantKillRewards本身仍标注真实掉落TODO；Kotlin配置驱动抽取不等于复刻原版不存在的运行时抽取算法；货币/固定奖励/所有副作用仍需核对 |
+| `ZxGame/Scene.cs` | 死亡怪物等待RespawnAt，且玩家距离出生点不超过100m才RespawnMonster | `SceneMonsterRuntime.kt`、`GameTcpProtocolServer.kt`、`MonsterAiPolicy.kt` | 主要生命周期已移植 | 运行时仍仅启用scene_301；302-306出生点/场景逻辑尚未接入；客户端对象刷新/广播仍需实测 |
+| `ZxGame/Program.cs` | MON_RESPAWN_MS=25000、AI循环 | `SceneMonsterRuntime.kt`、`GameTcpProtocolServer.kt` | 已按明确常量移植 | 调度实现是多会话共享实体的Kotlin架构，不是C# Session.Mon/Session.Hp结构逐行翻译；仍需持续做并发/断线生命周期测试 |
+| `ZxGame/Party.cs` | 30635设置handler；注释声明field11=PickFlag，但循环实际只处理1–4、8–10 | `PartyLedger.kt`、`GameTcpProtocolServer.kt` | 部分/语义待确认 | 原版C#运行时没有应用PickFlag field11的证据；Kotlin自由/轮流规则属于移植侧行为，不能声称已验证原版服务端语义 |
+| `ZxProtocol/Messages/CSTeamSettings.cs` | 30635请求字段定义 | `GameTcpProtocolServer.kt`、`PartyLedger.kt`、`SourceProtocolContract.kt` | 协议字段已识别 | Kotlin内联处理并非独立DTO逐类移植；原版handler未消费field11 |
+| `ZxProtocol/Messages/DDropItem.cs` | 掉落对象字段1–12，包括eligiblePickUpRoleIds | `SharedDropLedger.kt`、`GameTcpProtocolServer.kt` | 部分转换 | 字段6/7/8/10/12语义仍不可臆测；原版C#服务端没有设置eligiblePickUpRoleIds的运行时证据 |
+| `ZxProtocol/Messages/SCSceneObjectEnterView.cs`、`DSceneUnit.cs` | 场景对象与掉落对象嵌套结构 | `GameTcpProtocolServer.kt`、`ScenePeerProtocol.kt` | 内联构造 | 尚无全部独立Kotlin DTO；需继续逐字段核对客户端表现 |
+
+### 本轮发现与纠正
+
+1. ZIP中2176个C#文件包括28个bin/obj生成文件；用于源文件转换盘点的非生成源码候选为2148。后续统计必须同时报告两种数字，避免把构建生成物算成待转换源码。
+2. 现有Kotlin树为75个主源码+45个测试源码。此前清册中59+24为旧扫描数据，已更新；历史报告引用旧数值时应以本节新扫描为准。
+3. 原始`Party.cs`的30635循环未消费field11；协议类`CSTeamSettings.cs`虽定义PickFlag，但字段存在不等于原版服务器使用。Kotlin轮流拾取策略保留为移植行为，PickFlag兼容性缺口仍开放。
+4. 原始`DDropItem.cs`定义eligiblePickUpRoleIds等字段，但不能据字段定义推断原版服务器会填充或使用它们。Kotlin共享可见/指定领取机制需作为明确的服务端扩展记录。
+5. 归档中存在1个PFX、5个DB、4个DB-WAL、4个DB-SHM及27个LOG扩展名文件；本轮只登记元数据，不读取/发布其内容。
+6. 本轮尚未逐方法核对2148个源码候选；未列入映射表的文件不能标记为已转换。下一轮继续按项目拆分，优先完成ZxGame 150个业务源码的逐文件方法映射，再处理ZxProtocol 1985个协议源码。
+
+### 本轮缺口状态（持续追踪）
+
+- P1：2148个C#源码候选尚未完成逐文件/逐方法映射。
+- P1：Party.cs 30635 field11 PickFlag原版服务端行为缺少证据；当前Kotlin策略为移植扩展。
+- P1：共享掉落账本单字段4MB限制与超过5000条pending记录的极端容量边界尚未修复。
+- P1：掉落记录持久化失败时异常传播/内存回滚边界尚未完成故障注入验证。
+- P1：掉落记录保存、队伍游标保存、库存发奖分属多个事务，尚未形成单一原子提交；grantKey已保护背包重复发奖窗口，但生成/游标提交的完整恢复仍需测试。
+- P2：scene_302–306场景出生点/场景运行时接入尚未完成。
+- P2：DDropItem字段6/7/8/10/12及EligiblePickUpRoleIds原版运行时语义未确认。
+- P2：原始Combat.cs真实掉落算法为TODO，货币/固定奖励和其他击杀副作用仍需按真实证据扩展。

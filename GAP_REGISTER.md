@@ -1,6 +1,6 @@
 # Android 服务端移植缺口总清单
 
-最后更新：2026-12-19  
+最后更新：2026-12-20（全量 ZIP 与转换覆盖复核）  
 分支：`server-0.5.17-protocol-repair`
 
 ## 维护规则
@@ -812,3 +812,29 @@
 - 分支HEAD为 `e028abcbba491e8940b904fd989105eb6d908b77`。Actions CI run `50550530643` completed/success：协议合同回归、Web注册回归、完整单测、Debug APK构建、校验和及测试APK上传均成功。永久签名构建run `50550530632` completed/success，APK成功签名并发布到私有测试发布资产。该构建未创建公开Release，不将其标记为公开下载版本。
 - 原始源码ZIP复核：7044条目、7044唯一路径，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，ZIP testzip通过。
 - 尚未完成：实际客户端对掉落对象字段/动画的验收、队伍不同PickFlag模式的实机端到端验收、崩溃故障注入覆盖完整的“掉落账本创建—库存发奖—granted标记”窗口。不得把CI成功等同实机验收。
+
+
+## GAP-020 — 原始 C# 2148 个源码候选的逐文件/逐方法映射未完成
+
+- **C#依据**：用户源码归档全量盘点；项目路径分布为 ZxProtocol 1985、ZxGame 150、ZxUiShell 11、ZxGateway 1、ZxTools 1（已排除28个bin/obj生成C#文件）。
+- **Kotlin对应**：当前分支有75个主源码文件、45个测试文件；合并式架构的主要入口包括`GameTcpProtocolServer.kt`、`GameDatabase.kt`、各Catalog/Policy/Ledger及协议DTO。
+- **现状**：归档共7044条目、7044唯一路径、2176个C#文件；SHA256为`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。2148个非构建产物C#源码候选尚未全部形成逐文件/逐方法的Kotlin映射。现有转换台账只覆盖已处理批次，未登记文件不得推定已转换。
+- **本轮审计文件**：`SOURCE_CONVERSION_REGISTER.md`、`CONVERSION_LEDGER.md`；完整归档路径清单为`source_zip_inventory_2026-12-20.csv`（7044行）。
+- **状态**：未完成，P1。
+- **验收**：逐个记录C#路径、类型/方法/消息、依赖配置、Kotlin目标位置、转换状态和测试证据；每轮重新扫描归档并检测新增/删除文件。先完成ZxGame 150个业务源码，再逐批处理ZxProtocol 1985个协议源码。
+
+## GAP-021 — Party.cs 的 PickFlag 字段未在原版 30635 handler 中应用
+
+- **C#依据**：`源码/ZxGame/Party.cs` 30635；`源码/ZxProtocol/Messages/CSTeamSettings.cs` field11。
+- **证据**：Party.cs注释写明CSTeamSettings field11=PickFlag，但实际ParseAll循环只处理field1–4、8–10，没有field11分支；协议类只证明field11存在，不证明服务端实际使用。
+- **Kotlin对应**：`PartyLedger.kt`、`GameTcpProtocolServer.kt`，当前支持自由/轮流分配和持久化轮转游标。
+- **现状**：Kotlin策略是为了实现可用队伍共享掉落而加入的移植侧逻辑；目前没有原版服务端运行代码证明field11的0/1值及游标语义。原版本地化文案能说明“自由拾取/轮流拾取”的客户端文字，但不能替代服务器执行证据。
+- **状态**：待确认，P1。不得宣称PickFlag服务端语义已完整复刻；保留当前兼容行为并持续寻找客户端/配置/抓包证据。
+- **验收**：找到权威服务端实现或客户端真实请求/响应及行为证据；逐字段验证30635/30636设置回显、成员变化后的分配顺序、拾取权限。
+
+## 2026-12-20 本轮缺口更新：共享掉落持久化
+
+- **新增验证基线**：当前分支HEAD `bd54a956cb6999aea46709868c140b2c9a8f97b6`；ZIP SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- **游标推进修复**：提交`bd54a956`新增`peekNextLootRecipient`、`advanceLootCursor`、`rollbackLootCursor`；掉落记录成功保存后才提交轮转游标；增加回归测试。该提交尚不能关闭掉落/游标跨事务的全部故障恢复缺口。
+- **仍开放**：SharedDropLedger仍以单个`server_data(shared_drops)`值保存，数据库单字段上限4,000,000字符；超过该容量时`persistSharedDropLedger`会抛异常。还未改为分片/规范化表，也未完成保存失败时账本内存状态回滚与故障注入测试。
+- **仍开放**：掉落记录、PartyLedger游标和inventory_grants/背包发放不属于同一个SQLite事务。inventory grantKey能防止背包事务成功后granted标记未保存导致重复入包，但尚未验证掉落创建与游标提交之间所有崩溃点。

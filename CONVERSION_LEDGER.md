@@ -1702,3 +1702,14 @@ Kotlin修正：
 - 代码提交：`ccc4821a4ef93222bdaeba20738641ec773563d4`、`0ede07bbec4252f182029d442c531d4e8ac97ba1`、`9a242b1c956d9c7eee6ecf580bc7dcd9b60b8355`、`6ba7a04d`、`2c66ffbc45c23ca6927344d3c608c9436ed66bde`、`808e126450c737aec9c044d535e1a1527e9d1030`。
 - 验证：`9a242b1c` 的Android CI与签名APK workflow均成功；`6ba7a04d` 的签名APK workflow成功，但对应CI被后续提交取消；最新协议合同测试提交 `808e1264` 的CI/APK run需以其自身Actions最终状态为准。无原版APK真机验收。
 - 尚存边界：MailTimes原始字段注释为“今日帮邮已发次数”，源码中可见递增但未找到每日重置/次数限制实现，因此没有自行增加重置逻辑；帮派日志31646/31647事件contentId来源仍无证据；GM邮件入口仍未实现。
+
+
+## 2026-12-20：全量源码归档与Kotlin树覆盖复核
+
+- 归档完整盘点：7044条目、7044唯一路径、重复0、ZIP CRC检查通过；SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 归档C#文件2176，其中bin/obj生成文件28，非生成源码候选2148：ZxProtocol 1985、ZxGame 150、ZxUiShell 11、ZxGateway 1、ZxTools 1。归档不包含Kotlin/Java。
+- 当前GitHub分支Kotlin文件120：main 75、test 45；tracked C# 0。该数量不是转换率，逐文件映射尚未覆盖全部2148个源码候选，见`SOURCE_CONVERSION_REGISTER.md`和GAP-020。
+- 本轮生成7044行归档路径元数据CSV：`source_zip_inventory_2026-12-20.csv`。CSV只含路径、压缩/解压大小、扩展名、分类和处理方式，不含源码内容。
+- 重新核对怪物/掉落源文件：`ZxGame/Combat.cs`、`Scene.cs`、`Program.cs`、`Party.cs`，以及`CSTeamSettings.cs`、`DDropItem.cs`。映射与缺口详见SOURCE_CONVERSION_REGISTER本轮章节及GAP-021。
+- 重要更正：Party.cs 30635注释声明field11=PickFlag，但handler循环实际未应用field11；Kotlin自由/轮流拾取实现不能标记为已证明的原版服务器行为。
+- 最新代码提交`bd54a956cb6999aea46709868c140b2c9a8f97b6`：轮流拾取游标改为先peek、持久化掉落、再commit游标，保存游标失败回滚内存游标；新增PartyLedgerTest覆盖。该提交的自动化CI仍在运行时，签名APK workflow已成功（run 50554257916）；CI run 50554257978的协议回归与Web注册回归已通过，全量单测尚在运行，不得提前标记CI成功。
