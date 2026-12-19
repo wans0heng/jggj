@@ -149,7 +149,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         )
         db.execSQL(
             """CREATE TABLE role_inventory (
-                item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_id INTEGER NOT NULL,
                 role_id INTEGER NOT NULL,
                 bag_type INTEGER NOT NULL,
                 page_id INTEGER NOT NULL DEFAULT 0,
@@ -157,7 +157,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 item_count INTEGER NOT NULL,
                 quality INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
-                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                PRIMARY KEY(role_id, item_id)
             )"""
         )
         db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
@@ -420,7 +421,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             // incorrectly forced those rows into one stack. Rebuild without losing IDs.
             db.execSQL(
                 """CREATE TABLE role_inventory_v18 (
-                    item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    item_id INTEGER NOT NULL,
                     role_id INTEGER NOT NULL,
                     bag_type INTEGER NOT NULL,
                     page_id INTEGER NOT NULL DEFAULT 0,
@@ -428,7 +429,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     item_count INTEGER NOT NULL,
                     quality INTEGER NOT NULL DEFAULT 0,
                     updated_at INTEGER NOT NULL,
-                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                    PRIMARY KEY(role_id, item_id)
                 )"""
             )
             db.execSQL(
@@ -1395,10 +1397,15 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     put("item_count", nextCount)
                     put("quality", quality)
                     put("updated_at", now)
-                }, "item_id = ?", arrayOf(existing.first.toString()))
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
                 InventoryChange(InventoryItem(existing.first, itemSn, nextCount, bagType, pageId, quality), false)
             } else {
-                val id = db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                val id = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", id)
                     put("role_id", roleId)
                     put("bag_type", bagType)
                     put("page_id", pageId)
@@ -1437,13 +1444,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             if (item.count < count) return null
             val remaining = item.count - count
             val change = if (remaining == 0) {
-                db.delete("role_inventory", "item_id = ?", arrayOf(item.itemId.toString()))
+                db.delete("role_inventory", "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
                 InventoryChange(item.copy(count = 0), false, true)
             } else {
                 db.update("role_inventory", ContentValues().apply {
                     put("item_count", remaining)
                     put("updated_at", System.currentTimeMillis())
-                }, "item_id = ?", arrayOf(item.itemId.toString()))
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
                 InventoryChange(item.copy(count = remaining), false, false)
             }
             db.setTransactionSuccessful()
