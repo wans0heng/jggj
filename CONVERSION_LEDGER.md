@@ -1137,3 +1137,13 @@
 - Actions：Android Test Server CI run 50454032280；Build Android Test Server App run 50454032355（报告创建时尚未完成）。
 - 当前仓库未跟踪原始 .cs 文件，本轮未声称完成新的C#逐行对照。未执行真实登录、设备测试、APK安装或部署。
 - 报告：analysis/2026-12-19-temporary-username-password-uid-login-adaptation.md
+
+
+### 2026-12-19：UID绑定阻塞与CI构建复核
+- 复核 Android Test Server CI run 50454032280：head 09cfdaf6eaba04fc58cb7bfc245a490d9ace4abd 全部通过，包含协议契约回归、注册回归、全量单元测试、debug APK构建、校验和及artifact上传；artifact zx-server-0.5.21-ci-217 / 17295597999。
+- 复核 Android APK build run 50454042245：head 8f94de0b5ba531438a026eb3ba2b20b26bf9d35b 构建及永久签名、私有Release发布成功；Actions artifact上传因仓库额度用尽而跳过。Release元数据列出 testserver-v0.5.21 / zx.server0.5.21.apk（1,217,171 bytes），本轮未下载或安装APK。
+- 同一最新源码head的CI run 50454042222先前被并发取消，已重排队，报告时仍queued；因此不能把前一head的全量测试成功误写为最新head已通过。
+- UID绑定审计：registerWebAccount()写入 client_uid="web:"+username；网关验证密码后要求请求UID精确匹配数据库绑定值；TCP CSLogin field3也必须匹配短期一次性票据的账号UID。管理页面仍只读，没有可信UID绑定/管理员变更流程。
+- 结论：在可信绑定完成前，真实客户端UID不能登录；不得放宽UID匹配或让登录请求自行修改绑定。分支Git树没有跟踪原始.cs文件，未声称完成新一轮C#源码逐行对照。
+- 未进行真实登录、设备测试、APK安装或部署。
+- 报告：analysis/2026-12-19-uid-binding-blocker-and-build-verification-followup.md；报告提交：5b4441881c95970f8581ac6a9c11f797a0b4d817。
