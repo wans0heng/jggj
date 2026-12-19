@@ -542,9 +542,13 @@ class GameTcpProtocolServer(
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
                 val creatureSn = sceneMonsterSpawns.firstOrNull { it.spawnSn.toLong() == targetId }?.creatureSn
                 val defense = creatureSn?.let { SCENE_301_CREATURE_DEFENSE[it] } ?: 0
+                // Port Combat.cs attack = 15 base + EquipCombatBonus(attr 70).
+                // equipment_attributes.tsv stores the same panel key 70; sum all equipped items.
+                val equipmentAttack = EquipmentAttributeCatalog
+                    .bonus(context, database.listEquipment(roleId))[70] ?: 0f
                 // Formula 1003: max(minDamage, max(0, attack - defense + skillAttack)).
-                // Current Kotlin base attack is 15; equipment-derived attack bonuses remain a separate porting gap.
-                val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(15f - defense + skillAttack).toInt()))
+                val attack = 15f + equipmentAttack
+                val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(attack - defense + skillAttack).toInt()))
                 // Serialize concurrent hits from different players against the same world monster.
                 val transition = synchronized(monsterWorldLock) {
                     val hp = monsterHp[targetId] ?: return@synchronized null
