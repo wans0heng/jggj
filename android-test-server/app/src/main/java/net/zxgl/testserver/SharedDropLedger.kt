@@ -63,6 +63,12 @@ internal class SharedDropLedger private constructor(
     @Synchronized fun get(dropId: Long): DropRecord? = records[dropId]
     @Synchronized fun canAccess(dropId: Long, roleId: Long): Boolean =
         records[dropId]?.canAccess(roleId) == true
+
+    /** Only the killer can claim under the currently verified allocation policy. */
+    @Synchronized fun canClaim(dropId: Long, roleId: Long, hasPendingClaim: Boolean): Boolean {
+        val record = records[dropId] ?: return false
+        return hasPendingClaim && record.killerRoleId == roleId && record.canAccess(roleId)
+    }
     @Synchronized fun all(): List<DropRecord> = records.values.toList()
 
     @Synchronized fun encode(): String {
