@@ -386,7 +386,7 @@ class GameTcpProtocolServer(
             var currentXp = 0f
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
-            // All monster runtime state is session-local, matching C# Session.Mon / Session.Hp.
+            // Legacy per-session mirrors support packet/session bookkeeping only; SceneMonsterRuntime owns authoritative state.
             val monsterHp = ConcurrentHashMap<Long, Float>()
             val deadMonsterIds = ConcurrentHashMap.newKeySet<Long>()
             val monsterRespawnAt = ConcurrentHashMap<Long, Long>()
@@ -719,8 +719,11 @@ class GameTcpProtocolServer(
                             val id = spawn.spawnSn.toLong()
                             val sharedState = sceneMonsterRuntime.snapshot(currentSceneSn, id) ?: return@forEach
                             if (!sentMonsterIds.contains(id) || sharedState.dead) return@forEach
+                            // AI is advanced by exactly one of the sessions currently observing this monster.
+                            // Do not let an off-screen nearby role become the scheduler/target owner.
                             val targetPeer = onlinePeers.values.asSequence()
-                                .filter { it.sceneSn == currentSceneSn && !it.socket.isClosed }
+                                .filter { it.sceneSn == currentSceneSn && !it.socket.isClosed &&
+                                    onlineMonsterViews[it.roleId]?.contains(id) == true }
                                 .minByOrNull { peer ->
                                     val dx = peer.x - spawn.x; val dz = peer.z - spawn.z
                                     dx * dx + dz * dz
