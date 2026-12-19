@@ -155,14 +155,21 @@ class SharedDropLedgerTest {
         assertEquals(5000, ledger.all().size)
     }
 
-    @Test fun decodePreservesPendingDropsBeyondHistoryRetentionLimit() {
-        val ledger = SharedDropLedger.decode(null)
+    @Test fun decodePreservesLegacyPendingDropsBeyondHistoryRetentionLimit() {
+        val rows = org.json.JSONArray()
         repeat(5002) { i ->
-            ledger.create(i + 1L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), i.toLong())
+            rows.put(org.json.JSONObject()
+                .put("dropId", i + 1L).put("sceneSn", 301).put("spawnSn", 1L)
+                .put("itemSn", 203479).put("itemCount", 1).put("killerRoleId", 5L)
+                .put("teamId", 0L).put("pickFlag", 0)
+                .put("eligibleRoleIds", org.json.JSONArray().put(5L))
+                .put("createdAtMs", i.toLong()).put("assignedRoleId", 5L)
+                .put("granted", false))
         }
-        val restored = SharedDropLedger.decode(ledger.encode())
-        assertEquals(5000, restored.all().size)
+        val raw = org.json.JSONObject().put("nextId", 5003L).put("records", rows).toString()
+        val restored = SharedDropLedger.decode(raw)
+        assertEquals(5002, restored.all().size)
         assertNotNull(restored.get(1L))
-        assertNotNull(restored.get(5000L))
+        assertNotNull(restored.get(5002L))
     }
 }
