@@ -13,6 +13,20 @@ class SceneMonsterRuntimeTest {
     private fun spawn() = SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f)
 
     @Test
+    fun configuredCreatureHpIsUsedForSharedStateAndRespawn() {
+        val runtime = SceneMonsterRuntime()
+        val configured = SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f, 79f)
+        val initial = runtime.ensure(configured, 0L)
+        assertEquals(79f, initial.maxHp, 0f)
+        assertEquals(79f, initial.hp, 0f)
+        runtime.damage(301, 30102018L, 80f, 1_000L, 25_000L)
+        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L)
+        assertNotNull(respawn)
+        assertEquals(79f, respawn!!.maxHp, 0f)
+        assertEquals(79f, respawn.hp, 0f)
+    }
+
+    @Test
     fun twoObserversReadOneSharedHpAndDeathState() {
         val runtime = SceneMonsterRuntime()
         runtime.ensure(spawn(), 1_000L)
