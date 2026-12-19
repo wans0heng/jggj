@@ -35,6 +35,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             items.map { it.itemId }.distinct().size == items.size
         internal fun hasUniqueEquipmentSlots(items: List<EquippedItem>): Boolean =
             items.map { it.slotId }.distinct().size == items.size
+        internal fun isValidShopLimitSnapshot(roleId: Long, bought: Map<Int, Int>): Boolean =
+            roleId > 0L && bought.all { (goodsSn, count) -> goodsSn > 0 && count >= 0 }
         internal fun hasValidEquipmentSnapshot(roleId: Long, items: List<EquippedItem>): Boolean =
             roleId > 0L && items.all { it.roleId == roleId && it.itemId > 0L && it.slotId > 0 && it.itemSn > 0 } &&
                 hasUniqueEquipmentSlots(items)
@@ -1625,8 +1627,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         replaceIntRoleMap("role_magic", "magic_sn", "level", roleId, levels)
 
     /** C# RoleDb.SaveShopLimit parity: atomically replace the complete shop-limit map. */
-    fun replaceShopLimits(roleId: Long, bought: Map<Int, Int>): Boolean =
-        replaceIntRoleMap("role_shop_limit", "goods_sn", "bought", roleId, bought)
+    fun replaceShopLimits(roleId: Long, bought: Map<Int, Int>): Boolean {
+        if (!isValidShopLimitSnapshot(roleId, bought)) return false
+        return replaceIntRoleMap("role_shop_limit", "goods_sn", "bought", roleId, bought)
+    }
 
     private fun replaceIntRoleMap(
         table: String, keyColumn: String, valueColumn: String,
