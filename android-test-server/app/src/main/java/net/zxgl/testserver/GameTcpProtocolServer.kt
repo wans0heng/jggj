@@ -1449,11 +1449,11 @@ class GameTcpProtocolServer(
                 int32(3, roleData.characterSn)
                 int32(4, roleData.profession)
                 int32(5, roleData.level)
-                int64(6, 0)
                 if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
                 int64(14, roleData.lastLoginAt)
-                if (roleData.faceId != 0) int32(25, roleData.faceId)
-                if (roleData.hairId != 0) int32(26, roleData.hairId)
+                // Match legacy Build60001.Build30202 defaults while preserving saved customization.
+                int32(25, roleData.faceId.takeIf { it != 0 } ?: 10001)
+                int32(26, roleData.hairId.takeIf { it != 0 } ?: 10015)
                 if (roleData.deleteOverTime != 0L) int64(15, roleData.deleteOverTime)
             })
         }
