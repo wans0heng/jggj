@@ -983,3 +983,12 @@
 - 已在工作流安装 util-linux，通过 `script` 伪终端运行 Dumper 并送入换行，以满足末尾 ReadKey。
 - 诊断报告：`analysis/2026-12-19-il2cppdumper-readkey-pseudoterminal-fix.md`。
 - 修复提交：`d41fd4167e69983470c9a455a7f6ff911ed2d454`；验证 Run #50414960737 pending。
+
+
+### 2026-12-19：Dumper 已成功执行，符号文件路径需修正
+- Run #50415038702：APK 下载与 ARM64 提取成功；Il2CppDumper 在伪终端下 exit 0，日志确认 Metadata v27、IL2CPP v27.1、CodeRegistration `0x323f3a8`、MetadataRegistration `0x3240820`，并完成 Dumping / Generate struct / Generate dummy dll。
+- 本轮失败点已从 ReadKey 转移为分析脚本错误地假设输出位于 `output/dump.cs`；实际命令将输出目录指定为 `output/dump`，脚本未递归定位生成文件。
+- 已修正为在 `output/dump` 内递归查找 `dump.cs` / `Dump.cs`，并在找不到时列出生成文件路径与大小用于诊断。
+- 修复提交：`78eae41239c83a8c7724a8b0350044609bec9773`；触发的新运行见该提交的 Actions push run。
+- Dumper 日志同时出现 `ERROR: This file may be protected.` 警告；虽仍生成 dump 输出，需将其视为可能受保护/不完整的分析结果，后续须核对目标 RVA 和类定义是否确实出现在符号文件中。
+- 当前没有已确认的 AssetMod 托管字段/方法名；未构建APK、未部署、未进行登录测试。
