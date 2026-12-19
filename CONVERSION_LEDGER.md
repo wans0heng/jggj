@@ -1611,3 +1611,12 @@ Kotlin修正：
 - 兼容原 C# `UnionBookState` JSON PascalCase、数值 Members 数组、Positions 字典；保留未移植字段。
 - feature分支APK编译通过；完整单元测试及客户端协议回放待验收。
 
+
+
+## 2026-12-20：UnionAuction.cs 领域账本移植
+
+- 从 `feature/union-auction-ledger` 审查并移入 `UnionAuctionLedger.kt` 与 `UnionAuctionLedgerTest.kt`。
+- 代码提交：`b5934b1615d091dbebef50311a2730edbb39b7d1`；测试提交：`933f08ef0761d2686c8ad273be1844a8758a28fc`。
+- 转换规则覆盖：价格加价档位、竞拍人版本冲突码7、自竞价码6、1106余额不足、最多同时竞拍两件、旧领先者退款指令、竞价后20分钟截止、未竞拍标的4320分钟过期、JSON快照。
+- 尚未转换：数据库持久化、1106帮贡扣除/退款原子事务、31668–31671 TCP handler、到期邮件发货及幂等。当前为领域层移植，不是端到端功能。
+- 本轮CI尚未运行完成；不标记测试通过。
