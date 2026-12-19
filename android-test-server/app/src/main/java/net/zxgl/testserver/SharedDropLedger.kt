@@ -62,8 +62,12 @@ internal class SharedDropLedger private constructor(
             killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L),
             assignedRoleId, false, itemQuality.coerceIn(0, 5), overlap.coerceAtLeast(1),
             dropX, dropY, dropZ)
+        // Never evict an ungranted drop: doing so would permanently lose a pending reward.
+        if (records.size >= MAX_RECORDS) {
+            val completedId = records.values.firstOrNull { it.granted }?.dropId ?: return null
+            records.remove(completedId)
+        }
         records[requestedId] = record
-        while (records.size > MAX_RECORDS) records.remove(records.keys.first())
         nextId = maxOf(nextId, requestedId + 1L)
         return record
     }
@@ -155,9 +159,12 @@ internal class SharedDropLedger private constructor(
                         records[record.dropId] = record
                     }
                 }
-                val bounded = linkedMapOf<Long, DropRecord>()
-                records.values.toList().takeLast(MAX_RECORDS).forEach { bounded[it.dropId] = it }
-                SharedDropLedger(bounded, maxOf(root.optLong("nextId", 1L), (bounded.keys.maxOrNull() ?: 0L) + 1L))
+                // Preserve every pending reward on restart; prune only completed history.
+                while (records.size > MAX_RECORDS) {
+                    val completedId = records.values.firstOrNull { it.granted }?.dropId ?: break
+                    records.remove(completedId)
+                }
+                SharedDropLedger(records, maxOf(root.optLong("nextId", 1L), (records.keys.maxOrNull() ?: 0L) + 1L))
             } catch (_: Exception) {
                 SharedDropLedger(linkedMapOf(), 1L)
             }

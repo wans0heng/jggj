@@ -129,14 +129,40 @@ class SharedDropLedgerTest {
         assertTrue(restored.canClaim(77, 11))
     }
 
-    @Test fun corruptStorageSafelyStartsEmptyAndHistoryIsBounded() {
+    @Test fun corruptStorageSafelyStartsEmptyAndPendingDropsAreNeverEvicted() {
         assertTrue(SharedDropLedger.decode("{broken").all().isEmpty())
+        val ledger = SharedDropLedger.decode(null)
+        repeat(5000) { i ->
+            assertNotNull(ledger.create(i + 1L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), i.toLong()))
+        }
+        assertNull(ledger.create(5001L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 5001L))
+        assertEquals(5000, ledger.all().size)
+        assertNotNull(ledger.get(1L))
+        assertNotNull(ledger.get(5000L))
+    }
+
+    @Test fun completedHistoryIsPrunedBeforeAnyPendingDrop() {
+        val ledger = SharedDropLedger.decode(null)
+        ledger.create(1L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 1L)
+        ledger.markGranted(1L)
+        repeat(4999) { i ->
+            assertNotNull(ledger.create(i + 2L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), i + 2L))
+        }
+        assertNotNull(ledger.create(5001L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 5001L))
+        assertNull(ledger.get(1L))
+        assertNotNull(ledger.get(2L))
+        assertNotNull(ledger.get(5001L))
+        assertEquals(5000, ledger.all().size)
+    }
+
+    @Test fun decodePreservesPendingDropsBeyondHistoryRetentionLimit() {
         val ledger = SharedDropLedger.decode(null)
         repeat(5002) { i ->
             ledger.create(i + 1L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), i.toLong())
         }
-        assertEquals(5000, ledger.all().size)
-        assertNull(ledger.get(1L))
-        assertNotNull(ledger.get(5002L))
+        val restored = SharedDropLedger.decode(ledger.encode())
+        assertEquals(5000, restored.all().size)
+        assertNotNull(restored.get(1L))
+        assertNotNull(restored.get(5000L))
     }
 }
