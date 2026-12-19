@@ -1395,3 +1395,12 @@
 - 装备属性key 10已用于升级最大生命值；其他属性key尚未与旧Combat.cs攻击/防御公式建立可靠映射，因此未猜测攻击属性或擅自改伤害。
 - 结论：目前无法安全实现真实加权掉落及旧版完整攻防公式，必须先获得Creature.drop/Award/AwardRand配置与Combat.cs公式证据。保留现有fallback并明确标记缺口。
 - 报告：analysis/2026-12-19-combat-drop-evidence-audit.md（提交 d68888e61df92cdf2ecc108d0998bf9276b0e934）。
+
+
+## 2026-12-19：怪物视野初始化与击杀状态原子化
+
+- 修复玩家刷新怪物视野时的竞态：此前先读取死亡标记、再 putIfAbsent 初始化共享血量，可能在其他玩家刚完成击杀后重新创建已死亡怪物的HP。
+- 现将共享死亡标记检查与HP初始化合并到 monsterWorldLock 内；只有锁内确认仍存活的怪物才进入该连接的进入视野列表。
+- 代码提交：95cce8a6983c1d3c4a6375be170cad765427e8b8。
+- 分析报告：analysis/2026-12-19-atomic-monster-visibility-init.md（提交 45fd87d21cf333018086cf2f6e73aff7bcc77828）。
+- 验证边界：上一版 5a3af1b 的 Android CI 与签名APK构建已成功；本次修复等待新一轮CI/构建，尚无双客户端真机验证。
