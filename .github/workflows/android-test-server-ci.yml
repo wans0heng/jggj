@@ -42,11 +42,35 @@ jobs:
 
       - name: Run web registration regression tests
         working-directory: android-test-server
-        run: gradle --no-daemon :app:testDebugUnitTest --tests "net.zxgl.testserver.RegistrationWebTest"
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:testDebugUnitTest --tests "net.zxgl.testserver.RegistrationWebTest"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Regression test dependency/build attempt $attempt failed; retrying after Maven Central cooldown."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
 
       - name: Run full unit test suite
         working-directory: android-test-server
-        run: gradle --no-daemon :app:testDebugUnitTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Unit test dependency/build attempt $attempt failed; retrying after Maven Central cooldown."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
 
       - name: Build debug APK
         working-directory: android-test-server
