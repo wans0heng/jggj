@@ -41,7 +41,7 @@ internal class PartyLedger private constructor(
         if (existing != null) teams.remove(existing)
         val team = Team(nextId++, roleId, goalSn, minLevel.coerceAtLeast(1),
             maxLevel.coerceAtLeast(minLevel.coerceAtLeast(1)), name.take(32).ifBlank { "队伍" },
-            mutableListOf(roleId), mutableListOf())
+            "", false, false, false, mutableListOf(roleId), mutableListOf())
         teams.add(team)
         return team.copyDeep()
     }
