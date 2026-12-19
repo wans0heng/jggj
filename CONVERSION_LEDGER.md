@@ -1312,3 +1312,14 @@
 - 实施报告：`analysis/2026-12-19-passwordless-legacy-http-guest-login-implementation.md`，提交 `75ba17b4`。
 - 安全边界：该免密账号是运行 Android 测试服务端 App 的本机设备身份，适用于当前 localhost 测试配置；不能作为公网多用户生产认证。TCP CSLogin 仍处于明确的免票据测试模式。
 - 最终 CI run `50461079599` 与签名 APK run `50461079603` 在记录时仍待执行；未进行设备安装、HTTP/TCP真机登录或进入游戏验证。
+
+
+### 构建验证补记（2026-12-19）
+
+- Android CI：run `50461079599`，结论 `success`。协议契约回归、网页注册回归、完整单元测试、Debug APK 构建和上传步骤均成功。
+- 签名 APK workflow：run `50461079603`，结论 `success`。永久签名步骤、APK构建、版本文件命名及私有测试 Release 上传均成功。
+- Release `testserver-v0.5.21` 已被本次构建更新，资产仍为 `zx.server0.5.21.apk`（1,224,011 bytes）及 `SHA256SUMS.txt`。
+- CI artifact：`zx-server-0.5.21-ci-251`，ZIP SHA-256 `2b27e98072a1e79e99fd61f9e51096ffe3fd095d96e73cc9347c75f78fc126d3`。
+- APK下载地址：https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.21/zx.server0.5.21.apk
+- Release页：https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.21
+- 仍未完成真机安装及端到端 HTTP→roleList→TCP→进入游戏验证；构建成功不等于登录实测成功。
