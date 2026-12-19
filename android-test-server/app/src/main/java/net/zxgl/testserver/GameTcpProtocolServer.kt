@@ -120,6 +120,15 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
         private const val CS_SHOP_BUY = 30361
+        private const val CS_SECURITIES_DEPOSIT = 39101
+        private const val CS_SECURITIES_WITHDRAW = 39103
+        private const val CS_SECURITIES_SET_PASSWORD = 39105
+        private const val CS_SECURITIES_UNLOCK = 39107
+        private const val CS_SECURITIES_INFO = 39109
+        private const val CS_SECURITIES_PLACE_ORDER = 39111
+        private const val CS_SECURITIES_CANCEL_ORDER = 39113
+        private const val CS_SECURITIES_REFRESH_ORDER = 39115
+        private const val CS_SECURITIES_ORDER_RECORDS = 39117
         private const val CS_EXCHANGE_MONEY = 30020
         private const val CS_NPC_SHOP_RESTORE = 30336
         private const val CS_NPC_SHOP_SALE = 30343
@@ -248,6 +257,7 @@ class GameTcpProtocolServer(
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
+    private val securitiesTradeLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
     private val dropIdSequence = AtomicLong(1_000_000L)
@@ -1250,6 +1260,139 @@ class GameTcpProtocolServer(
                                 } else {
                                     ServerLog.add(context, "NPC赎回拒绝：roleId=$roleId itemId=$itemId count=$count")
                                 }
+                            }
+                        }
+                        CS_SECURITIES_DEPOSIT, CS_SECURITIES_WITHDRAW -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("证券资金操作前尚未登录角色")
+                            synchronized(securitiesTradeLock) {
+                                val requests = Proto.readRepeatedBytesField(payload, 1).map { block ->
+                                    SecuritiesFundsRequest(
+                                        (Proto.readVarintField(block, 1) ?: 0L).toInt(),
+                                        Proto.readVarintField(block, 2) ?: 0L
+                                    )
+                                }
+                                val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                val params = SecuritiesTradeParams()
+                                val currencies = database.getRoleCurrencies(roleId)
+                                val result = if (messageId == CS_SECURITIES_DEPOSIT) {
+                                    ledger.deposit(roleId, currentLevel, requests, currencies, params)
+                                } else {
+                                    ledger.withdraw(roleId, currentLevel, requests, params)
+                                }
+                                val deltas = if (messageId == CS_SECURITIES_DEPOSIT)
+                                    result.spend.mapValues { -it.value } else result.grant
+                                val committed = if (result.errorCode == 0)
+                                    database.commitSecuritiesTrade(roleId, ledger.encode(), deltas) else null
+                                val error = if (result.errorCode != 0 || committed == null) 1 else 0
+                                val balances = if (error == 0) committed!! else emptyMap()
+                                val finalLedger = if (error == 0) result else {
+                                    val persisted = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                    val a = persisted.account(roleId)
+                                    SecuritiesFundsResult(1, a.silverIngots, a.copperAmount)
+                                }
+                                val replyId = if (messageId == CS_SECURITIES_DEPOSIT) 39102 else 39104
+                                send(output, replyId, Proto.message {
+                                    if (error == 0) {
+                                        int32Array(1, emptyList())
+                                        requests.groupBy { it.moneyType }.forEach { (type, rows) ->
+                                            val count = rows.sumOf { it.count }
+                                            bytes(1, Proto.message { int32(1, type); int64(2, count) })
+                                        }
+                                    } else {
+                                        val a = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade")).account(roleId)
+                                        bytes(1, Proto.message { int32(1, 1101); int64(2, a.silverIngots) })
+                                        bytes(1, Proto.message { int32(1, 1103); int64(2, a.copperAmount) })
+                                    }
+                                    int32(2, error)
+                                })
+                                if (error == 0) balances.forEach { (type, amount) ->
+                                    send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(type, amount))
+                                }
+                            }
+                        }
+                        CS_SECURITIES_SET_PASSWORD -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("设置证券密码前尚未登录角色")
+                            synchronized(securitiesTradeLock) {
+                                val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                val error = ledger.setPassword(roleId, Proto.readStringField(payload, 1).orEmpty(), SecuritiesTradeParams())
+                                if (error == 0 && !database.commitSecuritiesTrade(roleId, ledger.encode(), emptyMap()).let { it != null }) {
+                                    send(output, 39106, Proto.message { int32(1, 1) })
+                                } else send(output, 39106, Proto.message { int32(1, error) })
+                            }
+                        }
+                        CS_SECURITIES_UNLOCK -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("解锁证券账户前尚未登录角色")
+                            synchronized(securitiesTradeLock) {
+                                val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                val noPassword = (Proto.readVarintField(payload, 2) ?: 0L) != 0L
+                                val (flag, error) = ledger.unlock(roleId, Proto.readStringField(payload, 1).orEmpty(), noPassword)
+                                val committed = error == 0 && database.commitSecuritiesTrade(roleId, ledger.encode(), emptyMap()) != null
+                                send(output, 39108, Proto.message {
+                                    bool(1, if (committed) flag else false)
+                                    int32(2, if (committed) 0 else 1)
+                                })
+                            }
+                        }
+                        CS_SECURITIES_INFO, CS_SECURITIES_REFRESH_ORDER -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询证券盘口前尚未登录角色")
+                            synchronized(securitiesTradeLock) {
+                                val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                val account = ledger.account(roleId)
+                                val replyId = if (messageId == CS_SECURITIES_INFO) 39110 else 39116
+                                send(output, replyId, Proto.message {
+                                    ledger.depth(1, 8).forEach { row ->
+                                        bytes(1, Proto.message { int32(1, row.price); int32(2, row.amount) })
+                                    }
+                                    ledger.depth(2, 8).forEach { row ->
+                                        bytes(2, Proto.message { int32(1, row.price); int32(2, row.amount) })
+                                    }
+                                    int64(3, account.copperAmount)
+                                    int64(4, account.silverIngots)
+                                    if (messageId == CS_SECURITIES_INFO) bool(5, account.password.isNotEmpty())
+                                    bool(if (messageId == CS_SECURITIES_INFO) 6 else 5, account.pwdUnlocked)
+                                    int32(if (messageId == CS_SECURITIES_INFO) 7 else 6, 0)
+                                })
+                            }
+                        }
+                        CS_SECURITIES_PLACE_ORDER, CS_SECURITIES_CANCEL_ORDER -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("证券挂单操作前尚未登录角色")
+                            synchronized(securitiesTradeLock) {
+                                val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                val result = if (messageId == CS_SECURITIES_PLACE_ORDER) {
+                                    ledger.placeOrder(roleId,
+                                        (Proto.readVarintField(payload, 1) ?: 0L).toInt(),
+                                        (Proto.readVarintField(payload, 2) ?: 0L).toInt(),
+                                        (Proto.readVarintField(payload, 3) ?: 0L).toInt(),
+                                        System.currentTimeMillis() / 1000L, SecuritiesTradeParams())
+                                } else {
+                                    ledger.cancelOrder(roleId, Proto.readVarintField(payload, 1) ?: 0L)
+                                }
+                                val committed = result.errorCode == 0 &&
+                                    database.commitSecuritiesTrade(roleId, ledger.encode(), emptyMap()) != null
+                                val a = if (committed) ledger.account(roleId)
+                                    else SecuritiesTradeLedger.decode(database.loadServerData("securities_trade")).account(roleId)
+                                val replyId = if (messageId == CS_SECURITIES_PLACE_ORDER) 39112 else 39114
+                                send(output, replyId, Proto.message {
+                                    int64(1, a.copperAmount); int64(2, a.silverIngots)
+                                    int32(3, if (committed) 0 else 1)
+                                })
+                            }
+                        }
+                        CS_SECURITIES_ORDER_RECORDS -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询证券订单记录前尚未登录角色")
+                            synchronized(securitiesTradeLock) {
+                                val ledger = SecuritiesTradeLedger.decode(database.loadServerData("securities_trade"))
+                                send(output, 39118, Proto.message {
+                                    ledger.operationRecords(roleId, System.currentTimeMillis() / 1000L,
+                                        SecuritiesTradeParams().recordTimeSeconds).forEach { row ->
+                                        bytes(1, Proto.message {
+                                            int64(1, row.orderId); int32(2, row.orderType)
+                                            int32(3, row.amount); int32(4, row.price)
+                                            int32(5, row.status); int64(6, row.happenTime)
+                                        })
+                                    }
+                                    int32(3, 0)
+                                })
                             }
                         }
                         CS_EXCHANGE_MONEY -> {
@@ -2801,6 +2944,30 @@ class GameTcpProtocolServer(
          * unpacked wire-type 0 and packed wire-type 2. The original client
          * generated readers explicitly accept both forms for equipment lists.
          */
+        fun readRepeatedBytesField(data: ByteArray, wanted: Int): List<ByteArray> {
+            val values = mutableListOf<ByteArray>()
+            var p = 0
+            while (p < data.size) {
+                val (tag, next) = readVarint(data, p); p = next
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> p = readVarint(data, p).second
+                    1 -> p += 8
+                    2 -> {
+                        val (len, afterLen) = readVarint(data, p); p = afterLen
+                        val n = len.toInt()
+                        if (n < 0 || p + n > data.size) throw IllegalArgumentException("protobuf repeated bytes 截断")
+                        if (field == wanted) values += data.copyOfRange(p, p + n)
+                        p += n
+                    }
+                    5 -> p += 4
+                    else -> throw IllegalArgumentException("protobuf wire type 非法")
+                }
+                if (p > data.size) throw IllegalArgumentException("protobuf 字段截断")
+            }
+            return values
+        }
+
         fun readRepeatedInt64Field(data: ByteArray, wanted: Int): List<Long> =
             readRepeatedIntegerField(data, wanted)
 
