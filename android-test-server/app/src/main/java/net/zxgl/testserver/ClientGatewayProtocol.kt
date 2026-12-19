@@ -31,18 +31,34 @@ object ClientGatewayProtocol {
         val path = endpoint(session.uri)
         if (path == "/login") {
             if (session.method == NanoHTTPD.Method.GET) {
+                // The stock client uses a GET UID handoff. Log only parameter names,
+                // UID length and token presence; never write UID or SDK token values.
+                val rawUid = session.parameters["uid"]?.singleOrNull()
+                val queryKeys = session.parameters.keys.sorted().joinToString(",")
+                val tokenPresent = !session.parameters["token"].orEmpty().singleOrNull().isNullOrBlank()
+                ServerLog.add(
+                    context,
+                    "网关 GET 登录请求 queryKeys=$queryKeys uidLength=${rawUid?.length ?: 0} tokenPresent=$tokenPresent"
+                )
                 return try {
                     val uid = parseUidOnlyLoginParameters(session.parameters)
                     val db = GameDatabase(context)
                     try {
                         val account = db.findActiveAccountByUid(uid)
-                            ?: return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
-                        ServerLog.add(context, "网关 UID 免票据登录成功 accountId=" + account.id)
+                        if (account == null) {
+                            ServerLog.add(context, "网关 GET UID 登录失败 ret=1 accountFound=false")
+                            return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
+                        }
+                        ServerLog.add(context, "网关 GET UID 免票据登录成功 ret=0 accountId=" + account.id)
                         json(NanoHTTPD.Response.Status.OK, loginResponse(account.uid))
                     } finally {
                         db.close()
                     }
                 } catch (e: IllegalArgumentException) {
+                    ServerLog.add(
+                        context,
+                        "网关 GET 登录参数拒绝 ret=400 uidLength=${rawUid?.length ?: 0} reason=${e.message ?: "invalid"}"
+                    )
                     json(NanoHTTPD.Response.Status.BAD_REQUEST,
                         JSONObject().put("ret", 400).put("errMsg", e.message ?: "登录请求无效"))
                 } catch (e: Exception) {
