@@ -1404,3 +1404,13 @@
 - 代码提交：95cce8a6983c1d3c4a6375be170cad765427e8b8。
 - 分析报告：analysis/2026-12-19-atomic-monster-visibility-init.md（提交 45fd87d21cf333018086cf2f6e73aff7bcc77828）。
 - 验证边界：上一版 5a3af1b 的 Android CI 与签名APK构建已成功；本次修复等待新一轮CI/构建，尚无双客户端真机验证。
+
+
+## 2026-12-19：同屏玩家怪物视野集合同步
+
+- 修复怪物死亡广播只清理击杀者 sentMonsterIds、其他玩家仍保留陈旧怪物ID的问题；该问题可能导致玩家离开再进入场景范围时无法重新收到怪物进入视野包。
+- 新增 onlineMonsterViews，按在线角色登记TCP连接实际使用的并发视野集合；怪物离开视野广播同步移除ID，重生进入视野广播同步添加ID。
+- 角色断线只清理当前会话对应的视野注册，服务端停止时清空注册表。
+- 代码提交：1a3ba8ec814fcb6b8ff8974fe1e44045bbf8626e、a411e997a1e88fcd23ce84647b9a5731b0754390。
+- 报告：analysis/2026-12-19-peer-monster-visibility-membership.md。
+- 验证边界：等待本次提交CI与APK构建；尚无双客户端移动离开/返回及怪物重生真机测试。
