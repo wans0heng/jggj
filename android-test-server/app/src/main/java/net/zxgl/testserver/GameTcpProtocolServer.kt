@@ -814,6 +814,22 @@ class GameTcpProtocolServer(
                         continue
                     }
                     when (messageId) {
+                        31233 -> {
+                            // Source SocialQuery.cs: 31233 f1=humanId; 31234 f1=teamId, f2=unionId, f3=humanId.
+                            val humanId = Proto.readVarintField(payload, 1) ?: 0L
+                            val teamId = if (humanId > 0L) synchronized(partyLedgerLock) {
+                                partyLedger.teamFor(humanId)?.id ?: 0L
+                            } else 0L
+                            val unionId = if (humanId > 0L) synchronized(unionMembershipLock) {
+                                UnionMembershipLedger.decode(database.loadServerData("unions")).unionOf(humanId)?.id ?: 0L
+                            } else 0L
+                            send(output, 31234, Proto.message {
+                                int64(1, teamId)
+                                int64(2, unionId)
+                                int64(3, humanId)
+                            })
+                            ServerLog.add(context, "社交基础信息查询：humanId=$humanId teamId=$teamId unionId=$unionId")
+                        }
                         CS_LOGIN -> {
                             // Local passwordless test mode: use the same installation-bound
                             // guest account selected by HTTP /login. Do not trust the SDK UID
