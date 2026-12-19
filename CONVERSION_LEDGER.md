@@ -1596,3 +1596,10 @@ Kotlin修正：
 - 新增 `SecuritiesTradeLedger.kt` 与对应单元测试，完成核心账本规则和JSON快照。
 - 严格遵循原始服务端边界：不自动撮合、不生成虚构成交、不执行无证据的超时结算。
 - 目前尚未接入 TCP dispatcher 与 SQLite/角色货币事务，后续仍需完成运行时闭环。
+
+
+## 2026-12-19 — SecuritiesTrade.cs 运行时接线
+- `GameTcpProtocolServer.kt` 已接入39101–39118完整请求分支及对应SC响应：存取款、密码/解锁、证券总览、挂单/撤单、盘口刷新和订单记录。
+- `GameDatabase.commitSecuritiesTrade` 在单个SQLite事务中同时写入 `server_data(securities_trade)` 与角色货币余额delta，保证存款扣款/证券入账、取款证券扣减/角色入账原子提交；失败回滚。
+- 通过证券专用锁保护服务端全局账本读改写，避免并发覆盖。
+- 状态：运行时接线代码已提交；本轮最新HEAD CI仍需完成，且尚未完成原版APK真实协议回放。成交记录保持空，不实现无源码依据的撮合/超时结算。
