@@ -46,6 +46,18 @@ private val LEVEL_EXP_THRESHOLDS = longArrayOf(
 )
 private fun expForLevel(level: Int): Long = if (level in LEVEL_EXP_THRESHOLDS.indices && LEVEL_EXP_THRESHOLDS[level] > 0L) LEVEL_EXP_THRESHOLDS[level] else 1_000_000L
 
+// Defense (attribute 90 / value-id 91) decoded from the original
+// conf_Creature.attrSn -> conf_CreatureCommonAttr attr1..attr40 tables.
+// These are the 28 non-NPC creature templates present in original scene_301.tsv.
+private val SCENE_301_CREATURE_DEFENSE = mapOf(
+    21001 to 11, 21002 to 14, 21003 to 21, 21004 to 21, 21005 to 21,
+    21006 to 28, 21007 to 28, 21008 to 28, 21009 to 11, 21010 to 14,
+    21011 to 21, 21012 to 28, 21013 to 21, 21014 to 28, 21015 to 28,
+    21016 to 21, 21017 to 14, 21101 to 14, 21102 to 21, 21103 to 28,
+    21104 to 16, 21105 to 23, 21106 to 36, 21107 to 14, 21108 to 21,
+    21109 to 28, 21110 to 52, 21111 to 21
+)
+
 private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
 
 private data class OnlinePeerState(
@@ -528,7 +540,11 @@ class GameTcpProtocolServer(
 
                 val skillAttack = magicConf?.skillAttack ?: 0f
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
-                val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(15f + skillAttack).toInt()))
+                val creatureSn = sceneMonsterSpawns.firstOrNull { it.spawnSn.toLong() == targetId }?.creatureSn
+                val defense = creatureSn?.let { SCENE_301_CREATURE_DEFENSE[it] } ?: 0
+                // Formula 1003: max(minDamage, max(0, attack - defense + skillAttack)).
+                // Current verified base attack is 15; equipment bonuses are handled separately as they are ported.
+                val damage = maxOf(minDamage, maxOf(0, kotlin.math.round(15f - defense + skillAttack).toInt()))
                 // Serialize concurrent hits from different players against the same world monster.
                 val transition = synchronized(monsterWorldLock) {
                     val hp = monsterHp[targetId] ?: return@synchronized null
