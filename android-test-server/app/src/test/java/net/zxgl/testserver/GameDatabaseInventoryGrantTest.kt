@@ -46,8 +46,11 @@ class GameDatabaseInventoryGrantTest {
                VALUES(?, 1, ?, 1001, 1001, 1, 1)""",
             arrayOf(accountId, name)
         )
-        return db.rawQuery("SELECT last_insert_rowid()", null).use {
-            it.moveToFirst()
+        return db.rawQuery(
+            "SELECT role_id FROM roles WHERE account_id = ? AND role_name = ? LIMIT 1",
+            arrayOf(accountId.toString(), name)
+        ).use {
+            check(it.moveToFirst()) { "test role was not inserted" }
             it.getLong(0)
         }
     }
