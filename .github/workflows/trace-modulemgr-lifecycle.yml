@@ -106,6 +106,7 @@ jobs:
             end="${rest##*:}"
             llvm-objdump -d --demangle --start-address="$start" --stop-address="$end" work/libil2cpp.so > "output/$name.txt"
           done
+          strings -a work/libil2cpp.so | grep -Ei 'ILProject|\\.dll|\\.pdb|assetbundle|asset_bundle|hot.?update|script_lib' | sort -u > output/ilruntime-related-strings.txt || true
           for f in output/*.txt; do
             echo "===== $f ====="
             cat "$f"
