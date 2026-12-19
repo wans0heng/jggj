@@ -1539,4 +1539,4 @@ Kotlin修正：
 - GameTcpProtocolServer.kt 接入30361购买、30381限购查询。成功路径发30344货币更新、30001物品变化、30363限购同步，再回30362；错误码按C#映射：1无效商品/数量、2余额不足、3限购/堆叠上限、4等级不足。
 - GameDatabase.purchaseShopGoods 将余额扣除、背包堆叠/新增、限购次数更新放进一个SQLite事务；避免旧式分步写入造成扣款后未发货。replaceShopLimits 输入校验已统一。
 - 测试：ShopGoodsCatalogTest、ShopLimitSemanticsTest；本次最新CI/签名APK尚待结果。未进行原版客户端真实购买回放。
-- 未覆盖：bind 标记尚未映射到Kotlin库存字段；30343 NPC出售及Shop.cs其余交易/摆摊/拍卖case未转换。本批不代表整个Shop.cs完成。
+- 未覆盖：30343 NPC出售及Shop.cs其余交易/摆摊/拍卖case未转换。原版HandleShopBuy虽读取bind列，但实际GiveItem链未消费该值，当前不作为购买逻辑缺口。本批不代表整个Shop.cs完成。
