@@ -57,6 +57,12 @@ internal object SourceProtocolContract {
         Message(30208, "SCCharacterLogin", "ZxProtocol/Messages/SCCharacterLogin.cs", listOf(
             v(1, "result"), v(2, "banEndTime"), v(3, "serverTimeZone")
         )),
+        Message(30020, "CSExchangeMoney", "ZxProtocol/Messages/CSExchangeMoney.cs", listOf(
+            v(1, "sn"), v(2, "times"), v(3, "sequence")
+        )),
+        Message(30021, "SCExchangeMoney", "ZxProtocol/Messages/SCExchangeMoney.cs", listOf(
+            v(1, "result"), v(2, "sequence"), v(3, "sn"), v(4, "times")
+        )),
         Message(61001, "CSMagicCast", "ZxProtocol/Messages/CSMagicCast.cs", listOf(
             v(1, "magicSn"), m(2, "magicTarget", "DMagciTarget"),
             m(3, "casterDirection", "DVector3"), v(4, "actualMagicSn"),
