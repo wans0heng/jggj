@@ -28,7 +28,7 @@ class ClientGatewayLoginParametersTest {
     }
 
     @Test
-    fun requiresUsernamePasswordAndUid() {
+    fun acceptsUsernamePasswordWithoutUidAndOptionalLegacyUid() {
         val parsed = ClientGatewayProtocol.parseLoginParameters(
             mapOf(
                 "username" to listOf("player_01"),
@@ -39,14 +39,22 @@ class ClientGatewayLoginParametersTest {
         assertEquals("player_01", parsed["username"])
         assertEquals("correct#123", parsed["password"])
         assertEquals("123456", parsed["uid"])
+
+        val stockClient = ClientGatewayProtocol.parseLoginParameters(
+            mapOf("username" to listOf("player_01"), "password" to listOf("correct#123"))
+        )
+        assertEquals("player_01", stockClient["username"])
+        assertEquals("correct#123", stockClient["password"])
+        assertEquals(null, stockClient["uid"])
     }
 
     @Test
-    fun rejectsMissingUidUnknownFieldsAndDuplicateUid() {
+    fun rejectsMissingCredentialsUnknownFieldsAndDuplicateUid() {
         assertThrows(IllegalArgumentException::class.java) {
-            ClientGatewayProtocol.parseLoginParameters(
-                mapOf("username" to listOf("player_01"), "password" to listOf("correct#123"))
-            )
+            ClientGatewayProtocol.parseLoginParameters(mapOf("username" to listOf("player_01")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ClientGatewayProtocol.parseLoginParameters(mapOf("password" to listOf("correct#123")))
         }
         assertThrows(IllegalArgumentException::class.java) {
             ClientGatewayProtocol.parseLoginParameters(
