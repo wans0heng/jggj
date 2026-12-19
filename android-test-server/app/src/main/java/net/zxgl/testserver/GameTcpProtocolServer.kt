@@ -1970,14 +1970,14 @@ class GameTcpProtocolServer(
 
     private fun handleUnionMessage(messageId: Int, payload: ByteArray, roleId: Long, output: OutputStream) {
         synchronized(unionMembershipLock) {
-            var ledger = UnionMembershipLedger.decode(database.loadServerData("unions"))
+            var ledger = UnionMembershipLedger.decode(\n                database.loadServerData("unions"),\n                (database.loadServerData("union_id")?.toLongOrNull() ?: 0L) + 1L\n            )
             when (messageId) {
                 31601 -> {
                     val role = database.findRoleById(roleId) ?: return
                     val name = Proto.readStringField(payload, 1).orEmpty().ifBlank { "${role.name}的帮派" }
                     val result = ledger.create(roleId, name, database.getCurrency(roleId, 1103), 5_000L)
                     val balance = if (result.errorCode == 0)
-                        database.commitUnionLedger(ledger.encode(), roleId, 5_000L) else null
+                        database.commitUnionLedger(ledger.encode(), roleId, 5_000L, ledger.nextIdValue()) else null
                     if (result.errorCode == 0 && balance != null) {
                         send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, balance))
                         send(output, 31602, unionMyInfoPayload(ledger, roleId))
@@ -1990,7 +1990,7 @@ class GameTcpProtocolServer(
                 31603 -> {
                     val unionId = Proto.readVarintField(payload, 1) ?: 0L
                     val result = ledger.apply(roleId, unionId)
-                    if (result.errorCode == 0) database.commitUnionLedger(ledger.encode())
+                    if (result.errorCode == 0) database.commitUnionLedger(ledger.encode(), nextUnionId = ledger.nextIdValue())
                     send(output, 31604, Proto.message { int64(1, unionId) })
                 }
                 31613 -> {
