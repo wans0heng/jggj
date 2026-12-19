@@ -120,6 +120,14 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
         private const val CS_SHOP_BUY = 30361
+        private const val CS_UNION_BUILD = 31601
+        private const val CS_UNION_APPLY = 31603
+        private const val CS_UNION_DECIDE_APPLY = 31613
+        private const val CS_UNION_LEAVE = 31607
+        private const val CS_UNION_KICK = 31609
+        private const val CS_UNION_MY_INFO = 31617
+        private const val CS_UNION_LIST = 31619
+        private const val CS_UNION_MEMBERS = 31633
         private const val CS_SECURITIES_DEPOSIT = 39101
         private const val CS_SECURITIES_WITHDRAW = 39103
         private const val CS_SECURITIES_SET_PASSWORD = 39105
@@ -258,6 +266,7 @@ class GameTcpProtocolServer(
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
     private val securitiesTradeLock = Any()
+    private val unionMembershipLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
     private val dropIdSequence = AtomicLong(1_000_000L)
@@ -1262,6 +1271,12 @@ class GameTcpProtocolServer(
                                 }
                             }
                         }
+                        CS_UNION_BUILD, CS_UNION_APPLY, CS_UNION_DECIDE_APPLY,
+                        CS_UNION_LEAVE, CS_UNION_KICK, CS_UNION_MY_INFO,
+                        CS_UNION_LIST, CS_UNION_MEMBERS -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("帮派操作前尚未登录角色")
+                            handleUnionMessage(messageId, payload, roleId, output)
+                        }
                         CS_SECURITIES_DEPOSIT, CS_SECURITIES_WITHDRAW -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("证券资金操作前尚未登录角色")
                             synchronized(securitiesTradeLock) {
@@ -1908,6 +1923,123 @@ class GameTcpProtocolServer(
                     }
                 }
             } catch (_: Exception) { }
+        }
+    }
+
+    private fun unionInfoPayload(union: UnionRecord): ByteArray {
+        val leader = database.findRoleById(union.leaderId)
+        return Proto.message {
+            int64(1, union.id)
+            string(2, union.name)
+            int64(3, union.leaderId)
+            string(5, leader?.name.orEmpty())
+            int32(6, 1)
+            int32(7, union.members.size)
+            string(8, union.declaration)
+            int64(19, union.leaderId)
+            string(20, leader?.name.orEmpty())
+            string(21, union.notice)
+            int64(15, union.fund)
+            bytes(26, Proto.message { int32(1, 1); int32(2, 1) })
+        }
+    }
+
+    private fun unionMemberPayload(member: UnionMemberRecord): ByteArray? {
+        val role = database.findRoleById(member.roleId) ?: return null
+        val human = Proto.message {
+            int32(1, 1)
+            int64(2, role.id)
+            int32(3, role.level)
+            string(4, role.name)
+            int32(9, role.profession)
+        }
+        return Proto.message {
+            bytes(1, human)
+            int32(2, member.position)
+        }
+    }
+
+    private fun unionMyInfoPayload(ledger: UnionMembershipLedger, roleId: Long): ByteArray {
+        val union = ledger.unionOf(roleId) ?: return ByteArray(0)
+        val member = union.members.firstOrNull { it.roleId == roleId } ?: return ByteArray(0)
+        return Proto.message {
+            bytes(1, unionInfoPayload(union))
+            unionMemberPayload(member)?.let { bytes(2, it) }
+        }
+    }
+
+    private fun handleUnionMessage(messageId: Int, payload: ByteArray, roleId: Long, output: OutputStream) {
+        synchronized(unionMembershipLock) {
+            var ledger = UnionMembershipLedger.decode(database.loadServerData("unions"))
+            when (messageId) {
+                31601 -> {
+                    val role = database.findRoleById(roleId) ?: return
+                    val name = Proto.readStringField(payload, 1).orEmpty().ifBlank { "${role.name}的帮派" }
+                    val result = ledger.create(roleId, name, database.getCurrency(roleId, 1103), 5_000L)
+                    val balance = if (result.errorCode == 0)
+                        database.commitUnionLedger(ledger.encode(), roleId, 5_000L) else null
+                    if (result.errorCode == 0 && balance != null) {
+                        send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, balance))
+                        send(output, 31602, unionMyInfoPayload(ledger, roleId))
+                        ServerLog.add(context, "帮派创建成功：roleId=$roleId unionId=${result.unionId} name=$name")
+                    } else {
+                        send(output, 31602, ByteArray(0))
+                        ServerLog.add(context, "帮派创建失败：roleId=$roleId name=$name")
+                    }
+                }
+                31603 -> {
+                    val unionId = Proto.readVarintField(payload, 1) ?: 0L
+                    val result = ledger.apply(roleId, unionId)
+                    if (result.errorCode == 0) database.commitUnionLedger(ledger.encode())
+                    send(output, 31604, Proto.message { int64(1, unionId) })
+                }
+                31613 -> {
+                    val ids = ProtoWireRuntime.repeatedInt64(ProtoWireRuntime.decode(payload), 1)
+                    val type = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
+                    val result = ledger.decide(roleId, ids, type)
+                    if (result.errorCode == 0) database.commitUnionLedger(ledger.encode())
+                    send(output, 31614, Proto.message {
+                        ids.forEach { int64(1, it) }
+                        int32(2, type)
+                        int32(3, result.memberCount)
+                        int32(4, result.errorCode)
+                    })
+                }
+                31607 -> {
+                    val result = ledger.leave(roleId)
+                    if (result.errorCode == 0) database.commitUnionLedger(ledger.encode())
+                    send(output, 31608, Proto.message {
+                        int64(1, roleId); int32(2, result.errorCode); int64(3, 0)
+                    })
+                }
+                31609 -> {
+                    val memberId = Proto.readVarintField(payload, 1) ?: 0L
+                    val result = ledger.kick(roleId, memberId)
+                    if (result.errorCode == 0) database.commitUnionLedger(ledger.encode())
+                    send(output, 31610, Proto.message {
+                        int64(1, memberId); int32(2, result.errorCode); int32(3, result.errorCode)
+                    })
+                }
+                31617 -> send(output, 31618, unionMyInfoPayload(ledger, roleId))
+                31619 -> {
+                    val unions = ledger.allUnions()
+                    val applied = ledger.appliedUnionIds(roleId).toSet()
+                    send(output, 31620, Proto.message {
+                        unions.forEach { bytes(1, unionInfoPayload(it)) }
+                        applied.forEach { int64(2, it) }
+                        int64(3, 0)
+                    })
+                }
+                31633 -> {
+                    val union = ledger.unionOf(roleId)
+                    send(output, 31634, Proto.message {
+                        int32(1, if (union == null) 1 else 0)
+                        union?.members?.forEach { member ->
+                            unionMemberPayload(member)?.let { bytes(2, it) }
+                        }
+                    })
+                }
+            }
         }
     }
 
