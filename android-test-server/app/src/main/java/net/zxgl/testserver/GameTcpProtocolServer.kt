@@ -569,13 +569,16 @@ class GameTcpProtocolServer(
                     })
                 }
 
-                if (targetId <= 0L || !monsterHp.containsKey(targetId)) {
-                    if (targetId > 0L && targetId in deadMonsterIds) return
+                val requestedMonster = if (targetId > 0L) sceneMonsterRuntime.snapshot(currentSceneSn, targetId) else null
+                if (targetId > 0L && requestedMonster?.dead == true) return
+                if (targetId <= 0L || requestedMonster == null || !sentMonsterIds.contains(targetId)) {
                     val px = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tx else currentX
                     val pz = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tz else currentZ
                     var bestId = 0L
                     var bestScore = Float.MAX_VALUE
-                    monsterHp.keys.forEach { candidateId ->
+                    sentMonsterIds.forEach { candidateId ->
+                        val candidateState = sceneMonsterRuntime.snapshot(currentSceneSn, candidateId) ?: return@forEach
+                        if (candidateState.dead) return@forEach
                         val spawn = monsterById[candidateId] ?: return@forEach
                         val dx = spawn.x - px
                         val dz = spawn.z - pz
