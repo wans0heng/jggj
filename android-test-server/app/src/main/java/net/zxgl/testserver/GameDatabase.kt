@@ -1491,7 +1491,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             if (pending.isEmpty()) { db.setTransactionSuccessful(); return 0 }
             pending.forEach { row ->
                 val items = org.json.JSONArray().put(org.json.JSONObject()
-                    .put("Sn", row.itemSn).put("Num", row.count))
+                    .put("Sn", row.itemSn).put("Num", row.count).put("Quality", row.quality))
                 mails.put(org.json.JSONObject()
                     .put("Id", nextMailId++)
                     .put("Date", nowSeconds)
