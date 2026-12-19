@@ -62,7 +62,7 @@ class SharedDropLedgerTest {
         assertFalse(ledger.canClaim(999, 10, true)) // unknown ID
         assertFalse(ledger.canClaim(77, 11, true)) // teammate: allocation policy not yet verified
         assertFalse(ledger.canClaim(77, 12, true)) // outsider
-        assertFalse(ledger.canClaim(77, 10, false)) // already consumed / no session claim
+        assertTrue(ledger.canClaim(77, 10, false)) // original Item.cs: empty pending queue still acknowledges visual pickup
         assertTrue(ledger.canClaim(77, 10, true))
     }
 
