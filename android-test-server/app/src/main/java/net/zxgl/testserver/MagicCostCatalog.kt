@@ -53,4 +53,19 @@ internal object MagicCostCatalog {
         load(context)
         return byGroup[group].orEmpty()
     }
+
+    /**
+     * Mirrors ZxGame/Magic.cs::HandleMagicLevelup exactly:
+     * configured positive rows are charged by currency key; explicit zero-cost
+     * rows are free; only a completely absent level falls back to 100 * level copper.
+     */
+    fun costsForLevel(rows: List<MagicCostRow>, level: Int): Map<Int, Long> {
+        val levelRows = rows.filter { it.level == level }
+        if (levelRows.isEmpty()) {
+            return if (rows.none { it.level == level }) mapOf(1103 to 100L * level) else emptyMap()
+        }
+        return levelRows.filter { it.costValue > 0L }
+            .groupBy { it.costKey }
+            .mapValues { (_, entries) -> entries.sumOf { it.costValue } }
+    }
 }
