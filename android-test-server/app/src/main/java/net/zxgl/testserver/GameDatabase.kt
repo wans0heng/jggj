@@ -19,7 +19,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 13
+        private const val DATABASE_VERSION = 14
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
@@ -364,11 +364,38 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )
             db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
         }
+        if (oldVersion < 14 && newVersion >= 14) {
+            // Preserve existing web accounts, password hashes and roles while assigning numeric UIDs.
+            val legacyIds = db.rawQuery(
+                "SELECT account_id FROM accounts WHERE web_username IS NOT NULL AND client_uid LIKE 'web:%'",
+                null
+            ).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+            }
+            val random = java.security.SecureRandom()
+            legacyIds.forEach { accountId ->
+                var assignedUid: String? = null
+                repeat(64) {
+                    val candidate = (100000 + random.nextInt(900000)).toString()
+                    val exists = db.rawQuery(
+                        "SELECT 1 FROM accounts WHERE client_uid = ? LIMIT 1", arrayOf(candidate)
+                    ).use { it.moveToFirst() }
+                    if (!exists && assignedUid == null) assignedUid = candidate
+                }
+                val uid = assignedUid ?: throw IllegalStateException("无法为已有账号分配数字 UID")
+                db.update("accounts", ContentValues().apply { put("client_uid", uid) },
+                    "account_id = ?", arrayOf(accountId.toString()))
+            }
+        }
 
     }
 
-    /** Creates a web-registered account. Passwords are stored only as PBKDF2 hashes. */
-    fun registerWebAccount(username: String, password: CharArray): Boolean {
+    /** Creates a web account and assigns a unique six-digit numeric client UID. */
+    fun registerWebAccount(username: String, password: CharArray): Boolean =
+        registerWebAccountWithUid(username, password) != null
+
+    /** Returns the assigned UID so the registration page can show it to the player. */
+    fun registerWebAccountWithUid(username: String, password: CharArray): String? {
         var salt: ByteArray? = null
         var hash: ByteArray? = null
         var spec: javax.crypto.spec.PBEKeySpec? = null
@@ -384,8 +411,18 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             val db = writableDatabase
             db.beginTransaction()
             try {
+                val random = java.security.SecureRandom()
+                var assignedUid: String? = null
+                repeat(64) {
+                    val candidate = (100000 + random.nextInt(900000)).toString()
+                    val exists = db.rawQuery(
+                        "SELECT 1 FROM accounts WHERE client_uid = ? LIMIT 1", arrayOf(candidate)
+                    ).use { it.moveToFirst() }
+                    if (!exists && assignedUid == null) assignedUid = candidate
+                }
+                val uid = assignedUid ?: throw IllegalStateException("暂时无法分配数字 UID，请稍后重试")
                 val values = ContentValues().apply {
-                    put("client_uid", "web:$username")
+                    put("client_uid", uid)
                     put("web_username", username)
                     put("password_salt", encode(salt!!))
                     put("password_hash", encode(hash!!))
@@ -395,9 +432,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 }
                 db.insertOrThrow("accounts", null, values)
                 db.setTransactionSuccessful()
-                return true
+                return uid
             } catch (_: android.database.sqlite.SQLiteConstraintException) {
-                return false
+                return null
             } finally {
                 db.endTransaction()
             }
@@ -408,7 +445,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             hash?.fill(0)
         }
     }
-
     data class WebCredentials(
         val account: Account,
         val saltBase64: String?,
