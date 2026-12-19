@@ -2267,7 +2267,7 @@ class GameTcpProtocolServer(
 
 
     private fun isPartyMessage(id: Int): Boolean = id in setOf(
-        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 30620, 30629, 30630, 30667, 30669, 61409
+        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696, 30635, 30653, 30620, 30629, 30630, 30667, 30669, 61409
     )
 
     private fun persistPartyLedger() {
@@ -2346,21 +2346,39 @@ class GameTcpProtocolServer(
                         ProtoWireRuntime.repeatedInt64(ProtoWireRuntime.decode(payload), 2)
                     else listOf(Proto.readVarintField(payload, 1) ?: 0L)
                     val applied = mutableListOf<Long>()
+                    val joined = mutableListOf<PartyLedger.Team>()
                     ids.forEach { id ->
-                        if (partyLedger.apply(id, roleId) != null) applied.add(id)
+                        val target = partyLedger.team(id)
+                        val joinedTeam = if (messageId == 30603 && target?.autoAccept == true)
+                            partyLedger.join(id, roleId) else null
+                        if (joinedTeam != null) {
+                            applied.add(id)
+                            joined.add(joinedTeam)
+                        } else if (partyLedger.apply(id, roleId) != null) {
+                            applied.add(id)
+                        }
                     }
                     if (applied.isNotEmpty()) persistPartyLedger()
                     send(output, 30604, Proto.message {
-                        int32(1, 0); applied.forEach { int64(2, it) }
+                        int32(1, 0); ids.forEach { int64(2, it) }
                     })
-                    applied.forEach { id ->
+                    joined.forEach { team ->
+                        sendPartyToRole(roleId, 30661, Proto.message { bytes(1, partyTeamInfo(team)) })
+                        team.members.filter { it != roleId }.forEach { member ->
+                            sendPartyToRole(member, 30664, Proto.message {
+                                bytes(1, partyMemberPayload(team, roleId, team.members.indexOf(roleId) + 1))
+                            })
+                        }
+                        pushPartyPanel(team)
+                    }
+                    applied.filter { id -> joined.none { it.id == id } }.forEach { id ->
                         val leader = partyLedger.team(id)?.leaderId ?: 0L
                         sendPartyToRole(leader, 30654, Proto.message {
                             bytes(1, Proto.message {
-                                int64(1, roleId)
-                                string(2, onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name.orEmpty())
+                                int32(1, 1); int64(2, roleId)
                                 int32(3, onlinePeers[roleId]?.level ?: database.findRoleById(roleId)?.level ?: 1)
-                                int32(4, onlinePeers[roleId]?.profession ?: database.findRoleById(roleId)?.profession ?: 1)
+                                string(4, onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name.orEmpty())
+                                int32(9, onlinePeers[roleId]?.profession ?: database.findRoleById(roleId)?.profession ?: 1)
                             })
                         })
                     }
@@ -2501,6 +2519,39 @@ class GameTcpProtocolServer(
                         send(output, 30652, response)
                         party.members.filter { it != roleId }.forEach { sendPartyToRole(it, 30652, response) }
                         pushPartyPanel(updated)
+                    }
+                }
+                30653 -> {
+                    // Source TeamGroup.cs: toggle AutoAccept; enabling moves pending applicants into the party.
+                    val enabled = (Proto.readVarintField(payload, 1) ?: 0L) != 0L
+                    val before = partyLedger.teamFor(roleId)?.takeIf { it.leaderId == roleId }
+                    val updated = before?.let { partyLedger.setAutoAccept(it.id, roleId, enabled) }
+                    if (updated != null) persistPartyLedger()
+                    if (updated != null && enabled) {
+                        val joinedIds = before!!.applicants.filter { it in updated.members }
+                        joinedIds.forEach { applicant ->
+                            sendPartyToRole(applicant, 30661, Proto.message { bytes(1, partyTeamInfo(updated)) })
+                            updated.members.filter { it != applicant }.forEach { member ->
+                                sendPartyToRole(member, 30664, Proto.message {
+                                    bytes(1, partyMemberPayload(updated, applicant, updated.members.indexOf(applicant) + 1))
+                                })
+                            }
+                        }
+                        if (joinedIds.isNotEmpty()) pushPartyPanel(updated)
+                    } else if (updated != null && !enabled) {
+                        val applicant = updated.applicants.firstOrNull()
+                        if (applicant != null) {
+                            val peer = onlinePeers[applicant]
+                            val role = database.findRoleById(applicant)
+                            sendPartyToRole(roleId, 30654, Proto.message {
+                                bytes(1, Proto.message {
+                                    int32(1, 1); int64(2, applicant)
+                                    int32(3, peer?.level ?: role?.level ?: 1)
+                                    string(4, peer?.name ?: role?.name.orEmpty())
+                                    int32(9, peer?.profession ?: role?.profession ?: 1)
+                                })
+                            })
+                        }
                     }
                 }
                 30620 -> {
