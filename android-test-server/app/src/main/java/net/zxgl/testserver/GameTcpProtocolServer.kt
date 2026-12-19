@@ -703,7 +703,6 @@ class GameTcpProtocolServer(
                                     ) {
                                         monsterRespawnAt.remove(id)
                                         monsterHp[id] = 60f + maxOf(0, spawn.level - 1) * 30f
-                                        nextMonsterAttackAt.remove(id)
                                         true
                                     } else false
                                 }
