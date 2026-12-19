@@ -210,6 +210,7 @@ class GameTcpProtocolServer(
         private const val SC_UPDATE_XP = 61307
         private const val SC_ROLE_DEATH = 61320
         private const val SC_SCENE_OBJECT_LEAVE_VIEW = 60004
+        private const val SC_START_MOVE = 60006
         private const val CS_PUT_ON_EQUIPMENT = 37402
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
@@ -395,6 +396,13 @@ class GameTcpProtocolServer(
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             val monsterById = sceneMonsterSpawns.associateBy { it.spawnSn.toLong() }
+            // Session-local monster state mirrors C# Session.Mon.
+            val monsterAiStates = sceneMonsterSpawns.associate { spawn ->
+                spawn.spawnSn.toLong() to MonsterAiPolicy.State(
+                    spawn.x, spawn.z, spawn.x, spawn.z,
+                    nextActionAtMs = System.currentTimeMillis() + kotlin.random.Random.Default.nextLong(800L, 3_001L)
+                )
+            }.toMutableMap()
             var lastCastTick = 0L
             var lastCastMagic = 0
             var lastCastTarget = 0L
@@ -716,6 +724,13 @@ class GameTcpProtocolServer(
                                         send(output, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload)
                                     }
                                     broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, 100f, id, true)
+                                    monsterAiStates[id]?.apply {
+                                        x = spawn.x
+                                        z = spawn.z
+                                        aggro = false
+                                        nextAttackAtMs = 0L
+                                        nextActionAtMs = now + kotlin.random.Random.Default.nextLong(800L, 3_001L)
+                                    }
                                     ServerLog.add(context, "共享场景怪物重生：spawnSn=$id")
                                 }
                             }
@@ -725,65 +740,67 @@ class GameTcpProtocolServer(
                         sceneMonsterSpawns.forEach { spawn ->
                             val id = spawn.spawnSn.toLong()
                             if (!sentMonsterIds.contains(id) || !monsterHp.containsKey(id) || deadMonsterIds.contains(id)) return@forEach
-                            val dx = currentX - spawn.x
-                            val dz = currentZ - spawn.z
-                            if (dx * dx + dz * dz > 8f * 8f) return@forEach
-                            // A single shared cooldown claim prevents every connected worker
-                            // from independently triggering the same monster attack.
-                            val attackClaimed = synchronized(monsterWorldLock) {
-                                val nextAttack = nextMonsterAttackAt[id] ?: 0L
-                                if (now < nextAttack) false else {
-                                    nextMonsterAttackAt[id] = now + 3_200L
-                                    true
+                            val aiState = monsterAiStates[id] ?: return@forEach
+                            val startX = aiState.x
+                            val startZ = aiState.z
+                            val patrolX = spawn.x + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
+                            val patrolZ = spawn.z + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
+                            val decision = MonsterAiPolicy.tick(aiState, currentX, currentZ, now, patrolX, patrolZ)
+                            when (decision.action) {
+                                MonsterAiPolicy.Action.CHASE,
+                                MonsterAiPolicy.Action.RETURN_HOME,
+                                MonsterAiPolicy.Action.PATROL -> {
+                                    send(output, SC_START_MOVE, MonsterAiProtocol.startMove(
+                                        id, startX, spawn.y, startZ, decision.targetX, spawn.y, decision.targetZ
+                                    ))
                                 }
-                            }
-                            if (!attackClaimed) return@forEach
-                            val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
-                            val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
-                            val casterPos = Proto.message { float32(1, spawn.x); float32(2, spawn.y); float32(3, spawn.z) }
-                            val monsterCast = Proto.message {
-                                int64(1, id)
-                                int32(2, 301501)
-                                bytes(3, castTarget)
-                                bytes(4, casterPos)
-                            }
-                            send(output, SC_CAST_FIRE, monsterCast)
-                            broadcastMonsterMessage(currentSceneSn, spawn, roleId, SC_CAST_FIRE, monsterCast)
-                            Thread {
-                                try {
-                                    Thread.sleep(550L)
-                                    synchronized(stateLock) {
-                                        if (activeRoleId != roleId || currentSceneSn != TEST_SCENE_SN || isDead.get()) return@synchronized
-                                        val hitDx = currentX - spawn.x
-                                        val hitDz = currentZ - spawn.z
-                                        if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
-                                        val damage = kotlin.random.Random.Default.nextInt(3, 8)
-                                        currentHp = maxOf(0f, currentHp - damage)
-                                        lastHurtAtMs = System.currentTimeMillis()
-                                        lastHpRecoveryAtMs = lastHurtAtMs
-                                        // Other clients build late-entering peer views from this snapshot.
-                                        publishPeerState(roleId)
-                                        if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
-                                            val count = deadCount.incrementAndGet()
-                                            val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) }
-                                            send(output, SC_UPDATE_HP, hpUpdate)
-                                            broadcastPeerMessage(roleId, SC_UPDATE_HP, hpUpdate)
-                                            val deathNotice = scRoleDeath(spawn, count)
-                                            send(output, SC_ROLE_DEATH, deathNotice)
-                                            broadcastPeerMessage(roleId, SC_ROLE_DEATH, deathNotice)
-                                            ServerLog.add(context, "角色死亡：roleId=$roleId killer=${spawn.creatureSn}/${spawn.name} deadCount=$count")
-                                        } else {
-                                            val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, id) }
-                                            send(output, SC_UPDATE_HP, hpUpdate)
-                                            broadcastPeerMessage(roleId, SC_UPDATE_HP, hpUpdate)
-                                            val effect = Proto.message { int32(1, 1); int32(2, 0); int64(3, roleId); int32(4, damage); float32(6, currentHp); int64(9, id) }
-                                            val effectUpdate = Proto.message { int64(1, id); int32(2, 301501); int64(3, id); bytes(4, effect) }
-                                            send(output, SC_MAGIC_EFFECT, effectUpdate)
-                                            broadcastPeerMessage(roleId, SC_MAGIC_EFFECT, effectUpdate)
-                                        }
+                                MonsterAiPolicy.Action.ATTACK -> {
+                                    val attackX = aiState.x
+                                    val attackZ = aiState.z
+                                    val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
+                                    val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
+                                    val casterPos = Proto.message { float32(1, attackX); float32(2, spawn.y); float32(3, attackZ) }
+                                    val monsterCast = Proto.message {
+                                        int64(1, id); int32(2, 301501); bytes(3, castTarget); bytes(4, casterPos)
                                     }
-                                } catch (_: Exception) { }
-                            }.start()
+                                    send(output, SC_CAST_FIRE, monsterCast)
+                                    Thread {
+                                        try {
+                                            Thread.sleep(550L)
+                                            synchronized(stateLock) {
+                                                if (activeRoleId != roleId || currentSceneSn != TEST_SCENE_SN || isDead.get()) return@synchronized
+                                                val hitDx = currentX - attackX
+                                                val hitDz = currentZ - attackZ
+                                                if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
+                                                val damage = kotlin.random.Random.Default.nextInt(3, 8)
+                                                currentHp = maxOf(0f, currentHp - damage)
+                                                lastHurtAtMs = System.currentTimeMillis()
+                                                lastHpRecoveryAtMs = lastHurtAtMs
+                                                publishPeerState(roleId)
+                                                if (currentHp <= 0f && isDead.compareAndSet(false, true)) {
+                                                    val count = deadCount.incrementAndGet()
+                                                    val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, 0f); int64(5, id) }
+                                                    send(output, SC_UPDATE_HP, hpUpdate)
+                                                    broadcastPeerMessage(roleId, SC_UPDATE_HP, hpUpdate)
+                                                    val deathNotice = scRoleDeath(spawn, count)
+                                                    send(output, SC_ROLE_DEATH, deathNotice)
+                                                    broadcastPeerMessage(roleId, SC_ROLE_DEATH, deathNotice)
+                                                    ServerLog.add(context, "角色死亡：roleId=$roleId killer=${spawn.creatureSn}/${spawn.name} deadCount=$count")
+                                                } else {
+                                                    val hpUpdate = Proto.message { int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, id) }
+                                                    send(output, SC_UPDATE_HP, hpUpdate)
+                                                    broadcastPeerMessage(roleId, SC_UPDATE_HP, hpUpdate)
+                                                    val effect = Proto.message { int32(1, 1); int32(2, 0); int64(3, roleId); int32(4, damage); float32(6, currentHp); int64(9, id) }
+                                                    val effectUpdate = Proto.message { int64(1, id); int32(2, 301501); int64(3, id); bytes(4, effect) }
+                                                    send(output, SC_MAGIC_EFFECT, effectUpdate)
+                                                    broadcastPeerMessage(roleId, SC_MAGIC_EFFECT, effectUpdate)
+                                                }
+                                            }
+                                        } catch (_: Exception) { }
+                                    }.start()
+                                }
+                                else -> Unit
+                            }
                         }
                     } catch (_: InterruptedException) { break } catch (ex: Exception) {
                         ServerLog.add(context, "怪物 AI tick 异常：${ex.message}")
