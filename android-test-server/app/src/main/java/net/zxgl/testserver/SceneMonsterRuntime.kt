@@ -89,9 +89,6 @@ internal class SceneMonsterRuntime {
         }
     }
 
-    fun aiState(sceneSn: Int, spawnSn: Long): MonsterAiPolicy.State? =
-        entries[Key(sceneSn, spawnSn)]?.ai
-
     internal data class AiTickResult(
         val startX: Float,
         val startZ: Float,
