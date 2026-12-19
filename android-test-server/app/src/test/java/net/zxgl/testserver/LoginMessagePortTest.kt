@@ -114,9 +114,20 @@ class LoginMessagePortTest {
         assertEquals(999L, decoded.BanEndTime); assertEquals(8, decoded.ServerTimeZone)
     }
 
-    @Test fun unknownTagsOnlyConsumeTagLikeOriginalCSharpSwitch() {
-        val decoded=SCLogin.parseFrom(byteArrayOf(0x38, 0x00))
-        assertFalse(decoded.hasResultCode)
-        assertEquals(0, decoded.serializedSize)
+    @Test fun unknownFieldsAreSkippedWithoutLosingMessageAlignment() {
+        // Unknown field 7 (length-delimited) precedes the known SCLogin resultCode field 1.
+        val decoded = SCLogin.parseFrom(byteArrayOf(
+            0x3A, 0x02, 0x41, 0x42,
+            0x08, 0x05
+        ))
+        assertTrue(decoded.hasResultCode)
+        assertEquals(5, decoded.ResultCode)
+    }
+
+    @Test fun truncatedUnknownFieldsAreRejected() {
+        // Unknown field 7 declares three bytes but only one follows.
+        assertThrows(ProtoWireRuntime.ParseException::class.java) {
+            SCLogin.parseFrom(byteArrayOf(0x3A, 0x03, 0x41))
+        }
     }
 }
