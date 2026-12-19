@@ -1157,6 +1157,9 @@ class GameTcpProtocolServer(
                                 currentDirY = Proto.readFloatField(direction, 2) ?: currentDirY
                                 currentDirZ = Proto.readFloatField(direction, 3) ?: currentDirZ
                                 val roleId = activeRoleId
+                                // Keep the published scene snapshot in sync so peers entering view
+                                // after this update receive the role's latest facing direction.
+                                if (roleId != null) publishPeerState(roleId)
                                 ServerLog.add(context, "角色朝向更新：roleId=$roleId msgId=$CS_SYNC_DIRECTION dir=($currentDirX,$currentDirY,$currentDirZ)")
                             } else {
                                 ServerLog.add(context, "角色朝向消息缺少 field 1：payload=${payload.size} bytes")
