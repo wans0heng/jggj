@@ -579,3 +579,13 @@
 - Kotlin拾取处理已修正：掉落账本存在时，只有击杀者且有本Session待处理记录才会收到成功60097；队伍其他成员即使在eligibleRoleIds快照中，也暂不被谎报拾取成功。队内分配策略未确认前不发放物品，避免虚假成功或重复奖励。
 - 共享掉落账本和拾取保护提交：`22fef5640bb127b00f53661a9ce356e51bb6d82d`、`77f84acfbe5b63a8330468d17e06f9b09d97f2d0`、`a5b44166ce6b88a9306bfd3744bae79be7553e6c`、`b566e79c17c68a77d162bdf7fa4755f76c67bfd1`、`c31216e93eea8f34dff5cf60f28e5c3c588e915e`、`b86e3ee73894c98766980e2132f556a5d530b373`。
 - `12d6b1c` 对应的签名APK构建失败，日志明确为 `SharedDropLedger.kt:96` 的集合类型 `takeLast` 不兼容；已在 `c31216e` 修复。最新CI/APK针对 `b86e3ee` 正在排队/运行，尚未宣称通过。
+
+
+## 2026-12-20：0.5.27 构建验证完成
+
+- 对应代码HEAD：`b86e3ee73894c98766980e2132f556a5d530b373`（之后仅追加GAP文档）。
+- Android Test Server CI：run `50539815710`，completed / success；全量unit test suite、debug APK build、checksum与上传步骤均成功。
+- 永久签名APK：run `50539815695`，completed / success；签名构建与Release资产发布成功。
+- Release：`testserver-v0.5.27`，APK `zx.server0.5.27.apk`，大小1,426,097 bytes；GitHub资产SHA256：`5b2c42f81b74c105b459e3c8d4d39347aa2ec59a39f02532ff30bcc6926a3412`。
+- 下载：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.27/zx.server0.5.27.apk`；校验文件：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.27/SHA256SUMS.txt`。
+- 本次签名APK包含共享掉落账本和拾取保护，但不代表队内分配功能完成；尚未做双客户端实机验证。
