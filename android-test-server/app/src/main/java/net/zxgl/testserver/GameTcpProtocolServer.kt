@@ -1329,11 +1329,12 @@ class GameTcpProtocolServer(
                             val canClaim = synchronized(sharedDropLedgerLock) {
                                 sharedDropLedger.canClaim(dropId, roleId, pending != null)
                             }
-                            if (!canClaim) {
+                            if (!canClaim || ownership == null || pending == null) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
                                 ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} eligible=${ownership?.eligibleRoleIds} pending=${pending != null}")
                             } else {
-                                var grantedDrop = pendingDrops.remove(dropId)
+                                // Keep a non-null local claim after the permission checks above.
+                                var grantedDrop = pendingDrops.remove(dropId) ?: pending
                                 if (!grantedDrop.second) {
                                     val change = database.addInventoryItem(roleId, grantedDrop.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
                                     if (change == null) {
