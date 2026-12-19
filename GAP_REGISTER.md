@@ -149,7 +149,7 @@
 
 ### GAP-018 — 原始 C# 逐文件清册
 - **范围**：原始解决方案各项目、尤其 ZxGame 的 C# 文件、辅助类、继承/调用依赖、配置表和协议消息。
-- **现状**：已有功能域审计和转换台账；历史报告记录 ZxGame 有约150个顶层 C# 文件，但尚未形成每个文件/每个关键方法的可追踪状态表。本轮已通过容器直接读取 /mnt/data/源码.zip 并重新检查 源码/ZxGame/RoleDb.cs 的 SaveProgress/SavePosition/SaveScene/GetSceneSn/GetPos/ReadRow，及其在 AutoSave.cs、Combat.cs、Program.cs、AdminTool.cs 的 SaveProgress 调用点；逐文件清册仍未完成。
+- **现状**：已有功能域审计和转换台账；历史报告记录 ZxGame 有约150个顶层 C# 文件，但尚未形成每个文件/每个关键方法的可追踪状态表。本轮已通过容器直接读取 /mnt/data/源码.zip 并重新检查 源码/ZxGame/RoleDb.cs 的 SaveProgress/SavePosition/SaveScene/GetSceneSn/GetPos/ReadRow，及其在 AutoSave.cs、Scene.cs、Program.cs 的位置/场景写入调用点；逐文件清册仍未完成。
 - **验收**：建立源文件路径、类型/方法、依赖、Kotlin位置、迁移状态、测试证据列；每轮逐项更新。
 
 ### GAP-019 — TCP 待处理掉落会话隔离
@@ -184,3 +184,13 @@
 - 代码提交：cc3c6629c4fdd898f4f80c60db567d8bdb5512b8（DB/API）；a78f5236867b767914bb2a741395c43a3eecafba（TCP接线）；7ca60d0e7f75043cbbde49e22e8cf436ddb930f0（修正旧列名）；3618305862e4812a518430948fcccd6426588141（迁移游标安全性）。
 - 验证状态：当前最新代码提交 3618305862e4812a518430948fcccd6426588141 对应 Android CI run 50467192830、签名 APK run 50467192827；CI尚在排队/运行中，未宣称通过。未做真机重启恢复验收。
 - 剩余边界：旧版本将XP转成整数后已丢失的小数部分无法恢复；SavePosition/SaveScene 在 Kotlin 由 role_position(scene_sn,x,y,z) 合并保存，仍需继续对照切场景时序与位置落库入口。
+
+## 2026-12-19：RoleDb 场景与位置持久化语义拆分
+
+- 原始 C#：`RoleDb.SavePosition(id,x,y,z)` 仅写 pos_x/y/z；`SaveScene(id,sceneSn)` 单独写 scene_sn；`GetSceneSn` 无记录或异常时回退301；`GetPos` 仅当 x!=0 或 z!=0 时返回 Ok=true，Y 单独非零不算有效位置。
+- 调用链：`Scene.cs` 传送时先 `SavePosition` 再 `SaveScene`；`Scene.cs` 移动停止和 `Program.cs` 断线保存只写位置；`AutoSave.cs` 定时保存也只写位置。登录 `Login.cs` 先独立恢复场景，再独立判断位置是否有效。
+- Kotlin修改：`GameDatabase.kt` 增加 `getSceneSn/saveScene`，调整 `getPosition/savePosition` 与 C# 一致；位置无效判断沿用 x/z 条件；`GameTcpProtocolServer.kt` 登录分别读取场景和位置，所有移动/复活/断线坐标写入移除 scene 参数。
+- 回归测试：新增 `RolePositionSemanticsTest.kt`，覆盖原点无效、X/Z 单独非零有效。
+- 代码提交：`75058a0c1478e03df89b67ecc5bc462f74d278ef`（DB API）、`b26b56b3588ad0ba954fbd731ea0c3b7d02ccc63`（TCP接线）、`36a2cd78b3cae4929d48e298fb569ec361b75e97`（测试）、`47258d6c10bca59b385d3a12aaa37b976a98fb66`（测试断言修正）、`746fb08c63ded3e406e9e0b16f1a4ced1b56fc3a`（修正全部 SavePosition 调用签名）。
+- 验证：Android CI run `50467583669`，签名 APK run `50467583663`；检查时CI为queued、APK build为in_progress，尚未通过。无真机切场景/重启验证。
+- 剩余：Kotlin场景切换业务入口仍未完整移植；`saveScene` 数据层API已就位，待切场景handler接线。GAP-003/GAP-004保持进行中。
