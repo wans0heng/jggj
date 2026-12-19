@@ -127,7 +127,7 @@ internal class PartyLedger private constructor(
         if (openRobot != null) team.openRobot = openRobot
         if (name != null) team.name = name.take(32)
         if (password != null) team.password = password.take(32)
-        if (pickFlag != null) team.pickFlag = pickFlag.coerceIn(0, 1)
+        if (pickFlag != null) team.pickFlag = if (pickFlag in 0..1) pickFlag else PICK_FLAG_FREE
         return team.copyDeep()
     }
 
@@ -299,7 +299,7 @@ internal class PartyLedger private constructor(
                         row.optBoolean("applyAuto", false), row.optBoolean("openRobot", false),
                         row.optBoolean("autoMatch", false), row.optBoolean("autoAccept", false), members, applicants, followStates,
                         row.optInt("teamType", 0).coerceIn(0, 1), viceLeaders, voiceStates, readyStates,
-                        row.optLong("readyLast"), row.optInt("pickFlag", 0).coerceIn(0, 1),
+                        row.optLong("readyLast"), row.optInt("pickFlag", 0).let { if (it in 0..1) it else PICK_FLAG_FREE },
                         row.optInt("lootCursor", 0).coerceAtLeast(0)))
                 }
                 // Repair corrupt legacy snapshots: keep each role in only the first team.
