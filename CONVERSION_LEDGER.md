@@ -1345,3 +1345,13 @@
 - 代码提交：`c3e8ae6f442534d7cd61ffa8f0c158ac52922d54`。
 - 报告：`analysis/2026-12-19-scene-peer-facing-snapshot-fix.md`，提交 `fc2e4b100678d504f27a80adc5c4ca61637bdbf2`。
 - 验证边界：尚无双客户端同屏专项测试；需等待CI并在两客户端场景验证后来者看到最新朝向。未声称真机验证通过。
+
+
+## 2026-12-19：战斗状态与同屏角色快照一致性修复
+
+- 修复 GameTcpProtocolServer.kt 中战斗状态变化未刷新 onlinePeers 的问题。
+- 技能扣蓝后刷新角色快照；怪物 AI 对玩家造成伤害后刷新快照（包含死亡时的0血）；复活恢复HP/MP后刷新快照；击杀奖励可能改变等级、经验和最大HP，奖励处理后再次刷新快照。
+- 不修改客户端协议字段、伤害公式、认证规则或消息ID。
+- 代码提交：4b41678b0ecd69ae993065e798249e719b9420e1。
+- 分析报告：analysis/2026-12-19-combat-peer-state-snapshot-consistency.md，提交 be112e914b876f4739d38396933716e3072797e0。
+- 验证边界：等待Android CI；尚未完成双客户端真机同屏HP/MP刷新验证。
