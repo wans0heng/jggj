@@ -194,3 +194,13 @@
 - 代码提交：`75058a0c1478e03df89b67ecc5bc462f74d278ef`（DB API）、`b26b56b3588ad0ba954fbd731ea0c3b7d02ccc63`（TCP接线）、`36a2cd78b3cae4929d48e298fb569ec361b75e97`（测试）、`47258d6c10bca59b385d3a12aaa37b976a98fb66`（测试断言修正）、`746fb08c63ded3e406e9e0b16f1a4ced1b56fc3a`（修正全部 SavePosition 调用签名）、`d8f77928371ad17ad724ebf4530581539bf1c892`（补齐 C# 读取异常默认值回退）。
 - 验证：早期 Android CI run `50467583669`、签名 APK run `50467583663` 被后续 push 的新运行取代；当前 HEAD `d8f77928371ad17ad724ebf4530581539bf1c892` 对应 Android CI run `50467692326`（pending）、签名 APK run `50467692418`（in_progress），尚未通过。无真机切场景/重启验证。
 - 剩余：Kotlin场景切换业务入口仍未完整移植；`saveScene` 数据层API已就位，待切场景handler接线。GAP-003/GAP-004保持进行中。
+
+
+## 2026-12-19：CSTransfer（30366）已接入已验证场景
+
+- 原始 C#：`源码/ZxGame/Scene.cs::HandleTransfer/TransferTo`、`Program.cs case 30366`、`GameConf.cs::GetScene`、`SpawnData.cs::ForScene`。
+- 协议：读取 field 1 TransferType、field 2 repeated target；校验失败返回空体 30367；成功以 60001 返回场景入口，changeType=9。
+- Kotlin：`GameTcpProtocolServer.kt` 新增 30366 分支，使用 protobuf repeated-int 解码；当前只放行已随 APK 验证加载的 scene_301，先向旧场景同伴广播 60004，再清理本连接怪物视野、更新坐标/场景存档、发送 60001 changeType=9、刷新怪物并广播新场景 60003。其它目标明确返回 30367，不伪造缺失的场景数据。
+- 代码提交：`fc944db756f09729cfb53c6cf9f94a7ffc2c8240`。
+- 验证：Android CI run `50468018168`、签名 APK run `50468018159` 已触发，检查时均 in_progress；尚未取得编译/测试结论，也未做原版 APK 真机传送验收。
+- 范围限制：已重新确认源码归档包含 conf_Scene 及 scene_301..scene_306，但当前 Android assets 仅包含 scene_301 刷新表；因此 302..306 的资源打包、场景配置解析、刷怪视野及真实传送仍未完成。GAP-004 保持进行中。
