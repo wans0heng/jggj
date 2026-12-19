@@ -276,3 +276,12 @@
 - 未完成差异：NPC出售/赎回出售和赎回已改为单个SQLite事务提交背包、货币和role_data，服务进程内stateLock串行化；赎回overlap仅对已导入ShopGoods商品精确，其他物品临时默认999；RecoverValue配置仅覆盖ShopGoods关联商品。仍需原版客户端验收。客户端实际卖出、30354记录列表及赎回流程未真机验收。
 - 其他Shop.cs域（交易、摆摊、拍卖、兑换货币、NPC商店恢复等）仍未全量转换，不得标记Shop.cs整体完成。
 - 本批测试新增：NpcShopLedgerTest、ItemRecoveryCatalogTest；当前CI待结果。
+
+
+
+### 2026-12-19 NPC物品配置全量源数据复核（进行中）
+
+- 重新读取用户上传的 `源码.zip`，确认 `ZxGame/data/items.tsv` 表头为 `sn/name/overlap/recover_key/recover_value/type/quality/hp_heal/direct_use`，共 **2991 条唯一物品记录**；与 `GameConf.cs` 的 `ItemInfo` 映射一致：`Overlap/RecoverKey/RecoverValue/Quality`。
+- Kotlin `ItemRecoveryCatalog` 已扩展为支持完整五列规则（itemSn、overlap、recoverKey、recoverValue、quality），NPC赎回优先从该Catalog取堆叠上限，NPC出售价格表改为使用源 `RecoverValue`，无正回收价时按 `max(1, Quality)` 计算；出售账本品质优先使用源配置。
+- **重要边界**：本次提交尚未把完整 2991 条规则资产写入 APK。运行时仍兼容旧的 `shop_item_recovery.tsv.gz.b64`，因此目前实际加载仍是旧的271条正回收价子集；非商店物品 overlap 暂时回退到 ShopGoods配置或999。全量配置导入未完成，不能关闭相关缺口。
+- 自动化测试覆盖完整五列解析和出售价格回退规则；CI结果以本次提交的Actions为准。
