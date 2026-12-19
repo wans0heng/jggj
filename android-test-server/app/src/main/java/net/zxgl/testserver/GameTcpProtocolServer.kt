@@ -1248,7 +1248,7 @@ class GameTcpProtocolServer(
                                 currentX = Proto.readFloatField(position, 1) ?: currentX
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                             }
                             refreshSceneMonsters()
                             publishPeerState(roleId)
@@ -1261,7 +1261,7 @@ class GameTcpProtocolServer(
                                 currentX = Proto.readFloatField(position, 1) ?: currentX
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                             }
                             refreshSceneMonsters()
                             publishPeerState(roleId)
@@ -1292,7 +1292,7 @@ class GameTcpProtocolServer(
                                 currentX = Proto.readFloatField(position, 1) ?: currentX
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                             }
                             val arg = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
@@ -1455,7 +1455,7 @@ class GameTcpProtocolServer(
                             currentHp.coerceAtLeast(0f), currentMp.coerceAtLeast(0f)
                         )) { "角色进度行不存在或存档参数非法" }
                         database.setCurrency(roleId, 1104, currentXp.toLong().coerceAtLeast(0L))
-                        database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                        database.savePosition(roleId, currentX, currentY, currentZ)
                         ServerLog.add(context, "角色断线状态已保存：roleId=$roleId level=$currentLevel xp=$currentXp scene=$currentSceneSn")
                     } catch (e: Exception) {
                         ServerLog.add(context, "角色断线存档失败：roleId=$roleId ${e.message}")
