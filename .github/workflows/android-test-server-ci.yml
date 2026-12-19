@@ -81,20 +81,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ci-output
-          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk ci-output/zx.server0.5.21.apk
+          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android-test-server/app/build.gradle | head -n 1)
+          VERSION_CODE=$(sed -n "s/.*versionCode \\([0-9]*\\).*/\\1/p" android-test-server/app/build.gradle | head -n 1)
+          test -n "$VERSION_NAME"
+          test -n "$VERSION_CODE"
+          APK_NAME="zx.server${VERSION_NAME}.apk"
+          cp android-test-server/app/build/outputs/apk/debug/app-debug.apk "ci-output/$APK_NAME"
           cd ci-output
-          sha256sum zx.server0.5.21.apk > SHA256SUMS.txt
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
           {
             echo "Build: ${GITHUB_RUN_NUMBER}"
             echo "Commit: ${GITHUB_SHA}"
             echo "Signing: Android debug key (CI test only)"
-            echo "Version: 0.5.21 (versionCode 73)"
+            echo "Version: ${VERSION_NAME} (versionCode ${VERSION_CODE})"
           } > BUILD_INFO.txt
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: zx-server-0.5.21-ci-${{ github.run_number }}
+          name: zx-server-${{ github.run_number }}
           path: ci-output/*
           if-no-files-found: error
           retention-days: 30
