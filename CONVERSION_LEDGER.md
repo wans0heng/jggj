@@ -975,3 +975,11 @@
 - 已更新工作流：启用 `DOTNET_gcServer=0` 重试，并在失败时直接输出 dumper 日志、写入 `dumper-failure.txt`；artifact 上传改为 `if: always()`，确保失败诊断材料仍可下载。
 - 诊断重跑 Run #50414771330 queued/in_progress，工作流提交 `343561f47af3160dac6a236f2dae2a5ee2b9cb50`。
 - 目前尚未获得 AssetMod 字段名或 RVA 托管方法名；不会以 native 地址猜测托管符号。无登录测试、无APK构建、无部署。
+
+
+### 2026-12-19：Il2CppDumper CI ReadKey 根因确认
+- Run #50414771330 artifact 显示 Dumper 已成功完成 metadata/IL2CPP 初始化、relocation、dump、struct 和 dummy DLL 生成；最终在 `Console.ReadKey()` 因无控制台/重定向输入抛异常（exit 134）。
+- 因此这不是 IL2CPP metadata 版本不兼容或 dump 生成失败；之前的异常归因已精确修正。
+- 已在工作流安装 util-linux，通过 `script` 伪终端运行 Dumper 并送入换行，以满足末尾 ReadKey。
+- 诊断报告：`analysis/2026-12-19-il2cppdumper-readkey-pseudoterminal-fix.md`。
+- 修复提交：`d41fd4167e69983470c9a455a7f6ff911ed2d454`；验证 Run #50414960737 pending。
