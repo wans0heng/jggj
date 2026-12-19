@@ -92,6 +92,36 @@ internal class SceneMonsterRuntime {
     fun aiState(sceneSn: Int, spawnSn: Long): MonsterAiPolicy.State? =
         entries[Key(sceneSn, spawnSn)]?.ai
 
+    internal data class AiTickResult(
+        val startX: Float,
+        val startZ: Float,
+        val currentX: Float,
+        val currentZ: Float,
+        val decision: MonsterAiPolicy.Decision
+    )
+
+    /** Atomically claims and advances one scene AI tick under the same entity lock as damage/respawn. */
+    fun tickAi(
+        sceneSn: Int,
+        spawnSn: Long,
+        nowMs: Long,
+        playerX: Float,
+        playerZ: Float,
+        patrolX: Float,
+        patrolZ: Float,
+        intervalMs: Long = 450L
+    ): AiTickResult? {
+        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        return synchronized(entry) {
+            if (entry.dead || nowMs - entry.lastAiTickAtMs < intervalMs) return@synchronized null
+            entry.lastAiTickAtMs = nowMs
+            val startX = entry.ai.x
+            val startZ = entry.ai.z
+            val decision = MonsterAiPolicy.tick(entry.ai, playerX, playerZ, nowMs, patrolX, patrolZ)
+            AiTickResult(startX, startZ, entry.ai.x, entry.ai.z, decision)
+        }
+    }
+
     /** Multiple session workers may poll, but only one may advance a scene monster per interval. */
     fun claimAiTick(sceneSn: Int, spawnSn: Long, nowMs: Long, intervalMs: Long = 450L): Boolean {
         val entry = entries[Key(sceneSn, spawnSn)] ?: return false
