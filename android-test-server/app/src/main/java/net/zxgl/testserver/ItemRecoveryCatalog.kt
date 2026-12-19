@@ -19,12 +19,25 @@ object ItemRecoveryCatalog {
         cached?.let { return it }
         return synchronized(this) {
             cached ?: run {
-                val encoded = context.assets.open("data/item_recovery_catalog.tsv.gz.b64")
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                val text = GZIPInputStream(ByteArrayInputStream(bytes))
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                parse(text).also { cached = it }
+                val sourceText = runCatching {
+                    val encoded = context.assets.open("data/item_recovery_catalog.tsv.gz.b64")
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                    GZIPInputStream(ByteArrayInputStream(bytes))
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }.getOrElse {
+                    val encoded = context.assets.open("data/shop_item_recovery.tsv.gz.b64")
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                    GZIPInputStream(ByteArrayInputStream(bytes))
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }
+                val parsed = if (sourceText.lineSequence().firstOrNull()?.contains("overlap") == true) {
+                    parse(sourceText)
+                } else {
+                    parseLegacyRecovery(sourceText)
+                }
+                parsed.also { cached = it }
             }
         }
     }
@@ -35,10 +48,24 @@ object ItemRecoveryCatalog {
     }
 
     fun qualityValues(context: Context): Map<Int, Int> =
-        loadConfigs(context).mapValues { it.value.quality }
+        loadConfigs(context).mapNotNull { (sn, row) ->
+            if (row.quality > 0) sn to row.quality else null
+        }.toMap()
 
     fun overlap(context: Context, itemSn: Int): Int =
-        loadConfigs(context)[itemSn]?.overlap ?: 999
+        loadConfigs(context)[itemSn]?.overlap
+            ?: ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == itemSn }?.itemOverlap
+            ?: 999
+
+    private fun parseLegacyRecovery(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
+        text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
+            val p = line.split('\t')
+            if (p.size < 2) return@forEach
+            val sn = p[0].toIntOrNull() ?: return@forEach
+            val value = p[1].toLongOrNull() ?: return@forEach
+            if (sn > 0 && value > 0L) put(sn, ItemRecoveryConfig(999, 1103, value, 0))
+        }
+    }
 
     internal fun parse(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
         text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
