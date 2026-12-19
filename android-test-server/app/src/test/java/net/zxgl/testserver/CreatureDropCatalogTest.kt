@@ -45,6 +45,17 @@ class CreatureDropCatalogTest {
     }
 
     @Test
+    fun configuredItemQualityAndOverlapAreAppliedToRolledDrops() {
+        val result = CreatureDropCatalog.fromTsv(
+            "21001\t2\t2003042\t10000\t0\t0\t0\t10000\t10000\t0\t1",
+            "2003042\t1\t5001001\t10000\t1",
+            "5001001\t24030111\t1\t10",
+            "24030111\t1\t4"
+        ).rollWith(21001, 100) { 0L }
+        assertEquals(listOf(CreatureDropItem(24030111, 1, quality = 4, overlap = 1)), result)
+    }
+
+    @Test
     fun globalDropRateZeroDisablesDrops() {
         assertTrue(catalog().rollWith(21001, 0) { 0L }.isEmpty())
     }

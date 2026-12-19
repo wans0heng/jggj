@@ -570,14 +570,15 @@ class GameTcpProtocolServer(
                             itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
                             teamId = ownership.teamId, pickFlag = ownership.pickFlag,
                             eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
-                            assignedRoleId = ownership.assignedRoleId
+                            assignedRoleId = ownership.assignedRoleId,
+                            itemQuality = reward.quality, overlap = reward.overlap
                         ) ?: error("duplicate or invalid shared drop record: $dropId")
                         persistSharedDropLedger()
                         created
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn, itemCount))
                     broadcastSceneDrop(dropRecord, spawn)
-                    val change = database.addInventoryItem(ownership.assignedRoleId, itemSn, itemCount, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                    val change = database.addInventoryItem(ownership.assignedRoleId, itemSn, itemCount, quality = reward.quality, overlap = reward.overlap, bagType = 1, pageId = 0)
                     val granted = change != null
                     if (change != null) {
                         val recipientOutput = onlinePeers[ownership.assignedRoleId]?.output
@@ -1413,7 +1414,7 @@ class GameTcpProtocolServer(
                                     if (current.granted) true else {
                                         val change = database.addInventoryItem(
                                             roleId, current.itemSn, current.itemCount,
-                                            quality = 0, overlap = 999, bagType = 1, pageId = 0
+                                            quality = current.itemQuality, overlap = current.overlap, bagType = 1, pageId = 0
                                         )
                                         if (change == null) false else {
                                             send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))

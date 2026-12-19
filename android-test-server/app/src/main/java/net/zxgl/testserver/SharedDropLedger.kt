@@ -25,7 +25,9 @@ internal class SharedDropLedger private constructor(
         val eligibleRoleIds: List<Long>,
         val createdAtMs: Long,
         val assignedRoleId: Long = killerRoleId,
-        val granted: Boolean = false
+        val granted: Boolean = false,
+        val itemQuality: Int = 0,
+        val overlap: Int = 999
     ) {
         fun canAccess(roleId: Long): Boolean = roleId > 0L && roleId in eligibleRoleIds
     }
@@ -41,14 +43,17 @@ internal class SharedDropLedger private constructor(
         pickFlag: Int,
         eligibleRoleIds: List<Long>,
         createdAtMs: Long,
-        assignedRoleId: Long = killerRoleId
+        assignedRoleId: Long = killerRoleId,
+        itemQuality: Int = 0,
+        overlap: Int = 999
     ): DropRecord? {
         if (requestedId <= 0L || sceneSn <= 0 || spawnSn <= 0L || itemSn <= 0 ||
             itemCount <= 0 || killerRoleId <= 0L || records.containsKey(requestedId)) return null
         val owners = eligibleRoleIds.filter { it > 0L }.distinct()
         if (killerRoleId !in owners || assignedRoleId !in owners) return null
         val record = DropRecord(requestedId, sceneSn, spawnSn, itemSn, itemCount,
-            killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L), assignedRoleId, false)
+            killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L),
+            assignedRoleId, false, itemQuality.coerceIn(0, 5), overlap.coerceAtLeast(1))
         records[requestedId] = record
         while (records.size > MAX_RECORDS) records.remove(records.keys.first())
         nextId = maxOf(nextId, requestedId + 1L)
@@ -96,7 +101,7 @@ internal class SharedDropLedger private constructor(
                 .put("killerRoleId", r.killerRoleId).put("teamId", r.teamId)
                 .put("pickFlag", r.pickFlag).put("eligibleRoleIds", JSONArray(r.eligibleRoleIds))
                 .put("createdAtMs", r.createdAtMs).put("assignedRoleId", r.assignedRoleId)
-                .put("granted", r.granted))
+                .put("granted", r.granted).put("itemQuality", r.itemQuality).put("overlap", r.overlap))
         }
         return JSONObject().put("nextId", nextId).put("records", rows).toString()
     }
@@ -119,7 +124,9 @@ internal class SharedDropLedger private constructor(
                         row.optInt("itemSn"), row.optInt("itemCount", 1), row.optLong("killerRoleId"),
                         row.optLong("teamId"), row.optInt("pickFlag"), owners, row.optLong("createdAtMs"),
                         row.optLong("assignedRoleId", row.optLong("killerRoleId")),
-                        row.optBoolean("granted", true)
+                        row.optBoolean("granted", true),
+                        row.optInt("itemQuality", 0).coerceIn(0, 5),
+                        row.optInt("overlap", 999).coerceAtLeast(1)
                     )
                     if (record.dropId > 0L && record.sceneSn > 0 && record.spawnSn > 0L &&
                         record.itemSn > 0 && record.itemCount > 0 && record.killerRoleId in owners &&

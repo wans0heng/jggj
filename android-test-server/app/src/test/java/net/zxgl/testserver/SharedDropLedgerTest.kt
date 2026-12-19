@@ -10,7 +10,7 @@ class SharedDropLedgerTest {
             requestedId = 9001L, sceneSn = 301, spawnSn = 30102018L,
             itemSn = 203479, itemCount = 1, killerRoleId = 10L,
             teamId = 77L, pickFlag = 2, eligibleRoleIds = listOf(10L, 11L, 12L, 11L),
-            createdAtMs = 123456L
+            createdAtMs = 123456L, itemQuality = 3, overlap = 1
         )!!
         assertEquals(listOf(10L, 11L, 12L), record.eligibleRoleIds)
         assertTrue(ledger.canAccess(9001L, 10L))
@@ -18,6 +18,8 @@ class SharedDropLedgerTest {
         assertFalse(ledger.canAccess(9001L, 13L))
         val restored = SharedDropLedger.decode(ledger.encode())
         assertEquals(record, restored.get(9001L))
+        assertEquals(3, restored.get(9001L)!!.itemQuality)
+        assertEquals(1, restored.get(9001L)!!.overlap)
         assertTrue(restored.canAccess(9001L, 12L))
         assertFalse(restored.canAccess(9001L, 99L))
     }

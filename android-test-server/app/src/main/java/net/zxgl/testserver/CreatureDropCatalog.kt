@@ -6,7 +6,7 @@ import java.util.Base64
 import java.util.zip.GZIPInputStream
 import kotlin.random.Random
 
-internal data class CreatureDropItem(val itemSn: Int, val itemCount: Int)
+internal data class CreatureDropItem(val itemSn: Int, val itemCount: Int, val quality: Int = 0, val overlap: Int = 999)
 
 internal class CreatureDropCatalog private constructor(
     private val creatures: Map<Int, CreatureRule>,
@@ -22,7 +22,8 @@ internal class CreatureDropCatalog private constructor(
         val awardType: Int
     )
     private data class AwardSlot(val groupId: Int, val dropRate: Long, val itemCount: Int)
-    private data class WeightedItem(val itemSn: Int, val itemCount: Int, val baseWeight: Long)
+    private data class WeightedItem(val itemSn: Int, val itemCount: Int, val baseWeight: Long, val quality: Int, val overlap: Int)
+    private data class ItemMeta(val quality: Int, val overlap: Int)
 
     fun roll(creatureSn: Int, globalRatePercent: Int, random: Random = Random.Default): List<CreatureDropItem> =
         rollWith(creatureSn, globalRatePercent) { bound -> random.nextLong(bound) }
@@ -87,7 +88,7 @@ internal class CreatureDropCatalog private constructor(
         for (item in candidates) {
             cumulative += item.baseWeight
             if (draw < cumulative) {
-                return CreatureDropItem(item.itemSn, (item.itemCount * slot.itemCount).coerceAtLeast(1))
+                return CreatureDropItem(item.itemSn, (item.itemCount * slot.itemCount).coerceAtLeast(1), item.quality, item.overlap)
             }
         }
         return null
@@ -98,7 +99,8 @@ internal class CreatureDropCatalog private constructor(
             fromTsv(
                 readCompressedAsset(context, "data/creature_drop.tsv.gz.b64"),
                 readCompressedAsset(context, "data/award_drop_slots.tsv.gz.b64"),
-                readCompressedAsset(context, "data/award_rand.tsv.gz.b64")
+                readCompressedAsset(context, "data/award_rand.tsv.gz.b64"),
+                readCompressedAsset(context, "data/drop_item_meta.tsv.gz.b64")
             )
         } catch (_: Exception) {
             empty()
@@ -110,7 +112,7 @@ internal class CreatureDropCatalog private constructor(
             return GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
 
-        internal fun fromTsv(creatureText: String, slotText: String, randText: String): CreatureDropCatalog {
+        internal fun fromTsv(creatureText: String, slotText: String, randText: String, itemMetaText: String = ""): CreatureDropCatalog {
             val creatures = creatureText.lineSequence().mapNotNull { line ->
                 if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
                 val p = line.split('\t')
@@ -134,15 +136,29 @@ internal class CreatureDropCatalog private constructor(
                 )
                 award to slot
             }.groupBy({ it.first }, { it.second })
+            val itemMeta = itemMetaText.lineSequence().mapNotNull { line ->
+                if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                val p = line.split('\t')
+                if (p.size < 3) return@mapNotNull null
+                val itemSn = p[0].toIntOrNull() ?: return@mapNotNull null
+                itemSn to ItemMeta(
+                    quality = p[2].toIntOrNull()?.coerceIn(0, 5) ?: 0,
+                    overlap = p[1].toIntOrNull()?.coerceAtLeast(1) ?: 999
+                )
+            }.toMap()
             val items = randText.lineSequence().mapNotNull { line ->
                 if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
                 val p = line.split('\t')
                 if (p.size < 3) return@mapNotNull null
                 val group = p[0].toIntOrNull() ?: return@mapNotNull null
+                val itemSn = p[1].toIntOrNull() ?: 0
+                val meta = itemMeta[itemSn] ?: ItemMeta(quality = 0, overlap = 999)
                 group to WeightedItem(
-                    p[1].toIntOrNull() ?: 0,
+                    itemSn,
                     p.getOrNull(2)?.toIntOrNull() ?: 1,
-                    p.getOrNull(3)?.toLongOrNull() ?: 0L
+                    p.getOrNull(3)?.toLongOrNull() ?: 0L,
+                    meta.quality,
+                    meta.overlap
                 )
             }.groupBy({ it.first }, { it.second })
             return CreatureDropCatalog(creatures, slots, items)
