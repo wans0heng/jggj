@@ -1068,8 +1068,7 @@ class GameTcpProtocolServer(
                             })
                             // Refresh peer state immediately; town relocation below may update it again.
                             publishPeerState(roleId)
-                            val townReviveTypes = setOf(4, 10, 11, 12, 24, 41, 51, 52, 53, 55)
-                            if (reviveType in townReviveTypes) {
+                            if (TownRevivePolicy.isTownRevive(reviveType)) {
                                 currentSceneSn = TEST_SCENE_SN
                                 currentX = 1188.5f
                                 currentY = 51.3000488f
