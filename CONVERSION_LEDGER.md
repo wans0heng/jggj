@@ -1071,3 +1071,13 @@
 - ILProject.bytes的字符串存在，但实际LoadAssetAsync key未确认。
 - 报告 `analysis/2026-12-19-bundle-map-unitywebrequest-and-sysconf-run23.md`；Run #24工作流 `9223ee0`之后的新提交见下。
 - 未做登录、设备、APK构建或部署。
+
+
+### 2026-12-19：Run 24 SysConf、Bundle本地缓存与ILProject参数边界
+- Run #50417079719 success；artifact ID `17278979234`。
+- SysConf.cctor RVA `0x15A5114` 只从另一个类型的 static_fields 复制静态字符串字段；没有直接硬编码GAME_RES_URL或BUNDLEMAP_FILE_SERVER URL字面量。源TypeInfo/字段映射待继续。
+- AssetReferenceManager.initMapConfig `0x13FA964` 具有 String.Concat、File.Exists、File.ReadAllText与远程LoadFile分支；完整URL值/分支优先级尚未确认。
+- AssetBundleObject.DownloadCallback `0x13F6B68` 取bundleName（+0x28），调用GetBundlePath `0x13F6718`，File.Exists后调用Unity AssetBundle.LoadFromFileAsync `0x25CF750`。确认本地Bundle存在时走文件加载；GetBundlePath导出范围需扩展，具体缓存目录未确认。
+- ILRuntimeHelper.LoadFromBundle `0xF08514` 取得IProjectResource，调用接口slot6 `LoadAssetAsync(name,Type,callback,priority)`；name从静态字段槽位读取，但其托管类字段映射和值尚未证实为ILProject.bytes。
+- 报告 `analysis/2026-12-19-sysconf-bundle-cache-and-ilproject-asset-argument-run24.md`。
+- Run #25 workflow提交见后续；本轮未做设备/登录测试、APK构建或部署。
