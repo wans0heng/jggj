@@ -1499,3 +1499,11 @@
 - 原有 `GameDatabase.tryUpgradeMagic` 已在同一SQLite事务中完成余额校验、扣费和技能等级递增；登录/查询通过 `scGetMagicInfo` 读取数据库等级。此处未改动数据库事务实现。
 - 提交：`8ddf985c171f5ccf00734d1067bc0cf7b9f4ab00`、`3afdb2dde12ce81f7d0be3eea66764fee646912c`、`8c8773f2eefeb576249ec9ae3c3dbdb4277381f4`。
 - 验证：等待提交后的 Android CI；尚无原版客户端真机升级/重登验证。
+
+
+## 2026-12-19：角色登录恢复全部已存货币
+
+- 检查 `GameTcpProtocolServer.kt` 登录初始化发现：虽然数据库已提供 `listCurrencies(roleId)`，登录包仍只发送铜钱 1103；除经验 1104 外的其他已持久化货币不会恢复到客户端界面。
+- 已修正 `scRefreshCurrencySnapshot`：从角色货币表读取所有已存货币、按 key 排序发送，经验 1104 仍单独以 silent 包发送；对没有货币记录的旧角色仍补发铜钱 1103（值为 0）。
+- 提交：`bbbddccf378873d8a77c2652a5d80b698c58debb`。
+- 边界：这是登录货币同步补齐，不代表商店购买、奖励发放等所有货币变更路径均已逐项验收；等待 CI 和客户端实测。
