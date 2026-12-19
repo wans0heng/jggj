@@ -124,15 +124,17 @@ internal object MonsterAiProtocol {
         dx /= length
         dy /= length
         dz /= length
-        fun vec(x: Float, y: Float, z: Float) = Proto.message { float32(1, x); float32(2, y); float32(3, z) }
+        fun vec(x: Float, y: Float, z: Float): ByteArray = ProtoWireRuntime.Writer().apply {
+            float(1, x); float(2, y); float(3, z)
+        }.toByteArray()
         val direction = vec(dx, dy, dz)
-        return Proto.message {
+        return ProtoWireRuntime.Writer().apply {
             int64(1, id)
             bytes(2, direction)
             bytes(3, vec(sx, sy, sz))
             bytes(4, vec(tx, ty, tz))
             bytes(6, direction)
             int32(7, 8)
-        }
+        }.toByteArray()
     }
 }
