@@ -119,6 +119,13 @@ internal class PartyLedger private constructor(
         return team.copyDeep()
     }
 
+    @Synchronized fun setAutoMatch(teamId: Long, leaderId: Long, enabled: Boolean, goalSn: Int?): Team? {
+        val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
+        team.autoMatch = enabled
+        if (enabled && goalSn != null && goalSn > 0) team.goalSn = goalSn
+        return team.copyDeep()
+    }
+
     @Synchronized fun membershipSnapshot(roleId: Long): MembershipSnapshot? {
         val team = teams.firstOrNull { roleId in it.members } ?: return null
         return MembershipSnapshot(team.id, team.leaderId, team.members.toList())
