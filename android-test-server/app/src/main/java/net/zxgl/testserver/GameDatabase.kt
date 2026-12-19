@@ -423,7 +423,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 ), 0)"""
             )
             db.rawQuery(
-                "SELECT role_id, data_value FROM role_data WHERE data_key = 'core_progress'",
+                "SELECT role_id, value FROM role_data WHERE data_key = 'core_progress'",
                 null
             ).use { cursor ->
                 while (cursor.moveToNext()) {
