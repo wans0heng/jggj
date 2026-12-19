@@ -1371,6 +1371,48 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /**
+     * Atomically commits the union-auction snapshot and currency deltas for any set of roles.
+     * Negative values charge bidders; positive values refund the previous leader. The auction
+     * snapshot and every affected role balance either commit together or are all rolled back.
+     */
+    fun commitUnionAuction(ledgerJson: String, currencyDeltas: Map<Long, Long>): Map<Long, Long>? {
+        if (ledgerJson.length > 256_000 || currencyDeltas.keys.any { it <= 0L }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balances = linkedMapOf<Long, Long>()
+            currencyDeltas.toSortedMap().forEach { (roleId, delta) ->
+                val current = getCurrency(roleId, 1106)
+                val next = Math.addExact(current, delta)
+                if (next < 0L) return null
+                balances[roleId] = next
+            }
+            val now = System.currentTimeMillis()
+            balances.forEach { (roleId, amount) ->
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", 1106)
+                    put("amount", amount)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_auction")
+                put("value", ledgerJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balances
+        } catch (_: ArithmeticException) {
+            return null
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun saveServerData(key: String, value: String): Boolean {
         if (key.isBlank() || key.length > 128 || value.length > 256_000) return false
         return writableDatabase.insertWithOnConflict(
