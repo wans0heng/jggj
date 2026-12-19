@@ -56,7 +56,7 @@ class SharedDropLedgerTest {
         assertEquals(9003L, restartedAgain.allocateDropId())
     }
 
-    @Test fun pickupClaimRequiresKnownDropKillerEligibilityAndPendingState() {
+    @Test fun pickupVisualAcknowledgementRequiresKnownDropAndKillerEligibility() {
         val ledger = SharedDropLedger.decode(null)
         ledger.create(77, 301, 30102018L, 203479, 1, 10, 5, 0, listOf(10, 11), 100)
         assertFalse(ledger.canClaim(999, 10)) // unknown ID
