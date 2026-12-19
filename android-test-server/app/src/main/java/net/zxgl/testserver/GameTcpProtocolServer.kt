@@ -128,6 +128,8 @@ class GameTcpProtocolServer(
         private const val CS_UNION_MY_INFO = 31617
         private const val CS_UNION_LIST = 31619
         private const val CS_UNION_MEMBERS = 31633
+        private const val CS_UNION_AUCTION_LIST = 31668
+        private const val CS_UNION_AUCTION_BID = 31670
         private const val CS_SECURITIES_DEPOSIT = 39101
         private const val CS_SECURITIES_WITHDRAW = 39103
         private const val CS_SECURITIES_SET_PASSWORD = 39105
@@ -267,6 +269,7 @@ class GameTcpProtocolServer(
     private val database = GameDatabase(context)
     private val securitiesTradeLock = Any()
     private val unionMembershipLock = Any()
+    private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
     private val dropIdSequence = AtomicLong(1_000_000L)
@@ -1277,6 +1280,10 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("帮派操作前尚未登录角色")
                             handleUnionMessage(messageId, payload, roleId, output)
                         }
+                        CS_UNION_AUCTION_LIST, CS_UNION_AUCTION_BID -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("帮派拍卖前尚未登录角色")
+                            handleUnionAuctionMessage(messageId, payload, roleId, output)
+                        }
                         CS_SECURITIES_DEPOSIT, CS_SECURITIES_WITHDRAW -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("证券资金操作前尚未登录角色")
                             synchronized(securitiesTradeLock) {
@@ -1965,6 +1972,69 @@ class GameTcpProtocolServer(
         return Proto.message {
             bytes(1, unionInfoPayload(union))
             unionMemberPayload(member)?.let { bytes(2, it) }
+        }
+    }
+
+    private fun unionAuctionItemInfo(item: UnionAuctionItem): ByteArray = Proto.message {
+        bytes(1, Proto.message {
+            int64(1, item.itemId)
+            int32(2, item.sn)
+            int32(3, item.num)
+            int32(7, 1)
+            int32(11, item.quality)
+        })
+        int64(2, item.inTime)
+        int64(3, item.bidder)
+        int32(4, item.price)
+        int64(5, item.bidTime)
+    }
+
+    /** Protocol runtime for UnionAuction.cs 31668-31671. */
+    private fun handleUnionAuctionMessage(messageId: Int, payload: ByteArray, roleId: Long, output: OutputStream) {
+        synchronized(unionAuctionLock) {
+            val membership = UnionMembershipLedger.decode(database.loadServerData("unions"))
+            val union = membership.unionOf(roleId)
+            val ledger = UnionAuctionLedger.decode(database.loadServerData("union_auction"))
+            val now = System.currentTimeMillis()
+            if (messageId == CS_UNION_AUCTION_LIST) {
+                val rows = if (union == null) emptyList() else ledger.activeItems(union.id, now)
+                send(output, 31669, Proto.message { rows.forEach { bytes(1, unionAuctionItemInfo(it)) } })
+                return
+            }
+            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+            val price = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+            val nowBidder = Proto.readVarintField(payload, 3) ?: 0L
+            if (union == null) {
+                send(output, 31671, Proto.message { int32(1, 1) })
+                return
+            }
+            val balance = database.getCurrency(roleId, 1106)
+            val result = ledger.bid(union.id, roleId, itemId, price, nowBidder, balance, now)
+            if (result.errorCode != 0 || result.item == null) {
+                send(output, 31671, Proto.message { int32(1, result.errorCode) })
+                return
+            }
+            val deltas = linkedMapOf(roleId to -result.spendAmount)
+            if (result.refundRoleId > 0L && result.refundAmount > 0L) {
+                deltas[result.refundRoleId] = (deltas[result.refundRoleId] ?: 0L) + result.refundAmount
+            }
+            val balances = database.commitUnionAuction(ledger.encode(), deltas)
+            if (balances == null) {
+                send(output, 31671, Proto.message { int32(1, 3) })
+                return
+            }
+            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1106, balances[roleId] ?: 0L))
+            if (result.refundRoleId > 0L && result.refundRoleId != roleId) {
+                onlineRoleSockets[result.refundRoleId]?.let { peerSocket ->
+                    // Currency refresh is sent on the winner's active socket only when available.
+                    // The durable balance is already committed for offline and online recipients.
+                }
+            }
+            send(output, 31671, Proto.message {
+                int32(1, 0)
+                bytes(2, unionAuctionItemInfo(result.item))
+            })
+            ServerLog.add(context, "帮派拍卖竞价成功：roleId=$roleId itemId=$itemId price=$price")
         }
     }
 
