@@ -1,9 +1,8 @@
 package net.zxgl.testserver
 
 /**
- * The original C# Login.cs reads CSLogin fields 3 (uid) and 4 (token),
- * while safely consuming all other protobuf wire fields. It does not
- * authenticate or validate the token; this type only ports that parsing.
+ * Parses CSLogin identity field 3 (six-digit test-server UID). Field 4 is
+ * retained for wire compatibility but is ignored while ticket auth is disabled.
  */
 internal data class CSLoginIdentity(
     val uid: String,
