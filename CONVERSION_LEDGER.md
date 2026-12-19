@@ -1579,3 +1579,9 @@ Kotlin修正：
 - 数据库：新增 `GameDatabase.exchangeCurrency`，同一SQLite事务中校验余额、扣除支付货币、增加目标货币；溢出异常回滚。
 - 测试：新增 `ExchangeMoneyCatalogTest`；补充 `SourceProtocolContract` 中30020/30021字段表。待最新CI与客户端实测。
 - 边界：只转换货币兑换；交易/摆摊/拍卖仍需继续逐文件追踪，不以Shop.cs通用应答代替真实业务实现。
+
+
+## 2026-12-19 — SecuritiesTrade.cs 协议契约登记
+- 对原始 `ZxGame/SecuritiesTrade.cs` 39101–39118 逐一核对 `ZxProtocol/Messages` 的实际类名和 `WriteTo` 字段。
+- `SourceProtocolContract.kt` 增加 18 个消息与四个嵌套数据结构；新增 `SecuritiesTradeProtocolContractTest.kt`。
+- 这是协议元数据转换，不是证券交易业务 handler 移植；业务仍列入 GAP-013，后续需实现和回归验证。
