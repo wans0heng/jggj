@@ -30,7 +30,10 @@ internal class PartyLedger private constructor(
     @Synchronized fun allTeams(): List<Team> = teams.map { it.copyDeep() }
 
     @Synchronized fun create(roleId: Long, goalSn: Int, minLevel: Int, maxLevel: Int, name: String): Team? {
-        if (roleId <= 0L || teams.any { roleId in it.members }) return null
+        if (roleId <= 0L) return null
+        val existing = teams.firstOrNull { roleId in it.members }
+        if (existing != null && existing.leaderId != roleId) return null
+        if (existing != null) teams.remove(existing)
         val team = Team(nextId++, roleId, goalSn, minLevel.coerceAtLeast(1),
             maxLevel.coerceAtLeast(minLevel.coerceAtLeast(1)), name.take(32).ifBlank { "队伍" },
             mutableListOf(roleId), mutableListOf())
@@ -55,11 +58,10 @@ internal class PartyLedger private constructor(
 
     @Synchronized fun approve(teamId: Long, leaderId: Long, applicantId: Long, agree: Boolean): Team? {
         val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
-        if (!team.applicants.remove(applicantId)) return null
-        if (agree) {
-            if (teams.any { applicantId in it.members } || team.members.size >= 5) return null
-            team.members.add(applicantId)
-        }
+        if (applicantId !in team.applicants) return null
+        if (agree && (teams.any { applicantId in it.members } || team.members.size >= 5)) return null
+        team.applicants.remove(applicantId)
+        if (agree) team.members.add(applicantId)
         return team.copyDeep()
     }
 
