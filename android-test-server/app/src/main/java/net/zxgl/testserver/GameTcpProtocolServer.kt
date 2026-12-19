@@ -651,12 +651,26 @@ class GameTcpProtocolServer(
                             }
                         }
                         CS_ACCOUNT_RECONNECT -> {
-                            // Legacy reconnect trusts UID + role ID only. It is disabled until
-                            // a server-issued authenticated session ticket is required here.
-                            activeAccountId = null
-                            activeRoleId = null
-                            closeAfterLogout = true
-                            ServerLog.add(context, "拒绝 CSAccountReconnect：UID 免密重连已删除")
+                            // Ticket-disabled test mode: reconnect by six-digit UID + owned role ID.
+                            // Source protocol: field 3 UID, field 12 HumanId (role ID).
+                            val uid = Proto.readStringField(payload, 3).orEmpty()
+                            val roleId = Proto.readVarintField(payload, 12) ?: 0L
+                            val account = database.findActiveAccountByUid(uid)
+                            val role = account?.let { database.findOwnedRole(it.id, roleId) }
+                            if (account == null || role == null || role.deleteOverTime > 0L) {
+                                activeAccountId = null
+                                activeRoleId = null
+                                closeAfterLogout = true
+                                val resultCode = if (account == null) 35005 else 35006
+                                send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(resultCode))
+                                ServerLog.add(context, "拒绝 CSAccountReconnect：UID账号或角色无效 uidValid=${account != null} roleId=$roleId")
+                            } else {
+                                activeAccountId = account.id
+                                activeRoleId = role.id
+                                boundRoleId = role.id
+                                send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(0))
+                                ServerLog.add(context, "CSAccountReconnect UID免票据成功 accountId=${account.id} roleId=${role.id}")
+                            }
                         }
                         CS_ACCOUNT_LOGOUT -> {
                             // CSAccountLogout is an empty request; SCAccountLogout field 1 is resultCode.
