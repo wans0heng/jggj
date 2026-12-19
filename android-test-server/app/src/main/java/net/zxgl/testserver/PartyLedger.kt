@@ -88,7 +88,10 @@ internal class PartyLedger private constructor(
             teams.remove(team)
             return null
         }
-        if (team.leaderId == roleId) team.leaderId = team.members.first()
+        if (team.leaderId == roleId) {
+            team.leaderId = team.members.first()
+            team.viceLeaders.remove(team.leaderId)
+        }
         return team.copyDeep()
     }
 
@@ -106,6 +109,7 @@ internal class PartyLedger private constructor(
     @Synchronized fun transferLeadership(leaderId: Long, newLeaderId: Long): Team? {
         val team = teams.firstOrNull { it.leaderId == leaderId && newLeaderId in it.members } ?: return null
         team.leaderId = newLeaderId
+        team.viceLeaders.remove(newLeaderId)
         return team.copyDeep()
     }
 
