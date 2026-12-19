@@ -250,3 +250,15 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 提交：`05ae4b56a7933c1640d28f732bbc444939992d6a`（数据库事务）、`ea3b513a4273730b5be1dc8d9d2fcb38d1fca45`（登录推送）。
 - 验证状态：新提交已触发 Android CI 与签名 APK workflow，run 仍排队；在两条流水线成功前不标记构建通过，尚未原版APK真机验收。
 - 源码复扫：`源码.zip` 7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，与既有基线一致。
+
+
+## 2026-12-20：帮派邮件历史31654/31655与原子投递补齐
+
+- 本轮复扫 `源码.zip`：7044 ZIP entries、2176 unique C# files，SHA256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，未发现新增源文件。
+- 直接复核 `源码/ZxGame/UnionSearch.cs`、`源码/ZxGame/UnionReal.cs`、`CSUnionMailList.cs`、`SCUnionMailList.cs`、`DUnionMailInfo.cs`：31654请求无字段；31655 field1 repeated DUnionMailInfo、field2 sendMailToday；DUnionMailInfo字段1 senderId、2 senderName、3 timestamp、4 title、5 content。
+- 31654 handler按当前角色所属帮派读取 `server_data(union_mail)`，31655按原始字段回传最近30条记录及MailTimes。30条保留上限来自UnionSearch.cs的明确实现。
+- 帮派邮件发送改为一个SQLite事务同时保存所有成员邮箱、`server_data(unions)` 的MailTimes和 `server_data(union_mail)` 历史；成功提交后才推送在线成员30401。另加unionMailLock串行化同一服务进程内并发发送。
+- 扩充 `SourceProtocolContract.kt` 与 `MailProtocolContractTest.kt`，登记31654/31655和DUnionMailInfo字段合同。
+- 代码提交：`ccc4821a4ef93222bdaeba20738641ec773563d4`、`0ede07bbec4252f182029d442c531d4e8ac97ba1`、`9a242b1c956d9c7eee6ecf580bc7dcd9b60b8355`、`6ba7a04d`、`2c66ffbc45c23ca6927344d3c608c9436ed66bde`、`808e126450c737aec9c044d535e1a1527e9d1030`。
+- 验证：`9a242b1c` 的Android CI与签名APK workflow均成功；`6ba7a04d` 的签名APK workflow成功，但对应CI被后续提交取消；最新协议合同测试提交 `808e1264` 的CI/APK run需以其自身Actions最终状态为准。无原版APK真机验收。
+- 尚存边界：MailTimes原始字段注释为“今日帮邮已发次数”，源码中可见递增但未找到每日重置/次数限制实现，因此没有自行增加重置逻辑；帮派日志31646/31647事件contentId来源仍无证据；GM邮件入口仍未实现。
