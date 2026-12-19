@@ -723,14 +723,13 @@ class GameTcpProtocolServer(
                                     val dx = peer.x - spawn.x; val dz = peer.z - spawn.z
                                     dx * dx + dz * dz
                                 } ?: return@forEach
-                            if (targetPeer.roleId != roleId || !sceneMonsterRuntime.claimAiTick(currentSceneSn, id, now)) return@forEach
-                            val aiState = sceneMonsterRuntime.aiState(currentSceneSn, id) ?: return@forEach
-                            monsterAiStates[id] = aiState
-                            val startX = aiState.x
-                            val startZ = aiState.z
+                            if (targetPeer.roleId != roleId) return@forEach
                             val patrolX = spawn.x + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
                             val patrolZ = spawn.z + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
-                            val decision = synchronized(aiState) { MonsterAiPolicy.tick(aiState, currentX, currentZ, now, patrolX, patrolZ) }
+                            val aiTick = sceneMonsterRuntime.tickAi(currentSceneSn, id, now, currentX, currentZ, patrolX, patrolZ) ?: return@forEach
+                            val startX = aiTick.startX
+                            val startZ = aiTick.startZ
+                            val decision = aiTick.decision
                             when (decision.action) {
                                 MonsterAiPolicy.Action.CHASE,
                                 MonsterAiPolicy.Action.RETURN_HOME,
@@ -739,8 +738,8 @@ class GameTcpProtocolServer(
                                     broadcastMonsterMessage(currentSceneSn, spawn, null, SC_START_MOVE, movePayload)
                                 }
                                 MonsterAiPolicy.Action.ATTACK -> {
-                                    val attackX = aiState.x
-                                    val attackZ = aiState.z
+                                    val attackX = aiTick.currentX
+                                    val attackZ = aiTick.currentZ
                                     val targetPos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
                                     val castTarget = Proto.message { int64(2, roleId); bytes(3, targetPos) }
                                     val casterPos = Proto.message { float32(1, attackX); float32(2, spawn.y); float32(3, attackZ) }
