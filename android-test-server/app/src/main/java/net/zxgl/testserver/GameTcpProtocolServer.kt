@@ -633,24 +633,21 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     when (messageId) {
                         CS_LOGIN -> {
-                            // Field 3 is only an account-identity claim. Field 4 must carry
-                            // the short-lived ticket returned after successful web-password login.
+                            // Temporary test mode: disable HTTP/TCP ticket issuance and validation.
+                            // CSLogin field 3 is the six-digit UID; field 4 is ignored.
                             val identity = CSLoginIdentity.parse(payload)
-                            val account = TcpLoginTicket.authenticate(
-                                identity,
-                                System.currentTimeMillis(),
-                                database::consumeAuthTicket
-                            )
+                            val account = identity.uid.takeIf { it.matches(Regex("[0-9]{6}")) }
+                                ?.let(database::findActiveAccountByUid)
                             if (account == null) {
                                 activeAccountId = null
                                 activeRoleId = null
                                 closeAfterLogout = true
-                                ServerLog.add(context, "拒绝 CSLogin：票据无效、过期、已使用或 UID 不匹配")
+                                ServerLog.add(context, "拒绝 CSLogin：UID 格式错误、账号不存在或账号已停用")
                             } else {
                                 activeAccountId = account.id
                                 activeRoleId = null
                                 send(output, SC_LOGIN, scLogin())
-                                ServerLog.add(context, "CSLogin 票据验证成功 accountId=" + account.id)
+                                ServerLog.add(context, "CSLogin UID 免票据验证成功 accountId=" + account.id)
                             }
                         }
                         CS_ACCOUNT_RECONNECT -> {
