@@ -262,8 +262,9 @@ class GameTcpProtocolServer(
     private val onlineRoleSockets = ConcurrentHashMap<Long, Socket>()
     // Published only after scene entry; used for 60003/60004 peer synchronization.
     private val onlinePeers = ConcurrentHashMap<Long, OnlinePeerState>()
-    // Per-role monster visibility membership; kept in sync with scene enter/leave broadcasts.
+    // Per-role scene visibility membership for authoritative monsters and shared ground drops.
     private val onlineMonsterViews = ConcurrentHashMap<Long, MutableSet<Long>>()
+    private val onlineDropViews = ConcurrentHashMap<Long, MutableSet<Long>>()
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
@@ -323,6 +324,7 @@ class GameTcpProtocolServer(
         onlineRoleSockets.clear()
         onlinePeers.clear()
         onlineMonsterViews.clear()
+        onlineDropViews.clear()
         // Do not close SQLite until handler finally blocks have had a chance to persist state.
         database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
@@ -387,6 +389,7 @@ class GameTcpProtocolServer(
             var currentXp = 0f
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+            val sentDropIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             // Legacy per-session mirrors support packet/session bookkeeping only; SceneMonsterRuntime owns authoritative state.
             val monsterHp = ConcurrentHashMap<Long, Float>()
             val deadMonsterIds = ConcurrentHashMap.newKeySet<Long>()
@@ -443,6 +446,30 @@ class GameTcpProtocolServer(
                 }
             }
 
+            fun refreshSceneDrops(): Pair<Int, Int> {
+                val roleId = activeRoleId ?: return 0 to 0
+                val candidates = synchronized(sharedDropLedgerLock) {
+                    sharedDropLedger.visibleForRole(currentSceneSn, roleId)
+                }.mapNotNull { record ->
+                    val spawn = monsterById[record.spawnSn] ?: return@mapNotNull null
+                    val dx = spawn.x - currentX
+                    val dz = spawn.z - currentZ
+                    if (dx * dx + dz * dz > 130f * 130f) null else record to spawn
+                }
+                val visibleKeep = candidates.map { it.first.dropId }.toSet()
+                val removeIds = sentDropIds.filter { it !in visibleKeep }
+                if (removeIds.isNotEmpty()) {
+                    send(output, SC_SCENE_OBJECT_LEAVE_VIEW, scSceneObjectLeaveView(removeIds))
+                    sentDropIds.removeAll(removeIds.toSet())
+                }
+                val addDrops = candidates.filter { it.first.dropId !in sentDropIds }
+                if (addDrops.isNotEmpty()) {
+                    send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneDropEnterView(addDrops))
+                    addDrops.forEach { sentDropIds.add(it.first.dropId) }
+                }
+                return addDrops.size to removeIds.size
+            }
+
             fun refreshSceneMonsters(): Pair<Int, Int> {
                 val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f)
                     .map { it.spawnSn.toLong() }.toSet()
@@ -476,6 +503,7 @@ class GameTcpProtocolServer(
                     val hpById = addMonsters.mapNotNull { spawn -> sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())?.let { spawn.spawnSn.toLong() to it.hp } }.toMap()
                     send(output, SC_SCENE_OBJECT_ENTER_VIEW, scSceneObjectEnterView(addMonsters, hpById))
                 }
+                refreshSceneDrops()
                 return addMonsters.size to removeIds.size
             }
 
@@ -498,16 +526,18 @@ class GameTcpProtocolServer(
                         if (team == null) Triple(0L, 0, listOf(roleId))
                         else Triple(team.id, team.pickFlag, team.members.toList())
                     }
-                    synchronized(sharedDropLedgerLock) {
-                        check(sharedDropLedger.create(
+                    val dropRecord = synchronized(sharedDropLedgerLock) {
+                        val created = sharedDropLedger.create(
                             requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
                             itemSn = itemSn, itemCount = 1, killerRoleId = roleId,
                             teamId = ownership.first, pickFlag = ownership.second,
                             eligibleRoleIds = ownership.third, createdAtMs = System.currentTimeMillis()
-                        ) != null) { "duplicate or invalid shared drop record: $dropId" }
+                        ) ?: error("duplicate or invalid shared drop record: $dropId")
                         persistSharedDropLedger()
+                        created
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn))
+                    broadcastSceneDrop(dropRecord, spawn)
                     val change = database.addInventoryItem(roleId, itemSn, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
                     val granted = change != null
                     if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
@@ -909,6 +939,7 @@ class GameTcpProtocolServer(
                                     currentY = 51.3000488f
                                     currentZ = 1155.0f
                                     sentMonsterIds.clear()
+                                    sentDropIds.clear()
                                     pendingDrops.clear()
                                     database.savePosition(roleId, currentX, currentY, currentZ)
                                     database.saveScene(roleId, currentSceneSn)
@@ -1047,7 +1078,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId result=1")
                             } else {
                                 activeRoleId = role.id
-                                bindOnlineRole(role.id, client, sentMonsterIds)
+                                bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds)
                                 boundRoleId = role.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
@@ -1355,6 +1386,10 @@ class GameTcpProtocolServer(
                                         grantedDrop = grantedDrop.first to true
                                     }
                                     send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
+                                    val consumed = synchronized(sharedDropLedgerLock) {
+                                        sharedDropLedger.remove(dropId)?.also { persistSharedDropLedger() }
+                                    }
+                                    if (consumed != null) broadcastSceneDropLeave(consumed)
                                     ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${grantedDrop.second} eligible=${ownership.eligibleRoleIds}")
                                 }
                             }
@@ -2180,6 +2215,7 @@ class GameTcpProtocolServer(
                     // Refresh online/offline indicators for the remaining party members.
                     pushPartyPanel(partyLedger.teamFor(roleId))
                     onlineMonsterViews.remove(roleId, sentMonsterIds)
+                    onlineDropViews.remove(roleId, sentDropIds)
                     try {
                         check(database.saveRoleProgress(
                             roleId, currentLevel, currentXp.coerceAtLeast(0f),
@@ -2788,9 +2824,10 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>) {
+    private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>, dropView: MutableSet<Long>) {
         onlinePeers.remove(roleId) // the previous connection is no longer a visible scene peer
         onlineMonsterViews[roleId] = monsterView
+        onlineDropViews[roleId] = dropView
         val previous = onlineRoleSockets.put(roleId, socket)
         if (previous != null && previous !== socket) {
             ServerLog.add(context, "同角色新连接接管：roleId=$roleId，关闭旧连接")
@@ -3462,6 +3499,59 @@ class GameTcpProtocolServer(
         int32(3, 2)
         int32(7, 0)
         int32(12, count)
+    }
+
+    /** 60003 DSceneUnit(field 15=DDropItem) for a shared, world-visible ground drop. */
+    private fun scSceneDropEnterView(drops: List<Pair<SharedDropLedger.DropRecord, SceneMonsterSpawn>>): ByteArray = Proto.message {
+        drops.forEach { (record, spawn) ->
+            val ownerName = database.findRoleById(record.killerRoleId)?.name.orEmpty()
+            val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
+            val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.15f); float32(3, spawn.z) }
+            val base = Proto.message {
+                int64(1, record.dropId)
+                int32(2, record.itemSn)
+                string(3, "drop")
+                bytes(4, direction)
+                bytes(5, position)
+                int32(8, 14) // EWorldObjectType.DROP
+            }
+            val dropItem = Proto.message {
+                int32(1, record.itemSn)
+                int64(2, record.killerRoleId)
+                string(3, ownerName)
+                int32(4, record.itemCount)
+                if (record.teamId > 0L) int64(5, record.teamId)
+                int32(9, spawn.creatureSn)
+                record.eligibleRoleIds.forEach { int64(11, it) }
+            }
+            val unit = Proto.message { bytes(1, base); bytes(15, dropItem) }
+            bytes(2, unit)
+        }
+    }
+
+    private fun broadcastSceneDrop(record: SharedDropLedger.DropRecord, spawn: SceneMonsterSpawn) {
+        val body = scSceneDropEnterView(listOf(record to spawn))
+        val radius2 = 130f * 130f
+        onlinePeers.values.toList().forEach { peer ->
+            if (peer.sceneSn != record.sceneSn || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
+            val dx = peer.x - spawn.x
+            val dz = peer.z - spawn.z
+            if (dx * dx + dz * dz > radius2) return@forEach
+            val visible = onlineDropViews[peer.roleId] ?: return@forEach
+            if (!visible.add(record.dropId)) return@forEach
+            try { send(peer.output, SC_SCENE_OBJECT_ENTER_VIEW, body) }
+            catch (_: Exception) { visible.remove(record.dropId) }
+        }
+    }
+
+    private fun broadcastSceneDropLeave(record: SharedDropLedger.DropRecord) {
+        val body = scSceneObjectLeaveView(listOf(record.dropId))
+        record.eligibleRoleIds.forEach { roleId ->
+            val visible = onlineDropViews[roleId] ?: return@forEach
+            if (!visible.remove(record.dropId)) return@forEach
+            val peer = onlinePeers[roleId] ?: return@forEach
+            if (!peer.socket.isClosed) try { send(peer.output, SC_SCENE_OBJECT_LEAVE_VIEW, body) } catch (_: Exception) { }
+        }
     }
 
     private fun scMonsterDropAward(spawn: SceneMonsterSpawn, dropId: Long, itemSn: Int): ByteArray = Proto.message {
