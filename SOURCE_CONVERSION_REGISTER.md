@@ -27,8 +27,8 @@ GitHub 分支：server-0.5.17-protocol-repair
 
 | C# 源文件 | 关键类型/方法/消息 | Kotlin目标 | 状态 | 验证/边界 |
 |---|---|---|---|---|
-| ZxGame/Shop.cs | HandleShopBuy(30361)、PushShopLimit(30381/30363) | GameTcpProtocolServer.kt、GameDatabase.kt、ShopGoodsCatalog.kt | 部分转换 | 已接入购买与限购查询；未完成Shop.cs其余NPC出售/交易/摆摊/拍卖域 |
-| ZxGame/GameConf.cs | GetGoods、conf_ShopGoods与conf_Item加载 | ShopGoodsCatalog.kt、assets/data/shop_goods.tsv.gz.b64 | 部分转换 | 提取444条商品配置，包含itemOverlap/itemQuality；4条商品无conf_Item匹配，采用C#空配置回退；其他GameConf配置域另行登记 |
+| ZxGame/Shop.cs | HandleShopBuy(30361)、PushShopLimit(30381/30363)、HandleNpcSale(30343/30348) | GameTcpProtocolServer.kt、GameDatabase.kt、ShopGoodsCatalog.kt、ItemRecoveryCatalog.kt、NpcShopLedger.kt | 部分转换 | 已接入购买、限购、NPC出售；NPC赎回/出售记录由NpcShop.cs接入；仍缺全量物品回收配置和事务化 |
+| ZxGame/GameConf.cs | GetGoods、GetItem、conf_ShopGoods与conf_Item加载 | ShopGoodsCatalog.kt、ItemRecoveryCatalog.kt、assets/data/shop_goods.tsv.gz.b64、shop_item_recovery.tsv.gz.b64 | 部分转换 | 444条商品；381个关联itemSn中导入271条正recoverValue；全量conf_Item和非商店物品overlap仍未导入 |
 | ZxProtocol/Messages/CSShopBuy.cs | MessageID 30361；goodsSn=1、num=2、silent=3 | GameTcpProtocolServer.kt（Proto字段解析） | 已接入业务解析 | 尚无独立CSShopBuy Kotlin DTO |
 | ZxProtocol/Messages/SCShopBuy.cs | MessageID 30362；goodsSn=1、num=2、result=3、silent=4 | GameTcpProtocolServer.kt（Proto响应构造） | 已接入业务响应 | 尚无独立SCShopBuy Kotlin DTO |
 | ZxProtocol/Messages/CSQueryShopLimit.cs | MessageID 30381；空请求 | GameTcpProtocolServer.kt | 已接入 | 请求后返回30363 |
@@ -73,3 +73,18 @@ GitHub 分支：server-0.5.17-protocol-repair
 - Android Test Server CI run 50470914886：success；协议契约检查、Web注册回归、完整单元测试、debug APK构建均通过。
 - 签名APK run 50470914895：success；签名构建与Release资产上传完成，覆盖更新 testserver-v0.5.21 的 zx.server0.5.21.apk。
 - 该证据只证明当前提交编译与自动化测试通过，不等于原版客户端真机购买、扣款UI、限购红点和重登恢复已验收。
+
+
+## 本轮NPC商店源文件映射
+
+| C#源文件 | 方法/消息 | Kotlin目标 | 状态 | 缺口 |
+|---|---|---|---|---|
+| ZxGame/Shop.cs | HandleNpcSale(30343→30348) | GameTcpProtocolServer.kt、NpcShopLedger.kt、ItemRecoveryCatalog.kt | partial | RecoverValue只覆盖ShopGoods关联itemSn；非原子事务 |
+| ZxGame/NpcShop.cs | HandleNpcShopReal(30353→30354、30336→30337) | GameTcpProtocolServer.kt、NpcShopLedger.kt | partial | overlap完整配置、事务原子性、客户端验收 |
+| ZxProtocol/Messages/CSNPCShopSale.cs | 30343: bagType=1, itemIds=2, nums=3 | GameTcpProtocolServer.kt | ported handler | 尚无独立DTO |
+| ZxProtocol/Messages/SCNPCShopSale.cs | 30348: success=1, award=2 | GameTcpProtocolServer.kt | ported handler | 尚无独立DTO |
+| ZxProtocol/Messages/CSNPCShopRestore.cs | 30336: id=1, num=2 | GameTcpProtocolServer.kt | ported handler | 尚无独立DTO |
+| ZxProtocol/Messages/SCNPCShopRestore.cs | 30337空响应 | GameTcpProtocolServer.kt | ported handler | 尚无独立DTO |
+| ZxProtocol/Messages/CSNPCShopSaleRecords.cs | 30353空请求 | GameTcpProtocolServer.kt | ported handler | 尚无独立DTO |
+| ZxProtocol/Messages/SCNPCShopSaleRecords.cs | 30354 repeated DItem field1 | GameTcpProtocolServer.kt | ported handler | DItem内联编码 |
+| ZxGame/GameConf.cs | GetItem RecoverValue/Quality/Overlap | ItemRecoveryCatalog.kt、ShopGoodsCatalog.kt | partial | 仅381个ShopGoods关联itemSn；全量conf_Item未导入 |
