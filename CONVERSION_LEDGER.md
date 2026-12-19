@@ -1000,3 +1000,15 @@
 - 已提交进一步诊断：预先创建 `output/dump`，并在提取前列出 `output` 全部文件及大小；符号文件改为在整个 `output` 目录递归查找。若仍缺失，将 artifact 保留为可诊断目录清单。
 - 工作流提交：`e7515c0e018231994240298d626cf06662d50b6c`。
 - 无 AssetMod 符号映射结论，无客户端构建/部署/登录测试。
+
+
+### 2026-12-19：Run 16 成功完成 AssetMod/ILRuntimeHelper 符号映射
+- Run #50415389175 success，artifact ID `17278674899`，约14.3MB；Dumper生成 `dump/dump.cs`，元数据v27、IL2CPP 27.1，仍保留“file may be protected”警告，符号以原生反汇编交叉核验。
+- AssetMod TypeDefIndex 10643：`GOEGame.AssetMod : GOEModule`；静态单例字段 `_inst`；实例字段 `Dictionary<string, AssetMod.PreloadInfo> preloadMap`；预加载方法 AddPreload/RemovePreload/PreloadModel/RemovePreloadModel。
+- PreloadInfo TypeDefIndex 10642 implements IReference，含 ReferenceCount、IsLoaded、IResLoader、SafeAction callback；IResLoader 提供 GetResId/Release。
+- AssetMod 由证据确认是资源预加载/引用管理模块，不是 CDN 或 ILRuntime 装载器。
+- `Main.OnILAssemblyLoadFinish()` 原生 RVA `0x10CB3F4` 中，`0x16CCB94` 映射为 `Singleton<ILRuntimeHelper>.get_Instance()`，随后 `0xF08B58` 映射为 `ILRuntimeHelper.Start()`。这建立了原生完成回调到 ILRuntimeHelper.Start 的直接调用链。
+- ILRuntimeHelper TypeDefIndex 9682，已映射 LoadILRuntimeDll、LoadFromBundle、LoadDllCorroutine、FinishLoadDynamicDLL、InitRuntime、Start、CreateDllInstance、GetMethod 等关键入口。
+- 报告：`analysis/2026-12-19-assetmod-symbol-map-and-ilruntimehelper-entry-run16.md`。
+- 新增 workflow 定点反汇编 AssetMod 预加载方法及 ILRuntimeHelper 加载生命周期，提交 `3a1f6d5c179934fb300a9bc6192bf14c311a8a26`。
+- 本轮未构建/部署/登录测试；认证约束不变。
