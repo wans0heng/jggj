@@ -158,3 +158,13 @@ GitHub 分支：server-0.5.17-protocol-repair
 - JSON保留旧C#字段及未移植模块数据，避免本次基础功能覆盖帮派建筑/技能/副本等状态。
 - APK编译通过；全量测试/原版客户端回放尚未验收。帮派拍卖依赖此成员映射，继续后续移植。
 
+
+
+## 2026-12-20 每轮源码复扫记录与工作分支差异
+
+- 本轮实际重读ZIP中央目录：7044个归档条目、2176个唯一C#文件；目录分布 ZxProtocol 1991 / ZxGame 160 / ZxUiShell 17 / ZxGateway 4 / ZxTools 4；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 当前工作分支 `server-0.5.17-protocol-repair` 文件树有 `UnionMembershipLedger.kt`、`UnionMembershipLedgerTest.kt`、`UnionAuctionProtocolContractTest.kt`；没有 `UnionAuctionLedger.kt` 或 `UnionAuctionLedgerTest.kt`。
+- 独立分支 `feature/union-auction-ledger` 文件树包含 `UnionAuctionLedger.kt`、`UnionAuctionLedgerTest.kt`。这说明前一轮拍卖领域层已有独立分支产物，但未进入当前主工作分支；在完成差异审查和集成前，状态只能记为 branch-only / not-integrated。
+- `UnionReal.cs` 现有Kotlin转换仅覆盖基础成员关系：建帮、申请/审批、离帮、踢人、我的帮派、帮派列表、成员列表。源文件其他管理入口及其依赖（任命/职位、改名、宣言、入帮规则、申请列表、建筑/技能/副本/红包等）尚未逐方法映射，不能标记该C#文件全量转换。
+- `UnionAuction.cs` 当前Kotlin工作分支只登记了wire contract；31668/31670运行时请求处理、31669/31671真实响应、帮贡原子结算和邮件交付尚未在当前分支证明完成。
+- 后续每轮按此流程：扫描ZIP文件清单→检查本分支源文件映射→先挑能直接转换的代码实现→转换中遇到可由源码证据修复的缺陷则修复→不能当轮完成的差异写入GAP与本清册→运行测试并记录真实CI状态。
