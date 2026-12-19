@@ -61,20 +61,21 @@ class MonsterAiPolicyTest {
     @Test
     fun startMoveUsesOriginalScStartMoveFieldContract() {
         val payload = MonsterAiProtocol.startMove(123L, 0f, 1f, 0f, 3.5f, 1f, 0f)
-        assertEquals(123L, ProtoWireRuntime.readVarintField(payload, 1))
-        assertEquals(8L, ProtoWireRuntime.readVarintField(payload, 7))
-        val direction = ProtoWireRuntime.readBytesField(payload, 2)!!
-        val start = ProtoWireRuntime.readBytesField(payload, 3)!!
-        val target = ProtoWireRuntime.readBytesField(payload, 4)!!
-        val face = ProtoWireRuntime.readBytesField(payload, 6)!!
-        assertEquals(1f, ProtoWireRuntime.readFloatField(direction, 1)!!, 0.001f)
-        assertEquals(0f, ProtoWireRuntime.readFloatField(direction, 2)!!, 0.001f)
-        assertEquals(0f, ProtoWireRuntime.readFloatField(direction, 3)!!, 0.001f)
-        assertEquals(0f, ProtoWireRuntime.readFloatField(start, 1)!!, 0f)
-        assertEquals(1f, ProtoWireRuntime.readFloatField(start, 2)!!, 0f)
-        assertEquals(3.5f, ProtoWireRuntime.readFloatField(target, 1)!!, 0f)
-        assertEquals(1f, ProtoWireRuntime.readFloatField(target, 2)!!, 0f)
-        assertEquals(1f, ProtoWireRuntime.readFloatField(face, 1)!!, 0.001f)
+        val fields = ProtoWireRuntime.decode(payload)
+        assertEquals(123L, ProtoWireRuntime.varint(fields, 1))
+        assertEquals(8L, ProtoWireRuntime.varint(fields, 7))
+        val direction = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 2)!!)
+        val start = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 3)!!)
+        val target = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 4)!!)
+        val face = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 6)!!)
+        assertEquals(1f, ProtoWireRuntime.float(direction, 1)!!, 0.001f)
+        assertEquals(0f, ProtoWireRuntime.float(direction, 2)!!, 0.001f)
+        assertEquals(0f, ProtoWireRuntime.float(direction, 3)!!, 0.001f)
+        assertEquals(0f, ProtoWireRuntime.float(start, 1)!!, 0f)
+        assertEquals(1f, ProtoWireRuntime.float(start, 2)!!, 0f)
+        assertEquals(3.5f, ProtoWireRuntime.float(target, 1)!!, 0f)
+        assertEquals(1f, ProtoWireRuntime.float(target, 2)!!, 0f)
+        assertEquals(1f, ProtoWireRuntime.float(face, 1)!!, 0.001f)
     }
 
 }
