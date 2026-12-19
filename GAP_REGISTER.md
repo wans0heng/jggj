@@ -224,3 +224,13 @@
 - 代码提交：`8fc8f34ace74dfe03d3c0c889c914ba19aab8306`（快照 API/迁移）；`9003a23e2211495490b71e14fd4c1fd60cbaf9ca`（语义测试）；`255f0dcc2d9fb89a09d8c227b3cdb64fb84fbad8`（复合主键及角色内 ID 修正）。
 - 验证：最新 HEAD 的 Android CI run `50468437728` pending，签名 APK run `50468437737` queued；尚未取得最终结果。未进行旧数据库真机升级验收。
 - 边界：这是持久化层的 C# 语义对齐；现有客户端背包增减/堆叠协议仍需逐项核对，不能据此宣称背包完整业务闭环完成。
+
+
+## 2026-12-19：技能升级消耗规则逐项对齐
+
+- **C#依据**：重新读取上传归档中的 `源码/ZxGame/Magic.cs::HandleMagicLevelup`。规则是：按当前技能等级筛选消耗行；只扣正数；同一货币 key 的多行先求和；如果该等级存在配置行但全部为 0，则免费升级；只有该等级完全没有配置行时，才回退为 `1103 铜钱 × 100 × 当前等级`。
+- **此前 Kotlin 状态**：`GameTcpProtocolServer.kt` 内联实现了上述分支，但没有独立的语义测试，规则容易在后续调整时被误改。
+- **本轮修改**：抽取 `MagicCostCatalog.costsForLevel`，技能升级 handler 统一调用；新增 `MagicCostSemanticsTest.kt` 覆盖同 key 累加、显式零消耗免费、缺失等级铜钱兜底三种边界。
+- **数据库闭环**：现有 `GameDatabase.tryUpgradeMagic` 在单个 SQLite 事务中校验预期等级和余额、扣款并写入新等级；成功后 handler 同步30344货币和32902技能信息。登录时 `scGetMagicInfo` 从 `role_magic` 读取技能等级。
+- **提交**：`8ddf985c`（规则抽取）、`3afdb2dd`（handler接线）、`8c8773f2`（回归测试）。
+- **状态**：代码已提交，等待最新 Android CI；未进行原版客户端真机技能升级回归，不关闭 GAP-003/GAP-017。
