@@ -23,6 +23,7 @@ internal class PartyLedger private constructor(
         var applyAuto: Boolean = false,
         var openRobot: Boolean = false,
         var autoMatch: Boolean = false,
+        var autoAccept: Boolean = false,
         val members: MutableList<Long>,
         val applicants: MutableList<Long>,
         val followStates: MutableMap<Long, Int> = mutableMapOf()
@@ -41,7 +42,7 @@ internal class PartyLedger private constructor(
         if (existing != null) teams.remove(existing)
         val team = Team(nextId++, roleId, goalSn, minLevel.coerceAtLeast(1),
             maxLevel.coerceAtLeast(minLevel.coerceAtLeast(1)), name.take(32).ifBlank { "队伍" },
-            "", false, false, false, mutableListOf(roleId), mutableListOf())
+            "", false, false, false, false, mutableListOf(roleId), mutableListOf())
         teams.add(team)
         return team.copyDeep()
     }
@@ -119,6 +120,21 @@ internal class PartyLedger private constructor(
         return team.copyDeep()
     }
 
+    @Synchronized fun setAutoAccept(teamId: Long, leaderId: Long, enabled: Boolean): Team? {
+        val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
+        team.autoAccept = enabled
+        if (enabled) {
+            val applicants = team.applicants.toList()
+            for (applicant in applicants) {
+                if (team.members.size >= 5) break
+                if (teams.any { applicant in it.members }) continue
+                team.applicants.remove(applicant)
+                team.members.add(applicant)
+            }
+        }
+        return team.copyDeep()
+    }
+
     @Synchronized fun setAutoMatch(teamId: Long, leaderId: Long, enabled: Boolean, goalSn: Int?): Team? {
         val team = teams.firstOrNull { it.id == teamId && it.leaderId == leaderId } ?: return null
         team.autoMatch = enabled
@@ -139,7 +155,7 @@ internal class PartyLedger private constructor(
                 .put("id", t.id).put("leaderId", t.leaderId).put("goalSn", t.goalSn)
                 .put("minLevel", t.minLevel).put("maxLevel", t.maxLevel).put("name", t.name)
                 .put("password", t.password).put("applyAuto", t.applyAuto)
-                .put("openRobot", t.openRobot).put("autoMatch", t.autoMatch)
+                 .put("openRobot", t.openRobot).put("autoMatch", t.autoMatch).put("autoAccept", t.autoAccept)
                 .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants))
                 .put("followStates", JSONObject().also { states -> t.followStates.forEach { (id, state) -> states.put(id.toString(), state) } }))
         }
@@ -177,7 +193,7 @@ internal class PartyLedger private constructor(
                         row.optInt("minLevel", 1), row.optInt("maxLevel", 99),
                         row.optString("name", "队伍"), row.optString("password", ""),
                         row.optBoolean("applyAuto", false), row.optBoolean("openRobot", false),
-                        row.optBoolean("autoMatch", false), members, applicants, followStates))
+                        row.optBoolean("autoMatch", false), row.optBoolean("autoAccept", false), members, applicants, followStates))
                 }
                 // Repair corrupt legacy snapshots: keep each role in only the first team.
                 val seen = HashSet<Long>()
