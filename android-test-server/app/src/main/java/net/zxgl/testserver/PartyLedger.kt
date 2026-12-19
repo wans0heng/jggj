@@ -32,7 +32,8 @@ internal class PartyLedger private constructor(
         val voiceStates: MutableMap<Long, Int> = mutableMapOf(),
         val readyStates: MutableMap<Long, Boolean> = mutableMapOf(),
         var readyLast: Long = 0L,
-        var pickFlag: Int = 0
+        var pickFlag: Int = 0,
+        var lootCursor: Int = 0
     )
 
     data class MembershipSnapshot(val teamId: Long, val leaderId: Long, val memberRoleIds: List<Long>)
@@ -126,7 +127,7 @@ internal class PartyLedger private constructor(
         if (openRobot != null) team.openRobot = openRobot
         if (name != null) team.name = name.take(32)
         if (password != null) team.password = password.take(32)
-        if (pickFlag != null) team.pickFlag = pickFlag
+        if (pickFlag != null) team.pickFlag = pickFlag.coerceIn(0, 1)
         return team.copyDeep()
     }
 
@@ -208,6 +209,16 @@ internal class PartyLedger private constructor(
         return MembershipSnapshot(team.id, team.leaderId, team.members.toList())
     }
 
+    /** Assigns the next round-robin loot recipient using the current ordered member list. */
+    @Synchronized fun nextLootRecipient(teamId: Long): Long? {
+        val team = teams.firstOrNull { it.id == teamId && it.pickFlag == PICK_FLAG_ROUND_ROBIN } ?: return null
+        if (team.members.isEmpty()) return null
+        val index = Math.floorMod(team.lootCursor, team.members.size)
+        val recipient = team.members[index]
+        team.lootCursor = (index + 1) % team.members.size
+        return recipient
+    }
+
     @Synchronized fun encode(): String {
         val root = JSONObject().put("nextId", nextId)
         val rows = JSONArray()
@@ -220,6 +231,7 @@ internal class PartyLedger private constructor(
                 .put("members", JSONArray(t.members)).put("applicants", JSONArray(t.applicants))
                 .put("followStates", JSONObject().also { states -> t.followStates.forEach { (id, state) -> states.put(id.toString(), state) } })
                 .put("teamType", t.teamType).put("readyLast", t.readyLast).put("pickFlag", t.pickFlag)
+                .put("lootCursor", t.lootCursor)
                 .put("viceLeaders", JSONArray(t.viceLeaders))
                 .put("voiceStates", JSONObject().also { states -> t.voiceStates.forEach { (id, state) -> states.put(id.toString(), state) } })
                 .put("readyStates", JSONObject().also { states -> t.readyStates.forEach { (id, state) -> states.put(id.toString(), state) } }))
@@ -235,6 +247,9 @@ internal class PartyLedger private constructor(
     )
 
     companion object {
+        const val PICK_FLAG_FREE = 0
+        const val PICK_FLAG_ROUND_ROBIN = 1
+
         fun decode(json: String?): PartyLedger {
             if (json.isNullOrBlank()) return PartyLedger(mutableListOf(), 1L)
             return try {
@@ -284,7 +299,8 @@ internal class PartyLedger private constructor(
                         row.optBoolean("applyAuto", false), row.optBoolean("openRobot", false),
                         row.optBoolean("autoMatch", false), row.optBoolean("autoAccept", false), members, applicants, followStates,
                         row.optInt("teamType", 0).coerceIn(0, 1), viceLeaders, voiceStates, readyStates,
-                        row.optLong("readyLast"), row.optInt("pickFlag", 0)))
+                        row.optLong("readyLast"), row.optInt("pickFlag", 0).coerceIn(0, 1),
+                        row.optInt("lootCursor", 0).coerceAtLeast(0)))
                 }
                 // Repair corrupt legacy snapshots: keep each role in only the first team.
                 val seen = HashSet<Long>()

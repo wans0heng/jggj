@@ -81,6 +81,7 @@ private val SCENE_301_CREATURE_STATS = mapOf(
 )
 
 private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
+private data class DropOwnership(val teamId: Long, val pickFlag: Int, val assignedRoleId: Long, val eligibleRoleIds: List<Long>)
 
 private data class OnlinePeerState(
     val roleId: Long, val name: String, val profession: Int, val level: Int,
@@ -553,26 +554,41 @@ class GameTcpProtocolServer(
                     val dropId = synchronized(sharedDropLedgerLock) { sharedDropLedger.allocateDropId() }
                     val ownership = synchronized(partyLedgerLock) {
                         val team = partyLedger.teamFor(roleId)
-                        if (team == null) Triple(0L, 0, listOf(roleId))
-                        else Triple(team.id, team.pickFlag, team.members.toList())
+                        when {
+                            team == null -> DropOwnership(0L, PartyLedger.PICK_FLAG_FREE, roleId, listOf(roleId))
+                            team.pickFlag == PartyLedger.PICK_FLAG_ROUND_ROBIN -> {
+                                val assigned = partyLedger.nextLootRecipient(team.id) ?: roleId
+                                persistPartyLedger()
+                                DropOwnership(team.id, team.pickFlag, assigned, team.members.toList())
+                            }
+                            else -> DropOwnership(team.id, PartyLedger.PICK_FLAG_FREE, roleId, listOf(roleId))
+                        }
                     }
                     val dropRecord = synchronized(sharedDropLedgerLock) {
                         val created = sharedDropLedger.create(
                             requestedId = dropId, sceneSn = currentSceneSn, spawnSn = spawn.spawnSn.toLong(),
                             itemSn = itemSn, itemCount = itemCount, killerRoleId = roleId,
-                            teamId = ownership.first, pickFlag = ownership.second,
-                            eligibleRoleIds = ownership.third, createdAtMs = System.currentTimeMillis()
+                            teamId = ownership.teamId, pickFlag = ownership.pickFlag,
+                            eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
+                            assignedRoleId = ownership.assignedRoleId
                         ) ?: error("duplicate or invalid shared drop record: $dropId")
                         persistSharedDropLedger()
                         created
                     }
                     send(output, SC_MONSTER_DROP_AWARD, scMonsterDropAward(spawn, dropId, itemSn, itemCount))
                     broadcastSceneDrop(dropRecord, spawn)
-                    val change = database.addInventoryItem(roleId, itemSn, itemCount, quality = 0, overlap = 999, bagType = 1, pageId = 0)
+                    val change = database.addInventoryItem(ownership.assignedRoleId, itemSn, itemCount, quality = 0, overlap = 999, bagType = 1, pageId = 0)
                     val granted = change != null
-                    if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                    pendingDrops[dropId] = itemSn to granted
-                    ServerLog.add(context, "怪物掉落：roleId=$roleId dropId=$dropId itemSn=$itemSn count=$itemCount granted=$granted teamId=${ownership.first} eligible=${ownership.third} pickFlag=${ownership.second} rate=$dropRate")
+                    if (change != null) {
+                        val recipientOutput = onlinePeers[ownership.assignedRoleId]?.output
+                            ?: if (ownership.assignedRoleId == roleId) output else null
+                        recipientOutput?.let { send(it, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }
+                        synchronized(sharedDropLedgerLock) {
+                            sharedDropLedger.markGranted(dropId)
+                            persistSharedDropLedger()
+                        }
+                    }
+                    ServerLog.add(context, "怪物掉落：killer=$roleId recipient=${ownership.assignedRoleId} dropId=$dropId itemSn=$itemSn count=$itemCount granted=$granted teamId=${ownership.teamId} eligible=${ownership.eligibleRoleIds} pickFlag=${ownership.pickFlag} rate=$dropRate")
                 }
                 ServerLog.add(context, "击杀奖励：roleId=$roleId exp=$exp drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
             }
@@ -1385,48 +1401,38 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("拾取掉落前尚未登录角色")
                             val dropId = Proto.readVarintField(payload, 1) ?: 0L
                             val ownership = synchronized(sharedDropLedgerLock) { sharedDropLedger.get(dropId) }
-                            val pending = pendingDrops[dropId]
-                            // Unknown, foreign, party-only, and already-consumed drops must never
-                            // fall through to a successful response.
-                            val canClaim = synchronized(sharedDropLedgerLock) {
-                                sharedDropLedger.canClaim(dropId, roleId)
-                            }
+                            val canClaim = synchronized(sharedDropLedgerLock) { sharedDropLedger.canClaim(dropId, roleId) }
                             if (!canClaim || ownership == null) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
-                                ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} eligible=${ownership?.eligibleRoleIds} pending=${pending != null}")
+                                ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} assigned=${ownership?.assignedRoleId} eligible=${ownership?.eligibleRoleIds}")
                             } else {
-                                // The original Item.cs returns 60097 success when PendingDrops is
-                                // empty: this is a visual acknowledgement only, not a second grant.
-                                // This also lets a killer clear a persisted ground visual after reconnect.
-                                val claim = pendingDrops.remove(dropId)
-                                if (claim == null) {
-                                    send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
-                                    val consumed = synchronized(sharedDropLedgerLock) {
-                                        sharedDropLedger.remove(dropId)?.also { persistSharedDropLedger() }
-                                    }
-                                    if (consumed != null) broadcastSceneDropLeave(consumed)
-                                    ServerLog.add(context, "CSPickupDropItem仅确认视觉：roleId=$roleId dropId=$dropId（无PendingDrops，不重复发奖）")
-                                } else {
-                                    var grantedDrop = claim
-                                    if (!grantedDrop.second) {
-                                        val change = database.addInventoryItem(roleId, grantedDrop.first, 1, quality = 0, overlap = 999, bagType = 1, pageId = 0)
-                                        if (change == null) {
-                                            // Inventory persistence failed (for example, bag full): keep
-                                            // the pending claim retryable and tell the client it did not pick up.
-                                            pendingDrops[dropId] = grantedDrop
-                                            send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
-                                            ServerLog.add(context, "CSPickupDropItem发放失败：roleId=$roleId dropId=$dropId itemSn=${grantedDrop.first}")
-                                            continue
+                                // A kill-time grant is already in the assigned recipient's persisted bag.
+                                // If the bag was full at kill time, retry the exact item count on pickup.
+                                val granted = synchronized(sharedDropLedgerLock) {
+                                    val current = sharedDropLedger.get(dropId) ?: return@synchronized false
+                                    if (current.granted) true else {
+                                        val change = database.addInventoryItem(
+                                            roleId, current.itemSn, current.itemCount,
+                                            quality = 0, overlap = 999, bagType = 1, pageId = 0
+                                        )
+                                        if (change == null) false else {
+                                            send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                            sharedDropLedger.markGranted(dropId)
+                                            persistSharedDropLedger()
+                                            true
                                         }
-                                        send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                                        grantedDrop = grantedDrop.first to true
                                     }
+                                }
+                                if (!granted) {
+                                    send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
+                                    ServerLog.add(context, "CSPickupDropItem发放失败：roleId=$roleId dropId=$dropId itemSn=${ownership.itemSn} count=${ownership.itemCount}")
+                                } else {
                                     send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 0); int64(2, dropId) })
                                     val consumed = synchronized(sharedDropLedgerLock) {
                                         sharedDropLedger.remove(dropId)?.also { persistSharedDropLedger() }
                                     }
                                     if (consumed != null) broadcastSceneDropLeave(consumed)
-                                    ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=${grantedDrop.second} eligible=${ownership.eligibleRoleIds}")
+                                    ServerLog.add(context, "CSPickupDropItem：roleId=$roleId dropId=$dropId granted=true assigned=${ownership.assignedRoleId} eligible=${ownership.eligibleRoleIds}")
                                 }
                             }
                         }
@@ -3541,7 +3547,7 @@ class GameTcpProtocolServer(
     /** 60003 DSceneUnit(field 15=DDropItem) for a shared, world-visible ground drop. */
     private fun scSceneDropEnterView(drops: List<Pair<SharedDropLedger.DropRecord, SceneMonsterSpawn>>): ByteArray = Proto.message {
         drops.forEach { (record, spawn) ->
-            val ownerName = database.findRoleById(record.killerRoleId)?.name.orEmpty()
+            val ownerName = database.findRoleById(record.assignedRoleId)?.name.orEmpty()
             val direction = Proto.message { float32(1, 0f); float32(2, 0f); float32(3, 1f) }
             val position = Proto.message { float32(1, spawn.x); float32(2, spawn.y + 0.15f); float32(3, spawn.z) }
             val base = Proto.message {
@@ -3554,7 +3560,7 @@ class GameTcpProtocolServer(
             }
             val dropItem = Proto.message {
                 int32(1, record.itemSn)
-                int64(2, record.killerRoleId)
+                int64(2, record.assignedRoleId)
                 string(3, ownerName)
                 int32(4, record.itemCount)
                 if (record.teamId > 0L) int64(5, record.teamId)

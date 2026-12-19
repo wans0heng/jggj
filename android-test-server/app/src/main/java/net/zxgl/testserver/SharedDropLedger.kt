@@ -6,8 +6,8 @@ import org.json.JSONObject
 /**
  * Scene-independent persisted ownership snapshot for monster drops.
  *
- * Eligibility is captured at kill time. This ledger deliberately does not choose
- * a party distribution policy (free-for-all, leader allocation, rotation, or per-member).
+ * Eligibility and the assigned recipient are captured at kill time. Free pickup is
+ * killer-only; round-robin pickup is assigned in the persisted party member order.
  */
 internal class SharedDropLedger private constructor(
     private val records: LinkedHashMap<Long, DropRecord>,
@@ -23,7 +23,9 @@ internal class SharedDropLedger private constructor(
         val teamId: Long,
         val pickFlag: Int,
         val eligibleRoleIds: List<Long>,
-        val createdAtMs: Long
+        val createdAtMs: Long,
+        val assignedRoleId: Long = killerRoleId,
+        val granted: Boolean = false
     ) {
         fun canAccess(roleId: Long): Boolean = roleId > 0L && roleId in eligibleRoleIds
     }
@@ -38,14 +40,15 @@ internal class SharedDropLedger private constructor(
         teamId: Long,
         pickFlag: Int,
         eligibleRoleIds: List<Long>,
-        createdAtMs: Long
+        createdAtMs: Long,
+        assignedRoleId: Long = killerRoleId
     ): DropRecord? {
         if (requestedId <= 0L || sceneSn <= 0 || spawnSn <= 0L || itemSn <= 0 ||
             itemCount <= 0 || killerRoleId <= 0L || records.containsKey(requestedId)) return null
         val owners = eligibleRoleIds.filter { it > 0L }.distinct()
-        if (killerRoleId !in owners) return null
+        if (killerRoleId !in owners || assignedRoleId !in owners) return null
         val record = DropRecord(requestedId, sceneSn, spawnSn, itemSn, itemCount,
-            killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L))
+            killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L), assignedRoleId, false)
         records[requestedId] = record
         while (records.size > MAX_RECORDS) records.remove(records.keys.first())
         nextId = maxOf(nextId, requestedId + 1L)
@@ -64,14 +67,16 @@ internal class SharedDropLedger private constructor(
     @Synchronized fun canAccess(dropId: Long, roleId: Long): Boolean =
         records[dropId]?.canAccess(roleId) == true
 
-    /**
-     * The original 60096 handler acknowledges a known drop even when its session-local
-     * PendingDrops queue is empty; in that case it only plays/removes the pickup visual.
-     * A real inventory grant still requires the pending claim in the protocol session.
-     */
+    /** Only the kill-time assigned recipient may consume the shared ground drop. */
     @Synchronized fun canClaim(dropId: Long, roleId: Long): Boolean {
         val record = records[dropId] ?: return false
-        return record.killerRoleId == roleId && record.canAccess(roleId)
+        return record.assignedRoleId == roleId && record.canAccess(roleId)
+    }
+
+    @Synchronized fun markGranted(dropId: Long): DropRecord? {
+        val record = records[dropId] ?: return null
+        if (record.granted) return record
+        return record.copy(granted = true).also { records[dropId] = it }
     }
     /** Active scene drops visible to this role under the kill-time party snapshot. */
     @Synchronized fun visibleForRole(sceneSn: Int, roleId: Long): List<DropRecord> =
@@ -90,7 +95,8 @@ internal class SharedDropLedger private constructor(
                 .put("itemSn", r.itemSn).put("itemCount", r.itemCount)
                 .put("killerRoleId", r.killerRoleId).put("teamId", r.teamId)
                 .put("pickFlag", r.pickFlag).put("eligibleRoleIds", JSONArray(r.eligibleRoleIds))
-                .put("createdAtMs", r.createdAtMs))
+                .put("createdAtMs", r.createdAtMs).put("assignedRoleId", r.assignedRoleId)
+                .put("granted", r.granted))
         }
         return JSONObject().put("nextId", nextId).put("records", rows).toString()
     }
@@ -111,10 +117,13 @@ internal class SharedDropLedger private constructor(
                     val record = DropRecord(
                         row.optLong("dropId"), row.optInt("sceneSn"), row.optLong("spawnSn"),
                         row.optInt("itemSn"), row.optInt("itemCount", 1), row.optLong("killerRoleId"),
-                        row.optLong("teamId"), row.optInt("pickFlag"), owners, row.optLong("createdAtMs")
+                        row.optLong("teamId"), row.optInt("pickFlag"), owners, row.optLong("createdAtMs"),
+                        row.optLong("assignedRoleId", row.optLong("killerRoleId")),
+                        row.optBoolean("granted", true)
                     )
                     if (record.dropId > 0L && record.sceneSn > 0 && record.spawnSn > 0L &&
-                        record.itemSn > 0 && record.itemCount > 0 && record.killerRoleId in owners) {
+                        record.itemSn > 0 && record.itemCount > 0 && record.killerRoleId in owners &&
+                        record.assignedRoleId in owners) {
                         records[record.dropId] = record
                     }
                 }

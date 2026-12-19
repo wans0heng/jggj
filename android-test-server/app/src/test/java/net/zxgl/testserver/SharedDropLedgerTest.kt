@@ -56,14 +56,19 @@ class SharedDropLedgerTest {
         assertEquals(9003L, restartedAgain.allocateDropId())
     }
 
-    @Test fun pickupVisualAcknowledgementRequiresKnownDropAndKillerEligibility() {
+    @Test fun pickupRequiresAssignedRecipientAndGrantStatePersists() {
         val ledger = SharedDropLedger.decode(null)
-        ledger.create(77, 301, 30102018L, 203479, 1, 10, 5, 0, listOf(10, 11), 100)
-        assertFalse(ledger.canClaim(999, 10)) // unknown ID
-        assertFalse(ledger.canClaim(77, 11)) // teammate: allocation policy not yet verified
-        assertFalse(ledger.canClaim(77, 12)) // outsider
-        assertTrue(ledger.canClaim(77, 10)) // original Item.cs: empty pending queue still acknowledges visual pickup
-        assertTrue(ledger.canClaim(77, 10))
+        ledger.create(77, 301, 30102018L, 203479, 1, 10, 5, 1, listOf(10, 11), 100, assignedRoleId = 11)
+        assertFalse(ledger.canClaim(999, 10))
+        assertFalse(ledger.canClaim(77, 10)) // killer is not the round-robin recipient
+        assertFalse(ledger.canClaim(77, 12))
+        assertTrue(ledger.canClaim(77, 11))
+        assertFalse(ledger.get(77)!!.granted)
+        ledger.markGranted(77)
+        val restored = SharedDropLedger.decode(ledger.encode())
+        assertTrue(restored.get(77)!!.granted)
+        assertEquals(11L, restored.get(77)!!.assignedRoleId)
+        assertTrue(restored.canClaim(77, 11))
     }
 
     @Test fun corruptStorageSafelyStartsEmptyAndHistoryIsBounded() {

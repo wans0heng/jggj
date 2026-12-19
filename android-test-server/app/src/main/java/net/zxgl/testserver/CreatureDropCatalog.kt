@@ -1,6 +1,9 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import java.io.ByteArrayInputStream
+import java.util.Base64
+import java.util.zip.GZIPInputStream
 import kotlin.random.Random
 
 internal data class CreatureDropItem(val itemSn: Int, val itemCount: Int)
@@ -93,12 +96,18 @@ internal class CreatureDropCatalog private constructor(
     companion object {
         fun load(context: Context): CreatureDropCatalog = try {
             fromTsv(
-                context.assets.open("data/creature_drop.tsv").bufferedReader(Charsets.UTF_8).use { it.readText() },
-                context.assets.open("data/award_drop_slots.tsv").bufferedReader(Charsets.UTF_8).use { it.readText() },
-                context.assets.open("data/award_rand.tsv").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                readCompressedAsset(context, "data/creature_drop.tsv.gz.b64"),
+                readCompressedAsset(context, "data/award_drop_slots.tsv.gz.b64"),
+                readCompressedAsset(context, "data/award_rand.tsv.gz.b64")
             )
         } catch (_: Exception) {
             empty()
+        }
+
+        private fun readCompressedAsset(context: Context, name: String): String {
+            val encoded = context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val compressed = Base64.getMimeDecoder().decode(encoded)
+            return GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
 
         internal fun fromTsv(creatureText: String, slotText: String, randText: String): CreatureDropCatalog {

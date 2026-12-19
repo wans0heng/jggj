@@ -91,7 +91,7 @@ class PartyLedgerTest {
         val team = ledger.create(70, 1, 1, 99, "old")!!
         ledger.join(team.id, 71)
         assertNull(ledger.updateSettings(team.id, 71, 2, true, 10, 50, true, "intruder", "pw"))
-        val changed = ledger.updateSettings(team.id, 70, 3, true, 12, 45, true, "new-name", "secret", 2)!!
+        val changed = ledger.updateSettings(team.id, 70, 3, true, 12, 45, true, "new-name", "secret", 1)!!
         assertEquals(3, changed.goalSn)
         assertTrue(changed.applyAuto)
         assertEquals(12, changed.minLevel)
@@ -99,11 +99,11 @@ class PartyLedgerTest {
         assertTrue(changed.openRobot)
         assertEquals("new-name", changed.name)
         assertEquals("secret", changed.password)
-        assertEquals(2, changed.pickFlag)
+        assertEquals(1, changed.pickFlag)
         val restored = PartyLedger.decode(ledger.encode()).teamFor(70)!!
         assertEquals("new-name", restored.name)
         assertEquals("secret", restored.password)
-        assertEquals(2, restored.pickFlag)
+        assertEquals(1, restored.pickFlag)
         assertTrue(restored.applyAuto)
         assertTrue(restored.openRobot)
     }
@@ -207,3 +207,24 @@ class PartyLedgerTest {
     }
 
 }
+
+
+    @Test fun roundRobinLootFollowsOrderedMembersAndCursorSurvivesRestart() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(140, 0, 1, 99, "loot")!!
+        ledger.join(team.id, 141)
+        ledger.join(team.id, 142)
+        ledger.updateSettings(team.id, 140, null, null, null, null, null, null, null, PartyLedger.PICK_FLAG_ROUND_ROBIN)
+        assertEquals(140L, ledger.nextLootRecipient(team.id))
+        assertEquals(141L, ledger.nextLootRecipient(team.id))
+        val restored = PartyLedger.decode(ledger.encode())
+        assertEquals(142L, restored.nextLootRecipient(team.id))
+        assertEquals(140L, restored.nextLootRecipient(team.id))
+    }
+
+    @Test fun unknownPickFlagFallsBackToFreePickup() {
+        val ledger = PartyLedger.decode(null)
+        val team = ledger.create(150, 0, 1, 99, "safe")!!
+        val updated = ledger.updateSettings(team.id, 150, null, null, null, null, null, null, null, 99)!!
+        assertEquals(PartyLedger.PICK_FLAG_ROUND_ROBIN, updated.pickFlag)
+    }
