@@ -2212,7 +2212,7 @@ class GameTcpProtocolServer(
 
 
     private fun isPartyMessage(id: Int): Boolean = id in setOf(
-        30601, 30603, 30605, 30607, 30611, 30616, 30618, 30626, 30628, 30647, 30666, 30672, 30696
+        30601, 30603, 30605, 30607, 30609, 30611, 30616, 30618, 30626, 30628, 30647, 30656, 30658, 30666, 30672, 30696
     )
 
     private fun persistPartyLedger() {
@@ -2320,17 +2320,59 @@ class GameTcpProtocolServer(
                         pushPartyPanel(updated)
                     }
                 }
+                30609 -> send(output, 30610, Proto.message { int32(1, 0); int32(2, 1) })
                 30611 -> {
                     val invited = Proto.readVarintField(payload, 1) ?: 0L
+                    val inviteType = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
                     val team = partyLedger.teamFor(roleId)
                     val inviteeTeam = partyLedger.teamFor(invited)
                     send(output, 30612, Proto.message {
-                        int32(1, if (team == null || inviteeTeam != null || team.members.size >= 5) 1 else 0)
+                        int32(1, if (team == null) 1 else 0)
                         int64(2, invited)
                         string(3, onlinePeers[invited]?.name ?: database.findRoleById(invited)?.name.orEmpty())
                     })
-                    if (team != null && inviteeTeam == null)
-                        sendPartyToRole(invited, 30610, Proto.message { int32(1, 0); int32(2, 1); int64(4, team.id) })
+                    if (team != null && inviteeTeam == null && team.members.size < 5) {
+                        if (inviteType == 2 && roleId != team.leaderId) {
+                            sendPartyToRole(team.leaderId, 30665, Proto.message {
+                                int64(1, invited)
+                                string(2, onlinePeers[invited]?.name ?: database.findRoleById(invited)?.name.orEmpty())
+                                int64(3, roleId)
+                                int32(4, onlinePeers[invited]?.level ?: database.findRoleById(invited)?.level ?: 1)
+                                int32(5, onlinePeers[invited]?.profession ?: database.findRoleById(invited)?.profession ?: 1)
+                                int32(6, onlinePeers[invited]?.profession ?: database.findRoleById(invited)?.profession ?: 1)
+                            })
+                        } else {
+                            sendPartyToRole(invited, 30610, Proto.message { int32(1, 0); int32(2, 1); int64(4, team.id) })
+                        }
+                    }
+                }
+                30656 -> {
+                    val invited = Proto.readVarintField(payload, 1) ?: 0L
+                    val team = partyLedger.teamFor(roleId)
+                    val targetOnline = onlinePeers[invited]
+                    if (team != null && team.members.size < 5 && targetOnline != null && partyLedger.teamFor(invited) == null) {
+                        sendPartyToRole(invited, 30657, Proto.message {
+                            string(2, onlinePeers[roleId]?.name ?: database.findRoleById(roleId)?.name.orEmpty())
+                            int64(3, roleId)
+                        })
+                    }
+                }
+                30658 -> {
+                    val accept = Proto.readVarintField(payload, 1) == 1L
+                    val inviterId = Proto.readVarintField(payload, 2) ?: 0L
+                    val inviterTeam = partyLedger.teamFor(inviterId)
+                    val joined = if (accept && inviterTeam != null) partyLedger.join(inviterTeam.id, roleId) else null
+                    if (joined != null) {
+                        persistPartyLedger()
+                        sendPartyToRole(roleId, 30661, Proto.message { bytes(1, partyTeamInfo(joined)) })
+                        joined.members.filter { it != roleId }.forEach { member ->
+                            sendPartyToRole(member, 30664, Proto.message { bytes(1, partyMemberPayload(joined, roleId, joined.members.size)) })
+                        }
+                        pushPartyPanel(joined)
+                        onlinePeers[roleId]?.let { peer ->
+                            try { send(peer.output, 30695, Proto.message { int64(1, joined.id) }) } catch (_: Exception) { }
+                        }
+                    }
                 }
                 30616 -> {
                     val teamId = Proto.readVarintField(payload, 1) ?: 0L
