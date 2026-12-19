@@ -2295,7 +2295,7 @@ class GameTcpProtocolServer(
             int32(4, team.goalSn); int32(5, 5); int32(8, team.minLevel); int32(9, team.maxLevel)
             bool(10, team.openRobot); int32(11, team.teamType)
             team.viceLeaders.forEach { int64(12, it) }
-            string(13, team.name); string(14, team.password)
+            string(13, team.name); string(14, team.password); int32(15, team.pickFlag)
         })
         team.members.forEachIndexed { index, roleId -> bytes(2, partyMemberPayload(team, roleId, index + 1)) }
     }
@@ -2701,7 +2701,8 @@ class GameTcpProtocolServer(
                             Proto.readVarintField(payload, 4)?.toInt(),
                             Proto.readVarintField(payload, 8)?.let { it != 0L },
                             Proto.readStringField(payload, 9),
-                            Proto.readStringField(payload, 10)
+                            Proto.readStringField(payload, 10),
+                            Proto.readVarintField(payload, 11)?.toInt()
                         )
                     }
                     if (updated != null) persistPartyLedger()
