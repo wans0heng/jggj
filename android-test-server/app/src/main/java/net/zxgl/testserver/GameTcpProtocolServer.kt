@@ -633,22 +633,15 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     when (messageId) {
                         CS_LOGIN -> {
-                            // Temporary test mode: disable HTTP/TCP ticket issuance and validation.
-                            // CSLogin field 3 is the six-digit UID; field 4 is ignored.
-                            val identity = CSLoginIdentity.parse(payload)
-                            val account = identity.uid.takeIf { it.matches(Regex("[0-9]{6}")) }
-                                ?.let(database::findActiveAccountByUid)
-                            if (account == null) {
-                                activeAccountId = null
-                                activeRoleId = null
-                                closeAfterLogout = true
-                                ServerLog.add(context, "拒绝 CSLogin：UID 格式错误、账号不存在或账号已停用")
-                            } else {
-                                activeAccountId = account.id
-                                activeRoleId = null
-                                send(output, SC_LOGIN, scLogin())
-                                ServerLog.add(context, "CSLogin UID 免票据验证成功 accountId=" + account.id)
-                            }
+                            // Local passwordless test mode: use the same installation-bound
+                            // guest account selected by HTTP /login. Do not trust the SDK UID
+                            // or token fields as proof of identity.
+                            CSLoginIdentity.parse(payload) // retain wire parsing diagnostics/compatibility
+                            val account = database.findOrCreateGuestAccount(GuestDeviceIdentity.resolve(context))
+                            activeAccountId = account.id
+                            activeRoleId = null
+                            send(output, SC_LOGIN, scLogin())
+                            ServerLog.add(context, "CSLogin 本机免密测试账号验证成功 accountId=" + account.id)
                         }
                         CS_ACCOUNT_RECONNECT -> {
                             // Ticket-disabled test mode: reconnect by six-digit UID + owned role ID.
