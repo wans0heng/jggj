@@ -526,7 +526,9 @@ class GameTcpProtocolServer(
                                 persistPartyLedger()
                                 DropOwnership(team.id, team.pickFlag, assigned, team.members.toList())
                             }
-                            else -> DropOwnership(team.id, PartyLedger.PICK_FLAG_FREE, roleId, listOf(roleId))
+                            else -> DropOwnership(
+                                team.id, PartyLedger.PICK_FLAG_FREE, roleId, team.members.toList()
+                            )
                         }
                     }
                     val dropRecord = synchronized(sharedDropLedgerLock) {
