@@ -79,7 +79,7 @@ class SCLogin {
                 24L -> { _banEndTime = reader.readInt64(); hasBanEndTime=true }
                 32L -> { _serverTime = reader.readInt64(); hasServerTime=true }
                 40L -> { _timeZone = reader.readInt32(); hasTimeZone=true }
-                else -> { /* C# source switch has no default: consume tag only. */ }
+                else -> reader.skipField(tag)
             }
         }
     }
