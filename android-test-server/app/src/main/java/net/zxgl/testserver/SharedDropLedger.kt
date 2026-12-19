@@ -64,10 +64,14 @@ internal class SharedDropLedger private constructor(
     @Synchronized fun canAccess(dropId: Long, roleId: Long): Boolean =
         records[dropId]?.canAccess(roleId) == true
 
-    /** Only the killer can claim under the currently verified allocation policy. */
+    /**
+     * The original 60096 handler acknowledges a known drop even when its session-local
+     * PendingDrops queue is empty; in that case it only plays/removes the pickup visual.
+     * A real inventory grant still requires the pending claim in the protocol session.
+     */
     @Synchronized fun canClaim(dropId: Long, roleId: Long, hasPendingClaim: Boolean): Boolean {
         val record = records[dropId] ?: return false
-        return hasPendingClaim && record.killerRoleId == roleId && record.canAccess(roleId)
+        return record.killerRoleId == roleId && record.canAccess(roleId)
     }
     /** Active scene drops visible to this role under the kill-time party snapshot. */
     @Synchronized fun visibleForRole(sceneSn: Int, roleId: Long): List<DropRecord> =
