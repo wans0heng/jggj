@@ -58,11 +58,11 @@ class PartyLedgerTest {
     @Test fun rejectedApprovalDoesNotSilentlyDeleteApplicant() {
         val ledger = PartyLedger.decode(null)
         val first = ledger.create(50, 0, 1, 99, "first")!!
-        ledger.apply(first.id, 51)
         val second = ledger.create(52, 0, 1, 99, "second")!!
         ledger.join(second.id, 53)
         ledger.join(second.id, 54)
         ledger.join(second.id, 55)
+        ledger.apply(second.id, 51)
         ledger.join(second.id, 56)
         assertNull(ledger.approve(second.id, 52, 51, true))
         assertTrue(ledger.team(second.id)!!.applicants.contains(51L))
