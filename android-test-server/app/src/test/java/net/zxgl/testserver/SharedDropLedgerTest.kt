@@ -1,0 +1,44 @@
+package net.zxgl.testserver
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class SharedDropLedgerTest {
+    @Test fun killTimePartySnapshotDefinesEligibilityAndSurvivesRestart() {
+        val ledger = SharedDropLedger.decode(null)
+        val record = ledger.create(
+            requestedId = 9001L, sceneSn = 301, spawnSn = 30102018L,
+            itemSn = 203479, itemCount = 1, killerRoleId = 10L,
+            teamId = 77L, pickFlag = 2, eligibleRoleIds = listOf(10L, 11L, 12L, 11L),
+            createdAtMs = 123456L
+        )!!
+        assertEquals(listOf(10L, 11L, 12L), record.eligibleRoleIds)
+        assertTrue(ledger.canAccess(9001L, 10L))
+        assertTrue(ledger.canAccess(9001L, 11L))
+        assertFalse(ledger.canAccess(9001L, 13L))
+        val restored = SharedDropLedger.decode(ledger.encode())
+        assertEquals(record, restored.get(9001L))
+        assertTrue(restored.canAccess(9001L, 12L))
+        assertFalse(restored.canAccess(9001L, 99L))
+    }
+
+    @Test fun soloKillBelongsOnlyToKillerAndRejectsInvalidRecords() {
+        val ledger = SharedDropLedger.decode(null)
+        assertNull(ledger.create(1, 301, 1, 203479, 1, 5, 0, 0, listOf(6), 1))
+        val solo = ledger.create(2, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 1)!!
+        assertTrue(solo.canAccess(5))
+        assertFalse(solo.canAccess(6))
+        assertNull(ledger.create(2, 301, 1, 203479, 1, 5, 0, 0, listOf(5), 2))
+    }
+
+    @Test fun corruptStorageSafelyStartsEmptyAndHistoryIsBounded() {
+        assertTrue(SharedDropLedger.decode("{broken").all().isEmpty())
+        val ledger = SharedDropLedger.decode(null)
+        repeat(5002) { i ->
+            ledger.create(i + 1L, 301, 1, 203479, 1, 5, 0, 0, listOf(5), i.toLong())
+        }
+        assertEquals(5000, ledger.all().size)
+        assertNull(ledger.get(1L))
+        assertNotNull(ledger.get(5002L))
+    }
+}
