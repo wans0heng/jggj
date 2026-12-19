@@ -492,3 +492,12 @@
 
 - 队伍在线状态同步：角色登录/重连后，除给本人下发30697外，也向现有队友刷新完整队伍面板；角色正常断线清理后向剩余队员刷新在线状态。提交 `ac7fa95aae04488e96d940194910efa1ff025c21`。
 - 已修正 Party 规则测试引用：`de050982335cc2bc424968ededbdf1bde28c93db`、`5866bcbf870a7d8c48913924e177b5ab2aeac7d1`、`975f625c65c08fb06f648914a4b8003c3eb7139b`、`9f42647a4b2a3fed3aa7cc9c5e25ad6f1794d0d5`、`ac7fa95aae04488e96d940194910efa1ff025c21`。
+
+
+## 2026-12-20：社交基础信息与队伍推荐协议
+
+- 原始源码复核：`源码/ZxGame/SocialQuery.cs` 定义31233请求f1=humanId，31234响应f1=teamId、f2=unionId、f3=humanId。Kotlin已接入查询：teamId从PartyLedger读取，unionId从UnionMembershipLedger读取，陌生角色返回0归属。
+- 原始源码复核：`源码/ZxGame/TeamRecommend.cs` 定义30700查询、30701响应（f1=teamId、f2=leaderName、f3=goalSn）；只推荐非本人队伍、成员1-4人、玩家等级满足队伍等级限制、goalSn确实存在于conf_TeamTask；候选优先成员较多、再按teamId排序；无候选时不回包让客户端计时重试。
+- 从原始 `源码/ZxGame/data/all_conf/conf_TeamTask.tsv` 提取真实三行目标定义（SN 1/2/3），加入Android assets `data/team_tasks.tsv`，推荐逻辑仅接受这些已验证目标；资源缺失时关闭推荐，不放宽过滤。
+- 提交：`1b9a4fa1910a292f35b1da052083754ac39998da`（31233）、`1847b079668c893084ec2950cf01f84a0824fc4c`（conf_TeamTask资产）、`1729e9431b8358504f47a6c59310c21643a67363`（30700/30701）、`96e3a14a3880256bfed511668746bc89fe496b79`（未登录保护）。
+- 待验证：本轮最新提交尚未通过新的完整CI/APK run；队伍掉落共享所有权/拾取分配仍未实现，队内分配策略不能擅自选定。
