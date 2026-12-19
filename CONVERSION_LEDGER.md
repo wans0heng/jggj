@@ -1036,3 +1036,16 @@
 - 报告：`analysis/2026-12-19-ilruntime-dll-byte-loading-and-resource-path-run19.md`。
 - 工作流定点反汇编扩展：`0c5a2a4`，后修正资源加载方法范围：`b5c3059`。
 - 未构建、部署或登录测试。
+
+
+### 2026-12-19：Run 21 校正 ILRuntime 入口并映射 AssetBundle manager
+- Run #50416389476 success，artifact ID `17279811983`（约14.3MB）。
+- 重要校正：普通 `LoadILRuntimeDll(Action)` RVA `0xF084A0` 调用 AOT metadata 后直接进入 `LoadFromBundle()`；`LoadILRuntimeDllEditor(string path,Action)` RVA `0xF086F0` 才创建 `LoadDllCorroutine`。WWW + Application.dataPath 的 MoveNext `0xEFB66C` 是 Editor path，不应当作 Android 主加载路径。
+- AssetBundleManager TypeDefIndex8532：assetBundleMap、bundleLoadList、bundleUnloadList；LoadBundle `0x13F53B0`、CreateBundle `0x13F545C`、loadBundle `0x13F580C`。
+- AssetBundleObject TypeDefIndex8525：bundleName、BundleData、Status、ReferenceCount、Priority、AssetBundleCreateRequest；LoadBundleAsync `0x13F648C`。
+- AssetReferenceManager TypeDefIndex8538：asset2BundleMap、referenceMap、bundleName2AtlasMap、downloadedBundleMap；常量 `&BundleInfo%`；GetBundleName `0x13F7F00`、GetBundlePath `0x13F6718`、IsNeedDownloadBundle `0x13FB6B4`、initMapConfig `0x13FA964`、LoadFile `0x13FBCB4`、loadMapConfigCallback `0x13FB7BC`、parseBundleReference `0x13FBD2C`。
+- ProjectResource/AssetLoader 通过 bundle依赖列表和 AssetBundleManager.LoadBundle 完成资源加载，确认正常 ILRuntime入口走资源系统。
+- 尚未确认 bundle map 的URL/文件名、实际落盘目录、ILProject bundle/asset key。
+- 报告：`analysis/2026-12-19-assetbundle-manager-and-ilruntime-entry-correction-run21.md`。
+- 下一轮 workflow 追踪 AssetBundleObject、AssetBundleManager、AssetReferenceManager 配置和下载判断：`e46d4e5`。
+- 未构建、部署或登录测试。
