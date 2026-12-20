@@ -337,7 +337,7 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(4, itemCount(role, 203479))
         assertEquals(2, result.boughtCount)
         assertNotNull(result.inventoryChange)
-        assertEquals(2, database.getShopBought(role)[88001])
+        assertEquals(2, database.loadShopLimit(role)[88001])
     }
 
     @Test fun shopPurchaseRejectsInsufficientFundsWithoutChangingInventoryOrLimit() {
@@ -354,7 +354,7 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(2, result.resultCode)
         assertEquals(20L, database.getCurrency(role, 1103))
         assertEquals(0, itemCount(role, 203479))
-        assertNull(database.getShopBought(role)[88002])
+        assertNull(database.loadShopLimit(role)[88002])
     }
 
     @Test fun shopPurchaseRejectsStackAndDailyLimitOverflowWithoutCharging() {
@@ -401,6 +401,6 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(1, result.resultCode)
         assertEquals(500L, database.getCurrency(role, 1103))
         assertEquals(0, itemCount(role, 203479))
-        assertNull(database.getShopBought(role)[88005])
+        assertNull(database.loadShopLimit(role)[88005])
     }
 }
