@@ -1737,3 +1737,11 @@
 - 测试改为读取 `build/generated/equipment-attributes/assets/data/equipment_attributes.tsv`；Gradle对所有 `*UnitTest` 任务显式依赖 `materializeEquipmentAttributes`，保证测试执行前已还原并校验完整TSV。
 - 该修复与APK内ZIP验收门禁一起纳入后续CI；未通过CI前不关闭装备资源缺口。
 \n\n### GAP-020 — 完整装备属性 TSV 打包与运行时回退资源验收\n- **数据来源**：上传源码包 `ZxGame/bin/Debug/net8.0/data/all_conf/conf_Equipment.tsv`，依据 `ZxGame/Equip.cs` 的 `EQUIP_PANEL_KEY`、`EquipAttrIndex` 与 `baseAttrSectionMin` 提取。\n- **Kotlin对应**：`EquipmentAttributeCatalog.kt`；构建还原逻辑位于 `android-test-server/app/build.gradle`；APK验收脚本为 `.github/scripts/verify_equipment_apk.py`。\n- **数据状态**：本地完整TSV 231,931 bytes，17,756条记录，16,693个唯一装备SN，SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`。XZ分片已入库，构建日志已证明完整数据还原成功。\n- **当前状态**：v0.5.43 APK工作流构建成功并上传，但当时尚无APK ZIP内容验收步骤。v0.5.44已加入发布前/CI APK校验，且修复单元测试读取旧占位文件的路径；等待最新CI与APK工作流完成。\n- **关闭条件**：CI与APK发布工作流均成功；APK ZIP内资源路径为 `assets/data/equipment_attributes.tsv`，字节数、SHA、行数、SN数及唯一性全部正确，ZIP压缩方式为STORED；运行时回退解析测试通过。\n
+
+## 2026-12-21：v0.5.44 APK 内完整装备属性资源验收通过
+
+- APK工作流 run `50676055470` 完成，正式签名构建、APK内资源验收、Release上传步骤均成功。
+- 验收脚本直接读取生成APK的ZIP条目 `assets/data/equipment_attributes.tsv`，日志确认：231,931 bytes、17,756 rows、16,693 unique SN；SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`；ZIP method STORED（未压缩）。
+- Release `testserver-v0.5.44` 已发布，APK `zx.server0.5.44.apk`，1,909,157 bytes，GitHub asset digest `sha256:cc142af160506ddb6b190bbef9111a0a803cf82627b7e828b1a1456c332b942b`。下载页：https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.44
+- 因此完整装备属性数据的构建还原与APK实际打包完整性验收已通过。Android CI run `50676055469` 的完整单元测试仍在运行；其结束后再最终确认测试门禁状态。
+- 当前唯一验证边界：本轮已由CI runner对上传前的同一APK进行ZIP内容验收；未从Release HTTP端重新下载二进制做第二次独立验签/哈希比较。
