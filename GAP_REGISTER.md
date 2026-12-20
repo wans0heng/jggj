@@ -1814,3 +1814,11 @@
 - 静态回归脚本增加对全部 `assets/data/*.gz.b64` 的 Base64 解码、GZIP 解压和 trailer CRC/ISIZE 校验；若某个资源损坏，CI 将打印准确文件名并失败。
 - 当前 APK 构建（提交 `ae1ecb86616be29166ff28bfa701c301f36f2c32`）成功；CI仍在执行。包含启动阶段日志的后续提交为 `b34ae9ce3919ce6b337f1c0455f71c733e7619cf`，其构建/CI需单独等待。
 - 当前尚未从用户设备日志确认具体损坏文件，也尚未重压资源；不得把诊断增强描述为已修复。
+
+
+## 2026-12-21 已修复 GZIP 资源：award_rand
+
+- CI run `50681580839` 的全量资源校验明确报错：`award_rand.tsv.gz.b64` 解压后 CRC check failed；其余已遍历到的资源此前通过至该文件。
+- 已从同目录原始 `award_rand.tsv` 重新生成 GZIP+Base64。重建前核对原始 TSV Git blob SHA-1 为 `58ea6d5964aa29def0795ffbd89b01ea47928a5f`，与仓库原始 TSV 完全一致；原始内容3216字节，重新压缩551字节，Base64长度736。
+- 在本地生成过程中执行 GZIP 解压往返校验，解压结果与原始 TSV 字节完全一致；新压缩包CRC/ISIZE由标准GZIP实现生成。
+- 修复提交：`d8b63d845aadf681bfe877a5acad8b26f23e110a`。仍需等待新的CI全量GZIP扫描和APK构建，不能提前宣称设备启动已恢复。
