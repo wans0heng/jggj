@@ -283,6 +283,9 @@ class GameTcpProtocolServer(
     private val unionMailLock = Any()
     private val unionAuctionLock = Any()
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
+    private val sceneMonsterSpawnIndex: SceneMonsterSpawnIndex<SceneMonsterSpawn> by lazy {
+        SceneMonsterSpawnIndex(sceneMonsterSpawns) { it.sceneSn }
+    }
     private val teamTaskIds: Set<Int> by lazy { loadTeamTaskIds() }
     // Authoritative monster HP/death/respawn/AI state is shared by all sessions in a scene.
     private val sceneMonsterRuntime = SceneMonsterRuntime()
@@ -1012,7 +1015,7 @@ class GameTcpProtocolServer(
                                 // C# Scene.HandleTransfer validates conf_Scene type=1 and a non-empty
                                 // SpawnData.ForScene list. Current Kotlin assets are entry-area samples only:
                                 // scene 301 is 100m; scenes 302-306 are 200m. They are not full maps.
-                                if (targetSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || sceneMonsterSpawns.none { it.sceneSn == targetSceneSn }) {
+                                if (targetSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || !sceneMonsterSpawnIndex.hasScene(targetSceneSn)) {
                                     send(output, 30367, byteArrayOf())
                                     ServerLog.add(context, "CSTransfer 拒绝：type=$transferType target=$targetSceneSn（目标场景缺少已验证刷新表或入口配置），返回30367")
                                 } else {
@@ -3950,8 +3953,7 @@ class GameTcpProtocolServer(
 
     private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
         if (sceneSn !in SUPPORTED_MONSTER_SCENE_SNS) return emptyList()
-        return sceneMonsterSpawns.filter { spawn ->
-            if (spawn.sceneSn != sceneSn) return@filter false
+        return sceneMonsterSpawnIndex.inScene(sceneSn).filter { spawn ->
             val position = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong())
             val dx = (position?.x ?: spawn.x) - centerX
             val dz = (position?.z ?: spawn.z) - centerZ
