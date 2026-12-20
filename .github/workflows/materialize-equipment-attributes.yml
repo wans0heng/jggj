@@ -17,7 +17,12 @@ jobs:
           python3 - <<'PY'
           import base64, gzip, hashlib, pathlib
           p = pathlib.Path("android-test-server/app/src/main/assets/data/equipment_attributes.bin.gz.b64")
-          raw = gzip.decompress(base64.b64decode(p.read_text().strip()))
+          try:
+              raw = gzip.decompress(base64.b64decode(p.read_text().strip()))
+          except Exception as exc:
+              print("LEGACY_RESOURCE_INVALID:", type(exc).__name__, str(exc))
+              print("Do not use this payload as a replacement for the verified uncompressed TSV.")
+              raise SystemExit(0)
           print("decoded_bytes", len(raw))
           print("sha256", hashlib.sha256(raw).hexdigest())
           text = raw.decode("utf-8-sig")

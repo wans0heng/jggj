@@ -1680,3 +1680,6 @@
 ### 装备属性资源自动解包验证
 - 已确认仓库保留旧文件 `equipment_attributes.bin.gz.b64`（11,160字符，GZIP原始长度标记217,280字节）。该文件与已核验的规范非压缩TSV（231,931字节）尚未证明相同。
 - 新增GitHub Actions诊断工作流，解压并输出旧文件的SHA256、行数、表头和样例；只有确认结构及数据一致后才会替换APK资产，不盲目将旧压缩数据冒充完整资源。
+
+
+- **追加核验**：旧 `equipment_attributes.bin.gz.b64` 实际执行解压时报 `BadGzipFile: CRC check failed`；因此该历史文件不可用于生成当前APK资源。GitHub诊断运行 `50672448926` 已证实此错误。完整规范TSV仍以从原始 `conf_Equipment.tsv` 计算得到的本地文件为准（SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`）。
