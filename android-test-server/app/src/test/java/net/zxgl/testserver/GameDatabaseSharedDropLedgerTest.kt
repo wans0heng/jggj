@@ -68,6 +68,32 @@ class GameDatabaseSharedDropLedgerTest {
         assertEquals(5001L, restored.getLong("nextId"))
     }
 
+    @Test fun normalizedSnapshotWritesOnlyAddedOrRemovedDropRows() {
+        assertTrue(database.saveSharedDropLedger(ledger(41)))
+        val db = database.writableDatabase
+        db.execSQL("CREATE TABLE shared_drop_audit(op TEXT NOT NULL)")
+        db.execSQL("CREATE TRIGGER audit_drop_insert AFTER INSERT ON shared_drop_records BEGIN INSERT INTO shared_drop_audit VALUES('insert'); END")
+        db.execSQL("CREATE TRIGGER audit_drop_delete AFTER DELETE ON shared_drop_records BEGIN INSERT INTO shared_drop_audit VALUES('delete'); END")
+
+        // Re-saving an identical 5,000-row-compatible snapshot must not rewrite existing rows.
+        assertTrue(database.saveSharedDropLedger(ledger(41)))
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM shared_drop_audit", null).use { it.moveToFirst(); it.getInt(0) })
+
+        val withSecond = JSONObject(ledger(41))
+        val second = JSONObject(withSecond.getJSONArray("records").getJSONObject(0).toString())
+            .put("dropId", 42L).put("spawnSn", 2L)
+        withSecond.getJSONArray("records").put(second)
+        withSecond.put("nextId", 43L)
+        assertTrue(database.saveSharedDropLedger(withSecond.toString()))
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM shared_drop_audit WHERE op='insert'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM shared_drop_audit WHERE op='delete'", null).use { it.moveToFirst(); it.getInt(0) })
+
+        db.execSQL("DELETE FROM shared_drop_audit")
+        assertTrue(database.saveSharedDropLedger(JSONObject(ledger(41)).put("nextId", 43L).toString()))
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM shared_drop_audit WHERE op='delete'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM shared_drop_records", null).use { it.moveToFirst(); it.getInt(0) })
+    }
+
     @Test fun partyStateFailureRollsBackDropRowsAndMetaTogether() {
         assertTrue(database.saveSharedDropLedger(ledger(1)))
         val db = database.writableDatabase

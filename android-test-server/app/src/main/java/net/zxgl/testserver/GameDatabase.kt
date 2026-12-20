@@ -1840,19 +1840,34 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val records = root.optJSONArray("records") ?: return false
         val nextId = root.optLong("nextId", 1L)
         if (nextId <= 0L || serverValues.any { it.key.isBlank() || it.key.length > 128 || it.value.length > 4_000_000 }) return false
-        val parsed = ArrayList<Pair<Long, String>>(records.length())
-        val seen = HashSet<Long>()
+        val parsed = LinkedHashMap<Long, String>()
         for (i in 0 until records.length()) {
             val row = records.optJSONObject(i) ?: return false
             val id = row.optLong("dropId", 0L)
-            if (id <= 0L || !seen.add(id)) return false
-            parsed += id to row.toString()
+            if (id <= 0L || parsed.put(id, row.toString()) != null) return false
         }
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.delete("shared_drop_records", null, null)
-            parsed.forEach { (id, payload) -> db.insertOrThrow("shared_drop_records", null, ContentValues().apply { put("drop_id", id); put("payload", payload) }) }
+            // Keep the normalized table incremental: a single pickup or new drop must not
+            // delete/reinsert every pending record (up to 5,000 rows) on each save.
+            val existing = LinkedHashMap<Long, String>()
+            db.rawQuery("SELECT drop_id, payload FROM shared_drop_records", null).use { cursor ->
+                while (cursor.moveToNext()) existing[cursor.getLong(0)] = cursor.getString(1)
+            }
+            existing.keys.filter { it !in parsed }.forEach { id ->
+                db.delete("shared_drop_records", "drop_id = ?", arrayOf(id.toString()))
+            }
+            parsed.forEach { (id, payload) ->
+                if (existing[id] != payload) {
+                    val rowId = db.insertWithOnConflict(
+                        "shared_drop_records", null,
+                        ContentValues().apply { put("drop_id", id); put("payload", payload) },
+                        SQLiteDatabase.CONFLICT_REPLACE
+                    )
+                    if (rowId == -1L) throw android.database.sqlite.SQLiteException("failed to persist shared drop $id")
+                }
+            }
             db.insertWithOnConflict("shared_drop_meta", null, ContentValues().apply { put("meta_key", "next_id"); put("meta_value", nextId.toString()) }, SQLiteDatabase.CONFLICT_REPLACE)
             db.insertWithOnConflict("shared_drop_meta", null, ContentValues().apply { put("meta_key", "initialized"); put("meta_value", "1") }, SQLiteDatabase.CONFLICT_REPLACE)
             val now = System.currentTimeMillis()
