@@ -1350,3 +1350,13 @@
 - 该修复不改写旧数据库、不在登录时持久化伪造值，只修正发往客户端的登录物品快照；因此不会破坏旧库原始记录。
 - 资源依赖仍然存在：仓库必须包含完整 `items_functional.tsv.gz.b64` 或 `items_full.tsv.gz.b64`，否则当前兼容目录未覆盖的SN仍保留原品质占位0。本轮功能物品资源上传因转交校验失败而未提交。
 - 本轮未修改Importer表结构，不改变物品堆叠或itemId语义；待完整物品资源入仓后，必须运行CI并增加迁移品质非零物品的端到端/回包测试。
+
+
+## 2026-12-21：旧角色品质恢复修复CI验证结果
+- 提交 `4e93da9d2c859006196a5c39c1203b0a690c92a7` 的Android Test Server CI run `50653196923` 已完成，结论success。
+- 协议契约检查通过；Web注册回归通过；完整 `:app:testDebugUnitTest` 通过；`:app:assembleDebug` 成功。
+- CI上传测试APK artifact：`zx-server-638`，artifact ID `17377585273`，仅debug test签名，不是正式release签名。
+- 本次CI只验证登录品质恢复代码编译与既有单元测试；尚未加入“旧C# role_bag质量缺列、迁移后SN映射品质>0”的专门回归测试，不能把专项行为测试标记为完成。
+- 资源入仓核验：当前仓库资产目录仍只有 `produce_products.tsv.gz.b64`；`items_functional.tsv.gz.b64`、`items_full.tsv.gz.b64`、`conf_ProduceItem.tsv.gz.b64` 均尚未提交。容器本地候选实际长度分别为6,916、22,864、19,096字符（以本地文件为准；早期报告把配方长度记为19,008是旧估算，应以当前文件重新校验）。
+- 本轮重新扫描ZIP central directory：6,730个文件；4,131 TSV、2,176 C#、5个主DB、27个LOG，4组WAL/SHM配套仍存在；本轮没有遗漏新增文件类型。
+- 当前明确阻塞：将本地资源内容可靠传入GitHub Blob的传输流程。上轮手工复制资源内容时因源文件长度校验不匹配而中止；本轮另一次尝试因对不存在的目标文件先行fetch返回404而中止，未写入错误资源。
