@@ -202,7 +202,8 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
     fun personalInfo(
         roleId: Long,
         definitions: List<BossSoloDefinition>,
-        dungeonConfigs: Map<Int, DungeonQueryDefinition>
+        dungeonConfigs: Map<Int, DungeonQueryDefinition>,
+        dailyMax: Int
     ): BossSoloSnapshot = synchronized(locks.computeIfAbsent(roleId) { Any() }) {
         val state = readAndRoll(roleId)
         val rows = definitions.map { definition ->
@@ -210,7 +211,7 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
                 ?: DungeonQueryDefinition(definition.sn, 0, 1)
             definition.sn to status(state, config)
         }
-        BossSoloSnapshot(BossSoloCatalog.DAILY_MAX, state.optInt("DailyUsed", 0), rows)
+        BossSoloSnapshot(dailyMax, state.optInt("DailyUsed", 0), rows)
     }
 }
 
@@ -249,7 +250,15 @@ internal data class BossSoloSnapshot(val dailyMax: Int, val dailyUsed: Int, val 
 
 /** conf_BossSolo + conf_GameDaily(sn=12) source projection. */
 internal object BossSoloCatalog {
-    const val DAILY_MAX = 5
+    fun dailyMax(context: Context): Int =
+        context.assets.open("data/boss_solo_daily.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.filter { it.isNotBlank() && !it.startsWith("#") }
+                .mapNotNull { line ->
+                    val p = line.split('\t')
+                    if (p.size < 2 || p[0].toIntOrNull() != 12) null else p[1].toIntOrNull()
+                }.firstOrNull() ?: 0
+        }
+
     fun load(context: Context): List<BossSoloDefinition> =
         context.assets.open("data/boss_solo.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.mapNotNull { line ->
