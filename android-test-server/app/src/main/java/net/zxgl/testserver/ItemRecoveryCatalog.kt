@@ -52,6 +52,12 @@ object ItemRecoveryCatalog {
             if (row.quality > 0) sn to row.quality else null
         }.toMap()
 
+    /** C# EquipGrow.HandleEquipGrow(37404): decomposition pays RecoverValue only. */
+    fun decomposeValue(context: Context, itemSn: Int): Pair<Int, Long>? =
+        loadConfigs(context)[itemSn]?.let { row ->
+            (row.recoverKey.takeIf { it > 0 } ?: 1103) to row.recoverValue
+        }
+
     fun overlap(context: Context, itemSn: Int): Int =
         loadConfigs(context)[itemSn]?.overlap
             ?: ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == itemSn }?.itemOverlap
