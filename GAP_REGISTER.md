@@ -1129,3 +1129,17 @@
 - 新增 `GameDatabaseItemExchangeTest.kt`：成功扣材料/发多种奖励/更新货币；直购限次与重复请求拒绝；材料不足无副作用；故意触发 role_data 写入失败验证物品扣除/奖励全部回滚；双线程同一限次直购只能成功一次。
 - 最新分支 HEAD：`d74c2d4ea51497b6be8412a10c200e56e67a7c75`。该提交的 Android CI run `50616640521`、签名 APK run `50616640535` 已触发，状态待检查；不得沿用上一提交的通过结果。
 - 尚未接入：四个 TCP 协议 handler、真实配置 assets、DAward/DItem响应同步、全量物品堆叠配置。奖励参数必须由真实 AwardFix 和 Item 配置生成；缺失奖励组必须在事务前拒绝。当前只能标记“数据库原子事务底座已写入、等待CI”，不能标记兑换/直购可玩。
+
+## 2026-12-20：ItemExchange 四个协议 handler 接线（配置资源仍缺）
+
+- SQLite 原子事务与其五项测试已由 CI run `50616788925` 全部通过（head `b9a845d77fa2e4017ef47513f20b5d8e70b34014`）；签名 APK run `50616788911` 也成功。此结果验证的是 b9a845d，不是后续 TCP handler。
+- TCP dispatch 已新增：
+  - 40301 -> 40302：按 activitySn 查询兑换规则及角色 times 账本。
+  - 40303 -> 40304：检查 activity/exchange 归属、AwardFix 和物品堆叠配置，再调用 SQLite 原子兑换；同步背包、货币和 DAward。
+  - 40371 -> 40372：按 actSn/index 领取个人直购奖励并按 buys 账本限次。
+  - 40373 -> 40374：查询个人直购各档位领取次数。
+- 直购守卫：仅 GiftSn=0 的免费档位可走本地领取；GiftSn 非零的档位需要支付回调/凭证验证，当前没有支付服务，必须拒绝，不能伪造付款成功。
+- C# ActivityLimit 源表为空，当前仍按已核对的私服逻辑将请求 activitySn 对应 exchangeGroup、actSn 对应 DayDirectBuy.sn；这是兼容映射，不是已验证的正式活动映射。
+- 最新 handler 提交 `e81fdb515012db11b910f80ac31a9b5e99fde049`；支付守卫提交 `62136dedb2fa0756229d78eda52a8ddb3af0dd37`。e81fdb 对应的 CI run `50617332160` 和 APK run `50617332141` 已启动；守卫提交尚未得到对应构建结果。
+- 阻塞项：`android-test-server/app/src/main/assets/data/` 目前没有三份 ItemExchange 运行时资源，故 loadExchanges/loadDirectBuys/loadAwards 会失败，handler 只返回空查询/拒绝执行。原始 ZIP 的配置已核对，包含 737 条兑换、193 条直购、9299 条 AwardFix；另有 777 行相关 AwardFix 投影，但 8 个兑换奖励组源表缺失。必须将真实配置资产入仓并对缺失组明确禁用后，才能做客户端联调。
+- 当前结论：协议分发和业务入口已接线；不是“玩法完成”，也不是“当前 APK 已具备可用兑换功能”。
