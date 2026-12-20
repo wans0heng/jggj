@@ -42,6 +42,15 @@ class LegacySqliteImporterTest {
         source.execSQL("CREATE TABLE server_data(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         source.execSQL("""CREATE TABLE role_quest(role_id INTEGER PRIMARY KEY, quest_sn INTEGER NOT NULL, state INTEGER NOT NULL, progress INTEGER NOT NULL, accept_time INTEGER NOT NULL)""")
         source.execSQL("INSERT INTO role_quest VALUES(7,10001,2,10,1000)")
+        source.execSQL("CREATE TABLE role_equip(role_id INTEGER NOT NULL, pos INTEGER NOT NULL, item_id INTEGER NOT NULL, sn INTEGER NOT NULL, PRIMARY KEY(role_id,pos))")
+        source.execSQL("INSERT INTO role_equip VALUES(7,2,9010,203310)")
+        source.execSQL("CREATE TABLE role_magic(role_id INTEGER NOT NULL, magic_sn INTEGER NOT NULL, level INTEGER NOT NULL, PRIMARY KEY(role_id,magic_sn))")
+        source.execSQL("INSERT INTO role_magic VALUES(7,1201,3)")
+        source.execSQL("CREATE TABLE role_shop_limit(role_id INTEGER NOT NULL, goods_sn INTEGER NOT NULL, bought INTEGER NOT NULL, PRIMARY KEY(role_id,goods_sn))")
+        source.execSQL("INSERT INTO role_shop_limit VALUES(7,301,4)")
+        source.execSQL("CREATE TABLE role_delete(role_id INTEGER PRIMARY KEY, over_time INTEGER NOT NULL)")
+        source.execSQL("INSERT INTO role_delete VALUES(7,123456)")
+
         source.execSQL("CREATE TABLE giftcodes(card TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expire_at INTEGER NOT NULL, disabled INTEGER NOT NULL DEFAULT 0, used_by INTEGER NOT NULL DEFAULT 0, used_at INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '')")
         source.execSQL("INSERT INTO giftcodes(card,created_at,expire_at,note) VALUES('TEST-CODE',1,9999,'fixture')")
         source.execSQL("""INSERT INTO roles VALUES(7,'legacy-account','OldHero',1001,36,123.5,88,44,1000,2000,1.5,2.5,3.5,302)""")
@@ -146,6 +155,37 @@ class LegacySqliteImporterTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM role_inventory", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+    }
+
+
+    @Test fun importsEquipmentMagicShopLimitsAndDeletionTimer() {
+        LegacySqliteImporter.import(source, target.writableDatabase, 3000L)
+        val db = target.readableDatabase
+        db.rawQuery(
+            "SELECT slot_id,item_id,item_sn,quality,refine_level FROM role_equipment WHERE role_id=7",
+            null
+        ).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(2, it.getInt(0))
+            assertEquals(9010L, it.getLong(1))
+            assertEquals(203310, it.getInt(2))
+            assertEquals(0, it.getInt(3))
+            assertEquals(0, it.getInt(4))
+        }
+        db.rawQuery("SELECT magic_sn,level FROM role_magic WHERE role_id=7", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(1201, it.getInt(0))
+            assertEquals(3, it.getInt(1))
+        }
+        db.rawQuery("SELECT goods_sn,bought FROM role_shop_limit WHERE role_id=7", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(301, it.getInt(0))
+            assertEquals(4, it.getInt(1))
+        }
+        db.rawQuery("SELECT delete_over_time FROM roles WHERE role_id=7", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(123456L, it.getLong(0))
+        }
     }
 
     @Test fun differentLegacySnapshotIsNotMistakenForAnAlreadyImportedDatabase() {
