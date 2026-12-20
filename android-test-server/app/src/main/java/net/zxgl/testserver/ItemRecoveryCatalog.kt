@@ -22,9 +22,13 @@ object ItemRecoveryCatalog {
     @Volatile private var cached: Map<Int, ItemRecoveryConfig>? = null
 
     private fun readCompressedAsset(context: Context, path: String): String {
-        val encoded = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val bytes = Base64.decode(encoded, Base64.DEFAULT)
-        return GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        try {
+            val encoded = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            return GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (ex: Exception) {
+            throw IllegalStateException("物品属性配置压缩资源读取失败：$path；${ex.javaClass.simpleName}: ${ex.message}", ex)
+        }
     }
 
     private fun loadConfigs(context: Context): Map<Int, ItemRecoveryConfig> {
