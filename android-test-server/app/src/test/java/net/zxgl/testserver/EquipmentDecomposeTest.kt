@@ -64,16 +64,16 @@ class EquipmentDecomposeTest {
         assertTrue(database.listInventory(roleId).none { it.itemId == itemId })
     }
 
-    @Test fun unknownRecoveryRuleStillConsumesItemWithoutInventingCurrency() {
+    @Test fun missingRecoveryRuleRefusesDecompositionWithoutLosingTheItem() {
         val roleId = createRole()
         val itemId = database.addInventoryItems(roleId, 399999, 1, 0, 1)!!.single().item.itemId
 
         val result = database.decomposeEquipment(roleId, listOf(itemId), emptyMap())!!
 
-        assertEquals(1, result.changes.size)
+        assertTrue(result.changes.isEmpty())
         assertEquals(0L, result.totalCurrency)
         assertEquals(0L, database.getCurrency(roleId, 1103))
-        assertTrue(database.listInventory(roleId).isEmpty())
+        assertTrue(database.listInventory(roleId).any { it.itemId == itemId && it.count == 1 })
     }
 
     @Test fun currencyOverflowRollsBackInventoryConsumption() {
