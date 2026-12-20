@@ -80,6 +80,12 @@ object ItemRecoveryCatalog {
             (row.recoverKey.takeIf { it > 0 } ?: 1103) to row.recoverValue
         }
 
+    /** Strict stack limit for reward delivery; unlike overlap(), never invents a 999 fallback. */
+    fun overlapOrNull(context: Context, itemSn: Int): Int? =
+        loadConfigs(context)[itemSn]?.overlap?.takeIf { it > 0 }
+            ?: ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == itemSn }
+                ?.itemOverlap?.takeIf { it > 0 }
+
     fun overlap(context: Context, itemSn: Int): Int =
         loadConfigs(context)[itemSn]?.overlap
             ?: ShopGoodsCatalog.load(context).values.firstOrNull { it.itemSn == itemSn }?.itemOverlap

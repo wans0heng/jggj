@@ -90,6 +90,29 @@ internal object ItemExchangeCatalog {
             sn to PersonalDirectBuyRule(sn, awards, gifts, limits)
         }.also { require(it.size == expectedRows) { "Duplicate direct-buy SN" } }
 
+    /** Resolve source AwardFix rows to grants only when every ordinary item has a verified stack limit. */
+    internal fun resolveGrants(
+        awardSn: Int,
+        awards: Map<Int, List<AwardFixEntry>>,
+        overlaps: Map<Int, Int>,
+        qualities: Map<Int, Int>
+    ): List<GameDatabase.ItemExchangeGrant>? {
+        if (awardSn <= 0) return null
+        val entries = awards[awardSn]?.takeIf { it.isNotEmpty() } ?: return null
+        val grants = mutableListOf<GameDatabase.ItemExchangeGrant>()
+        for (entry in entries) {
+            if (entry.itemSn in 1100..1199) {
+                grants += GameDatabase.ItemExchangeGrant(entry.itemSn, entry.count, 0, 1)
+            } else {
+                val overlap = overlaps[entry.itemSn]?.takeIf { it > 0 } ?: return null
+                grants += GameDatabase.ItemExchangeGrant(
+                    entry.itemSn, entry.count, qualities[entry.itemSn] ?: 0, overlap
+                )
+            }
+        }
+        return grants.takeIf { it.isNotEmpty() }
+    }
+
     internal fun parseAwards(source: String, expectedRows: Int = 9299): Map<Int, List<AwardFixEntry>> {
         val grouped = linkedMapOf<Int, MutableList<AwardFixEntry>>()
         parseRows(source, AWARD_HEADER, expectedRows, 7).forEach { (line, f) ->

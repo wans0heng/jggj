@@ -21,6 +21,20 @@ class ItemExchangeCatalogTest {
         assertEquals(listOf(1, 2), row.limitNums)
     }
 
+    @Test fun resolvesCurrencyRewardsAndRequiresVerifiedItemStackLimits() {
+        val awards = mapOf(77 to listOf(
+            AwardFixEntry(77, 1103, 50),
+            AwardFixEntry(77, 2001, 3)
+        ))
+        val resolved = ItemExchangeCatalog.resolveGrants(
+            77, awards, mapOf(2001 to 20), mapOf(2001 to 4)
+        )!!
+        assertEquals(GameDatabase.ItemExchangeGrant(1103, 50, 0, 1), resolved[0])
+        assertEquals(GameDatabase.ItemExchangeGrant(2001, 3, 4, 20), resolved[1])
+        assertNull(ItemExchangeCatalog.resolveGrants(77, awards, emptyMap(), emptyMap()))
+        assertNull(ItemExchangeCatalog.resolveGrants(78, awards, mapOf(2001 to 20), emptyMap()))
+    }
+
     @Test fun rejectsMismatchedExchangeMaterialArrays() {
         val src = "# sn\texchangeGroup\titemSn\titemNum\tawardSn\tgameType\tgameNum\n" +
             "1\t5400001\t[2001,2002]\t[2]\t2013101\t2\t4"
