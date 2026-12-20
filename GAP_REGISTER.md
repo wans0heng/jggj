@@ -1373,3 +1373,14 @@
 - RoleDb确认SQLite schema包括roles、role_quest、role_bag、role_currency、role_equip、role_magic、role_shop_limit、role_data、server_data、role_delete、giftcodes；role_bag字段为(role_id,item_id,sn,num,bag_type)，确实没有quality。
 - 本轮C#索引再次确认物品品质必须来自conf_Item，而不是旧role_bag列；背包物品按SN在Session.Items中处理，NextItemId为全局递增语义。
 - 后续需将这9个核心C#文件逐函数映射到Kotlin文件与测试；再扩展到360个协议/业务候选，并将4,131份TSV建立列名、主键、引用关系索引。
+
+
+## 2026-12-21：品质专项测试通过、签名APK重新构建
+- 品质映射专项测试代码提交：`b21b1b4fe5cce484c0cb78ecc0571a3056785e29`。CI run `50653566266` completed/success；对应作业完成，整套 `:app:testDebugUnitTest` 与Debug构建通过。
+- 同一提交的签名APK工作流 `50653566286` completed/success。签名密钥恢复、永久签名构建、版本化APK、发布APK与校验和步骤全部成功。
+- 私有测试Release `testserver-v0.5.39` 的APK资产于 `2026-12-20T16:59:54Z` 更新，文件 `zx.server0.5.39.apk`，大小1,581,218 bytes；校验和文件同步更新。下载地址：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.39/zx.server0.5.39.apk`。注意：tag/version仍是v0.5.39，本次为同版本资产更新，不应称为新版本号。
+- 源码ZIP本轮重新扫描：7,044 entries / 6,730 files；C# 2,176、TSV 4,131、JSON 46、LOG 27、主DB 5、WAL 4、SHM 4。
+- C# RoleDb进一步确认11张表：roles、role_quest、role_bag、role_currency、role_equip、role_magic、role_shop_limit、role_data、server_data、role_delete、giftcodes。role_bag主键(role_id,item_id)，字段(role_id,item_id,sn,num,bag_type)；RoleDb.LoadBag按item_id,sn,num,bag_type读回，State.LoadPlayerState按SN构建Session.Items并把ItemIdSeq推进到历史最大item_id，后续NextItemId全局递增。Kotlin侧需持续保持跨角色、重启后的item_id高水位语义。
+- C#装备表以(role_id,pos)为主键，保存item_id和sn；装备品质同样必须由配置SN还原。角色货币表按(role_id,key)存储；role_data按(role_id,key) upsert JSON字符串；shop_limit按goods_sn记录已购次数。
+- Kotlin的登录品质纯函数专项测试已通过，但仍缺旧SQLite导入后真实登录回包端到端测试。完整物品品质资源尚未提交，当前登录品质映射覆盖依赖仓库已有资源范围，资源缺失的SN无法从本次新增测试中得到保证。
+- 资源入仓阻塞未解除：本地`items_functional.tsv.gz.b64` 6,916字符、`items_full.tsv.gz.b64` 22,864字符、`conf_ProduceItem.tsv.gz.b64` 19,096字符仍未成功提交。此前复制过程校验不一致已中止；不能宣称完整物品/生产配置已入仓。
