@@ -27,7 +27,7 @@ object ItemRecoveryCatalog {
             val bytes = Base64.decode(encoded, Base64.DEFAULT)
             return GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         } catch (ex: FileNotFoundException) {
-            // Missing optional catalog is handled by the caller's compatibility fallback.
+            // Keep this exception type: loadConfigs uses it to select the next available item catalog.
             throw ex
         } catch (ex: Exception) {
             // Corrupt Base64/GZIP and malformed data must still fail loudly.
