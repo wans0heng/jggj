@@ -213,6 +213,47 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
         }
         BossSoloSnapshot(dailyMax, state.optInt("DailyUsed", 0), rows)
     }
+
+    fun sweep(
+        roleId: Long,
+        level: Int,
+        definition: BossSoloDefinition?,
+        dungeonConfig: DungeonQueryDefinition?,
+        awards: List<BossSoloAward>,
+        dailyMax: Int,
+        nowSeconds: Long
+    ): BossSoloSweepResult = synchronized(locks.computeIfAbsent(roleId) { Any() }) {
+        val state = readAndRoll(roleId)
+        val sn = definition?.sn ?: 0
+        val config = dungeonConfig ?: DungeonQueryDefinition(sn, 0, 1)
+        val left = status(state, config).times
+        val result = when {
+            definition == null || dungeonConfig == null -> 1
+            level < definition.minLevel -> 2
+            left <= 0 -> 3
+            state.optInt("DailyUsed", 0) >= dailyMax -> 4
+            else -> 0
+        }
+        if (result != 0) return@synchronized BossSoloSweepResult(result, maxOf(0, left))
+
+        val key = sn.toString()
+        val times = state.optJSONObject("Times") ?: JSONObject().also { state.put("Times", it) }
+        val passed = state.optJSONObject("Passed") ?: JSONObject().also { state.put("Passed", it) }
+        val todayPassed = state.optJSONObject("TodayPassed") ?: JSONObject().also { state.put("TodayPassed", it) }
+        val historyTime = state.optJSONObject("HistoryTime") ?: JSONObject().also { state.put("HistoryTime", it) }
+        times.put(key, left - 1)
+        state.put("DailyUsed", state.optInt("DailyUsed", 0) + 1)
+        passed.put(key, true)
+        todayPassed.put(key, true)
+        historyTime.put(key, nowSeconds)
+
+        val deltas = awards.groupBy { it.currencyKey }
+            .mapValues { (_, rows) -> rows.sumOf { it.amount.toLong() } }
+        val balances = database.commitRoleDataAndCurrencyDeltas(
+            roleId, "boss_solo", state.toString(), deltas
+        ) ?: return@synchronized BossSoloSweepResult(1, maxOf(0, left))
+        BossSoloSweepResult(0, left - 1, awards, balances)
+    }
 }
 
 
@@ -271,3 +312,29 @@ internal object BossSoloCatalog {
         }
 }
 
+
+
+internal data class BossSoloAward(val currencyKey: Int, val amount: Int, val awardSn: Int)
+internal data class BossSoloSweepResult(
+    val result: Int,
+    val remaining: Int,
+    val awards: List<BossSoloAward> = emptyList(),
+    val balances: Map<Int, Long> = emptyMap()
+)
+
+/** Fixed conf_Award -> conf_AwardFix rows for the 15 source BossSolo records. */
+internal object BossSoloAwardCatalog {
+    fun load(context: Context): Map<Int, List<BossSoloAward>> =
+        context.assets.open("data/boss_solo_awards.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.mapNotNull { line ->
+                if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                val p = line.split('\t')
+                if (p.size < 3) return@mapNotNull null
+                val awardSn = p[0].toIntOrNull() ?: return@mapNotNull null
+                val currencyKey = p[1].toIntOrNull() ?: return@mapNotNull null
+                val amount = p[2].toIntOrNull() ?: return@mapNotNull null
+                if (currencyKey <= 0 || amount <= 0) null
+                else BossSoloAward(currencyKey, amount, awardSn)
+            }.groupBy { it.awardSn }
+        }
+}
