@@ -1691,3 +1691,12 @@
 - 在 `android-test-server/app/build.gradle` 的 Android 资源配置中增加 `androidResources { noCompress 'tsv' }`，使最终APK中的TSV资产按原始字节存储，便于AssetManager直接读取并进行SHA/行数核验。
 - 该改动只解决打包压缩策略；完整 `assets/data/equipment_attributes.tsv`（16,693个装备SN、17,756条属性记录）尚未写入仓库，因此不得将GAP-020标记为完成，也不能据此宣称APK已有完整属性资源。
 - 当前源码包重新扫描：7,044 entries / 6,730 files，ZIP CRC通过；C# 2,176、TSV 4,131、DB 5、LOG 27。
+
+## 2026-12-21：移除损坏的装备属性压缩包
+
+- 已从仓库删除 `android-test-server/app/src/main/assets/data/equipment_attributes.bin.gz.b64`（原文件11,160字节，已确认GZIP CRC损坏）。
+- 同时删除仅用于解码检查该损坏文件的 `.github/workflows/materialize-equipment-attributes.yml`，避免后续CI继续触碰该旧包。
+- 已核对 `EquipmentAttributeCatalog.kt`：运行时代码只读取恢复CDN中的 `data/all_conf/conf_Equipment.tsv`，否则读取纯文本 `data/equipment_attributes.tsv`；没有 Base64/GZIP 解码或旧 `.bin.gz.b64` fallback。
+- 当前纯文本 `equipment_attributes.tsv` 仍只有20条数据行，是占位资源；完整16,693 SN / 17,756条记录尚未入库。损坏压缩包删除不等于完整属性资源已补齐。
+- 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC通过；C# 2,176、TSV 4,131、DB 5、LOG 27。
+- 删除前分支HEAD核验为 `cd8ac7e46d6f23aa6daeaeb352fe62499da47556`；`main`保持`80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
