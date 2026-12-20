@@ -22,7 +22,7 @@ class EquipmentRefineCatalogTest {
         )
         assertEquals(a, EquipmentRefineCatalog.resolve(rows, 2, 3, 9))
         assertEquals(b, EquipmentRefineCatalog.resolve(rows, 8, 3, 4))
-        assertEquals(c, EquipmentRefineCatalog.resolve(rows, 8, 3, 8))
+        assertEquals(a, EquipmentRefineCatalog.resolve(rows, 8, 3, 8))
     }
 
     @Test fun parsesSourceFieldsWithoutInventingValues() {

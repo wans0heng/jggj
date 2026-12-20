@@ -1449,3 +1449,5 @@
 - 当前幸运道具字段按C#现有处理读取但不消费；若后续找到客户端/服务端确切幸运道具规则再补，不虚构增益。
 
 - 强化配置查找补齐C# `GameConf.GetRefine`四级回退顺序：(slot,level,tier) → (slot,level,1) → (1,level,tier) → 首条相同level配置；数据库不再错误拒绝最终兜底档。无角色成长JSON时从已穿戴装备refine_level读取当前等级。
+
+- 修正强化配置最终fallback测试期望：C#原逻辑取同等级首条配置，测试按LinkedHashMap首条源行验证。
