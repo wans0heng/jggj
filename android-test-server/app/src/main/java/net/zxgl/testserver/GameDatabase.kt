@@ -2111,22 +2111,21 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val balances = buildMap {
-                deltas.toSortedMap().forEach { (currencyKey, delta) ->
-                    val current = db.rawQuery(
-                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
-                        arrayOf(roleId.toString(), currencyKey.toString())
-                    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
-                    val next = Math.addExact(current, delta)
-                    val rowId = db.insertWithOnConflict("role_currency", null, ContentValues().apply {
-                        put("role_id", roleId)
-                        put("currency_key", currencyKey)
-                        put("amount", next)
-                        put("updated_at", System.currentTimeMillis())
-                    }, SQLiteDatabase.CONFLICT_REPLACE)
-                    if (rowId == -1L) return null
-                    put(currencyKey, next)
-                }
+            val balances = linkedMapOf<Int, Long>()
+            deltas.toSortedMap().forEach { (currencyKey, delta) ->
+                val current = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                val next = Math.addExact(current, delta)
+                val rowId = db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", currencyKey)
+                    put("amount", next)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                if (rowId == -1L) return null
+                balances[currencyKey] = next
             }
             val ledgerRowId = db.insertWithOnConflict("role_data", null, ContentValues().apply {
                 put("role_id", roleId)
