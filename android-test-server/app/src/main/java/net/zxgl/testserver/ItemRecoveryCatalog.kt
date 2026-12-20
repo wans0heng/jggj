@@ -10,7 +10,10 @@ internal data class ItemRecoveryConfig(
     val recoverKey: Int,
     val recoverValue: Long,
     val quality: Int,
-    val hpHeal: Int = 0
+    val hpHeal: Int = 0,
+    val name: String = "",
+    val itemType: Int = 0,
+    val directUse: Int = 0
 )
 
 object ItemRecoveryCatalog {
@@ -73,13 +76,27 @@ object ItemRecoveryCatalog {
         }
     }
 
-    internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> {
-        val parsed = parse(text)
-        require(parsed.size == 2991) { "Expected 2991 unique source item rows" }
-        require(text.lineSequence().firstOrNull()?.contains("hp_heal") == true) {
-            "Full source item table is missing hp_heal column"
+    internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
+        val header = text.lineSequence().firstOrNull().orEmpty()
+        require(header == "# sn\\tname\\toverlap\\trecover_key\\trecover_value\\ttype\\tquality\\thp_heal\\tdirect_use") {
+            "Unexpected full source items.tsv header"
         }
-        return parsed
+        text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
+            val p = line.split('\\t')
+            require(p.size == 9) { "Expected 9 item columns, got ${p.size}" }
+            val sn = p[0].toIntOrNull() ?: error("Invalid item SN")
+            val overlap = p[2].toIntOrNull() ?: error("Invalid item overlap")
+            val recoverKey = p[3].toIntOrNull() ?: error("Invalid recover key")
+            val recoverValue = p[4].toLongOrNull() ?: error("Invalid recover value")
+            val itemType = p[5].toIntOrNull() ?: error("Invalid item type")
+            val quality = p[6].toIntOrNull() ?: error("Invalid item quality")
+            val hpHeal = p[7].toIntOrNull() ?: error("Invalid item hp heal")
+            val directUse = p[8].toIntOrNull() ?: error("Invalid direct_use")
+            require(sn > 0 && overlap > 0 && recoverValue >= 0L && itemType >= 0 && quality >= 0 && hpHeal >= 0 && directUse >= 0)
+            require(!containsKey(sn)) { "Duplicate item SN $sn" }
+            put(sn, ItemRecoveryConfig(overlap, recoverKey, recoverValue, quality, hpHeal, p[1], itemType, directUse))
+        }
+        require(size == 2991) { "Expected 2991 unique source item rows, got ${size}" }
     }
 
     internal fun parse(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
