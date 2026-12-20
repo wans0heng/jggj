@@ -1192,3 +1192,11 @@
 - 对上述139个非货币奖励SN再次逐表检查Debug `all_conf/*.tsv` 的首列键，不把在其他系统表中出现误当作物品定义。139个SN中有60个能在至少一个其他配置表首列找到，但只有5个存在于canonical `conf_Item`：203310(overlap 999, quality 0)、203322(999,0)、203324(999,4)、204221(9999,2)、204222(9999,2)；在`items.tsv`中只有前三个。
 - 另有203160出现在ShopGoods，源`biggestNumber=100`；但这仍不代表其余SN有背包叠加配置。大量ID只出现在Aura/Magic/Model/Fashion/Quest等其他配置表，不能把这些表的SN直接解释为可堆叠背包物品。
 - 因而“135个缺ItemRecovery/ShopGoods叠加配置”是当前运行时目录的缺口；其中仅5个有canonical conf_Item物品行，另外大量奖励ID的物品类别/背包投递语义尚未证实。必须先找到客户端/服务端GrantItem对这些ID的真实映射，不能用同号跨表命中来推导背包物品。
+
+
+## 2026-12-20：生产产物目录部分入仓及生产解析器测试补强
+
+- 提交 `212934cd966f153d906bab27a5d634a4bd40dcbd`：新增 `data/produce_products.tsv.gz.b64`，来自Debug canonical `conf_Item.tsv` 的1828个生产产物投影；文件3544字符。首次上传发现人工转录多一个字符，已在后续提交 `212934c` 中按本地原文定位并删除该额外字符，最终长度恢复3544。仍需在APK运行时完成GZIP/行数加载验证。
+- 当前开发分支仍缺 `data/conf_ProduceItem.tsv.gz.b64`（2072配方，19008字符）；因此30040运行时加载尚未闭环，不能把产品目录单独当成生产功能完成。
+- 从原始C# `ItemOps.cs` 核实30040语义：请求字段1 recipe SN、字段2 count；count范围1..99；检查角色等级达到LV、产物存在于conf_Item、扣除itemSn/itemNum材料后发放awardSn，回包30041字段1 DAward、字段2 result=0。原服务端不按vocationNum/gender过滤，optionalItem不进入扣材数组。Kotlin目前沿用这一私服口径，不伪造职业/性别映射。
+- 增加ProduceItemCatalog单元测试：重复材料SN合并计数、optionalItem保留、等级/奖励字段解析、材料数组长度不一致拒绝、重复recipe SN拒绝。待CI确认。
