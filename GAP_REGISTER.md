@@ -1855,3 +1855,12 @@
 - 原始数据应为2,991条；设备此前实测旧APK只解析到2,484条，缺少507条。新文件本地内容完整性检查通过，但尚未写入本分支，不能称为已修复APK。
 - 当前分支HEAD核对为 `46fcef0ea105b6d66b88675dab5c3f07aa5b6a89`。由于当前GitHub文件写入接口需要把本地附件内容显式传入，而本轮附件无法直接从GitHub连接器读取，资源文件写入尚未完成；不提交不确定或截断的资源内容。
 - **状态**：GAP-022 继续进行中。关闭条件仍为资源精确写入仓库、GitHub Actions全量校验/单测/APK构建通过、APK ZIP内确认2,991条记录，并由设备日志确认TCP监听成功。
+
+
+## 2026-12-21：原始源码与功能资源逐行交叉验证
+
+- 已在容器中读取 `源码.zip`、`source_extract/items.tsv` 与 `items_functional.tsv.gz.b64`。原始 `items.tsv` SHA-256 为 `41272c2b83dcd79781349447a7552d40a0314920914f7b58ed39e8ec33c976ad`，共2991条数据、2991个唯一SN，源表9列。
+- 按 Kotlin `parseFunctionalItems` 的6列契约，从原始C#源表精确投影 `sn/overlap/recover_key/recover_value/quality/hp_heal`。投影结果SHA-256为 `1f67de24de8e7286d838c7c196f890d64339c88f6bfa560ae4e9f7be8bb6fc91`。
+- 用户提供的 `items_functional.tsv.gz.b64` 严格Base64解码、GZIP解压通过；解压内容SHA-256与上述投影完全相同，逐字节相等，表头+2991条、2991个唯一SN。压缩文件去除尾部换行后为10096字符，GZIP字节7571字节。
+- C#语义交叉检查：`Item.cs` 用 `conf_Item.HpHeal` 计算回血；`ItemOps.cs` 读取 `conf_Item.Overlap` 约束生产产物叠加上限；Kotlin功能投影保留这两列，同时保留recover_key/recover_value/quality供NPC出售、分解及质量查询使用。
+- **仓库状态仍未闭环**：当前分支HEAD为 `ebc9ba2496315244450c83ef3ab991fd49ed7085`，仓库中的资源仍为8988字符旧文件（blob `c6fff69271825512e30c6d99dd07e81762f606c4`）。本地验证通过不等于已写入GitHub；必须先精确替换资源，再跑Actions并检查APK内资源行数，最后由设备日志验证TCP服务启动。
