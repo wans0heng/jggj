@@ -216,8 +216,10 @@ class GameTcpProtocolServer(
         private const val SC_START_MOVE = 60006
         private const val CS_PUT_ON_EQUIPMENT = 37402
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
+        private const val CS_EQUIPMENT_DECOMPOSE = 37404
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
         private const val SC_EQUIP_COMM = 37421
+        private const val SC_EQUIPMENT_DECOMPOSE = 37405
         private const val SC_ITEM_USE = 30003
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
@@ -1438,6 +1440,35 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_EQUIPMENT_DECOMPOSE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("分解装备前尚未登录角色")
+                            val itemIds = Proto.readRepeatedInt64Field(payload, 1)
+                                .filter { it > 0L }.take(64)
+                            val recoveryValues = database.listInventory(roleId).mapNotNull { item ->
+                                ItemRecoveryCatalog.decomposeValue(context, item.itemSn)
+                                    ?.let { item.itemSn to it }
+                            }.toMap()
+                            val result = database.decomposeEquipment(roleId, itemIds, recoveryValues)
+                            result?.changes.orEmpty().forEach { change ->
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            }
+                            if (result != null && result.totalCurrency > 0L) {
+                                send(output, SC_REFRESH_CURRENCY,
+                                    scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
+                            }
+                            val currencyKey = result?.currencyKey ?: 1103
+                            val totalCurrency = result?.totalCurrency ?: 0L
+                            send(output, SC_EQUIPMENT_DECOMPOSE, Proto.message {
+                                bool(1, result?.changes?.isNotEmpty() == true)
+                                bytes(2, Proto.message {
+                                    bytes(2, Proto.message {
+                                        int32(1, currencyKey)
+                                        int32(2, totalCurrency.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+                                    })
+                                })
+                            })
+                            ServerLog.add(context, "装备分解：roleId=$roleId requested=${itemIds.size} consumed=${result?.changes?.size ?: 0} currency=$currencyKey+$totalCurrency")
                         }
                         CS_PICKUP_DROP_ITEM -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("拾取掉落前尚未登录角色")
