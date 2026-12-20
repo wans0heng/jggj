@@ -1610,6 +1610,59 @@ class GameTcpProtocolServer(
                             send(output,35523,Proto.message { bytes(1,scSingleFashion(fashionSn,state.gems,state.enhanceLevel)) })
                             ServerLog.add(context,"时装宝石拆卸：roleId=$roleId fashion=$fashionSn slot=$slotIndex success="+(result!=null))
                         }
+
+                        CS_EQUIPMENT_INLAY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("装备宝石镶嵌前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val gemSn = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val equipment = database.listEquipment(roleId).firstOrNull { it.itemId == itemId }
+                            val position = equipment?.slotId ?: 0
+                            val grow = runCatching { JSONObject(database.loadRoleData(roleId, "equip_grow") ?: "{}") }.getOrNull()
+                            val slots = grow?.optJSONObject("Slots") ?: grow?.optJSONObject("slots")
+                            val entry = slots?.optJSONObject(position.toString())
+                            val gems = entry?.optJSONArray("Gems") ?: entry?.optJSONArray("gems")
+                            val nextLevel = (gems?.length() ?: 0) + 1
+                            val config = if (equipment != null) {
+                                EquipmentSlotCatalog.find(context, position, nextLevel)
+                                    ?: EquipmentSlotCatalog.find(context, 0, nextLevel)
+                            } else null
+                            val result = if (config != null) database.inlayEquipmentGem(
+                                roleId, itemId, position, gemSn, config,
+                                kotlin.random.Random.Default.nextInt(10000) < maxOf(1, config.successRate)
+                            ) else null
+                            result?.inventoryChanges?.forEach { change ->
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            }
+                            if (result != null) send(output, SC_REFRESH_CURRENCY,
+                                scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
+                            send(output, 37412, Proto.message { bool(1, result?.success == true) })
+                            ServerLog.add(context, "装备宝石镶嵌：roleId=$roleId itemId=$itemId gem=$gemSn position=$position success=" + (result?.success == true))
+                        }
+                        CS_EQUIPMENT_GEM_REMOVE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("装备宝石拆卸前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val gemIndex = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val removalItemSn = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            val equipment = database.listEquipment(roleId).firstOrNull { it.itemId == itemId }
+                            val position = equipment?.slotId ?: 0
+                            val removalCount = EquipmentSlotCatalog.removalCount(context, removalItemSn)
+                            val grow = runCatching { JSONObject(database.loadRoleData(roleId, "equip_grow") ?: "{}") }.getOrNull()
+                            val slots = grow?.optJSONObject("Slots") ?: grow?.optJSONObject("slots")
+                            val entry = slots?.optJSONObject(position.toString())
+                            val gems = entry?.optJSONArray("Gems") ?: entry?.optJSONArray("gems")
+                            val gemSn = gems?.optInt(gemIndex, 0) ?: 0
+                            val overlap = if (gemSn > 0) ItemRecoveryCatalog.overlapOrNull(context, gemSn) else null
+                            val quality = if (gemSn > 0) ItemRecoveryCatalog.qualityValues(context)[gemSn] ?: 0 else 0
+                            val result = if (equipment != null && removalCount != null && overlap != null) {
+                                database.removeEquipmentGem(roleId, itemId, position, gemIndex,
+                                    removalItemSn, removalCount, overlap, quality)
+                            } else null
+                            result?.inventoryChanges?.forEach { change ->
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            }
+                            send(output, 37414, ByteArray(0))
+                            ServerLog.add(context, "装备宝石拆卸：roleId=$roleId itemId=$itemId slot=$gemIndex tool=$removalItemSn success=" + (result != null))
+                        }
                         37417 -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("元素附加前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L

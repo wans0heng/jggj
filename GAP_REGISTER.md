@@ -1,6 +1,6 @@
 # Android 服务端移植缺口总清单
 
-最后更新：2026-12-20（商店购买重启持久化回归）
+最后更新：2026-12-21（装备宝石镶嵌/拆卸协议接线）
 - **2026-12-20 商店购买重启持久化回归**：新增 SQLite 关闭并重新打开后的购买恢复测试，核对货币余额、库存和限购账本一致；重启后重复购买必须仍被限购拒绝，不能重复扣款或发货。
 
 分支：`server-0.5.17-protocol-repair`
@@ -108,7 +108,7 @@
 - **C#依据**：`ZxGame/Equip.cs`、`EquipGrow.cs`、`EquipRandom.cs`、`Item.cs`、`GameConf.cs`；重点方法为`HandleEquip`、`HandleEquipGrow`、`HandleEquipRandom`、`HandleItemUse`。
 - **Kotlin对应**：`EquipmentCatalog.kt`、`EquipmentAttributeCatalog.kt`、`ItemEffectCatalog.kt`、`ItemRecoveryCatalog.kt`、`GameTcpProtocolServer.kt`、`GameDatabase.kt`。
 - **现状（本轮重新对照）**：Kotlin已接入穿戴/脱下、部分装备属性、NPC回收和按`items.tsv` hp_heal列恢复生命；本轮已从原始`ZxGame/bin/Debug/net8.0/data/all_conf/conf_Equipment.tsv`（20,068行、82列）提取C# `Equip.cs`实际使用的`sn/baseAttr/baseAttrSectionMin`，按原版六个已确认属性键映射生成APK压缩回退资源；共有16,693个装备SN具有面板属性映射，3,375行不含这六类面板属性而无需写入该映射目录。外部完整TSV仍优先。其余原始`equipment.tsv`、`items.tsv`、`equip_refine.tsv`、`equip_slot.tsv`及其他配置字段覆盖仍需分别核验。
-- **明确未转换协议**：`EquipGrow.cs`中的37408精炼、37411镶嵌、37413拆宝石、37404分解、37406精炼历史；`EquipRandom.cs`中的37415/37422宝石合成、37426/37428/37429/37431随机属性、37433装备继承。当前Kotlin `GameTcpProtocolServer.kt`只有37402/37403穿脱专用分支，其余装备成长/随机属性请求尚未实现对应业务。
+- **明确未完成协议**：`EquipGrow.cs`中的37408精炼、37404分解、37406精炼历史仍需继续核对；37411/37413已接入装备宝石镶嵌/拆卸。`EquipRandom.cs`中的37415/37422宝石合成因缺少权威升阶目标而按源逻辑拒绝/回空；37426/37428/37429/37431随机属性及37433装备继承已有实现，但仍需逐项完善边界和真机验收。
 - **物品边界**：C# `Item.cs::HandleItemUse`按物品实例ID扣除背包数量，当前确认的直接效果为`GameConf.GetItem(...).HpHeal`；Kotlin已对应实现HP恢复，但完整2991条items表未随APK打包，不能把11条回血投影说成全物品效果覆盖。
 - **验收**：按原始配置字段与 C# handler 建立逐类型矩阵，覆盖穿脱前后属性和存档恢复。
 
@@ -1659,3 +1659,11 @@
 - 源码中luckSn字段被读取但未参与镶嵌计算，移植保持此行为；DSingleFashion field3按源WriteInt32Array非packed（unpacked repeated）编码。
 - 本轮重新扫描 `/mnt/data/源码.zip`：6,730 files、7,044 entries，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5。
 - 本提交CI待执行，尚不能将新增时装宝石测试记为通过。main分支未修改。
+
+
+## 2026-12-21：装备宝石镶嵌/拆卸协议接线（37411/37413）
+
+- **C#依据**：`ZxGame/EquipGrow.cs::HandleEquipGrow`。37411读取 `itemId/rockSn`，由装备实例反查装备位；宝石槽序号为当前已镶嵌数量+1；按 `conf_EquipmentSlotN(slotSn,level)` 读取成功率和货币成本；尝试失败仍消耗宝石与货币，成功才写入 `equip_grow.Slots[pos].Gems`。37413读取 `itemId/rockSlotIndex/useItemSn`；`removeCost/removeCostNum`校验并扣除拆卸道具；拆卸成功后移除对应宝石并按物品堆叠上限返还宝石；响应37414为空包。
+- **Kotlin接线**：`GameTcpProtocolServer.kt` 新增37411/37413分支；通过 `EquipmentSlotCatalog` 读取真实槽位成本/概率/拆卸道具配置，`ItemRecoveryCatalog` 读取返还宝石的堆叠上限与品质；数据库使用已有 `inlayEquipmentGem/removeEquipmentGem` SQLite事务接口，响应物品变化、货币变化及原协议包。
+- **测试**：新增 `EquipmentGemDatabaseTest.kt`，覆盖镶嵌成功、随机失败仍扣费、货币不足不扣宝石、拆卸扣道具返还宝石、非法道具/槽位无副作用。
+- **限制**：缺少本轮设备端原版客户端实测；37408精炼、37404分解、37406精炼历史仍待完成/核验。
