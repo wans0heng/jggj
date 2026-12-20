@@ -1776,3 +1776,6 @@
 
 
 - **31113 口径补充**：已按 `DungeonQuery.cs` 与 `BossPersonal.cs` 分离两套配置：31101/31104 只使用 `data/dungeons.tsv` 的28条 `GameConf.AllDungeons`；31113 使用完整 `conf_Dungeon` 索引（62条），因此另加从原始 `conf_Dungeon.tsv` 精确提取的 `assets/data/dungeon_query.tsv`（仅保留查询所需的sn/maxTimes/type）。31113 的次数默认值取配置 maxTimes，并读取/跨日重置同名 `role_data(boss_solo)` 中的 `Times/Passed/TodayPassed/HistoryTime`，与 C# `SoloDungeonInfo` 字段口径一致；不把31101的普通进场次数账本混作扫荡次数。
+
+
+- **31107 挑战塔查询补充**：新增从 `conf_TowerTrialDays.tsv` 最后一行提取的总层数上限（800），并接入 `role_data(challenge_tower)`。31107 返回历史最高层与今日最高层，按配置上限clamp；跨日重置今日层数、保留历史最高层。原版尚未证实挑战塔推进/通关上报触发点，因此当前账本默认0层，不自行伪造进度。
