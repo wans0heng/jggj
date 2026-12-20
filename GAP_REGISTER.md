@@ -995,3 +995,13 @@
 - `Shop.cs`：30361、30343、30336、30353在Kotlin已有对应处理入口；仍需完整配置覆盖和交易事务测试，不能据此关闭Shop域整体缺口。
 - 资源目标：items.tsv 2991行（源SHA-256 `41272c2b83dcd79781349447a7552d40a0314920914f7b58ed39e8ec33c976ad`）；equipment.tsv 6108行（源SHA-256 `b20f6f2ca9a49d0343454c859758cc1f634121d8063b97624c9c9da2d8762527`）；装备属性仅导入C#已证实映射的六个baseAttr key。本轮生成了本地校验数据，但未提交到APK，相关缺口继续开放。
 - 本轮未产生代码提交或新Actions结果。不得将当前分支既有CI成功标为本轮完成。
+
+
+## 2026-12-20 本轮全归档复扫：数据库、日志与物品解析器
+
+- 本轮重新从头扫描 /mnt/data/源码.zip 全部成员，而非复用旧统计：157,250,197 bytes；SHA-256 d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf；7044 entries、6730 files；ZipFile.testzip() 无CRC错误。扩展统计：TSV 4131、C# 2176、DLL 89、SO 60、JSON 46、LOG 27、DB 5、DB-WAL 4、DB-SHM 4、PFX 1。根目录项目：ZxGame 2739、ZxProtocol 2021、ZxUiShell 1865、ZxTools 53、ZxGateway 45。私钥PFX未读取；数据库/日志只读分析，未上传。
+- 本轮隔离提取5份数据库，并将同目录WAL/SHM与对应主库一起打开；五份 PRAGMA integrity_check 全部为 ok。Debug ZxGame快照：roles 177、role_bag 226、role_currency 366、role_data 2162、role_quest 167、role_equip 4、role_magic 4、role_shop_limit 4、giftcodes 27；Debug ZxUiShell：roles 3、role_bag 5、role_currency 6、role_data 47、role_quest 2、role_shop_limit 1；Release ZxGame：roles 0、role_data 12、server_data 2；Release UI：角色业务表为空；publish UI：roles 171、role_bag 223、role_currency 360、role_data 2089、role_quest 164、role_equip 4、role_magic 4、role_shop_limit 4。快照彼此不一致，不可混合导入；本轮尚未将五份快照逐个跑Kotlin导入器并逐表对账，缺口继续开放。
+- 本轮重新读取全部27份日志（含空日志），聚合到30311=5038、30312=1329、40141=403、30002=215、60003=198、60099=182、30344=163、60004=132、30001=85、30003=51等协议记录；没有发现30040生产或40301/40303/40371/40373兑换直购的实测日志证据。UI console日志中30101出现2次 CodedInputStream: read past limit（第43、57行），尚未证明是服务端业务handler缺陷，需对照帧长度/协议解码边界继续定位。另有SocketException 10060共5条、10054共5条，属于连接超时/对端关闭现象，不能直接认定业务逻辑错误。
+- 原始归档含2176个C#文件；本轮完成全量成员/扩展统计及数据库、日志的重新读取，但没有声称已逐个完成2176个C#文件的方法级迁移对照。物品相关重点仍为 Item.cs 30002、ItemOps.cs 30040、ItemExchange.cs 40301/40303/40371/40373、Shop.cs 商店分支及 EquipGrow.cs/EquipRandom.cs 装备成长链；生产/兑换/直购handler和对应完整资源仍是缺口。
+- 新提交 0f5c716e30c65794539a4c3593e1b84f1802b5ad：ItemRecoveryCatalog.parseFunctionalItems 增加严格行数、列数、数值范围和唯一SN校验。该提交CI run 50609619189、APK构建run 50609619147 已触发；本次检查时两者仍在执行，不能报成功。
+- 仍未关闭的关键缺口：items.tsv完整资源2991行尚未进入APK；ItemRecoveryCatalog.loadConfigs仍会在full/functional资源都缺失时静默回退旧小表，因此严格解析器修复并不等于运行时完整性已解决；需接入完整资源并加压缩/原文SHA-256与唯一SN校验，再移除静默降级。装备6108行与已证实装备属性投影17756行也尚未进入APK；商店配置444行与轻量279行不一致；30040生产、40301/40303/40371/40373兑换直购事务尚未移植；30101解码越界需继续排查。六场景301–306全量资源与回归仍需保持全部覆盖。
