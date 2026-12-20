@@ -1028,3 +1028,14 @@
 - 原始 `zxgame_console.log` 第43、57行均记录收到 `30101 278B` 后发生 `CodedInputStream: read past limit`；堆栈定位到原始 `ZxProtocol/Messages/CSLogin.cs` 的 `MergeFrom` 第699行，即 protobuf field 6 / tag 50 的 `os` 字符串读取。
 - 原始C#定义字段6为OS字符串；当前Kotlin `CSLogin.kt` 同样将tag 50解析为字符串，字段编号映射一致。日志没有保存278B原始payload，暂时无法确认是客户端长度字段损坏、截断帧还是具体内容触发；不能把这条旧C#日志归因于当前Kotlin实现。
 - 本轮修复代码提交 `de36af6b8678369a47e80d3a691917685875be76` 的签名APK构建workflow `50610117903` 已success；同提交完整CI `50610117895` 检查时仍在全量单元测试阶段，尚未取得最终结论。最新分支HEAD为本记录提交前的 `562fdf92b926623cc03d4a765c88b25ab2f9db33`，本次仅补充证据记录。
+
+
+## 2026-12-20 本轮全量复扫：完整物品表严格行校验与物品业务缺口复核
+
+- 本轮重新扫描 `/mnt/data/源码.zip` 全部归档成员：157,250,197 bytes；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044 entries、6730 files、314 directories；重复路径0、CRC错误0。扩展复核：TSV 4131、C# 2176、LOG 27、DB 5、DB-WAL 4、DB-SHM 4、PFX 1。PFX未读取。
+- 本轮重新隔离提取5份数据库，并分别连同同目录WAL/SHM只读打开；五份 `PRAGMA integrity_check` 均为 `ok`。Debug ZxGame：roles 177、role_bag 226、role_currency 366、role_data 2162、role_quest 167、role_equip 4、role_magic 4、role_shop_limit 4、giftcodes 27；Debug UI：roles 3、role_bag 5、role_currency 6、role_data 47；publish UI：roles 171、role_bag 223、role_currency 360、role_data 2089；两个Release快照角色表为空或近空。五份快照不同步，不能合并导入；Kotlin导入器逐快照逐表对账仍未完成。
+- 本轮重新读取27份日志（含空日志）：30002记录215次；30101记录50次；Exception匹配12次；SocketException匹配10次；UI console中 `CodedInputStream: read past limit` 2次。未发现30040生产或40301/40303/40371/40373兑换直购请求实测记录。30101越界仍缺原始278B payload，不能确定根因；网络断连不能直接认定业务逻辑错误。
+- 重新读取原始 `ItemOps.cs`、`ItemExchange.cs`、`Shop.cs`、`Item.cs`、`Bag.cs`、`NpcShop.cs` 与对应协议消息。确认C# 30040生产需要配方/数量1..99/等级/材料/背包堆叠/流水；40301/40303/40371/40373涉及活动兑换查询、限次兑换和个人直购。当前Kotlin完整 `GameTcpProtocolServer.kt`（4462行）仍没有30040、40301、40303、40371、40373专用分支；没有ItemOps/ItemExchange Kotlin业务模块。30361普通商店购买、30343 NPC出售已有处理，不应误记为完全未实现。
+- 本轮重新读取Kotlin `ItemRecoveryCatalog.kt`：完整源表解析虽校验2991唯一SN，但此前会忽略空白行/注释行，导致源表结构异常可能仍通过行数校验。本轮提交 `50462c9a2036145faec4ff7a517e5e1405bec7b3`，完整源表现在严格要求表头+2991行、每行9列、禁止内部空白/注释行、校验数值范围和唯一SN。此前功能投影解析严格校验提交 `0f5c716e` 仍保留。此代码修复不等于完整资源已进入APK。
+- 仍开放的关键缺口：完整items 2991行与SHA校验资源未进入APK；ItemRecoveryCatalog在两份完整资源都缺失时仍保留带明确错误日志的旧兼容回退，正式完整资源尚未接入；equipment 6108行和已证实属性投影17756行未完整打包；ShopGoods源表444行而轻量资源279行；30040生产与40301/40303/40371/40373原子事务handler未移植；五份数据库快照尚未逐个通过Kotlin导入并逐表对账；30101帧解码边界仍需真实payload；301–306六场景必须继续完整源码对照和自动化回归。
+- 本轮未读取或上传PFX、原始数据库、WAL/SHM、日志。以上仅记录分析结论，不将原始敏感文件上传仓库。
