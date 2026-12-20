@@ -2118,21 +2118,23 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                         arrayOf(roleId.toString(), currencyKey.toString())
                     ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
                     val next = Math.addExact(current, delta)
-                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    val rowId = db.insertWithOnConflict("role_currency", null, ContentValues().apply {
                         put("role_id", roleId)
                         put("currency_key", currencyKey)
                         put("amount", next)
                         put("updated_at", System.currentTimeMillis())
                     }, SQLiteDatabase.CONFLICT_REPLACE)
+                    if (rowId == -1L) return null
                     put(currencyKey, next)
                 }
             }
-            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+            val ledgerRowId = db.insertWithOnConflict("role_data", null, ContentValues().apply {
                 put("role_id", roleId)
                 put("data_key", key)
                 put("value", value)
                 put("updated_at", System.currentTimeMillis())
             }, SQLiteDatabase.CONFLICT_REPLACE)
+            if (ledgerRowId == -1L) return null
             db.setTransactionSuccessful()
             return balances
         } catch (_: ArithmeticException) {
