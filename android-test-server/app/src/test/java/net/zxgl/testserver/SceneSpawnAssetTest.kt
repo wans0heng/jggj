@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 class SceneSpawnAssetTest {
     @Test fun suppliedEntryAreaSpawnAssetsAreValidAndSceneScoped() {
         val context = RuntimeEnvironment.getApplication() as Context
-        val expectedCounts = mapOf(302 to 45, 303 to 52, 304 to 90, 305 to 84, 306 to 86)
+        val expectedCounts = mapOf(302 to 458, 303 to 52, 304 to 90, 305 to 84, 306 to 86)
         val entry = mapOf(
             302 to (1153.2f to 1207.33f),
             303 to (904.7f to 899.47f),
@@ -43,10 +43,10 @@ class SceneSpawnAssetTest {
                 assertTrue(p[7].isNotBlank())
                 val dx = p[4].toFloat() - entry.getValue(sceneSn).first
                 val dz = p[6].toFloat() - entry.getValue(sceneSn).second
-                assertTrue("scene $sceneSn spawn outside 200m entry region", dx * dx + dz * dz <= 200f * 200f)
+                if (sceneSn != 302) assertTrue("scene $sceneSn spawn outside 200m entry region", dx * dx + dz * dz <= 200f * 200f)
             }
         }
-        assertEquals(357, allSpawnIds.size)
+        assertEquals(770, allSpawnIds.size)
     }
 
     @Test fun scene301AssetContainsTheCompleteServerMonsterTable() {

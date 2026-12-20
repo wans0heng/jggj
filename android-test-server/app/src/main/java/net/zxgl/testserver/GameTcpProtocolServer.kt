@@ -3937,7 +3937,7 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "场景 $sceneSn 刷新表为空，暂不开放进入")
                 } else {
                     loaded += rows
-                    ServerLog.add(context, if (sceneSn == 301) "已加载 scene_301 全量怪物刷新点：${rows.size} 个" else "已加载 scene_$sceneSn 入口200m区域样本：${rows.size} 个（非全图）")
+                    ServerLog.add(context, when (sceneSn) { 301 -> "已加载 scene_301 全量怪物刷新点：${rows.size} 个"; 302 -> "已加载 scene_302 全量怪物刷新点：${rows.size} 个"; else -> "已加载 scene_$sceneSn 入口200m区域样本：${rows.size} 个（非全图）" })
                 }
             } catch (ex: Exception) {
                 ServerLog.add(context, "读取 scene_$sceneSn 刷新表失败：${ex.message}")
