@@ -1211,14 +1211,21 @@ class GameTcpProtocolServer(
                                 // Equipment instances live in bag type 3. The client must receive
                                 // those item IDs before the full slot map binds them in ItemMod.
                                 // Restore the complete ordinary inventory before equipment bindings.
-                                database.listInventory(role.id).forEach { item ->
+                                // Legacy C# role_bag has no quality column. Restore the authoritative
+                                // conf_Item quality at login instead of sending the importer's placeholder 0.
+                                val sourceItemQualities = ItemRecoveryCatalog.qualityValues(context)
+                                database.listInventory(role.id).forEach { storedItem ->
+                                    val item = storedItem.copy(
+                                        quality = sourceItemQualities[storedItem.itemSn] ?: storedItem.quality
+                                    )
                                     send(output, SC_ITEM_CHANGE,
                                         scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
                                 }
                                 val equippedItems = database.listEquipment(role.id)
                                 equippedItems.forEach { equipped ->
                                     val item = GameDatabase.InventoryItem(
-                                        equipped.itemId, equipped.itemSn, 1, 3, 0, equipped.quality
+                                        equipped.itemId, equipped.itemSn, 1, 3, 0,
+                                        sourceItemQualities[equipped.itemSn] ?: equipped.quality
                                     )
                                     send(output, SC_ITEM_CHANGE,
                                         scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
