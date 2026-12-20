@@ -119,6 +119,17 @@ for asset in gzip_assets:
         payload = gzip.decompress(compressed)
         require(bool(payload), f"{asset.name} Base64/GZIP 解压及 trailer 校验通过")
     except Exception as exc:
+        # Diagnostic salvage: if the raw DEFLATE stream is intact and only
+        # the GZIP trailer is corrupt, emit a standards-compliant replacement.
+        # This does not silently alter the asset or bypass validation.
+        import zlib
+        try:
+            raw_payload = zlib.decompress(compressed[10:-8], -zlib.MAX_WBITS)
+            repaired = gzip.compress(raw_payload, mtime=0)
+            print(f"可恢复：{asset.name} raw-DEFLATE 可完整解压；候选修复 Base64 如下：")
+            print(base64.b64encode(repaired).decode("ascii"))
+        except Exception as salvage_exc:
+            print(f"无法从 raw-DEFLATE 恢复 {asset.name}：{type(salvage_exc).__name__}: {salvage_exc}")
         print(f"失败：{asset.name} Base64/GZIP 校验失败：{type(exc).__name__}: {exc}")
         sys.exit(1)
 for filename, expected, label in [
