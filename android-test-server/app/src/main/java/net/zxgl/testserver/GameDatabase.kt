@@ -1733,6 +1733,125 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         } catch (_: Exception) { return false } finally { db.endTransaction() }
     }
 
+    data class EquipmentInheritanceResult(
+        val materialChanges: List<InventoryChange>,
+        val copperBalance: Long,
+        val destinationPosition: Int,
+        val refineLevel: Int
+    )
+
+    /**
+     * Atomic 37433 inheritance: charge the configured material and copper, copy
+     * source growth/random ledgers to destination, and update the equipment row.
+     * Element level is intentionally not migrated until its source ledger exists.
+     */
+    fun inheritEquipmentGrowth(
+        roleId: Long, destinationItemId: Long, sourceItemId: Long,
+        materialSn: Int, materialCount: Int, copperCost: Long
+    ): EquipmentInheritanceResult? {
+        if (roleId <= 0L || destinationItemId <= 0L || sourceItemId <= 0L ||
+            destinationItemId == sourceItemId || materialSn <= 0 || materialCount <= 0 || copperCost < 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            fun equipped(itemId: Long): LongArray? = db.rawQuery(
+                "SELECT slot_id, refine_level FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { c -> if (c.moveToFirst()) longArrayOf(c.getLong(0), c.getLong(1)) else null }
+            val destination = equipped(destinationItemId) ?: return null
+            val source = equipped(sourceItemId) ?: return null
+            val dstPos = destination[0].toInt()
+            val srcPos = source[0].toInt()
+            if (dstPos <= 0 || srcPos <= 0 || dstPos == srcPos) return null
+
+            val growRaw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'equip_grow' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val grow = if (growRaw.isNullOrBlank()) JSONObject() else JSONObject(growRaw)
+            val slots = grow.optJSONObject("Slots") ?: grow.optJSONObject("slots") ?: JSONObject()
+            val sourceGrow = slots.optJSONObject(srcPos.toString())
+            val sourceRefine = sourceGrow?.optInt("Refine", sourceGrow.optInt("refine", source[1].toInt())) ?: source[1].toInt()
+            if (sourceRefine < 0) return null
+
+            val copper = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (copper < copperCost) return null
+
+            val materialRows = mutableListOf<InventoryItem>()
+            db.rawQuery(
+                "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? ORDER BY item_id",
+                arrayOf(roleId.toString(), materialSn.toString())
+            ).use { c -> while (c.moveToNext()) materialRows += InventoryItem(
+                c.getLong(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5)
+            ) }
+            if (materialRows.sumOf { it.count.toLong() } < materialCount.toLong()) return null
+
+            val now = System.currentTimeMillis()
+            var remaining = materialCount
+            val changes = mutableListOf<InventoryChange>()
+            for (item in materialRows) {
+                if (remaining <= 0) break
+                val used = minOf(item.count, remaining)
+                val left = item.count - used
+                if (left == 0) {
+                    db.delete("role_inventory", "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                    changes += InventoryChange(item.copy(count = 0), false, true)
+                } else {
+                    db.update("role_inventory", ContentValues().apply {
+                        put("item_count", left); put("updated_at", now)
+                    }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                    changes += InventoryChange(item.copy(count = left), false, false)
+                }
+                remaining -= used
+            }
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId); put("currency_key", 1103); put("amount", copper - copperCost); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+
+            if (sourceGrow != null) {
+                slots.put(dstPos.toString(), JSONObject(sourceGrow.toString()))
+                grow.put("Slots", slots)
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId); put("data_key", "equip_grow"); put("value", grow.toString()); put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            val randomRaw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'equip_random' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (!randomRaw.isNullOrBlank()) {
+                val random = JSONObject(randomRaw)
+                val items = random.optJSONObject("Items") ?: JSONObject()
+                val sourceEntry = items.optJSONObject(sourceItemId.toString())
+                if (sourceEntry != null) {
+                    val copied = JSONObject()
+                    copied.put("Keys", JSONArray(sourceEntry.optJSONArray("Keys")?.toString() ?: "[]"))
+                    copied.put("Confirmed", JSONArray(sourceEntry.optJSONArray("Confirmed")?.toString() ?: "[]"))
+                    copied.put("Pending", JSONArray())
+                    copied.put("Rolls", 0)
+                    items.put(destinationItemId.toString(), copied)
+                    random.put("Items", items)
+                    random.put("CurrentItemId", destinationItemId)
+                    db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                        put("role_id", roleId); put("data_key", "equip_random"); put("value", random.toString()); put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+            }
+            db.update("role_equipment", ContentValues().apply {
+                put("refine_level", sourceRefine); put("updated_at", now)
+            }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), destinationItemId.toString()))
+            db.setTransactionSuccessful()
+            return EquipmentInheritanceResult(changes, copper - copperCost, dstPos, sourceRefine)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun loadEquipmentRandomAttr(roleId: Long): String? = loadRoleData(roleId, "equip_random")
 
     fun loadRoleData(roleId: Long, key: String): String? {
