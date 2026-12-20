@@ -311,6 +311,8 @@ class GameTcpProtocolServer(
     private val database = GameDatabase(context)
     private val dungeonCatalog by lazy { DungeonCatalog.load(context) }
     private val dungeonLedger = DungeonLedger(database)
+    private val dungeonQueryCatalog by lazy { DungeonQueryCatalog.load(context) }
+    private val bossSoloDungeonLedger = BossSoloDungeonLedger(database)
     private val securitiesTradeLock = Any()
     private val unionMembershipLock = Any()
     private val partyLedgerLock = Any()
@@ -2893,10 +2895,16 @@ class GameTcpProtocolServer(
                             val result = dungeonLedger.enter(roleId, currentLevel, sn, config)
                             if (result == 0 && config != null) {
                                 val left = dungeonLedger.remaining(roleId, config)
+                                val soloConfig = dungeonQueryCatalog[sn]
+                                    ?: DungeonQueryDefinition(sn, config.maxTimes, config.type)
+                                val solo = bossSoloDungeonLedger.info(roleId, soloConfig)
                                 send(output, SC_SYNC_DUNGEON_TIMES, Proto.message {
                                     int32(1, config.type)
                                     bytes(2, Proto.message {
-                                        int32(1, sn); int32(2, left); bool(3, false); bool(4, false)
+                                        int32(1, sn); int32(2, left)
+                                        if (solo.passed) bool(3, true)
+                                        if (solo.todayPassed) bool(4, true)
+                                        if (solo.historyTime > 0L) int64(5, solo.historyTime)
                                     })
                                 })
                                 send(output, SC_ENTER_DUNGEON_CHECK, Proto.message {
@@ -2910,7 +2918,12 @@ class GameTcpProtocolServer(
                                     bytes(1, Proto.message {
                                         int32(1, sn)
                                         int32(2, dungeonLedger.remaining(roleId, config))
-                                        bool(3, false); bool(4, false)
+                                        val soloConfig = dungeonQueryCatalog[sn]
+                                            ?: DungeonQueryDefinition(sn, config.maxTimes, config.type)
+                                        val solo = bossSoloDungeonLedger.info(roleId, soloConfig)
+                                        if (solo.passed) bool(3, true)
+                                        if (solo.todayPassed) bool(4, true)
+                                        if (solo.historyTime > 0L) int64(5, solo.historyTime)
                                     })
                                 })
                             }
@@ -2944,11 +2957,14 @@ class GameTcpProtocolServer(
                             val requested = Proto.readRepeatedInt64Field(payload, 1).map { it.toInt() }.distinct()
                             send(output, SC_QUERY_DUNGEON_INFO, Proto.message {
                                 requested.forEach { sn ->
-                                    val config = dungeonCatalog[sn] ?: return@forEach
+                                    val config = dungeonQueryCatalog[sn] ?: return@forEach
+                                    val solo = bossSoloDungeonLedger.info(roleId, config)
                                     bytes(1, Proto.message {
                                         int32(1, sn)
-                                        int32(2, dungeonLedger.remaining(roleId, config))
-                                        bool(3, false); bool(4, false)
+                                        int32(2, solo.times)
+                                        if (solo.passed) bool(3, true)
+                                        if (solo.todayPassed) bool(4, true)
+                                        if (solo.historyTime > 0L) int64(5, solo.historyTime)
                                     })
                                 }
                             })
