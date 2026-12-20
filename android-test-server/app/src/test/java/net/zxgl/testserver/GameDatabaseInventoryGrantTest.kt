@@ -177,6 +177,21 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(1, itemCount(role, 700))
     }
 
+    @Test fun multiStackGrantFillsExistingStackAndPreservesEntireRewardCount() {
+        val role = createRole("quest-reward-overlap")
+        assertNotNull(database.addInventoryItems(role, 203479, 4, 0, 5))
+
+        val changes = database.addInventoryItems(role, 203479, 12, 0, 5)
+
+        assertNotNull(changes)
+        assertEquals("all reward units must be persisted", 16, itemCount(role, 203479))
+        assertEquals("existing stack plus two new stacks", 3, database.listInventory(role).size)
+        assertEquals(listOf(5, 5, 5, 1).sorted(), database.listInventory(role).map { it.count }.sorted())
+        assertEquals(3, changes!!.size)
+        assertFalse(changes.first().created)
+        assertTrue(changes.drop(1).all { it.created })
+    }
+
     @Test fun repeatedGrantKeyDoesNotDuplicateInventoryAndRejectsOtherRole() {
         val owner = createRole("owner")
         val other = createRole("other")

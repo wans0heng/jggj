@@ -4079,8 +4079,14 @@ class GameTcpProtocolServer(
             send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, total))
         }
         quest.rewardItems.forEach { reward ->
-            val change = database.addInventoryItem(roleId, reward.sn, reward.count, reward.quality, reward.overlap)
-            if (change != null) send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+            // Quest reward counts may exceed one stack. Match C# GiveItem by filling
+            // existing stacks first and emitting every newly-created overflow stack.
+            val changes = database.addInventoryItems(
+                roleId, reward.sn, reward.count, reward.quality, reward.overlap
+            )
+            changes?.forEach { change ->
+                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+            }
         }
         return updated
     }
