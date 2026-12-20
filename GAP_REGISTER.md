@@ -1710,3 +1710,13 @@
 - 下载并检查CI artifact `zx-server-691` 中的debug APK：`assets/data/equipment_attributes.tsv` 使用ZIP STORED（compress_type=0，确为不压缩），但仅316 bytes/20条记录，SHA-256 `b54341312b9e10da78fba02365812734187689b82d29e371a3d43fc021d10d13`。这证明noCompress生效，但完整资源仍未打入APK。
 - GAP-020继续保持进行中。远端占位TSV未覆盖；完整本地TSV已重新验证，但本轮未能通过当前GitHub文本接口把231,931字节文件无损传入仓库。
 - 当前分支提交前HEAD核验为 `7d1b928a6944958e0f5feec5cfe2c3641fbf00d0`；`main`保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+
+
+## 2026-12-21：完整装备属性数据接入构建流程（待CI验证）
+
+- 本地完整原始 TSV 已再次核验：231,931 bytes，SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`，17,756条属性记录、16,693个装备SN。
+- 为适配GitHub文本blob接口，将原始TSV以XZ最高压缩级别封装为20,900字节（SHA-256 `139bfdd3e5101dd9c05dc354d6d2b07d8e7f96f1a633dfedcdcbce2b0fcc0b4a`），Base64分成4个源数据分片存入 `android-test-server/app/src/main/equipment-data/`。
+- `app/build.gradle` 新增 `materializeEquipmentAttributes`：在 `preBuild` 前拼接分片、Base64解码、调用 `xz -dc` 还原 TSV，并强制校验231,931字节、SHA-256、17,757行及表头；生成目录作为 main assets source。
+- 删除原20行占位 `src/main/assets/data/equipment_attributes.tsv`，避免与构建生成资源重复。`androidResources { noCompress 'tsv' }` 保留，目标是APK内完整TSV按ZIP STORED存储。
+- 此改动提交后仍需等待CI和APK构建；只有构建日志验证完整SHA/行数，且解包APK确认16,693 SN/17,756条记录和ZIP STORED，才将GAP-020标记完成。
+- 当前检查过的v0.5.43 CI APK（build 691）仍仅包含20行占位表；本次完整数据接入不能追溯性改变该旧APK。
