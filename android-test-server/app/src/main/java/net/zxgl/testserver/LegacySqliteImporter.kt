@@ -192,7 +192,7 @@ internal object LegacySqliteImporter {
     private fun copyRoleQuest(source: SQLiteDatabase, target: SQLiteDatabase, oldId: Long, newId: Long, now: Long) {
         if (!tableExists(source, "role_quest")) return
         source.rawQuery("SELECT quest_sn, state, progress, accept_time FROM role_quest WHERE role_id = ?", arrayOf(oldId.toString())).use { c ->
-            while (c.moveToNext()) {
+            if (c.moveToFirst()) {
                 val v = ContentValues().apply {
                     put("role_id", newId); put("quest_sn", c.int("quest_sn"))
                     put("quest_state", c.int("state")); put("progress", c.int("progress"))

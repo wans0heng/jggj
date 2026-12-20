@@ -33,7 +33,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 23
+        private const val DATABASE_VERSION = 22
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
@@ -297,13 +297,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
         db.execSQL(
             """CREATE TABLE role_quest (
-                role_id INTEGER NOT NULL,
+                role_id INTEGER PRIMARY KEY,
                 quest_sn INTEGER NOT NULL,
                 quest_state INTEGER NOT NULL,
                 progress INTEGER NOT NULL DEFAULT 0,
                 accept_time INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
-                                PRIMARY KEY(role_id, quest_sn),
 FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             )"""
         )
@@ -323,23 +322,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 23 && newVersion >= 23) {
-            db.execSQL("""CREATE TABLE role_quest_v23 (
-                role_id INTEGER NOT NULL,
-                quest_sn INTEGER NOT NULL,
-                quest_state INTEGER NOT NULL,
-                progress INTEGER NOT NULL DEFAULT 0,
-                accept_time INTEGER NOT NULL DEFAULT 0,
-                updated_at INTEGER NOT NULL,
-                PRIMARY KEY(role_id, quest_sn),
-                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
-            )""")
-            db.execSQL("""INSERT INTO role_quest_v23(role_id, quest_sn, quest_state, progress, accept_time, updated_at)
-                SELECT role_id, quest_sn, quest_state, progress, accept_time, updated_at FROM role_quest""")
-            db.execSQL("DROP TABLE role_quest")
-            db.execSQL("ALTER TABLE role_quest_v23 RENAME TO role_quest")
-        }
-
         if (oldVersion < 22 && newVersion >= 22) {
         db.execSQL("""CREATE TABLE shared_drop_records (
             drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
@@ -361,13 +343,12 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         if (oldVersion < 4 && newVersion >= 4) {
             db.execSQL(
                 """CREATE TABLE role_quest (
-                    role_id INTEGER NOT NULL,
+                    role_id INTEGER PRIMARY KEY,
                     quest_sn INTEGER NOT NULL,
                     quest_state INTEGER NOT NULL,
                     progress INTEGER NOT NULL DEFAULT 0,
                     accept_time INTEGER NOT NULL DEFAULT 0,
                     updated_at INTEGER NOT NULL,
-                                        PRIMARY KEY(role_id, quest_sn),
 FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 )"""
             )
@@ -2660,7 +2641,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
     fun getQuestState(roleId: Long): QuestState? = readableDatabase.rawQuery(
-        "SELECT role_id, quest_sn, quest_state, progress, accept_time FROM role_quest WHERE role_id = ? ORDER BY updated_at DESC, quest_sn DESC LIMIT 1",
+        "SELECT role_id, quest_sn, quest_state, progress, accept_time FROM role_quest WHERE role_id = ? LIMIT 1",
         arrayOf(roleId.toString())
     ).use { cursor ->
         if (!cursor.moveToFirst()) null else QuestState(

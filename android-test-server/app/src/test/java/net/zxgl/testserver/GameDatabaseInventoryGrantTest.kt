@@ -126,11 +126,8 @@ class GameDatabaseInventoryGrantTest {
             assertEquals(10001, it.getInt(0))
             assertEquals(9, it.getInt(1))
         }
-        upgraded.rawQuery("PRAGMA table_info(role_quest)", null).use { cursor ->
-            val primaryKeyColumns = buildList { while (cursor.moveToNext()) if (cursor.getInt(5) > 0) add(cursor.getString(1)) }
-            assertEquals(listOf("role_id", "quest_sn"), primaryKeyColumns)
-        }
-        assertEquals(23, upgraded.version)
+
+        assertEquals(22, upgraded.version)
     }
 
 

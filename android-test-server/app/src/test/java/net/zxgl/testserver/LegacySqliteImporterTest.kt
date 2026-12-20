@@ -40,9 +40,8 @@ class LegacySqliteImporterTest {
             role_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
             PRIMARY KEY(role_id,key))""")
         source.execSQL("CREATE TABLE server_data(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-        source.execSQL("""CREATE TABLE role_quest(role_id INTEGER NOT NULL, quest_sn INTEGER NOT NULL, state INTEGER NOT NULL, progress INTEGER NOT NULL, accept_time INTEGER NOT NULL, PRIMARY KEY(role_id, quest_sn))""")
+        source.execSQL("""CREATE TABLE role_quest(role_id INTEGER PRIMARY KEY, quest_sn INTEGER NOT NULL, state INTEGER NOT NULL, progress INTEGER NOT NULL, accept_time INTEGER NOT NULL)""")
         source.execSQL("INSERT INTO role_quest VALUES(7,10001,2,10,1000)")
-        source.execSQL("INSERT INTO role_quest VALUES(7,10002,1,3,2000)")
         source.execSQL("CREATE TABLE giftcodes(card TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expire_at INTEGER NOT NULL, disabled INTEGER NOT NULL DEFAULT 0, used_by INTEGER NOT NULL DEFAULT 0, used_at INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '')")
         source.execSQL("INSERT INTO giftcodes(card,created_at,expire_at,note) VALUES('TEST-CODE',1,9999,'fixture')")
         source.execSQL("""INSERT INTO roles VALUES(7,'legacy-account','OldHero',1001,36,123.5,88,44,1000,2000,1.5,2.5,3.5,302)""")
@@ -73,10 +72,12 @@ class LegacySqliteImporterTest {
         assertEquals(7L, roleId)
         val giftCodeCount = db.rawQuery("SELECT COUNT(*) FROM giftcodes WHERE card = ?", arrayOf("TEST-CODE")).use { it.moveToFirst(); it.getInt(0) }
         assertEquals(1, giftCodeCount)
-        val questRows = db.rawQuery("SELECT quest_sn, quest_state, progress FROM role_quest WHERE role_id=? ORDER BY quest_sn", arrayOf(roleId.toString())).use { cursor ->
-            buildList { while (cursor.moveToNext()) add(Triple(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2))) }
+        db.rawQuery("SELECT quest_sn, quest_state, progress FROM role_quest WHERE role_id=?", arrayOf(roleId.toString())).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(10001, it.getInt(0))
+            assertEquals(2, it.getInt(1))
+            assertEquals(10, it.getInt(2))
         }
-        assertEquals(listOf(Triple(10001, 2, 10), Triple(10002, 1, 3)), questRows)
         db.rawQuery(
             "SELECT item_sn,item_count FROM role_inventory WHERE role_id=?",
             arrayOf(roleId.toString())
