@@ -1467,3 +1467,5 @@
 - 装备属性上限联动修复：原版 Equip.cs 将装备 711 属性映射到面板 710，并将 HeroMaxMp 设置为120+装备加成；Kotlin此前只在面板属性包累加710，却在登录和穿脱时仍把会话maxMp固定为120。现已在登录、穿戴、脱下三个路径同步计算maxMp=120+bonus[710]，并在穿脱后将当前MP夹回新上限。此修复与conf_Equipment原始属性映射一起验证。
 
 - Equip.cs 细节再对齐：原版索引构建会跳过空的 baseAttr/baseAttrSectionMin 数组，并按 min(keys.Length, vals.Length) 处理，不要求两数组等长。Kotlin解析器现已按这一实际行为处理，新增不等长/空数组测试，避免真实全量表中非战斗装备行导致整表加载失败。
+
+- 已补入完整功能物品目录压缩资源 `items_functional.tsv.gz.b64`（2991条，包含SN、堆叠上限、回收货币/金额、品质、回血值），ItemRecoveryCatalog 会优先加载该资源；这替代此前20行的残缺回收/品质fallback，可覆盖装备分解、品质恢复、堆叠上限和回血读取。全量原始items表其余非功能字段仍未全部入包。
