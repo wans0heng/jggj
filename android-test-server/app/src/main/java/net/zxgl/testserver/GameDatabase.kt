@@ -86,6 +86,15 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
     data class NpcSaleBatchResult(val changes: List<InventoryChange>, val totalCopper: Long, val currencyBalance: Long)
     data class NpcRestoreResult(val change: InventoryChange, val cost: Long, val currencyBalance: Long)
+    data class EquipmentRefineResult(
+        val itemId: Long,
+        val position: Int,
+        val success: Boolean,
+        val refineLevel: Int,
+        val materialChanges: List<InventoryChange>,
+        val currencyKey: Int,
+        val currencyBalance: Long
+    )
     data class EquipmentDecomposeResult(
         val changes: List<InventoryChange>,
         val currencyKey: Int,
@@ -1321,6 +1330,132 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * Stores domain-specific role state as JSON, matching the reference server's
      * role_data(role_id, key, value) contract. Callers own JSON schema/versioning.
      */
+    /**
+     * C# EquipGrow 37408 parity. Material, currency, equipment refine level and
+     * equip_grow history are committed in one SQLite transaction.
+     * successRoll is supplied by the protocol layer so tests can cover both outcomes.
+     */
+    fun refineEquipment(
+        roleId: Long,
+        itemId: Long,
+        position: Int,
+        config: EquipmentRefineDef,
+        successRoll: Boolean
+    ): EquipmentRefineResult? {
+        if (roleId <= 0L || itemId <= 0L || position <= 0 ||
+            config.slotSn <= 0 || config.level <= 0 ||
+            config.materialSn <= 0 || config.materialCount <= 0 ||
+            config.currencyKey <= 0 || config.currencyAmount <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val equipped = db.rawQuery(
+                "SELECT item_sn, refine_level FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) to cursor.getInt(1) else null
+            }
+            val inventorySn = if (equipped == null) db.rawQuery(
+                "SELECT item_sn, item_count FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst() && cursor.getInt(1) == 1) cursor.getInt(0) else null
+            } else null
+            val itemSn = equipped?.first ?: inventorySn ?: return null
+
+            val growRaw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'equip_grow' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            val root = if (growRaw.isNullOrBlank()) JSONObject() else JSONObject(growRaw)
+            val slotsKey = if (root.has("Slots")) "Slots" else if (root.has("slots")) "slots" else "Slots"
+            val slots = root.optJSONObject(slotsKey) ?: JSONObject()
+            val entry = slots.optJSONObject(position.toString()) ?: JSONObject()
+            val history = entry.optJSONArray("History") ?: entry.optJSONArray("history") ?: JSONArray()
+            val gems = entry.optJSONArray("Gems") ?: entry.optJSONArray("gems") ?: JSONArray()
+            val current = entry.optInt("Refine", entry.optInt("refine", equipped?.second ?: 0))
+            if (current + 1 != config.level || (config.slotSn != position && config.slotSn != 1)) return null
+
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                arrayOf(roleId.toString(), config.currencyKey.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+            val materialRows = mutableListOf<InventoryItem>()
+            db.rawQuery(
+                "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_sn = ? ORDER BY item_id",
+                arrayOf(roleId.toString(), config.materialSn.toString())
+            ).use { cursor ->
+                while (cursor.moveToNext()) materialRows += InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            }
+            if (balance < config.currencyAmount ||
+                materialRows.sumOf { it.count.toLong() } < config.materialCount.toLong()) {
+                db.setTransactionSuccessful()
+                return EquipmentRefineResult(itemId, position, false, current, emptyList(),
+                    config.currencyKey, balance)
+            }
+
+            var remainingMaterial = config.materialCount
+            val materialChanges = mutableListOf<InventoryChange>()
+            materialRows.forEach { item ->
+                if (remainingMaterial <= 0) return@forEach
+                val consumed = minOf(item.count, remainingMaterial)
+                val remaining = item.count - consumed
+                if (remaining == 0) {
+                    db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString()))
+                } else {
+                    db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString()))
+                }
+                materialChanges += InventoryChange(item.copy(count = remaining), false, remaining == 0)
+                remainingMaterial -= consumed
+            }
+            val nextBalance = balance - config.currencyAmount
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", config.currencyKey)
+                put("amount", nextBalance)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+
+            val nextLevel = if (successRoll) current + 1
+                else maxOf(0, current - config.reduceLevel.coerceAtLeast(0))
+            if (equipped != null) {
+                db.update("role_equipment", ContentValues().apply {
+                    put("refine_level", nextLevel)
+                    put("updated_at", System.currentTimeMillis())
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
+            }
+            history.put(nextLevel)
+            while (history.length() > 20) history.remove(0)
+            entry.put("Refine", nextLevel)
+            entry.put("Gems", gems)
+            entry.put("History", history)
+            slots.put(position.toString(), entry)
+            root.put(slotsKey, slots)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "equip_grow")
+                put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+
+            db.setTransactionSuccessful()
+            return EquipmentRefineResult(itemId, position, successRoll, nextLevel,
+                materialChanges, config.currencyKey, nextBalance)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun loadRoleData(roleId: Long, key: String): String? {
         if (roleId <= 0L || key.isBlank() || key.length > 128) return null
         return readableDatabase.rawQuery(

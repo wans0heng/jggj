@@ -100,6 +100,96 @@ class GameDatabaseInventoryGrantTest {
             second!!.item.itemId > previousId)
     }
 
+    @Test fun equipmentRefineSuccessConsumesCostsAndPersistsLevelAndHistoryAtomically() {
+        val role = createRole("refine-success")
+        val itemId = 88001L
+        assertTrue(database.replaceEquipment(role, listOf(
+            GameDatabase.EquippedItem(itemId, role, 1, 90001, 3, 0)
+        )))
+        assertNotNull(database.addInventoryItems(role, 203562, 2, 0, 99))
+        database.setCurrency(role, 1103, 100L)
+        val config = EquipmentRefineDef(1010010101, 1, 1, 1, 1, 6000, 0,
+            203562, 2, 1103, 25L)
+        val result = database.refineEquipment(role, itemId, 1, config, successRoll = true)
+        assertNotNull(result)
+        assertTrue(result!!.success)
+        assertEquals(1, result.refineLevel)
+        assertEquals(0, itemCount(role, 203562))
+        assertEquals(75L, database.getCurrency(role, 1103))
+        assertEquals(1, database.listEquipment(role).single().refineLevel)
+        val state = org.json.JSONObject(database.loadRoleData(role, "equip_grow")!!)
+            .getJSONObject("Slots").getJSONObject("1")
+        assertEquals(1, state.getInt("Refine"))
+        assertEquals(1, state.getJSONArray("History").getInt(0))
+    }
+
+    @Test fun equipmentRefineFailureConsumesCostsAndAppliesConfiguredDowngrade() {
+        val role = createRole("refine-failure")
+        val itemId = 88002L
+        assertTrue(database.replaceEquipment(role, listOf(
+            GameDatabase.EquippedItem(itemId, role, 1, 90001, 3, 0)
+        )))
+        assertNotNull(database.addInventoryItems(role, 203562, 1, 0, 99))
+        database.setCurrency(role, 1103, 100L)
+        val seed = """{"Slots":{"1":{"Refine":3,"Gems":[203343],"History":[1,2,3]}}}"""
+        assertTrue(database.saveRoleData(role, "equip_grow", seed))
+        val config = EquipmentRefineDef(1010010102, 1, 1, 1, 4, 1200, 2,
+            203562, 1, 1103, 25L)
+        val result = database.refineEquipment(role, itemId, 1, config, successRoll = false)
+        assertNotNull(result)
+        assertFalse(result!!.success)
+        assertEquals(1, result.refineLevel)
+        assertEquals(75L, database.getCurrency(role, 1103))
+        assertEquals(0, itemCount(role, 203562))
+        val state = org.json.JSONObject(database.loadRoleData(role, "equip_grow")!!)
+            .getJSONObject("Slots").getJSONObject("1")
+        assertEquals(1, state.getInt("Refine"))
+        assertEquals(203343, state.getJSONArray("Gems").getInt(0))
+        assertEquals(listOf(1, 2, 3, 1), (0 until state.getJSONArray("History").length()).map {
+            state.getJSONArray("History").getInt(it)
+        })
+    }
+
+    @Test fun equipmentRefineInsufficientMaterialOrCurrencyDoesNotDeductAnything() {
+        val role = createRole("refine-insufficient")
+        val itemId = 88003L
+        assertTrue(database.replaceEquipment(role, listOf(
+            GameDatabase.EquippedItem(itemId, role, 1, 90001, 3, 0)
+        )))
+        assertNotNull(database.addInventoryItems(role, 203562, 1, 0, 99))
+        database.setCurrency(role, 1103, 10L)
+        val config = EquipmentRefineDef(1010010101, 1, 1, 1, 1, 6000, 0,
+            203562, 2, 1103, 25L)
+        val result = database.refineEquipment(role, itemId, 1, config, successRoll = true)
+        assertNotNull(result)
+        assertFalse(result!!.success)
+        assertEquals(1, itemCount(role, 203562))
+        assertEquals(10L, database.getCurrency(role, 1103))
+        assertEquals(0, database.listEquipment(role).single().refineLevel)
+        assertNull(database.loadRoleData(role, "equip_grow"))
+    }
+
+    @Test fun equipmentRefineLedgerFailureRollsBackMaterialCurrencyAndEquipment() {
+        val role = createRole("refine-rollback")
+        val itemId = 88004L
+        assertTrue(database.replaceEquipment(role, listOf(
+            GameDatabase.EquippedItem(itemId, role, 1, 90001, 3, 0)
+        )))
+        assertNotNull(database.addInventoryItems(role, 203562, 1, 0, 99))
+        database.setCurrency(role, 1103, 100L)
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_refine_ledger BEFORE INSERT ON role_data
+               WHEN NEW.data_key = 'equip_grow'
+               BEGIN SELECT RAISE(ABORT, 'forced refine ledger failure'); END"""
+        )
+        val config = EquipmentRefineDef(1010010101, 1, 1, 1, 1, 6000, 0,
+            203562, 1, 1103, 25L)
+        assertNull(database.refineEquipment(role, itemId, 1, config, successRoll = true))
+        assertEquals(1, itemCount(role, 203562))
+        assertEquals(100L, database.getCurrency(role, 1103))
+        assertEquals(0, database.listEquipment(role).single().refineLevel)
+    }
+
     @Test fun productionConsumesMaterialsAndGrantsOutputAtomically() {
         val role = createRole("production-success")
         assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))
