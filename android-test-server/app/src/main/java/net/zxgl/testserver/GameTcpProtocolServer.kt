@@ -61,7 +61,7 @@ private data class DropOwnership(val teamId: Long, val pickFlag: Int, val assign
 
 private data class OnlinePeerState(
     val roleId: Long, val name: String, val profession: Int, val level: Int,
-    val sceneSn: Int, val x: Float, val y: Float, val z: Float,
+    val sceneSn: Int, val lineNum: Int, val x: Float, val y: Float, val z: Float,
     val dirX: Float, val dirY: Float, val dirZ: Float,
     val hp: Float, val maxHp: Float, val mp: Float, val maxMp: Float, val xp: Float,
     val socket: Socket, val output: OutputStream
@@ -408,6 +408,7 @@ class GameTcpProtocolServer(
             var closeAfterLogout = false
             var questBootstrapSent = false
             var currentSceneSn = TEST_SCENE_SN
+            var currentLineNum = 1
             var currentX = 1188.5f
             var currentY = 51.3000488f
             var currentZ = 1155.0f
@@ -443,7 +444,7 @@ class GameTcpProtocolServer(
             fun publishPeerState(roleId: Long): OnlinePeerState? {
                 val role = database.findRoleById(roleId) ?: return null
                 val peer = OnlinePeerState(
-                    roleId, role.name, role.profession, currentLevel, currentSceneSn,
+                    roleId, role.name, role.profession, currentLevel, currentSceneSn, currentLineNum,
                     currentX, currentY, currentZ, currentDirX, currentDirY, currentDirZ,
                     currentHp, maxHp, currentMp, maxMp, currentXp, client, output
                 )
@@ -2835,7 +2836,7 @@ class GameTcpProtocolServer(
                                 }
                                 val counts = refreshSceneMonsters()
                                 publishPeerState(loggedInRoleId)
-                                sendScenePeers(output, currentSceneSn, loggedInRoleId)
+                                sendScenePeers(output, currentSceneSn, loggedInRoleId, currentLineNum)
                                 ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；新增 ${counts.first} 个怪物，移除 ${counts.second} 个")
                                 if (!questBootstrapSent) {
                                     val questState = database.ensureQuestState(requestedRoleId)
@@ -2856,10 +2857,11 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSQuerySceneSubLine：当前 TCP 会话尚未成功登录角色")
                             } else {
                                 val requestedSceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
-                                val page = Proto.readVarintField(payload, 2) ?: 0L
+                                val page = (Proto.readVarintField(payload, 2) ?: 0L).toInt().coerceAtLeast(0)
+                                val pageSize = (Proto.readVarintField(payload, 3) ?: 15L).toInt().coerceIn(1, 50)
                                 if (requestedSceneSn.toInt() == currentSceneSn) {
-                                    ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page")
-                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine(currentSceneSn))
+                                    ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page pageSize=$pageSize line=$currentLineNum")
+                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine(currentSceneSn, page, pageSize))
                                 } else {
                                     ServerLog.add(context, "拒绝 CSQuerySceneSubLine：请求场景不匹配 requested=$requestedSceneSn active=$currentSceneSn")
                                 }
@@ -2870,8 +2872,8 @@ class GameTcpProtocolServer(
                             if (roleId == null) {
                                 ServerLog.add(context, "拒绝 CSQuerySubLineLoad：当前 TCP 会话尚未成功登录角色")
                             } else {
-                                ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
-                                send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
+                                ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId scene=$currentSceneSn line=$currentLineNum")
+                                send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad(currentSceneSn, currentLineNum))
                             }
                         }
                         CS_GET_MAGIC_INFO -> {
@@ -2987,8 +2989,8 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "游戏 TCP 客户端断开")
     }
 
-    private fun peersInScene(sceneSn: Int, exceptRoleId: Long): List<OnlinePeerState> =
-        onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.socket.isConnected && !it.socket.isClosed }
+    private fun peersInScene(sceneSn: Int, exceptRoleId: Long, lineNum: Int = 1): List<OnlinePeerState> =
+        onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.lineNum == lineNum && it.socket.isConnected && !it.socket.isClosed }
 
     private fun peerRole(peer: OnlinePeerState): ScenePeerProtocol.Role = ScenePeerProtocol.Role(
         peer.roleId, peer.name, peer.profession, peer.level,
@@ -2998,7 +3000,7 @@ class GameTcpProtocolServer(
     )
 
     private fun broadcastPeerEnter(joined: OnlinePeerState) {
-        val peers = peersInScene(joined.sceneSn, joined.roleId)
+        val peers = peersInScene(joined.sceneSn, joined.roleId, joined.lineNum)
         if (peers.isEmpty()) return
         val body = ScenePeerProtocol.enterView(listOf(peerRole(joined)))
         peers.forEach { peer ->
@@ -3008,15 +3010,16 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "同伴入场广播：roleId=\${joined.roleId} scene=\${joined.sceneSn} recipients=\${peers.size}")
     }
 
-    private fun sendScenePeers(output: OutputStream, sceneSn: Int, exceptRoleId: Long) {
-        val peers = peersInScene(sceneSn, exceptRoleId)
+    private fun sendScenePeers(output: OutputStream, sceneSn: Int, exceptRoleId: Long, lineNum: Int = 1) {
+        val peers = peersInScene(sceneSn, exceptRoleId, lineNum)
         if (peers.isEmpty()) return
         send(output, SC_SCENE_OBJECT_ENTER_VIEW, ScenePeerProtocol.enterView(peers.map(::peerRole)))
         ServerLog.add(context, "场景同伴快照：scene=\${sceneSn} self=\${exceptRoleId} peers=\${peers.size}")
     }
 
     private fun broadcastMoveSync(moverRoleId: Long, sceneSn: Int, payload: ByteArray) {
-        val peers = peersInScene(sceneSn, moverRoleId)
+        val lineNum = onlinePeers[moverRoleId]?.lineNum ?: 1
+        val peers = peersInScene(sceneSn, moverRoleId, lineNum)
         peers.forEach { peer ->
             try { send(peer.output, SC_MOVE_SYNC, payload) }
             catch (e: Exception) { ServerLog.add(context, "玩家移动同步广播失败：roleId=${peer.roleId} mover=$moverRoleId ${e.message}") }
@@ -3025,7 +3028,7 @@ class GameTcpProtocolServer(
     }
 
     private fun broadcastPeerLeave(left: OnlinePeerState) {
-        val peers = peersInScene(left.sceneSn, left.roleId)
+        val peers = peersInScene(left.sceneSn, left.roleId, left.lineNum)
         if (peers.isEmpty()) return
         val body = ScenePeerProtocol.leaveView(listOf(left.roleId))
         peers.forEach { peer ->
@@ -4714,19 +4717,27 @@ class GameTcpProtocolServer(
             bytes(2, unit)
         }
     }
-    private fun scQuerySceneSubLine(sceneSn: Int): ByteArray {
-        val summary = sceneSummary()
+    /**
+     * SCQuerySceneSubLine(60044): scenes 301-306 have subline=15 in source conf_Scene;
+     * configured dungeon scenes have subline=1. The hasPkLine flag does not identify
+     * the PK line number, so isPkLine is intentionally not fabricated here.
+     */
+    private fun scQuerySceneSubLine(sceneSn: Int, page: Int = 0, pageSize: Int = 15): ByteArray {
+        val lineCount = if (sceneSn in 301..306) 15 else 1
+        val start = (page * pageSize).coerceIn(0, lineCount)
+        val lines = (start until minOf(lineCount, start + pageSize)).toList()
         return Proto.message {
             int32(1, sceneSn)
-            bytes(2, summary)
-            int32(3, 1)
-            int32(4, 0)
+            lines.forEach { line -> bytes(2, sceneSummary(line, 1, false)) }
+            int32(3, lineCount)
+            int32(4, page)
         }
     }
 
-    /** SCRefreshSubLineLoad(60100): current DSceneSummary. */
-    private fun scRefreshSubLineLoad(): ByteArray = Proto.message {
-        bytes(1, sceneSummary())
+    /** SCRefreshSubLineLoad(60100): current scene/line load summary. */
+    private fun scRefreshSubLineLoad(sceneSn: Int, lineNum: Int): ByteArray = Proto.message {
+        val count = onlinePeers.values.count { it.sceneSn == sceneSn && it.lineNum == lineNum }
+        bytes(1, sceneSummary(lineNum, count, false))
     }
 
     /** SCClientPatchTest(65002): echoes sequence and test marker, with positive Unix server time. */
@@ -4736,10 +4747,11 @@ class GameTcpProtocolServer(
         int64(3, System.currentTimeMillis() / 1000L)
     }
 
-    /** DSceneSummary: lineNum=1, load=LIGHT_LOAD(1), isPkLine defaults false. */
-    private fun sceneSummary(): ByteArray = Proto.message {
-        int32(1, 1)
-        int32(2, 1)
+    /** DSceneSummary: load enum uses LIGHT_LOAD=1; BUSY/FULL thresholds follow configured roleLimit=500. */
+    private fun sceneSummary(lineNum: Int = 1, onlineCount: Int = 1, isPkLine: Boolean = false): ByteArray = Proto.message {
+        int32(1, lineNum)
+        int32(2, if (onlineCount >= 500) 3 else if (onlineCount >= 100) 2 else 1)
+        if (isPkLine) bool(3, true)
     }
 
     /** DHumanModel field 1 contains the real equipped slot list for 60001/60003. */

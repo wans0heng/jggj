@@ -1764,3 +1764,12 @@
 - 新增 `SceneInstanceKey` / `SceneInstanceRegistry`：普通线身份为(sceneSn,lineNum,instanceId=0)，副本身份为(sceneSn,lineNum=1,server-generated instanceId)；支持队伍成员快照绑定、跨副本隔离、成员校验和关闭实例。
 - 新增 `SceneInstanceRegistryTest`：覆盖普通线同线共享/跨线隔离、不同队伍副本实例隔离、非法成员拒绝和副本关闭清理。
 - **当前边界**：本次只建立并测试实例身份层；尚未把它接入 `GameTcpProtocolServer.kt` 的60044线路查询、60058副本切换、玩家广播、怪物HP/AI/重生、掉落查询/拾取。因此当前APK还不能声称已支持普通线切换或副本实战。后续按此顺序接入并逐项增加双会话测试。
+
+
+## 2026-12-21：普通线查询与玩家广播第一阶段接线（待CI验证）
+
+- 源码依据：`ZxGame/data/all_conf/conf_Scene.tsv`。场景301-306的`subline=15`、`roleLimit=500`、`isSwitchSubline=1`、`autoSubline=1`、`hasPkLine=1`；副本场景3000起样例为`subline=1`、普通切线/自动分线关闭。
+- Kotlin 60043/60044 查询响应改为按场景线路数量生成重复线路摘要，支持page/pageSize，并返回lineCount/page；60100按当前场景线路返回负载摘要。
+- `OnlinePeerState`增加lineNum；同场景玩家入场、快照、移动和离场广播过滤增加线路维度，避免不同普通线互相看到玩家。
+- **限制**：本阶段尚未接入真正的切线请求/60058参数路由，当前会话仍从线路1进入；怪物运行时与掉落账本仍按sceneSn共享，尚未按lineNum隔离。`hasPkLine`尚未定位具体PK线路编号，因此暂不伪造`isPkLine`标记。副本实例尚未接入TCP场景运行时。
+- 测试状态：等待本提交CI；不得据此宣称普通切线或副本实战已完成。
