@@ -1700,3 +1700,13 @@
 - 当前纯文本 `equipment_attributes.tsv` 仍只有20条数据行，是占位资源；完整16,693 SN / 17,756条记录尚未入库。损坏压缩包删除不等于完整属性资源已补齐。
 - 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC通过；C# 2,176、TSV 4,131、DB 5、LOG 27。
 - 删除前分支HEAD核验为 `cd8ac7e46d6f23aa6daeaeb352fe62499da47556`；`main`保持`80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+
+## 2026-12-21：清理后CI/APK构建完成与非压缩资源实测
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，ZIP CRC通过；C# 2,176、TSV 4,131、DB 5、LOG 27。
+- 重新核验本地完整 `equipment_attributes.tsv`：231,931 bytes，17,756条记录、16,693个唯一装备SN、无重复SN/属性键，SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`。
+- 清理提交 `7d1b928a6944958e0f5feec5cfe2c3641fbf00d0` 的CI run `50674368480` 最终成功：协议合同检查、Web注册回归、完整单元测试、debug APK构建及artifact上传全部通过。
+- 独立APK workflow run `50674368415` 成功，更新 `testserver-v0.5.43` Release资产：`zx.server0.5.43.apk`，1,677,545 bytes，GitHub asset digest `b21ebb34671a9f7772227e696a082bded0a999ec2704afc60a679480aebadfad`。Release地址 `https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.43`。
+- 下载并检查CI artifact `zx-server-691` 中的debug APK：`assets/data/equipment_attributes.tsv` 使用ZIP STORED（compress_type=0，确为不压缩），但仅316 bytes/20条记录，SHA-256 `b54341312b9e10da78fba02365812734187689b82d29e371a3d43fc021d10d13`。这证明noCompress生效，但完整资源仍未打入APK。
+- GAP-020继续保持进行中。远端占位TSV未覆盖；完整本地TSV已重新验证，但本轮未能通过当前GitHub文本接口把231,931字节文件无损传入仓库。
+- 当前分支提交前HEAD核验为 `7d1b928a6944958e0f5feec5cfe2c3641fbf00d0`；`main`保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
