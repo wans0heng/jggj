@@ -384,3 +384,15 @@ GitHub 分支：server-0.5.17-protocol-repair
 - Kotlin `CreatureDropCatalog`已实现配置驱动的物品Award概率、随机组和物品权重抽取，但尚未覆盖/验证`conf_Award.money`与`roleExp`表达式（本六场景关联69条Award均使用taelBuff/expBuff、levelDiffExpRate、worldLevelExpRate变量），也未证明这些因子在服务端运行时如何计算。此项保留为Combat奖励移植缺口。
 - 本轮六场景关联151种Creature中121种使用dropType=2，映射到69个存在的Award；randomType 0有47条、randomType 1有22条。关联Award无非零sureIGroupId或sureItemId1..10。
 - 全部C#业务源码PickFlag引用只在`Party.cs`读取/回显`CSTeamSettings.PickFlag`；没有发现原版Combat击杀奖励或掉落领取算法。Kotlin轮流分配规则不能标为原版等价，直到获得运行时或其他权威证据。
+
+
+## 2026-12-20：旧库早期Release schema兼容性发现
+
+- 归档内五份SQLite快照全部通过只读 `PRAGMA integrity_check=ok`。其中 `ZxGame/bin/Release/net8.0/zx.db` 的 `roles` schema为 `id,uid,name,profession_sn,level,xp,hp,mp,create_time,last_login,pos_x,pos_y,pos_z`，确实没有 `scene_sn`；Debug和UI发布快照有 `scene_sn`。导入器必须按列存在性构造查询，缺失时回落到服务端默认入口场景301，不能直接SELECT不存在的列。
+- 本轮已准备 `LegacySqliteImporter.kt` 与测试修订：通过PRAGMA table_info检测 `roles.scene_sn`，无列时使用 `301 AS scene_sn`；新增旧Release schema无scene_sn时仍可导入角色并将位置保存到场景301的测试。该修订等待本轮当前CI完成后提交。
+- 原始数据库包含五个不同构建快照，不应互相覆盖；Debug ZxGame快照有177个角色，publish快照171个角色，且角色、背包、货币、role_data、server_data行数不同。五份均完整性检查通过，但尚未逐个执行Kotlin导入并做逐表对账。
+
+## 2026-12-20：场景AI与复活扫描降负载
+
+- `5e7cd41257b05535781374d0b91462fb79d25098` 将每个会话每轮对全场景刷新表的遍历改为遍历该会话当前可见的monster IDs；场景复活扫描改为只遍历 `SceneMonsterRuntime.deadSnapshots(sceneSn)` 返回的已死亡实体。实体快照仍在单实体锁下读取，HP/死亡/复活/AI共用原子状态锁。
+- 新增测试覆盖deadSnapshots仅返回请求场景中的死亡实体，排除活体和其他场景实体。CI完整单元测试已通过；Debug APK步骤仍待完成状态确认。

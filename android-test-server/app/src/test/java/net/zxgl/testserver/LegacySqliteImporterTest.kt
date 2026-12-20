@@ -57,6 +57,41 @@ class LegacySqliteImporterTest {
         context.deleteDatabase("zx_test_server.db")
     }
 
+    @Test fun importsEarlyReleaseRolesWithoutSceneColumnIntoDefaultScene() {
+        val earlyRelease = SQLiteDatabase.create(null)
+        try {
+            earlyRelease.execSQL("""CREATE TABLE roles(
+                id INTEGER PRIMARY KEY, uid TEXT NOT NULL, name TEXT NOT NULL,
+                profession_sn INTEGER NOT NULL, level INTEGER NOT NULL, xp REAL NOT NULL,
+                hp REAL NOT NULL, mp REAL NOT NULL, create_time INTEGER NOT NULL,
+                last_login INTEGER NOT NULL, pos_x REAL DEFAULT 0, pos_y REAL DEFAULT 0,
+                pos_z REAL DEFAULT 0)""")
+            earlyRelease.execSQL("""CREATE TABLE role_bag(
+                role_id INTEGER NOT NULL, item_id INTEGER NOT NULL, sn INTEGER NOT NULL,
+                num INTEGER NOT NULL, bag_type INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY(role_id,item_id))""")
+            earlyRelease.execSQL("""CREATE TABLE role_currency(
+                role_id INTEGER NOT NULL, key INTEGER NOT NULL, value INTEGER NOT NULL,
+                PRIMARY KEY(role_id,key))""")
+            earlyRelease.execSQL("""INSERT INTO roles VALUES(
+                17,'release-account','ReleaseHero',1001,12,34.5,120,80,1000,2000,11.0,22.0,33.0)""")
+
+            val result = LegacySqliteImporter.import(earlyRelease, target.writableDatabase, 3000L)
+            assertEquals(1, result.importedRoles)
+            target.readableDatabase.rawQuery(
+                "SELECT scene_sn,x,y,z FROM role_position WHERE role_id=17", null
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals(301, it.getInt(0))
+                assertEquals(11.0, it.getDouble(1), 0.001)
+                assertEquals(22.0, it.getDouble(2), 0.001)
+                assertEquals(33.0, it.getDouble(3), 0.001)
+            }
+        } finally {
+            earlyRelease.close()
+        }
+    }
+
     @Test fun importsLegacyRoleInventoryCurrencyAndServerStateOnce() {
         val first = LegacySqliteImporter.import(source, target.writableDatabase, 3000L)
         assertEquals(1, first.importedRoles)

@@ -68,9 +68,12 @@ internal object LegacySqliteImporter {
             val roleIds = linkedMapOf<Long, Long>()
             var inventoryRows = 0
             var currencyRows = 0
+            // Early Release snapshots predate roles.scene_sn. Preserve their original
+            // behavior by importing those characters into the default starting scene 301.
+            val sceneColumn = if (columnExists(source, "roles", "scene_sn")) "scene_sn" else "301 AS scene_sn"
             source.rawQuery(
                 """SELECT id, uid, name, profession_sn, level, xp, hp, mp,
-                          create_time, last_login, pos_x, pos_y, pos_z, scene_sn
+                          create_time, last_login, pos_x, pos_y, pos_z, $sceneColumn
                    FROM roles ORDER BY id""", null
             ).use { rows ->
                 while (rows.moveToNext()) {
@@ -342,6 +345,17 @@ internal object LegacySqliteImporter {
         require(table.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
         val sql = "SELECT COUNT(*) FROM $table" + (where?.let { " WHERE $it" } ?: "")
         return rawQuery(sql, null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+    }
+
+    private fun columnExists(db: SQLiteDatabase, table: String, column: String): Boolean {
+        require(table.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
+        var found = false
+        db.rawQuery("PRAGMA table_info(`$table`)", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) == column) found = true
+            }
+        }
+        return found
     }
 
     private fun tableExists(db: SQLiteDatabase, name: String): Boolean =

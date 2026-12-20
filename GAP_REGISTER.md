@@ -921,3 +921,14 @@
 - 代码提交 `26698aec9d7324e608e635e6bf9c6df206d26213`：`GameDatabase.saveSharedDropLedgerBatch`由全表delete/reinsert改为按dropId比较后增量insert/update/delete；新增触发器审计测试，验证相同快照零行写入、只新增/删除对应行。
 - Android CI run `50564603321` completed/success：协议合同检查、Web注册回归、完整单元测试、Debug APK构建、校验和及Artifact上传全部成功；Artifact `zx-server-573`，1,483,281 bytes。此为Debug测试APK，不代表永久签名Release已重新发布。
 - 本轮未完成303–306全量资产接入，未完成2148个C#候选逐方法映射，未完成旧库五份快照逐个真实导入；上述均继续开放。原始ZIP、数据库、WAL/SHM和日志未上传GitHub。
+
+
+## 2026-12-20：服务端性能与旧库兼容复核（本轮）
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；157,250,197 bytes；7044条目、7044唯一路径、0重复，ZIP CRC全部通过，无绝对路径/目录穿越路径。C#共2176，其中排除bin/obj后2148个源码候选；分布为ZxGame 150、ZxProtocol 1985、ZxUiShell 11、ZxGateway 1、ZxTools 1。
+- 本轮隔离只读打开归档内5份SQLite快照，并保留同目录WAL/SHM侧车；五份 `PRAGMA integrity_check` 均返回 `ok`。快照不是同一数据：Debug ZxGame库177 roles/226 role_bag/366 role_currency/2162 role_data；publish库171/223/360/2089；其他三个构建快照行数较少或为空。原始数据库、WAL/SHM、日志没有上传。
+- 发现真实schema兼容缺口：`源码/ZxGame/bin/Release/net8.0/zx.db` 的 `roles` 表没有 `scene_sn` 列（Debug及部分UI快照有该列）。当前旧库导入器直接SELECT scene_sn，会在该早期Release schema上失败，即使roles表为空也会失败。本轮已准备修复：检查列是否存在；缺失时使用默认场景301；新增不含scene_sn的Release结构回归测试。代码已准备Git blob，等待本轮当前CI完成后提交，避免并行提交取消构建。
+- 六场景源表完整目标仍为301=465、302=458、303=522、304=435、305=383、306=425，合计2688。当前Android仍是301/302全量、303=52、304=90、305=84、306=86；303–306缺全图点1453，GAP-004保持开放。
+- 代码提交 `5e7cd41257b05535781374d0b91462fb79d25098`：怪物AI worker从遍历场景全体刷新点改为遍历当前会话可见怪物ID；复活扫描从遍历全场景改为查询该场景已死亡实体快照；新增按场景过滤的deadSnapshots并发回归测试。目标是让每个会话AI工作量跟可见怪物数相关，复活扫描跟已死亡怪物数相关，而不是每个500ms周期重复扫描全部地图点。
+- 本提交Android CI run `50565215937`：协议合同、Web注册回归、完整单元测试均已通过；Debug APK步骤当时仍在执行。永久签名APK workflow run `50565215942`已完成success。最终产物和全部工作流结论待确认。
+- 仍未完成：303–306完整刷新资产接入、2148个C#候选逐文件逐方法映射、五份真实数据库快照逐个跑完整迁移并逐表对账、原版Combat奖励表达式运行时因子、Party PickFlag权威拾取语义、共享掉落崩溃故障注入。
