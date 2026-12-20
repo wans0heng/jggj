@@ -423,3 +423,14 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `d5ac07f9` 场景刷新点分区索引签名APK构建success；CI因后续提交并发取消在web注册测试阶段终止，非完整测试结果。
 - 当前 `6f67ff5a` CI pending、签名APK in_progress，须等Actions完成后再确认。
 - 303–306完整地图刷新点仍缺1453；301/302完整资源已接入。六场景数据完整性回归不可省略301。
+
+
+## 2026-12-20：EquipGrow/EquipRandom/Item 逐方法复核
+
+- 本轮重新读取源码ZIP并校验：7044个归档条目、2176个C#文件，CRC通过；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- `ZxGame/Equip.cs`：`HandleEquip`含穿脱装备handler；Kotlin `GameTcpProtocolServer.kt`已有37402/37403专用逻辑，其他62条case不能按文件整体标记已转换。
+- `ZxGame/EquipGrow.cs`：`HandleEquipGrow`覆盖37408精炼、37411镶嵌、37413拆宝石、37404分解、37406精炼历史。Kotlin当前分支尚未发现这些消息的专用业务分支。
+- `ZxGame/EquipRandom.cs`：`HandleEquipRandom`覆盖37415/37422宝石合成、37424方案切换、37426查询随机属性、37428初始化、37429重铸、37431确认、37433继承。源码同时明确`conf_ItemCompose`为0行、`conf_EquipmentRockN`只有1行且nextSn自环；相应合成流程必须按原版边界拒绝，不得编造产物。元素继承账本也未建立，不能虚报完整迁移。
+- `ZxGame/Item.cs::HandleItemUse`：30002按物品实例ID查找背包、扣数量、读取`GameConf.GetItem(sn).HpHeal`回血、回30003并存档。Kotlin `GameTcpProtocolServer.kt`已有对应HP恢复路径，但当前资产`item_hp_heal.tsv`只有11条正数回血规则，完整2991条items表尚未打包。
+- 原始Debug数据表行数：`equipment.tsv`6108、`items.tsv`2991、`equip_refine.tsv`3520、`equip_slot.tsv`6400。当前APK中的`equipment.tsv`192条、`equipment_attributes.tsv`20条；回收目录仍是子集。
+- 状态：Equip穿脱和Item回血为partial/已有专用handler；EquipGrow与EquipRandom运行时业务为not-started；全量配置资产导入为partial。该登记不代表本轮已完成资源上传或新业务代码提交。
