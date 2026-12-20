@@ -405,3 +405,12 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 五个数据库快照连同各自WAL/SHM只读打开并执行 `PRAGMA integrity_check`，全部为ok。早期ZxGame Release schema没有roles.scene_sn，且该快照roles表为0行；Kotlin导入修复仍需由对应回归测试及后续真实快照导入验证。Debug ZxGame与publish快照分别177与171角色，不能混作同一数据快照。
 - 本轮签名APK workflow run `50565837652` success；CI run `50565837657`协议合同检查通过，Web注册回归步骤尚未结束，完整单测和Debug APK步骤尚未开始。
 - 原始Award链其他模块中发现 `BossPersonal.cs` 以 `sureIGroupId -> conf_AwardFix` 展开固定奖励；`BoxPrize.cs` 对随机组取最高baseWeight行仅是该宝箱模块的确定性保底实现，不能把它直接等同于普通Combat随机掉落规则。普通Combat的money/roleExp表达式仍未找到可证明的完整实现。
+
+
+## 2026-12-20 本轮补充：Spawn分区索引与奖励证据边界
+
+- 每轮重扫ZIP：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，7044项，2148个非构建C#源码候选，CRC无错误。
+- `a75f4165` 的死亡怪物ID索引完整CI run `50565837657` 已重跑success，签名APK run `50565837652` success。
+- `d5ac07f9` 新增 `SceneMonsterSpawnIndex<T>`，在加载后一次性按sceneSn分区；`nearbySceneMonsters`只扫描目标场景的刷新点，转场可用性检查也走同一索引。其单测覆盖场景隔离、未知场景和空输入。新提交构建状态待Actions确认。
+- 原始 `FunctionNotice.cs:94-110` 的 `FnReward` 读取 `conf_Award.roleExp` 和 `sureItemId1..10/sureItemNum1..10`，负数固定物品ID取绝对值并聚合数量；`FunctionNotice.cs:149-150` 发固定物品并调用AddExp。该证据只适用于FunctionNotice奖励流程，不足以证明Combat的货币、经验倍率或随机掉落规则。
+- 301–306全量刷新点仍缺303=470、304=345、305=299、306=339，总计1453；301和302各自已完整接入。六场景数据完整性回归不可省略301。
