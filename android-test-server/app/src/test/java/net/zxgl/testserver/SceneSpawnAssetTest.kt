@@ -15,38 +15,31 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class SceneSpawnAssetTest {
-    @Test fun suppliedEntryAreaSpawnAssetsAreValidAndSceneScoped() {
+    @Test fun suppliedSceneAssetsContainCompleteMonsterTables() {
         val context = RuntimeEnvironment.getApplication() as Context
-        val expectedCounts = mapOf(302 to 458, 303 to 52, 304 to 90, 305 to 84, 306 to 86)
-        val entry = mapOf(
-            302 to (1153.2f to 1207.33f),
-            303 to (904.7f to 899.47f),
-            304 to (784.66f to 1218.2f),
-            305 to (1127.01f to 825.92f),
-            306 to (1155.7f to 1134.1f)
-        )
+        val expectedCounts = mapOf(302 to 458, 303 to 522, 304 to 435, 305 to 383, 306 to 425)
         val allSpawnIds = mutableSetOf<Int>()
         expectedCounts.forEach { (sceneSn, expectedCount) ->
             val encoded = context.assets.open("data/scene_$sceneSn.tsv.gz.b64")
-                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                .bufferedReader(Charsets.US_ASCII).use { it.readText() }
             val decoded = Base64.getMimeDecoder().decode(encoded)
             val rows = GZIPInputStream(ByteArrayInputStream(decoded))
                 .bufferedReader(Charsets.UTF_8).readLines().filter { it.isNotBlank() }
-            assertEquals(expectedCount, rows.size)
+            assertEquals("scene $sceneSn full-map monster count", expectedCount, rows.size)
             rows.forEach { line ->
                 val p = line.split('\t')
                 assertEquals(9, p.size)
                 assertEquals(sceneSn, p[0].toInt())
-                assertTrue(allSpawnIds.add(p[1].toInt()))
+                assertTrue("duplicate spawn id in scene $sceneSn", allSpawnIds.add(p[1].toInt()))
                 assertTrue(p[2].toInt() > 0)
                 assertTrue(p[3].toInt() > 0)
+                assertTrue(p[4].toFloat().isFinite())
+                assertTrue(p[5].toFloat().isFinite())
+                assertTrue(p[6].toFloat().isFinite())
                 assertTrue(p[7].isNotBlank())
-                val dx = p[4].toFloat() - entry.getValue(sceneSn).first
-                val dz = p[6].toFloat() - entry.getValue(sceneSn).second
-                if (sceneSn != 302) assertTrue("scene $sceneSn spawn outside 200m entry region", dx * dx + dz * dz <= 200f * 200f)
             }
         }
-        assertEquals(770, allSpawnIds.size)
+        assertEquals(2223, allSpawnIds.size)
     }
 
     @Test fun scene301AssetContainsTheCompleteServerMonsterTable() {
