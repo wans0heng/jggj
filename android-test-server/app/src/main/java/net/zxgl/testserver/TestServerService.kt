@@ -50,13 +50,19 @@ class TestServerService : Service() {
         serverState = "STARTING"
         startForeground(NOTIFICATION_ID, buildNotification("正在启动资源服务…"))
         if (server == null) {
+            var startupStage = "创建原版资源 HTTP 服务"
             try {
+                ServerLog.add(this, "启动阶段：$startupStage")
                 server = GameResourceHttpServer(applicationContext).also {
                     it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 }
+                startupStage = "启动登录网关 HTTP 服务"
+                ServerLog.add(this, "启动阶段：$startupStage")
                 gatewayServer = GatewayHttpServer(applicationContext).also {
                     it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 }
+                startupStage = "加载游戏协议配置并启动 TCP 服务"
+                ServerLog.add(this, "启动阶段：$startupStage")
                 gameProtocolServer = GameTcpProtocolServer(applicationContext).also { it.start() }
                 isRunning = true
                 serverState = "RUNNING"
@@ -74,7 +80,9 @@ class TestServerService : Service() {
                 isRunning = false
                 serverState = "STOPPED"
                 startedAtEpochMs = 0L
-                ServerLog.add(this, "服务启动失败：${e.javaClass.simpleName}: ${e.message}")
+                val rootCause = generateSequence(e as Throwable?) { it.cause }.lastOrNull()
+                ServerLog.add(this, "服务启动失败（阶段：$startupStage）：${e.javaClass.simpleName}: ${e.message}" +
+                    if (rootCause !== e) "；根因：${rootCause?.javaClass?.simpleName}: ${rootCause?.message}" else "")
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
