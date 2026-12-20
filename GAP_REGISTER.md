@@ -1120,3 +1120,12 @@
 - 配置文件尚未进入 Android assets；`ItemExchangeCatalog.load*` 当前会因缺少 `assets/data/*.tsv.gz.b64` 失败。当前 Kotlin 仅有严格解析器与解析测试，四个协议 handler 仍未接入，不能标记玩法完成。
 - 直购 GiftSn 在原 C# 注释及实现口径中是充值商品标识；本服没有支付通道，不得伪造支付成功。若按当前私服实现领取，仅可明确作为无支付验证的限次奖励领取。
 - 下一步：新增原子兑换/直购数据库事务，补齐奖励物品堆叠配置与真实 assets，再接四个协议并覆盖失败回滚、超限及并发双请求测试。
+
+## 2026-12-20：ItemExchange SQLite 原子事务底座
+
+- 当前代码提交：`5f9af7bbc11c03dcdab678c3b09a6b0e4589e587`（数据库事务）；`d74c2d4ea51497b6be8412a10c200e56e67a7c75`（事务回归测试）。
+- `GameDatabase.transactItemExchange` 新增专用事务：同一 SQLite transaction 内读取并校验 `role_data/item_exchange` 次数、校验兑换材料、扣除1100–1199货币或普通背包材料、按奖励堆叠上限发物品/货币、最后保存次数账本。SQLite/JSON/整数溢出异常回滚；并发领取通过数据库写事务串行化后再次读取账本，避免使用连接外陈旧次数。
+- 该接口同时支持 `times + exchangeSn` 兑换计数和 `buys + actSn:index` 直购档位计数；直购无支付扣款逻辑，GiftSn 不会被误当成货币或伪造支付成功。
+- 新增 `GameDatabaseItemExchangeTest.kt`：成功扣材料/发多种奖励/更新货币；直购限次与重复请求拒绝；材料不足无副作用；故意触发 role_data 写入失败验证物品扣除/奖励全部回滚；双线程同一限次直购只能成功一次。
+- 最新分支 HEAD：`d74c2d4ea51497b6be8412a10c200e56e67a7c75`。该提交的 Android CI run `50616640521`、签名 APK run `50616640535` 已触发，状态待检查；不得沿用上一提交的通过结果。
+- 尚未接入：四个 TCP 协议 handler、真实配置 assets、DAward/DItem响应同步、全量物品堆叠配置。奖励参数必须由真实 AwardFix 和 Item 配置生成；缺失奖励组必须在事务前拒绝。当前只能标记“数据库原子事务底座已写入、等待CI”，不能标记兑换/直购可玩。
