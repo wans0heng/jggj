@@ -318,6 +318,7 @@ class GameTcpProtocolServer(
     private val dungeonQueryCatalog by lazy { DungeonQueryCatalog.load(context) }
     private val bossSoloDungeonLedger = BossSoloDungeonLedger(database)
     private val bossSoloDefinitions by lazy { BossSoloCatalog.load(context) }
+    private val bossSoloDailyMax by lazy { BossSoloCatalog.dailyMax(context) }
     private val challengeTowerLedger by lazy {
         val total = context.assets.open("data/tower_trial_total.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }
@@ -2903,7 +2904,7 @@ class GameTcpProtocolServer(
                         CS_GET_BOSS_SOLO_INFO -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询个人首领信息前尚未登录角色")
                             val snapshot = bossSoloDungeonLedger.personalInfo(
-                                roleId, bossSoloDefinitions, dungeonQueryCatalog
+                                roleId, bossSoloDefinitions, dungeonQueryCatalog, bossSoloDailyMax
                             )
                             send(output, SC_GET_BOSS_SOLO_INFO, Proto.message {
                                 int32(1, snapshot.dailyMax)
