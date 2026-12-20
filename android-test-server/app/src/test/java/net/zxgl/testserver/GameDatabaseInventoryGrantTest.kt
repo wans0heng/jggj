@@ -103,6 +103,10 @@ class GameDatabaseInventoryGrantTest {
         context.deleteDatabase("zx_test_server.db")
         val legacy = SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("zx_test_server.db"), null)
         legacy.execSQL("CREATE TABLE migration_sentinel(value TEXT NOT NULL)")
+        legacy.execSQL("CREATE TABLE roles(role_id INTEGER PRIMARY KEY)")
+        legacy.execSQL("INSERT INTO roles(role_id) VALUES(7)")
+        legacy.execSQL("""CREATE TABLE role_quest(role_id INTEGER PRIMARY KEY, quest_sn INTEGER NOT NULL, quest_state INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0, accept_time INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE)""")
+        legacy.execSQL("INSERT INTO role_quest VALUES(7,10001,2,9,1000,2000)")
         legacy.execSQL("INSERT INTO migration_sentinel(value) VALUES('preserve-me')")
         legacy.version = 20
         legacy.close()
@@ -117,7 +121,16 @@ class GameDatabaseInventoryGrantTest {
             assertTrue(it.moveToFirst())
             assertEquals("preserve-me", it.getString(0))
         }
-        assertEquals(22, upgraded.version)
+        upgraded.rawQuery("SELECT quest_sn, progress FROM role_quest WHERE role_id=7", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(10001, it.getInt(0))
+            assertEquals(9, it.getInt(1))
+        }
+        upgraded.rawQuery("PRAGMA table_info(role_quest)", null).use { cursor ->
+            val primaryKeyColumns = buildList { while (cursor.moveToNext()) if (cursor.getInt(5) > 0) add(cursor.getString(1)) }
+            assertEquals(listOf("role_id", "quest_sn"), primaryKeyColumns)
+        }
+        assertEquals(23, upgraded.version)
     }
 
 
