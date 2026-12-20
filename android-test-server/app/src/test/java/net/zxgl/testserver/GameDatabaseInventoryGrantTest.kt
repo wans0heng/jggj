@@ -403,4 +403,38 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(0, itemCount(role, 203479))
         assertNull(database.loadShopLimit(role)[88005])
     }
+
+    @Test fun concurrentShopPurchasesCannotExceedTheConfiguredLimit() {
+        val role = createRole("shop-purchase-concurrent")
+        database.setCurrency(role, 1103, 100L)
+        val ready = java.util.concurrent.CountDownLatch(2)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val attempts = (1..2).map {
+                pool.submit<GameDatabase.ShopPurchaseResult> {
+                    ready.countDown()
+                    check(start.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                    database.purchaseShopGoods(
+                        roleId = role, goodsSn = 88006, count = 1,
+                        currencyKey = 1103, unitPrice = 10,
+                        itemSn = 203481, itemCount = 1, overlap = 99,
+                        itemQuality = 0, biggestNumber = 1
+                    )
+                }
+            }
+            assertTrue("both purchase attempts must reach the start gate",
+                ready.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            start.countDown()
+            val results = attempts.map { it.get(10, java.util.concurrent.TimeUnit.SECONDS) }
+            assertEquals(1, results.count { it.resultCode == 0 })
+            assertEquals(1, results.count { it.resultCode == 3 })
+            assertEquals(90L, database.getCurrency(role, 1103))
+            assertEquals(1, itemCount(role, 203481))
+            assertEquals(1, database.loadShopLimit(role)[88006])
+        } finally {
+            start.countDown()
+            pool.shutdownNow()
+        }
+    }
 }
