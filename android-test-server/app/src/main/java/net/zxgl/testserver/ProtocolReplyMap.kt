@@ -33,7 +33,11 @@ internal object ProtocolReplyMap {
         val parsed = context.assets.open("data/protocol_map.tsv.gz.b64").bufferedReader().use { reader ->
             val encoded = reader.readText().trim()
             val compressed = Base64.decode(encoded, Base64.DEFAULT)
-            GZIPInputStream(compressed.inputStream()).bufferedReader(Charsets.UTF_8).use { parseTsv(it) }
+            try {
+                GZIPInputStream(compressed.inputStream()).bufferedReader(Charsets.UTF_8).use { parseTsv(it) }
+            } catch (ex: Exception) {
+                throw IllegalStateException("协议映射压缩资源读取失败：data/protocol_map.tsv.gz.b64；${ex.javaClass.simpleName}: ${ex.message}", ex)
+            }
         }
         replies.clear()
         replies.putAll(parsed)
