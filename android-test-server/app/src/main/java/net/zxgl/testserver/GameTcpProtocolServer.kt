@@ -3938,12 +3938,12 @@ class GameTcpProtocolServer(
                             }.toList()
                         }
                 }
-                if (rows.isEmpty()) {
-                    ServerLog.add(context, "场景 $sceneSn 刷新表为空，暂不开放进入")
-                } else {
-                    loaded += rows
-                    ServerLog.add(context, when (sceneSn) { 301 -> "已加载 scene_301 全量怪物刷新点：${rows.size} 个"; 302 -> "已加载 scene_302 全量怪物刷新点：${rows.size} 个"; else -> "已加载 scene_$sceneSn 入口200m区域样本：${rows.size} 个（非全图）" })
+                val expectedCount = SceneMonsterSpawnManifest.expectedMonsterCount(sceneSn)
+                check(rows.size == expectedCount) {
+                    "scene_$sceneSn 怪物刷新点数量不匹配：expected=$expectedCount actual=${rows.size}"
                 }
+                loaded += rows
+                ServerLog.add(context, "已加载 scene_$sceneSn 全图怪物刷新点：${rows.size} 个")
             } catch (ex: Exception) {
                 ServerLog.add(context, "读取 scene_$sceneSn 刷新表失败：${ex.message}")
             }
