@@ -1108,3 +1108,15 @@
 - C#私服实现将个人直购GiftSn作为充值商品ID但没有支付通道，当前代码选择不扣款而按limitNum发奖励。Kotlin不得将此行为伪装成真实支付成功；需要显式服务端策略开关/禁用策略，并在协议响应和文档中清晰说明。
 - 原始C#实现的活动SN直接按请求值匹配exchangeGroup是临时私服口径，不是由ActivityLimit数据证实的客户端活动映射。活动映射仍为开放缺口。
 - 本轮仅更新缺口登记；没有把C#实现误报为Kotlin完成，也没有把源码ZIP、数据库/WAL/SHM、日志或PFX上传仓库。
+
+## 2026-12-20：ItemExchange 源码与 CI 复核（数据层尚未接线）
+
+- 分支 HEAD 核验：`50dc81a959a4291ba2cafc33d3d5c57ea85fd86f`；本次仅在 `server-0.5.17-protocol-repair` 记录，不触碰 main。
+- Actions 复核：Android Test Server CI run `50616124205` success（协议契约回归、Web注册回归、完整单元测试、Debug APK 构建及上传均成功）；签名 APK workflow run `50616124186` success。验证对象均为上述 HEAD。
+- 原始 C# `ZxGame/ItemExchange.cs` 再核对：40301/40302 查询兑换组及次数；40303/40304 执行兑换；40371/40372 领取个人直购档位；40373/40374 查询档位次数。C# 状态键为 `role_data(item_exchange)`，兑换次数按 exchangeSn、直购次数按 actSn:index 保存。
+- C# 业务风险确认：40303 的次数先更新、后扣材料/发奖励，失败会造成次数与资产不一致；40371 发奖励后才增加次数，并发可能超限重复领取。Kotlin 后续实现必须把限次账本、材料扣除、奖励入账放入同一个 SQLite transaction，不能照搬上述非原子时序。
+- 已核对 Kotlin `GameDatabase.kt`：存在 `role_inventory`、`role_currency`、`role_data`，并有独立的背包增减和货币写入接口；这些独立接口不能组成跨资源原子事务，需新增专用事务入口。
+- 源配置核验：`conf_ItemExchangeAward` 737 条、`conf_DayDirectBuy` 193 条、`conf_AwardFix` 9299 条；兑换材料数组长度/正数校验通过，直购三组档位数组长度一致；兑换引用中有 8 个 awardSn 在 AwardFix 无奖励组，40303 必须在扣料前拒绝。直购引用的奖励组均存在。
+- 配置文件尚未进入 Android assets；`ItemExchangeCatalog.load*` 当前会因缺少 `assets/data/*.tsv.gz.b64` 失败。当前 Kotlin 仅有严格解析器与解析测试，四个协议 handler 仍未接入，不能标记玩法完成。
+- 直购 GiftSn 在原 C# 注释及实现口径中是充值商品标识；本服没有支付通道，不得伪造支付成功。若按当前私服实现领取，仅可明确作为无支付验证的限次奖励领取。
+- 下一步：新增原子兑换/直购数据库事务，补齐奖励物品堆叠配置与真实 assets，再接四个协议并覆盖失败回滚、超限及并发双请求测试。
