@@ -79,7 +79,7 @@ class GameDatabaseItemExchangeTest {
         assertEquals(80L, database.getCurrency(role, 1103))
         assertEquals(6L, database.getCurrency(role, 1101))
         val state = org.json.JSONObject(database.loadRoleData(role, "item_exchange"))
-        assertEquals(2, state.getJSONObject("times").getInt("42"))
+        assertEquals(2, state.getJSONObject("Times").getInt("42"))
     }
 
     @Test fun directBuyCounterEnforcesLimitAndGiftIsNotTreatedAsPayment() {
@@ -149,6 +149,6 @@ class GameDatabaseItemExchangeTest {
         assertEquals(1, successes.get())
         assertEquals(1, count(role, 704))
         val state = org.json.JSONObject(database.loadRoleData(role, "item_exchange"))
-        assertEquals(1, state.getJSONObject("buys").getInt("10000:1"))
+        assertEquals(1, state.getJSONObject("Buys").getInt("10000:1"))
     }
 }

@@ -1963,7 +1963,7 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("查询兑换列表前尚未登录角色")
                             val activitySn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                             val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
-                            val times = state.optJSONObject("times") ?: JSONObject()
+                            val times = state.optJSONObject("Times") ?: state.optJSONObject("times") ?: JSONObject()
                             val rules = try {
                                 ItemExchangeCatalog.loadExchanges(context).values.filter { it.exchangeGroup == activitySn }.sortedBy { it.sn }
                             } catch (error: Exception) {
@@ -1981,7 +1981,7 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("查询个人直购次数前尚未登录角色")
                             val actSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                             val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
-                            val buys = state.optJSONObject("buys") ?: JSONObject()
+                            val buys = state.optJSONObject("Buys") ?: state.optJSONObject("buys") ?: JSONObject()
                             val rule = try { ItemExchangeCatalog.loadDirectBuys(context)[actSn] } catch (error: Exception) {
                                 ServerLog.add(context, "个人直购配置不可用：actSn=$actSn")
                                 null
@@ -1999,7 +1999,7 @@ class GameTcpProtocolServer(
                             val exchangeSn = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val count = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
                             val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
-                            val oldCount = (state.optJSONObject("times") ?: JSONObject()).optInt(exchangeSn.toString(), 0)
+                            val oldCount = (state.optJSONObject("Times") ?: state.optJSONObject("times") ?: JSONObject()).optInt(exchangeSn.toString(), 0)
                             var result: GameDatabase.ItemExchangeTransactionResult? = null
                             var rewardItemSns = emptySet<Int>()
                             try {
@@ -2047,7 +2047,7 @@ class GameTcpProtocolServer(
                             val actSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                             val index = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
-                            val buys = state.optJSONObject("buys") ?: JSONObject()
+                            val buys = state.optJSONObject("Buys") ?: state.optJSONObject("buys") ?: JSONObject()
                             val counterKey = "$actSn:$index"
                             val oldCount = buys.optInt(counterKey, 0)
                             var result: GameDatabase.ItemExchangeTransactionResult? = null

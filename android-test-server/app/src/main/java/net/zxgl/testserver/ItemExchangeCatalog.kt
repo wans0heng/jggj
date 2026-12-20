@@ -52,7 +52,7 @@ internal object ItemExchangeCatalog {
 
     fun loadAwards(context: Context): Map<Int, List<AwardFixEntry>> =
         awards ?: synchronized(this) {
-            awards ?: parseAwards(read(context, "conf_AwardFix")).also { awards = it }
+            awards ?: parseAwards(read(context, "conf_AwardFix_ItemExchange"), expectedRows = 777).also { awards = it }
         }
 
     internal fun parseExchanges(source: String, expectedRows: Int = 737): Map<Int, ItemExchangeRule> =

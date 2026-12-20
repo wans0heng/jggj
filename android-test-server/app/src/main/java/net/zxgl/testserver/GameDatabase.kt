@@ -2585,7 +2585,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString())
             ).use { if (it.moveToFirst()) it.getString(0) else null }
             val state = prior?.let { JSONObject(it) } ?: JSONObject()
-            val counters = state.optJSONObject(counterField) ?: JSONObject()
+            val storageField = if (counterField == "times") "Times" else "Buys"
+            val counters = state.optJSONObject(storageField) ?: state.optJSONObject(counterField) ?: JSONObject()
             val current = counters.optInt(counterKey, 0)
             val next = Math.addExact(current, requestedCount)
             if (current < 0 || next > maxCount) return null
@@ -2719,7 +2720,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             }
 
             counters.put(counterKey, next)
-            state.put(counterField, counters)
+            state.remove(counterField)
+            state.put(storageField, counters)
             db.insertWithOnConflict("role_data", null, ContentValues().apply {
                 put("role_id", roleId); put("data_key", "item_exchange")
                 put("value", state.toString()); put("updated_at", now)
