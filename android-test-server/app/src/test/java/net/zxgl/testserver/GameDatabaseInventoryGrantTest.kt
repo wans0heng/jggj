@@ -437,4 +437,32 @@ class GameDatabaseInventoryGrantTest {
             pool.shutdownNow()
         }
     }
+
+    @Test fun shopPurchaseCurrencyInventoryAndLimitSurviveDatabaseReopen() {
+        val role = createRole("shop-purchase-reopen")
+        database.setCurrency(role, 1103, 100L)
+        val first = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88007, count = 1,
+            currencyKey = 1103, unitPrice = 25,
+            itemSn = 203482, itemCount = 2, overlap = 99,
+            itemQuality = 0, biggestNumber = 1
+        )
+        assertEquals(0, first.resultCode)
+        database.close()
+        database = GameDatabase(context)
+
+        assertEquals(75L, database.getCurrency(role, 1103))
+        assertEquals(2, itemCount(role, 203482))
+        assertEquals(1, database.loadShopLimit(role)[88007])
+        val repeated = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88007, count = 1,
+            currencyKey = 1103, unitPrice = 25,
+            itemSn = 203482, itemCount = 2, overlap = 99,
+            itemQuality = 0, biggestNumber = 1
+        )
+        assertEquals(3, repeated.resultCode)
+        assertEquals(75L, database.getCurrency(role, 1103))
+        assertEquals(2, itemCount(role, 203482))
+        assertEquals(1, database.loadShopLimit(role)[88007])
+    }
 }
