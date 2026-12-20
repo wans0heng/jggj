@@ -44,6 +44,19 @@ class EquipmentAttributeCatalogTest {
         assertTrue("Expected a plain-text TSV", content.startsWith("# item_sn\tpanel_key\tbonus"))
     }
 
+    @Test fun bundledCatalogValidationRejectsIncompleteResource() {
+        val error = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            EquipmentAttributeCatalog.validateBundledCatalog(mapOf(1001 to mapOf(90 to 1f)))
+        }
+        assertTrue(error.message!!.contains("expected " + EquipmentAttributeCatalog.EXPECTED_BUNDLED_EQUIPMENT_COUNT))
+    }
+
+    @Test fun bundledCatalogValidationAcceptsExactEquipmentCoverage() {
+        val catalog = (1..EquipmentAttributeCatalog.EXPECTED_BUNDLED_EQUIPMENT_COUNT)
+            .associateWith { mapOf(90 to 1f) }
+        EquipmentAttributeCatalog.validateBundledCatalog(catalog)
+    }
+
     @Test fun uncompressedTsvParserAggregatesRepeatedPanelKeys() {
         val parsed = EquipmentAttributeCatalog.parseFlatEquipmentAttributes(
             "# item_sn\tpanel_key\tbonus\n1001\t90\t10\n1001\t90\t20\n1001\t70\t5\n"

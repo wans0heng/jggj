@@ -5,6 +5,7 @@ import android.content.Context
 /** Equipment bonuses follow the source Equip.cs mapping and source config values. */
 internal object EquipmentAttributeCatalog {
     private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
+    internal const val EXPECTED_BUNDLED_EQUIPMENT_COUNT = 16_693
     private val sourceToPanelKey = mapOf(11 to 10, 711 to 710, 71 to 70, 91 to 90, 111 to 110, 121 to 120)
     private val bundledPanelKeys = intArrayOf(10, 710, 70, 90, 110, 120)
     @Volatile private var loadedKey: String? = null
@@ -24,9 +25,7 @@ internal object EquipmentAttributeCatalog {
                 throw IllegalStateException("Missing uncompressed equipment config: " + SOURCE_PATH, e)
             }
             flatAsset.bufferedReader(Charsets.UTF_8).use { parseFlatEquipmentAttributes(it.readText()) }
-                .also { parsed -> require(parsed.size >= 16_000) {
-                    "Uncompressed bundled equipment catalog is incomplete (" + parsed.size + " items); restore " + SOURCE_PATH + " from CDN"
-                } }
+                .also { parsed -> validateBundledCatalog(parsed) }
         }
         loadedKey = key
         byItemSn = parsed
@@ -43,6 +42,17 @@ internal object EquipmentAttributeCatalog {
     }
 
     /** Plain UTF-8 TSV fallback: item_sn, panel_key, bonus. */
+    internal fun validateBundledCatalog(catalog: Map<Int, Map<Int, Float>>) {
+        require(catalog.size == EXPECTED_BUNDLED_EQUIPMENT_COUNT) {
+            "Bundled equipment attribute coverage mismatch: expected " +
+                EXPECTED_BUNDLED_EQUIPMENT_COUNT + " equipment SNs, found " + catalog.size
+        }
+        require(catalog.keys.all { it > 0 }) { "Bundled equipment catalog contains invalid SN" }
+        require(catalog.values.all { attrs -> attrs.keys.all { it in bundledPanelKeys } }) {
+            "Bundled equipment catalog contains an unsupported panel key"
+        }
+    }
+
     internal fun parseFlatEquipmentAttributes(text: String): Map<Int, Map<Int, Float>> {
         val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
         require(lines.isNotEmpty()) { "Equipment attribute TSV is empty" }
