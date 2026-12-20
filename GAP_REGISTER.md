@@ -1627,3 +1627,13 @@
 - 新增测试和代码已提交，仍须以CI执行结果为准；此前338项中337通过、GZIP资源测试1失败。
 - 资源 `equipment_attributes.bin.gz.b64` 仍未修复；不能把当前分支视为全量CI通过。
 - main分支未修改；唯一写入分支仍为 `server-0.5.17-protocol-repair`。
+
+
+## 2026-12-21：本轮CI复核与FashionGem后续范围
+
+- 重新全量检查 `/mnt/data/源码.zip`：157,250,197 bytes；7,044 entries；6,730 files；CRC无错误。扩展名计数：C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5、SQLite 0、Kotlin 0。
+- 提交 `8b4c75e53cb8beda94a57db8c383dd7545ac489f` 的CI run `50667931145` 完成：344项测试，343通过，1失败。唯一失败 `EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows`，原因仍为 `equipment_attributes.bin.gz.b64` 的GZIP ZipException；本轮元素数据库新增测试通过。协议合同检查、Web注册回归均通过。
+- 独立APK Build run `50667931085` 成功，v0.5.40 Release资产已更新：APK 1,667,974 bytes，SHA-256 `aafa52570d685db16b0effecb8e516a37e43b8b4b95e241311713baa876bca0b`。
+- 再次核对 `FashionGem.cs` 原文：35520/35522 对应35521/35523；每套时装3个宝石槽；镶嵌同时消耗宝石和 `conf_FashionEnhance` level=1首项材料；拆卸可选消耗拆卸道具并返还宝石。当前Kotlin服务端尚未实现这两个时装宝石协议。
+- 元素配置复核：`conf_EquipmentElementAttrN.tsv` 920行、23种元素type（203567–203589），均映射slotSn=1；`conf_EquipmentElementN.tsv` 1,120行，首个slot=1/level=1行配置材料203567×1、货币1103×40、成功率6000/10000、摘除费用1103×40。当前元素目录首级成本与此相符。
+- GZIP资源尚未修复；不得标记全量CI通过。main分支未修改。
