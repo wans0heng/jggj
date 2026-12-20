@@ -47,7 +47,7 @@ class EquipmentInheritanceDatabaseTest {
         assertEquals(1, result.destinationPosition)
         assertEquals(9, result.refineLevel)
         val db = database.readableDatabase
-        db.rawQuery("SELECT item_count FROM role_inventory WHERE role_id=7 AND item_id=501", null).use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
+        db.rawQuery("SELECT COUNT(*) FROM role_inventory WHERE role_id=7 AND item_id=501", null).use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
         db.rawQuery("SELECT item_count FROM role_inventory WHERE role_id=7 AND item_id=502", null).use { assertTrue(it.moveToFirst()); assertEquals(2, it.getInt(0)) }
         db.rawQuery("SELECT value FROM role_data WHERE role_id=7 AND data_key='equip_grow'", null).use {
             assertTrue(it.moveToFirst())
