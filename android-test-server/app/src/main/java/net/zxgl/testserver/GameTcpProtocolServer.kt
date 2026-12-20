@@ -18,8 +18,8 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
 
-// Scene 301 currently contains only the C# server's 100m entry-area monster sample.
-// Scenes 302-306 currently contain 200m entry-area samples, not their complete spawn tables.
+// Scene 301 is loaded from the complete original C# scene_301.tsv table (465 server-spawned monsters).
+// Scenes 302-306 still contain only 200m entry-area samples; complete maps remain to be imported.
 // C# SendMonsters excludes NPC rows and client-local spawnCause=5 rows; the source TSVs
 // confirm all type=1 rows in these six scenes are client-local NPCs.
 // Exact positive EXP thresholds from the supplied original conf_Levelup.tsv (SN 1..149).
@@ -3937,7 +3937,7 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "场景 $sceneSn 刷新表为空，暂不开放进入")
                 } else {
                     loaded += rows
-                    ServerLog.add(context, "已加载 scene_$sceneSn 入口区域样本：${rows.size} 个（301为100m，302-306为200m；非全图）")
+                    ServerLog.add(context, if (sceneSn == 301) "已加载 scene_301 全量怪物刷新点：${rows.size} 个" else "已加载 scene_$sceneSn 入口200m区域样本：${rows.size} 个（非全图）")
                 }
             } catch (ex: Exception) {
                 ServerLog.add(context, "读取 scene_$sceneSn 刷新表失败：${ex.message}")
