@@ -87,4 +87,29 @@ for token, label in [
 ]:
     require(token in catalog, label)
 
+
+# Source-derived dungeon and personal-boss protocol registrations.
+for token, label in [
+    ("private const val CS_START_DUNGEON = 31101", "31101 副本进入请求已注册"),
+    ("private const val CS_CONFIRM_DUNGEON = 31104", "31104 副本确认请求已注册"),
+    ("private const val CS_QUERY_CHALLENGE_TOWER = 31107", "31107 挑战塔查询已注册"),
+    ("private const val CS_QUERY_DUNGEON_INFO = 31113", "31113 副本信息查询已注册"),
+    ("private const val CS_QUERY_DUNGEON_INSTANCE = 61501", "61501 副本实例状态查询已注册"),
+    ("private const val CS_GET_BOSS_SOLO_INFO = 32301", "32301 个人首领信息请求已注册"),
+    ("private const val CS_SOLO_BOSS_SWEEP_UP = 32303", "32303 个人首领扫荡请求已注册"),
+    ("commitRoleDataAndCurrencyDeltas", "个人首领奖励与账本使用同一SQLite事务"),
+]:
+    require(token in server, label)
+
+ASSETS = Path("android-test-server/app/src/main/assets/data")
+for filename, expected, label in [
+    ("dungeons.tsv", 29, "运行时副本表包含29条原版记录"),
+    ("dungeon_query.tsv", 62, "副本查询索引包含62条conf_Dungeon记录"),
+    ("boss_solo.tsv", 15, "个人首领配置包含15条原版记录"),
+    ("boss_solo_awards.tsv", 6, "个人首领奖励包含6条固定货币奖励"),
+]:
+    rows = [line for line in (ASSETS / filename).read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")]
+    require(len(rows) == expected, label)
+
 print("所有静态协议回归检查通过。")
