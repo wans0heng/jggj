@@ -2,6 +2,8 @@
 """Static regression checks for source-derived protocol contracts."""
 from pathlib import Path
 import sys
+import base64
+import gzip
 
 SERVER = Path("android-test-server/app/src/main/java/net/zxgl/testserver/GameTcpProtocolServer.kt")
 CATALOG = Path("android-test-server/app/src/main/java/net/zxgl/testserver/SourceProtocolContract.kt")
@@ -104,6 +106,21 @@ for token, label in [
 require("commitRoleDataAndCurrencyDeltas" in database, "个人首领奖励与账本使用同一SQLite事务")
 
 ASSETS = Path("android-test-server/app/src/main/assets/data")
+
+# Validate every Base64-wrapped GZIP asset end-to-end, including the GZIP
+# trailer CRC32 and ISIZE. This catches corrupt/truncated packaged resources
+# before the Android service reaches its synchronous startup loaders.
+gzip_assets = sorted(ASSETS.glob("*.gz.b64"))
+require(bool(gzip_assets), "存在待验证的 Base64/GZIP 资源")
+for asset in gzip_assets:
+    try:
+        encoded = asset.read_text(encoding="ascii")
+        compressed = base64.b64decode(encoded, validate=False)
+        payload = gzip.decompress(compressed)
+        require(bool(payload), f"{asset.name} Base64/GZIP 解压及 trailer 校验通过")
+    except Exception as exc:
+        print(f"失败：{asset.name} Base64/GZIP 校验失败：{type(exc).__name__}: {exc}")
+        sys.exit(1)
 for filename, expected, label in [
     ("dungeons.tsv", 29, "运行时副本表包含29条原版记录"),
     ("dungeon_query.tsv", 62, "副本查询索引包含62条conf_Dungeon记录"),

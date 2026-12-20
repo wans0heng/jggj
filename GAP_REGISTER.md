@@ -1805,3 +1805,12 @@
 - 已在 QuestCatalog、ShopGoodsCatalog、ItemRecoveryCatalog、ProtocolReplyMap 的 GZIP 读取处增加带资源路径的异常信息，便于下一次启动日志精确定位资产；本次提交仅为诊断增强，**不是资源修复**。
 - 最新诊断代码提交：`ae1ecb86616be29166ff28bfa701c301f36f2c32`。需等待该提交的 CI 完成，并用新 APK 重现/确认具体资源路径后，再从原版 TSV 重新生成对应压缩资源并验证 GZIP trailer。
 - 尚未确认的重点资源：`data/quests.tsv.gz.b64`、`data/quest_rewards.tsv.gz.b64`、`data/shop_goods.tsv.gz.b64`、`data/items_functional.tsv.gz.b64`、`data/items_full.tsv.gz.b64`、`data/protocol_map.tsv.gz.b64`。
+
+
+## 2026-12-21 GZIP 启动故障定位增强（续）
+
+- `TestServerService` 现记录三个明确启动阶段：原版资源 HTTP、登录网关 HTTP、游戏协议配置/TCP；启动异常同时输出最深层根因，避免仅凭“组件已创建”误判故障位置。
+- 诊断资源路径的异常信息已加至 Quest、ShopGoods、ItemRecovery、ProtocolReplyMap 的 GZIP 读取处。
+- 静态回归脚本增加对全部 `assets/data/*.gz.b64` 的 Base64 解码、GZIP 解压和 trailer CRC/ISIZE 校验；若某个资源损坏，CI 将打印准确文件名并失败。
+- 当前 APK 构建（提交 `ae1ecb86616be29166ff28bfa701c301f36f2c32`）成功；CI仍在执行。包含启动阶段日志的后续提交为 `b34ae9ce3919ce6b337f1c0455f71c733e7619cf`，其构建/CI需单独等待。
+- 当前尚未从用户设备日志确认具体损坏文件，也尚未重压资源；不得把诊断增强描述为已修复。
