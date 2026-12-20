@@ -34,9 +34,9 @@ class ItemRecoveryCatalogTest {
 
     @Test fun parsesHpHealColumnWithoutBreakingFiveColumnCompatibility() {
         val rows = ItemRecoveryCatalog.parse(
-            "sn\\toverlap\\trecover_key\\trecover_value\\tquality\\thp_heal\\n" +
-                "203479\\t999\\t1103\\t1\\t0\\t250\\n" +
-                "203480\\t20\\t1103\\t0\\t3\\t0\\n"
+            "sn\toverlap\trecover_key\trecover_value\tquality\thp_heal\n" +
+                "203479\t999\t1103\t1\t0\t250\n" +
+                "203480\t20\t1103\t0\t3\t0\n"
         )
         assertEquals(250, rows.getValue(203479).hpHeal)
         assertEquals(0, rows.getValue(203480).hpHeal)
@@ -45,9 +45,9 @@ class ItemRecoveryCatalogTest {
     @Test fun rejectsDuplicateItemSnInsteadOfSilentlyOverwriting() {
         try {
             ItemRecoveryCatalog.parse(
-                "sn\\toverlap\\trecover_key\\trecover_value\\tquality\\n" +
-                    "203479\\t999\\t1103\\t1\\t0\\n" +
-                    "203479\\t20\\t1103\\t0\\t3\\n"
+                "sn\toverlap\trecover_key\trecover_value\tquality\n" +
+                    "203479\t999\t1103\t1\t0\n" +
+                    "203479\t20\t1103\t0\t3\n"
             )
             throw AssertionError("duplicate item SN must be rejected")
         } catch (_: IllegalArgumentException) {
