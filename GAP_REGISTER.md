@@ -1384,3 +1384,12 @@
 - C#装备表以(role_id,pos)为主键，保存item_id和sn；装备品质同样必须由配置SN还原。角色货币表按(role_id,key)存储；role_data按(role_id,key) upsert JSON字符串；shop_limit按goods_sn记录已购次数。
 - Kotlin的登录品质纯函数专项测试已通过，但仍缺旧SQLite导入后真实登录回包端到端测试。完整物品品质资源尚未提交，当前登录品质映射覆盖依赖仓库已有资源范围，资源缺失的SN无法从本次新增测试中得到保证。
 - 资源入仓阻塞未解除：本地`items_functional.tsv.gz.b64` 6,916字符、`items_full.tsv.gz.b64` 22,864字符、`conf_ProduceItem.tsv.gz.b64` 19,096字符仍未成功提交。此前复制过程校验不一致已中止；不能宣称完整物品/生产配置已入仓。
+
+
+## 2026-12-21：旧库导入后的全局物品ID高水位回归补强
+- 重新核对C# State.cs::LoadPlayerState：登录时遍历当前角色 role_bag，将进程级 ItemIdSeq 至少提升到已加载背包的最大 item_id；NextItemId 随后递增。RoleDb.LoadBag只读取item_id/sn/num/bag_type，旧表没有独立序列字段。
+- Kotlin GameDatabase.nextGlobalItemId 在写事务内同时比较持久化的 server_data.global_item_id_seq 与全服 role_inventory 的最大 item_id，再分配并写回高水位。导入器复制旧背包行后不需要另写一个序列初始化步骤；首次新物品分配会从导入后的全服最大ID继续。
+- 新增 LegacySqliteImporterTest.importedLegacyItemIdsSeedTheGlobalAllocatorBeforeNewGrants：先导入旧C#样本（背包item_id=9001），再发放新物品，断言新ID严格大于9001，并断言server_data序列值与分配ID一致。该测试目前已写入分支，等待Actions验证；不能提前标记通过。
+- 源码ZIP本轮重新扫描：7,044 entries / 6,730 files；C# 2,176、TSV 4,131、JSON 46、LOG 27、SQLite主库5、WAL 4、SHM 4。
+- C#登录路径抽查：30101登录只解析uid/token并回30102；30201角色查询先清理到期删除；30203创建角色；30207先校验删除保护期、角色存在性与UID属主，再加载角色状态、任务、背包/货币/装备/技能/限购并恢复场景。Kotlin测试服务采用本机免密guest identity，与C# UID/token认证不是同一种身份机制；该差异属于当前测试服务架构边界，不能宣称完全复刻C#认证。
+- 本轮未修改客户端、未修改生产运行代码；新增的是旧库导入与物品ID分配之间的专项回归测试。完整物品/生产配置资源仍未入仓，品质映射覆盖仍受资源完整性限制。

@@ -158,6 +158,24 @@ class LegacySqliteImporterTest {
     }
 
 
+    @Test fun importedLegacyItemIdsSeedTheGlobalAllocatorBeforeNewGrants() {
+        LegacySqliteImporter.import(source, target.writableDatabase, 3000L)
+
+        // The legacy fixture imports item_id=9001. The first new grant must
+        // advance beyond that imported high-water mark, not restart at 1001.
+        val granted = target.addInventoryItem(7L, 203480, 1, 0, 999)
+        assertNotNull(granted)
+        assertTrue("new item ID must exceed the imported legacy item_id",
+            granted!!.item.itemId > 9001L)
+
+        target.readableDatabase.rawQuery(
+            "SELECT value FROM server_data WHERE data_key='global_item_id_seq'", null
+        ).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(granted.item.itemId.toString(), it.getString(0))
+        }
+    }
+
     @Test fun importsEquipmentMagicShopLimitsAndDeletionTimer() {
         LegacySqliteImporter.import(source, target.writableDatabase, 3000L)
         val db = target.readableDatabase
