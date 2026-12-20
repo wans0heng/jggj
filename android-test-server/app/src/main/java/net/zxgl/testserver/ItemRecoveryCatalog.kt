@@ -79,14 +79,30 @@ object ItemRecoveryCatalog {
         }
     }
 
-    internal fun parseFunctionalItems(text: String): Map<Int, ItemRecoveryConfig> {
-        val header = text.lineSequence().firstOrNull().orEmpty()
-        require(header == "sn\toverlap\trecover_key\trecover_value\tquality\thp_heal") {
+    internal fun parseFunctionalItems(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
+        val lines = text.lineSequence().filter { it.isNotEmpty() }.toList()
+        require(lines.firstOrNull() == "sn\toverlap\trecover_key\trecover_value\tquality\thp_heal") {
             "Unexpected functional item catalog header"
         }
-        val parsed = parse(text)
-        require(parsed.size == 2991) { "Expected 2991 functional item rows, got ${parsed.size}" }
-        return parsed
+        require(lines.size == 2992) {
+            "Expected header plus 2991 functional item rows, got ${(lines.size - 1).coerceAtLeast(0)}"
+        }
+        lines.drop(1).forEachIndexed { index, line ->
+            val p = line.split('\t')
+            require(p.size == 6) { "Functional item row ${index + 2} must have 6 columns" }
+            val sn = p[0].toIntOrNull() ?: error("Invalid item SN at row ${index + 2}")
+            val overlap = p[1].toIntOrNull() ?: error("Invalid overlap at row ${index + 2}")
+            val recoverKey = p[2].toIntOrNull() ?: error("Invalid recover key at row ${index + 2}")
+            val recoverValue = p[3].toLongOrNull() ?: error("Invalid recover value at row ${index + 2}")
+            val quality = p[4].toIntOrNull() ?: error("Invalid quality at row ${index + 2}")
+            val hpHeal = p[5].toIntOrNull() ?: error("Invalid hp heal at row ${index + 2}")
+            require(sn > 0 && overlap > 0 && recoverValue >= 0L && quality >= 0 && hpHeal >= 0) {
+                "Invalid functional item values at row ${index + 2}"
+            }
+            require(!containsKey(sn)) { "Duplicate item SN $sn" }
+            put(sn, ItemRecoveryConfig(overlap, recoverKey, recoverValue, quality, hpHeal))
+        }
+        require(size == 2991) { "Expected 2991 unique functional item SNs, got $size" }
     }
 
     internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
