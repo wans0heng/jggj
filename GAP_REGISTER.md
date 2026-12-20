@@ -1083,3 +1083,14 @@
 - 新增故障注入测试：在生产流水写入时由SQLite trigger强制失败，验证材料扣除和产物发放都随事务回滚；待本提交CI确认。
 - 继续核对ItemExchange：原始配置有737条兑换行、193条直购活动行、9299条AwardFix行；conf_ActivityLimit有1条记录，但27个兑换exchangeGroup均未在该表找到对应gameGroupSn，不能猜测活动SN映射。兑换配置中28条记录的awardSn缺少AwardFix groupId，对应8个唯一awardSn；必须扣材料前校验奖励配置。Kotlin GameTcpProtocolServer目前没有40301/40303/40371/40373 handler。
 - 生产资源仍未进入APK；当前仓库只含严格解析器与handler，不能称30040运行闭环。下一步要解决配置资产写入与源数据完整性校验，再推进403兑换/直购原子化实现。
+
+
+## 2026-12-20 生产资源对照与协议容错复核
+
+- 本轮重新扫描ZIP：7044 entries、6730 files、314 directories，CRC通过，重复路径0；SHA-256仍为`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 重新只读检查5份SQLite：integrity_check全部ok；roles行数分别177、0、3、0、171；DB/WAL/SHM未上传。
+- 重新读取27份日志：30101=50、30311=5038、30312=1329、30002=215；30040、40301、40303、40371、40373均未见记录；`CodedInputStream: read past limit`两次，原始payload仍缺失。
+- 生产配置版本差异已查清：根目录与Debug的`conf_ProduceItem.tsv`均为2072行且SHA-256为`f486106060bbaf071197dcfa7993c71f86959f982ecb2c2d35ee190ffd649158`；Release副本只有816行（SHA-256 `2de190dce41c864a0d7a9d1f7a30c792c5a4c90fe2f3bd10b1dc434a78f696ca`）。Kotlin严格Catalog选择完整根目录/Debug版本2072行；不能把Release的816行误作完整数据。
+- 根目录/Debug的`conf_Item.tsv`一致，SHA-256 `f324237ffa2bf60c857eaa67dc17ca42b0f08b087368f1f5d86b34094aed3cbc`。2072条配方引用1828个唯一awardSn，均能在conf_Item找到；投影后的1828条产物配置均有正叠加上限和非负品质值，叠加值为1的1478条、9999的350条。
+- 当前APK assets树仍缺少`data/conf_ProduceItem.tsv.gz.b64`与`data/produce_products.tsv.gz.b64`。30040 handler已经存在并调用这两个Catalog，但此前缺资源时会让资产读取异常冒泡。本轮修复为配置缺失/损坏时拒绝本次生产并记录原因，不再因Catalog异常中断TCP会话；不添加不完整回退。
+- 30040主处理仍待两个真实资源进入APK并通过构建验证后，才能视为资源加载闭环。40301/40303/40371/40373处理器仍未实现；活动分组映射未证实，继续保持不猜测。

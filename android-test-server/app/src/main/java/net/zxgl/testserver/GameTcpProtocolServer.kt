@@ -2011,9 +2011,23 @@ class GameTcpProtocolServer(
                             if (recipeSn <= 0 || count !in 1..99) {
                                 ServerLog.add(context, "道具生产拒绝：roleId=" + roleId + " recipe=" + recipeSn + " count=" + count)
                             } else {
-                                val recipe = ProduceItemCatalog.load(context)[recipeSn]
+                                // Missing/corrupt catalogs must reject this operation without tearing down
+                                // the player's TCP session. Never substitute an incomplete fallback catalog.
+                                val recipe = try {
+                                    ProduceItemCatalog.load(context)[recipeSn]
+                                } catch (error: Exception) {
+                                    ServerLog.add(context, "道具生产配置加载失败：recipe=" + recipeSn + " error=" + error.javaClass.simpleName)
+                                    null
+                                }
                                 val roleLevel = database.findRoleById(roleId)?.level ?: currentLevel
-                                val product = recipe?.let { ProduceProductCatalog.load(context)[it.awardSn] }
+                                val product = recipe?.let { selected ->
+                                    try {
+                                        ProduceProductCatalog.load(context)[selected.awardSn]
+                                    } catch (error: Exception) {
+                                        ServerLog.add(context, "道具生产产物配置加载失败：recipe=" + recipeSn + " award=" + selected.awardSn + " error=" + error.javaClass.simpleName)
+                                        null
+                                    }
+                                }
                                 if (recipe == null || roleLevel < recipe.minimumLevel || product == null) {
                                     ServerLog.add(context, "道具生产拒绝：roleId=" + roleId + " recipe=" + recipeSn + " level=" + roleLevel + " product=" + (recipe?.awardSn ?: 0))
                                 } else {
