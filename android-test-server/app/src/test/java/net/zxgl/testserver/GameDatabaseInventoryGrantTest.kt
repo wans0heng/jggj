@@ -61,6 +61,55 @@ class GameDatabaseInventoryGrantTest {
             arrayOf(roleId.toString())
         ).use { it.moveToFirst(); it.getInt(0) }
 
+
+    private fun itemCount(roleId: Long, itemSn: Int): Int =
+        database.readableDatabase.rawQuery(
+            "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ? AND item_sn = ?",
+            arrayOf(roleId.toString(), itemSn.toString())
+        ).use { it.moveToFirst(); it.getInt(0) }
+
+    @Test fun productionConsumesMaterialsAndGrantsOutputAtomically() {
+        val role = createRole("production-success")
+        assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))
+        assertNotNull(database.addInventoryItems(role, 502, 2, 0, 999))
+
+        val changes = database.produceInventoryItems(
+            roleId = role,
+            requirements = mapOf(501 to 2, 502 to 1),
+            productSn = 700, productCount = 1, overlap = 1
+        )
+
+        assertNotNull(changes)
+        assertEquals(1, itemCount(role, 501))
+        assertEquals(1, itemCount(role, 502))
+        assertEquals(1, itemCount(role, 700))
+    }
+
+    @Test fun productionWithInsufficientMaterialsDoesNotChangeInventory() {
+        val role = createRole("production-insufficient")
+        assertNotNull(database.addInventoryItems(role, 501, 2, 0, 999))
+
+        assertNull(database.produceInventoryItems(
+            roleId = role, requirements = mapOf(501 to 3),
+            productSn = 700, productCount = 1, overlap = 1
+        ))
+        assertEquals(2, itemCount(role, 501))
+        assertEquals(0, itemCount(role, 700))
+    }
+
+    @Test fun productionOutputStackLimitFailureDoesNotConsumeMaterials() {
+        val role = createRole("production-capacity")
+        assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))
+        assertNotNull(database.addInventoryItems(role, 700, 1, 0, 1))
+
+        assertNull(database.produceInventoryItems(
+            roleId = role, requirements = mapOf(501 to 2),
+            productSn = 700, productCount = 1, overlap = 1
+        ))
+        assertEquals(3, itemCount(role, 501))
+        assertEquals(1, itemCount(role, 700))
+    }
+
     @Test fun repeatedGrantKeyDoesNotDuplicateInventoryAndRejectsOtherRole() {
         val owner = createRole("owner")
         val other = createRole("other")
