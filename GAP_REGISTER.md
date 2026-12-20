@@ -1822,3 +1822,12 @@
 - 已从同目录原始 `award_rand.tsv` 重新生成 GZIP+Base64。重建前核对原始 TSV Git blob SHA-1 为 `58ea6d5964aa29def0795ffbd89b01ea47928a5f`，与仓库原始 TSV 完全一致；原始内容3216字节，重新压缩551字节，Base64长度736。
 - 在本地生成过程中执行 GZIP 解压往返校验，解压结果与原始 TSV 字节完全一致；新压缩包CRC/ISIZE由标准GZIP实现生成。
 - 修复提交：`d8b63d845aadf681bfe877a5acad8b26f23e110a`。仍需等待新的CI全量GZIP扫描和APK构建，不能提前宣称设备启动已恢复。
+
+
+## 2026-12-21 items_functional GZIP trailer 修复
+
+- CI run `50681943352` 对 `items_functional.tsv.gz.b64` 报告 CRC mismatch。
+- CI诊断确认 raw-DEFLATE 数据流可完整解压，损坏集中在GZIP trailer；脚本输出了从原始DEFLATE负载重新封装的候选GZIP Base64。
+- 已从该次CI日志提取完整候选（8988个Base64字符）并更新资源，提交 `f0a488d4c52a62891baac7b1551a6a3cc5895459`。此修复保留原始DEFLATE解压内容，不改变TSV语义；等待下一轮全量CI复核。
+- 诊断提交 `2865476` 的CI因资源CRC失败退出；没有跳过或关闭资源校验。
+- 曾出现一次提取日志时间戳误写入文件（提交 `0f3f751`），已由 `f0a488d` 立即覆盖修正；后续验证以当前HEAD和CI为准。
