@@ -3,6 +3,10 @@ package net.zxgl.testserver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.util.Base64
+import java.util.zip.GZIPInputStream
 
 class EquipmentSlotCatalogTest {
     private val header = "# sn\tslotSn\tuseLevel\tlevel\tsuccessRate\tclientRate\tcostItemType\tcostMoney\tluckItem\tluckNumber\tluckResult\tluckShow\tremoveCost\tremoveCostNum\tremoveCostType"
@@ -12,6 +16,20 @@ class EquipmentSlotCatalogTest {
                     removeCosts: String = "[203160,203356]", removeCounts: String = "[1,1]") =
         listOf(sn, slot, 1, level, rate, 10000, "[1]", money, luckItems, luckCounts,
             luckResults, "[0,1]", removeCosts, removeCounts, "[1,2]").joinToString("\t")
+
+    private fun bundled(name: String): String {
+        val encoded = File("src/main/assets/data/$name").readText().trim()
+        return GZIPInputStream(ByteArrayInputStream(Base64.getDecoder().decode(encoded)))
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
+
+    @Test fun bundledCompleteSlotConfigAndRemovalCostsParse() {
+        val raw = bundled("conf_EquipmentSlotN.tsv.gz.b64")
+        val parsed = EquipmentSlotCatalog.parse(raw)
+        assertEquals(56, parsed.size)
+        assertEquals(10000, parsed[0 to 1]?.successRate)
+        assertEquals(mapOf(203160 to 1, 203356 to 1), EquipmentSlotCatalog.parseRemovalCosts(raw))
+    }
 
     @Test fun parsesInlayRateMoneyLuckAndRemovalCosts() {
         val parsed = EquipmentSlotCatalog.parse(header + "\n" + row())

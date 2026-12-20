@@ -1,7 +1,9 @@
 package net.zxgl.testserver
 
 import android.content.Context
-import java.io.File
+import android.util.Base64
+import java.io.ByteArrayInputStream
+import java.util.zip.GZIPInputStream
 
 internal data class EquipmentRefineDef(
     val sn: Int,
@@ -47,17 +49,26 @@ internal object EquipmentRefineCatalog {
             ?: rows.values.firstOrNull { it.level == level }
 
     private fun load(context: Context): Map<Triple<Int, Int, Int>, EquipmentRefineDef>? {
-        val file = ResourceCatalog.findFile(context, RELATIVE_PATH) ?: return null
-        val path = file.canonicalPath
+        val file = ResourceCatalog.findFile(context, RELATIVE_PATH)
+        val assetPath = "data/conf_EquipmentRefineN.tsv.gz.b64"
+        val path = file?.canonicalPath ?: "asset:$assetPath"
         cachedRows?.takeIf { cachedPath == path }?.let { return it }
         return synchronized(this) {
             cachedRows?.takeIf { cachedPath == path } ?: run {
-                val parsed = file.bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+                val text = if (file != null) file.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    else readCompressedAsset(context, assetPath)
+                val parsed = parse(text)
                 cachedPath = path
                 cachedRows = parsed
                 parsed
             }
         }
+    }
+
+    private fun readCompressedAsset(context: Context, path: String): String {
+        val encoded = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val compressed = Base64.decode(encoded, Base64.DEFAULT)
+        return GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
     internal fun parse(text: String): Map<Triple<Int, Int, Int>, EquipmentRefineDef> {

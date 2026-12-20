@@ -1,6 +1,9 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import android.util.Base64
+import java.io.ByteArrayInputStream
+import java.util.zip.GZIPInputStream
 
 internal data class EquipmentSlotDef(
     val sn: Int,
@@ -42,12 +45,13 @@ internal object EquipmentSlotCatalog {
     }
 
     private fun load(context: Context): Map<Pair<Int, Int>, EquipmentSlotDef>? {
-        val file = ResourceCatalog.findFile(context, RELATIVE_PATH) ?: return null
-        val path = file.canonicalPath
+        val file = ResourceCatalog.findFile(context, RELATIVE_PATH)
+        val assetPath = "data/conf_EquipmentSlotN.tsv.gz.b64"
+        val path = file?.canonicalPath ?: "asset:$assetPath"
         cachedRows?.takeIf { cachedPath == path }?.let { return it }
         return synchronized(this) {
             cachedRows?.takeIf { cachedPath == path } ?: run {
-                val raw = file.readText(Charsets.UTF_8)
+                val raw = if (file != null) file.readText(Charsets.UTF_8) else readCompressedAsset(context, assetPath)
                 val parsed = parse(raw)
                 cachedPath = path
                 cachedRows = parsed
@@ -55,6 +59,12 @@ internal object EquipmentSlotCatalog {
                 parsed
             }
         }
+    }
+
+    private fun readCompressedAsset(context: Context, path: String): String {
+        val encoded = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val compressed = Base64.decode(encoded, Base64.DEFAULT)
+        return GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
     /** C# EquipGrow scans RawConf rows in source order and takes the first matching item. */

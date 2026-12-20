@@ -3,6 +3,10 @@ package net.zxgl.testserver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.util.Base64
+import java.util.zip.GZIPInputStream
 
 class EquipmentRefineCatalogTest {
     private val header = "# sn\tslotSn\tuseLevel\ttier\tlevel\tsuccessRate\tclientRate\treduceLevel\tupgradeMateriaId\tupgradeMateriaMoney"
@@ -10,6 +14,19 @@ class EquipmentRefineCatalogTest {
                     level: Int = 1, rate: Int = 6000, reduce: Int = 0,
                     material: String = "[203562,1]", money: String = "[1103,2]") =
         listOf(sn, slot, useLevel, tier, level, rate, 10000, reduce, material, money).joinToString("\t")
+
+    private fun bundled(name: String): String {
+        val encoded = File("src/main/assets/data/$name").readText().trim()
+        return GZIPInputStream(ByteArrayInputStream(Base64.getDecoder().decode(encoded)))
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
+
+    @Test fun bundledCompleteRefineConfigParsesAllLegacyKeys() {
+        val parsed = EquipmentRefineCatalog.parse(bundled("conf_EquipmentRefineN.tsv.gz.b64"))
+        assertEquals(680, parsed.size)
+        assertEquals(6000, parsed[Triple(1, 1, 1)]?.successRate)
+        assertEquals(203562, parsed[Triple(1, 1, 1)]?.materialSn)
+    }
 
     @Test fun resolvesLegacyFallbackOrder() {
         val a = EquipmentRefineDef(1, 2, 1, 1, 3, 100, 1, 200, 1, 1103, 5)
