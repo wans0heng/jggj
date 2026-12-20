@@ -72,7 +72,10 @@ internal object EquipmentAttributeCatalog {
             val value = fields.getOrNull(valueIndex)?.trim()?.toFloatOrNull() ?: error("Invalid bonus at TSV row " + (index + 2))
             require(sn > 0 && key in bundledPanelKeys && value >= 0f) { "Invalid equipment attribute at TSV row " + (index + 2) }
             val item = result.getOrPut(sn) { linkedMapOf() }
-            item[key] = (item[key] ?: 0f) + value
+            require(!item.containsKey(key)) {
+                "Duplicate equipment attribute pair at TSV row " + (index + 2) + ": " + sn + "/" + key
+            }
+            item[key] = value
         }
         return result
     }
