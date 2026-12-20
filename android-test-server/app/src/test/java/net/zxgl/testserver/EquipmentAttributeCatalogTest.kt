@@ -17,6 +17,16 @@ class EquipmentAttributeCatalogTest {
         assertEquals(mapOf(90 to 30f, 10 to 30f), parsed[1002])
     }
 
+    @Test fun mirrorsLegacyMinimumArrayLengthAndSkipsEmptyArrays() {
+        val parsed = EquipmentAttributeCatalog.parseEquipmentConfig(
+            header + "\n" +
+                row(1003, "[11,71,91]", "[50,7]") + "\n" +
+                row(1004, "[]", "[]")
+        )
+        assertEquals(mapOf(10 to 50f, 70 to 7f), parsed[1003])
+        org.junit.Assert.assertFalse(parsed.containsKey(1004))
+    }
+
     @Test fun aggregatesEquippedItemsByItemSn() {
         val catalog = mapOf(1 to mapOf(70 to 5f, 90 to 10f), 2 to mapOf(70 to 7f))
         assertEquals(mapOf(70 to 12f, 90 to 10f), EquipmentAttributeCatalog.bonusFor(listOf(1, 2), catalog))

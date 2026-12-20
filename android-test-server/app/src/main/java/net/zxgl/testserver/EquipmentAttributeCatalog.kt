@@ -58,10 +58,15 @@ internal object EquipmentAttributeCatalog {
             val sn = fields.getOrNull(snIndex)?.trim()?.toIntOrNull() ?: error("Invalid equipment SN at row ${index + 2}")
             val keys = parseIntArray(fields.getOrNull(keyIndex)?.trim() ?: error("Missing baseAttr at row ${index + 2}"))
             val values = parseIntArray(fields.getOrNull(valueIndex)?.trim() ?: error("Missing baseAttrSectionMin at row ${index + 2}"))
-            require(keys.size == values.size) { "Equipment attribute arrays mismatch at row ${index + 2}" }
+            // Equip.cs skips empty arrays and processes only min(keys.Length, values.Length).
+            if (sn <= 0 || keys.isEmpty() || values.isEmpty()) return@forEachIndexed
             val mapped = linkedMapOf<Int, Float>()
-            keys.zip(values).forEach { (sourceKey, value) -> sourceToPanelKey[sourceKey]?.let { panelKey -> mapped[panelKey] = (mapped[panelKey] ?: 0f) + value.toFloat() } }
-            if (sn > 0) result[sn] = mapped
+            repeat(minOf(keys.size, values.size)) { i ->
+                sourceToPanelKey[keys[i]]?.let { panelKey ->
+                    mapped[panelKey] = (mapped[panelKey] ?: 0f) + values[i].toFloat()
+                }
+            }
+            result[sn] = mapped
         }
         return result
     }
