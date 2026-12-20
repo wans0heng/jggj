@@ -18,9 +18,10 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
 
-// Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
-// filtered to the C# server's 100m initial view radius around (1188.5, 1155.0).
-// NPC rows are intentionally omitted: scene_301 marks them spawnCause=5, so the client creates them locally.
+// Scene 301 currently contains only the C# server's 100m entry-area monster sample.
+// Scenes 302-306 currently contain 200m entry-area samples, not their complete spawn tables.
+// C# SendMonsters excludes NPC rows and client-local spawnCause=5 rows; the source TSVs
+// confirm all type=1 rows in these six scenes are client-local NPCs.
 // Exact positive EXP thresholds from the supplied original conf_Levelup.tsv (SN 1..149).
 // Rows 150..200 are zero in the source table and are not treated as valid thresholds.
 private val SUPPORTED_MONSTER_SCENE_SNS = setOf(301, 302, 303, 304, 305, 306)
@@ -1003,9 +1004,8 @@ class GameTcpProtocolServer(
                                 val transferType = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                                 val targetSceneSn = Proto.readRepeatedInt32Field(payload, 2).firstOrNull() ?: 0
                                 // C# Scene.HandleTransfer validates conf_Scene type=1 and a non-empty
-                                // SpawnData.ForScene list. Scene 301 ships its full source table;
-                                // scenes 302-306 currently ship source-verified entry-area rows within
-                                // 200m of conf_Scene.enterPoint, not the complete world spawn tables.
+                                // SpawnData.ForScene list. Current Kotlin assets are entry-area samples only:
+                                // scene 301 is 100m; scenes 302-306 are 200m. They are not full maps.
                                 if (targetSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || sceneMonsterSpawns.none { it.sceneSn == targetSceneSn }) {
                                     send(output, 30367, byteArrayOf())
                                     ServerLog.add(context, "CSTransfer 拒绝：type=$transferType target=$targetSceneSn（目标场景缺少已验证刷新表或入口配置），返回30367")
@@ -3933,13 +3933,12 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "场景 $sceneSn 刷新表为空，暂不开放进入")
                 } else {
                     loaded += rows
-                    ServerLog.add(context, "已加载 scene_$sceneSn 入口区域刷新点：${rows.size} 个（302-306为入口200m样本）")
+                    ServerLog.add(context, "已加载 scene_$sceneSn 入口区域样本：${rows.size} 个（301为100m，302-306为200m；非全图）")
                 }
             } catch (ex: Exception) {
                 ServerLog.add(context, "读取 scene_$sceneSn 刷新表失败：${ex.message}")
             }
         }
-        if (loaded.none { it.sceneSn == TEST_SCENE_SN }) loaded += INITIAL_SCENE_301_MONSTERS.map(::withCreatureCombatStats)
         return loaded
     }
 

@@ -48,4 +48,36 @@ class SceneSpawnAssetTest {
         }
         assertEquals(357, allSpawnIds.size)
     }
+
+    @Test fun scene301AssetMatchesTheVerified100mEntryArea() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val compressed = java.io.ByteArrayOutputStream()
+        for (part in 0..3) {
+            context.assets.open("scene_301.tsv.gz.part$part").use { it.copyTo(compressed) }
+        }
+        val rows = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
+            .bufferedReader(Charsets.UTF_8).readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        val entryX = 1188.5f
+        val entryZ = 1155.0f
+        val monsterRows = rows.mapNotNull { line ->
+            val p = line.split('\t')
+            if (p.size < 15 || p[1].toIntOrNull() != 301 ||
+                p[3].toIntOrNull() != 2 || p[13].toIntOrNull() == 5
+            ) return@mapNotNull null
+            p
+        }
+        assertEquals(24, monsterRows.size)
+        val expectedIds = setOf(
+            30102018, 30102019, 30102020, 30102021, 30102022, 30102023,
+            30102101, 30102102, 30102103, 30102104, 30102105, 30102106,
+            30102107, 30102108, 30102109, 30102138, 30102139, 30102140,
+            30102141, 30102142, 30102143, 30102144, 30102148, 30102149
+        )
+        assertEquals(expectedIds, monsterRows.map { it[0].toInt() }.toSet())
+        monsterRows.forEach { p ->
+            val dx = p[7].toFloat() - entryX
+            val dz = p[9].toFloat() - entryZ
+            assertTrue("scene 301 spawn outside 100m entry region", dx * dx + dz * dz <= 100f * 100f)
+        }
+    }
 }
