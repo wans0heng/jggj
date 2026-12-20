@@ -1,0 +1,48 @@
+package net.zxgl.testserver
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class EquipmentSlotCatalogTest {
+    private val header = "# sn\tslotSn\tuseLevel\tlevel\tsuccessRate\tclientRate\tcostItemType\tcostMoney\tluckItem\tluckNumber\tluckResult\tluckShow\tremoveCost\tremoveCostNum\tremoveCostType"
+    private fun row(sn: Int = 10000101, slot: Int = 0, level: Int = 1, rate: Int = 10000,
+                    money: String = "[1103,5000]", luckItems: String = "[203343,203155]",
+                    luckCounts: String = "[1,1]", luckResults: String = "[500,500]",
+                    removeCosts: String = "[203160,203356]", removeCounts: String = "[1,1]") =
+        listOf(sn, slot, 1, level, rate, 10000, "[1]", money, luckItems, luckCounts,
+            luckResults, "[0,1]", removeCosts, removeCounts, "[1,2]").joinToString("\t")
+
+    @Test fun parsesInlayRateMoneyLuckAndRemovalCosts() {
+        val parsed = EquipmentSlotCatalog.parse(header + "\n" + row())
+        val config = parsed.getValue(0 to 1)
+        assertEquals(10000, config.successRate)
+        assertEquals(1103, config.currencyKey)
+        assertEquals(5000L, config.currencyAmount)
+        assertEquals(listOf(203343, 203155), config.luckItems)
+        assertEquals(1, config.removalCount(203160))
+        assertEquals(1, config.removalCount(203356))
+        assertNull(config.removalCount(999999))
+    }
+
+    @Test fun indexesByEquipmentSlotAndGemIndex() {
+        val parsed = EquipmentSlotCatalog.parse(header + "\n" + row(slot = 3, level = 4, rate = 500))
+        assertEquals(500, parsed[3 to 4]?.successRate)
+        assertNull(parsed[0 to 4])
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsInvalidProbability() {
+        EquipmentSlotCatalog.parse(header + "\n" + row(rate = 10001))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsMismatchedRemovalCostArrays() {
+        EquipmentSlotCatalog.parse(header + "\n" + row(removeCosts = "[203160,203356]", removeCounts = "[1]"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDuplicateSlotLevelKey() {
+        EquipmentSlotCatalog.parse(header + "\n" + row() + "\n" + row(sn = 10000102))
+    }
+}

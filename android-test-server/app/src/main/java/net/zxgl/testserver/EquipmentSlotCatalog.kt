@@ -1,0 +1,99 @@
+package net.zxgl.testserver
+
+import android.content.Context
+
+internal data class EquipmentSlotDef(
+    val sn: Int,
+    val slotSn: Int,
+    val useLevel: Int,
+    val level: Int,
+    val successRate: Int,
+    val currencyKey: Int,
+    val currencyAmount: Long,
+    val luckItems: List<Int>,
+    val luckCounts: List<Int>,
+    val luckResults: List<Int>,
+    val removeCosts: List<Int>,
+    val removeCostCounts: List<Int>
+) {
+    fun removalCount(itemSn: Int): Int? {
+        val index = removeCosts.indexOf(itemSn)
+        return removeCostCounts.getOrNull(index)?.takeIf { index >= 0 && it > 0 }
+    }
+}
+
+/** Source-backed parser for conf_EquipmentSlotN; missing config never gets a free fallback. */
+internal object EquipmentSlotCatalog {
+    private const val RELATIVE_PATH = "data/all_conf/conf_EquipmentSlotN.tsv"
+    @Volatile private var cachedPath: String? = null
+    @Volatile private var cachedRows: Map<Pair<Int, Int>, EquipmentSlotDef>? = null
+
+    fun find(context: Context, slotSn: Int, level: Int): EquipmentSlotDef? {
+        if (slotSn < 0 || level <= 0) return null
+        val rows = load(context) ?: return null
+        return rows[slotSn to level]
+    }
+
+    private fun load(context: Context): Map<Pair<Int, Int>, EquipmentSlotDef>? {
+        val file = ResourceCatalog.findFile(context, RELATIVE_PATH) ?: return null
+        val path = file.canonicalPath
+        cachedRows?.takeIf { cachedPath == path }?.let { return it }
+        return synchronized(this) {
+            cachedRows?.takeIf { cachedPath == path } ?: run {
+                val parsed = file.bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+                cachedPath = path
+                cachedRows = parsed
+                parsed
+            }
+        }
+    }
+
+    internal fun parse(text: String): Map<Pair<Int, Int>, EquipmentSlotDef> {
+        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+        require(lines.isNotEmpty()) { "Equipment slot catalog is empty" }
+        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
+        val required = listOf("sn", "slotSn", "useLevel", "level", "successRate", "costMoney",
+            "luckItem", "luckNumber", "luckResult", "removeCost", "removeCostNum")
+        val indexes = required.associateWith { name ->
+            header.indexOf(name).also { require(it >= 0) { "Missing equipment slot column $name" } }
+        }
+        val result = linkedMapOf<Pair<Int, Int>, EquipmentSlotDef>()
+        lines.drop(1).forEachIndexed { index, line ->
+            val fields = line.split('\t')
+            fun value(name: String): String =
+                fields.getOrNull(indexes.getValue(name))?.trim()
+                    ?: error("Missing $name at equipment slot row ${index + 2}")
+            val sn = value("sn").toInt()
+            val slot = value("slotSn").toInt()
+            val useLevel = value("useLevel").toInt()
+            val level = value("level").toInt()
+            val rate = value("successRate").toInt()
+            val money = parseIntArray(value("costMoney"))
+            val luckItems = parseIntArray(value("luckItem"))
+            val luckCounts = parseIntArray(value("luckNumber"))
+            val luckResults = parseIntArray(value("luckResult"))
+            val removeCosts = parseIntArray(value("removeCost"))
+            val removeCounts = parseIntArray(value("removeCostNum"))
+            require(sn > 0 && slot >= 0 && useLevel >= 0 && level > 0 && rate in 0..10000)
+            require(money.size == 2 && money[0] > 0 && money[1] > 0)
+            require(luckItems.size == luckCounts.size && luckItems.size == luckResults.size)
+            require(removeCosts.isNotEmpty() && removeCosts.size == removeCounts.size)
+            require(removeCosts.all { it > 0 } && removeCounts.all { it > 0 })
+            val key = slot to level
+            require(!result.containsKey(key)) { "Duplicate equipment slot key $key" }
+            result[key] = EquipmentSlotDef(
+                sn, slot, useLevel, level, rate, money[0], money[1].toLong(),
+                luckItems, luckCounts, luckResults, removeCosts, removeCounts
+            )
+        }
+        require(result.isNotEmpty()) { "Equipment slot catalog has no valid rows" }
+        return result
+    }
+
+    private fun parseIntArray(raw: String): List<Int> {
+        require(raw.startsWith("[") && raw.endsWith("]")) { "Expected integer array: $raw" }
+        val body = raw.substring(1, raw.length - 1).trim()
+        if (body.isEmpty()) return emptyList()
+        return body.split(',').map { it.trim().toInt() }
+    }
+}
