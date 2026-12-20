@@ -1505,3 +1505,14 @@
 - 重铸成本来源为 `conf_EquipmentAttribute.resetItem/resetItemNum`；源代码按第一条配置读取成本，2000×1及铜币1103×5000（后续档位铜币随等级变化）。现有C# handler的扣材料/扣铜币与role state写入不是一个数据库事务；Kotlin实现应改为SQLite事务原子提交，失败不应出现扣费/账本分裂。
 - 继承表 `conf_EquipmentInheritance.tsv` 33行，其中type=1为强化等级8–20；材料200086、铜币成本依配置。元素继承配置参数200087存在，但C#当前该handler仅复制强化、宝石、随机属性账本，element参数没有独立元素等级账本迁移，Kotlin需明确保留该边界。
 - 本轮仅完成源码/配置更正审计，未改运行时代码；最新分支HEAD核验后更新本清单。CI仍以commit `2d9177f0f99926d278ab81e96b67f65228a1f3d4` 的324/325结果为准，装备属性GZIP资源测试失败尚未修复。
+
+
+## 2026-12-21：随机属性移植前置检查（数据库事务与TCP分发）
+
+- 本轮重新执行 `/mnt/data/源码.zip` CRC全量校验：7,044 entries、6,730 files，`testzip()` 返回无损坏；扩展名计数：C# 2,176、TSV 4,131、JSON 46、LOG 27。重新读取 `源码/ZxGame/EquipRandom.cs`，不是沿用上轮摘录。
+- 当前分支HEAD复核为 `c4c3d2859842b77e9263cb2cb0793dcc21b2060a`。重新读取 `GameTcpProtocolServer.kt` 与 `GameDatabase.kt`：TCP分发中尚无37415、37422、37424、37426、37428、37429、37431、37433处理分支；随机属性协议仍未移植。
+- 数据库版本为22，已有 `role_equipment`（含quality/refine_level）、`role_inventory`、`role_currency`、`role_data`。注意：`loadRoleData/saveRoleData` 是独立读写方法，`saveRoleData` 自身没有事务；不能将“调用saveRoleData成功”视为扣材料、扣货币、待确认属性账本的原子提交。
+- `GameDatabase.kt` 已有大量SQLite事务实现（本轮静态计数39处 `beginTransaction()`），因此可在数据库层新增单一事务方法，统一校验装备归属/材料库存/铜币余额，扣费并更新随机属性账本；不应在协议handler中串行调用现有非事务API造成部分成功。
+- 建议随机属性账本使用独立role_data key并保存schemaVersion、装备itemId、当前属性、pending属性、重铸序号；初始化需幂等，重铸必须保证扣费和pending写入同一事务，37431 save=false只清理pending而不改变current。该结构是Kotlin设计建议，尚未实现，不代表原始C#持久化格式。
+- 源码当前批次37429 handler依赖装备属性配置选择档位；而Kotlin角色装备模型确有quality/refine_level字段（本轮确认），后续应优先使用数据库真实字段，不再沿用“没有装备品质字段”的旧缺口描述；但装备等级是否等同原C#用于随机池的等级字段，仍需回到C#装备模型和TSV字段核实后决定。
+- 本轮仅完成运行代码前置审查与缺口登记，未修改Kotlin代码，未触发Actions，未生成APK。当前基础属性GZIP测试失败仍待修复；不得以跳过测试或改断言方式绕过。
