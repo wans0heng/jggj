@@ -1335,7 +1335,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * equip_grow history are committed in one SQLite transaction.
      * successRoll is supplied by the protocol layer so tests can cover both outcomes.
      */
-    fun refineEquipment(
+    internal fun refineEquipment(
         roleId: Long,
         itemId: Long,
         position: Int,
