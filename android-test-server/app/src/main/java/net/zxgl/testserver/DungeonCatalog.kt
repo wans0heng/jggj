@@ -168,28 +168,50 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
         )
     }
 
+    private fun readAndRoll(roleId: Long): JSONObject {
+        val state = runCatching {
+            JSONObject(database.loadRoleData(roleId, "boss_solo") ?: "{}")
+        }.getOrElse { JSONObject() }
+        val date = today()
+        if (state.optString("Date") != date) {
+            state.put("Date", date)
+            state.put("DailyUsed", 0)
+            state.put("Times", JSONObject())
+            state.put("TodayPassed", JSONObject())
+            check(database.saveRoleData(roleId, "boss_solo", state.toString())) {
+                "个人首领副本账本跨日重置保存失败 roleId=$roleId"
+            }
+        }
+        return state
+    }
+
+    private fun status(state: JSONObject, config: DungeonQueryDefinition): SoloDungeonStatus {
+        val key = config.sn.toString()
+        val times = state.optJSONObject("Times")?.optInt(key, config.maxTimes) ?: config.maxTimes
+        val passed = state.optJSONObject("Passed")?.optBoolean(key, false) ?: false
+        val todayPassed = state.optJSONObject("TodayPassed")?.optBoolean(key, false) ?: false
+        val historyTime = state.optJSONObject("HistoryTime")?.optLong(key, 0L) ?: 0L
+        return SoloDungeonStatus(times, passed, todayPassed, historyTime)
+    }
+
     fun info(roleId: Long, config: DungeonQueryDefinition): SoloDungeonStatus =
         synchronized(locks.computeIfAbsent(roleId) { Any() }) {
-            val state = runCatching {
-                JSONObject(database.loadRoleData(roleId, "boss_solo") ?: "{}")
-            }.getOrElse { JSONObject() }
-            val date = today()
-            if (state.optString("Date") != date) {
-                state.put("Date", date)
-                state.put("DailyUsed", 0)
-                state.put("Times", JSONObject())
-                state.put("TodayPassed", JSONObject())
-                check(database.saveRoleData(roleId, "boss_solo", state.toString())) {
-                    "个人首领副本账本跨日重置保存失败 roleId=$roleId"
-                }
-            }
-            val key = config.sn.toString()
-            val times = state.optJSONObject("Times")?.optInt(key, config.maxTimes) ?: config.maxTimes
-            val passed = state.optJSONObject("Passed")?.optBoolean(key, false) ?: false
-            val todayPassed = state.optJSONObject("TodayPassed")?.optBoolean(key, false) ?: false
-            val historyTime = state.optJSONObject("HistoryTime")?.optLong(key, 0L) ?: 0L
-            SoloDungeonStatus(times, passed, todayPassed, historyTime)
+            status(readAndRoll(roleId), config)
         }
+
+    fun personalInfo(
+        roleId: Long,
+        definitions: List<BossSoloDefinition>,
+        dungeonConfigs: Map<Int, DungeonQueryDefinition>
+    ): BossSoloSnapshot = synchronized(locks.computeIfAbsent(roleId) { Any() }) {
+        val state = readAndRoll(roleId)
+        val rows = definitions.map { definition ->
+            val config = dungeonConfigs[definition.sn]
+                ?: DungeonQueryDefinition(definition.sn, 0, 1)
+            definition.sn to status(state, config)
+        }
+        BossSoloSnapshot(BossSoloCatalog.DAILY_MAX, state.optInt("DailyUsed", 0), rows)
+    }
 }
 
 
@@ -220,3 +242,23 @@ internal class ChallengeTowerLedger(private val database: GameDatabase, private 
                 state.optInt("MaxLayerToday", 0).coerceIn(0, totalLevel)
         }
 }
+
+
+internal data class BossSoloDefinition(val sn: Int, val minLevel: Int, val sureAward: Int)
+internal data class BossSoloSnapshot(val dailyMax: Int, val dailyUsed: Int, val rows: List<Pair<Int, SoloDungeonStatus>>)
+
+/** conf_BossSolo + conf_GameDaily(sn=12) source projection. */
+internal object BossSoloCatalog {
+    const val DAILY_MAX = 5
+    fun load(context: Context): List<BossSoloDefinition> =
+        context.assets.open("data/boss_solo.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.mapNotNull { line ->
+                if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                val p = line.split('\t')
+                if (p.size < 3) return@mapNotNull null
+                val sn = p[0].toIntOrNull() ?: return@mapNotNull null
+                BossSoloDefinition(sn, p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 0)
+            }.toList()
+        }
+}
+
