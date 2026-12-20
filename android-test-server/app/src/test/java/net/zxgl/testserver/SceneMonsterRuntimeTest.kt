@@ -153,6 +153,17 @@ class SceneMonsterRuntimeTest {
     }
 
     @Test
+    fun deadSnapshotsReturnOnlyDeadEntitiesInTheRequestedScene() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(spawn(), 0L)
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102019L, 1, 1f, 1f), 0L)
+        runtime.ensure(SceneMonsterRuntime.Spawn(302, 30102018L, 1, 0f, 0f), 0L)
+        runtime.damage(301, 30102018L, 60f, 1_000L)
+        assertEquals(listOf(30102018L), runtime.deadSnapshots(301).map { it.spawnSn })
+        assertTrue(runtime.deadSnapshots(302).isEmpty())
+    }
+
+    @Test
     fun sameSpawnNumberInDifferentScenesHasIndependentState() {
         val runtime = SceneMonsterRuntime()
         runtime.ensure(spawn(), 0L)

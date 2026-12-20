@@ -170,6 +170,17 @@ internal class SceneMonsterRuntime {
         }
     }
 
+    /** Snapshot only dead entities so respawn workers do not scan every live spawn. */
+    fun deadSnapshots(sceneSn: Int): List<Snapshot> = entries.entries
+        .asSequence()
+        .filter { it.key.sceneSn == sceneSn }
+        .mapNotNull { (key, entry) ->
+            synchronized(entry) {
+                if (entry.dead) entry.snapshot(key.sceneSn, key.spawnSn) else null
+            }
+        }
+        .toList()
+
     fun snapshots(sceneSn: Int): List<Snapshot> = entries.entries
         .filter { it.key.sceneSn == sceneSn }
         .mapNotNull { (key, entry) -> synchronized(entry) { entry.snapshot(key.sceneSn, key.spawnSn) } }

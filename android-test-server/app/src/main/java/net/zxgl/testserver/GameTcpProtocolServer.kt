@@ -811,8 +811,9 @@ class GameTcpProtocolServer(
                             val observers = onlinePeers.values.filter {
                                 it.sceneSn == currentSceneSn && !it.socket.isClosed
                             }
-                            sceneMonsterSpawns.filter { it.sceneSn == currentSceneSn }.forEach { spawn ->
-                                val id = spawn.spawnSn.toLong()
+                            sceneMonsterRuntime.deadSnapshots(currentSceneSn).forEach { dead ->
+                                val id = dead.spawnSn
+                                val spawn = monsterById[id] ?: return@forEach
                                 val observerPresent = observers.any { peer ->
                                     val dx = peer.x - spawn.x
                                     val dz = peer.z - spawn.z
@@ -832,10 +833,11 @@ class GameTcpProtocolServer(
                         }
 
                         if (isDead.get()) continue
-                        sceneMonsterSpawns.filter { it.sceneSn == currentSceneSn }.forEach { spawn ->
-                            val id = spawn.spawnSn.toLong()
+                        // Iterate only this session's visible monster IDs, not every spawn in the map.
+                        sentMonsterIds.toList().forEach { id ->
+                            val spawn = monsterById[id] ?: return@forEach
                             val sharedState = sceneMonsterRuntime.snapshot(currentSceneSn, id) ?: return@forEach
-                            if (!sentMonsterIds.contains(id) || sharedState.dead) return@forEach
+                            if (sharedState.dead) return@forEach
                             // AI is advanced by exactly one of the sessions currently observing this monster.
                             // Do not let an off-screen nearby role become the scheduler/target owner.
                             val targetPeer = onlinePeers.values.asSequence()
