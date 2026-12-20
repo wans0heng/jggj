@@ -1525,3 +1525,14 @@
 - Kotlin数据库确实存在 `role_equipment.quality` 与 `refine_level` 字段；但当前TCP分发没有374xx随机属性handler。字段存在不等于C#随机属性处理已读取这些字段。先前“服务端模型缺少独立装备quality/level字段”的笼统说法应以数据库字段存在为准予以修正；仍需核实refine_level是否可映射源逻辑中的装备等级。
 - C#当前37429成本函数 `EraResetCost` 只读取 `conf_EquipmentAttribute` 第0行的resetItem/resetItemNum；当前C#不是按装备实际档位选择成本。37433继承则按源装备强化等级查 `conf_EquipmentInheritance(type=1, level=refine)`。
 - 本条用于纠正前两条审计记录中的过度概括：移植时必须区分“当前EquipRandom.cs已实现的行为”与“头部注释声称的上游系统行为”，不得把注释当成已执行算法。
+
+
+## 2026-12-21：随机属性数据库原子持久化第一阶段
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：7,044 entries、6,730 files，CRC完整；C# 2,176、TSV 4,131、JSON 46、LOG 27、数据库文件5、Kotlin 0。重新读取 `源码/ZxGame/EquipRandom.cs` 作为本次数据库接口设计依据。
+- 代码提交 `1bd9d7e76b0679fee11f9878f052f936af8b7938`：`GameDatabase.kt` 新增 `initializeEquipmentRandomAttr`、`rerollEquipmentRandomAttr`、`confirmEquipmentRandomAttr`、`loadEquipmentRandomAttr`。
+- 初始化/重铸/确认均以SQLite事务保护；重铸事务中验证装备仍在穿戴栏、检查材料总数与铜币余额、按item_sn跨背包堆叠扣材料、扣1103货币并写入 `role_data/equip_random`，任何异常或余额不足均回滚。Pending写入与扣费在同一事务。
+- 账本JSON沿用C#字段名 `Items/CurrentItemId/Keys/Confirmed/Pending/Rolls`，以便后续TCP handler对齐；当前尚未接入37428/37429/37431协议分发，亦未补齐配置池选择器。
+- 限制/待补：数据库方法当前按C# handler的装备穿戴要求校验role_equipment；初始化只在Keys为空时写初始Confirmed；确认/放弃要求Pending非空。后续需要添加instrumented SQLite测试，覆盖材料不足/铜币不足回滚、跨堆叠扣除、重复初始化、确认与放弃。
+- Actions：提交触发Android Test Server CI与Build Android Test Server App；提交时两项均为queued，最终结论待回查。此前基础属性GZIP资源测试失败仍是已知风险，本提交没有修复该资源。
+- 本轮未触碰main；分支HEAD提交后核验为本次代码提交。没有宣称TCP协议已完成，也没有声称新APK已产出。
