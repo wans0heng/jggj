@@ -229,6 +229,7 @@ class GameTcpProtocolServer(
         private const val CS_EQUIPMENT_REFINE = 37408
         private const val CS_EQUIPMENT_INLAY = 37411
         private const val CS_EQUIPMENT_GEM_REMOVE = 37413
+        private const val CS_EQUIPMENT_RANDOM_SCHEME = 37424
         private const val CS_EQUIPMENT_RANDOM_QUERY = 37426
         private const val CS_EQUIPMENT_RANDOM_INIT = 37428
         private const val CS_EQUIPMENT_RANDOM_REROLL = 37429
@@ -1472,6 +1473,11 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_EQUIPMENT_RANDOM_SCHEME -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("切换装备方案前尚未登录角色")
+                            send(output, 37425, scEquipmentSnapshot(roleId, emptyList()))
+                            ServerLog.add(context, "切换装备方案数据：roleId=" + roleId)
                         }
                         CS_EQUIPMENT_RANDOM_QUERY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询随机属性前尚未登录角色")
