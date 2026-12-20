@@ -48,7 +48,7 @@ internal class DungeonLedger(private val database: GameDatabase) {
         return c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
     }
 
-    private fun lock(roleId: Long): Any = locks.getOrPut(roleId) { Any() }
+    private fun lock(roleId: Long): Any = locks.computeIfAbsent(roleId) { Any() }
 
     private fun read(roleId: Long): JSONObject =
         runCatching { JSONObject(database.loadRoleData(roleId, "dungeon") ?: "{}") }
@@ -169,7 +169,7 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
     }
 
     fun info(roleId: Long, config: DungeonQueryDefinition): SoloDungeonStatus =
-        synchronized(locks.getOrPut(roleId) { Any() }) {
+        synchronized(locks.computeIfAbsent(roleId) { Any() }) {
             val state = runCatching {
                 JSONObject(database.loadRoleData(roleId, "boss_solo") ?: "{}")
             }.getOrElse { JSONObject() }
@@ -204,7 +204,7 @@ internal class ChallengeTowerLedger(private val database: GameDatabase, private 
     }
 
     fun query(roleId: Long): Pair<Int, Int> =
-        synchronized(locks.getOrPut(roleId) { Any() }) {
+        synchronized(locks.computeIfAbsent(roleId) { Any() }) {
             val state = runCatching {
                 JSONObject(database.loadRoleData(roleId, "challenge_tower") ?: "{}")
             }.getOrElse { JSONObject() }
