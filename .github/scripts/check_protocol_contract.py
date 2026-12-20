@@ -99,9 +99,9 @@ for token, label in [
     ("private const val CS_QUERY_DUNGEON_INSTANCE = 61501", "61501 副本实例状态查询已注册"),
     ("private const val CS_GET_BOSS_SOLO_INFO = 32301", "32301 个人首领信息请求已注册"),
     ("private const val CS_SOLO_BOSS_SWEEP_UP = 32303", "32303 个人首领扫荡请求已注册"),
-    ("commitRoleDataAndCurrencyDeltas" in database, "个人首领奖励与账本使用同一SQLite事务"),
 ]:
-    require((token in database) if isinstance(token, str) and token == "commitRoleDataAndCurrencyDeltas" else token in server, label)
+    require(token in server, label)
+require("commitRoleDataAndCurrencyDeltas" in database, "个人首领奖励与账本使用同一SQLite事务")
 
 ASSETS = Path("android-test-server/app/src/main/assets/data")
 for filename, expected, label in [
