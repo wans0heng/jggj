@@ -9,7 +9,8 @@ internal data class ItemRecoveryConfig(
     val overlap: Int,
     val recoverKey: Int,
     val recoverValue: Long,
-    val quality: Int
+    val quality: Int,
+    val hpHeal: Int = 0
 )
 
 object ItemRecoveryCatalog {
@@ -47,6 +48,8 @@ object ItemRecoveryCatalog {
         if (row.recoverValue > 0L) row.recoverValue else row.quality.coerceAtLeast(1).toLong()
     }
 
+    fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
+
     fun qualityValues(context: Context): Map<Int, Int> =
         loadConfigs(context).mapNotNull { (sn, row) ->
             if (row.quality > 0) sn to row.quality else null
@@ -73,6 +76,15 @@ object ItemRecoveryCatalog {
         }
     }
 
+    internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> {
+        val parsed = parse(text)
+        require(parsed.size == 2991) { "Expected 2991 unique source item rows" }
+        require(text.lineSequence().firstOrNull()?.contains("hp_heal") == true) {
+            "Full source item table is missing hp_heal column"
+        }
+        return parsed
+    }
+
     internal fun parse(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
         text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
             val p = line.split('\t')
@@ -82,8 +94,10 @@ object ItemRecoveryCatalog {
             val recoverKey = p[2].toIntOrNull() ?: return@forEach
             val recoverValue = p[3].toLongOrNull() ?: return@forEach
             val quality = p[4].toIntOrNull() ?: return@forEach
-            if (sn > 0 && overlap > 0 && recoverValue >= 0L && quality >= 0) {
-                put(sn, ItemRecoveryConfig(overlap, recoverKey, recoverValue, quality))
+            val hpHeal = p.getOrNull(5)?.toIntOrNull() ?: 0
+            if (sn > 0 && overlap > 0 && recoverValue >= 0L && quality >= 0 && hpHeal >= 0) {
+                require(!containsKey(sn)) { "Duplicate item SN $sn" }
+                put(sn, ItemRecoveryConfig(overlap, recoverKey, recoverValue, quality, hpHeal))
             }
         }
     }
