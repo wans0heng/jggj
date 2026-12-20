@@ -430,7 +430,7 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 本轮重新读取源码ZIP并校验：7044个归档条目、2176个C#文件，CRC通过；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
 - `ZxGame/Equip.cs`：`HandleEquip`含穿脱装备handler；Kotlin `GameTcpProtocolServer.kt`已有37402/37403专用逻辑，其他62条case不能按文件整体标记已转换。
 - `ZxGame/EquipGrow.cs`：`HandleEquipGrow`覆盖37408精炼、37411镶嵌、37413拆宝石、37404分解、37406精炼历史。Kotlin当前分支尚未发现这些消息的专用业务分支。
-- `ZxGame/EquipRandom.cs`：`HandleEquipRandom`覆盖37415/37422宝石合成、37424方案切换、37426查询随机属性、37428初始化、37429重铸、37431确认、37433继承。源码同时明确`conf_ItemCompose`为0行、`conf_EquipmentRockN`只有1行且nextSn自环；相应合成流程必须按原版边界拒绝，不得编造产物。元素继承账本也未建立，不能虚报完整迁移。
+- `ZxGame/EquipRandom.cs`：`HandleEquipRandom`覆盖37415/37422宝石合成、37424方案切换、37426查询随机属性、37428初始化、37429重铸、37431确认、37433继承。源码注释称`conf_ItemCompose`为0行；但本轮核对的`ZxGame/bin/Debug/net8.0/data/all_conf/conf_ItemCompose.tsv`实际有5行，内容是药品升级配方（203481→203482等），不是宝石升阶配方。`conf_EquipmentRockN`只有1行且nextSn自环；37415/37422宝石合成仍没有可证明的升级目标，不能借用药品配方。元素继承账本也未建立，不能虚报完整迁移。
 - `ZxGame/Item.cs::HandleItemUse`：30002按物品实例ID查找背包、扣数量、读取`GameConf.GetItem(sn).HpHeal`回血、回30003并存档。Kotlin `GameTcpProtocolServer.kt`已有对应HP恢复路径，但当前资产`item_hp_heal.tsv`只有11条正数回血规则，完整2991条items表尚未打包。
 - 原始Debug数据表行数：`equipment.tsv`6108、`items.tsv`2991、`equip_refine.tsv`3520、`equip_slot.tsv`6400。当前APK中的`equipment.tsv`192条、`equipment_attributes.tsv`20条；回收目录仍是子集。
 - 状态：Equip穿脱和Item回血为partial/已有专用handler；EquipGrow与EquipRandom运行时业务为not-started；全量配置资产导入为partial。该登记不代表本轮已完成资源上传或新业务代码提交。
@@ -448,3 +448,6 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `ZxGame/FashionGem.cs`：35520/35522时装宝石镶嵌拆除、37417/37419装备元素附加/摘除；依赖`conf_EquipmentElementN`1120行、`conf_EquipmentElementAttrN`920行等配置，Kotlin尚无对应专用分发。
 - 关键资源计数：`conf_Item`17344、`conf_ProduceItem`2072、`conf_ItemExchangeAward`737、`conf_ShopGoods`444、`conf_Equipment`20068、`conf_EquipmentRefineN`9600、`conf_EquipmentSlotN`6400、`conf_EquipmentInheritance`33、`conf_EquipmentAttribute`72、`conf_EquipmentAttributeSet`24。
 - 状态判定：物品使用=partial；装备分解=首版已转换；物品生产/兑换/直购、完整商店交易、装备强化/宝石、随机属性、装备继承、时装宝石/元素属性=not-started或partial（以对应协议为准）。后续以完整配置和可回滚事务为门槛，按协议逐项实现。
+
+
+- 数据快照差异补充：`conf_ItemCompose.tsv`在本轮选定的`ZxGame/bin/Debug/net8.0/data/all_conf`中是5条药品升级配方；`EquipRandom.cs`中“0行”是该C#实现的注释/运行时预期，与此份打包数据存在差异。已按功能内容核对，5条均不是宝石合成目标，因此不改变37415/37422缺少宝石升级目标的结论。
