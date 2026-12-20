@@ -1536,3 +1536,15 @@
 - 限制/待补：数据库方法当前按C# handler的装备穿戴要求校验role_equipment；初始化只在Keys为空时写初始Confirmed；确认/放弃要求Pending非空。后续需要添加instrumented SQLite测试，覆盖材料不足/铜币不足回滚、跨堆叠扣除、重复初始化、确认与放弃。
 - Actions：提交触发Android Test Server CI与Build Android Test Server App；提交时两项均为queued，最终结论待回查。此前基础属性GZIP资源测试失败仍是已知风险，本提交没有修复该资源。
 - 本轮未触碰main；分支HEAD提交后核验为本次代码提交。没有宣称TCP协议已完成，也没有声称新APK已产出。
+
+
+## 2026-12-21：装备继承 37433 第一阶段
+
+- 每轮重新完整检查 `/mnt/data/源码.zip`：7,044 entries、6,730 files，`ZipFile.testzip()` 无损坏；C# 2,176、TSV 4,131、JSON 46、LOG 27、SQLite DB 5、Kotlin 0。重新读取 `源码/ZxGame/EquipRandom.cs` 与 `conf_EquipmentInheritance.tsv` 作为继承逻辑/成本来源。
+- 新增 `EquipmentInheritanceCatalog.kt`，导入 type=1 的13档真实成本：refine 8–20、材料200086数量4/6/10/14/22/35/40/55/60/65/70/75/80、铜币100m/200m/300m/400m/500m（后续档均500m）；最低强化门槛8、材料SN200086来自 `conf_Param.tsv`。
+- `GameDatabase.kt` 新增 `inheritEquipmentGrowth`：一个SQLite事务内校验目标/来源均为角色已穿戴装备且槽位不同，检查背包材料与1103余额，扣除材料/铜币，复制 `equip_grow` 源槽位账本到目标槽位、复制 `equip_random` 已确认属性（清空Pending、Rolls归零），更新目标 `role_equipment.refine_level`；任一失败回滚。
+- `GameTcpProtocolServer.kt` 新增37433处理：按来源装备强化等级查成本、调用原子事务、同步材料/铜币变化、刷新装备槽位，返回37434空包。element=true目前仍不迁移元素等级，遵循源代码现有边界，不伪造元素数据。
+- 新增 `EquipmentInheritanceCatalogTest.kt` 覆盖13档成本、门槛、铜币与无效等级；数据库事务的真实SQLite集成测试仍待补。
+- 代码提交序列：`5fb865a9`（原子继承DB事务）、`50ca5877`（继承成本表）、`efc44914`（37433 TCP）、`fdf301db`（nullable growth-entry修正）、`c2ca5299`（成本单元测试）。当前分支HEAD核验为 `c2ca529938e5a669cf5d4aa4c9e436d5970f9af3`；main未修改。
+- Actions 对当前HEAD：Android Test Server CI run `50664689868` 正在运行，协议合同检查已通过；Web注册回归测试进行中，全量单元测试和APK构建尚未开始。Build Android Test Server App run `50664689693` 处于pending。不得把queued/in_progress说成通过。
+- 仍未解决：基础装备属性压缩目录之前有GZIP测试失败；本轮没有修复该资源。37415/37422宝石合成缺少权威合成目标；元素继承账本缺失。37433尚待CI全量测试和真实数据库回滚测试验证。
