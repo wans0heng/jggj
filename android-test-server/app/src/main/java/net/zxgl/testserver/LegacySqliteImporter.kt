@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * One-time, transactional importer for the original ZxGame RoleDb schema.
@@ -13,7 +14,8 @@ import java.io.File
  * Existing target rows are never overwritten.
  */
 internal object LegacySqliteImporter {
-    private const val IMPORT_MARKER = "legacy_csharp_sqlite_v1"
+    private const val IMPORT_MARKER = "legacy_csharp_sqlite_v2_sha256"
+    private const val LEGACY_COUNT_MARKER = "legacy_csharp_sqlite_v1"
 
     data class Result(
         val importedRoles: Int,
@@ -41,19 +43,22 @@ internal object LegacySqliteImporter {
             require(tableExists(source, "role_bag")) { "Legacy role_bag table is missing" }
             require(tableExists(source, "role_currency")) { "Legacy role_currency table is missing" }
 
-            // The original project contains multiple legitimate DB snapshots (Debug, Release,
-            // publish). Do not silently treat a different snapshot as an already-completed import.
-            val expectedSourceCounts = listOf(
-                "roles" to source.countRows("roles"),
-                "inventory" to source.countRows("role_bag", "role_id IN (SELECT id FROM roles)"),
-                "currency" to source.countRows("role_currency", "role_id IN (SELECT id FROM roles)")
-            ).joinToString(";") { (name, count) -> "$name=$count" }
+            // Debug, Release and publish databases can have equal row counts but different
+            // player state. Fingerprint every source table consumed by this importer, not just counts.
+            val sourceFingerprint = sourceFingerprint(source)
+            val oldCountOnlyMarker = target.rawQuery(
+                "SELECT value FROM server_data WHERE data_key = ? LIMIT 1",
+                arrayOf(LEGACY_COUNT_MARKER)
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            check(oldCountOnlyMarker == null) {
+                "This database was imported with a count-only marker; its source snapshot cannot be verified safely"
+            }
             val priorMarker = target.rawQuery(
                 "SELECT value FROM server_data WHERE data_key = ? LIMIT 1",
                 arrayOf(IMPORT_MARKER)
             ).use { if (it.moveToFirst()) it.getString(0) else null }
             if (priorMarker != null) {
-                check(priorMarker == expectedSourceCounts) {
+                check(priorMarker == sourceFingerprint) {
                     "A different legacy database snapshot was already imported; refusing to skip or merge it"
                 }
                 target.setTransactionSuccessful()
@@ -176,7 +181,7 @@ internal object LegacySqliteImporter {
 
             val marker = ContentValues().apply {
                 put("data_key", IMPORT_MARKER)
-                put("value", expectedSourceCounts)
+                put("value", sourceFingerprint)
                 put("updated_at", nowMillis)
             }
             target.insertOrThrow("server_data", null, marker)
@@ -288,6 +293,49 @@ internal object LegacySqliteImporter {
                 target.insertOrThrow("server_data", null, v)
             }
         }
+    }
+
+    private fun sourceFingerprint(source: SQLiteDatabase): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val tables = listOf(
+            "roles", "role_bag", "role_currency", "role_data", "role_quest",
+            "role_equip", "role_magic", "role_shop_limit", "role_delete",
+            "giftcodes", "server_data"
+        )
+        fun update(value: String) {
+            digest.update(value.toByteArray(Charsets.UTF_8))
+            digest.update(0)
+        }
+        tables.forEach { table ->
+            update(table)
+            if (!tableExists(source, table)) {
+                update("<missing>")
+                return@forEach
+            }
+            source.rawQuery("SELECT * FROM `$table`", null).use { cursor ->
+                cursor.columnNames.forEach(::update)
+                val rows = ArrayList<String>()
+                while (cursor.moveToNext()) {
+                    val row = StringBuilder()
+                    for (index in 0 until cursor.columnCount) {
+                        val value = when (cursor.getType(index)) {
+                            Cursor.FIELD_TYPE_NULL -> "<null>"
+                            Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index).toString()
+                            Cursor.FIELD_TYPE_FLOAT -> java.lang.Double.toHexString(cursor.getDouble(index))
+                            Cursor.FIELD_TYPE_STRING -> cursor.getString(index) ?: ""
+                            Cursor.FIELD_TYPE_BLOB -> java.util.Base64.getEncoder().encodeToString(cursor.getBlob(index))
+                            else -> throw IllegalStateException("Unsupported SQLite value type")
+                        }
+                        row.append(value.length).append(':').append(value).append('|')
+                    }
+                    rows.add(row.toString())
+                }
+                // Sort row encodings so harmless SQLite row-order differences do not alter the digest.
+                rows.sort()
+                rows.forEach(::update)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
     }
 
     private fun SQLiteDatabase.countRows(table: String, where: String? = null): Int {

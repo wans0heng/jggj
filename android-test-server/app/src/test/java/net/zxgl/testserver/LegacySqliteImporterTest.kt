@@ -127,6 +127,21 @@ class LegacySqliteImporterTest {
         })
     }
 
+    @Test fun equalRowCountsWithChangedPlayerDataAreNotMistakenForTheSameSnapshot() {
+        LegacySqliteImporter.import(source, target.writableDatabase, 3000L)
+        // Keep every table count unchanged while changing a value that is imported into roles.
+        source.execSQL("UPDATE roles SET name='DifferentHero' WHERE id=7")
+        try {
+            LegacySqliteImporter.import(source, target.writableDatabase, 4000L)
+            fail("A same-count but different source snapshot must not be silently skipped")
+        } catch (_: IllegalStateException) {
+            // Content fingerprint mismatch rejects the second snapshot.
+        }
+        assertEquals(1, target.readableDatabase.rawQuery("SELECT COUNT(*) FROM roles", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+    }
+
     @Test fun conflictingLegacyInventoryRollsBackImportInsteadOfSilentlyDroppingRows() {
         val db = target.writableDatabase
         db.execSQL("INSERT INTO accounts(account_id,client_uid,created_at,last_login_at) VALUES(1,'legacy-account',1000,2000)")
@@ -143,7 +158,7 @@ class LegacySqliteImporterTest {
         assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM role_position WHERE role_id=7", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM server_data WHERE data_key='legacy_csharp_sqlite_v1'", null).use {
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM server_data WHERE data_key='legacy_csharp_sqlite_v2_sha256'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(1, db.rawQuery("SELECT item_count FROM role_inventory WHERE role_id=7 AND item_id=9001", null).use {
