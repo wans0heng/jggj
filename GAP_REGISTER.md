@@ -1779,3 +1779,14 @@
 
 
 - **31107 挑战塔查询补充**：新增从 `conf_TowerTrialDays.tsv` 最后一行提取的总层数上限（800），并接入 `role_data(challenge_tower)`。31107 返回历史最高层与今日最高层，按配置上限clamp；跨日重置今日层数、保留历史最高层。原版尚未证实挑战塔推进/通关上报触发点，因此当前账本默认0层，不自行伪造进度。
+
+
+## 2026-12-21：个人首领信息与扫荡协议移植
+
+- **32301 → 32302**：新增从原版 `conf_BossSolo.tsv` 提取的15条个人首领配置，并从 `conf_GameDaily(sn=12)` 读取每日总次数5；查询回包包含每日上限/已用次数，以及15条副本剩余次数、历史通关、今日通关和历史时间。
+- **32303 → 32304**：按原版 `BossPersonal.cs` 实现副本SN、角色等级、单副本剩余次数、每日总次数校验；成功后扣减对应次数、更新Passed/TodayPassed/HistoryTime，并回传奖励条目。奖励严格从 `conf_Award.sureIGroupId` 与 `conf_AwardFix` 提取，本批15条首领配置只包含6条固定货币奖励。
+- **防重复与原子性**：新增 `GameDatabase.commitRoleDataAndCurrencyDeltas`，在同一个SQLite事务中写入 `role_data(boss_solo)` 与货币增量；成功提交后才推送货币刷新和32304成功回包。避免先发奖后账本保存失败导致重复扫荡。
+- **新增资源**：`boss_solo.tsv`（15条）、`boss_solo_daily.tsv`（每日上限）、`boss_solo_awards.tsv`（6条固定奖励）。全部来自上传源码包原始配置。
+- **静态回归门禁**：`.github/scripts/check_protocol_contract.py` 增加副本/个人首领协议注册与配置行数断言。
+- **纠正先前记录**：`data/dungeons.tsv` 实际为29条数据（不是28条）；31113当前已读取真实 `boss_solo` 的Times/Passed/TodayPassed/HistoryTime，不再是“通过状态暂回false”。
+- **验证边界**：最近一次完整CI与APK构建（run 50679168121 / 50679168152）对应更早的提交 `240bbfbb`，两者均成功；本轮后续代码提交由GitHub连接器写入，尚未看到新CI运行记录，因此32301/32303与新增静态检查仍待新构建验证。不能把旧APK当作包含本轮新增功能的版本。
