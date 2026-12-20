@@ -2,37 +2,74 @@ package net.zxgl.testserver
 
 import android.content.Context
 
-/** Equipment combat bonuses sourced from client configuration minimum values. */
+/** Equipment bonuses follow the source Equip.cs mapping and source config values. */
 internal object EquipmentAttributeCatalog {
-    @Volatile private var loaded = false
-    private val byItemSn = mutableMapOf<Int, Map<Int, Float>>()
+    private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
+    private val sourceToPanelKey = mapOf(11 to 10, 711 to 710, 71 to 70, 91 to 90, 111 to 110, 121 to 120)
+    @Volatile private var loadedKey: String? = null
+    @Volatile private var byItemSn: Map<Int, Map<Int, Float>>? = null
 
-    @Synchronized private fun load(context: Context) {
-        if (loaded) return
-        context.applicationContext.assets.open("data/equipment_attributes.tsv")
-            .bufferedReader(Charsets.UTF_8).useLines { lines ->
+    @Synchronized private fun load(context: Context): Map<Int, Map<Int, Float>> {
+        val source = ResourceCatalog.findFile(context, SOURCE_PATH)
+        val key = source?.canonicalPath ?: "apk:equipment_attributes.tsv"
+        byItemSn?.takeIf { loadedKey == key }?.let { return it }
+        val parsed = if (source != null) {
+            source.bufferedReader(Charsets.UTF_8).use { parseEquipmentConfig(it.readText()) }
+        } else {
+            val result = linkedMapOf<Int, Map<Int, Float>>()
+            context.applicationContext.assets.open("data/equipment_attributes.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
                 lines.drop(1).forEach { line ->
                     val f = line.split('\t')
                     if (f.size >= 3) {
                         val sn = f[0].toIntOrNull() ?: return@forEach
-                        val key = f[1].toIntOrNull() ?: return@forEach
+                        val panelKey = f[1].toIntOrNull() ?: return@forEach
                         val value = f[2].toFloatOrNull() ?: return@forEach
-                        val old = byItemSn[sn].orEmpty()
-                        byItemSn[sn] = old + (key to ((old[key] ?: 0f) + value))
+                        result[sn] = result[sn].orEmpty() + (panelKey to ((result[sn]?.get(panelKey) ?: 0f) + value))
                     }
                 }
             }
-        loaded = true
+            result
+        }
+        loadedKey = key
+        byItemSn = parsed
+        return parsed
     }
 
-    fun bonus(context: Context, equipped: List<GameDatabase.EquippedItem>): Map<Int, Float> {
-        load(context)
+    fun bonus(context: Context, equipped: List<GameDatabase.EquippedItem>): Map<Int, Float> =
+        bonusFor(equipped.map { it.itemSn }, load(context))
+
+    internal fun bonusFor(itemSns: List<Int>, catalog: Map<Int, Map<Int, Float>>): Map<Int, Float> {
         val result = mutableMapOf<Int, Float>()
-        equipped.forEach { item ->
-            byItemSn[item.itemSn].orEmpty().forEach { (key, value) ->
-                result[key] = (result[key] ?: 0f) + value
-            }
+        itemSns.forEach { sn -> catalog[sn].orEmpty().forEach { (key, value) -> result[key] = (result[key] ?: 0f) + value } }
+        return result
+    }
+
+    /** Mirrors original EquipAttrIndex + EQUIP_PANEL_KEY: min section value, confirmed keys only. */
+    internal fun parseEquipmentConfig(text: String): Map<Int, Map<Int, Float>> {
+        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+        require(lines.isNotEmpty()) { "Equipment config is empty" }
+        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
+        val snIndex = header.indexOf("sn").also { require(it >= 0) }
+        val keyIndex = header.indexOf("baseAttr").also { require(it >= 0) }
+        val valueIndex = header.indexOf("baseAttrSectionMin").also { require(it >= 0) }
+        val result = linkedMapOf<Int, Map<Int, Float>>()
+        lines.drop(1).forEachIndexed { index, line ->
+            val fields = line.split('\t')
+            val sn = fields.getOrNull(snIndex)?.trim()?.toIntOrNull() ?: error("Invalid equipment SN at row ${index + 2}")
+            val keys = parseIntArray(fields.getOrNull(keyIndex)?.trim() ?: error("Missing baseAttr at row ${index + 2}"))
+            val values = parseIntArray(fields.getOrNull(valueIndex)?.trim() ?: error("Missing baseAttrSectionMin at row ${index + 2}"))
+            require(keys.size == values.size) { "Equipment attribute arrays mismatch at row ${index + 2}" }
+            val mapped = linkedMapOf<Int, Float>()
+            keys.zip(values).forEach { (sourceKey, value) -> sourceToPanelKey[sourceKey]?.let { panelKey -> mapped[panelKey] = (mapped[panelKey] ?: 0f) + value.toFloat() } }
+            if (sn > 0) result[sn] = mapped
         }
         return result
+    }
+
+    private fun parseIntArray(raw: String): List<Int> {
+        require(raw.startsWith("[") && raw.endsWith("]")) { "Expected integer array: $raw" }
+        val body = raw.substring(1, raw.length - 1).trim()
+        if (body.isEmpty()) return emptyList()
+        return body.split(',').map { it.trim().toInt() }
     }
 }
