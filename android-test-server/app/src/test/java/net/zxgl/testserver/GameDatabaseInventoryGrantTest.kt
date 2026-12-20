@@ -185,7 +185,7 @@ class GameDatabaseInventoryGrantTest {
 
         assertNotNull(changes)
         assertEquals("all reward units must be persisted", 16, itemCount(role, 203479))
-        assertEquals("existing stack plus two new stacks", 3, database.listInventory(role).size)
+        assertEquals("existing stack plus three new stacks", 4, database.listInventory(role).size)
         assertEquals(listOf(5, 5, 5, 1).sorted(), database.listInventory(role).map { it.count }.sorted())
         assertEquals(3, changes!!.size)
         assertFalse(changes.first().created)
