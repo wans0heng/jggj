@@ -4723,7 +4723,11 @@ class GameTcpProtocolServer(
      * the PK line number, so isPkLine is intentionally not fabricated here.
      */
     private fun scQuerySceneSubLine(sceneSn: Int, page: Int = 0, pageSize: Int = 15): ByteArray {
-        val lineCount = if (sceneSn in 301..306) 15 else 1
+        val lineCount = mapOf(
+            300 to 15, 301 to 15, 302 to 15, 303 to 15, 304 to 15, 305 to 15, 306 to 15,
+            307 to 3, 308 to 15, 309 to 15, 310 to 15, 311 to 15,
+            316 to 15, 317 to 15, 318 to 15, 319 to 15
+        )[sceneSn] ?: 1
         val start = (page * pageSize).coerceIn(0, lineCount)
         val lines = (start until minOf(lineCount, start + pageSize)).toList()
         return Proto.message {
@@ -4750,7 +4754,7 @@ class GameTcpProtocolServer(
     /** DSceneSummary: load enum uses LIGHT_LOAD=1; BUSY/FULL thresholds follow configured roleLimit=500. */
     private fun sceneSummary(lineNum: Int = 1, onlineCount: Int = 1, isPkLine: Boolean = false): ByteArray = Proto.message {
         int32(1, lineNum)
-        int32(2, if (onlineCount >= 500) 3 else if (onlineCount >= 100) 2 else 1)
+        int32(2, if (onlineCount >= 500) 3 else 1)
         if (isPkLine) bool(3, true)
     }
 
