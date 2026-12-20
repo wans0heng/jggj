@@ -3,6 +3,8 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 android {
+    // Keep packaged TSV data assets uncompressed for direct AssetManager reads.
+    androidResources { noCompress 'tsv' }
     buildFeatures { buildConfig true }
     namespace 'net.zxgl.testserver'
     compileSdk 35

@@ -1683,3 +1683,11 @@
 
 
 - **追加核验**：旧 `equipment_attributes.bin.gz.b64` 实际执行解压时报 `BadGzipFile: CRC check failed`；因此该历史文件不可用于生成当前APK资源。GitHub诊断运行 `50672448926` 已证实此错误。完整规范TSV仍以从原始 `conf_Equipment.tsv` 计算得到的本地文件为准（SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`）。
+
+
+## 2026-12-21：APK内TSV资源保持非压缩
+
+- 重新核验分支基线：85b74e9fbd415b165a9cfd1f598eb87a18a9b6d9；`main`保持`80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+- 在 `android-test-server/app/build.gradle` 的 Android 资源配置中增加 `androidResources { noCompress 'tsv' }`，使最终APK中的TSV资产按原始字节存储，便于AssetManager直接读取并进行SHA/行数核验。
+- 该改动只解决打包压缩策略；完整 `assets/data/equipment_attributes.tsv`（16,693个装备SN、17,756条属性记录）尚未写入仓库，因此不得将GAP-020标记为完成，也不能据此宣称APK已有完整属性资源。
+- 当前源码包重新扫描：7,044 entries / 6,730 files，ZIP CRC通过；C# 2,176、TSV 4,131、DB 5、LOG 27。
