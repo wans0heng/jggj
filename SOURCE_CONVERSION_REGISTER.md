@@ -451,3 +451,15 @@ GitHub 分支：server-0.5.17-protocol-repair
 
 
 - 数据快照差异补充：`conf_ItemCompose.tsv`在本轮选定的`ZxGame/bin/Debug/net8.0/data/all_conf`中是5条药品升级配方；`EquipRandom.cs`中“0行”是该C#实现的注释/运行时预期，与此份打包数据存在差异。已按功能内容核对，5条均不是宝石合成目标，因此不改变37415/37422缺少宝石升级目标的结论。
+
+
+## 2026-12-20：Item/ItemOps/ItemExchange/Shop 与全量资产复核（本轮）
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：7044个ZIP条目、6730个文件；`testzip()`无损坏；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。原始文件 `ZxGame/Item.cs`、`ItemOps.cs`、`ItemExchange.cs`、`Shop.cs`均重新读取。
+- 协议对照：`Item.cs::HandleItemUse` 的30002物品使用在Kotlin有专用分支；`ItemOps.cs::HandleItemOps` 的30040生产在当前 `GameTcpProtocolServer.kt` 未发现处理分支；`ItemExchange.cs::HandleItemExchange` 的40301、40303、40371、40373在Kotlin未发现专用分支。不得把Item使用已实现误算成生产/兑换已实现。
+- `Shop.cs` 对照：Kotlin已有30361普通购买、30343 NPC出售、30336赎回、30353出售记录处理分支；这只代表这些消息有业务入口，不代表整个Shop.cs所有交易、货币兑换、摆摊、拍卖协议均已迁移。购买/NPC交易的配置完整度与原版语义仍需逐项核对。
+- 物品源表 `ZxGame/data/items.tsv`：2991条数据、9列、140507 bytes、SHA-256 `41272c2b83dcd79781349447a7552d40a0314920914f7b58ed39e8ec33c976ad`；本轮本地确定性gzip输出SHA-256 `082ae6b049d9bbff0a42f9e66ea3071eb7b6a5726b77f08669dd4042dcbdedab`。源数据已验证可压缩/回读，但本轮未将该资产提交到GitHub，不能声称已打包进APK。
+- 装备源表 `ZxGame/data/equipment.tsv`：6108条数据、7列、128802 bytes、SHA-256 `b20f6f2ca9a49d0343454c859758cc1f634121d8063b97624c9c9da2d8762527`。原始 `conf_Equipment.tsv` 为20068条、82列；按 `Equip.cs::EquipCombatBonus` 实际使用的 `baseAttr` 与 `baseAttrSectionMin`，只提取已证实key 11/711/71/91/111/121，并将面板key按C#注释规则减1，不扩展未证实属性。与6108条装备SN交集后得到5634条属性记录、覆盖5629个装备SN；该属性投影本轮仅在隔离环境生成，尚未提交/入APK。
+- Kotlin资产加载缺口：`ItemRecoveryCatalog.kt` 已有读取 `items_full.tsv.gz.b64` 的路径和2991行校验，但当前分支树中没有该资产；`EquipmentCatalog.kt` 仍直接读取 `data/equipment.tsv`，`EquipmentAttributeCatalog.kt` 读取现有小型 `equipment_attributes.tsv`。因此解析器存在不等于完整资源已部署。
+- 交易转换缺口：30040需要导入 `conf_ProduceItem`（Debug配置2072条）及完整物品目录；40303需 `conf_ItemExchangeAward`、`conf_AwardFix` 和原子材料/限次/发奖事务；40371需 `conf_DayDirectBuy`、`conf_AwardFix` 和原子限次/发奖；40301/40373查询也需配置与角色账本。当前没有提交这些handler或事务实现。
+- 本轮仅完成源码/资源核对和缺口登记；未创建代码提交、未上传上述资源、未触发新Actions、未生成新APK。当前分支HEAD仍为 `0daa82a61dba2411048c84a885dc792ada5f8903`，该HEAD既有CI与APK构建success不能作为本轮资源或业务迁移的验证证据。

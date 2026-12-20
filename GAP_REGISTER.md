@@ -985,3 +985,13 @@
 - 当前Kotlin分支确认存在`ShopGoodsCatalog`、`ItemRecoveryCatalog`、`ItemEffectCatalog`、`EquipmentCatalog`等数据读取组件；但`GameTcpProtocolServer.kt`未发现30040、40301/40303/40371/40373、37408/37411/37413、37415/37422/37426/37428/37429/37431/37433、35520/35522/37417/37419等对应专用分支。须按配置完整度与数据库事务支持逐项转换。
 - 本轮已实现37404装备分解首版并加入事务/缺少回收配置保护；CI `50569014402` success，签名APK构建 `50569014380` success。当前APK并未因此获得完整物品/装备资源，后续须逐批接入并做行数/唯一SN校验。
 - 注意：本轮尝试生成全量物品压缩资产时，校验发现上传内容不匹配，已立即删除错误资产；仓库当前不保留该无效文件，不计为完成。
+
+## 2026-12-20 本轮专项复核：物品生产、兑换与完整资源
+
+- 本轮重新读取ZIP并检查CRC：7044条目、6730个文件，SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- `Item.cs::HandleItemUse(30002)`：Kotlin已有专用处理分支，但当前完整2991条items源表尚未进入Android assets；`ItemRecoveryCatalog`的full-source加载路径不能代替实际资源。
+- `ItemOps.cs::HandleItemOps(30040)`：Kotlin无专用handler。待迁移真实配方、等级校验、材料扣除、产物堆叠校验和发奖；需要数据库单事务覆盖材料扣除与产物发放，并做失败回滚/并发测试。
+- `ItemExchange.cs::HandleItemExchange`：40301/40303/40371/40373均无Kotlin专用handler。兑换与直购配置、次数账本和奖励发放均未形成原子事务；原C#现有顺序也存在失败窗口，Kotlin不得照搬。
+- `Shop.cs`：30361、30343、30336、30353在Kotlin已有对应处理入口；仍需完整配置覆盖和交易事务测试，不能据此关闭Shop域整体缺口。
+- 资源目标：items.tsv 2991行（源SHA-256 `41272c2b83dcd79781349447a7552d40a0314920914f7b58ed39e8ec33c976ad`）；equipment.tsv 6108行（源SHA-256 `b20f6f2ca9a49d0343454c859758cc1f634121d8063b97624c9c9da2d8762527`）；装备属性仅导入C#已证实映射的六个baseAttr key。本轮生成了本地校验数据，但未提交到APK，相关缺口继续开放。
+- 本轮未产生代码提交或新Actions结果。不得将当前分支既有CI成功标为本轮完成。
