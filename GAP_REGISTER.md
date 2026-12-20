@@ -1208,3 +1208,11 @@
 - `ItemExchange.cs` 的 `ShGrant` 对1100..1199走货币，其余奖励直接调用 `GiveItem`。因此之前Kotlin对无conf_Item/ShopGoods叠加配置的奖励全部拒绝，反而偏离了原版私服的真实行为。
 - 提交 `4e39d34` 后续修正：`ItemExchangeCatalog.resolveGrants` 对缺失物品定义采用原版精确回退 `quality=0, overlap=999`；有conf_Item/ShopGoods配置的仍优先使用真实品质和叠加上限。新增测试覆盖未知SN回退和已配置SN精确值。
 - 该修正是对原版代码行为的复刻，不是任意猜测999；但仍需客户端实际背包显示与领取联调，尤其确认未知SN是否均由客户端通用物品视图承接。
+
+
+## 2026-12-20：ItemExchange fallback规则的过时测试修正
+
+- CI run `50619934617` 在协议契约与Web注册回归通过后，完整单元测试276项中有1项失败：`ItemExchangeCatalogTest.resolvesCurrencyRewardsAndRequiresVerifiedItemStackLimits`。
+- 失败断言仍要求缺少物品配置/品质时拒绝发奖，与`State.cs::GiveItem` 已确认的原版默认行为（quality=0、overlap=999）冲突；实现本身按原版回退，测试预期过时。
+- 修正测试：无物品配置时断言回退为quality 0/overlap 999；有overlap但无品质配置时断言quality 0并保留overlap；不存在AwardFix组仍断言拒绝。未放宽支付校验或缺失奖励组校验。
+- 本次只更新测试与差异登记，不更改运行时代码。等待修复提交后的完整CI复验；上一轮签名APK虽已发布，但CI失败，因此不得将该构建作为通过完整测试的版本。

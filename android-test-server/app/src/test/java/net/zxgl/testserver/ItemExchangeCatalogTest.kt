@@ -21,7 +21,7 @@ class ItemExchangeCatalogTest {
         assertEquals(listOf(1, 2), row.limitNums)
     }
 
-    @Test fun resolvesCurrencyRewardsAndRequiresVerifiedItemStackLimits() {
+    @Test fun resolvesCurrencyRewardsAndUsesOriginalFallbackForUnknownItems() {
         val awards = mapOf(77 to listOf(
             AwardFixEntry(77, 1103, 50),
             AwardFixEntry(77, 2001, 3)
@@ -31,7 +31,12 @@ class ItemExchangeCatalogTest {
         )!!
         assertEquals(GameDatabase.ItemExchangeGrant(1103, 50, 0, 1), resolved[0])
         assertEquals(GameDatabase.ItemExchangeGrant(2001, 3, 4, 20), resolved[1])
-        assertNull(ItemExchangeCatalog.resolveGrants(77, awards, emptyMap(), emptyMap()))
+        assertEquals(listOf(
+            GameDatabase.ItemExchangeGrant(1103, 50, 0, 1),
+            GameDatabase.ItemExchangeGrant(2001, 3, 0, 999)
+        ), ItemExchangeCatalog.resolveGrants(77, awards, emptyMap(), emptyMap()))
+        assertEquals(listOf(GameDatabase.ItemExchangeGrant(2001, 3, 0, 20)),
+            ItemExchangeCatalog.resolveGrants(77, awards, mapOf(2001 to 20), emptyMap()))
         assertNull(ItemExchangeCatalog.resolveGrants(78, awards, mapOf(2001 to 20), emptyMap()))
     }
 
