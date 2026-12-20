@@ -434,3 +434,17 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `ZxGame/Item.cs::HandleItemUse`：30002按物品实例ID查找背包、扣数量、读取`GameConf.GetItem(sn).HpHeal`回血、回30003并存档。Kotlin `GameTcpProtocolServer.kt`已有对应HP恢复路径，但当前资产`item_hp_heal.tsv`只有11条正数回血规则，完整2991条items表尚未打包。
 - 原始Debug数据表行数：`equipment.tsv`6108、`items.tsv`2991、`equip_refine.tsv`3520、`equip_slot.tsv`6400。当前APK中的`equipment.tsv`192条、`equipment_attributes.tsv`20条；回收目录仍是子集。
 - 状态：Equip穿脱和Item回血为partial/已有专用handler；EquipGrow与EquipRandom运行时业务为not-started；全量配置资产导入为partial。该登记不代表本轮已完成资源上传或新业务代码提交。
+
+
+## 2026-12-20：Item / Shop / Production / Gem handler全量盘点
+
+- 本轮重新扫描ZIP（SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044 entries、2176 C# files、CRC 0 errors），仅以`ZxGame/bin/Debug/net8.0/data`数据快照计数。
+- `ZxGame/Item.cs::HandleItemUse`：30002按物品实例ID扣背包，读取items.tsv的hp_heal列回复HP并回30003；Kotlin有对应逻辑，但当前APK仅`item_hp_heal.tsv`小型投影，尚未导入2991行items.tsv。
+- `ZxGame/ItemOps.cs`：30040生产使用`conf_ProduceItem`校验角色等级、材料、产物是否为conf_Item真实物品和堆叠上限，再扣材料/发产物；该handler在Kotlin当前协议分发中未找到对应分支。仓库/安全锁类消息不能与物品生产混为一谈。
+- `ZxGame/ItemExchange.cs`：40301兑换查询、40303兑换、40373直购查询、40371直购领取；依赖`conf_ItemExchangeAward`及其直购配置、`conf_AwardFix`奖励组和角色限次账本。Kotlin未发现对应专用分支。
+- `ZxGame/Shop.cs`与`NpcShop.cs`：30336赎回、30353出售记录、30343 NPC出售、30361商店购买及其他商店协议；`conf_ShopGoods`444行，轻量`shop_goods.tsv`279行。Kotlin已有`ShopGoodsCatalog`只覆盖轻量子表，不能视为完整Shop.cs迁移。
+- `ZxGame/EquipGrow.cs`：37408强化、37411镶嵌、37413拆宝石、37404分解、37406历史。37404已在Kotlin实现首版事务流程并有测试；其余仍未转换。
+- `ZxGame/EquipRandom.cs`：37415/37422宝石合成、37424方案切换、37426查询随机属性、37428初始化、37429重铸、37431确认、37433继承。当前配置数据中`conf_EquipmentRockN`只有1行，`conf_ItemCompose`只有5行，必须严格遵循真实可用配置边界。
+- `ZxGame/FashionGem.cs`：35520/35522时装宝石镶嵌拆除、37417/37419装备元素附加/摘除；依赖`conf_EquipmentElementN`1120行、`conf_EquipmentElementAttrN`920行等配置，Kotlin尚无对应专用分发。
+- 关键资源计数：`conf_Item`17344、`conf_ProduceItem`2072、`conf_ItemExchangeAward`737、`conf_ShopGoods`444、`conf_Equipment`20068、`conf_EquipmentRefineN`9600、`conf_EquipmentSlotN`6400、`conf_EquipmentInheritance`33、`conf_EquipmentAttribute`72、`conf_EquipmentAttributeSet`24。
+- 状态判定：物品使用=partial；装备分解=首版已转换；物品生产/兑换/直购、完整商店交易、装备强化/宝石、随机属性、装备继承、时装宝石/元素属性=not-started或partial（以对应协议为准）。后续以完整配置和可回滚事务为门槛，按协议逐项实现。
