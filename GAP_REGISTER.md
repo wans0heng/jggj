@@ -1223,3 +1223,12 @@
 - 该断言只期待普通物品2001，却遗漏同一AwardFix组中的货币奖励1103。实现按AwardFix原始行顺序返回完整奖励组，包含1103货币和2001物品；不应在测试中丢弃货币奖励。
 - 已将断言改为同时期待 `ItemExchangeGrant(1103,50,0,1)` 与 `ItemExchangeGrant(2001,3,0,20)`。本次仅修正测试预期，运行时代码不变；需要新CI完整复验。
 - 对应签名APK run `50620315507` 成功并更新 `testserver-v0.5.39` release资产，但它在测试CI失败前独立构建，不能作为本次完整CI通过的证明。
+
+
+## 2026-12-20：ItemExchange修复后完整CI与签名APK全部通过
+- 修复提交：`192ae794a2d5ef9db803a30f9a8fc5f2dcdf0b19`，只改测试断言与差异登记；将同一AwardFix组的货币奖励1103与普通物品2001都纳入预期结果。
+- CI run `50620703732`：success。协议契约回归、Web注册回归、完整单元测试、Debug APK构建、APK工件上传全部通过。
+- 签名APK run `50620703684`：success。发布资产已更新到 `testserver-v0.5.39`。
+- APK资产：`zx.server0.5.39.apk`，1,581,514 bytes，GitHub release API digest `sha256:f71710fd86d9e7b651a0a9313502b4b389fe67811dcbd2f05b8c8ac20a8b595c`。
+- Debug CI artifact：`zx-server-627.zip`，artifact ID `17363514992`；artifact ZIP SHA-256 `ae03efddf807341d4d9e8b76f6202506cbc743a269329f0f8e29755be55b00b3`。
+- 该成功仅证明当前代码测试与构建通过，不代表30040生产配方资源已进入APK。当前仓库仍缺完整 `conf_ProduceItem.tsv.gz.b64`；`produce_products.tsv.gz.b64` 需要完成全量解压校验。生产系统仍未闭环。
