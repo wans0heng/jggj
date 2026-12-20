@@ -1143,3 +1143,12 @@
 - 最新 handler 提交 `e81fdb515012db11b910f80ac31a9b5e99fde049`；支付守卫提交 `62136dedb2fa0756229d78eda52a8ddb3af0dd37`。e81fdb 对应的 CI run `50617332160` 和 APK run `50617332141` 已启动；守卫提交尚未得到对应构建结果。
 - 阻塞项：`android-test-server/app/src/main/assets/data/` 目前没有三份 ItemExchange 运行时资源，故 loadExchanges/loadDirectBuys/loadAwards 会失败，handler 只返回空查询/拒绝执行。原始 ZIP 的配置已核对，包含 737 条兑换、193 条直购、9299 条 AwardFix；另有 777 行相关 AwardFix 投影，但 8 个兑换奖励组源表缺失。必须将真实配置资产入仓并对缺失组明确禁用后，才能做客户端联调。
 - 当前结论：协议分发和业务入口已接线；不是“玩法完成”，也不是“当前 APK 已具备可用兑换功能”。
+
+## 2026-12-20：C# 角色账本大小写兼容修正
+
+- C# `RoleState<T>` 序列化字段保持 PascalCase；Kotlin 事务现将计数存储为 `Times`、`Buys`，同时读取旧版小写 `times`、`buys` 数据并在写入时规范化。
+- 40301/40303/40371/40373 handler 同时兼容新旧账本键名。
+- 兑换奖励加载改为独立的 `conf_AwardFix_ItemExchange.tsv.gz.b64` 资源，严格要求筛选投影 777 行；全量 9299 行 `parseAwards` 默认解析器和既有源数据测试保持不变。
+- 测试断言已更新为 PascalCase。提交：`03d43929ce6abb6029d70b9508c638471fb42980`。
+- CI run `50617636622` 与签名 APK run `50617636596` 正在验证此提交；最终结论待完成后记录。
+- 运行时阻塞仍在：`conf_ItemExchangeAward.tsv.gz.b64`（737行）、`conf_DayDirectBuy.tsv.gz.b64`（193行）、`conf_AwardFix_ItemExchange.tsv.gz.b64`（777行）尚未提交到 assets/data；本次代码已切换到第三个资源名，必须完成资源入仓后才能启用运行时目录加载。
