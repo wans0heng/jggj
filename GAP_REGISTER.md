@@ -68,7 +68,7 @@
 ### GAP-004 — 多场景、出生点、实体刷新与切场景
 - **C#依据**：`ZxGame/Scene.cs`、`SpawnData.cs`、`GameConf.cs`。
 - **Kotlin对应**：`GameTcpProtocolServer.kt`、`ResourceCatalog.kt`、场景数据 assets。
-- **现状**：scene 301 怪物生成、视野和共享状态已实现；CSTransfer(30366) 已接入并按 C# 返回 30367/60001(changeType=9)，但当前 Android 资源仍只有 scene_301 刷新表，因此处理器只放行 301。原始 C# conf_Scene 与 scene_302..306.tsv 已核实入口坐标和刷新记录，但 302..306 尚未打包进 Android assets；多场景切换仍未闭环。
+- **现状（2026-12-20复核）**：301–306 六个场景的全量怪物刷新表均已进入 Android assets；场景加载器按 manifest 校验完整行数，期望数量分别为465、458、522、435、383、425（合计2688）。`SceneMonsterSpawnAssetTest`覆盖六场景资产结构、唯一spawn ID及关键数值。最近旧测试预期已修正，CI run 50568146443 success。仍需持续核验进场切换、实体创建、视野广播和运行时重生的场景级闭环，不能仅凭资源测试关闭GAP-004。
 - **验收**：加载多个场景配置，切场景后实体、玩家位置、视野、AI和重生正确。
 
 ### GAP-005 — 移动协议完整语义
@@ -98,9 +98,11 @@
 - **验收**：统计原始表记录与导入记录一致；逐个 GoalType 建立调用来源和测试，不以配置已加载代表逻辑完成。
 
 ### GAP-009 — 装备/物品完整属性及使用效果
-- **C#依据**：`Equip.cs`、`Combat.cs`、物品使用处理源码（需按具体文件/方法补全）。
-- **Kotlin对应**：`EquipmentCatalog.kt`、`EquipmentAttributeCatalog.kt`、`ItemEffectCatalog.kt`、`GameTcpProtocolServer.kt`、`GameDatabase.kt`。
-- **现状**：穿脱、部分属性、HP/MP效果已有实现；完整属性key映射、装备限制、穿脱协议细节、所有物品UseType及异常/满包语义仍待逐项核验。
+- **C#依据**：`ZxGame/Equip.cs`、`EquipGrow.cs`、`EquipRandom.cs`、`Item.cs`、`GameConf.cs`；重点方法为`HandleEquip`、`HandleEquipGrow`、`HandleEquipRandom`、`HandleItemUse`。
+- **Kotlin对应**：`EquipmentCatalog.kt`、`EquipmentAttributeCatalog.kt`、`ItemEffectCatalog.kt`、`ItemRecoveryCatalog.kt`、`GameTcpProtocolServer.kt`、`GameDatabase.kt`。
+- **现状（本轮重新对照）**：Kotlin已接入穿戴/脱下、部分装备属性、NPC回收和按`items.tsv` hp_heal列恢复生命；当前APK资源仅含192条装备配置、20条装备属性映射、11条正数回血规则。原始`ZxGame/data/equipment.tsv`有6108条，`items.tsv`有2991条，`equip_refine.tsv`有3520条，`equip_slot.tsv`有6400条，当前完整数据尚未全部打包。
+- **明确未转换协议**：`EquipGrow.cs`中的37408精炼、37411镶嵌、37413拆宝石、37404分解、37406精炼历史；`EquipRandom.cs`中的37415/37422宝石合成、37426/37428/37429/37431随机属性、37433装备继承。当前Kotlin `GameTcpProtocolServer.kt`只有37402/37403穿脱专用分支，其余装备成长/随机属性请求尚未实现对应业务。
+- **物品边界**：C# `Item.cs::HandleItemUse`按物品实例ID扣除背包数量，当前确认的直接效果为`GameConf.GetItem(...).HpHeal`；Kotlin已对应实现HP恢复，但完整2991条items表未随APK打包，不能把11条回血投影说成全物品效果覆盖。
 - **验收**：按原始配置字段与 C# handler 建立逐类型矩阵，覆盖穿脱前后属性和存档恢复。
 
 ### GAP-010 — 击杀奖励链完整性
@@ -961,3 +963,12 @@
 - `6f67ff5ab3e44f8df790a4d4e60e9d5e5c89c263`：新增 `spawnIdsByScene` 实体成员索引；`SceneMonsterRuntime.snapshots(sceneSn)`只遍历目标场景的spawn ID，不再遍历所有场景entries后过滤；新增同场景/跨场景/未知场景快照测试。该提交CI run `50566633110` pending；签名APK run `50566633068` in_progress，尚未验证完成。
 - 六场景刷新点仍为：301=465/465、302=458/458、303=52/522、304=90/435、305=84/383、306=86/425；303–306缺1453条。必须保留301在六场景完整回归范围内。
 - 旧Combat普通击杀奖励的money/roleExp公式、Buff/等级差/世界等级因子、Party PickFlag原版算法仍无充分证据；不以宝箱/功能奖励逻辑代替普通Combat算法。
+
+
+## 2026-12-20：装备/道具资源与业务handler专项复核
+
+- 本轮重新扫描原始`/mnt/data/源码.zip`：7044个ZIP条目、2176个C#文件，CRC全通过；SHA-256为`d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。
+- 原始服务端Debug数据目录核对：`equipment.tsv`6108行数据、`items.tsv`2991行、`equip_refine.tsv`3520行、`equip_slot.tsv`6400行。当前APK对应资产分别只有192、11条正数回血投影等有限子集；完整表尚未打包。
+- 重新逐段读取`EquipGrow.cs`、`EquipRandom.cs`、`Equip.cs`、`Item.cs`。原始C#已提供装备精炼/镶嵌/拆宝石/分解/历史、随机属性重铸与确认、继承等专用handler；Kotlin当前仅有穿脱装备专用handler，装备成长与随机属性协议仍属缺口。不得将C#注释中的设计说明当作实际成功实现，后续需按方法执行路径逐项转换。
+- CI run `50568146443` completed/success，修正全地图刷新测试后的完整单元测试与Debug APK构建通过。
+- 当前工作重点：优先补齐完整装备/物品配置资产，再按原始handler顺序转换37404分解、37408精炼、37411镶嵌等有完整配置与数据库依据的功能；随机属性、继承和宝石合成须先核验原始配置缺行/自环边界，不得伪造成功结果。
