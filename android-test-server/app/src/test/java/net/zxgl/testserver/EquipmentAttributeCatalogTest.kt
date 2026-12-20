@@ -61,7 +61,7 @@ class EquipmentAttributeCatalogTest {
     @Test fun uncompressedTsvParserRejectsDuplicateEquipmentPanelPairs() {
         val error = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             EquipmentAttributeCatalog.parseFlatEquipmentAttributes(
-                "# item_sn\\tpanel_key\\tbonus\\n1001\\t90\\t10\\n1001\\t90\\t20\\n"
+                "# item_sn\tpanel_key\tbonus\n1001\t90\t10\n1001\t90\t20\n"
             )
         }
         assertTrue(error.message!!.contains("Duplicate equipment attribute pair"))
@@ -69,7 +69,7 @@ class EquipmentAttributeCatalogTest {
 
     @Test fun uncompressedTsvParserAllowsDifferentPanelKeysForOneEquipment() {
         val parsed = EquipmentAttributeCatalog.parseFlatEquipmentAttributes(
-            "# item_sn\\tpanel_key\\tbonus\\n1001\\t90\\t10\\n1001\\t70\\t5\\n"
+            "# item_sn\tpanel_key\tbonus\n1001\t90\t10\n1001\t70\t5\n"
         )
         assertEquals(mapOf(90 to 10f, 70 to 5f), parsed[1001])
     }
