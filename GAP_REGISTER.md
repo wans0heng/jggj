@@ -44,7 +44,7 @@
 | GAP-016 | 跨设备网络连接与部署配置 | 暂缓 | P2 |
 | GAP-017 | 真实客户端安装、登录、选区、建角、进场景端到端验收 | 待验证 | P0 |
 | GAP-018 | 原始 ZxGame 逐文件迁移覆盖清册 | 进行中 | P1 |
-| GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 已关闭（CI + APK ZIP验收） | P1 |
+| GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 已关闭（CI + APK ZIP验收） | P1 |\n| GAP-021 | 普通场景线路与副本实例隔离 | 进行中（实例身份模型已建立，尚未接入TCP场景/怪物/掉落广播） | P0 |
 
 
 - **2026-12-20 服务端商店事务回归补强**：新增 SQLite 集成测试覆盖 30361 底层购买事务：成功时扣币/发货/限购计数一致；余额不足、背包堆叠上限和单商品限购超限均不得扣币或发货；限购账本写入触发数据库异常时，必须回滚此前货币与背包变更。该测试只验证服务端持久化原子性，不代表客户端验收或完整商店功能关闭。
@@ -1754,3 +1754,13 @@
 - APK ZIP验收结果：`assets/data/equipment_attributes.tsv`，231,931 bytes，17,756条记录，16,693个唯一装备SN；SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`；ZIP STORED未压缩。APK日志已直接输出PASS。
 - v0.5.44 Release：`zx.server0.5.44.apk`，1,909,157 bytes，asset digest `sha256:cc142af160506ddb6b190bbef9111a0a803cf82627b7e828b1a1456c332b942b`。
 - 因构建、单元测试、APK内资源完整性检查及Release发布均已通过，GAP-020关闭。边界：未进行真实客户端功能/战斗验证，该项仍由GAP-017等追踪。
+
+
+## 2026-12-21：普通线与副本线实例模型起步（未接入运行时）
+
+- 本轮重新扫描上传的 `/mnt/data/源码.zip`：7,044 个 ZIP 条目、6,730 个文件；CRC 全量检查通过；2,176 个 C#、4,131 个 TSV、5 个数据库文件、27 个日志文件。
+- 已确认的原版协议结构：`CSQuerySceneSubLine` 请求携带 sceneSn/page/pageSize；`SCQuerySceneSubLine` 响应包含重复 `DSceneSummary` 与 lineCount/page；`DSceneSummary` 有 lineNum/load/isPkLine；`DSwitchSceneParam` 有 sceneSn/sceneId/lineNum/switchType；60058 `CSHostingServerTransfer` 携带切换参数。
+- C#服务端现有线路处理仍是简化回包：60043响应的线路列表字段固定为0，60099回空；不能把它视为已经存在可运行的线路/副本系统。
+- 新增 `SceneInstanceKey` / `SceneInstanceRegistry`：普通线身份为(sceneSn,lineNum,instanceId=0)，副本身份为(sceneSn,lineNum=1,server-generated instanceId)；支持队伍成员快照绑定、跨副本隔离、成员校验和关闭实例。
+- 新增 `SceneInstanceRegistryTest`：覆盖普通线同线共享/跨线隔离、不同队伍副本实例隔离、非法成员拒绝和副本关闭清理。
+- **当前边界**：本次只建立并测试实例身份层；尚未把它接入 `GameTcpProtocolServer.kt` 的60044线路查询、60058副本切换、玩家广播、怪物HP/AI/重生、掉落查询/拾取。因此当前APK还不能声称已支持普通线切换或副本实战。后续按此顺序接入并逐项增加双会话测试。
