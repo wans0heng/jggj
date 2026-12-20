@@ -1796,3 +1796,12 @@
 - **最新构建**：APK工作流 run `50680221554` 已成功，head SHA为 `2bd285ba3ad5797f10e10bd0483e791c9f21155d`，包含本轮副本、个人首领查询/扫荡及原子奖励事务代码；Release `testserver-v0.5.44` 的APK资产已更新。APK构建、签名、装备资源ZIP验收、Release上传均成功。
 - **静态合同回归**：首次失败原因是检查脚本在错误文件中寻找SQLite方法；已将数据库检查指向 `GameDatabase.kt`。最新CI run `50680348217` 的协议合同检查现已通过，Web注册回归与完整单元测试仍在运行中。
 - **分支边界**：当前功能代码HEAD为 `2bd285ba3ad5797f10e10bd0483e791c9f21155d`；`main`仍为 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+
+
+## 2026-12-21 原版资源 HTTP 服务启动 GZIP 故障排查
+
+- 用户日志确认：服务组件创建后，在启动阶段抛出 `ZipException: Corrupt GZIP trailer`，导致 TestServerService 的统一启动异常处理停止 HTTP、网关和 TCP 服务。
+- 已核对 `GameTcpProtocolServer.start()` 的同步启动顺序：`QuestCatalog.load`、`ShopGoodsCatalog.load`、`ExchangeMoneyCatalog.load`、`ItemRecoveryCatalog.load`、`ProtocolReplyMap.load`。其中 Quest、ShopGoods、ItemRecovery、ProtocolReplyMap 均存在启动期 GZIP 解压；目前尚未证明是哪一个资产损坏。
+- 已在 QuestCatalog、ShopGoodsCatalog、ItemRecoveryCatalog、ProtocolReplyMap 的 GZIP 读取处增加带资源路径的异常信息，便于下一次启动日志精确定位资产；本次提交仅为诊断增强，**不是资源修复**。
+- 最新诊断代码提交：`ae1ecb86616be29166ff28bfa701c301f36f2c32`。需等待该提交的 CI 完成，并用新 APK 重现/确认具体资源路径后，再从原版 TSV 重新生成对应压缩资源并验证 GZIP trailer。
+- 尚未确认的重点资源：`data/quests.tsv.gz.b64`、`data/quest_rewards.tsv.gz.b64`、`data/shop_goods.tsv.gz.b64`、`data/items_functional.tsv.gz.b64`、`data/items_full.tsv.gz.b64`、`data/protocol_map.tsv.gz.b64`。
