@@ -1162,3 +1162,17 @@
 - 代码提交已触发Actions：CI run `50617905589`、签名APK run `50617905562`。在该记录写入时仍处于运行中；不得沿用前一提交的CI结果。
 - 运行时关键阻塞未解除：三份ItemExchange资源仍未存在于仓库assets/data：`conf_ItemExchangeAward.tsv.gz.b64`（737行）、`conf_DayDirectBuy.tsv.gz.b64`（193行）、`conf_AwardFix_ItemExchange.tsv.gz.b64`（777行）。对应压缩Base64文本已在执行容器临时目录生成，但尚未提交GitHub；因此APK仍无法加载兑换Catalog，不能宣称兑换/直购已可运行。
 - 本轮核验最新开发分支HEAD为 `4ceac5c14410360b5159fceada475e3d1b8ed6cd`；main未修改。后续优先完成三个资源的原子Git tree提交，再对资源行数、SHA、CI和APK运行结果做核验。
+
+
+## 2026-12-20：ItemExchange 三份运行时资源入仓并通过构建
+
+- 资源提交：`cf938a3495cc3018aac76cb4ca61c7e63ca5033f`，仅开发分支 `server-0.5.17-protocol-repair`。
+- 新增 assets：
+  - `data/conf_ItemExchangeAward.tsv.gz.b64`：737条数据，文件6180字符，SHA-256 `d41eb3248ac3f3004057e9e8722d35325b92b6fb3e7167240253edd3c5f8bbb6`。
+  - `data/conf_DayDirectBuy.tsv.gz.b64`：193条数据，文件3044字符，SHA-256 `7c46f34e71c8c2f3f290b783ac37bc68b0368ec0cd96bfb335cd682909fb1302`。
+  - `data/conf_AwardFix_ItemExchange.tsv.gz.b64`：777条数据，文件6368字符，SHA-256 `068e8b5a649945f0abc25ff116117de1f4a0585497521cf8ae2ac3c2b3c93f47`。
+- 三份资源已在执行容器独立Base64解码、GZIP解压，核对表头及行数；随后通过GitHub重新读取仓库文件，长度与本地文件一致。
+- `ItemExchangeCatalog.loadAwards` 严格加载筛选AwardFix投影，要求777条数据；exchange/direct buy解析器分别要求737/193条数据。
+- CI run `50618373816` success：协议契约回归、Web注册回归、完整单元测试、Debug APK构建及上传全部成功。
+- 签名APK run `50618373789` success：签名构建与release资产发布成功。发布资产：`testserver-v0.5.39`，APK SHA-256 `83c6514d8d2afcfa5bcadf6c8beb82d356f7c52c6c256f4582a2860869326f41`。
+- 重要边界：构建通过和资源存在不等于客户端兑换端到端验证。普通奖励物品仍须验证ItemRecovery/ShopGoods中是否有可靠叠加上限；缺失时resolveGrants拒绝发奖。8个兑换配置行引用不存在的AwardFix组，查询已过滤，执行也会拒绝。非零GiftSn直购档位仍因缺少支付凭证验证而拒绝。活动Sn映射及客户端DAward兼容性仍待真实客户端联调。
