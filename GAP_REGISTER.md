@@ -1516,3 +1516,12 @@
 - 建议随机属性账本使用独立role_data key并保存schemaVersion、装备itemId、当前属性、pending属性、重铸序号；初始化需幂等，重铸必须保证扣费和pending写入同一事务，37431 save=false只清理pending而不改变current。该结构是Kotlin设计建议，尚未实现，不代表原始C#持久化格式。
 - 源码当前批次37429 handler依赖装备属性配置选择档位；而Kotlin角色装备模型确有quality/refine_level字段（本轮确认），后续应优先使用数据库真实字段，不再沿用“没有装备品质字段”的旧缺口描述；但装备等级是否等同原C#用于随机池的等级字段，仍需回到C#装备模型和TSV字段核实后决定。
 - 本轮仅完成运行代码前置审查与缺口登记，未修改Kotlin代码，未触发Actions，未生成APK。当前基础属性GZIP测试失败仍待修复；不得以跳过测试或改断言方式绕过。
+
+
+## 2026-12-21：EquipRandom.cs实现与注释差异复核
+
+- 进一步逐行复核ZIP内 `源码/ZxGame/EquipRandom.cs`（不是仅按文件头部契约注释推断）：当前这份C#文件的实际 `EraPool` 实现并未完整调用注释提到的 `ItemMod.GetConfEquipmentAttribute`。它先按装备位置取 `conf_EquipmentAttributeSet` 的首条匹配行，再按 `conf_EquipmentAttribute.posGroup` 取首条匹配行，最后用 `AttributeValue1..5` 按 `tier` 选值；它没有在该方法中按quality或levelDn/levelUp过滤。
+- 当前C#重铸档位为 `Rolls % 5 + 1`，每次重铸将该档位对应的值写入Pending；初始化固定取tier=1。也就是说，“完整随机池按品质/等级区间/权重抽取”是头部契约注释描述的上游逻辑，不是当前 `EquipRandom.cs` 的真实执行实现。Kotlin若要做到与此文件一致，应先复刻其确定性首行/tier行为；若要实现真正随机池，则属于超出当前文件的补全，需要额外直接检查 `ItemMod.cs`、`PartRandomAttr.cs` 和原始配置抽取规则。
+- Kotlin数据库确实存在 `role_equipment.quality` 与 `refine_level` 字段；但当前TCP分发没有374xx随机属性handler。字段存在不等于C#随机属性处理已读取这些字段。先前“服务端模型缺少独立装备quality/level字段”的笼统说法应以数据库字段存在为准予以修正；仍需核实refine_level是否可映射源逻辑中的装备等级。
+- C#当前37429成本函数 `EraResetCost` 只读取 `conf_EquipmentAttribute` 第0行的resetItem/resetItemNum；当前C#不是按装备实际档位选择成本。37433继承则按源装备强化等级查 `conf_EquipmentInheritance(type=1, level=refine)`。
+- 本条用于纠正前两条审计记录中的过度概括：移植时必须区分“当前EquipRandom.cs已实现的行为”与“头部注释声称的上游系统行为”，不得把注释当成已执行算法。
