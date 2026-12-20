@@ -1831,3 +1831,10 @@
 - 已从该次CI日志提取完整候选（8988个Base64字符）并更新资源，提交 `f0a488d4c52a62891baac7b1551a6a3cc5895459`。此修复保留原始DEFLATE解压内容，不改变TSV语义；等待下一轮全量CI复核。
 - 诊断提交 `2865476` 的CI因资源CRC失败退出；没有跳过或关闭资源校验。
 - 曾出现一次提取日志时间戳误写入文件（提交 `0f3f751`），已由 `f0a488d` 立即覆盖修正；后续验证以当前HEAD和CI为准。
+
+
+## 2026-12-21 magic_cost GZIP 修复
+
+- 在 `f0a488d` 修复后重新运行的 CI（run `50682097430`）确认 `items_functional.tsv.gz.b64` 已通过 Base64/GZIP trailer 完整性校验。
+- 同一轮全量扫描随后发现 `magic_cost.tsv.gz.b64` 的 Base64/GZIP 数据异常；诊断确认 raw-DEFLATE 数据流可完整解压。
+- 已从该轮 CI 日志提取重封装候选并更新 `magic_cost.tsv.gz.b64`，提交 `6a05ce8b3c954080fc7d9d48d1fb8e4b8e80001c`。等待下一轮全量校验。
