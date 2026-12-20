@@ -2548,7 +2548,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             log.put("ProduceCount", nextProduceCount)
                 .put("LastSn", recipeSn)
                 .put("LastCount", productCount)
-                .put("LastAt", now)
+                .put("LastAt", now / 1000L)
             db.insertWithOnConflict("role_data", null, ContentValues().apply {
                 put("role_id", roleId)
                 put("data_key", "produce_log")

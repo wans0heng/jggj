@@ -1261,3 +1261,5 @@
 - 新增回归测试：先在第二角色导入高位itemId，再给第一、第二角色发物品，验证新ID全局递增且不碰撞。该修复待CI复验。
 
 - 追加验证：全局物品ID高水位在关闭并重新打开SQLite数据库后仍保持单调递增，覆盖服务进程重启场景。
+
+- 生产流水时间单位校准：C# ItemOps.cs 使用 DateTimeOffset.UtcNow.ToUnixTimeSeconds() 写入 ProduceState.LastAt；Kotlin 继续用毫秒写 updated_at，但 produce_log.LastAt 改为 Unix 秒，并新增回归断言，防止毫秒/秒混淆。

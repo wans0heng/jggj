@@ -124,6 +124,8 @@ class GameDatabaseInventoryGrantTest {
             assertEquals(1, log.getInt("ProduceCount"))
             assertEquals(10001, log.getInt("LastSn"))
             assertEquals(1, log.getInt("LastCount"))
+            assertTrue("LastAt must match C# Unix seconds, not SQLite millisecond timestamps",
+                log.getLong("LastAt") in 1_700_000_000L..4_000_000_000L)
         }
     }
 
