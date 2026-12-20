@@ -23,6 +23,16 @@ import java.util.zip.GZIPInputStream
 // NPC rows are intentionally omitted: scene_301 marks them spawnCause=5, so the client creates them locally.
 // Exact positive EXP thresholds from the supplied original conf_Levelup.tsv (SN 1..149).
 // Rows 150..200 are zero in the source table and are not treated as valid thresholds.
+private val SUPPORTED_MONSTER_SCENE_SNS = setOf(301, 302, 303, 304, 305, 306)
+private data class SceneEntryPoint(val x: Float, val y: Float, val z: Float)
+private val SCENE_ENTRY_POINTS = mapOf(
+    301 to SceneEntryPoint(1188.5f, 51.3000488f, 1155.0f),
+    302 to SceneEntryPoint(1153.2f, 67.71f, 1207.33f),
+    303 to SceneEntryPoint(904.7f, 67.481f, 899.47f),
+    304 to SceneEntryPoint(784.66f, 78.17f, 1218.2f),
+    305 to SceneEntryPoint(1127.01f, 51.476f, 825.92f),
+    306 to SceneEntryPoint(1155.7f, 59.03f, 1134.1f)
+)
 private val LEVEL_EXP_THRESHOLDS = longArrayOf(
     0L, 100L, 200L, 400L, 600L, 950L, 1250L, 1600L, 1950L, 2450L, 3000L,
         3500L, 4100L, 6100L, 8467L, 10833L, 13200L, 16200L, 19900L, 24400L, 29550L,
@@ -61,7 +71,8 @@ private data class SceneMonsterSpawn(
     val x: Float, val y: Float, val z: Float, val name: String, val exp: Int = 0,
     val maxHp: Float = 60f + maxOf(0, level - 1) * 30f,
     val attack: Int = 0,
-    val defense: Int = 0
+    val defense: Int = 0,
+    val sceneSn: Int = 301
 )
 
 private val INITIAL_SCENE_301_MONSTERS = listOf(
@@ -773,7 +784,7 @@ class GameTcpProtocolServer(
                     try {
                         Thread.sleep(500L)
                         val roleId = activeRoleId ?: continue
-                        if (currentSceneSn != TEST_SCENE_SN) continue
+                        if (currentSceneSn !in SUPPORTED_MONSTER_SCENE_SNS) continue
                         val now = System.currentTimeMillis()
 
                         // Match Scene.cs TickSession: after 6 seconds without damage,
@@ -799,7 +810,7 @@ class GameTcpProtocolServer(
                             val observers = onlinePeers.values.filter {
                                 it.sceneSn == currentSceneSn && !it.socket.isClosed
                             }
-                            sceneMonsterSpawns.forEach { spawn ->
+                            sceneMonsterSpawns.filter { it.sceneSn == currentSceneSn }.forEach { spawn ->
                                 val id = spawn.spawnSn.toLong()
                                 val observerPresent = observers.any { peer ->
                                     val dx = peer.x - spawn.x
@@ -820,7 +831,7 @@ class GameTcpProtocolServer(
                         }
 
                         if (isDead.get()) continue
-                        sceneMonsterSpawns.forEach { spawn ->
+                        sceneMonsterSpawns.filter { it.sceneSn == currentSceneSn }.forEach { spawn ->
                             val id = spawn.spawnSn.toLong()
                             val sharedState = sceneMonsterRuntime.snapshot(currentSceneSn, id) ?: return@forEach
                             if (!sentMonsterIds.contains(id) || sharedState.dead) return@forEach
@@ -861,7 +872,7 @@ class GameTcpProtocolServer(
                                         try {
                                             Thread.sleep(550L)
                                             synchronized(stateLock) {
-                                                if (activeRoleId != roleId || currentSceneSn != TEST_SCENE_SN || isDead.get()) return@synchronized
+                                                if (activeRoleId != roleId || currentSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || isDead.get()) return@synchronized
                                                 // Another player may have killed this shared monster during the cast wind-up.
                                                 // A delayed hit from a dead spawn must never damage its former target.
                                                 if (!sceneMonsterRuntime.isAlive(currentSceneSn, id)) return@synchronized
@@ -992,18 +1003,20 @@ class GameTcpProtocolServer(
                                 val transferType = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                                 val targetSceneSn = Proto.readRepeatedInt32Field(payload, 2).firstOrNull() ?: 0
                                 // C# Scene.HandleTransfer validates conf_Scene type=1 and a non-empty
-                                // SpawnData.ForScene list. This Android build currently ships verified
-                                // server spawn data for scene 301 only; never fabricate other scenes.
-                                if (targetSceneSn != TEST_SCENE_SN || sceneMonsterSpawns.isEmpty()) {
+                                // SpawnData.ForScene list. Scene 301 ships its full source table;
+                                // scenes 302-306 currently ship source-verified entry-area rows within
+                                // 200m of conf_Scene.enterPoint, not the complete world spawn tables.
+                                if (targetSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || sceneMonsterSpawns.none { it.sceneSn == targetSceneSn }) {
                                     send(output, 30367, byteArrayOf())
-                                    ServerLog.add(context, "CSTransfer 拒绝：type=$transferType target=$targetSceneSn（当前已验证场景仅 $TEST_SCENE_SN），返回30367")
+                                    ServerLog.add(context, "CSTransfer 拒绝：type=$transferType target=$targetSceneSn（目标场景缺少已验证刷新表或入口配置），返回30367")
                                 } else {
                                     val previous = onlinePeers[roleId]
                                     if (previous != null) broadcastPeerLeave(previous)
-                                    currentSceneSn = TEST_SCENE_SN
-                                    currentX = 1188.5f
-                                    currentY = 51.3000488f
-                                    currentZ = 1155.0f
+                                    val entry = SCENE_ENTRY_POINTS[targetSceneSn] ?: SCENE_ENTRY_POINTS.getValue(TEST_SCENE_SN)
+                                    currentSceneSn = targetSceneSn
+                                    currentX = entry.x
+                                    currentY = entry.y
+                                    currentZ = entry.z
                                     sentMonsterIds.clear()
                                     sentDropIds.clear()
                                     // A scene transfer does not change role ownership. Keep pending
@@ -2169,7 +2182,7 @@ class GameTcpProtocolServer(
                                 val page = Proto.readVarintField(payload, 2) ?: 0L
                                 if (requestedSceneSn.toInt() == currentSceneSn) {
                                     ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page")
-                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine())
+                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine(currentSceneSn))
                                 } else {
                                     ServerLog.add(context, "拒绝 CSQuerySceneSubLine：请求场景不匹配 requested=$requestedSceneSn active=$currentSceneSn")
                                 }
@@ -3863,48 +3876,77 @@ class GameTcpProtocolServer(
     }
 
     private fun loadSceneMonsterSpawns(): List<SceneMonsterSpawn> {
-        return try {
-            val compressed = ByteArrayOutputStream()
-            for (part in 0..3) {
-                context.assets.open("scene_301.tsv.gz.part$part").use { it.copyTo(compressed) }
-            }
-            val loaded = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
-                .bufferedReader(Charsets.UTF_8).useLines { lines ->
-                    lines.mapNotNull { line ->
-                        if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
-                        val p = line.split('\t')
-                        if (p.size < 15) return@mapNotNull null
-                        val sceneSn = p[1].toIntOrNull() ?: return@mapNotNull null
-                        val type = p[3].toIntOrNull() ?: return@mapNotNull null
-                        val spawnCause = p[13].toIntOrNull() ?: 0
-                        if (sceneSn != TEST_SCENE_SN || type != 2 || spawnCause == 5) return@mapNotNull null
-                        val spawnSn = p[0].toIntOrNull() ?: return@mapNotNull null
-                        val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
-                        val level = p[5].toIntOrNull() ?: 1
-                        val stats = creatureCombatCatalog.get(creatureSn)
-                        SceneMonsterSpawn(
-                            spawnSn, creatureSn, level,
-                            p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12],
-                            p.getOrNull(14)?.toIntOrNull() ?: 0,
-                            stats?.maxHp ?: (60f + maxOf(0, level - 1) * 30f),
-                            stats?.attack ?: 0,
-                            stats?.defense ?: 0
-                        )
-                    }.toList()
+        val loaded = mutableListOf<SceneMonsterSpawn>()
+        for (sceneSn in SUPPORTED_MONSTER_SCENE_SNS.sorted()) {
+            try {
+                val rows = if (sceneSn == TEST_SCENE_SN) {
+                    val compressed = ByteArrayOutputStream()
+                    for (part in 0..3) context.assets.open("scene_301.tsv.gz.part$part").use { it.copyTo(compressed) }
+                    GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
+                        .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                            lines.mapNotNull { line ->
+                                if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                                val p = line.split('\t')
+                                if (p.size < 15) return@mapNotNull null
+                                val rowSceneSn = p[1].toIntOrNull() ?: return@mapNotNull null
+                                val type = p[3].toIntOrNull() ?: return@mapNotNull null
+                                val spawnCause = p[13].toIntOrNull() ?: 0
+                                if (rowSceneSn != sceneSn || type != 2 || spawnCause == 5) return@mapNotNull null
+                                val spawnSn = p[0].toIntOrNull() ?: return@mapNotNull null
+                                val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
+                                val level = p[5].toIntOrNull() ?: 1
+                                val stats = creatureCombatCatalog.get(creatureSn)
+                                SceneMonsterSpawn(
+                                    spawnSn, creatureSn, level,
+                                    p[7].toFloatOrNull() ?: 0f, p[8].toFloatOrNull() ?: 0f, p[9].toFloatOrNull() ?: 0f, p[12],
+                                    p.getOrNull(14)?.toIntOrNull() ?: 0,
+                                    stats?.maxHp ?: (60f + maxOf(0, level - 1) * 30f),
+                                    stats?.attack ?: 0, stats?.defense ?: 0, sceneSn
+                                )
+                            }.toList()
+                        }
+                } else {
+                    val encoded = context.assets.open("data/scene_$sceneSn.tsv.gz.b64")
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val compressed = java.util.Base64.getMimeDecoder().decode(encoded)
+                    GZIPInputStream(ByteArrayInputStream(compressed))
+                        .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                            lines.mapNotNull { line ->
+                                if (line.isBlank()) return@mapNotNull null
+                                val p = line.split('\t')
+                                if (p.size < 9 || p[0].toIntOrNull() != sceneSn) return@mapNotNull null
+                                val spawnSn = p[1].toIntOrNull() ?: return@mapNotNull null
+                                val creatureSn = p[2].toIntOrNull() ?: return@mapNotNull null
+                                val level = p[3].toIntOrNull() ?: 1
+                                val stats = creatureCombatCatalog.get(creatureSn)
+                                SceneMonsterSpawn(
+                                    spawnSn, creatureSn, level,
+                                    p[4].toFloatOrNull() ?: 0f, p[5].toFloatOrNull() ?: 0f, p[6].toFloatOrNull() ?: 0f, p[7],
+                                    p[8].toIntOrNull() ?: 0,
+                                    stats?.maxHp ?: (60f + maxOf(0, level - 1) * 30f),
+                                    stats?.attack ?: 0, stats?.defense ?: 0, sceneSn
+                                )
+                            }.toList()
+                        }
                 }
-            if (loaded.isNotEmpty()) {
-                ServerLog.add(context, "已加载 scene_301 全量怪物刷新点：${loaded.size} 个；已排除客户端本地 NPC")
-                loaded
-            } else INITIAL_SCENE_301_MONSTERS.map(::withCreatureCombatStats)
-        } catch (ex: Exception) {
-            ServerLog.add(context, "读取 scene_301 数据失败，回退到初始怪物样本：${ex.message}")
-            INITIAL_SCENE_301_MONSTERS.map(::withCreatureCombatStats)
+                if (rows.isEmpty()) {
+                    ServerLog.add(context, "场景 $sceneSn 刷新表为空，暂不开放进入")
+                } else {
+                    loaded += rows
+                    ServerLog.add(context, "已加载 scene_$sceneSn 入口区域刷新点：${rows.size} 个（302-306为入口200m样本）")
+                }
+            } catch (ex: Exception) {
+                ServerLog.add(context, "读取 scene_$sceneSn 刷新表失败：${ex.message}")
+            }
         }
+        if (loaded.none { it.sceneSn == TEST_SCENE_SN }) loaded += INITIAL_SCENE_301_MONSTERS.map(::withCreatureCombatStats)
+        return loaded
     }
 
     private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
-        if (sceneSn != TEST_SCENE_SN) return emptyList()
+        if (sceneSn !in SUPPORTED_MONSTER_SCENE_SNS) return emptyList()
         return sceneMonsterSpawns.filter { spawn ->
+            if (spawn.sceneSn != sceneSn) return@filter false
             val position = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong())
             val dx = (position?.x ?: spawn.x) - centerX
             val dz = (position?.z ?: spawn.z) - centerZ
@@ -3948,10 +3990,10 @@ class GameTcpProtocolServer(
             bytes(2, unit)
         }
     }
-    private fun scQuerySceneSubLine(): ByteArray {
+    private fun scQuerySceneSubLine(sceneSn: Int): ByteArray {
         val summary = sceneSummary()
         return Proto.message {
-            int32(1, TEST_SCENE_SN)
+            int32(1, sceneSn)
             bytes(2, summary)
             int32(3, 1)
             int32(4, 0)
