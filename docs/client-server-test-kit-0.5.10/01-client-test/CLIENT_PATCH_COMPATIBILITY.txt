@@ -1,9 +1,0 @@
-sjkwj.zip：
-- 约 112.8 MB 的部分客户端归档。
-- 包含 lib/arm64-v8a/libil2cpp.so、global-metadata.dat、classes.dex、classes2.dex、libclient.so。
-- 缺少 assets/bin/Data 和 ILProject.bytes，不是完整可安装客户端。
-
-client-local-test-v1：
-- 来自另一份完整客户端的配置补丁。
-- 尚未验证与 sjkwj.zip 兼容。
-- 不要将其视为已修改好的 sjkwj.zip 或完整客户端 APK。

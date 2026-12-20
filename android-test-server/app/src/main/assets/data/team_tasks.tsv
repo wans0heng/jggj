@@ -1,4 +1,0 @@
-# sn	task	subTask	taskName	subTaskName	isShow	gameId	functionOpen	dungeonId	subDungeonId	practice	openTime	initialLevel	limitLevel	times	openLevel	reward	reward2	matchTime	showTeamNum	way	fullPrompt	creatPromptTime	robotOpen	robotOpenDay	robotOpenLevel	robotSn	allowGroup	allowAutoJoin	lastNumber	lastPrompt	relatedMap	createNnotice	teamLimit	chatType
-1	1	0	115100	115100	1	0	0	0	[]	0	115200	1	120	0	1	[]	0	0	20	0	0	0	0	0	0	0	0	1	0	0	[]	0	0	2
-2	2	0	202820	202820	1	105	102	0	[]	0	115200	1	121	0	99999	[203339,203327,206125,203326,206003,206008,206012]	0	0	20	20300	115094	20	0	0	0	0	0	1	0	0	[]	1	0	2
-3	3	0	202810	202810	1	106	103	0	[]	0	115159	1	122	0	99999	[207141,207142,207150,207151,207160,207161]	0	0	20	20301	115094	20	0	0	0	0	0	1	0	0	[]	1	0	2
