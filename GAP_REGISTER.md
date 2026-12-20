@@ -1471,3 +1471,15 @@
 - 已补入完整功能物品目录压缩资源 `items_functional.tsv.gz.b64`（2991条，包含SN、堆叠上限、回收货币/金额、品质、回血值），ItemRecoveryCatalog 会优先加载该资源；这替代此前20行的残缺回收/品质fallback，可覆盖装备分解、品质恢复、堆叠上限和回血读取。全量原始items表其余非功能字段仍未全部入包。
 
 - 装备成长配置已实现APK内置压缩回退：完整Debug精炼配置按C#键去重为680条（保持首次键顺序、末行覆盖值），完整槽位配置按C#键去重为56条；原始拆卸费用首次命中顺序单独保留。两个资源已放入APK assets，外部资源目录存在原始TSV时仍优先使用。新增真实压缩资源解压/全量行数/关键值测试。精炼资源5,640字符，槽位资源656字符，均由源码ZIP Debug表生成，不使用Release精简数据。
+
+
+## 2026-12-21 本轮全量源码复扫、精炼资源修复与CI失败定位
+
+- 本轮重新读取用户上传的 `/mnt/data/源码.zip`：ZIP 7044条目、6730文件，CRC完整；C# 2176、TSV 4131、JSON 46、LOG 27、SQLite主库5、WAL 4、SHM 4；归档内 Kotlin=0。GitHub目标分支树含Kotlin 147个（主源码/测试合计），tracked C#=0。
+- SQLite复核：将各主库及对应WAL/SHM复制到隔离目录后再连接检查，5个数据库均 `PRAGMA integrity_check=ok`。Debug ZxGame库含roles177、role_bag226、role_currency366、role_data2162、role_quest167等；Release publish库含roles171、role_bag223、role_currency360、role_data2089、role_quest164等。Debug与Release数据集不同，未将数量差异直接认定为迁移错误。
+- 日志复核：27个LOG文件按文件名、字节、行数和协议编号统计；不将原始日志或token/UID等敏感值上传。
+- GitHub Actions run `50659901121`：协议合同回归、Web注册回归成功；完整单测324项中1项失败，`EquipmentRefineCatalogTest.bundledCompleteRefineConfigParsesAllLegacyKeys` 抛出 `ZipException`，APK构建被跳过。
+- 对照原始Debug `conf_EquipmentRefineN.tsv`（9600行）按C#键 `(slotSn,level,tier)` 保留末条覆盖，生成680条资源；仅保留当前Kotlin解析所需的9个源字段，gzip/base64在容器内完成往返解压校验。原GitHub资源Blob SHA为 `8bf088660a8a1051380205f63c49ff096ca44f3f`，与从本轮源码ZIP重新生成的内容不同，故本轮替换并重新验证。
+- C#→Kotlin对照：原始 `ZxGame/EquipGrow.cs` 定义37408精炼、37411镶嵌、37413拆宝石、37404分解、37406历史；Kotlin侧存在 `EquipmentRefineCatalog.kt`、`EquipmentSlotCatalog.kt`、`GameDatabase.kt` 及相应协议handler/测试。需继续按 handler、字段、消耗顺序、事务边界逐项核对，配置文件存在不等于业务语义完全等价。
+- 本轮源码ZIP扫描已完成；逐文件/逐方法C#清册、全部TSV引用图、DB字段迁移映射、日志与协议覆盖仍未全部闭环。登录认证不作为本轮开发目标。
+- 本节记录本轮Actions失败和资源修复，不预先标记CI通过；修复后的Actions结果待回归。
