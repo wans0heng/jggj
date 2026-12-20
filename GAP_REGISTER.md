@@ -1773,3 +1773,6 @@
 - **持久化**：新增 `DungeonLedger`，使用现有SQLite `role_data` 的 `dungeon` 键，保留 `LastYmd/Used/Cleared/Settled` 字段；每日切换清理Used，结算按日期与副本SN去重。
 - **未完成边界**：31113次数/配置过滤已接入，但通过状态暂回false；Kotlin尚未移植C#复用的 `boss_solo` / `SoloDungeonInfo` 账本。31107挑战塔信息也未移植。61501返回NONE不代表已实现副本场景运行时；真实副本地图切换、怪物/掉落实例均仍缺失。
 - **验证状态**：代码与资源已推送到 `server-0.5.17-protocol-repair`；最新CI/APK工作流待完成，尚未宣称编译或测试通过。main未修改。
+
+
+- **31113 口径补充**：已按 `DungeonQuery.cs` 与 `BossPersonal.cs` 分离两套配置：31101/31104 只使用 `data/dungeons.tsv` 的28条 `GameConf.AllDungeons`；31113 使用完整 `conf_Dungeon` 索引（62条），因此另加从原始 `conf_Dungeon.tsv` 精确提取的 `assets/data/dungeon_query.tsv`（仅保留查询所需的sn/maxTimes/type）。31113 的次数默认值取配置 maxTimes，并读取/跨日重置同名 `role_data(boss_solo)` 中的 `Times/Passed/TodayPassed/HistoryTime`，与 C# `SoloDungeonInfo` 字段口径一致；不把31101的普通进场次数账本混作扫荡次数。
