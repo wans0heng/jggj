@@ -961,7 +961,7 @@
 - 再次完整扫描 `/mnt/data/源码.zip`：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，157,250,197 bytes；7044 entries、7044 unique paths；全部成员解压CRC验证通过；2148个非bin/obj C#源码候选。
 - `d5ac07f9`：场景刷新点数据按sceneSn预分区；签名APK workflow `50566414506` success。CI run `50566414539`在web注册回归步骤被后续提交并发取消，协议合同步骤先前success，不能视为完整CI通过。
 - `6f67ff5ab3e44f8df790a4d4e60e9d5e5c89c263`：新增 `spawnIdsByScene` 实体成员索引；`SceneMonsterRuntime.snapshots(sceneSn)`只遍历目标场景的spawn ID，不再遍历所有场景entries后过滤；新增同场景/跨场景/未知场景快照测试。该提交CI run `50566633110` pending；签名APK run `50566633068` in_progress，尚未验证完成。
-- 六场景刷新点仍为：301=465/465、302=458/458、303=52/522、304=90/435、305=84/383、306=86/425；303–306缺1453条。必须保留301在六场景完整回归范围内。
+- 六场景刷新点已完整接入：301=465、302=458、303=522、304=435、305=383、306=425；总计2688条。303–306已加入完整压缩资产，加载器逐场景强制校验行数。301必须保留在六场景完整回归范围内。
 - 旧Combat普通击杀奖励的money/roleExp公式、Buff/等级差/世界等级因子、Party PickFlag原版算法仍无充分证据；不以宝箱/功能奖励逻辑代替普通Combat算法。
 
 
@@ -972,3 +972,16 @@
 - 重新逐段读取`EquipGrow.cs`、`EquipRandom.cs`、`Equip.cs`、`Item.cs`。原始C#已提供装备精炼/镶嵌/拆宝石/分解/历史、随机属性重铸与确认、继承等专用handler；Kotlin当前仅有穿脱装备专用handler，装备成长与随机属性协议仍属缺口。不得将C#注释中的设计说明当作实际成功实现，后续需按方法执行路径逐项转换。
 - CI run `50568146443` completed/success，修正全地图刷新测试后的完整单元测试与Debug APK构建通过。
 - 当前工作重点：优先补齐完整装备/物品配置资产，再按原始handler顺序转换37404分解、37408精炼、37411镶嵌等有完整配置与数据库依据的功能；随机属性、继承和宝石合成须先核验原始配置缺行/自环边界，不得伪造成功结果。
+
+
+## 2026-12-20：物品系统配置全量盘点（本轮复扫）
+
+- 本轮重新完整读取`/mnt/data/源码.zip`：7044个归档条目、2176个C#文件、CRC错误0；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`。以`ZxGame/bin/Debug/net8.0/data`为当前核对基准，避免将Debug/Release/publish的不同快照混合。
+- 物品主表：`items.tsv` 2991行；配置表`conf_Item.tsv` 17344行/65列。关联配置：`conf_ItemCompose` 5行、`conf_ItemExchangeAward` 737行、`conf_ItemGain` 3行、`conf_ItemRule` 2行、`conf_ItemShowServer` 13行、`conf_ItemSpecifiedData` 0行、`conf_ProduceItem` 2072行。
+- 商店配置：`conf_ShopGoods` 444行、`conf_Shop` 18行、`conf_ShopTab` 53行、`conf_ShopThirdTab` 27行；轻量`shop_goods.tsv` 279行。Kotlin已有`ShopGoodsCatalog`但仅加载轻量子表，不能代表全部商店配置/购买协议迁移完成。
+- 装备及宝石相关：`conf_Equipment` 20068行、`conf_EquipmentRefineN` 9600行、`conf_EquipmentSlotN` 6400行、`conf_EquipmentRockN` 1行、`conf_EquipmentRockRemakeN` 42行、`conf_EquipmentInheritance` 33行、`conf_EquipmentElementN` 1120行、`conf_EquipmentElementAttrN` 920行、`conf_EquipmentAttribute` 72行、`conf_EquipmentAttributeSet` 24行、`conf_EquipRefineEff` 700行。轻量`equipment.tsv` 6108行、`equip_refine.tsv` 3520行、`equip_slot.tsv` 6400行。
+- 奖励/掉落配置：`conf_Award` 4973行、`conf_AwardFix` 9299行、`conf_AwardRand` 20516行、`conf_MoneyDrop` 143行、`conf_CombinationDrop` 7行。它们被多个系统复用，必须按实际handler调用链筛选，不可一次性把所有奖励配置等同于普通击杀奖励。
+- 原始C#物品相关handler：`ItemOps.cs` 的30040生产；`ItemExchange.cs` 的40301/40303/40371/40373兑换与直购；`Shop.cs` 的NPC出售/商店购买及多个商店业务分支；`Item.cs` 的30002使用物品；`EquipGrow.cs` 的37408/37411/37413/37404/37406；`EquipRandom.cs` 的37415/37422/37424/37426/37428/37429/37431/37433；`FashionGem.cs` 的35520/35522/37417/37419。
+- 当前Kotlin分支确认存在`ShopGoodsCatalog`、`ItemRecoveryCatalog`、`ItemEffectCatalog`、`EquipmentCatalog`等数据读取组件；但`GameTcpProtocolServer.kt`未发现30040、40301/40303/40371/40373、37408/37411/37413、37415/37422/37426/37428/37429/37431/37433、35520/35522/37417/37419等对应专用分支。须按配置完整度与数据库事务支持逐项转换。
+- 本轮已实现37404装备分解首版并加入事务/缺少回收配置保护；CI `50569014402` success，签名APK构建 `50569014380` success。当前APK并未因此获得完整物品/装备资源，后续须逐批接入并做行数/唯一SN校验。
+- 注意：本轮尝试生成全量物品压缩资产时，校验发现上传内容不匹配，已立即删除错误资产；仓库当前不保留该无效文件，不计为完成。
