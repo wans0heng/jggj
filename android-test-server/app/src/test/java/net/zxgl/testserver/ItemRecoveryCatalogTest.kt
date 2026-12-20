@@ -54,4 +54,30 @@ class ItemRecoveryCatalogTest {
         }
     }
 
+
+    @Test fun validatesTheCompleteFunctionalItemCatalogSize() {
+        val source = buildString {
+            append(listOf("sn", "overlap", "recover_key", "recover_value", "quality", "hp_heal").joinToString("\\t"))
+            append('\\n')
+            repeat(2991) { index ->
+                append(listOf((100000 + index).toString(), "999", "1103", "1", "0", "250").joinToString("\\t"))
+                append('\\n')
+            }
+        }
+        val parsed = ItemRecoveryCatalog.parseFunctionalItems(source)
+        assertEquals(2991, parsed.size)
+        assertEquals(250, parsed.getValue(100000).hpHeal)
+        assertEquals(250, parsed.getValue(102990).hpHeal)
+    }
+
+    @Test fun rejectsIncompleteFunctionalItemCatalog() {
+        val source = "sn\\toverlap\\trecover_key\\trecover_value\\tquality\\thp_heal\\n" +
+            "100000\\t999\\t1103\\t1\\t0\\t250\\n"
+        try {
+            ItemRecoveryCatalog.parseFunctionalItems(source)
+            throw AssertionError("incomplete catalog must be rejected")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
 }
