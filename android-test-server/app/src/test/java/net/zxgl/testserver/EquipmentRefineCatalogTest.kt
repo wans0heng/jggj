@@ -11,6 +11,20 @@ class EquipmentRefineCatalogTest {
                     material: String = "[203562,1]", money: String = "[1103,2]") =
         listOf(sn, slot, useLevel, tier, level, rate, 10000, reduce, material, money).joinToString("\t")
 
+    @Test fun resolvesLegacyFallbackOrder() {
+        val a = EquipmentRefineDef(1, 2, 1, 1, 3, 100, 1, 200, 1, 1103, 5)
+        val b = EquipmentRefineDef(2, 1, 1, 4, 3, 200, 1, 201, 1, 1103, 6)
+        val c = EquipmentRefineDef(3, 3, 1, 7, 3, 300, 1, 202, 1, 1103, 7)
+        val rows = linkedMapOf(
+            Triple(2, 3, 1) to a,
+            Triple(1, 3, 4) to b,
+            Triple(3, 3, 7) to c
+        )
+        assertEquals(a, EquipmentRefineCatalog.resolve(rows, 2, 3, 9))
+        assertEquals(b, EquipmentRefineCatalog.resolve(rows, 8, 3, 4))
+        assertEquals(c, EquipmentRefineCatalog.resolve(rows, 8, 3, 8))
+    }
+
     @Test fun parsesSourceFieldsWithoutInventingValues() {
         val parsed = EquipmentRefineCatalog.parse(header + "\n" + row())
         val config = parsed.getValue(Triple(1, 1, 1))

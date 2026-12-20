@@ -1545,11 +1545,11 @@ class GameTcpProtocolServer(
                             val equipment = EquipmentCatalog.get(context, itemSn)
                             val position = equipped?.slotId ?: equipment?.pos ?: 0
                             val state = database.loadRoleData(roleId, "equip_grow")
-                            val current = EquipmentRefineHistory.refineLevel(state, position)
+                            val current = if (state.isNullOrBlank()) equipped?.refineLevel ?: 0
+                                else EquipmentRefineHistory.refineLevel(state, position)
                             val tier = equipment?.tier ?: 0
                             val config = if (position > 0 && tier > 0) {
-                                EquipmentRefineCatalog.find(context, position, current + 1, tier)
-                                    ?: EquipmentRefineCatalog.find(context, 1, current + 1, tier)
+                                EquipmentRefineCatalog.resolve(context, position, current + 1, tier)
                             } else null
                             val result = if (itemId > 0L && position > 0 && itemSn > 0 && config != null) {
                                 val successRoll = kotlin.random.Random.Default.nextInt(10000) <

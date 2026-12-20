@@ -1504,7 +1504,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             val history = entry.optJSONArray("History") ?: entry.optJSONArray("history") ?: JSONArray()
             val gems = entry.optJSONArray("Gems") ?: entry.optJSONArray("gems") ?: JSONArray()
             val current = entry.optInt("Refine", entry.optInt("refine", equipped?.second ?: 0))
-            if (current + 1 != config.level || (config.slotSn != position && config.slotSn != 1)) return null
+            if (current + 1 != config.level) return null
 
             val balance = db.rawQuery(
                 "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",

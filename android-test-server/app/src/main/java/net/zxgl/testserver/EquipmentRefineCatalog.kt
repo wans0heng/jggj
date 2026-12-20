@@ -34,6 +34,18 @@ internal object EquipmentRefineCatalog {
         return rows[Triple(slotSn, level, tier)]
     }
 
+    fun resolve(context: Context, slotSn: Int, level: Int, tier: Int): EquipmentRefineDef? {
+        if (slotSn <= 0 || level <= 0 || tier <= 0) return null
+        return resolve(load(context) ?: return null, slotSn, level, tier)
+    }
+
+    internal fun resolve(rows: Map<Triple<Int, Int, Int>, EquipmentRefineDef>,
+        slotSn: Int, level: Int, tier: Int): EquipmentRefineDef? =
+        rows[Triple(slotSn, level, tier)]
+            ?: rows[Triple(slotSn, level, 1)]
+            ?: rows[Triple(1, level, tier)]
+            ?: rows.values.firstOrNull { it.level == level }
+
     private fun load(context: Context): Map<Triple<Int, Int, Int>, EquipmentRefineDef>? {
         val file = ResourceCatalog.findFile(context, RELATIVE_PATH) ?: return null
         val path = file.canonicalPath
