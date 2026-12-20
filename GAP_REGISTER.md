@@ -1548,3 +1548,14 @@
 - 代码提交序列：`5fb865a9`（原子继承DB事务）、`50ca5877`（继承成本表）、`efc44914`（37433 TCP）、`fdf301db`（nullable growth-entry修正）、`c2ca5299`（成本单元测试）。当前分支HEAD核验为 `c2ca529938e5a669cf5d4aa4c9e436d5970f9af3`；main未修改。
 - Actions 对当前HEAD：Android Test Server CI run `50664689868` 正在运行，协议合同检查已通过；Web注册回归测试进行中，全量单元测试和APK构建尚未开始。Build Android Test Server App run `50664689693` 处于pending。不得把queued/in_progress说成通过。
 - 仍未解决：基础装备属性压缩目录之前有GZIP测试失败；本轮没有修复该资源。37415/37422宝石合成缺少权威合成目标；元素继承账本缺失。37433尚待CI全量测试和真实数据库回滚测试验证。
+
+
+## 2026-12-21：宝石合成协议兜底补齐与CI失败定位
+
+- 再次完整扫描 `/mnt/data/源码.zip`：7,044 entries / 6,730 files，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5、SQLite 0、Kotlin 0。
+- 重新核对 `源码/ZxGame/EquipRandom.cs`：37415字段1为重复int64 itemId，必须4个正ID才算输入有效，但因 `conf_ItemCompose.tsv`没有宝石配方、`conf_EquipmentRockN.tsv`唯一行自环，仍按源实现返回37416{1=0,2=false}，不扣除宝石、不伪造产物；37422字段1为重复quality，源实现返回空37423 DAward，不扣材料、不伪造奖励。
+- Kotlin新增37415/37422协议分支，使用兼容packed/unpacked编码的重复字段读取器，并写入服务端日志。提交：`92e2e3624be292aff6ad6575820c7f81bae2c972`。
+- 之前提交 `c2ca5299` 的CI run `50664689868` 已失败：328 tests completed / 1 failed，唯一失败 `EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows`，抛出 `java.util.zip.ZipException`；其余327项通过。失败发生在完整测试阶段，协议合同检查和Web注册回归均通过。问题定位到 `src/main/assets/data/equipment_attributes.bin.gz.b64` 资源内容无效，而不是37433代码。
+- 本地从源码包重新构建该资产的校验结果：源表20,068行、有效映射16,693行；payload 217,280 bytes，gzip 8,369 bytes，base64 11,160 chars；GZIP roundtrip成功，magic为ZXEA，样本SN342={90:57}、SN201719119={90:51}。重建文件在本轮容器 `/tmp/equipment_attributes.bin.gz.b64`，SHA256（含末尾换行）`0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`。注意：该重建文件尚未上传到GitHub，不能算已修复。
+- 新CI run `50665019756` 对提交 `92e2e362` 正在运行：协议合同检查通过，Web注册回归运行中；全量测试和APK构建尚未开始。Build App run `50665019795` pending。不得提前声称成功。
+- 分支HEAD本轮核验为 `92e2e3624be292aff6ad6575820c7f81bae2c972`；main保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
