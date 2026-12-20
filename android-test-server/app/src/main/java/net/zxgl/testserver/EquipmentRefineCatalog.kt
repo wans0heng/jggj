@@ -95,7 +95,7 @@ internal object EquipmentRefineCatalog {
                 "Invalid upgradeMateriaMoney at equipment refine row ${index + 2}"
             }
             val key = Triple(slot, level, tier)
-            require(!result.containsKey(key)) { "Duplicate equipment refine key $key" }
+            // Legacy GameConf assigns by (slot, level, tier); later source rows overwrite earlier useLevel variants.
             result[key] = EquipmentRefineDef(
                 sn, slot, useLevel, tier, level, rate, reduce,
                 material[0], material[1], money[0], money[1].toLong()

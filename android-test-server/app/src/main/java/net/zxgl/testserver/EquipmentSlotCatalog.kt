@@ -86,7 +86,7 @@ internal object EquipmentSlotCatalog {
             require(removeCosts.isNotEmpty() && removeCosts.size == removeCounts.size)
             require(removeCosts.all { it > 0 } && removeCounts.all { it > 0 })
             val key = slot to level
-            require(!result.containsKey(key)) { "Duplicate equipment slot key $key" }
+            // Legacy GameConf assigns by (slot, level); later source rows overwrite earlier useLevel variants.
             result[key] = EquipmentSlotDef(
                 sn, slot, useLevel, level, rate, money[0], money[1].toLong(),
                 luckItems, luckCounts, luckResults, removeCosts, removeCounts

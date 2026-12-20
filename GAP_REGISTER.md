@@ -1451,3 +1451,5 @@
 - 强化配置查找补齐C# `GameConf.GetRefine`四级回退顺序：(slot,level,tier) → (slot,level,1) → (1,level,tier) → 首条相同level配置；数据库不再错误拒绝最终兜底档。无角色成长JSON时从已穿戴装备refine_level读取当前等级。
 
 - 修正强化配置最终fallback测试期望：C#原逻辑取同等级首条配置，测试按LinkedHashMap首条源行验证。
+
+- 关键配置兼容修正：原版GameConf对精炼配置按(slot,level,tier)字典赋值、对镶嵌配置按(slot,level)赋值；同键的不同useLevel行由后出现的源行覆盖前行。原始TSV确有重复键（精炼600组、槽位56组），Kotlin此前拒绝重复键会导致完整真实配置无法加载。现已改为与C#一致的last-row-wins，并增加回归测试。另需核对拆卸费用扫描应遵循原版RawConf源行顺序，而不是去重后的索引顺序。
