@@ -1606,3 +1606,13 @@
 - 本轮本地已再次确认重建资源长度11,161字节，SHA256 `0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`，Git blob SHA预期 `0feafc9402b302f84cb6377d03da8c6f14bb94e6`；跨工具无损传输仍未完成，远端资产没有更改。当前远端资源继续阻塞GZIP测试，不能宣称修复。
 - 当前分支代码HEAD为 `a60e4df108716444b6b76a86c3b3d91a30b24a56`，本记录提交前分支HEAD核验为 `08c3d6ceb50d2476225c65a6bce82a3bcbd36285`；main保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
 - 后续优先级：无损替换装备属性压缩资源；在CI绿灯后发布独立版本；继续扩展继承事务回滚边界和装备属性系统。
+
+
+## 2026-12-21：随机属性SQLite事务回归覆盖扩展
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5、SQLite 0、Kotlin 0。
+- 对照 `源码/ZxGame/EquipRandom.cs` 与 `源码/ZxProtocol/Messages/CSEquipmentRandomAttrInit.cs`、`CSEquipmentRandomAttrReset.cs`、`CSEquipmentRandomAttrConfirm.cs`，核对37428初始化、37429重铸、37431确认/放弃字段与源逻辑。
+- 新增 `EquipmentRandomAttrDatabaseTest.kt`：覆盖初始化不覆盖既有确认属性、重铸扣材料/铜币与Pending/rolls落库、材料不足回滚、铜币不足回滚、确认保存/放弃、非本角色装备拒绝。该测试已写入分支，等待Actions实际编译执行；提交本身不代表测试通过。
+- 当前资源故障未修复：`equipment_attributes.bin.gz.b64` 远端内容仍导致ZipException；本地重建资源SHA256 `0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`，预期Git blob SHA `0feafc9402b302f84cb6377d03da8c6f14bb94e6`，跨工具无损上传仍待解决。
+- v0.5.40 APK release已成功；最新CI 332项中331通过、1项GZIP资源失败。不得将新增加的随机属性测试记为已通过，须等待本次提交CI。
+- main分支未修改；唯一写入分支仍为 `server-0.5.17-protocol-repair`。
