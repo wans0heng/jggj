@@ -191,3 +191,32 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
             SoloDungeonStatus(times, passed, todayPassed, historyTime)
         }
 }
+
+
+internal class ChallengeTowerLedger(private val database: GameDatabase, private val totalLevel: Int) {
+    private val locks = ConcurrentHashMap<Long, Any>()
+
+    private fun today(): String {
+        val c = Calendar.getInstance()
+        return "%04d-%02d-%02d".format(
+            c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    fun query(roleId: Long): Pair<Int, Int> =
+        synchronized(locks.getOrPut(roleId) { Any() }) {
+            val state = runCatching {
+                JSONObject(database.loadRoleData(roleId, "challenge_tower") ?: "{}")
+            }.getOrElse { JSONObject() }
+            val date = today()
+            if (state.optString("Date") != date) {
+                state.put("Date", date)
+                state.put("MaxLayerToday", 0)
+                check(database.saveRoleData(roleId, "challenge_tower", state.toString())) {
+                    "挑战塔每日账本保存失败 roleId=$roleId"
+                }
+            }
+            state.optInt("PassedLayer", 0).coerceIn(0, totalLevel) to
+                state.optInt("MaxLayerToday", 0).coerceIn(0, totalLevel)
+        }
+}
