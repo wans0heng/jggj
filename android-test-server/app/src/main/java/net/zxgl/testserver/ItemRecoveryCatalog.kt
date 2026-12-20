@@ -16,27 +16,24 @@ internal data class ItemRecoveryConfig(
 object ItemRecoveryCatalog {
     @Volatile private var cached: Map<Int, ItemRecoveryConfig>? = null
 
+    private fun readCompressedAsset(context: Context, path: String): String {
+        val encoded = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val bytes = Base64.decode(encoded, Base64.DEFAULT)
+        return GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
+
     private fun loadConfigs(context: Context): Map<Int, ItemRecoveryConfig> {
         cached?.let { return it }
         return synchronized(this) {
             cached ?: run {
-                val sourceText = runCatching {
-                    val encoded = context.assets.open("data/item_recovery_catalog.tsv.gz.b64")
-                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                    GZIPInputStream(ByteArrayInputStream(bytes))
-                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                }.getOrElse {
-                    val encoded = context.assets.open("data/shop_item_recovery.tsv.gz.b64")
-                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                    GZIPInputStream(ByteArrayInputStream(bytes))
-                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                }
-                val parsed = if (sourceText.lineSequence().firstOrNull()?.contains("overlap") == true) {
-                    parse(sourceText)
+                val fullSource = runCatching { readCompressedAsset(context, "data/items_full.tsv.gz.b64") }.getOrNull()
+                val parsed = if (fullSource != null) {
+                    parseFullSourceItems(fullSource)
                 } else {
-                    parseLegacyRecovery(sourceText)
+                    val sourceText = runCatching { readCompressedAsset(context, "data/item_recovery_catalog.tsv.gz.b64") }
+                        .getOrElse { readCompressedAsset(context, "data/shop_item_recovery.tsv.gz.b64") }
+                    if (sourceText.lineSequence().firstOrNull()?.contains("overlap") == true) parse(sourceText)
+                    else parseLegacyRecovery(sourceText)
                 }
                 parsed.also { cached = it }
             }
