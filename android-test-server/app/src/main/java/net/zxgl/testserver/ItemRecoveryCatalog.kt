@@ -21,12 +21,16 @@ internal data class ItemRecoveryConfig(
 object ItemRecoveryCatalog {
     @Volatile private var cached: Map<Int, ItemRecoveryConfig>? = null
 
-    private fun readCompressedAsset(context: Context, path: String): String {
+    internal fun readCompressedAsset(context: Context, path: String): String {
         try {
             val encoded = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
             val bytes = Base64.decode(encoded, Base64.DEFAULT)
             return GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (ex: FileNotFoundException) {
+            // Missing optional catalog is handled by the caller's compatibility fallback.
+            throw ex
         } catch (ex: Exception) {
+            // Corrupt Base64/GZIP and malformed data must still fail loudly.
             throw IllegalStateException("物品属性配置压缩资源读取失败：$path；${ex.javaClass.simpleName}: ${ex.message}", ex)
         }
     }

@@ -2,9 +2,25 @@ package net.zxgl.testserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import java.io.FileNotFoundException
 
+@RunWith(RobolectricTestRunner::class)
 class ItemRecoveryCatalogTest {
+    @Test fun missingOptionalFullCatalogPreservesFileNotFoundForFallback() {
+        val context = RuntimeEnvironment.getApplication()
+        try {
+            ItemRecoveryCatalog.readCompressedAsset(context, "data/optional_missing_items_full.tsv.gz.b64")
+            fail("missing optional asset must remain FileNotFoundException")
+        } catch (_: FileNotFoundException) {
+            // Expected: loadConfigs can now continue to items_functional.tsv.gz.b64.
+        }
+    }
+
     @Test fun parsesFullSourceItemRules() {
         val rows = ItemRecoveryCatalog.parse(
             "itemSn\toverlap\trecoverKey\trecoverValue\tquality\n" +

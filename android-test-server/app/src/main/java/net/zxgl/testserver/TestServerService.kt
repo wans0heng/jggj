@@ -36,6 +36,7 @@ class TestServerService : Service() {
         super.onCreate()
         ServerLog.init(applicationContext)
         createNotificationChannel()
+        ServerLog.add(this, "服务端构建信息：version=${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE}) package=$packageName")
         ServerLog.add(this, "原版资源 HTTP 服务组件已创建")
     }
 
