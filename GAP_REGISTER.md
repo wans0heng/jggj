@@ -1239,3 +1239,10 @@
 - Kotlin生产事务原先查找产物时额外按quality过滤。若导入背包中同SN存在旧品质记录，会误判为无现有槽位，尝试新建第二条记录，与原版单SN槽位语义不一致。
 - 已修正 `produceInventoryItems`：按role_id/bag_type/page_id/item_sn查找既有产物，不按quality分槽；更新数量时同步校正为当前配置quality。材料扣除、产物增加、produce_log仍在同一SQLite事务内。
 - 这是服务端背包兼容修复；需经完整CI复验。配方资源缺失问题仍未解决，30040不能宣称运行时可用。
+
+
+## 2026-12-20：兑换奖励发放改为逐行复刻原版GiveItem
+- 原版 `ItemExchange.cs::ItExGrant` 对每次兑换逐行调用 `ShGrant`；`StrongHold.cs::ShGrant` 再逐行调用 `GiveItem`。原版背包按item SN唯一键：已有槽位执行 `min(overlap, oldCount + grantCount)`，新建槽位则直接使用本次grantCount，不拆分成多个槽位。
+- Kotlin此前把奖励按(SN,quality,overlap)汇总并拆成多个堆叠槽位；这与原版逐次GiveItem行为不同。现已改为按请求次数、AwardFix源行顺序逐次发放；同SN只复用一个槽位，重复/导入的同SN记录合并；货币按每条grant逐次增加。
+- 新增纯逻辑测试覆盖新槽位不预截断、已有槽位按overlap截断、未达上限正常累加。奖励DAward仍按原版汇总got数量构造；背包实际发放按GiveItem语义处理。
+- 此改动待新CI确认；不能把CI通过等同于客户端验证。生产配方资源仍待完整入仓。

@@ -7,6 +7,11 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal fun giveItemNextCount(existingCount: Int?, grantCount: Int, overlap: Int): Int {
+    require(grantCount > 0 && overlap > 0 && (existingCount == null || existingCount >= 0))
+    return existingCount?.let { minOf(overlap, Math.addExact(it, grantCount)) } ?: grantCount
+}
+
 internal fun splitInventoryCount(count: Int, overlap: Int): List<Int> {
     if (count <= 0 || overlap <= 0) return emptyList()
     val chunks = mutableListOf<Int>()
@@ -2660,65 +2665,66 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 }
             }
 
-            val rewardTotals = linkedMapOf<Triple<Int, Int, Int>, Pair<Int, Int>>()
-            for (grant in grants) {
-                val total = Math.multiplyExact(grant.count, requestedCount)
-                val key = Triple(grant.itemSn, grant.quality, grant.overlap)
-                val priorGrant = rewardTotals[key]
-                rewardTotals[key] = (Math.addExact(priorGrant?.first ?: 0, total)) to grant.overlap
-            }
-            for ((key, pair) in rewardTotals) {
-                val (itemSn, quality, _) = key
-                val (total, overlap) = pair
-                if (itemSn in 1100..1199) {
-                    val old = db.rawQuery(
-                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
-                        arrayOf(roleId.toString(), itemSn.toString())
-                    ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-                    val nextBalance = Math.addExact(old, total.toLong())
-                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
-                        put("role_id", roleId); put("currency_key", itemSn)
-                        put("amount", nextBalance); put("updated_at", now)
-                    }, SQLiteDatabase.CONFLICT_REPLACE)
-                    currencyBalances[itemSn] = nextBalance
-                } else {
-                    var remaining = total
-                    val existing = db.rawQuery(
-                        """SELECT item_id, item_count FROM role_inventory
-                           WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND quality = ?
-                           ORDER BY item_id""",
-                        arrayOf(roleId.toString(), itemSn.toString(), quality.toString())
-                    ).use { cursor ->
-                        buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1)) }
-                    }
-                    for ((itemId, count) in existing) {
-                        if (remaining <= 0) break
-                        val added = minOf(remaining, (overlap - count).coerceAtLeast(0))
-                        if (added <= 0) continue
-                        val updated = count + added
-                        db.update("role_inventory", ContentValues().apply {
-                            put("item_count", updated); put("updated_at", now)
-                        }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
-                        changes += InventoryChange(
-                            InventoryItem(itemId, itemSn, updated, 1, 0, quality), false
-                        )
-                        remaining -= added
-                    }
-                    while (remaining > 0) {
-                        val chunk = minOf(overlap, remaining)
-                        val itemId = db.rawQuery(
-                            "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                            arrayOf(roleId.toString())
-                        ).use { it.moveToFirst(); it.getLong(0) }
-                        db.insertOrThrow("role_inventory", null, ContentValues().apply {
-                            put("item_id", itemId); put("role_id", roleId); put("bag_type", 1)
-                            put("page_id", 0); put("item_sn", itemSn); put("item_count", chunk)
-                            put("quality", quality); put("updated_at", now)
-                        })
-                        changes += InventoryChange(
-                            InventoryItem(itemId, itemSn, chunk, 1, 0, quality), true
-                        )
-                        remaining -= chunk
+            // Match StrongHold.cs::ShGrant + State.cs::GiveItem exactly: each award row
+            // is granted once per requested exchange, in source order. The bag is keyed
+            // by item SN only; an existing stack is capped, while a newly-created stack
+            // receives the requested count as-is. Do not split one GiveItem call into stacks.
+            repeat(requestedCount) {
+                for (grant in grants) {
+                    val itemSn = grant.itemSn
+                    val quality = grant.quality
+                    if (itemSn in 1100..1199) {
+                        val old = db.rawQuery(
+                            "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                            arrayOf(roleId.toString(), itemSn.toString())
+                        ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                        val nextBalance = Math.addExact(old, grant.count.toLong())
+                        db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                            put("role_id", roleId); put("currency_key", itemSn)
+                            put("amount", nextBalance); put("updated_at", now)
+                        }, SQLiteDatabase.CONFLICT_REPLACE)
+                        currencyBalances[itemSn] = nextBalance
+                    } else {
+                        val existing = db.rawQuery(
+                            """SELECT item_id, item_count FROM role_inventory
+                               WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ?
+                               ORDER BY item_id""",
+                            arrayOf(roleId.toString(), itemSn.toString())
+                        ).use { cursor ->
+                            buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1)) }
+                        }
+                        if (existing.isNotEmpty()) {
+                            val itemId = existing.first().first
+                            val existingCount = existing.sumOf { it.second.toLong() }
+                                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            val updated = giveItemNextCount(existingCount, grant.count, grant.overlap)
+                            db.update("role_inventory", ContentValues().apply {
+                                put("item_count", updated); put("quality", quality); put("updated_at", now)
+                            }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
+                            changes += InventoryChange(
+                                InventoryItem(itemId, itemSn, updated, 1, 0, quality), false
+                            )
+                            existing.drop(1).forEach { (duplicateId, _) ->
+                                db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                                    arrayOf(roleId.toString(), duplicateId.toString()))
+                                changes += InventoryChange(
+                                    InventoryItem(duplicateId, itemSn, 0, 1, 0, quality), false, true
+                                )
+                            }
+                        } else {
+                            val itemId = db.rawQuery(
+                                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                                arrayOf(roleId.toString())
+                            ).use { it.moveToFirst(); it.getLong(0) }
+                            db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                                put("item_id", itemId); put("role_id", roleId); put("bag_type", 1)
+                                put("page_id", 0); put("item_sn", itemSn); put("item_count", grant.count)
+                                put("quality", quality); put("updated_at", now)
+                            })
+                            changes += InventoryChange(
+                                InventoryItem(itemId, itemSn, grant.count, 1, 0, quality), true
+                            )
+                        }
                     }
                 }
             }
