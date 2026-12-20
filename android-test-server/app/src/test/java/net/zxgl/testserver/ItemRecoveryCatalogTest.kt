@@ -101,4 +101,14 @@ class ItemRecoveryCatalogTest {
         }
     }
 
+    @Test fun qualityLookupRestoresOnlyPositiveConfiguredQuality() {
+        val rows = ItemRecoveryCatalog.parse(
+            "sn\toverlap\trecover_key\trecover_value\tquality\n" +
+                "203479\t999\t1103\t1\t0\n" +
+                "203480\t20\t1103\t0\t3\n" +
+                "203481\t1\t1103\t0\t5\n"
+        )
+        assertEquals(mapOf(203480 to 3, 203481 to 5), ItemRecoveryCatalog.qualityValues(rows))
+    }
+
 }

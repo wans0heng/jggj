@@ -70,7 +70,10 @@ object ItemRecoveryCatalog {
     fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
 
     fun qualityValues(context: Context): Map<Int, Int> =
-        loadConfigs(context).mapNotNull { (sn, row) ->
+        qualityValues(loadConfigs(context))
+
+    internal fun qualityValues(rows: Map<Int, ItemRecoveryConfig>): Map<Int, Int> =
+        rows.mapNotNull { (sn, row) ->
             if (row.quality > 0) sn to row.quality else null
         }.toMap()
 
