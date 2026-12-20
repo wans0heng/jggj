@@ -1846,3 +1846,12 @@
 - 在 `f0a488d` 修复后重新运行的 CI（run `50682097430`）确认 `items_functional.tsv.gz.b64` 已通过 Base64/GZIP trailer 完整性校验。
 - 同一轮全量扫描随后发现 `magic_cost.tsv.gz.b64` 的 Base64/GZIP 数据异常；诊断确认 raw-DEFLATE 数据流可完整解压。
 - 已从该轮 CI 日志提取重封装候选并更新 `magic_cost.tsv.gz.b64`，提交 `6a05ce8b3c954080fc7d9d48d1fb8e4b8e80001c`。等待下一轮全量校验。
+
+
+## 2026-12-21：items_functional 完整数据源已收到并完成本地校验（GitHub接入待完成）
+
+- 用户补充上传的 `items_functional.tsv.gz.b64` 已在容器内读取；文件10,097字节，Base64严格解码通过，GZIP解压通过。
+- 解压内容为表头加2,991条功能投影记录；表头为 `sn/overlap/recover_key/recover_value/quality/hp_heal`，唯一SN为2,991个，无重复记录。解压TSV SHA-256：`1f67de24de8e7286d838c7c196f890d64339c88f6bfa560ae4e9f7be8bb6fc91`。
+- 原始数据应为2,991条；设备此前实测旧APK只解析到2,484条，缺少507条。新文件本地内容完整性检查通过，但尚未写入本分支，不能称为已修复APK。
+- 当前分支HEAD核对为 `46fcef0ea105b6d66b88675dab5c3f07aa5b6a89`。由于当前GitHub文件写入接口需要把本地附件内容显式传入，而本轮附件无法直接从GitHub连接器读取，资源文件写入尚未完成；不提交不确定或截断的资源内容。
+- **状态**：GAP-022 继续进行中。关闭条件仍为资源精确写入仓库、GitHub Actions全量校验/单测/APK构建通过、APK ZIP内确认2,991条记录，并由设备日志确认TCP监听成功。
