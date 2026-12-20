@@ -132,3 +132,62 @@ internal class DungeonLedger(private val database: GameDatabase) {
         }
     }
 }
+
+
+internal data class DungeonQueryDefinition(val sn: Int, val maxTimes: Int, val type: Int)
+
+/** RawConf(conf_Dungeon) projection used by DungeonQuery.cs; intentionally broader than GameConf.AllDungeons. */
+internal object DungeonQueryCatalog {
+    fun load(context: Context): Map<Int, DungeonQueryDefinition> =
+        context.assets.open("data/dungeon_query.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.mapNotNull { line ->
+                if (line.isBlank() || line.startsWith("#")) return@mapNotNull null
+                val p = line.split('\t')
+                if (p.size < 3) return@mapNotNull null
+                val sn = p[0].toIntOrNull() ?: return@mapNotNull null
+                DungeonQueryDefinition(sn, p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 1)
+            }.associateBy { it.sn }
+        }
+}
+
+internal data class SoloDungeonStatus(
+    val times: Int,
+    val passed: Boolean,
+    val todayPassed: Boolean,
+    val historyTime: Long
+)
+
+/** Read/write the same role_data("boss_solo") document consumed by BossPersonal.cs. */
+internal class BossSoloDungeonLedger(private val database: GameDatabase) {
+    private val locks = ConcurrentHashMap<Long, Any>()
+
+    private fun today(): String {
+        val c = Calendar.getInstance()
+        return "%04d-%02d-%02d".format(
+            c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    fun info(roleId: Long, config: DungeonQueryDefinition): SoloDungeonStatus =
+        synchronized(locks.getOrPut(roleId) { Any() }) {
+            val state = runCatching {
+                JSONObject(database.loadRoleData(roleId, "boss_solo") ?: "{}")
+            }.getOrElse { JSONObject() }
+            val date = today()
+            if (state.optString("Date") != date) {
+                state.put("Date", date)
+                state.put("DailyUsed", 0)
+                state.put("Times", JSONObject())
+                state.put("TodayPassed", JSONObject())
+                check(database.saveRoleData(roleId, "boss_solo", state.toString())) {
+                    "个人首领副本账本跨日重置保存失败 roleId=$roleId"
+                }
+            }
+            val key = config.sn.toString()
+            val times = state.optJSONObject("Times")?.optInt(key, config.maxTimes) ?: config.maxTimes
+            val passed = state.optJSONObject("Passed")?.optBoolean(key, false) ?: false
+            val todayPassed = state.optJSONObject("TodayPassed")?.optBoolean(key, false) ?: false
+            val historyTime = state.optJSONObject("HistoryTime")?.optLong(key, 0L) ?: 0L
+            SoloDungeonStatus(times, passed, todayPassed, historyTime)
+        }
+}
