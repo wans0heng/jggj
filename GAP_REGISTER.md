@@ -1493,3 +1493,15 @@
 - Kotlin：`EquipmentAttributeCatalog.kt` 新增gzip/base64二进制回退解析；旧的简化TSV仅作为缺少新资源时的兼容回退。
 - 回归：`EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows` 校验16,693条和源配置SN 342、201719119关键值；既有映射/重复属性/数组长度测试保留。
 - 边界：这次只补齐穿戴面板所需基础属性，不代表conf_Equipment其余79列、随机属性、装备继承、宝石合成等玩法已迁移。CI及APK构建结果以本提交对应Actions为准。
+
+
+## 2026-12-21：装备随机属性源表复核更正
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：7,044 entries / 6,730 files，CRC完整；C# 2,176、TSV 4,131、JSON 46、LOG 27、SQLite主库5；归档内Kotlin为0。
+- 重新读取 `源码/ZxGame/EquipRandom.cs` 全部关键分支及Debug原始TSV。原始C#已有37415/37422/37424/37426/37428/37429/37431/37433处理代码；但当前Kotlin `GameTcpProtocolServer.kt` 尚未发现对应显式handler。
+- 更正此前“conf_ItemCompose 0行”的错误表述：Debug `conf_ItemCompose.tsv` 实际5行，分别是203481→203482→203483→203484的气血药品合成链，以及203494→203495→203496的真气药品合成链；并非宝石合成目标。全部5个输入/产物SN在 `conf_Item.tsv` 中均为药品，故不能据此开放37415宝石合成。
+- `conf_EquipmentRockN.tsv` 仍仅1行：SN 1103、nextSn 1103、自环；不能提供可用宝石升阶目标。故当前C#对37415/37422拒绝/空结果的业务边界仍有配置依据，但注释应准确写为“ItemCompose仅包含药品配方，不含宝石升阶配方”。
+- 随机属性表：`conf_EquipmentAttributeSet.tsv` 24行，`conf_EquipmentAttribute.tsv` 72行；C#选择逻辑实际按装备位、品质、装备等级区间和属性数量/权重选择属性，现有Kotlin无装备quality/level独立字段，不能用“首行、固定档位”冒充完整等价。
+- 重铸成本来源为 `conf_EquipmentAttribute.resetItem/resetItemNum`；源代码按第一条配置读取成本，2000×1及铜币1103×5000（后续档位铜币随等级变化）。现有C# handler的扣材料/扣铜币与role state写入不是一个数据库事务；Kotlin实现应改为SQLite事务原子提交，失败不应出现扣费/账本分裂。
+- 继承表 `conf_EquipmentInheritance.tsv` 33行，其中type=1为强化等级8–20；材料200086、铜币成本依配置。元素继承配置参数200087存在，但C#当前该handler仅复制强化、宝石、随机属性账本，element参数没有独立元素等级账本迁移，Kotlin需明确保留该边界。
+- 本轮仅完成源码/配置更正审计，未改运行时代码；最新分支HEAD核验后更新本清单。CI仍以commit `2d9177f0f99926d278ab81e96b67f65228a1f3d4` 的324/325结果为准，装备属性GZIP资源测试失败尚未修复。
