@@ -226,6 +226,8 @@ class GameTcpProtocolServer(
         private const val CS_PUT_ON_EQUIPMENT = 37402
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val CS_EQUIPMENT_DECOMPOSE = 37404
+        private const val CS_GET_ALL_REFINE_HISTORY = 37406
+        private const val SC_GET_ALL_REFINE_HISTORY = 37407
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
         private const val SC_EQUIP_COMM = 37421
         private const val SC_EQUIPMENT_DECOMPOSE = 37405
@@ -1457,6 +1459,13 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_GET_ALL_REFINE_HISTORY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询装备精炼历史前尚未登录角色")
+                            val position = Proto.readVarintField(payload, 1)?.toInt()?.takeIf { it >= 0 } ?: 0
+                            val history = EquipmentRefineHistory.read(database.loadRoleData(roleId, "equip_grow"), position)
+                            send(output, SC_GET_ALL_REFINE_HISTORY, EquipmentRefineHistory.response(position, history))
+                            ServerLog.add(context, "装备精炼历史：roleId=$roleId position=$position entries=${history.size}")
                         }
                         CS_EQUIPMENT_DECOMPOSE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("分解装备前尚未登录角色")
