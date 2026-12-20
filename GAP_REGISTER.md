@@ -952,3 +952,12 @@
 - 地图数据状态未改变：301=465、302=458全量；303=52/522、304=90/435、305=84/383、306=86/425，仍缺1453个完整刷新点。不得把入口样本说成完整地图；301仍须纳入六场景完整回归。
 - 新复核原始 `FunctionNotice.cs`：`FnReward`仅证明该功能按 `conf_Award.sn`读取 `sureItemId1..10/sureItemNum1..10` 与 `roleExp`，不能据此推定普通Combat奖励的money/roleExp公式。普通击杀奖励缺口保持开放。
 - 后续重点：303–306完整地图资产接入；五个旧数据库快照逐个执行Kotlin导入与逐表对账；Combat奖励表达式/Buff因子；Party PickFlag原版语义；共享掉落崩溃窗口故障注入。
+
+
+## 2026-12-20 本轮补充：共享怪物场景实体索引
+
+- 再次完整扫描 `/mnt/data/源码.zip`：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，157,250,197 bytes；7044 entries、7044 unique paths；全部成员解压CRC验证通过；2148个非bin/obj C#源码候选。
+- `d5ac07f9`：场景刷新点数据按sceneSn预分区；签名APK workflow `50566414506` success。CI run `50566414539`在web注册回归步骤被后续提交并发取消，协议合同步骤先前success，不能视为完整CI通过。
+- `6f67ff5ab3e44f8df790a4d4e60e9d5e5c89c263`：新增 `spawnIdsByScene` 实体成员索引；`SceneMonsterRuntime.snapshots(sceneSn)`只遍历目标场景的spawn ID，不再遍历所有场景entries后过滤；新增同场景/跨场景/未知场景快照测试。该提交CI run `50566633110` pending；签名APK run `50566633068` in_progress，尚未验证完成。
+- 六场景刷新点仍为：301=465/465、302=458/458、303=52/522、304=90/435、305=84/383、306=86/425；303–306缺1453条。必须保留301在六场景完整回归范围内。
+- 旧Combat普通击杀奖励的money/roleExp公式、Buff/等级差/世界等级因子、Party PickFlag原版算法仍无充分证据；不以宝箱/功能奖励逻辑代替普通Combat算法。

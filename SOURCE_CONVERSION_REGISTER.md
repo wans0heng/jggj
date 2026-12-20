@@ -414,3 +414,12 @@ GitHub 分支：server-0.5.17-protocol-repair
 - `d5ac07f9` 新增 `SceneMonsterSpawnIndex<T>`，在加载后一次性按sceneSn分区；`nearbySceneMonsters`只扫描目标场景的刷新点，转场可用性检查也走同一索引。其单测覆盖场景隔离、未知场景和空输入。新提交构建状态待Actions确认。
 - 原始 `FunctionNotice.cs:94-110` 的 `FnReward` 读取 `conf_Award.roleExp` 和 `sureItemId1..10/sureItemNum1..10`，负数固定物品ID取绝对值并聚合数量；`FunctionNotice.cs:149-150` 发固定物品并调用AddExp。该证据只适用于FunctionNotice奖励流程，不足以证明Combat的货币、经验倍率或随机掉落规则。
 - 301–306全量刷新点仍缺303=470、304=345、305=299、306=339，总计1453；301和302各自已完整接入。六场景数据完整性回归不可省略301。
+
+
+## 2026-12-20 本轮增量审计：场景实体索引
+
+- 原始ZIP本轮重新校验：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044条目，2148个非构建C#源码候选，所有成员CRC通过。
+- `SceneMonsterRuntime.snapshots(sceneSn)`原实现遍历全局ConcurrentHashMap entries并过滤场景。提交 `6f67ff5a` 添加每场景spawn ID成员索引，查询只迭代目标场景ID，并通过entries精确取回共享实体；新测试验证301/302隔离和未知场景为空。
+- `d5ac07f9` 场景刷新点分区索引签名APK构建success；CI因后续提交并发取消在web注册测试阶段终止，非完整测试结果。
+- 当前 `6f67ff5a` CI pending、签名APK in_progress，须等Actions完成后再确认。
+- 303–306完整地图刷新点仍缺1453；301/302完整资源已接入。六场景数据完整性回归不可省略301。
