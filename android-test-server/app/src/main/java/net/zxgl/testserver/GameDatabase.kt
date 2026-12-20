@@ -2099,6 +2099,51 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         ) != -1L
     }
 
+    /** Atomically commits a role ledger mutation and its currency rewards (boss-solo sweep). */
+    fun commitRoleDataAndCurrencyDeltas(
+        roleId: Long,
+        key: String,
+        value: String,
+        deltas: Map<Int, Long>
+    ): Map<Int, Long>? {
+        if (roleId <= 0L || key.isBlank() || key.length > 128 || value.length > 256_000 ||
+            deltas.any { (currencyKey, delta) -> currencyKey <= 0 || delta <= 0L }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balances = buildMap {
+                deltas.toSortedMap().forEach { (currencyKey, delta) ->
+                    val current = db.rawQuery(
+                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                        arrayOf(roleId.toString(), currencyKey.toString())
+                    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                    val next = Math.addExact(current, delta)
+                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                        put("role_id", roleId)
+                        put("currency_key", currencyKey)
+                        put("amount", next)
+                        put("updated_at", System.currentTimeMillis())
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                    put(currencyKey, next)
+                }
+            }
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", key)
+                put("value", value)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balances
+        } catch (_: ArithmeticException) {
+            return null
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /**
      * Source-port of RoleDb.LoadShopLimit/SaveShopLimit. Counts are keyed by goods
      * SN and replaced atomically so a failed write cannot leave a partial purchase ledger.
