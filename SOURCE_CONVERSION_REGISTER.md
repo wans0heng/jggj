@@ -396,3 +396,12 @@ GitHub 分支：server-0.5.17-protocol-repair
 
 - `5e7cd41257b05535781374d0b91462fb79d25098` 将每个会话每轮对全场景刷新表的遍历改为遍历该会话当前可见的monster IDs；场景复活扫描改为只遍历 `SceneMonsterRuntime.deadSnapshots(sceneSn)` 返回的已死亡实体。实体快照仍在单实体锁下读取，HP/死亡/复活/AI共用原子状态锁。
 - 新增测试覆盖deadSnapshots仅返回请求场景中的死亡实体，排除活体和其他场景实体。CI完整单元测试已通过；Debug APK步骤仍待完成状态确认。
+
+
+## 2026-12-20 本轮补充：死怪索引与真实Release库复核
+
+- 本轮ZIP复扫SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044条目、2148个非构建C#源码候选，CRC无错误。
+- `a75f41651a658c609ad8bae09beaefddcd79cca0` 在 `SceneMonsterRuntime` 中维护 `deadSpawnIdsByScene` 并发集合。击杀时在实体锁内登记spawn ID；成功复活时在同一实体锁内移除。复活扫描仅枚举死亡索引中的ID，逐个重新校验实体dead状态，避免旧实现遍历全体entries后再过滤。
+- 五个数据库快照连同各自WAL/SHM只读打开并执行 `PRAGMA integrity_check`，全部为ok。早期ZxGame Release schema没有roles.scene_sn，且该快照roles表为0行；Kotlin导入修复仍需由对应回归测试及后续真实快照导入验证。Debug ZxGame与publish快照分别177与171角色，不能混作同一数据快照。
+- 本轮签名APK workflow run `50565837652` success；CI run `50565837657`协议合同检查通过，Web注册回归步骤尚未结束，完整单测和Debug APK步骤尚未开始。
+- 原始Award链其他模块中发现 `BossPersonal.cs` 以 `sureIGroupId -> conf_AwardFix` 展开固定奖励；`BoxPrize.cs` 对随机组取最高baseWeight行仅是该宝箱模块的确定性保底实现，不能把它直接等同于普通Combat随机掉落规则。普通Combat的money/roleExp表达式仍未找到可证明的完整实现。
