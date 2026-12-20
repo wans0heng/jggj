@@ -1578,3 +1578,14 @@
 - 复核APK workflow run `50665019795`：所有构建与签名步骤成功，私有测试Release `testserver-v0.5.39` 已发布，APK 1,658,570 bytes；Actions artifact因仓库配额耗尽未上传。此APK不是全量测试通过版。
 - 本轮尝试通过Git blob API传输本地重建资源，但上传内容SHA与本地校验SHA不一致（远端临时悬空blob未写入tree/ref），因此没有替换正式资源，也没有触发新的CI。正式资源blob仍为 `92b64bf2ea1afd65844e2913742e267ab8a2b0bf`；资源问题继续列为阻塞，不能宣称修复。
 - 本地重建文件仍在本轮执行容器 `/tmp/equipment_attributes.bin.gz.b64`，SHA256（含LF）`0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`；GZIP roundtrip通过。下一步需采用可校验的无损文件传输方式，核对Git blob SHA等于 `0feafc9402b302f84cb6377d03da8c6f14bb94e6` 后才更新正式分支。
+
+
+## 2026-12-21：装备继承SQLite集成测试与最新CI复核
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5、Kotlin 0。该数据为本轮重新扫描结果。
+- 新增 `EquipmentInheritanceDatabaseTest.kt`，覆盖成功继承、跨背包堆叠扣材料、成长与已确认随机属性复制、Pending清空、材料不足回滚、铜币不足回滚、非本角色装备拒绝。提交序列：`740915c2` 新增测试，`9561bc8a` 修正已消耗堆叠断言为行删除断言。
+- 对提交 `9561bc8a15b3cff391d1a2490146448563532f43` 的CI run `50666022908` 已结束：协议合同检查成功、Web注册回归成功；全量测试332项中331通过、1失败。唯一失败仍为 `EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows`，在GZIP解压处抛出ZipException。新增继承数据库测试已编译并执行且未出现在失败项中；不能宣称全量测试通过。
+- 同一提交的APK workflow run `50666022916` 成功，构建并签名APK成功。但workflow版本脚本仍输出 `testserver-v0.5.39` / version code 91，上传时覆盖了原有同tag的APK与SHA256SUMS资产，没有产生新的版本tag。Release链接仍为 `https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.39`。Actions artifact仍因仓库配额耗尽而跳过。APK构建成功不代表全量测试通过。
+- 正式装备属性资源仍未替换：GitHub blob仍为 `92b64bf2ea1afd65844e2913742e267ab8a2b0bf`；本地已验证重建文件预期Git blob SHA `0feafc9402b302f84cb6377d03da8c6f14bb94e6`，但本轮跨工具传输尝试未完成（执行环境缺少Web Crypto API，未创建或更新远端文件）。因此GZIP阻塞继续存在。
+- 分支HEAD本轮核验为 `9561bc8a15b3cff391d1a2490146448563532f43`；main保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+- 后续优先级：解决装备属性资源的无损上传；调整APK版本递增逻辑，避免复用并覆盖同一测试Release；补充继承事务边界场景（铜币/材料扣除的精确回滚、无成长账本时的目标旧账本处理等）；继续补齐元素继承账本和宝石配方证据。
