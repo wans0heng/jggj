@@ -54,6 +54,8 @@ internal class SceneMonsterRuntime {
     }
 
     private val entries = ConcurrentHashMap<Key, Entry>()
+    // Scene membership index keeps scene snapshots from scanning entities in other maps.
+    private val spawnIdsByScene = ConcurrentHashMap<Int, MutableSet<Long>>()
     // Index only dead spawn IDs per scene; respawn sweeps avoid scanning every live entity.
     private val deadSpawnIdsByScene = ConcurrentHashMap<Int, MutableSet<Long>>()
     private val lastRespawnSweepAtMs = ConcurrentHashMap<Int, Long>()
@@ -75,6 +77,7 @@ internal class SceneMonsterRuntime {
         require(spawn.maxHp.isFinite() && spawn.maxHp > 0f) { "monster max HP must be a positive finite value" }
         val key = Key(spawn.sceneSn, spawn.spawnSn)
         val entry = entries.computeIfAbsent(key) { Entry(spawn) }
+        spawnIdsByScene.computeIfAbsent(spawn.sceneSn) { ConcurrentHashMap.newKeySet<Long>() }.add(spawn.spawnSn)
         return synchronized(entry) {
             check(kotlin.math.abs(entry.maxHp - spawn.maxHp) <= 0.001f) {
                 "conflicting max HP for shared monster ${spawn.sceneSn}/${spawn.spawnSn}"
@@ -183,9 +186,11 @@ internal class SceneMonsterRuntime {
             }
         }
 
-    fun snapshots(sceneSn: Int): List<Snapshot> = entries.entries
-        .filter { it.key.sceneSn == sceneSn }
-        .mapNotNull { (key, entry) -> synchronized(entry) { entry.snapshot(key.sceneSn, key.spawnSn) } }
+    fun snapshots(sceneSn: Int): List<Snapshot> = spawnIdsByScene[sceneSn].orEmpty()
+        .mapNotNull { spawnSn ->
+            val entry = entries[Key(sceneSn, spawnSn)] ?: return@mapNotNull null
+            synchronized(entry) { entry.snapshot(sceneSn, spawnSn) }
+        }
 
     private fun Entry.snapshot(spawn: Spawn) =
         Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z)
