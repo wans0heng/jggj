@@ -2424,13 +2424,14 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      */
     fun produceInventoryItems(
         roleId: Long,
+        recipeSn: Int,
         requirements: Map<Int, Int>,
         productSn: Int,
         productCount: Int,
         overlap: Int,
         quality: Int = 0
     ): List<InventoryChange>? {
-        if (roleId <= 0L || requirements.isEmpty() || productSn <= 0 ||
+        if (roleId <= 0L || recipeSn <= 0 || requirements.isEmpty() || productSn <= 0 ||
             productCount <= 0 || overlap <= 0 || quality < 0 ||
             requirements.any { (sn, count) -> sn <= 0 || count <= 0 }) return null
         val normalized = requirements.toSortedMap()
@@ -2520,6 +2521,25 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     InventoryItem(itemId, productSn, productCount, 1, 0, quality), true, false
                 )
             }
+            // Persist the source C# produce_log fields in the same transaction as material
+            // consumption and product delivery, so a crash cannot split the inventory and ledger.
+            val previousLog = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'produce_log' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            val log = previousLog?.let { JSONObject(it) } ?: JSONObject()
+            val nextProduceCount = Math.addExact(log.optInt("ProduceCount", 0), 1)
+            log.put("ProduceCount", nextProduceCount)
+                .put("LastSn", recipeSn)
+                .put("LastCount", productCount)
+                .put("LastAt", now)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "produce_log")
+                put("value", log.toString())
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+
             db.setTransactionSuccessful()
             return changes
         } catch (_: android.database.sqlite.SQLiteException) {

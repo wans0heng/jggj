@@ -1,6 +1,9 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import android.util.Base64
+import java.io.ByteArrayInputStream
+import java.util.zip.GZIPInputStream
 
 internal data class ProduceItemRecipe(
     val sn: Int,
@@ -24,9 +27,14 @@ internal object ProduceItemCatalog {
     fun load(context: Context): Map<Int, ProduceItemRecipe> {
         cached?.let { return it }
         return synchronized(this) {
-            cached ?: context.assets.open("data/conf_ProduceItem.tsv")
-                .bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
-                .also { cached = it }
+            cached ?: run {
+                val encoded = context.assets.open("data/conf_ProduceItem.tsv.gz.b64")
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val compressed = Base64.decode(encoded, Base64.DEFAULT)
+                val source = GZIPInputStream(ByteArrayInputStream(compressed))
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                parse(source).also { cached = it }
+            }
         }
     }
 

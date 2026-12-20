@@ -1052,3 +1052,15 @@
 - 本轮新Catalog尚未接入APK assets，也未接入30040 handler；测试尚待Actions结果验证，不能称生产功能已完成。
 - 仍开放：2072行conf_ProduceItem资产打包及完整性hash校验；30040协议handler、Level/awardSn真实配置校验、成功/失败应答和背包delta回包；optionalItem/vocationNum/gender/type/partNum条件的原版语义；兑换/直购handler；完整物品/装备/商店资源；5份数据库逐快照导入对账；30101帧边界问题；301–306完整回归。
 - 原始数据库、WAL/SHM和日志仅本地只读分析，未上传；PFX未读取。
+
+
+## 2026-12-20 本轮继续：30040生产handler接线与事务流水
+
+- 本轮再次扫描原始ZIP：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044条目、6730文件、314目录；重复路径0、CRC错误0。
+- 本轮重新隔离读取5份SQLite主库并连同WAL/SHM只读打开，5份 `PRAGMA integrity_check` 均为 `ok`；角色数依次为Debug ZxGame 177、Release ZxGame 0、Debug UI 3、Release UI 0、publish UI 171。未将不同快照混合，也未上传数据库/WAL/SHM。
+- 本轮重新读取27份日志：30101=50、30311=5038、30312=1329、30002=215；未发现30040及40301/40303/40371/40373请求记录；30101的`CodedInputStream: read past limit`仍为2次，缺少原始payload不能定因。
+- 复核原始`ItemOps.cs`实际30040分支：请求字段1=recipe SN、字段2=count；数量限制1..99；检查配方存在、角色等级达到`LV`、产物在`conf_Item`存在、材料足量及产物叠加上限；成功回`SCProduceItem(30041)`，field1为`DAward`、field2为result=0。失败路径当前C#实现不发应答。该分支实际没有读取`optionalItem/vocationNum/gender/type/partNum`，本轮Kotlin没有擅自增加这些条件。
+- 新增Kotlin产品投影Catalog：从Debug canonical `conf_Item.tsv`按2072条配方实际引用的1828个唯一awardSn提取`sn/overlapNum/itemQuality`，1828个产品SN全部在conf_Item存在；投影源数据SHA-256为`79ff02a11b713d45436a37198bd17e98019f9a6be35a92a8f71be995f56fd819`。此投影不是完整conf_Item表。
+- Kotlin新增30040 handler接线：按真实配方/等级/产物叠加配置验证，调用现有SQLite事务方法扣材料并发产物，发送30001背包delta，再发送30041成功应答；不伪造失败文本ID。数据库生产流水`produce_log`在同一SQLite事务更新`ProduceCount/LastSn/LastCount/LastAt`，避免物品交易成功但流水未写入。
+- 重要限制：本提交只加入解析器/handler代码，两个压缩资产`conf_ProduceItem.tsv.gz.b64`与`produce_products.tsv.gz.b64`尚未进入Android assets；因此30040目前不能在APK实际运行，不能称生产闭环完成。后续必须把两个资产写入`app/src/main/assets/data/`并做源SHA/行数/唯一SN测试，再进行事务集成测试。
+- 本轮改动仅准备提交到`server-0.5.17-protocol-repair`；未改main。原始数据库、WAL/SHM、日志和PFX均未上传或读取PFX。

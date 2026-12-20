@@ -160,6 +160,7 @@ class GameTcpProtocolServer(
         private const val CS_CAST_FIRE = 61011
         private const val CS_PICKUP_DROP_ITEM = 60096
         private const val CS_ITEM_USE = 30002
+        private const val CS_PRODUCE_ITEM = 30040
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
         private const val CS_REVIVE = 61321
         private const val CS_GAME_OBJECT_TRIGGER = 60017
@@ -221,6 +222,7 @@ class GameTcpProtocolServer(
         private const val SC_EQUIP_COMM = 37421
         private const val SC_EQUIPMENT_DECOMPOSE = 37405
         private const val SC_ITEM_USE = 30003
+        private const val SC_PRODUCE_ITEM = 30041
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
         private const val SC_REVIVE = 61322
@@ -2001,6 +2003,64 @@ class GameTcpProtocolServer(
                         CS_QUERY_SHOP_LIMIT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询商店限购前尚未登录角色")
                             send(output, SC_SYNC_SHOP_LIMIT, scShopLimitSnapshot(roleId))
+                        }
+                        CS_PRODUCE_ITEM -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("生产物品前尚未登录角色")
+                            val recipeSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val count = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            if (recipeSn <= 0 || count !in 1..99) {
+                                ServerLog.add(context, "道具生产拒绝：roleId=" + roleId + " recipe=" + recipeSn + " count=" + count)
+                            } else {
+                                val recipe = ProduceItemCatalog.load(context)[recipeSn]
+                                val roleLevel = database.findRoleById(roleId)?.level ?: currentLevel
+                                val product = recipe?.let { ProduceProductCatalog.load(context)[it.awardSn] }
+                                if (recipe == null || roleLevel < recipe.minimumLevel || product == null) {
+                                    ServerLog.add(context, "道具生产拒绝：roleId=" + roleId + " recipe=" + recipeSn + " level=" + roleLevel + " product=" + (recipe?.awardSn ?: 0))
+                                } else {
+                                    val requirements = try {
+                                        recipe.materialCounts.mapValues { (_, perCraft) ->
+                                            Math.multiplyExact(perCraft, count)
+                                        }
+                                    } catch (_: ArithmeticException) {
+                                        emptyMap()
+                                    }
+                                    if (requirements.isNotEmpty()) {
+                                        val changes = database.produceInventoryItems(
+                                            roleId = roleId,
+                                            recipeSn = recipeSn,
+                                            requirements = requirements,
+                                            productSn = product.sn,
+                                            productCount = count,
+                                            overlap = product.overlap,
+                                            quality = product.quality
+                                        )
+                                        if (changes != null) {
+                                            changes.forEach { change ->
+                                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                            }
+                                            val produced = changes.lastOrNull {
+                                                !it.isDeleted && it.item.itemSn == product.sn
+                                            }
+                                            if (produced != null) {
+                                                // SCProduceItem(30041): field 1=DAward, field 2=result.
+                                                // DAward.field 1 repeats DItem; the persisted itemId is reused.
+                                                val award = Proto.message {
+                                                    bytes(1, dItemBytes(produced.item))
+                                                }
+                                                send(output, SC_PRODUCE_ITEM, Proto.message {
+                                                    bytes(1, award)
+                                                    int32(2, 0)
+                                                })
+                                                ServerLog.add(context, "道具生产成功：roleId=" + roleId + " recipe=" + recipeSn + " count=" + count + " product=" + product.sn)
+                                            } else {
+                                                ServerLog.add(context, "道具生产异常：roleId=" + roleId + " recipe=" + recipeSn + " 缺少产物delta")
+                                            }
+                                        } else {
+                                            ServerLog.add(context, "道具生产拒绝：roleId=" + roleId + " recipe=" + recipeSn + " 材料不足或背包叠加上限")
+                                        }
+                                    }
+                                }
+                            }
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
