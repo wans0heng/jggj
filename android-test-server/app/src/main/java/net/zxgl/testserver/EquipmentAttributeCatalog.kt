@@ -1,8 +1,6 @@
 package net.zxgl.testserver
 
 import android.content.Context
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /** Equipment bonuses follow the source Equip.cs mapping and source config values. */
 internal object EquipmentAttributeCatalog {
@@ -14,7 +12,7 @@ internal object EquipmentAttributeCatalog {
 
     @Synchronized private fun load(context: Context): Map<Int, Map<Int, Float>> {
         val source = ResourceCatalog.findFile(context, SOURCE_PATH)
-        val key = source?.canonicalPath ?: "apk:$BUNDLED_PATH:v1"
+        val key = source?.canonicalPath ?: "apk:data/equipment_attributes.tsv:v1"
         byItemSn?.takeIf { loadedKey == key }?.let { return it }
         val parsed = if (source != null) {
             source.bufferedReader(Charsets.UTF_8).use { parseEquipmentConfig(it.readText()) }
@@ -65,48 +63,6 @@ internal object EquipmentAttributeCatalog {
         }
         return result
     }
-    /** Binary APK fallback: ZXEA header, row count, then SN-delta varint + six uint16 min values. */
-    internal fun parseBundledEquipmentAttributes(payload: ByteArray): Map<Int, Map<Int, Float>> {
-        val input = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN)
-        require(input.remaining() >= 8) { "Equipment attribute payload is truncated" }
-        require(input.get().toInt().toChar() == 'Z' &&
-            input.get().toInt().toChar() == 'X' &&
-            input.get().toInt().toChar() == 'E' &&
-            input.get().toInt().toChar() == 'A') { "Invalid equipment attribute payload magic" }
-        val count = input.int
-        require(count in 1..100_000) { "Invalid equipment attribute row count: $count" }
-        val result = linkedMapOf<Int, Map<Int, Float>>()
-        var previousSn = 0
-        repeat(count) {
-            val delta = readVarInt(input)
-            require(delta >= 0 && previousSn <= Int.MAX_VALUE - delta) { "Invalid equipment SN delta" }
-            val sn = previousSn + delta
-            require(sn > 0 && input.remaining() >= bundledPanelKeys.size * 2) { "Truncated equipment attribute row" }
-            val mapped = linkedMapOf<Int, Float>()
-            bundledPanelKeys.forEach { panelKey ->
-                val value = input.short.toInt() and 0xffff
-                if (value != 0) mapped[panelKey] = value.toFloat()
-            }
-            result[sn] = mapped
-            previousSn = sn
-        }
-        require(!input.hasRemaining()) { "Unexpected trailing equipment attribute bytes" }
-        return result
-    }
-
-    private fun readVarInt(input: ByteBuffer): Int {
-        var result = 0
-        var shift = 0
-        while (shift <= 28) {
-            require(input.hasRemaining()) { "Truncated equipment SN varint" }
-            val next = input.get().toInt() and 0xff
-            result = result or ((next and 0x7f) shl shift)
-            if ((next and 0x80) == 0) return result
-            shift += 7
-        }
-        error("Equipment SN varint is too long")
-    }
-
     /** Mirrors original EquipAttrIndex + EQUIP_PANEL_KEY: min section value, confirmed keys only. */
     internal fun parseEquipmentConfig(text: String): Map<Int, Map<Int, Float>> {
         val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
