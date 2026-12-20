@@ -122,6 +122,10 @@ class GameTcpProtocolServer(
         private const val CS_ACCOUNT_RECONNECT = 30103
         private const val CS_ACCOUNT_LOGOUT = 30221
         private const val CS_PING = 30311
+        private const val CS_ITEM_EXCHANGE_QUERY = 40301
+        private const val CS_ITEM_EXCHANGE_DO = 40303
+        private const val CS_PERSONAL_DIRECT_BUY = 40371
+        private const val CS_PERSONAL_DIRECT_QUERY = 40373
         private const val CS_SHOP_BUY = 30361
         private const val CS_UNION_BUILD = 31601
         private const val CS_UNION_APPLY = 31603
@@ -194,6 +198,10 @@ class GameTcpProtocolServer(
         private const val SC_LOGIN = 30102
         private const val SC_ITEM_CHANGE = 30001
         private const val SC_REFRESH_CURRENCY = 30344
+        private const val SC_ITEM_EXCHANGE_QUERY = 40302
+        private const val SC_ITEM_EXCHANGE_DO = 40304
+        private const val SC_PERSONAL_DIRECT_BUY = 40372
+        private const val SC_PERSONAL_DIRECT_QUERY = 40374
         private const val SC_SHOP_BUY = 30362
         private const val SC_EXCHANGE_MONEY = 30021
         private const val SC_NPC_SHOP_RESTORE = 30337
@@ -1950,6 +1958,40 @@ class GameTcpProtocolServer(
                                 int32(4, times)
                             })
                             ServerLog.add(context, "货币兑换：roleId=$roleId sn=$sn times=$times result=$resultCode")
+                        }
+                        CS_ITEM_EXCHANGE_QUERY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询兑换列表前尚未登录角色")
+                            val activitySn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
+                            val times = state.optJSONObject("times") ?: JSONObject()
+                            val rules = try {
+                                ItemExchangeCatalog.loadExchanges(context).values.filter { it.exchangeGroup == activitySn }.sortedBy { it.sn }
+                            } catch (error: Exception) {
+                                ServerLog.add(context, "兑换配置不可用：activitySn=$activitySn")
+                                emptyList()
+                            }
+                            send(output, SC_ITEM_EXCHANGE_QUERY, Proto.message {
+                                int32(1, activitySn)
+                                rules.forEach { rule -> bytes(2, Proto.message {
+                                    int32(1, rule.sn); int32(2, times.optInt(rule.sn.toString(), 0))
+                                }) }
+                            })
+                        }
+                        CS_PERSONAL_DIRECT_QUERY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询个人直购次数前尚未登录角色")
+                            val actSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
+                            val buys = state.optJSONObject("buys") ?: JSONObject()
+                            val rule = try { ItemExchangeCatalog.loadDirectBuys(context)[actSn] } catch (error: Exception) {
+                                ServerLog.add(context, "个人直购配置不可用：actSn=$actSn")
+                                null
+                            }
+                            send(output, SC_PERSONAL_DIRECT_QUERY, Proto.message {
+                                int32(1, actSn)
+                                rule?.limitNums?.indices?.forEach { index -> bytes(2, Proto.message {
+                                    int32(1, index); int32(2, buys.optInt("$actSn:$index", 0))
+                                }) }
+                            })
                         }
                         CS_SHOP_BUY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("购买商品前尚未登录角色")
