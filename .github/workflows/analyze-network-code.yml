@@ -1,0 +1,88 @@
+name: Analyze Original Client Network Code
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/analyze-network-code.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  network-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip zip python3 llvm
+      - name: Download and extract original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK:",chosen.filename,chosen.file_size)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  so=[n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")]
+                  if not so: raise SystemExit("arm64 libil2cpp.so not found")
+                  open("work/libil2cpp.so","wb").write(apk.read(so[0]))
+                  print("Native library:",so[0])
+          PY
+      - name: Inspect ELF and disassemble game network methods
+        run: |
+          set -e
+          llvm-objdump --version | head -n 2
+          llvm-objdump -h work/libil2cpp.so > output/elf-sections.txt
+          llvm-objdump -p work/libil2cpp.so > output/elf-header.txt
+          {
+            echo "Original client native network method disassembly"
+            echo "Addresses are Il2CppDumper RVA values; compare against ELF sections."
+            echo
+            for spec in \
+              "TcpClient.Connect|0xFACC74|0xFAD000" \
+              "TcpClient.WriteBuffer|0xFACE18|0xFAD044" \
+              "TcpClient.Send|0xFAD044|0xFAD300" \
+              "TcpClient.setBufferInt|0xFAD4E4|0xFAD5B0" \
+              "TcpClient.ReceivePayload|0xFAE51C|0xFAE900" \
+              "TcpClient.getBufferInt|0xFAE994|0xFAEA0C" \
+              "NetMod.Connect|0x12CE18C|0x12CE230" \
+              "NetMod.Send|0x12CE380|0x12CE70C" \
+              "MsgParser.Parse|0x12BF13C|0x12BF300" \
+              "ServerDataMgr.parseServerData|0xE79670|0xE797D0"; do
+                IFS='|' read -r name start stop <<< "$spec"
+                echo
+                echo "===== $name ($start-$stop) ====="
+                llvm-objdump -d --demangle --start-address="$start" --stop-address="$stop" work/libil2cpp.so 2>&1 || true
+            done
+          } > output/network-disassembly.txt
+          grep -E '^[[:space:]]*[0-9a-f]+:' output/network-disassembly.txt | wc -l > output/disassembled-instruction-count.txt
+      - name: Upload private disassembly report
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-network-disassembly
+          path: |
+            output/elf-sections.txt
+            output/elf-header.txt
+            output/network-disassembly.txt
+            output/disassembled-instruction-count.txt
+          retention-days: 7

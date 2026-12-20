@@ -1,0 +1,90 @@
+name: Map Main Module TypeInfo Metadata
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/map-main-module-typeinfo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+      - name: Download client and Il2CppDumper
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          curl -fL --retry 4 -o work/dumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip"
+          unzip -q work/dumper.zip -d work/dumper
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while b:=src.read(8*1024*1024): dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  for suffix,out in [("lib/arm64-v8a/libil2cpp.so","work/libil2cpp.so"),("assets/bin/Data/Managed/Metadata/global-metadata.dat","work/global-metadata.dat")]:
+                      hit=next(n for n in apk.namelist() if n.endswith(suffix))
+                      open(out,"wb").write(apk.read(hit))
+          PY
+      - name: Run metadata dumper and resolve type slots
+        run: |
+          set -e
+          find work/dumper -maxdepth 2 -type f | head -30
+          dotnet work/dumper/Il2CppDumper.dll work/libil2cpp.so work/global-metadata.dat work/dump || true
+          find . -name script.json -o -name dump.cs -o -name "dump_*.cs" | head -80
+          llvm-objdump -d --demangle --start-address=0x10cadd8 --stop-address=0x10cb3f4 work/libil2cpp.so > work/create-modules.txt
+          python3 - <<'PY'
+          import json,re,glob,os
+          p=glob.glob("**/script.json",recursive=True)
+          print("SCRIPT_JSON",p)
+          if not p: raise SystemExit("script.json not produced")
+          d=json.load(open(p[0]))
+          print("SCRIPT_KEYS",list(d))
+          for k,v in d.items():
+              if isinstance(v,list):
+                  print("ARRAY",k,"count",len(v),"sample",v[:2])
+          slots=[0x032852d8,0x03270468,0x032924f8,0x0324c738,0x032a4fb8,0x03278120,0x032a4278,0x03259778,0x03295b68,0x03249de8]
+          print("CREATE_MODULES_FULL_BEGIN")
+          print(open("work/create-modules.txt",errors="replace").read())
+          print("CREATE_MODULES_FULL_END")
+          for x in d.get("ScriptMetadata",[]):
+              n=x.get("Name","")
+              if any(t in n.lower() for t in ["goegame","module","login","netmod","servermod","role"]):
+                  print("META_NAME",x)
+          for x in d.get("ScriptMetadataMethod",[]):
+              n=x.get("Name","")
+              if any(t in n.lower() for t in ["createmodules","netmod","loginmod","rolemod"]):
+                  print("META_METHOD",x)
+          dumpfiles=glob.glob("**/dump.cs",recursive=True)
+          if dumpfiles:
+              txt=open(dumpfiles[0],errors="replace").read()
+              print("MODULE_CLASS_DECLARATIONS_BEGIN")
+              for m in re.finditer(r"(?:public|internal|private|protected)?\s*(?:abstract\s+|sealed\s+|partial\s+)*class\s+([\w`<>.]+)[^{\n]*",txt):
+                  line=m.group(0)
+                  if any(z in line for z in ["GOEModule","IModule"]): print(line[:500])
+              print("MODULE_CLASS_DECLARATIONS_END")
+          for k in ["ScriptMetadata","ScriptMetadataUsage","ScriptMetadataType","ScriptMetadataField","ScriptMetadataMethod"]:
+              arr=d.get(k,[])
+              print("===== MAP",k,len(arr),"=====")
+              for x in arr:
+                  if isinstance(x,dict):
+                      vals=[str(v) for v in x.values()]
+                      if any(any(f"{s:x}" in z.lower() or f"0x{s:x}" in z.lower() for s in slots) for z in vals):
+                          print(x)
+          PY

@@ -1,0 +1,2752 @@
+package net.zxgl.testserver
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal fun splitInventoryCount(count: Int, overlap: Int): List<Int> {
+    if (count <= 0 || overlap <= 0) return emptyList()
+    val chunks = mutableListOf<Int>()
+    var remaining = count
+    while (remaining > 0) {
+        val chunk = minOf(overlap, remaining)
+        chunks += chunk
+        remaining -= chunk
+    }
+    return chunks
+}
+
+/**
+ * Private, device-local persistence for the protocol test server.
+ *
+ * SQLite is the source of truth. Callers receive success only after the
+ * surrounding transaction has committed.
+ */
+class GameDatabase(context: Context) : SQLiteOpenHelper(
+    context.applicationContext,
+    DATABASE_NAME,
+    null,
+    DATABASE_VERSION
+) {
+    companion object {
+        private const val DATABASE_NAME = "zx_test_server.db"
+        private const val DATABASE_VERSION = 22
+        private const val DEFAULT_SERVER_ID = 1
+        private const val DEFAULT_SCENE_SN = 301
+
+        internal fun hasSavedPosition(x: Float, z: Float): Boolean = x != 0f || z != 0f
+        internal fun starterCurrencyDefaults(existing: Map<Int, Long>): Map<Int, Long> = buildMap {
+            putAll(existing)
+            putIfAbsent(1103, 100_000L)
+            putIfAbsent(1101, 100_000L)
+        }
+        internal fun shouldGrantStarterMedicine(existingCurrencies: Map<Int, Long>, inventoryEmpty: Boolean): Boolean =
+            existingCurrencies.isEmpty() && inventoryEmpty
+        internal fun hasUniqueInventoryItemIds(items: List<InventoryItem>): Boolean =
+            items.map { it.itemId }.distinct().size == items.size
+        internal fun hasUniqueEquipmentSlots(items: List<EquippedItem>): Boolean =
+            items.map { it.slotId }.distinct().size == items.size
+        internal fun isValidShopLimitSnapshot(roleId: Long, bought: Map<Int, Int>): Boolean =
+            roleId > 0L && bought.all { (goodsSn, count) -> goodsSn > 0 && count >= 0 }
+        internal fun hasValidEquipmentSnapshot(roleId: Long, items: List<EquippedItem>): Boolean =
+            roleId > 0L && items.all { it.roleId == roleId && it.itemId > 0L && it.slotId > 0 && it.itemSn > 0 } &&
+                hasUniqueEquipmentSlots(items)
+        private const val DEFAULT_ROLE_NAME = "测试角色"
+        private const val DEFAULT_ROLE_SN = 1
+        private const val DEFAULT_PROFESSION = 1001
+    }
+
+    data class GiftCode(
+        val card: String,
+        val createdAt: Long,
+        val expireAt: Long,
+        val disabled: Boolean,
+        val usedBy: Long,
+        val usedAt: Long,
+        val note: String
+    )
+
+    data class Account(
+        val id: Long,
+        val uid: String
+    )
+
+    data class RolePosition(val roleId: Long, val x: Float, val y: Float, val z: Float)
+    data class ShopPurchaseResult(
+        val resultCode: Int, val currencyKey: Int = 0, val currencyBalance: Long = 0L,
+        val inventoryChange: InventoryChange? = null, val boughtCount: Int = 0
+    )
+    data class NpcSaleBatchResult(val changes: List<InventoryChange>, val totalCopper: Long, val currencyBalance: Long)
+    data class NpcRestoreResult(val change: InventoryChange, val cost: Long, val currencyBalance: Long)
+    data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
+
+    data class InventoryItem(
+        val itemId: Long, val itemSn: Int, val count: Int,
+        val bagType: Int, val pageId: Int, val quality: Int
+    )
+    data class InventoryChange(val item: InventoryItem, val isNew: Boolean, val isDeleted: Boolean = false)
+
+    data class QuestState(
+        val roleId: Long,
+        val questSn: Int,
+        val state: Int,
+        val progress: Int,
+        val acceptTimeSeconds: Long
+    )
+
+    data class Role(
+        val id: Long,
+        val accountId: Long,
+        val serverId: Int,
+        val name: String,
+        val characterSn: Int,
+        val profession: Int,
+        val level: Int,
+        val faceId: Int,
+        val hairId: Int,
+        val characterDiy: String,
+        val lastLoginAt: Long,
+        val deleteOverTime: Long
+    )
+
+    init {
+        setWriteAheadLoggingEnabled(true)
+    }
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE accounts (
+                account_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_uid TEXT NOT NULL UNIQUE,
+                guest_device_hash TEXT UNIQUE,
+                web_username TEXT UNIQUE,
+                password_salt TEXT,
+                password_hash TEXT,
+                created_at INTEGER NOT NULL,
+                last_login_at INTEGER NOT NULL,
+                status INTEGER NOT NULL DEFAULT 1
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE auth_tickets (
+                token_digest TEXT PRIMARY KEY,
+                account_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
+        db.execSQL("CREATE UNIQUE INDEX idx_accounts_guest_device_hash ON accounts(guest_device_hash)")
+        db.execSQL(
+            """CREATE TABLE roles (
+                role_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                account_id INTEGER NOT NULL,
+                server_id INTEGER NOT NULL,
+                role_name TEXT NOT NULL,
+                character_sn INTEGER NOT NULL,
+                profession INTEGER NOT NULL,
+                level INTEGER NOT NULL DEFAULT 1,
+                xp REAL NOT NULL DEFAULT 0,
+                hp REAL NOT NULL DEFAULT 150,
+                mp REAL NOT NULL DEFAULT 120,
+                face_id INTEGER NOT NULL DEFAULT 0,
+                hair_id INTEGER NOT NULL DEFAULT 0,
+                character_diy TEXT NOT NULL DEFAULT '',
+                delete_over_time INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                last_login_at INTEGER NOT NULL DEFAULT 0,
+                state_version INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(account_id) REFERENCES accounts(account_id) ON DELETE CASCADE,
+                UNIQUE(account_id, server_id, role_name)
+            )"""
+        )
+        db.execSQL("CREATE INDEX idx_roles_account_server ON roles(account_id, server_id)")
+        db.execSQL(
+            """CREATE TABLE role_state (
+                role_id INTEGER PRIMARY KEY,
+                schema_version INTEGER NOT NULL DEFAULT 1,
+                payload BLOB,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE role_inventory (
+                item_id INTEGER NOT NULL,
+                role_id INTEGER NOT NULL,
+                bag_type INTEGER NOT NULL,
+                page_id INTEGER NOT NULL DEFAULT 0,
+                item_sn INTEGER NOT NULL,
+                item_count INTEGER NOT NULL,
+                quality INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                PRIMARY KEY(role_id, item_id)
+            )"""
+        )
+        db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
+        db.execSQL(
+            """CREATE TABLE role_equipment (
+                item_id INTEGER NOT NULL,
+                role_id INTEGER NOT NULL,
+                slot_id INTEGER NOT NULL,
+                item_sn INTEGER NOT NULL,
+                quality INTEGER NOT NULL DEFAULT 0,
+                refine_level INTEGER NOT NULL DEFAULT 0,
+                bag_type INTEGER NOT NULL DEFAULT 1,
+                page_id INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                PRIMARY KEY(role_id, slot_id)
+            )"""
+        )
+
+        db.execSQL(
+            """CREATE TABLE role_position (
+                role_id INTEGER PRIMARY KEY,
+                scene_sn INTEGER NOT NULL,
+                x REAL NOT NULL,
+                y REAL NOT NULL,
+                z REAL NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE role_currency (
+                role_id INTEGER NOT NULL,
+                currency_key INTEGER NOT NULL,
+                amount INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, currency_key),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE role_magic (
+                role_id INTEGER NOT NULL,
+                magic_sn INTEGER NOT NULL,
+                level INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, magic_sn),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE role_data (
+                role_id INTEGER NOT NULL,
+                data_key TEXT NOT NULL,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, data_key),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE role_shop_limit (
+                role_id INTEGER NOT NULL,
+                goods_sn INTEGER NOT NULL,
+                bought INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, goods_sn),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE server_data (
+                data_key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE union_auction_mail_outbox (
+                item_id INTEGER PRIMARY KEY,
+                role_id INTEGER NOT NULL,
+                item_sn INTEGER NOT NULL,
+                item_count INTEGER NOT NULL,
+                quality INTEGER NOT NULL DEFAULT 0,
+                paid_amount INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                delivered_at INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE giftcodes (
+                card TEXT PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                expire_at INTEGER NOT NULL,
+                disabled INTEGER NOT NULL DEFAULT 0,
+                used_by INTEGER NOT NULL DEFAULT 0,
+                used_at INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT ''
+            )"""
+        )
+
+        db.execSQL(
+            """CREATE TABLE role_quest (
+                role_id INTEGER PRIMARY KEY,
+                quest_sn INTEGER NOT NULL,
+                quest_state INTEGER NOT NULL,
+                progress INTEGER NOT NULL DEFAULT 0,
+                accept_time INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE inventory_grants (
+                grant_key TEXT PRIMARY KEY,
+                role_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+            )"""
+        )
+        db.execSQL("""CREATE TABLE shared_drop_records (
+            drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
+        )""")
+        db.execSQL("""CREATE TABLE shared_drop_meta (
+            meta_key TEXT PRIMARY KEY, meta_value TEXT NOT NULL
+        )""")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 22 && newVersion >= 22) {
+        db.execSQL("""CREATE TABLE shared_drop_records (
+            drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
+        )""")
+        db.execSQL("""CREATE TABLE shared_drop_meta (
+            meta_key TEXT PRIMARY KEY, meta_value TEXT NOT NULL
+        )""")
+        }
+
+        // Keep migrations explicit. Never drop player data during an upgrade.
+        if (oldVersion < 2 && newVersion >= 2) {
+            db.execSQL("ALTER TABLE roles ADD COLUMN face_id INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE roles ADD COLUMN hair_id INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE roles ADD COLUMN character_diy TEXT NOT NULL DEFAULT ''")
+        }
+        if (oldVersion < 3 && newVersion >= 3) {
+            db.execSQL("ALTER TABLE roles ADD COLUMN delete_over_time INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 4 && newVersion >= 4) {
+            db.execSQL(
+                """CREATE TABLE role_quest (
+                    role_id INTEGER PRIMARY KEY,
+                    quest_sn INTEGER NOT NULL,
+                    quest_state INTEGER NOT NULL,
+                    progress INTEGER NOT NULL DEFAULT 0,
+                    accept_time INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+        if (oldVersion < 5 && newVersion >= 5) {
+            db.execSQL("ALTER TABLE role_inventory ADD COLUMN quality INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """CREATE TABLE role_currency (
+                    role_id INTEGER NOT NULL,
+                    currency_key INTEGER NOT NULL,
+                    amount INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, currency_key),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+        if (oldVersion < 6 && newVersion >= 6) {
+            db.execSQL(
+                """CREATE TABLE role_position (
+                    role_id INTEGER PRIMARY KEY,
+                    scene_sn INTEGER NOT NULL,
+                    x REAL NOT NULL,
+                    y REAL NOT NULL,
+                    z REAL NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+        if (oldVersion < 7 && newVersion >= 7) {
+            db.execSQL(
+                """CREATE TABLE role_equipment (
+                    item_id INTEGER PRIMARY KEY,
+                    role_id INTEGER NOT NULL,
+                    slot_id INTEGER NOT NULL,
+                    item_sn INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    refine_level INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                    UNIQUE(role_id, slot_id)
+                )"""
+            )
+            db.execSQL("CREATE UNIQUE INDEX idx_equipment_role_slot ON role_equipment(role_id, slot_id)")
+        }
+        if (oldVersion < 8 && newVersion >= 8) {
+            db.execSQL("ALTER TABLE role_equipment ADD COLUMN bag_type INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE role_equipment ADD COLUMN page_id INTEGER NOT NULL DEFAULT 0")
+        }
+
+        if (oldVersion < 9 && newVersion >= 9) {
+            db.execSQL(
+                """CREATE TABLE role_data (
+                    role_id INTEGER NOT NULL,
+                    data_key TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, data_key),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+
+        if (oldVersion < 10 && newVersion >= 10) {
+            db.execSQL(
+                """CREATE TABLE role_magic (
+                    role_id INTEGER NOT NULL,
+                    magic_sn INTEGER NOT NULL,
+                    level INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, magic_sn),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+        }
+
+        if (oldVersion < 11 && newVersion >= 11) {
+            db.execSQL(
+                """CREATE TABLE giftcodes (
+                    card TEXT PRIMARY KEY,
+                    created_at INTEGER NOT NULL,
+                    expire_at INTEGER NOT NULL,
+                    disabled INTEGER NOT NULL DEFAULT 0,
+                    used_by INTEGER NOT NULL DEFAULT 0,
+                    used_at INTEGER NOT NULL DEFAULT 0,
+                    note TEXT NOT NULL DEFAULT ''
+                )"""
+            )
+        }
+
+        if (oldVersion < 12 && newVersion >= 12) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN web_username TEXT")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN password_salt TEXT")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN password_hash TEXT")
+            db.execSQL("CREATE UNIQUE INDEX idx_accounts_web_username ON accounts(web_username)")
+        }
+
+        if (oldVersion < 13 && newVersion >= 13) {
+            db.execSQL(
+                """CREATE TABLE auth_tickets (
+                    token_digest TEXT PRIMARY KEY,
+                    account_id INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    revoked INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY(account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL("CREATE INDEX idx_auth_tickets_account ON auth_tickets(account_id)")
+        }
+        if (oldVersion < 15 && newVersion >= 15) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN guest_device_hash TEXT")
+            db.execSQL("CREATE UNIQUE INDEX idx_accounts_guest_device_hash ON accounts(guest_device_hash)")
+        }
+        if (oldVersion < 16 && newVersion >= 16) {
+            db.execSQL(
+                """CREATE TABLE role_shop_limit (
+                    role_id INTEGER NOT NULL,
+                    goods_sn INTEGER NOT NULL,
+                    bought INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, goods_sn),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL(
+                """CREATE TABLE server_data (
+                    data_key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL
+                )"""
+            )
+        }
+        if (oldVersion < 20 && newVersion >= 20) {
+            db.execSQL(
+                """CREATE TABLE union_auction_mail_outbox (
+                    item_id INTEGER PRIMARY KEY,
+                    role_id INTEGER NOT NULL,
+                    item_sn INTEGER NOT NULL,
+                    item_count INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    paid_amount INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    delivered_at INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL("CREATE INDEX idx_union_auction_outbox_role ON union_auction_mail_outbox(role_id, delivered_at)")
+        }
+        if (oldVersion < 21 && newVersion >= 21) {
+            db.execSQL(
+                """CREATE TABLE inventory_grants (
+                    grant_key TEXT PRIMARY KEY,
+                    role_id INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL
+                )"""
+            )
+        }
+        if (oldVersion < 19 && newVersion >= 19) {
+            // C# role_equip uses PRIMARY KEY(role_id,pos), not a globally unique item_id.
+            // Rebuild to preserve the original per-role slot identity semantics.
+            db.execSQL("DROP INDEX IF EXISTS idx_equipment_role_slot")
+            db.execSQL(
+                """CREATE TABLE role_equipment_v19 (
+                    item_id INTEGER NOT NULL,
+                    role_id INTEGER NOT NULL,
+                    slot_id INTEGER NOT NULL,
+                    item_sn INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    refine_level INTEGER NOT NULL DEFAULT 0,
+                    bag_type INTEGER NOT NULL DEFAULT 1,
+                    page_id INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                    PRIMARY KEY(role_id, slot_id)
+                )"""
+            )
+            db.execSQL(
+                """INSERT INTO role_equipment_v19
+                   (item_id, role_id, slot_id, item_sn, quality, refine_level, bag_type, page_id, updated_at)
+                   SELECT item_id, role_id, slot_id, item_sn, quality, refine_level, bag_type, page_id, updated_at
+                   FROM role_equipment"""
+            )
+            db.execSQL("DROP TABLE role_equipment")
+            db.execSQL("ALTER TABLE role_equipment_v19 RENAME TO role_equipment")
+        }
+        if (oldVersion < 18 && newVersion >= 18) {
+            // C# RoleDb.SaveBag stores independent item instances. Multiple rows may
+            // share the same item SN/bag type; the old Kotlin UNIQUE constraint
+            // incorrectly forced those rows into one stack. Rebuild without losing IDs.
+            db.execSQL(
+                """CREATE TABLE role_inventory_v18 (
+                    item_id INTEGER NOT NULL,
+                    role_id INTEGER NOT NULL,
+                    bag_type INTEGER NOT NULL,
+                    page_id INTEGER NOT NULL DEFAULT 0,
+                    item_sn INTEGER NOT NULL,
+                    item_count INTEGER NOT NULL,
+                    quality INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+                    PRIMARY KEY(role_id, item_id)
+                )"""
+            )
+            db.execSQL(
+                """INSERT INTO role_inventory_v18
+                   (item_id, role_id, bag_type, page_id, item_sn, item_count, quality, updated_at)
+                   SELECT item_id, role_id, bag_type, page_id, item_sn, item_count, quality, updated_at
+                   FROM role_inventory"""
+            )
+            db.execSQL("DROP TABLE role_inventory")
+            db.execSQL("ALTER TABLE role_inventory_v18 RENAME TO role_inventory")
+            db.execSQL("CREATE INDEX idx_inventory_role ON role_inventory(role_id)")
+        }
+        if (oldVersion < 17 && newVersion >= 17) {
+            // C# RoleDb.SaveProgress stores XP/HP/MP as REAL columns. Restore the
+            // best values available from the previous Kotlin representation.
+            db.execSQL("ALTER TABLE roles ADD COLUMN xp REAL NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE roles ADD COLUMN hp REAL NOT NULL DEFAULT 150")
+            db.execSQL("ALTER TABLE roles ADD COLUMN mp REAL NOT NULL DEFAULT 120")
+            db.execSQL(
+                """UPDATE roles SET xp = COALESCE((
+                    SELECT CAST(amount AS REAL) FROM role_currency
+                    WHERE role_currency.role_id = roles.role_id AND currency_key = 1104
+                ), 0)"""
+            )
+            val legacyVitals = db.rawQuery(
+                "SELECT role_id, value FROM role_data WHERE data_key = 'core_progress'",
+                null
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1))
+                }
+            }
+            legacyVitals.forEach { (roleId, saved) ->
+                val values = saved.split(',', limit = 2)
+                val hp = values.getOrNull(0)?.toFloatOrNull()
+                val mp = values.getOrNull(1)?.toFloatOrNull()
+                if (hp != null && hp.isFinite() && hp >= 0f &&
+                    mp != null && mp.isFinite() && mp >= 0f) {
+                    db.execSQL("UPDATE roles SET hp = ?, mp = ? WHERE role_id = ?",
+                        arrayOf(hp, mp, roleId))
+                }
+            }
+        }
+        if (oldVersion < 14 && newVersion >= 14) {
+            // Preserve existing web accounts, password hashes and roles while assigning numeric UIDs.
+            val legacyIds = db.rawQuery(
+                "SELECT account_id FROM accounts WHERE web_username IS NOT NULL AND client_uid LIKE 'web:%'",
+                null
+            ).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+            }
+            val random = java.security.SecureRandom()
+            legacyIds.forEach { accountId ->
+                var assignedUid: String? = null
+                repeat(64) {
+                    val candidate = (100000 + random.nextInt(900000)).toString()
+                    val exists = db.rawQuery(
+                        "SELECT 1 FROM accounts WHERE client_uid = ? LIMIT 1", arrayOf(candidate)
+                    ).use { it.moveToFirst() }
+                    if (!exists && assignedUid == null) assignedUid = candidate
+                }
+                val uid = assignedUid ?: throw IllegalStateException("无法为已有账号分配数字 UID")
+                db.update("accounts", ContentValues().apply { put("client_uid", uid) },
+                    "account_id = ?", arrayOf(accountId.toString()))
+            }
+        }
+
+    }
+
+    /** Creates a web account and assigns a unique six-digit numeric client UID. */
+    fun registerWebAccount(username: String, password: CharArray): Boolean =
+        registerWebAccountWithUid(username, password) != null
+
+    /** Returns the assigned UID so the registration page can show it to the player. */
+    fun registerWebAccountWithUid(username: String, password: CharArray): String? {
+        var salt: ByteArray? = null
+        var hash: ByteArray? = null
+        var spec: javax.crypto.spec.PBEKeySpec? = null
+        try {
+            require(username.matches(Regex("[A-Za-z0-9_]{3,16}"))) { "账号需为3-16位字母、数字或下划线" }
+            require(password.size in 6..32) { "密码长度需为6-32位" }
+            salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            spec = javax.crypto.spec.PBEKeySpec(password, salt, 160_000, 256)
+            hash = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            val encode = { bytes: ByteArray -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
+            val now = System.currentTimeMillis()
+            val db = writableDatabase
+            db.beginTransaction()
+            try {
+                val random = java.security.SecureRandom()
+                var assignedUid: String? = null
+                repeat(64) {
+                    val candidate = (100000 + random.nextInt(900000)).toString()
+                    val exists = db.rawQuery(
+                        "SELECT 1 FROM accounts WHERE client_uid = ? LIMIT 1", arrayOf(candidate)
+                    ).use { it.moveToFirst() }
+                    if (!exists && assignedUid == null) assignedUid = candidate
+                }
+                val uid = assignedUid ?: throw IllegalStateException("暂时无法分配数字 UID，请稍后重试")
+                val values = ContentValues().apply {
+                    put("client_uid", uid)
+                    put("web_username", username)
+                    put("password_salt", encode(salt!!))
+                    put("password_hash", encode(hash!!))
+                    put("created_at", now)
+                    put("last_login_at", 0L)
+                    put("status", 1)
+                }
+                db.insertOrThrow("accounts", null, values)
+                db.setTransactionSuccessful()
+                return uid
+            } catch (_: android.database.sqlite.SQLiteConstraintException) {
+                return null
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
+            spec?.clearPassword()
+            password.fill('\u0000')
+            salt?.fill(0)
+            hash?.fill(0)
+        }
+    }
+    data class WebCredentials(
+        val account: Account,
+        val saltBase64: String?,
+        val hashBase64: String?,
+        val enabled: Boolean
+    )
+
+    /** Fetches password verifier material by registered username, never by client-supplied UID. */
+    fun findWebCredentials(username: String): WebCredentials? {
+        if (!username.matches(Regex("[A-Za-z0-9_]{3,16}"))) return null
+        return readableDatabase.rawQuery(
+            """SELECT account_id, client_uid, password_salt, password_hash, status
+               FROM accounts WHERE web_username = ? LIMIT 1""",
+            arrayOf(username)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else WebCredentials(
+                Account(cursor.getLong(0), cursor.getString(1)),
+                cursor.getString(2), cursor.getString(3), cursor.getInt(4) == 1
+            )
+        }
+    }
+
+    /** Stores only the SHA-256 digest of an opaque login ticket. */
+    fun storeAuthTicket(accountId: Long, tokenDigest: String, createdAt: Long, expiresAt: Long): Boolean {
+        if (accountId <= 0L || tokenDigest.isBlank() || expiresAt <= createdAt) return false
+        val values = ContentValues().apply {
+            put("token_digest", tokenDigest)
+            put("account_id", accountId)
+            put("created_at", createdAt)
+            put("expires_at", expiresAt)
+            put("revoked", 0)
+        }
+        return writableDatabase.insertWithOnConflict(
+            "auth_tickets", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    /** Resolves a ticket to its account only while unrevoked, unexpired, and enabled. */
+    fun resolveAuthTicket(tokenDigest: String, nowMillis: Long): Account? {
+        if (tokenDigest.isBlank()) return null
+        return readableDatabase.rawQuery(
+            """SELECT a.account_id, a.client_uid
+               FROM auth_tickets t JOIN accounts a ON a.account_id = t.account_id
+               WHERE t.token_digest = ? AND t.revoked = 0 AND t.expires_at > ? AND a.status = 1
+               LIMIT 1""",
+            arrayOf(tokenDigest, nowMillis.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
+    /**
+     * Atomically consumes a valid ticket for the first TCP login. The same ticket
+     * may be used for HTTP role-list lookup before this point, but cannot open a
+     * second TCP session after it has been consumed.
+     */
+    fun consumeAuthTicket(tokenDigest: String, expectedUid: String, nowMillis: Long): Account? {
+        if (tokenDigest.isBlank() || expectedUid.isBlank()) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val account = db.rawQuery(
+                """SELECT a.account_id, a.client_uid
+                   FROM auth_tickets t JOIN accounts a ON a.account_id = t.account_id
+                   WHERE t.token_digest = ? AND a.client_uid = ? AND t.revoked = 0 AND t.expires_at > ? AND a.status = 1
+                   LIMIT 1""",
+                arrayOf(tokenDigest, expectedUid, nowMillis.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+            } ?: return null
+            val values = ContentValues().apply { put("revoked", 1) }
+            val consumed = db.update(
+                "auth_tickets", values,
+                "token_digest = ? AND account_id = ? AND revoked = 0 AND expires_at > ?",
+                arrayOf(tokenDigest, account.id.toString(), nowMillis.toString())
+            )
+            if (consumed != 1) return null
+            db.setTransactionSuccessful()
+            return account
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun revokeAuthTicket(tokenDigest: String): Boolean {
+        val values = ContentValues().apply { put("revoked", 1) }
+        return writableDatabase.update("auth_tickets", values, "token_digest = ?", arrayOf(tokenDigest)) == 1
+    }
+
+    fun revokeAccountTickets(accountId: Long): Int {
+        val values = ContentValues().apply { put("revoked", 1) }
+        return writableDatabase.update("auth_tickets", values, "account_id = ?", arrayOf(accountId.toString()))
+    }
+
+    fun purgeExpiredAuthTickets(nowMillis: Long): Int = writableDatabase.delete(
+        "auth_tickets", "expires_at <= ? OR revoked != 0", arrayOf(nowMillis.toString())
+    )
+
+    fun findAccount(uid: String): Account? {
+        if (uid.isBlank() || uid.length > 256) return null
+        return readableDatabase.rawQuery(
+            "SELECT account_id, client_uid FROM accounts WHERE client_uid = ? LIMIT 1",
+            arrayOf(uid)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
+    /** UID-only compatibility lookup for the isolated test server; disabled accounts never resolve. */
+    fun findActiveAccountByUid(uid: String): Account? {
+        if (!uid.matches(Regex("[0-9]{6}"))) return null
+        return readableDatabase.rawQuery(
+            "SELECT account_id, client_uid FROM accounts WHERE client_uid = ? AND status = 1 LIMIT 1",
+            arrayOf(uid)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Account(cursor.getLong(0), cursor.getString(1))
+        }
+    }
+
+    /**
+     * Creates or reuses one passwordless test account per server-app installation.
+     * Only a SHA-256 digest of the Android installation identity is persisted.
+     */
+    fun findOrCreateGuestAccount(deviceIdentity: String): Account {
+        require(deviceIdentity.isNotBlank() && deviceIdentity.length <= 256) { "设备身份无效" }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(deviceIdentity.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = db.rawQuery(
+                "SELECT account_id, client_uid, status FROM accounts WHERE guest_device_hash = ? LIMIT 1",
+                arrayOf(digest)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null
+                else Triple(cursor.getLong(0), cursor.getString(1), cursor.getInt(2))
+            }
+            if (existing != null) {
+                check(existing.third == 1) { "设备测试账号已停用" }
+                db.setTransactionSuccessful()
+                return Account(existing.first, existing.second)
+            }
+
+            val random = java.security.SecureRandom()
+            var uid: String? = null
+            repeat(128) {
+                if (uid != null) return@repeat
+                val candidate = (100000 + random.nextInt(900000)).toString()
+                val occupied = db.rawQuery(
+                    "SELECT 1 FROM accounts WHERE client_uid = ? LIMIT 1", arrayOf(candidate)
+                ).use { it.moveToFirst() }
+                if (!occupied) uid = candidate
+            }
+            val assignedUid = uid ?: throw IllegalStateException("暂时无法分配测试 UID")
+            val now = System.currentTimeMillis()
+            val values = ContentValues().apply {
+                put("client_uid", assignedUid)
+                put("guest_device_hash", digest)
+                put("created_at", now)
+                put("last_login_at", now)
+                put("status", 1)
+            }
+            val accountId = db.insertOrThrow("accounts", null, values)
+            db.setTransactionSuccessful()
+            return Account(accountId, assignedUid)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun listRoles(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): List<Role> {
+        val result = ArrayList<Role>()
+        readableDatabase.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
+               FROM roles WHERE account_id = ? AND server_id = ? ORDER BY role_id""",
+            arrayOf(accountId.toString(), serverId.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += Role(
+                    cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                    cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                    cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
+                )
+            }
+        }
+        return result
+    }
+
+    /**
+     * Compatibility bootstrap for the existing one-role protocol stub.
+     * It creates one default role per account/server, then always reads it
+     * back from SQLite so IDs remain stable across process restarts.
+     */
+    fun ensureDefaultRole(accountId: Long, serverId: Int = DEFAULT_SERVER_ID): Role {
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
+            if (existing != null) {
+                db.setTransactionSuccessful()
+                return existing
+            }
+            val values = ContentValues().apply {
+                put("account_id", accountId)
+                put("server_id", serverId)
+                put("role_name", DEFAULT_ROLE_NAME)
+                put("character_sn", DEFAULT_ROLE_SN)
+                put("profession", DEFAULT_PROFESSION)
+                put("level", 1)
+                put("created_at", now)
+                put("updated_at", now)
+                put("last_login_at", now)
+            }
+            val id = db.insertOrThrow("roles", null, values)
+            db.insertOrThrow("role_state", null, ContentValues().apply {
+                put("role_id", id)
+                put("schema_version", 1)
+                put("updated_at", now)
+            })
+            val role = findRoleById(db, id) ?: error("角色创建后无法读取")
+            db.setTransactionSuccessful()
+            return role
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun findOwnedRole(accountId: Long, roleId: Long, serverId: Int = DEFAULT_SERVER_ID): Role? =
+        readableDatabase.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
+               FROM roles WHERE role_id = ? AND account_id = ? AND server_id = ? LIMIT 1""",
+            arrayOf(roleId.toString(), accountId.toString(), serverId.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Role(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
+            )
+        }
+
+    /** Creates a client-requested character and commits it before reporting success. */
+    fun createRole(
+        accountId: Long,
+        name: String,
+        characterSn: Int,
+        profession: Int,
+        faceId: Int,
+        hairId: Int,
+        characterDiy: String
+    ): Role? {
+        // C# RoleDb.Create stores the supplied name verbatim and does not impose
+        // additional name/CharacterSn validation at this layer.
+        val safeName = name
+        if (profession != characterSn) return null
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            // Original C# RoleDb.NameExists checks the name globally, not per account/server.
+            val duplicate = db.rawQuery(
+                "SELECT 1 FROM roles WHERE role_name = ? LIMIT 1",
+                arrayOf(safeName)
+            ).use { it.moveToFirst() }
+            if (duplicate) return null
+            val values = ContentValues().apply {
+                put("account_id", accountId)
+                put("server_id", DEFAULT_SERVER_ID)
+                put("role_name", safeName)
+                put("character_sn", characterSn)
+                put("profession", profession)
+                put("level", 1)
+                put("face_id", faceId)
+                put("hair_id", hairId)
+                put("character_diy", characterDiy)
+                put("created_at", now)
+                put("updated_at", now)
+                put("last_login_at", now)
+            }
+            val id = db.insertOrThrow("roles", null, values)
+            db.insertOrThrow("role_state", null, ContentValues().apply {
+                put("role_id", id)
+                put("schema_version", 1)
+                put("updated_at", now)
+            })
+            val role = findRoleById(db, id) ?: error("角色创建后无法读取")
+            db.setTransactionSuccessful()
+            return role
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Starts the seven-day deletion grace period only for a role owned by this account. */
+    fun markRoleDelete(accountId: Long, roleId: Long, overTime: Long): Boolean {
+        val values = ContentValues().apply {
+            put("delete_over_time", overTime)
+            put("updated_at", System.currentTimeMillis())
+        }
+        return writableDatabase.update(
+            "roles", values,
+            "role_id = ? AND account_id = ? AND server_id = ? AND level >= 1 AND delete_over_time <= 0",
+            arrayOf(roleId.toString(), accountId.toString(), DEFAULT_SERVER_ID.toString())
+        ) == 1
+    }
+
+    /** Cancels a pending deletion for a role owned by this account. */
+    fun cancelRoleDelete(accountId: Long, roleId: Long): Boolean {
+        val values = ContentValues().apply {
+            put("delete_over_time", 0)
+            put("updated_at", System.currentTimeMillis())
+        }
+        return writableDatabase.update(
+            "roles", values,
+            "role_id = ? AND account_id = ? AND server_id = ? AND delete_over_time > 0",
+            arrayOf(roleId.toString(), accountId.toString(), DEFAULT_SERVER_ID.toString())
+        ) == 1
+    }
+
+    /** Permanently purges expired deletions; foreign keys cascade role state and inventory. */
+    fun purgeExpiredDeletes(nowMs: Long): Int = writableDatabase.delete(
+        "roles", "delete_over_time > 0 AND delete_over_time <= ?", arrayOf(nowMs.toString())
+    )
+
+
+    /** Creates the source-compatible CDK table if it is not present. */
+    fun initGiftCodeTable() {
+        writableDatabase.execSQL(
+            """CREATE TABLE IF NOT EXISTS giftcodes (
+                card TEXT PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                expire_at INTEGER NOT NULL,
+                disabled INTEGER NOT NULL DEFAULT 0,
+                used_by INTEGER NOT NULL DEFAULT 0,
+                used_at INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT ''
+            )"""
+        )
+    }
+
+    /** Generates 1..500 ZX-prefixed codes, each valid for 1..365 days. */
+    fun generateGiftCodes(count: Int, days: Int, note: String): List<GiftCode> {
+        val made = ArrayList<GiftCode>()
+        val now = System.currentTimeMillis()
+        val expireAt = now + days.coerceIn(1, 365) * 86_400_000L
+        val db = writableDatabase
+        for (i in 0 until count.coerceIn(1, 500)) {
+            try {
+                val card = "ZX" + java.util.UUID.randomUUID().toString()
+                    .replace("-", "").take(12).uppercase(java.util.Locale.ROOT)
+                val values = ContentValues().apply {
+                    put("card", card)
+                    put("created_at", now)
+                    put("expire_at", expireAt)
+                    put("disabled", 0)
+                    put("used_by", 0L)
+                    put("used_at", 0L)
+                    put("note", note)
+                }
+                db.insertOrThrow("giftcodes", null, values)
+                made += GiftCode(card, now, expireAt, false, 0L, 0L, note)
+            } catch (_: Exception) {
+                // Source RoleDb.GcGenerate returns any rows generated before a failure.
+                break
+            }
+        }
+        return made
+    }
+
+    fun listGiftCodes(limit: Int): List<GiftCode> {
+        val result = ArrayList<GiftCode>()
+        readableDatabase.rawQuery(
+            """SELECT card, created_at, expire_at, disabled, used_by, used_at, note
+               FROM giftcodes ORDER BY created_at DESC LIMIT ?""",
+            arrayOf(limit.coerceIn(1, 500).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += GiftCode(
+                    cursor.getString(0),
+                    cursor.getLong(1),
+                    cursor.getLong(2),
+                    cursor.getLong(3) != 0L,
+                    cursor.getLong(4),
+                    cursor.getLong(5),
+                    cursor.getString(6)
+                )
+            }
+        }
+        return result
+    }
+
+    fun disableGiftCode(card: String): Boolean {
+        val values = ContentValues().apply { put("disabled", 1) }
+        return writableDatabase.update("giftcodes", values, "card = ?", arrayOf(card)) > 0
+    }
+
+    /** One-time redemption marker; an empty string is success, matching RoleDb.GcRedeem. */
+    fun redeemGiftCode(card: String, roleId: Long): String {
+        val row = readableDatabase.rawQuery(
+            "SELECT expire_at, disabled, used_by FROM giftcodes WHERE card = ?",
+            arrayOf(card)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return "卡号不存在"
+            Triple(cursor.getLong(0), cursor.getLong(1), cursor.getLong(2))
+        }
+        if (row.second != 0L) return "卡号已禁用"
+        if (row.third != 0L) return "卡号已被使用"
+        if (row.first > 0L && row.first < System.currentTimeMillis()) return "卡号已过期"
+
+        val values = ContentValues().apply {
+            put("used_by", roleId)
+            put("used_at", System.currentTimeMillis())
+        }
+        return if (writableDatabase.update(
+                "giftcodes", values, "card = ? AND used_by = 0", arrayOf(card)
+            ) > 0
+        ) "" else "卡号已被使用"
+    }
+
+    fun markRoleLogin(roleId: Long) {
+        val now = System.currentTimeMillis()
+        writableDatabase.execSQL(
+            "UPDATE roles SET last_login_at = ?, updated_at = ? WHERE role_id = ?",
+            arrayOf(now, now, roleId)
+        )
+    }
+    /**
+     * Atomic port of Shop.cs::HandleShopBuy: charge currency, grant the configured item,
+     * and increment the per-role goods purchase count in one SQLite transaction.
+     * Result codes match SCShopBuy: 0 success, 1 invalid goods/count, 2 insufficient funds,
+     * 3 purchase/stack limit, 4 level requirement (checked by the protocol handler).
+     */
+    fun purchaseShopGoods(
+        roleId: Long, goodsSn: Int, count: Int, currencyKey: Int, unitPrice: Int,
+        itemSn: Int, itemCount: Int, overlap: Int, itemQuality: Int, biggestNumber: Int
+    ): ShopPurchaseResult {
+        if (roleId <= 0L || goodsSn <= 0 || count !in 1..999 || currencyKey <= 0 ||
+            unitPrice < 0 || itemSn <= 0 || itemCount <= 0 || overlap <= 0 || biggestNumber < 0) {
+            return ShopPurchaseResult(1)
+        }
+        val cost = runCatching { Math.multiplyExact(unitPrice.toLong(), count.toLong()) }.getOrNull()
+            ?: return ShopPurchaseResult(1)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                arrayOf(roleId.toString(), currencyKey.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+            val bought = db.rawQuery(
+                "SELECT bought FROM role_shop_limit WHERE role_id = ? AND goods_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), goodsSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+            if (bought < 0 || bought.toLong() + count.toLong() > Int.MAX_VALUE.toLong() ||
+                (biggestNumber > 0 && bought.toLong() + count.toLong() > biggestNumber.toLong())) {
+                return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
+            }
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
+            val have = existing?.second ?: 0
+            if (have.toLong() + itemCount.toLong() > overlap.toLong()) {
+                return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
+            }
+            if (balance < cost) return ShopPurchaseResult(2, currencyKey, balance, boughtCount = bought)
+
+            val now = System.currentTimeMillis()
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", currencyKey)
+                put("amount", balance - cost)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+
+            val inventoryChange = if (existing != null) {
+                val nextCount = have + itemCount
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("quality", itemQuality)
+                    put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                InventoryChange(
+                    InventoryItem(existing.first, itemSn, nextCount, 1, 0, itemQuality), isNew = false
+                )
+            } else {
+                val nextId = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", nextId)
+                    put("role_id", roleId)
+                    put("bag_type", 1)
+                    put("page_id", 0)
+                    put("item_sn", itemSn)
+                    put("item_count", itemCount)
+                    put("quality", itemQuality)
+                    put("updated_at", now)
+                })
+                InventoryChange(InventoryItem(nextId, itemSn, itemCount, 1, 0, itemQuality), isNew = true)
+            }
+            val nextBought = bought + count
+            db.insertWithOnConflict("role_shop_limit", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("goods_sn", goodsSn)
+                put("bought", nextBought)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return ShopPurchaseResult(0, currencyKey, balance - cost, inventoryChange, nextBought)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return ShopPurchaseResult(1)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.LoadMagic parity: preserve the exact learned-skill map, including absent keys. */
+    fun listMagicLevels(roleId: Long): Map<Int, Int> =
+        readableDatabase.rawQuery(
+            "SELECT magic_sn, level FROM role_magic WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getInt(1))
+            }
+        }
+
+    fun getMagicLevel(roleId: Long, magicSn: Int): Int = readableDatabase.rawQuery(
+        "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
+        arrayOf(roleId.toString(), magicSn.toString())
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
+
+    fun setMagicLevel(roleId: Long, magicSn: Int, level: Int): Boolean {
+        if (roleId <= 0L || magicSn <= 0 || level <= 0) return false
+        return writableDatabase.insertWithOnConflict(
+            "role_magic", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("magic_sn", magicSn)
+                put("level", level)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    /**
+     * Atomically charges all configured currencies and advances one magic level.
+     * The expected-level check prevents duplicate/out-of-order upgrade requests.
+     * A false result means no currency or level data was changed.
+     */
+    fun tryUpgradeMagic(
+        roleId: Long,
+        magicSn: Int,
+        expectedLevel: Int,
+        costs: Map<Int, Long>
+    ): Boolean {
+        if (roleId <= 0L || magicSn <= 0 || expectedLevel <= 0 ||
+            costs.any { (key, amount) -> key <= 0 || amount < 0L }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val currentLevel = db.rawQuery(
+                "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), magicSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
+            if (currentLevel != expectedLevel) return false
+
+            for ((currencyKey, amount) in costs) {
+                val balance = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                if (balance < amount) return false
+            }
+
+            val now = System.currentTimeMillis()
+            for ((currencyKey, amount) in costs) {
+                if (amount == 0L) continue
+                val balance = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                db.insertWithOnConflict(
+                    "role_currency", null, ContentValues().apply {
+                        put("role_id", roleId)
+                        put("currency_key", currencyKey)
+                        put("amount", balance - amount)
+                        put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE
+                )
+            }
+            db.insertWithOnConflict(
+                "role_magic", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("magic_sn", magicSn)
+                    put("level", expectedLevel + 1)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE
+            )
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Stores domain-specific role state as JSON, matching the reference server's
+     * role_data(role_id, key, value) contract. Callers own JSON schema/versioning.
+     */
+    fun loadRoleData(roleId: Long, key: String): String? {
+        if (roleId <= 0L || key.isBlank() || key.length > 128) return null
+        return readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = ? LIMIT 1",
+            arrayOf(roleId.toString(), key)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }
+
+    fun saveRoleData(roleId: Long, key: String, value: String): Boolean {
+        if (roleId <= 0L || key.isBlank() || key.length > 128 || value.length > 256_000) return false
+        val now = System.currentTimeMillis()
+        return writableDatabase.insertWithOnConflict(
+            "role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", key)
+                put("value", value)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    /**
+     * Source-port of RoleDb.LoadShopLimit/SaveShopLimit. Counts are keyed by goods
+     * SN and replaced atomically so a failed write cannot leave a partial purchase ledger.
+     */
+    fun loadShopLimit(roleId: Long): Map<Int, Int> {
+        if (roleId <= 0L) return emptyMap()
+        return readableDatabase.rawQuery(
+            "SELECT goods_sn, bought FROM role_shop_limit WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getInt(1))
+            }
+        }
+    }
+
+    fun saveShopLimit(roleId: Long, bought: Map<Int, Int>): Boolean {
+        if (roleId <= 0L || bought.any { (goodsSn, count) -> goodsSn <= 0 || count < 0 }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.delete("role_shop_limit", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            bought.forEach { (goodsSn, count) ->
+                db.insertOrThrow("role_shop_limit", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("goods_sn", goodsSn)
+                    put("bought", count)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Source-port of RoleDb.LoadServerData/SaveServerData for server-wide JSON state. */
+    fun loadServerData(key: String): String? {
+        if (key.isBlank() || key.length > 128) return null
+        return readableDatabase.rawQuery(
+            "SELECT value FROM server_data WHERE data_key = ? LIMIT 1",
+            arrayOf(key)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }
+
+    /**
+     * Atomically commits the server-wide securities ledger and the role-currency deltas.
+     * Negative deltas spend role currency; positive deltas grant it. A failed balance check
+     * or serialization write rolls back both sides of the transfer.
+     */
+    fun commitSecuritiesTrade(roleId: Long, ledgerJson: String, currencyDeltas: Map<Int, Long>): Map<Int, Long>? {
+        if (roleId <= 0L || ledgerJson.length > 256_000 ||
+            currencyDeltas.keys.any { it <= 0 }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balances = linkedMapOf<Int, Long>()
+            currencyDeltas.forEach { (key, delta) ->
+                val current = getCurrency(roleId, key)
+                val next = Math.addExact(current, delta)
+                if (next < 0L) return null
+                balances[key] = next
+            }
+            val now = System.currentTimeMillis()
+            balances.forEach { (key, amount) ->
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", key)
+                    put("amount", amount)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "securities_trade")
+                put("value", ledgerJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balances
+        } catch (_: ArithmeticException) {
+            return null
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomically saves the global union ledger and charges the creator's copper. */
+    fun commitUnionLedger(ledgerJson: String, creatorRoleId: Long? = null, copperCost: Long = 0L, nextUnionId: Long = 0L): Long? {
+        if (ledgerJson.length > 256_000 || copperCost < 0L || nextUnionId < 0L ||
+            (creatorRoleId == null && copperCost != 0L) ||
+            (creatorRoleId != null && creatorRoleId <= 0L)) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var balance = 0L
+            if (creatorRoleId != null && copperCost > 0L) {
+                val current = getCurrency(creatorRoleId, 1103)
+                if (current < copperCost) return null
+                balance = current - copperCost
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", creatorRoleId)
+                    put("currency_key", 1103)
+                    put("amount", balance)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            } else if (creatorRoleId != null) {
+                balance = getCurrency(creatorRoleId, 1103)
+            }
+            val now = System.currentTimeMillis()
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "unions")
+                put("value", ledgerJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            if (nextUnionId > 0L) db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_id")
+                put("value", (nextUnionId - 1L).toString())
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balance
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    data class UnionAuctionMailOutbox(
+        val itemId: Long, val roleId: Long, val itemSn: Int, val count: Int,
+        val quality: Int, val paidAmount: Long, val createdAt: Long
+    )
+
+    /**
+     * Removes due lots from the snapshot and inserts one durable mail-outbox row per winner
+     * in the same SQLite transaction. item_id is the idempotency key.
+     */
+    internal fun commitUnionAuctionSettlement(
+        ledgerJson: String, settlements: List<UnionAuctionSettlement>, nowSeconds: Long
+    ): Boolean {
+        if (ledgerJson.length > 256_000 || nowSeconds <= 0L || settlements.any {
+                it.item.itemId <= 0L || it.winnerRoleId <= 0L || it.item.sn <= 0 ||
+                    it.item.num <= 0 || it.paidAmount < 0L
+            }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_auction"); put("value", ledgerJson); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            settlements.forEach { settlement ->
+                db.insertWithOnConflict("union_auction_mail_outbox", null, ContentValues().apply {
+                    put("item_id", settlement.item.itemId)
+                    put("role_id", settlement.winnerRoleId)
+                    put("item_sn", settlement.item.sn)
+                    put("item_count", settlement.item.num)
+                    put("quality", settlement.item.quality)
+                    put("paid_amount", settlement.paidAmount)
+                    put("created_at", nowSeconds)
+                    put("delivered_at", 0L)
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun pendingUnionAuctionMail(roleId: Long, limit: Int = 50): List<UnionAuctionMailOutbox> {
+        if (roleId <= 0L) return emptyList()
+        return readableDatabase.rawQuery(
+            "SELECT item_id, role_id, item_sn, item_count, quality, paid_amount, created_at " +
+                "FROM union_auction_mail_outbox WHERE role_id = ? AND delivered_at = 0 ORDER BY created_at, item_id LIMIT ?",
+            arrayOf(roleId.toString(), limit.coerceIn(1, 200).toString())
+        ).use { cursor -> buildList {
+            while (cursor.moveToNext()) add(UnionAuctionMailOutbox(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2), cursor.getInt(3),
+                cursor.getInt(4), cursor.getLong(5), cursor.getLong(6)
+            ))
+        } }
+    }
+
+    /**
+     * Moves durable auction outbox rows into reference MailBoxState JSON atomically.
+     * Outbox completion and role_data(mail) update cannot split on crash.
+     */
+    /**
+     * Source-port of MailOnLogin: send the opening gift only when the mailbox is empty
+     * and WelcomeSent has never been set. The flag and mail row commit together.
+     */
+    fun ensureWelcomeMail(roleId: Long, nowSeconds: Long): Boolean {
+        if (roleId <= 0L || nowSeconds <= 0L) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'mail' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray().also { root.put("Mails", it) }
+            if (root.optBoolean("WelcomeSent", false) || mails.length() != 0) {
+                db.setTransactionSuccessful()
+                return false
+            }
+            var nextMailId = 1L
+            for (i in 0 until mails.length()) {
+                val id = mails.optJSONObject(i)?.optLong("Id", 0L) ?: 0L
+                if (id >= nextMailId) nextMailId = id + 1L
+            }
+            val items = org.json.JSONArray().put(org.json.JSONObject()
+                .put("Sn", 203479).put("Num", 3))
+            mails.put(org.json.JSONObject()
+                .put("Id", nextMailId)
+                .put("Date", nowSeconds)
+                .put("EndTime", nowSeconds + 30L * 86_400L)
+                .put("Copper", 888)
+                .put("Type", 1)
+                .put("MailType", 1)
+                .put("From", "系统")
+                .put("Title", "开服贺礼")
+                .put("Content", "欢迎来到 1区-梦起河阳，附件已备好，请及时领取。")
+                .put("Read", false)
+                .put("Claimed", false)
+                .put("Items", items))
+            root.put("WelcomeSent", true)
+            root.put("Mails", mails)
+            val saved = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "mail")
+                put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            check(saved != -1L) { "failed to persist welcome mail" }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Atomically persists all union-mail recipient mailboxes and the union MailTimes counter.
+     * The caller sends live socket notifications only after this transaction succeeds.
+     */
+    fun commitUnionMailDelivery(
+        unionJson: String,
+        unionMailJson: String,
+        recipientMailboxes: Map<Long, String>
+    ): Boolean {
+        if (unionJson.length > 256_000 || unionMailJson.length > 256_000 ||
+            recipientMailboxes.size > 500 ||
+            recipientMailboxes.any { (roleId, mailbox) ->
+                roleId <= 0L || mailbox.length > 256_000
+            }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            recipientMailboxes.forEach { (roleId, mailbox) ->
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("data_key", "mail")
+                    put("value", mailbox)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "unions")
+                put("value", unionJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_mail")
+                put("value", unionMailJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun deliverUnionAuctionOutboxToMail(roleId: Long, nowSeconds: Long): Int {
+        if (roleId <= 0L || nowSeconds <= 0L) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'mail' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray().also { root.put("Mails", it) }
+            var nextMailId = 1L
+            for (i in 0 until mails.length()) {
+                val id = mails.optJSONObject(i)?.optLong("Id", 0L) ?: 0L
+                if (id >= nextMailId) nextMailId = id + 1L
+            }
+            val pending = db.rawQuery(
+                "SELECT item_id, item_sn, item_count, quality, paid_amount FROM union_auction_mail_outbox " +
+                    "WHERE role_id = ? AND delivered_at = 0 ORDER BY created_at, item_id LIMIT 100",
+                arrayOf(roleId.toString())
+            ).use { cursor -> buildList {
+                while (cursor.moveToNext()) add(UnionAuctionMailOutbox(
+                    cursor.getLong(0), roleId, cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getLong(4), nowSeconds
+                ))
+            } }
+            if (pending.isEmpty()) { db.setTransactionSuccessful(); return 0 }
+            pending.forEach { row ->
+                val items = org.json.JSONArray().put(org.json.JSONObject()
+                    .put("Sn", row.itemSn).put("Num", row.count).put("Quality", row.quality))
+                mails.put(org.json.JSONObject()
+                    .put("Id", nextMailId++)
+                    .put("Date", nowSeconds)
+                    .put("EndTime", nowSeconds + 30L * 86_400L)
+                    .put("Copper", 0)
+                    .put("Type", 1)
+                    .put("MailType", 1)
+                    .put("From", "帮派拍卖")
+                    .put("Title", "帮派拍卖成交")
+                    .put("Content", "恭喜竞拍成功，物品已附在邮件中。成交帮贡：" + row.paidAmount)
+                    .put("Read", false)
+                    .put("Claimed", false)
+                    .put("Items", items))
+                val changed = db.update("union_auction_mail_outbox",
+                    ContentValues().apply { put("delivered_at", nowSeconds) },
+                    "item_id = ? AND role_id = ? AND delivered_at = 0",
+                    arrayOf(row.itemId.toString(), roleId.toString()))
+                check(changed == 1) { "auction outbox row changed during delivery" }
+            }
+            val saved = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "mail"); put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            check(saved != -1L) { "failed to persist auction mail" }
+            db.setTransactionSuccessful()
+            return pending.size
+        } catch (_: Exception) {
+            return 0
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    data class MailClaimResult(
+        val success: Boolean,
+        val claimedMailIds: List<Long>,
+        val items: List<InventoryChange>,
+        val copper: Long
+    )
+
+    /** Atomically grants mail attachments/copper, marks mail claimed and persists mailbox. */
+    fun claimMailAttachments(
+        roleId: Long, mailIds: Set<Long>, itemOverlaps: Map<Int, Int>, nowSeconds: Long
+    ): MailClaimResult {
+        if (roleId <= 0L || mailIds.isEmpty() || mailIds.any { it <= 0L } || nowSeconds <= 0L)
+            return MailClaimResult(false, emptyList(), emptyList(), 0L)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'mail' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) org.json.JSONObject() else org.json.JSONObject(raw)
+            val mails = root.optJSONArray("Mails") ?: org.json.JSONArray()
+            val selected = (0 until mails.length()).mapNotNull { mails.optJSONObject(it) }
+                .filter { mailIds.contains(it.optLong("Id", 0L)) && !it.optBoolean("Claimed", false) }
+            if (selected.isEmpty()) { db.setTransactionSuccessful(); return MailClaimResult(false, emptyList(), emptyList(), 0L) }
+            val changes = mutableListOf<InventoryChange>()
+            var copper = 0L
+            selected.forEach { mail ->
+                val attachments = mail.optJSONArray("Items") ?: org.json.JSONArray()
+                for (i in 0 until attachments.length()) {
+                    val item = attachments.optJSONObject(i) ?: continue
+                    val sn = item.optInt("Sn", 0)
+                    var remaining = item.optInt("Num", 0)
+                    val quality = item.optInt("Quality", 0)
+                    val overlap = itemOverlaps[sn] ?: 999
+                    check(sn > 0 && remaining > 0 && overlap > 0) { "invalid mail attachment" }
+                    while (remaining > 0) {
+                        val existing = db.rawQuery(
+                            "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND item_count < ? ORDER BY item_id LIMIT 1",
+                            arrayOf(roleId.toString(), sn.toString(), overlap.toString())
+                        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
+                        if (existing != null) {
+                            val add = minOf(remaining, overlap - existing.second)
+                            val next = existing.second + add
+                            db.update("role_inventory", ContentValues().apply {
+                                put("item_count", next); put("quality", quality); put("updated_at", System.currentTimeMillis())
+                            }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                            val row = InventoryItem(existing.first, sn, next, 1, 0, quality)
+                            changes += InventoryChange(row, false)
+                            remaining -= add
+                        } else {
+                            val add = minOf(remaining, overlap)
+                            val id = db.rawQuery(
+                                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                                arrayOf(roleId.toString())
+                            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                            db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                                put("item_id", id); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
+                                put("item_sn", sn); put("item_count", add); put("quality", quality)
+                                put("updated_at", System.currentTimeMillis())
+                            })
+                            changes += InventoryChange(InventoryItem(id, sn, add, 1, 0, quality), true)
+                            remaining -= add
+                        }
+                    }
+                }
+                val amount = mail.optLong("Copper", 0L)
+                check(amount >= 0L) { "negative mail currency" }
+                if (amount > 0L) {
+                    val current = db.rawQuery(
+                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                        arrayOf(roleId.toString())
+                    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                    val next = Math.addExact(current, amount)
+                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                        put("role_id", roleId); put("currency_key", 1103); put("amount", next)
+                        put("updated_at", System.currentTimeMillis())
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                    copper = Math.addExact(copper, amount)
+                }
+                mail.put("Read", true).put("Claimed", true)
+            }
+            val saved = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "mail"); put("value", root.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            check(saved != -1L) { "failed to persist claimed mailbox" }
+            db.setTransactionSuccessful()
+            return MailClaimResult(true, selected.map { it.optLong("Id", 0L) }, changes, copper)
+        } catch (_: Exception) {
+            return MailClaimResult(false, emptyList(), emptyList(), 0L)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Mark only after a real mail record has been durably written. */
+    fun markUnionAuctionMailDelivered(itemId: Long, deliveredAt: Long): Boolean {
+        if (itemId <= 0L || deliveredAt <= 0L) return false
+        return writableDatabase.update("union_auction_mail_outbox",
+            ContentValues().apply { put("delivered_at", deliveredAt) },
+            "item_id = ? AND delivered_at = 0", arrayOf(itemId.toString())) == 1
+    }
+
+    /**
+     * Atomically commits the union-auction snapshot and currency deltas for any set of roles.
+     * Negative values charge bidders; positive values refund the previous leader. The auction
+     * snapshot and every affected role balance either commit together or are all rolled back.
+     */
+    fun commitUnionAuction(ledgerJson: String, currencyDeltas: Map<Long, Long>): Map<Long, Long>? {
+        if (ledgerJson.length > 256_000 || currencyDeltas.keys.any { it <= 0L }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val balances = linkedMapOf<Long, Long>()
+            currencyDeltas.toSortedMap().forEach { (roleId, delta) ->
+                val current = getCurrency(roleId, 1106)
+                val next = Math.addExact(current, delta)
+                if (next < 0L) return null
+                balances[roleId] = next
+            }
+            val now = System.currentTimeMillis()
+            balances.forEach { (roleId, amount) ->
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", 1106)
+                    put("amount", amount)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.insertWithOnConflict("server_data", null, ContentValues().apply {
+                put("data_key", "union_auction")
+                put("value", ledgerJson)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return balances
+        } catch (_: ArithmeticException) {
+            return null
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Reads normalized drops and migrates the old JSON snapshot on first access. */
+    fun loadSharedDropLedger(): String? {
+        val count = readableDatabase.rawQuery("SELECT COUNT(*) FROM shared_drop_records", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        val initialized = readableDatabase.rawQuery("SELECT 1 FROM shared_drop_meta WHERE meta_key = ?", arrayOf("initialized")).use { it.moveToFirst() }
+        if (count == 0 && !initialized) {
+            val legacy = loadServerData("shared_drops") ?: return null
+            if (!saveSharedDropLedger(legacy)) return legacy
+        }
+        val rows = JSONArray()
+        readableDatabase.rawQuery("SELECT payload FROM shared_drop_records ORDER BY drop_id", null).use { c -> while (c.moveToNext()) rows.put(JSONObject(c.getString(0))) }
+        val nextId = readableDatabase.rawQuery("SELECT meta_value FROM shared_drop_meta WHERE meta_key = ?", arrayOf("next_id")).use { if (it.moveToFirst()) it.getString(0).toLongOrNull() ?: 1L else 1L }
+        return JSONObject().put("nextId", nextId).put("records", rows).toString()
+    }
+
+    fun saveSharedDropLedger(encoded: String): Boolean = saveSharedDropLedgerBatch(encoded, emptyMap())
+
+    /** Atomically replaces normalized drop rows and persists related server state. */
+    fun saveSharedDropLedgerBatch(encoded: String, serverValues: Map<String, String>): Boolean {
+        val root = try { JSONObject(encoded) } catch (_: Exception) { return false }
+        val records = root.optJSONArray("records") ?: return false
+        val nextId = root.optLong("nextId", 1L)
+        if (nextId <= 0L || serverValues.any { it.key.isBlank() || it.key.length > 128 || it.value.length > 4_000_000 }) return false
+        val parsed = ArrayList<Pair<Long, String>>(records.length())
+        val seen = HashSet<Long>()
+        for (i in 0 until records.length()) {
+            val row = records.optJSONObject(i) ?: return false
+            val id = row.optLong("dropId", 0L)
+            if (id <= 0L || !seen.add(id)) return false
+            parsed += id to row.toString()
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("shared_drop_records", null, null)
+            parsed.forEach { (id, payload) -> db.insertOrThrow("shared_drop_records", null, ContentValues().apply { put("drop_id", id); put("payload", payload) }) }
+            db.insertWithOnConflict("shared_drop_meta", null, ContentValues().apply { put("meta_key", "next_id"); put("meta_value", nextId.toString()) }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("shared_drop_meta", null, ContentValues().apply { put("meta_key", "initialized"); put("meta_value", "1") }, SQLiteDatabase.CONFLICT_REPLACE)
+            val now = System.currentTimeMillis()
+            serverValues.forEach { (key, value) -> db.insertWithOnConflict("server_data", null, ContentValues().apply { put("data_key", key); put("value", value); put("updated_at", now) }, SQLiteDatabase.CONFLICT_REPLACE) }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) { return false } finally { db.endTransaction() }
+    }
+    fun saveServerData(key: String, value: String): Boolean {
+        if (key.isBlank() || key.length > 128 || value.length > 4_000_000) return false
+        return writableDatabase.insertWithOnConflict(
+            "server_data", null, ContentValues().apply {
+                put("data_key", key)
+                put("value", value)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    /**
+     * Atomically persists related server ledgers in one SQLite transaction.
+     * A failed write must not leave the drop record and party cursor out of sync.
+     */
+    fun saveServerDataBatch(values: Map<String, String>): Boolean {
+        if (values.isEmpty() || values.any { (key, value) ->
+                key.isBlank() || key.length > 128 || value.length > 4_000_000
+            }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            for ((key, value) in values) {
+                val rowId = db.insertWithOnConflict(
+                    "server_data", null, ContentValues().apply {
+                        put("data_key", key)
+                        put("value", value)
+                        put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE
+                )
+                if (rowId == -1L) return false
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.GetSceneSn: scene is stored independently from the last position. */
+    fun getSceneSn(roleId: Long): Int = try {
+        readableDatabase.rawQuery(
+            "SELECT scene_sn FROM role_position WHERE role_id = ? LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else DEFAULT_SCENE_SN }
+    } catch (_: Exception) {
+        DEFAULT_SCENE_SN
+    }
+
+    /**
+     * C# RoleDb.GetPos: (0,0,0) is the create-character default, not a saved location.
+     * The original test is x != 0 OR z != 0; Y alone does not make a position valid.
+     */
+    fun getPosition(roleId: Long): RolePosition? = try {
+        readableDatabase.rawQuery(
+            "SELECT role_id, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else {
+                val x = cursor.getFloat(1)
+                val y = cursor.getFloat(2)
+                val z = cursor.getFloat(3)
+                if (hasSavedPosition(x, z)) RolePosition(cursor.getLong(0), x, y, z) else null
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** C# RoleDb.SavePosition updates coordinates only; it must not change scene_sn. */
+    fun savePosition(roleId: Long, x: Float, y: Float, z: Float) {
+        require(roleId > 0L && x.isFinite() && y.isFinite() && z.isFinite())
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val updated = db.update("role_position", ContentValues().apply {
+                put("x", x); put("y", y); put("z", z)
+                put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString()))
+            if (updated == 0) {
+                db.insertOrThrow("role_position", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("scene_sn", DEFAULT_SCENE_SN)
+                    put("x", x); put("y", y); put("z", z)
+                    put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.SaveScene updates only the scene; coordinates remain untouched. */
+    fun saveScene(roleId: Long, sceneSn: Int) {
+        require(roleId > 0L && sceneSn > 0)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val updated = db.update("role_position", ContentValues().apply {
+                put("scene_sn", sceneSn)
+                put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString()))
+            if (updated == 0) {
+                db.insertOrThrow("role_position", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("scene_sn", sceneSn)
+                    put("x", 0f); put("y", 0f); put("z", 0f)
+                    put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+
+    data class EquippedItem(
+        val itemId: Long,
+        val roleId: Long,
+        val slotId: Int,
+        val itemSn: Int,
+        val quality: Int,
+        val refineLevel: Int
+    )
+
+    fun listEquipment(roleId: Long): List<EquippedItem> = readableDatabase.rawQuery(
+        "SELECT item_id, role_id, slot_id, item_sn, quality, refine_level FROM role_equipment WHERE role_id = ? ORDER BY slot_id",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) add(EquippedItem(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+            ))
+        }
+    }
+
+    /** C# RoleDb.SaveEquip parity: replace the complete equipped-slot snapshot atomically. */
+    fun replaceEquipment(roleId: Long, items: List<EquippedItem>): Boolean {
+        if (!hasValidEquipmentSnapshot(roleId, items)) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_equipment", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            items.forEach { item ->
+                db.insertOrThrow("role_equipment", null, ContentValues().apply {
+                    put("item_id", item.itemId)
+                    put("role_id", roleId)
+                    put("slot_id", item.slotId)
+                    put("item_sn", item.itemSn)
+                    put("quality", item.quality)
+                    put("refine_level", item.refineLevel)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Atomically moves one non-stackable inventory equipment instance into a slot.
+     * Replaced equipment is returned to the same inventory with its persistent item ID.
+     */
+    fun equipInventoryItem(roleId: Long, itemId: Long, itemSn: Int, slotId: Int): List<EquippedItem>? {
+        if (roleId <= 0L || itemId <= 0L || itemSn <= 0 || slotId <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val inventory = db.rawQuery(
+                "SELECT item_count, bag_type, page_id, quality, item_sn FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else intArrayOf(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getInt(4))
+            } ?: return null
+            // Never trust a client-supplied item SN: bind it to the owned persistent inventory row.
+            if (inventory[4] != itemSn) return null
+            // Equipment instances are unique; never split a stack or silently lose its identity.
+            if (inventory[0] != 1) return null
+
+            val old = db.rawQuery(
+                "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), slotId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
+            }
+            if (old != null) {
+                db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", old[0]); put("role_id", roleId)
+                    put("bag_type", old[3].toInt()); put("page_id", old[4].toInt())
+                    put("item_sn", old[1].toInt()); put("item_count", 1)
+                    put("quality", old[2].toInt()); put("updated_at", System.currentTimeMillis())
+                })
+            }
+            val removed = db.delete("role_inventory", "role_id = ? AND item_id = ? AND item_count = 1",
+                arrayOf(roleId.toString(), itemId.toString()))
+            if (removed != 1) return null
+            db.insertOrThrow("role_equipment", null, ContentValues().apply {
+                put("item_id", itemId); put("role_id", roleId); put("slot_id", slotId)
+                put("item_sn", itemSn); put("quality", inventory[3])
+                put("refine_level", 0); put("bag_type", inventory[1]); put("page_id", inventory[2]); put("updated_at", System.currentTimeMillis())
+            })
+            db.setTransactionSuccessful()
+            return listEquipment(roleId)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomically returns selected equipped instances to the bag; empty slots are ignored. */
+    fun unequipSlots(roleId: Long, slotIds: Collection<Int>): List<EquippedItem>? {
+        if (roleId <= 0L || slotIds.size > 32 || slotIds.any { it <= 0 }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (slotId in slotIds.distinct()) {
+                val item = db.rawQuery(
+                    "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                    arrayOf(roleId.toString(), slotId.toString())
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
+                } ?: continue
+                db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", item[0]); put("role_id", roleId)
+                    put("bag_type", item[3].toInt()); put("page_id", item[4].toInt())
+                    put("item_sn", item[1].toInt()); put("item_count", 1)
+                    put("quality", item[2].toInt()); put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.setTransactionSuccessful()
+            return listEquipment(roleId)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun listInventory(roleId: Long): List<InventoryItem> = readableDatabase.rawQuery(
+        "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? ORDER BY item_id",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) add(InventoryItem(
+                cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+            ))
+        }
+    }
+
+    /**
+     * C# RoleDb.SaveBag parity: replace the complete bag snapshot atomically while
+     * preserving each item instance ID. Repeated item SNs are valid separate rows.
+     */
+    fun replaceInventory(roleId: Long, items: List<InventoryItem>): Boolean {
+        if (!hasUniqueInventoryItemIds(items)) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_inventory", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            items.forEach { item ->
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", item.itemId)
+                    put("role_id", roleId)
+                    put("bag_type", item.bagType)
+                    put("page_id", item.pageId)
+                    put("item_sn", item.itemSn)
+                    put("item_count", item.count)
+                    put("quality", item.quality)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * C# State.cs -> LoadPlayerState parity: seed missing copper/silver balances,
+     * but grant the five-item starter medicine only to a genuinely fresh role.
+     */
+    fun ensureStarterInventory(roleId: Long) {
+        val existingCurrencies = listCurrencies(roleId)
+        val defaults = starterCurrencyDefaults(existingCurrencies)
+        defaults.filter { (key, amount) -> existingCurrencies[key] != amount }
+            .forEach { (key, amount) -> setCurrency(roleId, key, amount) }
+
+        val inventoryEmpty = listInventory(roleId).isEmpty()
+        if (shouldGrantStarterMedicine(existingCurrencies, inventoryEmpty)) {
+            addInventoryItem(roleId, 203479, 5, 0, 999)
+        }
+    }
+
+    fun addInventoryItem(
+        roleId: Long, itemSn: Int, count: Int, quality: Int, overlap: Int,
+        bagType: Int = 1, pageId: Int = 0
+    ): InventoryChange? {
+        if (count <= 0 || overlap <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = ? AND page_id = ? AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), bagType.toString(), pageId.toString(), itemSn.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
+            val now = System.currentTimeMillis()
+            val change = if (existing != null) {
+                val nextCount = minOf(overlap, existing.second + count)
+                if (nextCount <= existing.second) return null
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("quality", quality)
+                    put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                InventoryChange(InventoryItem(existing.first, itemSn, nextCount, bagType, pageId, quality), false)
+            } else {
+                val id = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", id)
+                    put("role_id", roleId)
+                    put("bag_type", bagType)
+                    put("page_id", pageId)
+                    put("item_sn", itemSn)
+                    put("item_count", minOf(overlap, count))
+                    put("quality", quality)
+                    put("updated_at", now)
+                })
+                InventoryChange(InventoryItem(id, itemSn, minOf(overlap, count), bagType, pageId, quality), true)
+            }
+            db.setTransactionSuccessful()
+            return change
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Adds the full item count while respecting source-configured stack limits.
+     * Existing stacks of the same quality are filled first; any remainder is split
+     * into additional inventory rows in the same SQLite transaction.
+     */
+    fun addInventoryItems(
+        roleId: Long, itemSn: Int, count: Int, quality: Int, overlap: Int,
+        bagType: Int = 1, pageId: Int = 0, grantKey: String? = null
+    ): List<InventoryChange>? {
+        if (count <= 0 || overlap <= 0 || grantKey?.let { it.isBlank() || it.length > 128 } == true) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (grantKey != null) {
+                val priorRoleId = db.rawQuery(
+                    "SELECT role_id FROM inventory_grants WHERE grant_key = ? LIMIT 1",
+                    arrayOf(grantKey)
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                if (priorRoleId != null) {
+                    if (priorRoleId != roleId) return null
+                    db.setTransactionSuccessful()
+                    return emptyList()
+                }
+                db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+                    put("grant_key", grantKey)
+                    put("role_id", roleId)
+                    put("created_at", System.currentTimeMillis())
+                })
+            }
+            var remaining = count
+            val changes = mutableListOf<InventoryChange>()
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = ? AND page_id = ? AND item_sn = ? AND quality = ? ORDER BY item_id",
+                arrayOf(roleId.toString(), bagType.toString(), pageId.toString(), itemSn.toString(), quality.toString())
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1))
+                }
+            }
+            val now = System.currentTimeMillis()
+            for ((itemId, currentCount) in existing) {
+                if (remaining <= 0) break
+                val added = minOf(remaining, (overlap - currentCount).coerceAtLeast(0))
+                if (added <= 0) continue
+                val nextCount = currentCount + added
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
+                changes += InventoryChange(
+                    InventoryItem(itemId, itemSn, nextCount, bagType, pageId, quality),
+                    false
+                )
+                remaining -= added
+            }
+            var nextId = db.rawQuery(
+                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                arrayOf(roleId.toString())
+            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+            splitInventoryCount(remaining, overlap).forEach { chunk ->
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", nextId)
+                    put("role_id", roleId)
+                    put("bag_type", bagType)
+                    put("page_id", pageId)
+                    put("item_sn", itemSn)
+                    put("item_count", chunk)
+                    put("quality", quality)
+                    put("updated_at", now)
+                })
+                changes += InventoryChange(
+                    InventoryItem(nextId, itemSn, chunk, bagType, pageId, quality),
+                    true
+                )
+                nextId += 1L
+            }
+            db.setTransactionSuccessful()
+            return changes
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Consumes by persistent itemId; also accepts itemSn for older clients/scripts. */
+    fun consumeInventoryItem(roleId: Long, requestedId: Long, count: Int): InventoryChange? {
+        if (count <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            fun find(where: String, args: Array<String>): InventoryItem? = db.rawQuery(
+                "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND $where LIMIT 1",
+                arrayOf(roleId.toString(), *args)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            }
+            val item = find("item_id = ?", arrayOf(requestedId.toString()))
+                ?: (if (requestedId in 1..Int.MAX_VALUE.toLong()) find("item_sn = ?", arrayOf(requestedId.toString())) else null)
+                ?: return null
+            if (item.count < count) return null
+            val remaining = item.count - count
+            val change = if (remaining == 0) {
+                db.delete("role_inventory", "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                InventoryChange(item.copy(count = 0), false, true)
+            } else {
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", remaining)
+                    put("updated_at", System.currentTimeMillis())
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                InventoryChange(item.copy(count = remaining), false, false)
+            }
+            db.setTransactionSuccessful()
+            return change
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Atomically consumes NPC-sale inventory rows, credits copper, and updates role_data/npc_shop.
+     * The reference server stores the same sale ledger beside the inventory and currency state.
+     */
+    fun sellNpcItems(
+        roleId: Long,
+        requests: List<Pair<Long, Int>>,
+        recoveryValues: Map<Int, Long>,
+        nowSeconds: Long,
+        qualityValues: Map<Int, Int> = emptyMap()
+    ): NpcSaleBatchResult? {
+        if (roleId <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val ledgerJson = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'npc_shop' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            var ledger = NpcShopLedger.decode(ledgerJson)
+            val changes = ArrayList<InventoryChange>()
+            var total = 0L
+            requests.forEach { (itemId, requestedCount) ->
+                val count = if (requestedCount > 0) requestedCount else 1
+                if (itemId <= 0L) return@forEach
+                val item = db.rawQuery(
+                    "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                    arrayOf(roleId.toString(), itemId.toString())
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else InventoryItem(
+                        cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                        cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                    )
+                } ?: return@forEach
+                if (item.count < count) return@forEach
+                val sourceQuality = qualityValues[item.itemSn] ?: item.quality
+                val unit = recoveryValues[item.itemSn] ?: NpcShopRules.unitPrice(0L, sourceQuality)
+                val proceeds = try { Math.multiplyExact(unit, count.toLong()) } catch (_: ArithmeticException) { return null }
+                total = try { Math.addExact(total, proceeds) } catch (_: ArithmeticException) { return null }
+                val remaining = item.count - count
+                val change = if (remaining == 0) {
+                    db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString()))
+                    InventoryChange(item.copy(count = 0), false, true)
+                } else {
+                    db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                    InventoryChange(item.copy(count = remaining), false, false)
+                }
+                changes.add(change)
+                ledger = NpcShopRules.mergeSale(
+                    ledger, item.itemId, item.itemSn, count, unit, nowSeconds, sourceQuality
+                )
+            }
+            val currentCopper = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            val nextCopper = try { Math.addExact(currentCopper, total) } catch (_: ArithmeticException) { return null }
+            if (changes.isNotEmpty()) {
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId); put("currency_key", 1103); put("amount", nextCopper)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId); put("data_key", "npc_shop"); put("value", ledger.encode())
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return NpcSaleBatchResult(changes, total, nextCopper)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomically checks the sale ledger, restores the item, debits copper, and decrements the ledger. */
+    fun restoreNpcSale(
+        roleId: Long,
+        itemId: Long,
+        count: Int,
+        overlap: Int,
+        nowSeconds: Long
+    ): NpcRestoreResult? {
+        if (roleId <= 0L || itemId <= 0L || count <= 0 || overlap <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val ledgerJson = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'npc_shop' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val ledger = NpcShopLedger.decode(ledgerJson)
+            val restored = NpcShopRules.restore(ledger, itemId, count, nowSeconds) ?: return null
+            val (nextLedger, detail) = restored
+            val (row, cost) = detail
+            val copper = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (copper < cost) return null
+            val existing = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), row.itemSn.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) to it.getInt(1) else null }
+            val ownedCount = db.rawQuery(
+                "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ? AND item_sn = ?",
+                arrayOf(roleId.toString(), row.itemSn.toString())
+            ).use { it.moveToFirst(); it.getLong(0) }
+            if (ownedCount + count.toLong() > overlap.toLong()) return null
+            val now = System.currentTimeMillis()
+            val change = if (existing != null) {
+                val nextCount = existing.second + count
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount); put("quality", row.quality); put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
+                InventoryChange(InventoryItem(existing.first, row.itemSn, nextCount, 1, 0, row.quality), false)
+            } else {
+                val newId = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { it.moveToFirst(); it.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", newId); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
+                    put("item_sn", row.itemSn); put("item_count", count); put("quality", row.quality)
+                    put("updated_at", now)
+                })
+                InventoryChange(InventoryItem(newId, row.itemSn, count, 1, 0, row.quality), true)
+            }
+            val nextCopper = copper - cost
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId); put("currency_key", 1103); put("amount", nextCopper); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "npc_shop"); put("value", nextLedger.encode()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return NpcRestoreResult(change, cost, nextCopper)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.LoadCurrency parity: return only persisted keys, without synthetic defaults. */
+    fun listCurrencies(roleId: Long): Map<Int, Long> =
+        readableDatabase.rawQuery(
+            "SELECT currency_key, amount FROM role_currency WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getLong(1))
+            }
+        }
+
+    fun getCurrency(roleId: Long, currencyKey: Int): Long = readableDatabase.rawQuery(
+        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+        arrayOf(roleId.toString(), currencyKey.toString())
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+
+    fun setCurrency(roleId: Long, currencyKey: Int, value: Long) {
+        val db = writableDatabase
+        db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+            put("role_id", roleId)
+            put("currency_key", currencyKey)
+            put("amount", value.coerceAtLeast(0L))
+            put("updated_at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** C# RoleDb.SaveCurrency parity: atomically replace every currency key for a role. */
+    fun replaceCurrency(roleId: Long, values: Map<Int, Long>): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_currency", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            values.forEach { (key, amount) ->
+                db.insertOrThrow("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", key)
+                    put("amount", amount)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    data class CurrencyExchangeResult(val sourceBalance: Long, val targetBalance: Long)
+
+    /** Atomically spends one currency and grants another, matching Exchange.cs::HandleExchange. */
+    fun exchangeCurrency(
+        roleId: Long, sourceKey: Int, targetKey: Int, amountToPay: Long, amountToGrant: Long
+    ): CurrencyExchangeResult? {
+        if (roleId <= 0L || sourceKey <= 0 || targetKey <= 0 ||
+            amountToPay <= 0L || amountToGrant <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val source = getCurrency(roleId, sourceKey)
+            if (source < amountToPay) return null
+            val target = if (sourceKey == targetKey) source - amountToPay else getCurrency(roleId, targetKey)
+            val newSource = source - amountToPay
+            val newTarget = Math.addExact(target, amountToGrant)
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", sourceKey)
+                put("amount", if (sourceKey == targetKey) newTarget else newSource)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            if (sourceKey != targetKey) {
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", targetKey)
+                    put("amount", newTarget)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return if (sourceKey == targetKey) CurrencyExchangeResult(newTarget, newTarget)
+                else CurrencyExchangeResult(newSource, newTarget)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun addCurrency(roleId: Long, currencyKey: Int, delta: Long): Long {
+        if (delta <= 0L) return getCurrency(roleId, currencyKey)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = getCurrency(roleId, currencyKey)
+            val next = current + delta
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("currency_key", currencyKey)
+                put("amount", next)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return next
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** C# RoleDb.SaveMagic parity: atomically replace the complete learned-magic map. */
+    fun replaceMagic(roleId: Long, levels: Map<Int, Int>): Boolean =
+        replaceIntRoleMap("role_magic", "magic_sn", "level", roleId, levels)
+
+    /** C# RoleDb.SaveShopLimit parity: atomically replace the complete shop-limit map. */
+    fun replaceShopLimits(roleId: Long, bought: Map<Int, Int>): Boolean {
+        if (!isValidShopLimitSnapshot(roleId, bought)) return false
+        return replaceIntRoleMap("role_shop_limit", "goods_sn", "bought", roleId, bought)
+    }
+
+    private fun replaceIntRoleMap(
+        table: String, keyColumn: String, valueColumn: String,
+        roleId: Long, values: Map<Int, Int>
+    ): Boolean {
+        require(table == "role_magic" || table == "role_shop_limit")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete(table, "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            values.forEach { (key, value) ->
+                db.execSQL(
+                    "INSERT INTO $table(role_id, $keyColumn, $valueColumn, updated_at) VALUES(?, ?, ?, ?)",
+                    arrayOf(roleId, key, value, now)
+                )
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Initializes the first main quest once per role; existing progress is never overwritten. */
+    fun ensureQuestState(roleId: Long, firstQuestSn: Int = 10001): QuestState {
+        val now = System.currentTimeMillis()
+        writableDatabase.execSQL(
+            """INSERT OR IGNORE INTO role_quest(role_id, quest_sn, quest_state, progress, accept_time, updated_at)
+               VALUES(?, ?, 1, 0, ?, ?)""",
+            arrayOf(roleId, firstQuestSn, now / 1000L, now)
+        )
+        return getQuestState(roleId) ?: QuestState(roleId, firstQuestSn, 1, 0, now / 1000L)
+    }
+
+    fun getQuestState(roleId: Long): QuestState? = readableDatabase.rawQuery(
+        "SELECT role_id, quest_sn, quest_state, progress, accept_time FROM role_quest WHERE role_id = ? LIMIT 1",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else QuestState(
+            cursor.getLong(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getLong(4)
+        )
+    }
+
+    fun saveQuestState(roleId: Long, questSn: Int, state: Int, progress: Int, acceptTimeSeconds: Long): QuestState {
+        val now = System.currentTimeMillis()
+        writableDatabase.insertWithOnConflict(
+            "role_quest", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("quest_sn", questSn)
+                put("quest_state", state)
+                put("progress", progress)
+                put("accept_time", acceptTimeSeconds)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE
+        )
+        return QuestState(roleId, questSn, state, progress, acceptTimeSeconds)
+    }
+
+    /** Finds a role by ID without assuming ownership; used to distinguish reconnect error codes. */
+    fun findRoleById(roleId: Long): Role? {
+        if (roleId <= 0L) return null
+        return readableDatabase.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
+               FROM roles WHERE role_id = ? LIMIT 1""",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Role(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
+            )
+        }
+    }
+
+    /** Reads the canonical C# RoleDb.SaveProgress fields without integer conversion. */
+    fun getRoleProgress(roleId: Long): RoleProgress? = readableDatabase.rawQuery(
+        "SELECT level, xp, hp, mp FROM roles WHERE role_id = ? LIMIT 1",
+        arrayOf(roleId.toString())
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else RoleProgress(
+            cursor.getInt(0), cursor.getFloat(1), cursor.getFloat(2), cursor.getFloat(3)
+        )
+    }
+
+    /** Atomic port of RoleDb.SaveProgress(level, xp, hp, mp). */
+    fun saveRoleProgress(roleId: Long, level: Int, xp: Float, hp: Float, mp: Float): Boolean {
+        if (roleId <= 0L || level < 1 || !xp.isFinite() || !hp.isFinite() || !mp.isFinite() ||
+            xp < 0f || hp < 0f || mp < 0f) return false
+        return writableDatabase.update("roles", ContentValues().apply {
+            put("level", level)
+            put("xp", xp)
+            put("hp", hp)
+            put("mp", mp)
+            put("updated_at", System.currentTimeMillis())
+        }, "role_id = ?", arrayOf(roleId.toString())) == 1
+    }
+
+    /** Persists level/XP on reward without truncating the fractional XP component. */
+    fun saveRoleExperience(roleId: Long, level: Int, xp: Float): Boolean {
+        if (roleId <= 0L || level < 1 || !xp.isFinite() || xp < 0f) return false
+        return writableDatabase.update("roles", ContentValues().apply {
+            put("level", level)
+            put("xp", xp)
+            put("updated_at", System.currentTimeMillis())
+        }, "role_id = ?", arrayOf(roleId.toString())) == 1
+    }
+
+    fun updateRoleLevel(roleId: Long, level: Int) {
+        writableDatabase.update("roles", ContentValues().apply {
+            put("level", level.coerceAtLeast(1))
+            put("updated_at", System.currentTimeMillis())
+        }, "role_id = ?", arrayOf(roleId.toString()))
+    }
+
+    private fun findRoleByName(
+        db: SQLiteDatabase,
+        accountId: Long,
+        serverId: Int,
+        name: String
+    ): Role? = db.rawQuery(
+        """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
+           FROM roles WHERE account_id = ? AND server_id = ? AND role_name = ? LIMIT 1""",
+        arrayOf(accountId.toString(), serverId.toString(), name)
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else Role(
+            cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+            cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+            cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
+        )
+    }
+
+    private fun findRoleById(db: SQLiteDatabase, id: Long): Role? =
+        db.rawQuery(
+            """SELECT role_id, account_id, server_id, role_name, character_sn, profession, level, face_id, hair_id, character_diy, last_login_at, delete_over_time
+               FROM roles WHERE role_id = ? LIMIT 1""",
+            arrayOf(id.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Role(
+                cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
+                cursor.getString(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6),
+                cursor.getInt(7), cursor.getInt(8), cursor.getString(9), cursor.getLong(10), cursor.getLong(11)
+            )
+        }
+}

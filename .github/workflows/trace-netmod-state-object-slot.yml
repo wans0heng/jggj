@@ -1,0 +1,94 @@
+name: Trace NetMod state-object candidate Static Field References
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-netmod-state-object-slot.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 llvm
+      - name: Download original client and extract ARM64 library
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found in release archive")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+                  open("work/libil2cpp.so","wb").write(apk.read(name))
+              print("APK:",chosen.filename,chosen.file_size)
+          PY
+      - name: Find CSLogin SafeAction field writers and subscribers
+        run: |
+          set -e
+          llvm-objdump -d --demangle work/libil2cpp.so > work/full-disassembly.txt
+          python3 - <<'PY'
+          import re
+          src=open("work/full-disassembly.txt",errors="replace").read().splitlines()
+          slot_refs=[]
+          for i,line in enumerate(src):
+              if "0x3292000" not in line or "adrp" not in line:
+                  continue
+              for j in range(i+1,min(i+10,len(src))):
+                  if "#0x390" in src[j] and "ldr" in src[j]:
+                      slot_refs.append((i,j))
+                      break
+          out=[]
+          unique=[]
+          seen=set()
+          for i,line in enumerate(src):
+              if "adrp" not in line or "0x3292000" not in line:
+                  continue
+              for j in range(i+1,min(i+10,len(src))):
+                  if "ldr" in src[j] and "#0x390" in src[j]:
+                      address=line.strip().split(":")[0]
+                      if address not in seen:
+                          seen.add(address)
+                          unique.append((i,j,address))
+                      break
+          for n,(i,j,address) in enumerate(unique,1):
+              lo=max(0,i-4); hi=min(len(src),j+18)
+              out.append(f"\\n===== NetMod state-object candidate reference {n} at RVA {address} =====")
+              out.extend(src[lo:hi])
+          report="\\n".join(out)+"\\n"
+          open("output/netmod-state-object-slot-refs.txt","w").write(report)
+          print("Unique NetMod state-object candidate static-slot references:",len(unique))
+          print("===== BEGIN ALL REFERENCE WINDOWS =====")
+          print(report[:120000])
+          print("===== END ALL REFERENCE WINDOWS =====")
+          PY
+      - name: Upload analysis artifact
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: netmod-state-object-slot-refs
+          path: output/netmod-state-object-slot-refs.txt
+          retention-days: 7

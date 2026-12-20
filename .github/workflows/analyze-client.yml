@@ -1,0 +1,969 @@
+name: Analyze Original Android Client # rerun client protocol extraction
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/analyze-client.yml"
+
+concurrency:
+  group: client-analysis-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  analyze-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip zip python3 curl binutils-aarch64-linux-gnu
+          mkdir -p tools analysis-output/extracted analysis-output/il2cpp
+          curl -fL --retry 3 -o /tmp/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
+          unzip -q /tmp/jadx.zip -d tools/jadx
+          chmod +x tools/jadx/bin/jadx
+          curl -fL --retry 3 -o /tmp/il2cppdumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          unzip -q /tmp/il2cppdumper.zip -d tools/il2cppdumper
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --runtime dotnet --channel 6.0 --install-dir "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+
+      - name: Download original APK from private release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, pathlib, sys
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: sys.exit("No APK in release archive")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK entry:",chosen.filename,"bytes:",chosen.file_size)
+          PY
+          sha256sum work/client.apk | tee analysis-output/client-apk-sha256.txt
+
+      - name: Extract client configuration and Unity metadata
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib
+          wanted = [
+            "assets/Android_laohu_v4.7.31_1314.config",
+            "assets/laohu_game_sdk_opt.properties",
+            "assets/bin/Data/boot.config",
+            "assets/bin/Data/Managed/Metadata/global-metadata.dat",
+            "res/xml/laohu_network_security_config.xml",
+          ]
+          with zipfile.ZipFile("work/client.apk") as z:
+            names=z.namelist()
+            pathlib.Path("analysis-output/apk-file-index.txt").write_text(
+              "\n".join(n for n in names if any(k in n.lower() for k in ("config","manifest","metadata","network","server","version","protocol")))+"\n"
+            )
+            # Inventory possible hot-update/runtime payloads without extracting or executing them.
+            suffixes=(".dll",".dat",".bytes",".bundle",".manifest",".json",".bin",".asset",".assets",".unity3d",".zip",".lua",".luac",".wasm")
+            candidates=[]
+            for info in z.infolist():
+              low=info.filename.lower()
+              if info.is_dir(): continue
+              if low.endswith(suffixes) or any(k in low for k in ("hotupdate","hot_update","ilproject","addressable","catalog","streamingassets","patch")):
+                try:
+                  head=z.read(info)[:32]
+                  magic=head.hex()
+                except Exception:
+                  magic="unreadable"
+                candidates.append(f"{info.filename} | {info.file_size} bytes | compressed={info.compress_size} | head={magic}")
+            pathlib.Path("analysis-output/apk-runtime-payload-index.txt").write_text(
+              "Candidate runtime/hot-update payloads (not extracted or executed):\n"+"\n".join(candidates)+"\n"
+            )
+            print("Runtime payload candidates:",len(candidates))
+            for name in wanted:
+              if name in names:
+                target=pathlib.Path("analysis-output/extracted")/pathlib.Path(name).name
+                target.write_bytes(z.read(name))
+                print("Extracted",name,target.stat().st_size)
+              else:
+                print("Missing",name)
+            for name in z.namelist():
+              if name.endswith("lib/arm64-v8a/libil2cpp.so"):
+                pathlib.Path("work/libil2cpp.so").write_bytes(z.read(name))
+                print("Extracted arm64 libil2cpp.so")
+                break
+          PY
+          aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
+
+      - name: Inspect all Unity runtime bundles statically
+        if: ${{ false }} # Disabled: prior scan found no useful TextAsset payloads.
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -e
+          python3 -m pip install --quiet UnityPy
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, re, struct, collections
+          apk=zipfile.ZipFile("work/client.apk")
+          candidates=[n for n in apk.namelist() if n.startswith("assets/") and n.lower().endswith(".bundle")]
+          candidates=sorted(candidates, key=lambda n: (-apk.getinfo(n).file_size,n))
+          lines=["# Static inspection of all Unity runtime bundles","","- Scope: every assets/*.bundle entry in the original APK, capped at 250 largest entries.",
+                 "- Method: UnityPy serialized-object metadata and raw TextAsset bytes only; no embedded code is executed.",
+                 f"- Bundle entries found: {len(candidates)}",""]
+          marker=re.compile(rb"CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID",re.I)
+          totals=collections.Counter()
+          saved=[]
+          for idx,name in enumerate(candidates[:250]):
+            info=apk.getinfo(name)
+            try:
+              raw=apk.read(name)
+              digest=hashlib.sha256(raw).hexdigest()
+              p=pathlib.Path("work")/("bundle-scan-"+str(idx)+".bundle")
+              p.write_bytes(raw)
+              import UnityPy
+              env=UnityPy.load(str(p))
+              obj_types=collections.Counter()
+              details=[]
+              for oi,obj in enumerate(env.objects):
+                typ=getattr(getattr(obj,"type",None),"name",str(getattr(obj,"type","unknown")))
+                obj_types[typ]+=1
+                try:
+                  data=obj.read()
+                  objname=str(getattr(data,"name",""))
+                except Exception as e:
+                  details.append(f"obj{oi}:{typ}:read_error={type(e).__name__}")
+                  continue
+                if typ=="TextAsset":
+                  blob=getattr(data,"script",b"")
+                  if isinstance(blob,str): blob=blob.encode("utf-8","ignore")
+                  if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
+                  blob=bytes(blob)
+                  hits=sorted(set(x.decode("ascii","ignore") for x in marker.findall(blob)))
+                  details.append(f"TextAsset[{oi}] name={objname!r} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()} head={blob[:24].hex()} markers={','.join(hits) if hits else '-'}")
+                  if blob:
+                    out=pathlib.Path("work")/f"allbundle-{idx}-textasset-{oi}-{hashlib.sha256(blob).hexdigest()[:12]}.bin"
+                    out.write_bytes(blob)
+                    saved.append((name,out.name,len(blob),hashlib.sha256(blob).hexdigest()))
+                elif typ in ("MonoScript","MonoBehaviour"):
+                  details.append(f"{typ}[{oi}] name={objname!r}")
+              totals.update(obj_types)
+              lines.append(f"## {name}")
+              lines.append(f"- bytes={len(raw)} sha256={digest} objects={len(env.objects)} types={dict(obj_types)}")
+              lines.extend("- "+d for d in details[:80])
+              if not details: lines.append("- No TextAsset/MonoScript/MonoBehaviour detail objects.")
+            except Exception as e:
+              lines += [f"## {name}",f"- bytes={info.file_size} - UnityPy error: {type(e).__name__}: {str(e)[:300]}"]
+          lines += ["","## Aggregate object types",str(dict(totals)),"","## Non-empty TextAssets saved for in-run static follow-up"]
+          lines += [f"- {n} -> {p} ({size} bytes, sha256={sha})" for n,p,size,sha in saved] or ["- None"]
+          report="\n".join(lines)+"\n"
+          pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text(report)
+          print(report)
+          PY
+
+      - name: Decompile Android DEX code with JADX
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          mkdir -p analysis-output/jadx
+          tools/jadx/bin/jadx --no-res --threads-count 2 -d analysis-output/jadx work/client.apk > analysis-output/jadx-run.log 2>&1 || true
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path("analysis-output/jadx")
+          out=[]
+          pat=re.compile(r'https?://|login|logout|server(list)?|zone|gateway|roleList|selectServerList|recommendServerList|serviceId|socket|websocket|protocol|tcp|udp|version|update',re.I)
+          files=list(root.rglob("*.java"))
+          out.append("JADX java files: "+str(len(files)))
+          count=0
+          for p in files:
+            s=str(p).lower()
+            if not any(k in s for k in ("pwrd","laohu","longtu","wanmei","function")):
+              continue
+            try: lines=p.read_text(errors="ignore").splitlines()
+            except Exception: continue
+            hits=[(i,line) for i,line in enumerate(lines) if pat.search(line)]
+            if not hits: continue
+            out.append("\n===== "+str(p)+" =====")
+            for i,line in hits[:80]:
+              lo=max(0,i-1); hi=min(len(lines),i+2)
+              out.extend(f"{j+1}: {lines[j][:500]}" for j in range(lo,hi))
+              count+=1
+              if count>=1600: break
+            if count>=1600: break
+          pathlib.Path("analysis-output/jadx-relevant.txt").write_text("\n".join(out))
+          print("Relevant Java files scanned:",len(files),"matches:",count)
+          PY
+
+      - name: Dump IL2CPP metadata
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          set +e
+          META="analysis-output/extracted/global-metadata.dat"
+          DUMPER="$(find tools/il2cppdumper -maxdepth 2 -type f -name 'Il2CppDumper.dll' | head -n 1)"
+          if [ -f "$META" ] && [ -f work/libil2cpp.so ] && [ -n "$DUMPER" ]; then
+            CFG="$(dirname "$DUMPER")/config.json"
+            if [ -f "$CFG" ]; then
+              python3 - "$CFG" <<'PY'
+          import json,sys
+          p=sys.argv[1]
+          try:
+            d=json.load(open(p))
+            d["RequireAnyKey"]=False
+            json.dump(d,open(p,"w"),indent=2)
+          except Exception as e: print("config update skipped:",e)
+          PY
+            fi
+            dotnet "$DUMPER" work/libil2cpp.so "$META" analysis-output/il2cpp > analysis-output/il2cpp-dumper.log 2>&1
+            echo "Il2CppDumper exit code: $?"
+          else
+            echo "Required IL2CPP input or dumper missing" > analysis-output/il2cpp-dumper.log
+          fi
+          find analysis-output/il2cpp -maxdepth 2 -type f -printf '%p %s bytes\n' > analysis-output/il2cpp-file-list.txt 2>/dev/null || true
+          if [ -f analysis-output/il2cpp/dump.cs ]; then
+            grep -Ein 'login|logout|server|gateway|zone|realm|role|player|character|socket|protocol|packet|heartbeat|version|update|serviceId|selectServerList|recommendServerList' analysis-output/il2cpp/dump.cs | head -n 2500 > analysis-output/il2cpp-relevant-symbols.txt || true
+          fi
+          exit 0
+
+      - name: Enumerate game message hierarchy and MessageID overrides
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path("analysis-output/il2cpp")
+          dump=root/"dump.cs"
+          out=pathlib.Path("analysis-output/client-message-hierarchy.txt")
+          if not dump.exists():
+            out.write_text("dump.cs unavailable; IL2CPP metadata extraction did not produce a type dump.\n")
+            raise SystemExit(0)
+          lines=dump.read_text(errors="ignore").splitlines()
+          # Il2CppDumper emits one TypeDefIndex marker on each type declaration.
+          headers=[i for i,line in enumerate(lines) if "TypeDefIndex:" in line and re.search(r"\b(class|struct|interface)\b",line)]
+          report=[
+            "# Current APK GOEGame.Message hierarchy",
+            "Source: original APK ARM64 IL2CPP metadata dump.cs",
+            "This is static metadata only; it does not prove runtime loading or server compatibility.",
+            "Type declarations scanned: "+str(len(headers)),
+          ]
+          selected=[]
+          for pos,i in enumerate(headers):
+            start=i
+            # Include namespace and attributes immediately preceding the declaration.
+            while start>0 and i-start<5 and (lines[start-1].startswith("// Namespace:") or lines[start-1].startswith("[") or lines[start-1].strip()==""):
+              start-=1
+            end=headers[pos+1] if pos+1<len(headers) else min(len(lines),i+500)
+            block=lines[start:end]
+            decl=lines[i]
+            ns=next((x.split(":",1)[1].strip() for x in reversed(lines[max(0,i-5):i]) if x.startswith("// Namespace:")),"")
+            # Enumerate implementers across ALL namespaces, not only GOEGame.Message.
+            # Generated protocol classes may be emitted in sibling namespaces.
+            if (ns=="GOEGame.Message"
+                or re.search(r":.*(?:\bIMessage\b|\bMessageBase\b|\bIMessageBase\b)",decl)
+                or re.search(r"\b(?:class|struct)\s+(?:MsgDef|MsgParser)\b",decl)):
+              selected.append((ns,decl,block))
+          report.append("Selected message-related declarations (all namespaces): "+str(len(selected)))
+          implementers=0
+          for ns,decl,block in selected:
+            if any(token in decl for token in (": IMessage", ": MessageBase", ": IMessageBase")):
+              implementers+=1
+            report += ["", "===== "+(ns or "(namespace unresolved)")+" =====", decl]
+            # Keep static field inventories (possible MsgDef registries), IDs, and protobuf methods.
+            for line in block:
+              if line==decl: continue
+              if re.search(r"MessageID|\.ctor|static |readonly |const |WriteTo|MergeFrom|Builder|ParseFrom|Serialize|GetType|TypeDefIndex|Slot:|private .*;|public .*;",line):
+                report.append(line[:700])
+          report.append("")
+          report.append("Explicit IMessage/MessageBase implementer declarations: "+str(implementers))
+          # Independent namespace-state scan: namespace headers may be far from type headers.
+          report.append("\n===== COMPLETE GOEGame.Message NAMESPACE INVENTORY =====")
+          current_ns=""
+          all_game_types=[]
+          for i,line in enumerate(lines):
+            if line.startswith("// Namespace:"):
+              current_ns=line.split(":",1)[1].strip()
+            if "TypeDefIndex:" in line and re.search(r"\b(class|struct|interface)\b",line) and current_ns=="GOEGame.Message":
+              all_game_types.append((i,line))
+          report.append("GOEGame.Message type declarations: "+str(len(all_game_types)))
+          for i,decl in all_game_types:
+            report.append(decl)
+            for detail in lines[i+1:min(i+90,len(lines))]:
+              if "TypeDefIndex:" in detail: break
+              if re.search(r"MessageID|IMessage|WriteTo|MergeFrom|static |readonly |const |public .*{|private .*;",detail):
+                report.append(detail[:500])
+          report.append("\n===== MESSAGE REGISTRY FIELD CANDIDATES =====")
+          for i,line in enumerate(lines):
+            if re.search(r"\b(?:class|struct)\b",line) and re.search(r"MsgDef|MsgParser|TcpClient|Message",line,re.I):
+              block=lines[i:min(i+120,len(lines))]
+              hits=[x for x in block if re.search(r"static |readonly |Dictionary|IMessage|MessageBase|FieldInfo|Type\[|MessageID",x)]
+              if hits:
+                report.append(line)
+                report.extend(x[:500] for x in hits[:50])
+          out.write_text("\n".join(report)+"\n")
+          print("Wrote",out,"types",len(selected),"bytes",out.stat().st_size)
+          PY
+
+      - name: Extract login and role protocol schemas
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,re
+          root=pathlib.Path("analysis-output/il2cpp")
+          out=pathlib.Path("analysis-output/protocol-message-schemas.txt")
+          dump=root/"dump.cs"
+          lines=[]
+          lines.append("IL2CPP dump file sizes:")
+          for p in sorted(root.glob("*")):
+            if p.is_file(): lines.append(f"{p.name}: {p.stat().st_size} bytes")
+          names=["SCInitRoleDetailData","SCInitRoleBaseData","DHuman","DCharacter","SCLogin","SCCharacterQuery","SCCharacterLogin","OnSCInitRoleDetailData","OnSCInitRoleBaseData","OnSCLogin","OnSCCharacterQuery","OnSCCharacterLogin","TcpClient","GameClient","MessageBase","ServiceRequest","ServiceResponse","GetRoleInfoListCallback","LoginCallback","PreLoginCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","ServerData","ServerDataMgr","MyServerData","IMessage","MessageBase","MsgDef","MsgParser","CodedInputStream","CodedOutputStream"]
+          for name in names:
+            lines.append("\n===== SEARCH "+name+" =====")
+            found=0
+            for filename in ["dump.cs","stringliteral.json","script.json","il2cpp.h"]:
+              p=root/filename
+              if not p.exists(): continue
+              text=p.read_text(errors="ignore")
+              for m in list(re.finditer(re.escape(name),text,re.I))[:10]:
+                lo=max(0,m.start()-160); hi=min(len(text),m.end()+240)
+                lines.append(f"[{filename}] "+re.sub(r"\s+"," ",text[lo:hi])[:500])
+                found+=1
+            if not found: lines.append("NOT FOUND IN DUMP OR METADATA OUTPUT")
+          if dump.exists():
+            text=dump.read_text(errors="ignore")
+            targets=["TcpClient","GameClient","ServiceRequest","ServiceResponse","PreLoginCallback","LoginCallback","GetRoleInfoListCallback","WMOneLoginSuccessResult","WMOneUserRoleInfo","MessageBase","IMessageBase","DVector3","DVector2","ServerData","ServerDataMgr","MyServerData"]
+            lines.append("\n===== FULL CLIENT TYPE DECLARATIONS =====")
+            for target in targets:
+              lines.append("\n--- TYPE "+target+" ---")
+              pattern=r"(?m)^.*\b(?:class|struct)\s+"+re.escape(target)+r"(?:\b|[.<])[^\n]*(?:TypeDefIndex:\s*\d+)?[^\n]*"
+              matches=list(re.finditer(pattern,text))
+              if not matches:
+                lines.append("TYPE DECLARATION NOT FOUND")
+                continue
+              for match in matches[:2]:
+                start=match.start()
+                tail=text[start:]
+                search_start=tail.find("\n")+1
+                nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[search_start:])
+                chunk=tail[:search_start+nxt.start()] if nxt else tail[:14000]
+                lines.append(chunk[:14000])
+            lines.append("\n===== RELEVANT METHODS IN script.json =====")
+            script=root/"script.json"
+            if script.exists():
+              raw=script.read_text(errors="ignore")
+              for target in targets:
+                for match in list(re.finditer(re.escape(target),raw,re.I))[:30]:
+                  lines.append(re.sub(r"\s+"," ",raw[max(0,match.start()-250):match.end()+900])[:1100])
+          # Extract concrete UI/login/role class declarations and generated methods.
+          role_targets=["UI_LoginServer","UI_Login","UI_SelectServer","UI_CreateRole",
+                        "UI_ChooseRole","LoginGateway","LoginMod","RoleMod","RoleManager",
+                        "Character","Role","Request_ServerList","Recv_ServerList",
+                        "Request_MyServerList","GetRoleInfoListCallback","LoginCallback",
+                        "PreLoginCallback","ServerData","ServerDataMgr","MyServerData","MsgDef","MsgParser","MessageBase","IMessage"]
+          if dump.exists():
+            dump_text=dump.read_text(errors="ignore")
+            lines.append("\n===== ROLE / LOGIN UI CLASS DECLARATIONS =====")
+            for target in role_targets:
+              lines.append("\n--- "+target+" ---")
+              pattern=re.compile(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+"+re.escape(target)+r"\b[^\n]*")
+              matches=list(pattern.finditer(dump_text))
+              if not matches:
+                lines.append("NO CLASS DECLARATION")
+                continue
+              for match in matches[:4]:
+                tail=dump_text[match.start():]
+                search_start=tail.find("\n")+1
+                nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[search_start:])
+                chunk=tail[:search_start+nxt.start()] if nxt else tail[:9000]
+                lines.append(chunk[:9000])
+          script=root/"script.json"
+          if script.exists():
+            raw=script.read_text(errors="ignore")
+            lines.append("\n===== ROLE / LOGIN UI METHOD NAME HITS =====")
+            for target in role_targets:
+              hits=list(re.finditer(re.escape(target),raw,re.I))
+              lines.append(target+": "+str(len(hits))+" hits")
+              for match in hits[:8]:
+                lines.append(re.sub(r"\s+"," ",raw[max(0,match.start()-180):match.end()+420])[:650])
+          # Extract UI-facing string literals to find resource-driven login/role flows.
+          stringliteral=root/"stringliteral.json"
+          if stringliteral.exists():
+            try:
+              values=json.loads(stringliteral.read_text(errors="ignore"))
+              if isinstance(values,dict):
+                values=values.get("StringLiteral",values.get("stringLiterals",values.get("strings",[])))
+              if not isinstance(values,list):
+                values=[]
+              candidates=[]
+              exact=re.compile(r"(login|logout|server.?list|select.?server|server.?data|server.?config|serverid|server_id|serverip|server_ip|serverport|server_port|recommend|my.?server|zone.?id|create.?role|choose.?role|character.?create|role.?list|enter.?game|gateway|realm|zone|account|角色|选区|服务器|登录|创建角色)",re.I)
+              for item in values:
+                if isinstance(item,dict):
+                  value=str(item.get("value",""))
+                  address=str(item.get("address",""))
+                  if exact.search(value):
+                    candidates.append((address,value))
+              candidates.sort(key=lambda x:(0 if re.search(r"login|server|role|character|realm|zone|角色|选区|登录",x[1],re.I) else 1,x[1].lower()))
+              out_lines=["String literal UI/login/role candidates: "+str(len(candidates))]
+              out_lines.extend((addr+" | "+value) for addr,value in candidates[:1200])
+              (root.parent/"client-login-role-stringliterals.txt").write_text("\n".join(out_lines)+"\n")
+            except Exception as exc:
+              (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral parse failed: "+repr(exc)+"\n")
+          else:
+            (root.parent/"client-login-role-stringliterals.txt").write_text("stringliteral.json unavailable\n")
+          # Build a focused method index from Il2CppDumper script.json.
+          script=root/"script.json"
+          method_lines=["\n===== FOCUSED IL2CPP METHOD INDEX ====="]
+          if script.exists():
+            raw=script.read_text(errors="ignore")
+            pattern=re.compile(r'"Name"\s*:\s*"([^"]+)"\s*,\s*"Signature"\s*:\s*"([^"]+)"')
+            # Keep the entire generated protobuf namespace; a short keyword allowlist
+            # silently omitted many message classes in earlier reports.
+            infrastructure=("GOEGame.NetMod","GOEGame.TcpClient","GOEGame.GameClient",
+                            "MsgParser","MessageID","ServerDataMgr","UI_LoginServer","LoginGateway")
+            seen=set()
+            message_types=set()
+            infrastructure_methods=[]
+            message_methods=[]
+            for match in pattern.finditer(raw):
+              name,sig=match.groups()
+              if name in seen:
+                continue
+              if name.startswith("GOEGame.Message."):
+                seen.add(name)
+                message_methods.append((name,sig))
+                message_types.add(name.split("$",1)[0])
+              elif any(term.lower() in name.lower() for term in infrastructure):
+                seen.add(name)
+                infrastructure_methods.append((name,sig))
+            method_lines.append("Generated GOEGame.Message types: "+str(len(message_types)))
+            method_lines.extend("TYPE "+name for name in sorted(message_types))
+            method_lines.append("\n===== ALL GOEGame.Message METHODS =====")
+            method_lines.extend(name+" | "+sig for name,sig in sorted(message_methods))
+            method_lines.append("\n===== NETWORK / PARSER INFRASTRUCTURE METHODS =====")
+            method_lines.extend(name+" | "+sig for name,sig in sorted(infrastructure_methods))
+            method_lines.append("Unique message methods: "+str(len(message_methods)))
+            method_lines.append("Unique infrastructure methods: "+str(len(infrastructure_methods)))
+            method_lines.append("Unique indexed methods total: "+str(len(seen)))
+          else:
+            method_lines.append("script.json unavailable")
+          lines.extend(method_lines)
+          out.write_text("\n".join(lines)+"\n")
+          print(out.read_text()[:24000])
+          PY
+
+      - name: Extract login and role symbols from IL2CPP dump
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json,re,pathlib
+          root=pathlib.Path('analysis-output/il2cpp')
+          out=pathlib.Path('analysis-output/client-login-role-symbols.txt')
+          terms=re.compile(r'login|logout|server|gateway|realm|zone|role|character|player|enter.?game|select',re.I)
+          lines=['# Client login / server selection / role symbol index']
+          dump=root/'dump.cs'
+          if dump.exists():
+            lines += ['', '## Matching IL2CPP declarations']
+            pat=re.compile(r'(?m)^.{0,220}\b(?:class|struct|enum|interface)\s+[^\r\n]+')
+            seen=set()
+            for m in pat.finditer(dump.read_text(errors='ignore')):
+              line=m.group(0).strip()
+              if terms.search(line) and line not in seen:
+                seen.add(line); lines.append(line[:700])
+                if len(seen)>=1800: break
+          script=root/'script.json'
+          if script.exists():
+            data=json.loads(script.read_text(errors='ignore')); entries=[]
+            def walk(v):
+              if isinstance(v,dict):
+                if isinstance(v.get('Name'),str) and isinstance(v.get('Address'),(int,str)):
+                  try:
+                    v['_address_int']=int(v['Address'],0) if isinstance(v['Address'],str) else v['Address']
+                    entries.append(v)
+                  except (ValueError,TypeError):
+                    pass
+                for x in v.values():
+                  if isinstance(x,(dict,list)): walk(x)
+              elif isinstance(v,list):
+                for x in v: walk(x)
+            walk(data)
+            lines += ['', '## Matching native methods (RVA / signature)']
+            seen=set()
+            for e in entries:
+              name=e['Name']
+              if name.startswith(('GOEGame.','WMOnePlugin.')) and terms.search(name) and name not in seen:
+                seen.add(name); lines.append('{} | RVA=0x{:x} | {}'.format(name,e['_address_int'],e.get('Signature','')))
+            lines.append('Unique matching methods: {}'.format(len(seen)))
+          else:
+            lines.append('script.json unavailable')
+          out.write_text('\n'.join(lines)+'\n')
+          print('Wrote',out,'bytes',out.stat().st_size)
+          PY
+      - name: Disassemble message registration and TCP methods
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          SCRIPT="analysis-output/il2cpp/script.json"
+          LIB="work/libil2cpp.so"
+          OUT="analysis-output/il2cpp-targeted-disassembly.txt"
+          if [ ! -f "$SCRIPT" ] || [ ! -f "$LIB" ]; then
+            echo "script.json or libil2cpp.so unavailable" > "$OUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          script=pathlib.Path("analysis-output/il2cpp/script.json")
+          lib=pathlib.Path("work/libil2cpp.so")
+          out=pathlib.Path("analysis-output/il2cpp-targeted-disassembly.txt")
+          data=json.loads(script.read_text(errors="ignore"))
+          # Il2CppDumper script.json may wrap ScriptMethod in a nested object;
+          # recursively collect method records instead of assuming a top-level array.
+          entries=[]
+          def walk(value):
+            if isinstance(value,dict):
+              if isinstance(value.get("Name"),str) and isinstance(value.get("Address"),int):
+                entries.append(value)
+              for child in value.values():
+                if isinstance(child,(dict,list)): walk(child)
+            elif isinstance(value,list):
+              for child in value: walk(child)
+          walk(data)
+          targets=("GOEGame.TcpClient$InitAllMsgType",
+                   "GOEGame.TcpClient$.cctor",
+                   "GOEGame.Message.MsgParser$Parse",
+                   "GOEGame.Message.MsgParser$.cctor",
+                   "GOEGame.ServerDataMgr$parseServerData",
+                   "GOEGame.ServerDataMgr$parseServerJson",
+                   "GOEGame.ServerDataMgr$ParseServerConfig",
+                   "GOEGame.ServerDataMgr$ParseRecommendConfig",
+                   "GOEGame.ServerDataMgr$SetSelectServerData",
+                   "GOEGame.ServerDataMgr$SetSelectServerJson",
+                   "GOEGame.ServerDataMgr$.cctor",
+                   "GOEGame.TcpClient$WriteBuffer",
+                   "GOEGame.TcpClient$ReceivePayload",
+                   "GOEGame.TcpClient$DealMessage",
+                   "GOEGame.TcpClient$getBufferInt",
+                   "GOEGame.TcpClient$setBufferInt",
+                   "GOEGame.TcpClient$BeginRead",
+                   "GOEGame.TcpClient$EndRead",
+                   "GOEGame.TcpClient$PushPackage",
+                   "GOEGame.Message.MessageBase$get_MessageID",
+                   "GOEGame.NetMod$Connect")
+          found=[]
+          matched_names=[]
+          for item in entries:
+            raw_name=item.get("Name","")
+            # Il2CppDumper script.json uses "$" between declaring type and
+            # method name (e.g. TcpClient$InitAllMsgType), while some dump
+            # outputs and our target list use a single "$". Normalize only
+            # this separator for matching; retain the raw symbol for reporting.
+            name=raw_name.replace("$$","$")
+            if any(name==t or name.startswith(t+"$") for t in targets):
+              matched_names.append(raw_name)
+              addr=item.get("Address")
+              found.append((raw_name,addr,item.get("Signature",""),item.get("TypeSignature","")))
+          lines=["Targeted IL2CPP ARM64 disassembly","Address values are taken directly from Il2CppDumper script.json.",f"Method records scanned: {len(entries)}",f"Target matches: {len(found)}"]
+          objdump="aarch64-linux-gnu-objdump"
+          for name,addr,sig,typesig in sorted(found):
+            lines += ["",f"===== {name} =====",f"Address: {addr} (0x{addr:x})",f"Signature: {sig}",f"TypeSignature: {typesig}"]
+            # Il2CppDumper Address is an RVA in this output format.
+            p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+0x180:x}",str(lib)],capture_output=True,text=True)
+            lines.append(p.stdout[:14000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # Extend the receive parser beyond the short per-method window: the first
+          # 0x180 bytes contain the header checks, while the continuation consumes frames.
+          lines += ["", "===== GOEGame.TcpClient$ReceivePayload extended implementation =====",
+                    "Address: 0xfae52c..0xfae8c0"]
+          p=subprocess.run([objdump,"-d","-C","--start-address=0xfae52c",
+                            "--stop-address=0xfae8c0",str(lib)],
+                           capture_output=True,text=True)
+          lines.append(p.stdout[:30000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # Expand the outbound pipeline too: protobuf serialization and outer
+          # framing are separate operations in this client.
+          for label,start,stop in [
+              ("TcpClient Send",0xfad044,0xfad430),
+              ("TcpClient WriteBuffer",0xface18,0xfad044),
+              ("TcpClient PushPackage",0xfaed1c,0xfaedbc),
+              ("TcpClient BeginWrite",0xfad540,0xfad860),
+          ]:
+            lines += ["", "===== "+label+" extended implementation =====",
+                      f"Address: 0x{start:x}..0x{stop:x}"]
+            p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{start:x}",
+                              f"--stop-address=0x{stop:x}",str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:30000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # ReceivePayload is a short IL2CPP thunk; its branch target is also disassembled directly.
+          extra_addr=0x9690c0
+          lines += ["", "===== GOEGame.TcpClient$ReceivePayload implementation thunk target =====",
+                    f"Address: {extra_addr} (0x{extra_addr:x})"]
+          p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{extra_addr:x}",
+                            f"--stop-address=0x{extra_addr+0x240:x}",str(lib)],
+                           capture_output=True,text=True)
+          lines.append(p.stdout[:18000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          # Outbound methods contain short thunks and helper calls. Follow the
+          # observed BeginWrite branch target and PushPackage forwarding target.
+          for label,extra_addr,window in [
+              ("TcpClient BeginWrite branch target",0x969060,0x500),
+              ("PushPackage downstream package/queue helper",0x1ced6f8,0x300),
+              ("Send serialized-buffer helper",0x1e00914,0x240),
+              ("Send buffer-copy helper",0x1e006c8,0x240),
+          ]:
+            lines += ["", "===== "+label+" =====", f"Address: 0x{extra_addr:x}"]
+            p=subprocess.run([objdump,"-d","-C",f"--start-address=0x{extra_addr:x}",
+                              f"--stop-address=0x{extra_addr+window:x}",str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:22000] if p.returncode==0 else "objdump failed: "+p.stderr[:2000])
+          if matched_names: lines.extend("MATCH "+name for name in sorted(set(matched_names)))
+          if not found: lines.append("No exact target methods found in script.json.")
+          out.write_text("\n".join(lines)+"\n")
+          print("Target methods disassembled:",len(found))
+          PY
+      - name: Find native callers of message registration and message-ID getters
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          LIB="work/libil2cpp.so"
+          SCRIPT="analysis-output/il2cpp/script.json"
+          OUT="analysis-output/client-message-registration-xrefs.txt"
+          if [ ! -f "$LIB" ] || [ ! -f "$SCRIPT" ]; then
+            echo "libil2cpp.so or script.json unavailable" > "$OUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json,pathlib,re,subprocess
+          lib=pathlib.Path("work/libil2cpp.so")
+          script=pathlib.Path("analysis-output/il2cpp/script.json")
+          out=pathlib.Path("analysis-output/client-message-registration-xrefs.txt")
+          data=json.loads(script.read_text(errors="ignore"))
+          entries=[]
+          def walk(v):
+            if isinstance(v,dict):
+              if isinstance(v.get("Name"),str) and isinstance(v.get("Address"),int):
+                entries.append(v)
+              for x in v.values():
+                if isinstance(x,(dict,list)): walk(x)
+            elif isinstance(v,list):
+              for x in v: walk(x)
+          walk(data)
+          targets={}
+          for e in entries:
+            raw_name=e["Name"]
+            # Normalize Il2CppDumper's declaring-type/method "$" separator
+            # before matching MsgParser$Parse and related method-name needles.
+            n=raw_name.replace("$$","$")
+            if any(k in n for k in ("InitAllMsgType","get_MessageID","MsgParser$Parse")):
+              targets.setdefault(e["Address"],[]).append((raw_name,e.get("Signature","")))
+          lines=["# Native cross-reference scan: message registration / IDs",
+                 "Source: ARM64 libil2cpp.so disassembly and Il2CppDumper script.json",
+                 "Method records scanned: "+str(len(entries))]
+          lines += ["", "## Target methods"]
+          for a,items in sorted(targets.items()):
+            for n,sig in items: lines.append(f"0x{a:x} | {n} | {sig}")
+          p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",str(lib)],capture_output=True,text=True)
+          if p.returncode:
+            lines += ["", "## objdump failure",p.stderr[:4000]]
+          else:
+            dis=p.stdout.splitlines()
+            lines += ["", "## Direct branch references (BL/BLR-related immediate targets)"]
+            for a,items in sorted(targets.items()):
+              lines += ["",f"### Target 0x{a:x}"]
+              found=[]
+              for i,line in enumerate(dis):
+                m=re.search(r"\bbl\s+([0-9a-fA-F]+)\s+<",line)
+                if m and int(m.group(1),16)==a:
+                  found.append(i)
+              lines.append("Direct BL references: "+str(len(found)))
+              for i in found:
+                lines.extend(dis[max(0,i-12):min(len(dis),i+5)])
+            # Keep compact index of all call instructions whose resolved symbol names
+            # mention the registration method or message-ID getter, if objdump resolves them.
+            lines += ["", "## Symbolic call-site matches"]
+            for i,line in enumerate(dis):
+              if re.search(r"\bbl\s+.*<(?:.*InitAllMsgType|.*get_MessageID|.*MsgParser.*Parse)",line):
+                lines.extend(dis[max(0,i-10):min(len(dis),i+5)])
+          out.write_text("\n".join(lines)+"\n")
+          print("Wrote",out,"bytes",out.stat().st_size)
+          PY
+          cp analysis-output/client-message-registration-xrefs.txt analysis/client-message-registration-xrefs.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-message-registration-xrefs.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Record native message registration cross references"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Index and disassemble TCP framing and protobuf helpers
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          script=pathlib.Path("analysis-output/il2cpp/script.json")
+          lib=pathlib.Path("work/libil2cpp.so")
+          index=pathlib.Path("analysis-output/il2cpp-network-helper-index.txt")
+          dis=pathlib.Path("analysis-output/il2cpp-network-helper-disassembly.txt")
+          if not script.exists() or not lib.exists():
+            index.write_text("script.json or libil2cpp.so unavailable\n")
+            dis.write_text("script.json or libil2cpp.so unavailable\n")
+            raise SystemExit(0)
+          data=json.loads(script.read_text(errors="ignore"))
+          entries=[]
+          def walk(v):
+            if isinstance(v,dict):
+              if isinstance(v.get("Name"),str) and isinstance(v.get("Address"),int):
+                entries.append(v)
+              for x in v.values():
+                if isinstance(x,(dict,list)): walk(x)
+            elif isinstance(v,list):
+              for x in v: walk(x)
+          walk(data)
+          def wanted(name):
+            if name.startswith("GOEGame.TcpClient$"):
+              return True
+            if name.startswith(("GOEGame.Message.MsgParser$","GOEGame.Message.MessageBase$","GOEGame.NetMod$")):
+              return True
+            if name.startswith(("Google.ProtocolBuffers.CodedInputStream$","Google.ProtocolBuffers.CodedOutputStream$","Google.ProtocolBuffers.ICodedInputStream$","Google.ProtocolBuffers.ICodedOutputStream$")):
+              terms=("Read","Write","Tag","Field","Raw","LittleEndian","Message","String","Bytes","Bool","Int","UInt","Fixed","Float","Enum","Group")
+              return any(t.lower() in name.split("$",1)[-1].lower() for t in terms)
+            return False
+          chosen={}
+          for e in entries:
+            n=e["Name"]
+            if wanted(n):
+              key=(n,e["Address"])
+              chosen[key]=e
+          rows=sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"]))
+          idx=["Focused TCP / protobuf helper method index",
+               "Method records scanned: "+str(len(entries)),
+               "Selected methods: "+str(len(rows))]
+          idx.extend(f'{e["Name"]} | RVA=0x{e["Address"]:x} | {e.get("Signature","")} | TypeSignature={e.get("TypeSignature","")}' for e in rows)
+          index.write_text("\n".join(idx)+"\n")
+          # Disassemble the TCP/parser methods and the protobuf primitive I/O methods.
+          targets=[]
+          for e in rows:
+            n=e["Name"]
+            if n.startswith(("GOEGame.TcpClient$","GOEGame.Message.MsgParser$","GOEGame.Message.MessageBase$","GOEGame.NetMod$")):
+              targets.append(e)
+            elif n.startswith(("Google.ProtocolBuffers.CodedInputStream$","Google.ProtocolBuffers.CodedOutputStream$")):
+              meth=n.split("$",1)[-1].lower()
+              if any(t in meth for t in ("readrawvarint","writerawvarint","readint","writeint","readuint","writeuint","readtag","writetag","readbytes","writebytes","readstring","writestring","readmessage","writemessage","readlittleendian","writelittleendian","readfixed","writefixed","readbool","writebool","readfloat","writefloat","readenum","writeenum")):
+                targets.append(e)
+          targets=targets[:150]
+          lines=["Focused ARM64 TCP / protobuf helper disassembly",
+                 "Method records scanned: "+str(len(entries)),
+                 "Selected method records: "+str(len(rows)),
+                 "Disassembled targets (capped at 150): "+str(len(targets))]
+          for e in targets:
+            name=e["Name"]; addr=e["Address"]
+            lines += ["",f"===== {name} =====",f"Address: {addr} (0x{addr:x})",
+                      "Signature: "+e.get("Signature",""),
+                      "TypeSignature: "+e.get("TypeSignature","")]
+            span=0x180
+            if n.endswith("MsgParser$Parse"):
+              span=0x2000
+            elif n.endswith("TcpClient$InitAllMsgType"):
+              span=0x1000
+            elif n.endswith(("TcpClient$DealMessage","TcpClient$WriteBuffer","TcpClient$PushPackage")):
+              span=0x800
+            p=subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",
+                              f"--start-address=0x{addr:x}",f"--stop-address=0x{addr+span:x}",str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:14000] if p.returncode==0 else "objdump failed: "+p.stderr[:1500])
+          dis.write_text("\n".join(lines)+"\n")
+          print("Indexed methods:",len(rows),"Disassembled:",len(targets))
+          PY
+      - name: Trace client login and server selection flow
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json,pathlib,re,subprocess
+          root=pathlib.Path("analysis-output/il2cpp")
+          script=root/"script.json"
+          dump=root/"dump.cs"
+          lib=pathlib.Path("work/libil2cpp.so")
+          out=pathlib.Path("analysis-output/client-login-server-flow-disassembly.txt")
+          lines=["Client login / server selection flow analysis"]
+          if not script.exists() or not dump.exists() or not lib.exists():
+            out.write_text("Required IL2CPP inputs unavailable\n")
+            raise SystemExit(0)
+          data=json.loads(script.read_text(errors="ignore"))
+          entries=[]
+          def walk(v):
+            if isinstance(v,dict):
+              if isinstance(v.get("Name"),str) and isinstance(v.get("Address"),(int,str)):
+                try:
+                  v["_address_int"]=int(v["Address"],0) if isinstance(v["Address"],str) else v["Address"]
+                  entries.append(v)
+                except (ValueError,TypeError):
+                  pass
+              for x in v.values():
+                if isinstance(x,(dict,list)): walk(x)
+            elif isinstance(v,list):
+              for x in v: walk(x)
+          walk(data)
+          prefixes=("GOEGame.ServerDataMgr$","GOEGame.ServerData$","GOEGame.MyServerData$",
+                    "GOEGame.NetMod$","GOEGame.TcpClient$",
+                    "WMOnePlugin.LoginCallback$","WMOnePlugin.GetRoleInfoListCallback$",
+                    "WMOnePlugin.WMOneAndroidCore$","WMOnePlugin.WMOneCore$")
+          chosen={}
+          for e in entries:
+            if e["Name"].startswith(prefixes):
+              chosen[(e["Name"],e["_address_int"])]=e
+          lines += ["","## Relevant method index", "Method records scanned: "+str(len(entries)),
+                    "Selected methods: "+str(len(chosen))]
+          for e in sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"])):
+            lines.append("{} | RVA=0x{:x} | {}".format(e["Name"],e["Address"],e.get("Signature","")))
+          text=dump.read_text(errors="ignore")
+          targets=("ServerData","MyServerData","ServerDataMgr","LoginCallback",
+                   "GetRoleInfoListCallback","WMOneUserRoleInfo","WMOneLoginSuccessResult")
+          lines += ["","## Relevant type declarations"]
+          for name in targets:
+            pat=re.compile(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+"+re.escape(name)+r"\b[^\n]*")
+            matches=list(pat.finditer(text))
+            lines.append("\n### "+name)
+            if not matches:
+              lines.append("Declaration not found")
+              continue
+            for m in matches[:2]:
+              tail=text[m.start():]
+              search_start=tail.find("\n")+1
+              nxt=re.search(r"(?m)^.{0,180}\b(?:class|struct|enum)\s+[^\n]*TypeDefIndex:",tail[search_start:])
+              chunk=tail[:search_start+nxt.start()] if nxt else tail[:10000]
+              lines.append(chunk[:10000])
+          lines += ["","## Targeted ARM64 disassembly"]
+          objdump="aarch64-linux-gnu-objdump"
+          ordered=sorted(chosen.values(),key=lambda x:(x["Name"],x["Address"]))
+          connect_first=[e for e in ordered if ("NetMod" in e["Name"] or "TcpClient" in e["Name"]) and "Connect" in e["Name"]]
+          selected=connect_first+[e for e in ordered if e not in connect_first][:100]
+          for e in selected:
+            name=e["Name"]; addr=e["_address_int"]
+            lines += ["","### "+name,"RVA: 0x{:x}".format(addr),"Signature: "+e.get("Signature","")]
+            p=subprocess.run([objdump,"-d","-C","--start-address=0x{:x}".format(addr),
+                              "--stop-address=0x{:x}".format(addr+0x200),str(lib)],
+                             capture_output=True,text=True)
+            lines.append(p.stdout[:10000] if p.returncode==0 else "objdump failed: "+p.stderr[:1000])
+          out.write_text("\n".join(lines)+"\n")
+          print("Wrote",out,"methods",len(chosen),"bytes",out.stat().st_size)
+          PY
+      - name: Commit TCP helper analysis
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cp analysis-output/il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-index.txt 2>/dev/null || true
+          cp analysis-output/il2cpp-network-helper-disassembly.txt analysis/client-il2cpp-network-helper-disassembly.txt 2>/dev/null || true
+          cp analysis-output/client-login-server-flow-disassembly.txt analysis/client-login-server-flow-disassembly.txt 2>/dev/null || true
+          cp analysis-output/client-message-hierarchy.txt analysis/client-message-hierarchy.txt 2>/dev/null || true
+          cp analysis-output/apk-runtime-payload-index.txt analysis/client-apk-runtime-payload-index.txt 2>/dev/null || true
+          cp analysis-output/runtime-payload-inspection.md analysis/client-runtime-payload-inspection.md 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/client-il2cpp-network-helper-index.txt analysis/client-il2cpp-network-helper-disassembly.txt analysis/client-login-server-flow-disassembly.txt analysis/client-apk-runtime-payload-index.txt analysis/client-runtime-payload-inspection.md analysis/client-message-hierarchy.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Index and disassemble client TCP protobuf helpers"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "No TCP helper analysis changes to commit"
+          fi
+
+      - name: Commit protocol schema report to branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p analysis-output
+          test -f analysis-output/protocol-message-schemas.txt || echo "Protocol schema extraction unavailable." > analysis-output/protocol-message-schemas.txt
+          cp analysis-output/protocol-message-schemas.txt analysis/client-protocol-message-schemas.txt
+          cp analysis-output/client-login-role-stringliterals.txt analysis/client-login-role-stringliterals.txt 2>/dev/null || true
+          cp analysis-output/client-login-role-symbols.txt analysis/client-login-role-symbols.txt 2>/dev/null || true
+          cp analysis-output/jadx-relevant.txt analysis/client-jadx-relevant.txt 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp analysis-output/il2cpp-targeted-disassembly.txt analysis/client-il2cpp-targeted-disassembly.txt 2>/dev/null || true
+          git add analysis/client-protocol-message-schemas.txt analysis/client-login-role-stringliterals.txt analysis/client-login-role-symbols.txt analysis/client-jadx-relevant.txt analysis/client-il2cpp-targeted-disassembly.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Save extracted client login and role analysis"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "No client analysis changes to commit"
+          fi
+
+      - name: Create compact client analysis report
+        if: always()
+        run: |
+          {
+            echo "# Original client analysis"
+            echo
+            echo "## Package version"
+            cat analysis-output/package-version.txt 2>/dev/null || true
+            echo
+            echo "## APK SHA256"
+            cat analysis-output/client-apk-sha256.txt 2>/dev/null || true
+            echo
+            echo "## Extracted configuration files"
+            find analysis-output/extracted -maxdepth 1 -type f -printf '%f %s bytes\n' 2>/dev/null || true
+            echo
+            echo "## IL2CPP dump status"
+            tail -n 80 analysis-output/il2cpp-dumper.log 2>/dev/null || true
+            echo
+            echo "## Relevant symbols"
+            head -n 500 analysis-output/il2cpp-relevant-symbols.txt 2>/dev/null || true
+            echo
+            echo "## JADX status"
+            tail -n 50 analysis-output/jadx-run.log 2>/dev/null || true
+          } > analysis-output/client-analysis-summary.md
+          find analysis-output -maxdepth 2 -type f -printf '%p %s bytes\n' | sort > analysis-output/report-file-list.txt
+
+      - name: Upload private client analysis
+        if: false
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-analysis
+          path: |
+            analysis-output/client-analysis-summary.md
+            analysis-output/client-apk-sha256.txt
+            analysis-output/package-version.txt
+            analysis-output/apk-file-index.txt
+            analysis-output/extracted/*
+            analysis-output/jadx-relevant.txt
+            analysis-output/jadx-run.log
+            analysis-output/il2cpp-dumper.log
+            analysis-output/il2cpp-file-list.txt
+            analysis-output/il2cpp-relevant-symbols.txt
+            analysis-output/protocol-message-schemas.txt
+            analysis-output/il2cpp/dump.cs
+            analysis-output/il2cpp/stringliteral.json
+            analysis-output/il2cpp/script.json
+            analysis-output/il2cpp/il2cpp.h
+            analysis-output/report-file-list.txt
+          retention-days: 7

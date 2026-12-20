@@ -1,0 +1,204 @@
+name: Inspect IL2CPP ELF Registration Structures
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-il2cpp-elf-registration.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Install ELF and Python tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3 python3-capstone python3-pyelftools llvm binutils
+      - name: Download and extract the exact archived client build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work analysis
+          curl -fL --retry 4 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("No APK in archived release ZIP")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=apk.namelist()
+              so=next(n for n in names if n.endswith("lib/arm64-v8a/libil2cpp.so"))
+              md=next(n for n in names if n.endswith("assets/bin/Data/Managed/Metadata/global-metadata.dat"))
+              for name,out in [(so,"work/libil2cpp.so"),(md,"work/global-metadata.dat")]:
+                  with apk.open(name) as src, open(out,"wb") as dst:
+                      while True:
+                          b=src.read(8*1024*1024)
+                          if not b: break
+                          dst.write(b)
+          for p in ["work/libil2cpp.so","work/global-metadata.dat"]:
+              h=hashlib.sha256(open(p,"rb").read()).hexdigest()
+              print(f"{p} bytes={__import__('os').path.getsize(p)} sha256={h}")
+          PY
+      - name: Extract ELF layout relocations and metadata signatures
+        run: |
+          set -euo pipefail
+          {
+            echo "# IL2CPP ELF registration structure inspection"
+            echo
+            echo "- Branch: ${{ github.ref_name }}"
+            echo "- Source release asset: 885431640"
+            echo
+            echo "## ELF header"
+            llvm-readelf -h work/libil2cpp.so
+            echo
+            echo "## Program headers"
+            llvm-readelf -lW work/libil2cpp.so
+            echo
+            echo "## Sections"
+            llvm-readelf -SW work/libil2cpp.so
+            echo
+            echo "## Dynamic section"
+            llvm-readelf -dW work/libil2cpp.so || true
+            echo
+            echo "## Relocation summary"
+            llvm-readelf -rW work/libil2cpp.so > work/relocations.txt
+            wc -l work/relocations.txt
+            sed -n '1,240p' work/relocations.txt
+            echo
+            echo "## Dynamic symbols relevant to IL2CPP"
+            llvm-nm -D -C work/libil2cpp.so 2>/dev/null | grep -Ei 'il2cpp|metadata|code.?registration|class.?from.?type' | head -200 || true
+            echo
+            echo "## Metadata header"
+            python3 - <<'PY'
+          import struct, hashlib, os
+          p="work/global-metadata.dat"
+          b=open(p,"rb").read(256)
+          print(f"size={os.path.getsize(p)} sha256={hashlib.sha256(open(p,'rb').read()).hexdigest()}")
+          if len(b)<8: raise SystemExit("metadata header too short")
+          magic,version=struct.unpack_from("<II",b,0)
+          print(f"magic=0x{magic:08x} version={version}")
+          for i in range(8, min(len(b), 256), 8):
+              off,size=struct.unpack_from("<II",b,i)
+              if off and size:
+                  print(f"header_pair[{(i-8)//8}] offset=0x{off:x} size=0x{size:x}")
+          PY
+            echo
+            echo "## Relocation records mentioning writable or registration ranges"
+            grep -Ei '0x0*32[0-9a-f]{5,}|0x0*33[0-9a-f]{5,}|il2cpp|metadata' work/relocations.txt | head -300 || true
+          } > analysis/2026-12-19-il2cpp-elf-registration-inspection.md
+      - name: Resolve module TypeInfo slot references and relocations (streaming)
+        run: |
+          set -euo pipefail
+          cat > work/resolve_slots.py <<'PY'
+          from elftools.elf.elffile import ELFFile
+          from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
+          slots = [0x032852D8,0x03270468,0x032924F8,0x0324C738,0x032A4FB8,
+                   0x03278120,0x032A4278,0x03259778,0x03295B68,0x03249DE8]
+          asset_typeinfo = {"AssetMod": 0x333DC68}
+          targets = {s & ~0xfff for s in slots}
+          with open("work/libil2cpp.so","rb") as f:
+              elf=ELFFile(f)
+              relocs=[]
+              asset_relocs=[]
+              for sec in elf.iter_sections():
+                  if sec.header['sh_type']=='SHT_RELA':
+                      for rel in sec.iter_relocations():
+                          row=(rel['r_offset'],rel['r_info_type'],rel['r_addend'],sec.name)
+                          if rel['r_offset'] in slots:
+                              relocs.append(row)
+                          for name, typeinfo in asset_typeinfo.items():
+                              if rel['r_addend']==typeinfo:
+                                  asset_relocs.append((name,)+row)
+              targets.update(row[1] & ~0xfff for row in asset_relocs)
+              print("## Ten Main.createModules global slots")
+              print("|slot|section|file offset|direct relocation|")
+              print("|---:|---|---:|---|")
+              for slot in slots:
+                  owner="unmapped"; fileoff="-"
+                  for sec in elf.iter_sections():
+                      a=sec['sh_addr']; z=a+sec['sh_size']
+                      if a<=slot<z:
+                          owner=sec.name
+                          if sec['sh_type']!='SHT_NOBITS': fileoff=hex(sec['sh_offset']+slot-a)
+                          break
+                  hits=[x for x in relocs if x[0]==slot]
+                  desc="; ".join(f"{s}: type={t} addend={a:#x}" for _,t,a,s in hits) or "none"
+                  print(f"|{slot:#010x}|{owner}|{fileoff}|{desc}|")
+              print("\\n## Non-Main.createModules candidate TypeInfo direct relocations")
+              print("|candidate|relocation offset|section|type|addend|")
+              print("|---|---:|---|---:|---:|")
+              for name, offset, rtype, addend, secname in asset_relocs:
+                  owner="unmapped"
+                  for sec in elf.iter_sections():
+                      if sec['sh_addr'] <= offset < sec['sh_addr']+sec['sh_size']:
+                          owner=sec.name
+                          break
+                  print(f"|{name}|{offset:#x} ({owner})|{secname}|{rtype}|{addend:#x}|")
+              print("\\n## Executable ADRP page-reference candidates (streaming scan)")
+              md=Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN)
+              md.detail=True
+              for sec in elf.iter_sections():
+                  if not (sec['sh_flags'] & 0x4) or sec['sh_type']=='SHT_NOBITS': continue
+                  data=sec.data()
+                  for op in md.disasm(data,sec['sh_addr']):
+                      if op.mnemonic!='adrp' or len(op.operands)<2: continue
+                      page=op.operands[1].imm
+                      if page not in targets: continue
+                      off=op.address-sec['sh_addr']
+                      tail=list(md.disasm(data[off:off+32],op.address))
+                      nearby=" ; ".join(f"{x.address:#x}: {x.mnemonic} {x.op_str}" for x in tail[:8])
+                      hits=[s for s in slots if (s & ~0xfff)==page]
+                      extra=[f"{name}:{offset:#x}" for name,offset,_,_,_ in asset_relocs if (offset & ~0xfff)==page]
+                      print(f"- section={sec.name} slots={','.join(hex(x) for x in hits)} candidates={','.join(extra)} :: {nearby}")
+              print("\\n## Exact ADRP + direct memory effective-address matches")
+              exact_slot=0x03250DD8
+              for sec in elf.iter_sections():
+                  if not (sec['sh_flags'] & 0x4) or sec['sh_type']=='SHT_NOBITS': continue
+                  data=sec.data()
+                  for op in md.disasm(data,sec['sh_addr']):
+                      if op.mnemonic!='adrp' or len(op.operands)<2: continue
+                      base_reg=op.operands[0].reg
+                      page=op.operands[1].imm
+                      if (page & ~0xfff)!=(exact_slot & ~0xfff): continue
+                      off=op.address-sec['sh_addr']
+                      tail=list(md.disasm(data[off+4:off+40],op.address+4))
+                      for inst in tail[:2]:
+                          if inst.mnemonic not in ('ldr','str','ldur','stur') or len(inst.operands)<2: continue
+                          mem=inst.operands[1]
+                          if mem.type==3 and mem.mem.base==base_reg:
+                              effective=page+mem.mem.disp
+                              if effective==exact_slot:
+                                  print(f"- EXACT {sec.name} 0x{op.address:x}: {op.mnemonic} {op.op_str}; {inst.address:#x}: {inst.mnemonic} {inst.op_str} => {effective:#x}")
+          PY
+          python3 work/resolve_slots.py > work/slot-resolution.txt
+          cat work/slot-resolution.txt
+          {
+            echo
+            echo "## Slot ownership, direct relocations, and ADRP candidates"
+            cat work/slot-resolution.txt
+            echo
+            echo "Limit: same-page ADRP is a candidate only; ADD/LDR offset and register/dataflow validation are still required."
+          } >> analysis/2026-12-19-il2cpp-elf-registration-inspection.md
+      - name: Commit ELF registration inspection
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/2026-12-19-il2cpp-elf-registration-inspection.md
+          git commit -m "analysis: inspect IL2CPP ELF registration layout" || exit 0
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin HEAD:${{ github.ref_name }}

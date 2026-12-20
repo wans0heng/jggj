@@ -1,0 +1,164 @@
+String literal UI/login/role candidates: 157
+0x337FED8 | , serverId=
+0x337FF60 | , zone name: 
+0x3380048 | ,prevLoginTime: 
+0x3380810 | /usr/share/zoneinfo
+0x3380F38 | ;WMOneLoginFailResult:
+0x3391B58 | [LTSDKImpl_WMSDK]: Login
+0x3391C90 | [SDK] OnSDKLoginFinish json=
+0x3391C98 | [SDK] OnSDKLoginNoticeFinish
+0x3391CE8 | [SDK] OnSDKSwitchLoginFinish
+0x3391E80 | [登录]用户信息 GetUserId: 
+0x3391E88 | [登录]设备信息 GetDeviceID: 
+0x3391E90 | [退出登录]用户信息 GetUserId: 
+0x3391E98 | [退出登录]设备信息 GetDeviceID: 
+0x3381F10 | A time zone was specified. SqlDateTime does not support time zones.
+0x3393B00 | afterRoleLogin
+0x3393B08 | afterRoleLogout
+0x3382B40 | Audio_UI_LoginCreatRoleBGM
+0x3394050 | beforeRoleLogin
+0x3383570 | Can't get timezone name.
+0x3394710 | com.pwrd.onefunction.open.callback.IExtensionCallback$IScanLoginCallback
+0x3394730 | com.pwrd.onefunction.open.callback.IFatigueCallback$IPreLoginCallback
+0x3394798 | com.pwrd.onesdk.onesdkcore.onesdk.IOneSDKAPICallback$ILoginCallback
+0x3384B20 | Couldn't read time zone file 
+0x3394C80 | createrole_time
+0x3395180 | destinationTimeZone
+0x3386BB0 | GameGetServerListEvent
+0x3386BB8 | GameGetServerListEvent status:{0},info:{1},errorCode:{2},errorMsg:{3}
+0x3386C50 | GameSDKListener.LT_SwitchLogin_SuccessCB = 
+0x3386C58 | GameSDKListenterLoginFailed
+0x3386C60 | GameSDKListenterLoginSuccess
+0x3386C70 | GameSDKLogin
+0x3386EE8 | GetPrevLoginTime
+0x3395D38 | getRolesWithServerId
+0x3395D78 | getTimezoneOffset
+0x3387958 | IPreLoginCallback getFatigueManageBaseInfo fatigueBaseInfo=
+0x3389138 | Kind property of dateTime is Local but the sourceTimeZone does not equal TimeZoneInfo.Local
+0x3389140 | Kind property of dateTime is Utc but the sourceTimeZone does not equal TimeZoneInfo.Utc
+0x3396D00 | lastLogin
+0x3396D08 | lastLoginServerSId
+0x3396D10 | lastLoginTime
+0x3396D48 | launchPCScanLogin
+0x3389B20 | Login
+0x3389B28 | LoginCallback onLoginCancelled
+0x3389B30 | LoginCallback onLoginFailed: 
+0x3389B38 | LoginCallback onLoginSucceed userId = {0}, isNewUser = {1}, prevLoginTime = {2}
+0x3389B40 | LoginCallback onLogoutSucceed
+0x3389B00 | LogInfo
+0x3389B48 | LoginType
+0x3389B50 | LoginWay
+0x33895F0 | LT_LTBaseSDKLoginEvent
+0x3389608 | LT_OpenActivityLoginNotice
+0x3389318 | LTSDKImpl.Login
+0x3389320 | LTSDKImpl.Login With Callback
+0x3389388 | LTSDKImpl.SwitchLogin
+0x3397B00 | onesdkIsHasLogin
+0x3397B08 | onesdkLogin
+0x338B278 | OneSDK登录失败：code={0}, msg={1}
+0x3397A40 | onLoginFailed errorCode=
+0x3397A48 | onLoginFailed errorMsg=
+0x3397A50 | onLoginFailed:
+0x3397A58 | onLoginSuccess:
+0x3398268 | realm
+0x3398270 | realm="{0}", 
+0x338C818 | RoleLoginTime
+0x338CDB8 | ScanLoginCallback iScanLoginCallback success=
+0x338CDC0 | ScanLoginCallback onScanResult codeType=
+0x338CB30 | SERVER_LIST_HOST
+0x338D090 | ServerID
+0x3398850 | serverId
+0x3398858 | serverIp
+0x3398860 | serverLists
+0x3398880 | serverPort
+0x338CC10 | SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones
+0x3398CC8 | sourceTimeZone
+0x338CD20 | SYSTEM\CurrentControlSet\Control\TimeZoneInformation
+0x338F578 | The time zone offset must be within plus or minus 14 hours.
+0x338FC70 | Time zone information file contains invalid data
+0x338FC98 | TimeZoneKeyName
+0x338FE38 | TrackEventRoleCreate roleParam:
+0x338FE50 | TrackEventRoleLogin
+0x3399600 | trackEventRoleLogin
+0x338FE58 | TrackEventRoleLogin roleParam:
+0x338FE60 | TrackEventRoleLoginError
+0x3399608 | trackEventRoleLoginError
+0x338FE68 | TrackEventRoleLoginError roleParam:
+0x3399610 | trackEventRoleLogout
+0x3399E48 | wanmeiGameGetServerListEvent
+0x3391318 | WM_Pay productId:{0},productName:{1},gameServerId:{2}
+0x3391830 | ZONE
+0x339A880 | {0} 角色部件 {1} 组件错误
+0x339AA48 | {0}getARecommendServer?serviceId={1}&uid={2}&version={3}
+0x339AA60 | {0}login?serviceId={1}&uid={2}&version={3}
+0x339AA68 | {0}login?serviceId={1}&uid={2}&version={3}&token={4}
+0x339AA78 | {0}recommendServerList?serviceId={1}&uid={2}&version={3}
+0x339AA80 | {0}roleList?serviceId={1}&uid={2}&version={3}
+0x339AA88 | {0}selectServerList?serviceId={1}&offset={2}&pageSize={3}&uid={4}&version={5}
+0x339AA90 | {0}serverMaintenanceInfo?serviceId={1}&serverId={2}&uid={3}&clientIp={4}
+0x339AB20 | {0}无效的角色部件 {1}
+0x339B1C8 | 【切换账号完成】 OnSDKSwitchLoginFinish:result =  {0},code = {1},MSG = {2},UID = {3},token = {4},userName = {5}
+0x339B1E0 | 【初始化完成】 OnSDKLoginFinish:service_Id =  
+0x339B300 | 【登录公告回调】 OnSDKLoginNoticeFinish: code = 
+0x339B308 | 【登录完成】 OnSDKLoginFinish:result =  {0},code = {1},MSG = {2},UID = {3},token = {4},userName = {5}
+0x339B310 | 【登录完成】 OnSDKLoginFinish:service_Id =  
+0x339B4E0 | 上报角色信息: 
+0x339B808 | 您已取消登录，即将退出游戏！
+0x339BB18 | 点击登录SDK
+0x339BB28 | 登录SDK失败
+0x339BB30 | 登录SDK成功
+0x339BB38 | 登录失败
+0x339BB40 | 登录失败错误码：
+0x339BB48 | 登录成功
+0x339BC38 | 角色ID是 = 
+0x339BC40 | 角色创建成功埋点 roleParam:{0}
+0x339BC48 | 角色升级埋点 roleParam:{0}
+0x339BC50 | 角色登录失败埋点 roleParam:{0}
+0x339BC58 | 角色登录成功埋点 roleParam:{0}
+0x339BC60 | 角色部件 {0} 资源为空
+0x339BD88 | 退出登录失败：
+0x339BD90 | 退出登录成功
+0x339BDA8 | 重新登陆过程中退出登录失败：
+0x339BDB0 | 重新登陆过程中退出登录成功
+0x3391CA0 | [SDK] OnSDKLogoutFinish
+0x3391CA8 | [SDK] OnSDKLogoutFinish OneSDK
+0x3393A38 | accountId
+0x3382CA0 | Bad Gateway
+0x3382D78 | BeforeEnterGame
+0x3383BA0 | Cannot map account name: 
+0x33947A0 | com.pwrd.onesdk.onesdkcore.onesdk.IOneSDKAPICallback$ILogoutCallback
+0x3386C30 | GameSDKListener.LT_Logout_FinishCB = 
+0x3386CC8 | Gateway Timeout
+0x3388270 | Invalid SDDL string - unrecognized account: 
+0x3388BC0 | IsLogoutEnable
+0x3388CD8 | IsSwitchAccountEnable
+0x3389B58 | Logout
+0x3389B60 | LogoutCallback onLogoutFailed：
+0x3389328 | LTSDKImpl.Logout
+0x3389348 | LTSDKImpl.SDKShowCancelAccount
+0x3396FC8 | mAccountType
+0x338A338 | Mono unable to convert account to SID: 
+0x3397B10 | onesdkLogout
+0x3398278 | recommend
+0x338CAE0 | SDKShowCancelAccount
+0x338DBA0 | SwitchAccount
+0x338F0C0 | The policy for handling any errors and irregularities that crop up during deserialization. Resilient is the recommended option, as it will always try to recover as much data as possible from a corrupt serialization stream.
+
+0x338F2F8 | The serialization format of the data in specially serialized Unity objects. Binary is recommended for builds; JSON has the benefit of being human-readable but has significantly worse performance.
+
+With the special editor-only node format, the serialized data will be formatted in such a way that, if the asset is saved with Unity's text format (Edit -> Project Settings -> Editor -> Asset Serialization -> Mode), the data will be mergeable when using version control systems. This makes the custom serialized data a lot less fragile, but comes at a performance cost during serialization and deserialization. The node format is recommended in the editor.
+
+This setting can be overridden on a per-instance basis.
+
+0x3390E08 | Use this to determine the criticality of the events that are logged by the serialization system. Recommended value is to log only errors, and to log warnings and errors when you suspect issues in the system.
+0x339B2D8 | 【注销账号完成】 OnSDKLogoutFinish:result =  {0},code = {1},MSG = {2}
+0x339B2F8 | 【登出账号完成】OneSDK OnSDKLogoutFinish:result =  {0}
+0x339B7C0 | 开始请求服务器版本信息
+0x339B9C0 | 服务器列表类型错误
+0x339B9C8 | 服务器校验码为空,请检查！！！
+0x339B9D0 | 服务器版本Json解析错误
+0x339BAF8 | 游戏获取服务器列表埋点 status:{0}
+0x339BBD8 | 获取服务器版本信息
+0x339BBE0 | 获取服务器版本信息:
+0x339BCC8 | 请求服务器版本信息失败
+0x339BDB8 | 重新请求服务器版本信息

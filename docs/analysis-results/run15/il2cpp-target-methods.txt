@@ -1,0 +1,1164 @@
+--- dump.cs line 62938 ---
+	internal void SetFailure(Version.ParseFailureKind failure, string argument) { }
+
+	// RVA: 0x23C7370 Offset: 0x23C7370 VA: 0x23C7370
+	internal Exception GetVersionParseException() { }
+}
+
+// Namespace: System
+[ComVisibleAttribute] // RVA: 0x9682BC Offset: 0x9682BC VA: 0x9682BC
+[Serializable]
+public sealed class Version : ICloneable, IComparable, IComparable<Version>, IEquatable<Version> // TypeDefIndex: 353
+{
+--- dump.cs line 74660 ---
+	internal byte[] GetPublicKey() { }
+
+	// RVA: 0x170ECC4 Offset: 0x170ECC4 VA: 0x170ECC4
+	internal Version GetVersion() { }
+
+	// RVA: 0x170ECF4 Offset: 0x170ECF4 VA: 0x170ECF4
+	private AssemblyNameFlags GetFlags() { }
+
+	// RVA: 0x170ED24 Offset: 0x170ED24 VA: 0x170ED24 Slot: 27
+	internal virtual Type[] GetTypes(bool exportedOnly) { }
+
+--- dump.cs line 128475 ---
+	|-KeyValuePair<string, AssetObject>.get_Key
+	|-KeyValuePair<string, BlackboardParam>.get_Key
+	|-KeyValuePair<string, ConsoleMethodInfo>.get_Key
+	|-KeyValuePair<string, DownloadFile>.get_Key
+	|-KeyValuePair<string, JSONNode>.get_Key
+	|-KeyValuePair<string, JToken>.get_Key
+	|-KeyValuePair<string, JsonData>.get_Key
+	|-KeyValuePair<string, object>.get_Key
+	|-KeyValuePair<string, PropertyDescriptor>.get_Key
+	|-KeyValuePair<string, string>.get_Key
+	|-KeyValuePair<string, TickTimer>.get_Key
+--- dump.cs line 128712 ---
+	|-KeyValuePair<string, BlackboardParam>.get_Value
+	|-KeyValuePair<string, CharacterElement>.get_Value
+	|-KeyValuePair<string, ConsoleMethodInfo>.get_Value
+	|-KeyValuePair<string, DownloadFile>.get_Value
+	|-KeyValuePair<string, GOEBundleMapItem>.get_Value
+	|-KeyValuePair<string, Index>.get_Value
+	|-KeyValuePair<string, JSONNode>.get_Value
+	|-KeyValuePair<string, JToken>.get_Value
+	|-KeyValuePair<string, Joystick>.get_Value
+	|-KeyValuePair<string, JsonData>.get_Value
+	|-KeyValuePair<string, LocalImage>.get_Value
+--- dump.cs line 133911 ---
+	|-Dictionary.Enumerator<string, BlackboardParam>.MoveNext
+	|-Dictionary.Enumerator<string, CharacterElement>.MoveNext
+	|-Dictionary.Enumerator<string, ConsoleMethodInfo>.MoveNext
+	|-Dictionary.Enumerator<string, DownloadFile>.MoveNext
+	|-Dictionary.Enumerator<string, GOEBundleMapItem>.MoveNext
+	|-Dictionary.Enumerator<string, Index>.MoveNext
+	|-Dictionary.Enumerator<string, JSONNode>.MoveNext
+	|-Dictionary.Enumerator<string, Joystick>.MoveNext
+	|-Dictionary.Enumerator<string, LocalImage>.MoveNext
+	|-Dictionary.Enumerator<string, object>.MoveNext
+	|-Dictionary.Enumerator<string, PoolObject>.MoveNext
+--- dump.cs line 134143 ---
+	|-Dictionary.Enumerator<string, BlackboardParam>.get_Current
+	|-Dictionary.Enumerator<string, CharacterElement>.get_Current
+	|-Dictionary.Enumerator<string, ConsoleMethodInfo>.get_Current
+	|-Dictionary.Enumerator<string, DownloadFile>.get_Current
+	|-Dictionary.Enumerator<string, GOEBundleMapItem>.get_Current
+	|-Dictionary.Enumerator<string, Index>.get_Current
+	|-Dictionary.Enumerator<string, JSONNode>.get_Current
+	|-Dictionary.Enumerator<string, Joystick>.get_Current
+	|-Dictionary.Enumerator<string, LocalImage>.get_Current
+	|-Dictionary.Enumerator<string, object>.get_Current
+	|-Dictionary.Enumerator<string, PoolObject>.get_Current
+--- dump.cs line 134372 ---
+	|-Dictionary.Enumerator<string, AssetObject>.Dispose
+	|-Dictionary.Enumerator<string, BlackboardParam>.Dispose
+	|-Dictionary.Enumerator<string, ConsoleMethodInfo>.Dispose
+	|-Dictionary.Enumerator<string, DownloadFile>.Dispose
+	|-Dictionary.Enumerator<string, GOEBundleMapItem>.Dispose
+	|-Dictionary.Enumerator<string, Index>.Dispose
+	|-Dictionary.Enumerator<string, JSONNode>.Dispose
+	|-Dictionary.Enumerator<string, Joystick>.Dispose
+	|-Dictionary.Enumerator<string, LocalImage>.Dispose
+	|-Dictionary.Enumerator<string, object>.Dispose
+	|-Dictionary.Enumerator<string, PoolObject>.Dispose
+--- dump.cs line 139168 ---
+	|-RVA: 0x186B264 Offset: 0x186B264 VA: 0x186B264
+	|-Dictionary.ValueCollection.Enumerator<GameObject, Queue<GameObject>>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<object, object>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, DownloadFile>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, IResLoader>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, LinuxNetworkInterface>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, MacOsNetworkInterface>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, SchemaNotation>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, DtdParser.UndeclaredNotation>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<string, XmlSqlBinaryReader.NamespaceDecl>.Dispose
+	|-Dictionary.ValueCollection.Enumerator<Transform, GameObject>.Dispose
+--- dump.cs line 139361 ---
+	|-RVA: 0x186B268 Offset: 0x186B268 VA: 0x186B268
+	|-Dictionary.ValueCollection.Enumerator<GameObject, Queue<GameObject>>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<object, object>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, DownloadFile>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, IResLoader>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, LinuxNetworkInterface>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, MacOsNetworkInterface>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, SchemaNotation>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, DtdParser.UndeclaredNotation>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<string, XmlSqlBinaryReader.NamespaceDecl>.MoveNext
+	|-Dictionary.ValueCollection.Enumerator<Transform, GameObject>.MoveNext
+--- dump.cs line 139554 ---
+	|-RVA: 0x186B370 Offset: 0x186B370 VA: 0x186B370
+	|-Dictionary.ValueCollection.Enumerator<GameObject, Queue<GameObject>>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<object, object>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, DownloadFile>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, IResLoader>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, LinuxNetworkInterface>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, MacOsNetworkInterface>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, SchemaNotation>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, DtdParser.UndeclaredNotation>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<string, XmlSqlBinaryReader.NamespaceDecl>.get_Current
+	|-Dictionary.ValueCollection.Enumerator<Transform, GameObject>.get_Current
+--- dump.cs line 140285 ---
+	|-RVA: 0x172A4F8 Offset: 0x172A4F8 VA: 0x172A4F8
+	|-Dictionary.ValueCollection<GameObject, Queue<GameObject>>.GetEnumerator
+	|-Dictionary.ValueCollection<object, object>.GetEnumerator
+	|-Dictionary.ValueCollection<string, DownloadFile>.GetEnumerator
+	|-Dictionary.ValueCollection<string, GUIStyle>.GetEnumerator
+	|-Dictionary.ValueCollection<string, IResLoader>.GetEnumerator
+	|-Dictionary.ValueCollection<string, LinuxNetworkInterface>.GetEnumerator
+	|-Dictionary.ValueCollection<string, MacOsNetworkInterface>.GetEnumerator
+	|-Dictionary.ValueCollection<string, SchemaNotation>.GetEnumerator
+	|-Dictionary.ValueCollection<string, DtdParser.UndeclaredNotation>.GetEnumerator
+	|-Dictionary.ValueCollection<string, XmlSqlBinaryReader.NamespaceDecl>.GetEnumerator
+--- dump.cs line 142644 ---
+	|-Dictionary<string, CultureInfo>..ctor
+	|-Dictionary<string, DataColumn>..ctor
+	|-Dictionary<string, DownLoadInfo>..ctor
+	|-Dictionary<string, DownloadFile>..ctor
+	|-Dictionary<string, ETCAxis>..ctor
+	|-Dictionary<string, ETCBase>..ctor
+	|-Dictionary<string, EffectProtoBase>..ctor
+	|-Dictionary<string, GOEBundleMapItem>..ctor
+	|-Dictionary<string, GamePrefs>..ctor
+	|-Dictionary<string, GridItemPool>..ctor
+	|-Dictionary<string, IDictionaryKeyPathProvider>..ctor
+--- dump.cs line 144609 ---
+	|-Dictionary<string, byte[]>.get_Count
+	|-Dictionary<string, BlackboardParam>.get_Count
+	|-Dictionary<string, CharacterElement>.get_Count
+	|-Dictionary<string, DownloadFile>.get_Count
+	|-Dictionary<string, JSONNode>.get_Count
+	|-Dictionary<string, LinuxNetworkInterface>.get_Count
+	|-Dictionary<string, MacOsNetworkInterface>.get_Count
+	|-Dictionary<string, object>.get_Count
+	|-Dictionary<string, PropertyDescriptor>.get_Count
+	|-Dictionary<string, string>.get_Count
+	|-Dictionary<string, TickTimer>.get_Count
+--- dump.cs line 144913 ---
+	|-RVA: 0x21ADD6C Offset: 0x21ADD6C VA: 0x21ADD6C
+	|-Dictionary<object, object>.get_Keys
+	|-Dictionary<ParameterExpression, LocalVariable>.get_Keys
+	|-Dictionary<string, DownloadFile>.get_Keys
+	|-Dictionary<string, JSONNode>.get_Keys
+	|-Dictionary<string, JToken>.get_Keys
+	|-Dictionary<string, object>.get_Keys
+	|-Dictionary<string, string>.get_Keys
+	|-Dictionary<string, ServicePointScheduler.ConnectionGroup>.get_Keys
+	|-Dictionary<Type, IDictionaryKeyPathProvider>.get_Keys
+	|
+--- dump.cs line 145354 ---
+	|-Dictionary<GameObject, Queue<GameObject>>.get_Values
+	|-Dictionary<object, object>.get_Values
+	|-Dictionary<string, AssetBundleObject>.get_Values
+	|-Dictionary<string, DownloadFile>.get_Values
+	|-Dictionary<string, GUIStyle>.get_Values
+	|-Dictionary<string, IResLoader>.get_Values
+	|-Dictionary<string, LinuxNetworkInterface>.get_Values
+	|-Dictionary<string, MacOsNetworkInterface>.get_Values
+	|-Dictionary<string, MemberInfo>.get_Values
+	|-Dictionary<string, PropertyDescriptor>.get_Values
+	|-Dictionary<string, SchemaNotation>.get_Values
+--- dump.cs line 146141 ---
+	|-Dictionary<string, BlackboardParam>.set_Item
+	|-Dictionary<string, ConsoleMethodInfo>.set_Item
+	|-Dictionary<string, CultureInfo>.set_Item
+	|-Dictionary<string, DownloadFile>.set_Item
+	|-Dictionary<string, GUIStyle>.set_Item
+	|-Dictionary<string, GamePrefs>.set_Item
+	|-Dictionary<string, IDictionaryKeyPathProvider>.set_Item
+	|-Dictionary<string, IGeneratedExtensionLite>.set_Item
+	|-Dictionary<string, JSONNode>.set_Item
+	|-Dictionary<string, JToken>.set_Item
+	|-Dictionary<string, Joystick>.set_Item
+--- dump.cs line 146441 ---
+	|-Dictionary<string, AssetObject>.Add
+	|-Dictionary<string, DataColumn>.Add
+	|-Dictionary<string, DownLoadInfo>.Add
+	|-Dictionary<string, DownloadFile>.Add
+	|-Dictionary<string, ETCAxis>.Add
+	|-Dictionary<string, ETCBase>.Add
+	|-Dictionary<string, EffectProtoBase>.Add
+	|-Dictionary<string, GridItemPool>.Add
+	|-Dictionary<string, HeaderInfo>.Add
+	|-Dictionary<string, IResLoader>.Add
+	|-Dictionary<string, ItemPool>.Add
+--- dump.cs line 147293 ---
+	|-Dictionary<string, AssetObject>.Clear
+	|-Dictionary<string, BlackboardParam>.Clear
+	|-Dictionary<string, DownLoadInfo>.Clear
+	|-Dictionary<string, DownloadFile>.Clear
+	|-Dictionary<string, IResLoader>.Clear
+	|-Dictionary<string, JSONNode>.Clear
+	|-Dictionary<string, JToken>.Clear
+	|-Dictionary<string, Joystick>.Clear
+	|-Dictionary<string, LocalImage>.Clear
+	|-Dictionary<string, object>.Clear
+	|-Dictionary<string, PoolObject>.Clear
+--- dump.cs line 147529 ---
+	|-Dictionary<string, Assembly>.ContainsKey
+	|-Dictionary<string, BlackboardParam>.ContainsKey
+	|-Dictionary<string, DataColumn>.ContainsKey
+	|-Dictionary<string, DownloadFile>.ContainsKey
+	|-Dictionary<string, ETCAxis>.ContainsKey
+	|-Dictionary<string, ETCBase>.ContainsKey
+	|-Dictionary<string, GamePrefs>.ContainsKey
+	|-Dictionary<string, GridItemPool>.ContainsKey
+	|-Dictionary<string, IDictionaryKeyPathProvider>.ContainsKey
+	|-Dictionary<string, IResLoader>.ContainsKey
+	|-Dictionary<string, ItemPool>.ContainsKey
+--- dump.cs line 148166 ---
+	|-Dictionary<string, BlackboardParam>.GetEnumerator
+	|-Dictionary<string, CharacterElement>.GetEnumerator
+	|-Dictionary<string, ConsoleMethodInfo>.GetEnumerator
+	|-Dictionary<string, DownloadFile>.GetEnumerator
+	|-Dictionary<string, GOEBundleMapItem>.GetEnumerator
+	|-Dictionary<string, Index>.GetEnumerator
+	|-Dictionary<string, JSONNode>.GetEnumerator
+	|-Dictionary<string, Joystick>.GetEnumerator
+	|-Dictionary<string, LocalImage>.GetEnumerator
+	|-Dictionary<string, object>.GetEnumerator
+	|-Dictionary<string, PoolObject>.GetEnumerator
+--- dump.cs line 149762 ---
+	|-Dictionary<string, BlackboardParam>.Remove
+	|-Dictionary<string, ConsoleMethodInfo>.Remove
+	|-Dictionary<string, DataColumn>.Remove
+	|-Dictionary<string, DownloadFile>.Remove
+	|-Dictionary<string, ETCAxis>.Remove
+	|-Dictionary<string, ETCBase>.Remove
+	|-Dictionary<string, JSONNode>.Remove
+	|-Dictionary<string, JToken>.Remove
+	|-Dictionary<string, LocalDataStoreSlot>.Remove
+	|-Dictionary<string, LocalImage>.Remove
+	|-Dictionary<string, NativeListener>.Remove
+--- dump.cs line 150204 ---
+	|-Dictionary<string, CultureInfo>.TryGetValue
+	|-Dictionary<string, DataColumn>.TryGetValue
+	|-Dictionary<string, DownLoadInfo>.TryGetValue
+	|-Dictionary<string, DownloadFile>.TryGetValue
+	|-Dictionary<string, ETCAxis>.TryGetValue
+	|-Dictionary<string, ETCBase>.TryGetValue
+	|-Dictionary<string, EffectProtoBase>.TryGetValue
+	|-Dictionary<string, GUIStyle>.TryGetValue
+	|-Dictionary<string, GridItemPool>.TryGetValue
+	|-Dictionary<string, HeaderInfo>.TryGetValue
+	|-Dictionary<string, IDictionaryKeyPathProvider>.TryGetValue
+--- dump.cs line 171876 ---
+	|-List<DebugUIPrefabBundle>..ctor
+	|-List<Debugger>..ctor
+	|-List<Delegate>..ctor
+	|-List<DownloadFile>..ctor
+	|-List<ECamera>..ctor
+	|-List<EffectCtrlBase>..ctor
+	|-List<EffectDelay>..ctor
+	|-List<Entity>..ctor
+	|-List<Enum>..ctor
+	|-List<EnvironmentLightingProfile>..ctor
+	|-List<EventDelegate>..ctor
+--- dump.cs line 173931 ---
+	|-List<DebugUIHandlerPanel>.get_Count
+	|-List<DebugUIHandlerWidget>.get_Count
+	|-List<Debugger>.get_Count
+	|-List<DownloadFile>.get_Count
+	|-List<ECamera>.get_Count
+	|-List<EffectCtrlBase>.get_Count
+	|-List<Entity>.get_Count
+	|-List<EnvironmentLightingProfile>.get_Count
+	|-List<EventDelegate>.get_Count
+	|-List<EventSystem>.get_Count
+	|-List<Exception>.get_Count
+--- dump.cs line 176182 ---
+	|-List<DebugUIHandlerPanel>.get_Item
+	|-List<DebugUIHandlerValue>.get_Item
+	|-List<DebugUIHandlerWidget>.get_Item
+	|-List<DownloadFile>.get_Item
+	|-List<ECamera>.get_Item
+	|-List<EffectCtrlBase>.get_Item
+	|-List<Entity>.get_Item
+	|-List<EnvironmentLightingProfile>.get_Item
+	|-List<EventDelegate>.get_Item
+	|-List<EventSystem>.get_Item
+	|-List<ExceptionDispatchInfo>.get_Item
+--- dump.cs line 178110 ---
+	|-List<DebugUIHandlerWidget>.Add
+	|-List<Debugger>.Add
+	|-List<Delegate>.Add
+	|-List<DownloadFile>.Add
+	|-List<ECamera>.Add
+	|-List<EffectCtrlBase>.Add
+	|-List<Entity>.Add
+	|-List<Enum>.Add
+	|-List<EventDelegate>.Add
+	|-List<EventSystem>.Add
+	|-List<Exception>.Add
+--- dump.cs line 180776 ---
+	|-List<DebugLogEntry>.Clear
+	|-List<DebugUIHandlerPanel>.Clear
+	|-List<DebugUIHandlerValue>.Clear
+	|-List<DownloadFile>.Clear
+	|-List<ECamera>.Clear
+	|-List<EffectCtrlBase>.Clear
+	|-List<EffectDelay>.Clear
+	|-List<Entity>.Clear
+	|-List<EventDelegate>.Clear
+	|-List<FMODBgmBox>.Clear
+	|-List<GOEActComponent>.Clear
+--- dump.cs line 317717 ---
+	|-GameObject.AddComponent<UIGrayController>
+	|-GameObject.AddComponent<UnityMainThreadDispatcher>
+	|-GameObject.AddComponent<UniversalAdditionalCameraData>
+	|-GameObject.AddComponent<UpdateManager>
+	|-GameObject.AddComponent<Volume>
+	|-GameObject.AddComponent<WMAndroidOnKeyDownAction>
+	|-GameObject.AddComponent<WMWebActivityMainThreadDispatcher>
+	|-GameObject.AddComponent<WebTask>
+	|-GameObject.AddComponent<WebView>
+	|-GameObject.AddComponent<Dropdown.DropdownItem>
+	|-GameObject.AddComponent<TMP_Dropdown.DropdownItem>
+--- dump.cs line 326280 ---
+	[FreeFunctionAttribute] // RVA: 0x937CA8 Offset: 0x937CA8 VA: 0x937CA8
+	[NativeThrowsAttribute] // RVA: 0x937CA8 Offset: 0x937CA8 VA: 0x937CA8
+	// RVA: 0x1A20E84 Offset: 0x1A20E84 VA: 0x1A20E84
+	private static int GetVersionNumber(IntPtr fencePtr) { }
+}
+
+// Namespace: UnityEngine.Rendering
+[StaticAccessorAttribute] // RVA: 0x922D54 Offset: 0x922D54 VA: 0x922D54
+[NativeHeaderAttribute] // RVA: 0x922D54 Offset: 0x922D54 VA: 0x922D54
+public sealed class GraphicsSettings : Object // TypeDefIndex: 4617
+{
+--- dump.cs line 363926 ---
+
+	[ThreadSafeAttribute] // RVA: 0x9E7184 Offset: 0x9E7184 VA: 0x9E7184
+	// RVA: 0x25165D8 Offset: 0x25165D8 VA: 0x25165D8
+	public static int GetVersion() { }
+
+	[ThreadSafeAttribute] // RVA: 0x9E7194 Offset: 0x9E7194 VA: 0x9E7194
+	// RVA: 0x251660C Offset: 0x251660C VA: 0x251660C
+	public static IntPtr FindClass(string name) { }
+
+	[ThreadSafeAttribute] // RVA: 0x9E71A4 Offset: 0x9E71A4 VA: 0x9E71A4
+	// RVA: 0x251664C Offset: 0x251664C VA: 0x251664C
+--- dump.cs line 439381 ---
+	public override void UploadSignatureFile(string payload, byte[] fileData, int fileDataLength, CosUploadCallback cosUploadCallback) { }
+
+	// RVA: 0x146C0F0 Offset: 0x146C0F0 VA: 0x146C0F0 Slot: 44
+	public override void DownloadFile(string payload, CosDownloadCallback cosDownloadCallback) { }
+
+	// RVA: 0x146C22C Offset: 0x146C22C VA: 0x146C22C Slot: 46
+	public override void UploadVideo(string payload, byte[] fileData, int fileDataLength, CosVideoUploadCallback cosVideoUploadCallback) { }
+
+	// RVA: 0x146C480 Offset: 0x146C480 VA: 0x146C480 Slot: 47
+	public override void UploadSignatureVideo(string payload, byte[] fileData, int fileDataLength, CosVideoUploadCallback cosVideoUploadCallback) { }
+
+--- dump.cs line 439765 ---
+	public abstract void UploadSignatureFile(string jsonStr, byte[] fileData, int length, CosUploadCallback action);
+
+	// RVA: -1 Offset: -1 Slot: 44
+	public abstract void DownloadFile(string jsonStr, CosDownloadCallback action);
+
+	// RVA: -1 Offset: -1 Slot: 45
+	public abstract void DownloadSignatureFile(string jsonStr, CosDownloadCallback action);
+
+	// RVA: -1 Offset: -1 Slot: 46
+	public abstract void UploadVideo(string jsonStr, byte[] fileData, int length, CosVideoUploadCallback action);
+
+--- dump.cs line 440697 ---
+	public static void UploadSignatureFile(CosUploadSignatureBean cosUploadSignatureBean, CosUploadCallback action) { }
+
+	// RVA: 0x145AFF0 Offset: 0x145AFF0 VA: 0x145AFF0
+	public static void DownloadFile(CosDownloadBean cosDownloadBean, CosDownloadCallback action) { }
+
+	// RVA: 0x145B114 Offset: 0x145B114 VA: 0x145B114
+	public static void DownloadSignatureFile(CosDownloadSignatureBean cosDownloadSignatureBean, CosDownloadCallback action) { }
+
+	// RVA: 0x145B238 Offset: 0x145B238 VA: 0x145B238
+	public static void UploadVideo(CosUploadBean cosUploadBean, CosVideoUploadCallback action) { }
+
+--- dump.cs line 441955 ---
+	public string cutRule; // 0x38
+	public WMCosReceiveType receiveType; // 0x40
+	public bool resolvingSymlinks; // 0x44
+	public string downloadFilePath; // 0x48
+	public string uniqueIdentifier; // 0x50
+
+	// Methods
+
+	// RVA: 0x145BFFC Offset: 0x145BFFC VA: 0x145BFFC
+	public void .ctor() { }
+}
+--- dump.cs line 445088 ---
+	[CompilerGeneratedAttribute] // RVA: 0x9919F8 Offset: 0x9919F8 VA: 0x9919F8
+	private string <Key>k__BackingField; // 0x38
+	[CompilerGeneratedAttribute] // RVA: 0x991A08 Offset: 0x991A08 VA: 0x991A08
+	private string <DownloadFile>k__BackingField; // 0x40
+	[CompilerGeneratedAttribute] // RVA: 0x991A18 Offset: 0x991A18 VA: 0x991A18
+	private Nullable<long> <PartSize>k__BackingField; // 0x48
+	[CompilerGeneratedAttribute] // RVA: 0x991A28 Offset: 0x991A28 VA: 0x991A28
+	private string <CheckpointDir>k__BackingField; // 0x58
+	[CompilerGeneratedAttribute] // RVA: 0x991A38 Offset: 0x991A38 VA: 0x991A38
+	private Nullable<DateTime> <UnmodifiedSinceConstraint>k__BackingField; // 0x60
+	[CompilerGeneratedAttribute] // RVA: 0x991A48 Offset: 0x991A48 VA: 0x991A48
+--- dump.cs line 445103 ---
+	// Properties
+	public string BucketName { get; set; }
+	public string Key { get; set; }
+	public string DownloadFile { get; set; }
+	public Nullable<long> PartSize { get; set; }
+	public int ParallelThreadCount { get; set; }
+	public string CheckpointDir { get; set; }
+	public Nullable<DateTime> UnmodifiedSinceConstraint { get; set; }
+	public Nullable<DateTime> ModifiedSinceConstraint { get; set; }
+	public EventHandler<StreamTransferProgressArgs> StreamTransferProgress { get; set; }
+	public IList<string> MatchingETagConstraints { get; }
+--- dump.cs line 445117 ---
+	// Methods
+
+	// RVA: 0xE4E7F8 Offset: 0xE4E7F8 VA: 0xE4E7F8
+	public void .ctor(string bucketName, string key, string downloadFile) { }
+
+	// RVA: 0xE4E8EC Offset: 0xE4E8EC VA: 0xE4E8EC
+	public void .ctor(string bucketName, string key, string downloadFile, string checkpointDir) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993BE8 Offset: 0x993BE8 VA: 0x993BE8
+	// RVA: 0xE4E914 Offset: 0xE4E914 VA: 0xE4E914
+	public string get_BucketName() { }
+--- dump.cs line 445120 ---
+	public void .ctor(string bucketName, string key, string downloadFile) { }
+
+	// RVA: 0xE4E8EC Offset: 0xE4E8EC VA: 0xE4E8EC
+	public void .ctor(string bucketName, string key, string downloadFile, string checkpointDir) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993BE8 Offset: 0x993BE8 VA: 0x993BE8
+	// RVA: 0xE4E914 Offset: 0xE4E914 VA: 0xE4E914
+	public string get_BucketName() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993BF8 Offset: 0x993BF8 VA: 0x993BF8
+	// RVA: 0xE4E91C Offset: 0xE4E91C VA: 0xE4E91C
+--- dump.cs line 445140 ---
+
+	[CompilerGeneratedAttribute] // RVA: 0x993C28 Offset: 0x993C28 VA: 0x993C28
+	// RVA: 0xE4E934 Offset: 0xE4E934 VA: 0xE4E934
+	public string get_DownloadFile() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993C38 Offset: 0x993C38 VA: 0x993C38
+	// RVA: 0xE4E93C Offset: 0xE4E93C VA: 0xE4E93C
+	public void set_DownloadFile(string value) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993C48 Offset: 0x993C48 VA: 0x993C48
+	// RVA: 0xE4E944 Offset: 0xE4E944 VA: 0xE4E944
+--- dump.cs line 445144 ---
+
+	[CompilerGeneratedAttribute] // RVA: 0x993C38 Offset: 0x993C38 VA: 0x993C38
+	// RVA: 0xE4E93C Offset: 0xE4E93C VA: 0xE4E93C
+	public void set_DownloadFile(string value) { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993C48 Offset: 0x993C48 VA: 0x993C48
+	// RVA: 0xE4E944 Offset: 0xE4E944 VA: 0xE4E944
+	public Nullable<long> get_PartSize() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x993C58 Offset: 0x993C58 VA: 0x993C58
+	// RVA: 0xE4E950 Offset: 0xE4E950 VA: 0xE4E950
+--- dump.cs line 448989 ---
+	private void Validate(DownloadObjectRequest request, ResumableDownloadContext resumableContext) { }
+
+	// RVA: 0x1010E10 Offset: 0x1010E10 VA: 0x1010E10
+	private string GetTempDownloadFile(DownloadObjectRequest request) { }
+
+	// RVA: 0x10115DC Offset: 0x10115DC VA: 0x10115DC
+	private void DownloadPart(object state) { }
+}
+
+// Namespace: Aliyun.OSS
+public class CreateSymlinkRequest // TypeDefIndex: 7649
+--- dump.cs line 520068 ---
+}
+
+// Namespace: TMPro
+public class TMP_UpdateManager // TypeDefIndex: 9167
+{
+	// Fields
+	private static TMP_UpdateManager s_Instance; // 0x0
+	private readonly HashSet<int> m_LayoutQueueLookup; // 0x10
+	private readonly List<TMP_Text> m_LayoutRebuildQueue; // 0x18
+	private readonly HashSet<int> m_GraphicQueueLookup; // 0x20
+	private readonly List<TMP_Text> m_GraphicRebuildQueue; // 0x28
+--- dump.cs line 520071 ---
+public class TMP_UpdateManager // TypeDefIndex: 9167
+{
+	// Fields
+	private static TMP_UpdateManager s_Instance; // 0x0
+	private readonly HashSet<int> m_LayoutQueueLookup; // 0x10
+	private readonly List<TMP_Text> m_LayoutRebuildQueue; // 0x18
+	private readonly HashSet<int> m_GraphicQueueLookup; // 0x20
+	private readonly List<TMP_Text> m_GraphicRebuildQueue; // 0x28
+	private readonly HashSet<int> m_InternalUpdateLookup; // 0x30
+	private readonly List<TMP_Text> m_InternalUpdateQueue; // 0x38
+	private readonly HashSet<int> m_CullingUpdateLookup; // 0x40
+--- dump.cs line 520087 ---
+	private static ProfilerMarker k_UnregisterTextElementForGraphicRebuildMarker; // 0x28
+
+	// Properties
+	private static TMP_UpdateManager instance { get; }
+
+	// Methods
+
+	// RVA: 0x1116768 Offset: 0x1116768 VA: 0x1116768
+	private static TMP_UpdateManager get_instance() { }
+
+	// RVA: 0x1116824 Offset: 0x1116824 VA: 0x1116824
+--- dump.cs line 520092 ---
+	// Methods
+
+	// RVA: 0x1116768 Offset: 0x1116768 VA: 0x1116768
+	private static TMP_UpdateManager get_instance() { }
+
+	// RVA: 0x1116824 Offset: 0x1116824 VA: 0x1116824
+	private void .ctor() { }
+
+	// RVA: 0x11169CC Offset: 0x11169CC VA: 0x11169CC
+	internal static void RegisterTextObjectForUpdate(TMP_Text textObject) { }
+
+--- dump.cs line 525017 ---
+	private long m_AllSize; // 0x48
+	private long m_DloadSize; // 0x50
+	private string mz_DownLoadPathTemp; // 0x58
+	private string mz_OnDownLoadFileName; // 0x60
+	private string mz_DownLoadUrl; // 0x68
+	private object lock0; // 0x70
+	private DownLoadInfo tempLoadInfo; // 0x78
+	private string tempFileName2Path; // 0x80
+	private bool m_isStart; // 0x88
+	private bool m_isStopNormal; // 0x89
+	[CompilerGeneratedAttribute] // RVA: 0x95D12C Offset: 0x95D12C VA: 0x95D12C
+--- dump.cs line 525106 ---
+	private string[] ReadAllLines(string savePath) { }
+
+	// RVA: 0x10F0A24 Offset: 0x10F0A24 VA: 0x10F0A24
+	public void InitBackDownload(List<DownloadFile> aBackDownLoadList) { }
+
+	// RVA: 0x10F118C Offset: 0x10F118C VA: 0x10F118C
+	public DownLoadInfo AddLoadFile(string FileName, bool isFast, DownloadFile dF, bool isDownLoadOK = False) { }
+
+	// RVA: 0x10EF4EC Offset: 0x10EF4EC VA: 0x10EF4EC
+	public void StartLoad(bool isPauseNormal = False) { }
+
+--- dump.cs line 525109 ---
+	public void InitBackDownload(List<DownloadFile> aBackDownLoadList) { }
+
+	// RVA: 0x10F118C Offset: 0x10F118C VA: 0x10F118C
+	public DownLoadInfo AddLoadFile(string FileName, bool isFast, DownloadFile dF, bool isDownLoadOK = False) { }
+
+	// RVA: 0x10EF4EC Offset: 0x10EF4EC VA: 0x10EF4EC
+	public void StartLoad(bool isPauseNormal = False) { }
+
+	// RVA: 0x10F0948 Offset: 0x10F0948 VA: 0x10F0948
+	public void SetDownloadOK(bool value) { }
+
+--- dump.cs line 525142 ---
+	private void SetFileFast(string FileName, Action Act) { }
+
+	// RVA: 0x10F0190 Offset: 0x10F0190 VA: 0x10F0190
+	private void DownLoadFile() { }
+
+	// RVA: 0x10F1DDC Offset: 0x10F1DDC VA: 0x10F1DDC
+	private void OnLoadOK(string Name, NotifyConstState state, string err) { }
+
+	// RVA: 0x10F22E4 Offset: 0x10F22E4 VA: 0x10F22E4
+	private void OnNetworkOnline(bool online) { }
+
+--- dump.cs line 525275 ---
+	public static bool ParseVersionConfig(string jsonStr) { }
+
+	// RVA: 0xF4B220 Offset: 0xF4B220 VA: 0xF4B220
+	public static string GetVersionUrl() { }
+
+	// RVA: 0xF4B284 Offset: 0xF4B284 VA: 0xF4B284
+	private static string GetVersionUrl(string serviceId) { }
+
+	// RVA: 0xF4B310 Offset: 0xF4B310 VA: 0xF4B310
+	public static string GetLoginUrl(string uid, string serviceId, string token) { }
+
+--- dump.cs line 525278 ---
+	public static string GetVersionUrl() { }
+
+	// RVA: 0xF4B284 Offset: 0xF4B284 VA: 0xF4B284
+	private static string GetVersionUrl(string serviceId) { }
+
+	// RVA: 0xF4B310 Offset: 0xF4B310 VA: 0xF4B310
+	public static string GetLoginUrl(string uid, string serviceId, string token) { }
+
+	// RVA: 0xF4B5E0 Offset: 0xF4B5E0 VA: 0xF4B5E0
+	public static string GetRoleList(string uid, string serviceId) { }
+
+--- dump.cs line 525417 ---
+	public const TextId UpdateProgress = 14;
+	public const TextId UpdateSpeed = 15;
+	public const TextId DownloadNewApk = 16;
+	public const TextId DownloadFileListFailed = 17;
+	public const TextId CDN_ERROR = 18;
+	public const TextId PacketFileListFailed = 19;
+	public const TextId CheckLoadDownloadFile = 20;
+	public const TextId NotUpdate = 21;
+	public const TextId RemoteVersionText = 22;
+	public const TextId LocalVersionText = 23;
+	public const TextId ReapirWarnText = 24;
+--- dump.cs line 525420 ---
+	public const TextId DownloadFileListFailed = 17;
+	public const TextId CDN_ERROR = 18;
+	public const TextId PacketFileListFailed = 19;
+	public const TextId CheckLoadDownloadFile = 20;
+	public const TextId NotUpdate = 21;
+	public const TextId RemoteVersionText = 22;
+	public const TextId LocalVersionText = 23;
+	public const TextId ReapirWarnText = 24;
+	public const TextId ReapirLoadingText = 25;
+	public const TextId ReapirFinish = 26;
+}
+--- dump.cs line 525799 ---
+	private int m_SpeedSet; // 0x2C
+	private bool m_isStop; // 0x30
+	public Action<string> DownloadProgressChanged; // 0x38
+	public Action<string, NotifyConstState, string> DownloadFileCompleted; // 0x40
+	[CompilerGeneratedAttribute] // RVA: 0x95D18C Offset: 0x95D18C VA: 0x95D18C
+	private int <m_LoadedSize>k__BackingField; // 0x48
+	private object lock0; // 0x50
+	private List<MtDownFileInfo> m_DownList; // 0x58
+	private bool m_isException; // 0x60
+	private bool m_isDead; // 0x61
+	private int m_ErrorCnt; // 0x64
+--- dump.cs line 525808 ---
+	private bool m_isDead; // 0x61
+	private int m_ErrorCnt; // 0x64
+	private byte[] m_RecvBuff; // 0x68
+	private string m_downloadFileName; // 0x70
+	private const int EXCEPTION = 100;
+
+	// Properties
+	public int m_LoadedSize { get; set; }
+
+	// Methods
+
+--- dump.cs line 525825 ---
+	private void set_m_LoadedSize(int value) { }
+
+	// RVA: 0x12BFE54 Offset: 0x12BFE54 VA: 0x12BFE54
+	public bool DownloadFileAsync(string Url, string FileName, string OutPathName, int SpeedLimite = 0) { }
+
+	// RVA: 0x12C0430 Offset: 0x12C0430 VA: 0x12C0430
+	public void Stop() { }
+
+	// RVA: 0x12C0558 Offset: 0x12C0558 VA: 0x12C0558
+	public void SetSpeed(int Spd) { }
+
+--- dump.cs line 525948 ---
+	// Fields
+	private RepairManager.ERepairType repairStatus; // 0x18
+	private Action finishCallback; // 0x20
+	private Dictionary<string, DownloadFile> localFileList; // 0x28
+	private float repairTime; // 0x30
+
+	// Methods
+
+	// RVA: 0xF98008 Offset: 0xF98008 VA: 0xF98008
+	public void Init(Action callback) { }
+
+--- dump.cs line 525973 ---
+	private void ReadLocalFileList() { }
+
+	// RVA: 0xF98828 Offset: 0xF98828 VA: 0xF98828
+	private void ParseFileList(string text, ref Dictionary<string, DownloadFile> fileMap) { }
+
+	// RVA: 0xF98B2C Offset: 0xF98B2C VA: 0xF98B2C
+	private void SaveLocalFileList() { }
+
+	// RVA: 0xF98FC0 Offset: 0xF98FC0 VA: 0xF98FC0
+	private void OnRepairDownloadTemp() { }
+
+--- dump.cs line 526018 ---
+}
+
+// Namespace: 
+public class DownloadFile // TypeDefIndex: 9332
+{
+	// Fields
+	[CompilerGeneratedAttribute] // RVA: 0x95D19C Offset: 0x95D19C VA: 0x95D19C
+	private string <name>k__BackingField; // 0x10
+	[CompilerGeneratedAttribute] // RVA: 0x95D1AC Offset: 0x95D1AC VA: 0x95D1AC
+	private int <size>k__BackingField; // 0x18
+	[CompilerGeneratedAttribute] // RVA: 0x95D1BC Offset: 0x95D1BC VA: 0x95D1BC
+--- dump.cs line 526121 ---
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0x959808 Offset: 0x959808 VA: 0x959808
+[Serializable]
+private sealed class UpdateManager.<>c // TypeDefIndex: 9333
+{
+	// Fields
+	public static readonly UpdateManager.<>c <>9; // 0x0
+	public static Action <>9__45_1; // 0x8
+	public static Action <>9__50_0; // 0x10
+	public static Action <>9__53_0; // 0x18
+	public static Action <>9__54_0; // 0x20
+--- dump.cs line 526124 ---
+private sealed class UpdateManager.<>c // TypeDefIndex: 9333
+{
+	// Fields
+	public static readonly UpdateManager.<>c <>9; // 0x0
+	public static Action <>9__45_1; // 0x8
+	public static Action <>9__50_0; // 0x10
+	public static Action <>9__53_0; // 0x18
+	public static Action <>9__54_0; // 0x20
+
+	// Methods
+
+--- dump.cs line 526139 ---
+	public void .ctor() { }
+
+	// RVA: 0x10C2804 Offset: 0x10C2804 VA: 0x10C2804
+	internal void <DownloadUpdateFileList>b__45_1() { }
+
+	// RVA: 0x10C280C Offset: 0x10C280C VA: 0x10C280C
+	internal void <OnDownloadAPK>b__50_0() { }
+
+	// RVA: 0x10C28B4 Offset: 0x10C28B4 VA: 0x10C28B4
+	internal void <OnErrorCDN>b__53_0() { }
+
+--- dump.cs line 526153 ---
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0x959818 Offset: 0x959818 VA: 0x959818
+private sealed class UpdateManager.<>c__DisplayClass57_0 // TypeDefIndex: 9334
+{
+	// Fields
+	public string localFileURL; // 0x10
+	public UpdateManager <>4__this; // 0x18
+
+	// Methods
+
+--- dump.cs line 526157 ---
+{
+	// Fields
+	public string localFileURL; // 0x10
+	public UpdateManager <>4__this; // 0x18
+
+	// Methods
+
+	// RVA: 0x10C28C4 Offset: 0x10C28C4 VA: 0x10C28C4
+	public void .ctor() { }
+
+	// RVA: 0x10C28CC Offset: 0x10C28CC VA: 0x10C28CC
+--- dump.cs line 526170 ---
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0x959828 Offset: 0x959828 VA: 0x959828
+private sealed class UpdateManager.<>c__DisplayClass58_0 // TypeDefIndex: 9335
+{
+	// Fields
+	public UpdateManager <>4__this; // 0x10
+	public string localFileURL; // 0x18
+
+	// Methods
+
+--- dump.cs line 526173 ---
+private sealed class UpdateManager.<>c__DisplayClass58_0 // TypeDefIndex: 9335
+{
+	// Fields
+	public UpdateManager <>4__this; // 0x10
+	public string localFileURL; // 0x18
+
+	// Methods
+
+	// RVA: 0x10C2B28 Offset: 0x10C2B28 VA: 0x10C2B28
+	public void .ctor() { }
+
+--- dump.cs line 526186 ---
+}
+
+// Namespace: 
+public class UpdateManager : MonoBehaviour // TypeDefIndex: 9336
+{
+	// Fields
+	public static UpdateManager instance; // 0x0
+	public Action<string, string, string, float> updateCallBack; // 0x18
+	public Action<string, ErrorType> errorCallBack; // 0x20
+	public Action<string> descCallBack; // 0x28
+	private MtWebClient m_MtWebClient; // 0x30
+--- dump.cs line 526189 ---
+public class UpdateManager : MonoBehaviour // TypeDefIndex: 9336
+{
+	// Fields
+	public static UpdateManager instance; // 0x0
+	public Action<string, string, string, float> updateCallBack; // 0x18
+	public Action<string, ErrorType> errorCallBack; // 0x20
+	public Action<string> descCallBack; // 0x28
+	private MtWebClient m_MtWebClient; // 0x30
+	private Action m_updateFiniahCallback; // 0x38
+	private int[] packetVersion; // 0x40
+	private int[] localVersion; // 0x48
+--- dump.cs line 526200 ---
+	private int[] remoteVersion; // 0x50
+	private string resourceVersion; // 0x58
+	private EResourceUpdateStatus updateStatus; // 0x60
+	private Dictionary<string, DownloadFile> packageFileList; // 0x68
+	public Dictionary<string, DownloadFile> localFileList; // 0x70
+	private Dictionary<string, DownloadFile> remoteFileList; // 0x78
+	private List<DownloadFile> downloadList; // 0x80
+	private string cdnDownloadURL; // 0x88
+	private long downloadTotalSize; // 0x90
+	private float lastDownloadSize; // 0x98
+	private long curDownloadSize; // 0xA0
+--- dump.cs line 526201 ---
+	private string resourceVersion; // 0x58
+	private EResourceUpdateStatus updateStatus; // 0x60
+	private Dictionary<string, DownloadFile> packageFileList; // 0x68
+	public Dictionary<string, DownloadFile> localFileList; // 0x70
+	private Dictionary<string, DownloadFile> remoteFileList; // 0x78
+	private List<DownloadFile> downloadList; // 0x80
+	private string cdnDownloadURL; // 0x88
+	private long downloadTotalSize; // 0x90
+	private float lastDownloadSize; // 0x98
+	private long curDownloadSize; // 0xA0
+	private Dictionary<string, DownloadFile> downloadedCacheFiles; // 0xA8
+--- dump.cs line 526202 ---
+	private EResourceUpdateStatus updateStatus; // 0x60
+	private Dictionary<string, DownloadFile> packageFileList; // 0x68
+	public Dictionary<string, DownloadFile> localFileList; // 0x70
+	private Dictionary<string, DownloadFile> remoteFileList; // 0x78
+	private List<DownloadFile> downloadList; // 0x80
+	private string cdnDownloadURL; // 0x88
+	private long downloadTotalSize; // 0x90
+	private float lastDownloadSize; // 0x98
+	private long curDownloadSize; // 0xA0
+	private Dictionary<string, DownloadFile> downloadedCacheFiles; // 0xA8
+	private Dictionary<string, DownloadFile> downloadedFiles; // 0xB0
+--- dump.cs line 526203 ---
+	private Dictionary<string, DownloadFile> packageFileList; // 0x68
+	public Dictionary<string, DownloadFile> localFileList; // 0x70
+	private Dictionary<string, DownloadFile> remoteFileList; // 0x78
+	private List<DownloadFile> downloadList; // 0x80
+	private string cdnDownloadURL; // 0x88
+	private long downloadTotalSize; // 0x90
+	private float lastDownloadSize; // 0x98
+	private long curDownloadSize; // 0xA0
+	private Dictionary<string, DownloadFile> downloadedCacheFiles; // 0xA8
+	private Dictionary<string, DownloadFile> downloadedFiles; // 0xB0
+	private List<string> downErrorFiles; // 0xB8
+--- dump.cs line 526208 ---
+	private long downloadTotalSize; // 0x90
+	private float lastDownloadSize; // 0x98
+	private long curDownloadSize; // 0xA0
+	private Dictionary<string, DownloadFile> downloadedCacheFiles; // 0xA8
+	private Dictionary<string, DownloadFile> downloadedFiles; // 0xB0
+	private List<string> downErrorFiles; // 0xB8
+	private float m_DloadSpeed; // 0xC0
+	private float m_lastTime; // 0xC4
+	private string fileListText; // 0xC8
+	private long unZipTotalSize; // 0xD0
+	private float curUnZipSize; // 0xD8
+--- dump.cs line 526209 ---
+	private float lastDownloadSize; // 0x98
+	private long curDownloadSize; // 0xA0
+	private Dictionary<string, DownloadFile> downloadedCacheFiles; // 0xA8
+	private Dictionary<string, DownloadFile> downloadedFiles; // 0xB0
+	private List<string> downErrorFiles; // 0xB8
+	private float m_DloadSpeed; // 0xC0
+	private float m_lastTime; // 0xC4
+	private string fileListText; // 0xC8
+	private long unZipTotalSize; // 0xD0
+	private float curUnZipSize; // 0xD8
+	private Queue<string> unzipfileList; // 0xE0
+--- dump.cs line 526216 ---
+	private string fileListText; // 0xC8
+	private long unZipTotalSize; // 0xD0
+	private float curUnZipSize; // 0xD8
+	private Queue<string> unzipfileList; // 0xE0
+	private float unzipWaitTimer; // 0xE8
+	private string[] cdnURLList; // 0xF0
+	private int cdnIdx; // 0xF8
+	private bool isCDNChange; // 0xFC
+
+	// Methods
+
+--- dump.cs line 526246 ---
+	private void RefreshUnZipProgress() { }
+
+	// RVA: 0xEB94FC Offset: 0xEB94FC VA: 0xEB94FC
+	private void CheckLocalVersion() { }
+
+	// RVA: 0xEB9920 Offset: 0xEB9920 VA: 0xEB9920
+	private void ClearInvalidAsset() { }
+
+	// RVA: 0xEB9AE0 Offset: 0xEB9AE0 VA: 0xEB9AE0
+	private void CheckRemoteVersion() { }
+
+--- dump.cs line 526252 ---
+	private void ClearInvalidAsset() { }
+
+	// RVA: 0xEB9AE0 Offset: 0xEB9AE0 VA: 0xEB9AE0
+	private void CheckRemoteVersion() { }
+
+	// RVA: 0xEBE524 Offset: 0xEBE524 VA: 0xEBE524
+	private bool IsShowDownloadAPK() { }
+
+	// RVA: 0xEBE204 Offset: 0xEBE204 VA: 0xEBE204
+	private void CheckUpdate() { }
+
+--- dump.cs line 526264 ---
+	private void DownloadRemoteFileList(object obj) { }
+
+	// RVA: 0xEBA138 Offset: 0xEBA138 VA: 0xEBA138
+	private void DownloadUpdateFileList() { }
+
+	// RVA: 0xEBA9DC Offset: 0xEBA9DC VA: 0xEBA9DC
+	private void OnDownloadStart() { }
+
+	// RVA: 0xEBB25C Offset: 0xEBB25C VA: 0xEBB25C
+	private void OnDownloadProgress() { }
+
+--- dump.cs line 526267 ---
+	private void DownloadUpdateFileList() { }
+
+	// RVA: 0xEBA9DC Offset: 0xEBA9DC VA: 0xEBA9DC
+	private void OnDownloadStart() { }
+
+	// RVA: 0xEBB25C Offset: 0xEBB25C VA: 0xEBB25C
+	private void OnDownloadProgress() { }
+
+	// RVA: 0xEBB798 Offset: 0xEBB798 VA: 0xEBB798
+	private void OnDownloadFinish() { }
+
+--- dump.cs line 526282 ---
+	private void OnDownloadAPK() { }
+
+	// RVA: 0xEBC3C0 Offset: 0xEBC3C0 VA: 0xEBC3C0
+	private void OnDownloadFileListFailed() { }
+
+	// RVA: 0xEBC090 Offset: 0xEBC090 VA: 0xEBC090
+	private void OnDownloadFileFailed() { }
+
+	// RVA: 0xEBC898 Offset: 0xEBC898 VA: 0xEBC898
+	private void OnErrorCDN() { }
+
+--- dump.cs line 526285 ---
+	private void OnDownloadFileListFailed() { }
+
+	// RVA: 0xEBC090 Offset: 0xEBC090 VA: 0xEBC090
+	private void OnDownloadFileFailed() { }
+
+	// RVA: 0xEBC898 Offset: 0xEBC898 VA: 0xEBC898
+	private void OnErrorCDN() { }
+
+	// RVA: 0xEBCD00 Offset: 0xEBCD00 VA: 0xEBCD00
+	private void OnErrorPackageFileList() { }
+
+--- dump.cs line 526309 ---
+	private void DeleteLocalFileList() { }
+
+	// RVA: 0xEC000C Offset: 0xEC000C VA: 0xEC000C
+	private void CalculationDownloadList() { }
+
+	// RVA: 0xEBFADC Offset: 0xEBFADC VA: 0xEBFADC
+	private void ParseDownloadedFile() { }
+
+	// RVA: 0xEC0BA8 Offset: 0xEC0BA8 VA: 0xEC0BA8
+	private void SaveLocalVersion() { }
+
+--- dump.cs line 526315 ---
+	private void ParseDownloadedFile() { }
+
+	// RVA: 0xEC0BA8 Offset: 0xEC0BA8 VA: 0xEC0BA8
+	private void SaveLocalVersion() { }
+
+	// RVA: 0xEC1940 Offset: 0xEC1940 VA: 0xEC1940
+	private void OnDownloadCompleted(string fileName, NotifyConstState state, string err) { }
+
+	// RVA: 0xEC124C Offset: 0xEC124C VA: 0xEC124C
+	public static void ParseFileList(string text, ref Dictionary<string, DownloadFile> fileMap) { }
+
+--- dump.cs line 526321 ---
+	private void OnDownloadCompleted(string fileName, NotifyConstState state, string err) { }
+
+	// RVA: 0xEC124C Offset: 0xEC124C VA: 0xEC124C
+	public static void ParseFileList(string text, ref Dictionary<string, DownloadFile> fileMap) { }
+
+	// RVA: 0xEBF5D4 Offset: 0xEBF5D4 VA: 0xEBF5D4
+	private void ParseRemoteFileList(string text, ref Dictionary<string, DownloadFile> fileMap) { }
+
+	// RVA: 0xEBD148 Offset: 0xEBD148 VA: 0xEBD148
+	private void OnNetworkOnline(bool online) { }
+
+--- dump.cs line 526324 ---
+	public static void ParseFileList(string text, ref Dictionary<string, DownloadFile> fileMap) { }
+
+	// RVA: 0xEBF5D4 Offset: 0xEBF5D4 VA: 0xEBF5D4
+	private void ParseRemoteFileList(string text, ref Dictionary<string, DownloadFile> fileMap) { }
+
+	// RVA: 0xEBD148 Offset: 0xEBD148 VA: 0xEBD148
+	private void OnNetworkOnline(bool online) { }
+
+	// RVA: 0xEC2810 Offset: 0xEC2810 VA: 0xEC2810
+	private void OnSDKPreDownLoadResult(string fileName, string md5, long fileLength, int status, long curLength, string fileUri) { }
+
+--- dump.cs line 526333 ---
+	private void OnSDKPreDownLoadResult(string fileName, string md5, long fileLength, int status, long curLength, string fileUri) { }
+
+	// RVA: 0xEC2BB0 Offset: 0xEC2BB0 VA: 0xEC2BB0
+	private void UnZipFile(string zipFile, string dir, string password = "", bool overWrite = True) { }
+
+	// RVA: 0xEBEE90 Offset: 0xEBEE90 VA: 0xEBEE90
+	private string FastStrFileGetWWW(string Url) { }
+
+	// RVA: 0xEB8B58 Offset: 0xEB8B58 VA: 0xEB8B58
+	private void SetUpdateStatus(EResourceUpdateStatus status) { }
+
+--- dump.cs line 526359 ---
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613C4 Offset: 0x9613C4 VA: 0x9613C4
+	// RVA: 0xEC3308 Offset: 0xEC3308 VA: 0xEC3308
+	private void <DownloadUpdateFileList>b__45_0() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613D4 Offset: 0x9613D4 VA: 0x9613D4
+	// RVA: 0xEC3340 Offset: 0xEC3340 VA: 0xEC3340
+	private void <OnDownloadStart>b__46_0() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613E4 Offset: 0x9613E4 VA: 0x9613E4
+	// RVA: 0xEC3378 Offset: 0xEC3378 VA: 0xEC3378
+--- dump.cs line 526363 ---
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613D4 Offset: 0x9613D4 VA: 0x9613D4
+	// RVA: 0xEC3340 Offset: 0xEC3340 VA: 0xEC3340
+	private void <OnDownloadStart>b__46_0() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613E4 Offset: 0x9613E4 VA: 0x9613E4
+	// RVA: 0xEC3378 Offset: 0xEC3378 VA: 0xEC3378
+	private void <OnDownloadFileListFailed>b__51_0() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613F4 Offset: 0x9613F4 VA: 0x9613F4
+	// RVA: 0xEC3470 Offset: 0xEC3470 VA: 0xEC3470
+--- dump.cs line 526367 ---
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613E4 Offset: 0x9613E4 VA: 0x9613E4
+	// RVA: 0xEC3378 Offset: 0xEC3378 VA: 0xEC3378
+	private void <OnDownloadFileListFailed>b__51_0() { }
+
+	[CompilerGeneratedAttribute] // RVA: 0x9613F4 Offset: 0x9613F4 VA: 0x9613F4
+	// RVA: 0xEC3470 Offset: 0xEC3470 VA: 0xEC3470
+	private void <OnNetworkOnline>b__66_0() { }
+}
+
+// Namespace: 
+--- dump.cs line 526396 ---
+	public const EResourceUpdateStatus LocalVersion = 4;
+	public const EResourceUpdateStatus ClearPersistent = 5;
+	public const EResourceUpdateStatus RemoteVersion = 6;
+	public const EResourceUpdateStatus DownloadFileList = 7;
+	public const EResourceUpdateStatus DownloadStart = 8;
+	public const EResourceUpdateStatus DownloadProgress = 9;
+	public const EResourceUpdateStatus DownloadFinish = 10;
+	public const EResourceUpdateStatus DynamicDownload = 11;
+	public const EResourceUpdateStatus Finish = 12;
+	public const EResourceUpdateStatus DownloadAPK = 13;
+	public const EResourceUpdateStatus DownloadRemoteFileListFailed = 14;
+--- dump.cs line 526404 ---
+	public const EResourceUpdateStatus Finish = 12;
+	public const EResourceUpdateStatus DownloadAPK = 13;
+	public const EResourceUpdateStatus DownloadRemoteFileListFailed = 14;
+	public const EResourceUpdateStatus DownloadFileFailed = 15;
+	public const EResourceUpdateStatus ErrorCDN = 16;
+	public const EResourceUpdateStatus ErrorPackageFileList = 17;
+	public const EResourceUpdateStatus ErrorRachability = 18;
+	public const EResourceUpdateStatus Destory = 19;
+}
+
+// Namespace: 
+--- dump.cs line 526501 ---
+
+// Namespace: 
+[CompilerGeneratedAttribute] // RVA: 0x959858 Offset: 0x959858 VA: 0x959858
+private sealed class AssetUtils.<DownLoadFile>d__6 : IEnumerator<object>, IEnumerator, IDisposable // TypeDefIndex: 9341
+{
+	// Fields
+	private int <>1__state; // 0x10
+	private object <>2__current; // 0x18
+	public string url; // 0x20
+	public Action<bool, byte[]> callback; // 0x28
+	private UnityWebRequest <request>5__2; // 0x30
+--- dump.cs line 526594 ---
+public class AssetUtils // TypeDefIndex: 9343
+{
+	// Fields
+	private static Dictionary<string, Action<bool, byte[]>> dictDownLoadFile; // 0x0
+
+	// Methods
+
+	// RVA: 0x10EC408 Offset: 0x10EC408 VA: 0x10EC408
+	public static Coroutine Get(string url, Action<bool, string> callback) { }
+
+	[IteratorStateMachineAttribute] // RVA: 0x961404 Offset: 0x961404 VA: 0x961404
+--- dump.cs line 526617 ---
+
+	[IteratorStateMachineAttribute] // RVA: 0x9614C4 Offset: 0x9614C4 VA: 0x9614C4
+	// RVA: 0x10EC744 Offset: 0x10EC744 VA: 0x10EC744
+	private static IEnumerator DownLoadFile(string url, Action<bool, byte[]> callback) { }
+
+	// RVA: 0x10EC7BC Offset: 0x10EC7BC VA: 0x10EC7BC
+	public static void UpLoad(string url, string folder, string filePath, string fileName, Action<bool, string> callback) { }
+
+	[IteratorStateMachineAttribute] // RVA: 0x961524 Offset: 0x961524 VA: 0x961524
+	// RVA: 0x10EC8C4 Offset: 0x10EC8C4 VA: 0x10EC8C4
+	private static IEnumerator UpLoadFile(string url, string folder, string filePath, string fileName, Action<bool, string> callback) { }
+--- dump.cs line 563658 ---
+	public RESULT getSpeakerModeChannels(SPEAKERMODE mode, out int channels) { }
+
+	// RVA: 0xFF2EF8 Offset: 0xFF2EF8 VA: 0xFF2EF8
+	public RESULT getVersion(out uint version) { }
+
+	// RVA: 0xFF2F90 Offset: 0xFF2F90 VA: 0xFF2F90
+	public RESULT getOutputHandle(out IntPtr handle) { }
+
+	// RVA: 0xFF3028 Offset: 0xFF3028 VA: 0xFF3028
+	public RESULT getChannelsPlaying(out int channels) { }
+
+--- dump.cs line 563949 ---
+	private static extern RESULT FMOD5_System_GetSpeakerModeChannels(IntPtr system, SPEAKERMODE mode, out int channels) { }
+
+	// RVA: 0xFF2F00 Offset: 0xFF2F00 VA: 0xFF2F00
+	private static extern RESULT FMOD5_System_GetVersion(IntPtr system, out uint version) { }
+
+	// RVA: 0xFF2F98 Offset: 0xFF2F98 VA: 0xFF2F98
+	private static extern RESULT FMOD5_System_GetOutputHandle(IntPtr system, out IntPtr handle) { }
+
+	// RVA: 0xFF307C Offset: 0xFF307C VA: 0xFF307C
+	private static extern RESULT FMOD5_System_GetChannelsPlaying(IntPtr system, out int channels, IntPtr zero) { }
+
+--- dump.cs line 577081 ---
+	public static void ShowRepairActive(bool active) { }
+
+	// RVA: 0xE972EC Offset: 0xE972EC VA: 0xE972EC
+	public static void RegisterEvent(UpdateManager update) { }
+
+	// RVA: 0xE967F4 Offset: 0xE967F4 VA: 0xE967F4
+	public static string GetString(TextId textId, object[] args) { }
+
+	// RVA: 0xE97540 Offset: 0xE97540 VA: 0xE97540
+	public static void ShowDesc(string desc) { }
+

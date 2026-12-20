@@ -1,0 +1,454 @@
+name: Reuse IL2CPP Inputs for Static Field Trace (run 2)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-client-cdn-provider.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install analysis tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip binutils-aarch64-linux-gnu python3
+          mkdir -p work output
+
+      - name: Reuse saved IL2CPP artifact (no APK download)
+        uses: actions/download-artifact@v4
+        with:
+          name: client-cdn-provider-trace
+          run-id: 49681922264
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: work/artifact
+
+      - name: Locate preserved inputs
+        run: |
+          set -euo pipefail
+          find work/artifact -maxdepth 4 -type f | sort > output/artifact-file-list.txt
+          cat output/artifact-file-list.txt
+          LIB="$(find work/artifact -type f -name libil2cpp.so -print -quit)"
+          DUMP="$(find work/artifact -type f -name dump.cs -print -quit)"
+          STRINGS="$(find work/artifact -type f \( -name metadata-stringliteral.json -o -name stringliteral.json \) -print -quit)"
+          META="$(find work/artifact -type f -name global-metadata.dat -print -quit)"
+          test -n "$LIB" && test -n "$DUMP" && test -n "$META"
+          cp "$LIB" work/libil2cpp.so
+          cp "$DUMP" work/dump.cs
+          cp "$META" work/global-metadata.dat
+          if [ -n "$STRINGS" ]; then cp "$STRINGS" work/metadata-stringliteral.json; fi
+
+      - name: Disassemble URL, folder, and static initialization methods
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe704 --stop-address=0xebef00 work/libil2cpp.so > output/DownloadRemoteFileList.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41400 --stop-address=0xf41880 work/libil2cpp.so > output/FolderMod_CreateFolder.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf49b74 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseConfig.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf4abd8 --stop-address=0xf4b220 work/libil2cpp.so > output/GameConfig_ParseVersionConfig.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41528 --stop-address=0xf41610 work/libil2cpp.so > output/FolderMod_Init.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41a88 --stop-address=0xf41b38 work/libil2cpp.so > output/FolderMod_GetFolder.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf41610 --stop-address=0xf41770 work/libil2cpp.so > output/FolderMod_CreateFolder_full.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf4c0d8 --stop-address=0xf4c500 work/libil2cpp.so > output/GameConfig_cctor.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xf4b220 --stop-address=0xf4b310 work/libil2cpp.so > output/GameConfig_GetVersionUrl.asm
+          aarch64-linux-gnu-readelf -SW work/libil2cpp.so > output/elf-sections.txt
+          aarch64-linux-gnu-readelf -rW work/libil2cpp.so > output/elf-relocations.txt
+          aarch64-linux-gnu-objdump -s -j .data work/libil2cpp.so > output/data-section.txt
+          aarch64-linux-gnu-objdump -s -j .rodata work/libil2cpp.so > output/rodata-section.txt || true
+          python3 - <<'PY'
+          import pathlib,json
+          dump=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
+          keys=("class GameConfig","class UpdateManager","class FolderMod","class PlatformSDK","VERSION_SHOW","CDN_LIST","CDN_URL","FolderType")
+          out=[]
+          for i,line in enumerate(dump):
+              if any(k in line for k in keys):
+                  lo=max(0,i-8); hi=min(len(dump),i+100)
+                  out.append(f"===== dump.cs {lo+1}-{hi} =====")
+                  out.extend(f"{j+1}: {dump[j]}" for j in range(lo,hi))
+          pathlib.Path("output/static-field-declarations.txt").write_text("\n".join(out))
+          if pathlib.Path("work/metadata-stringliteral.json").exists():
+              obj=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+              hits=[x for x in obj if any(k in str(x.get("value","")).lower() for k in ("update","filelist","inside","resource","cdn","version"))]
+              pathlib.Path("output/relevant-string-literals.json").write_text(json.dumps(hits,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Trace CDN callback and provider methods (correct method RVAs)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re,subprocess
+          lines=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
+          targets=("GetCDNPath(","GetUpdateCDNPath(","GetPathSuccess(","GetPathFail(","OnSDKGetUpdateCDNPathFinish(","OnSDKGetUpdateCDNPathFinish2(","OnSDKCDNResult(","SendGetUpdateCDNPath(","DownloadRemoteFileList(")
+          out=[]; seen=set()
+          for i,line in enumerate(lines):
+              if not any(t in line for t in targets): continue
+              lo=max(0,i-5); hi=min(len(lines),i+8)
+              block="\\n".join(lines[lo:hi])
+              if block not in seen:
+                  seen.add(block); out.append(f"===== dump.cs lines {lo+1}-{hi} =====\\n{block}")
+              # The RVA belongs to the method signature immediately above it; do not grab a prior method's RVA.
+              rva=None
+              for j in range(i-1,max(-1,i-5),-1):
+                  m=re.search(r"RVA: 0x([0-9a-fA-F]+)",lines[j])
+                  if m:
+                      rva=int(m.group(1),16); break
+              if rva is None: continue
+              name=re.sub(r"[^A-Za-z0-9_]+","_",line.strip())[:70]
+              path=f"output/{name}_{rva:x}.asm"
+              subprocess.run(["aarch64-linux-gnu-objdump","-d","-C",f"--start-address=0x{rva:x}",f"--stop-address=0x{rva+0x1800:x}","work/libil2cpp.so"],stdout=open(path,"w"),check=True)
+          pathlib.Path("output/cdn-callback-methods.txt").write_text("\\n\\n".join(out))
+          PY
+
+      - name: Trace JSON, Split, and URL concatenation helpers
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0x23f300c --stop-address=0x23f310c work/libil2cpp.so > output/JsonData_ToObject.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x23e7578 --stop-address=0x23e7678 work/libil2cpp.so > output/JsonData_get_Item.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x1ec297c --stop-address=0x1ec2a7c work/libil2cpp.so > output/String_Split.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x1ec86e0 --stop-address=0x1ec87e0 work/libil2cpp.so > output/String_Concat_array.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x1eb391c --stop-address=0x1eb3a1c work/libil2cpp.so > output/String_Concat_two.asm
+          grep -n -B 3 -A 3 -E 'JsonData|get_Item|Split\\(char\\[\\] separator\\)|Concat\\(string\\[\\] values\\)' work/dump.cs > output/helper-method-signatures.txt || true
+
+      - name: Resolve SDK JSON key field and URL array inputs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re
+          lines=pathlib.Path("work/dump.cs").read_text(errors="replace").splitlines()
+          out=[]
+          needles=("GetPathSuccess(JsonData cdnpath)","OnSDKGetUpdateCDNPathFinish(string json)","class GameSDKListener","class GameSDKListenerImpl")
+          for i,line in enumerate(lines):
+              if any(n in line for n in needles):
+                  lo=max(0,i-100); hi=min(len(lines),i+45)
+                  out.append(f"===== dump.cs {lo+1}-{hi} =====")
+                  out.extend(f"{j+1}: {lines[j]}" for j in range(lo,hi))
+          pathlib.Path("output/sdk-json-class-context.txt").write_text("\\n".join(out))
+          PY
+          # Capture static-data bytes containing the pointer slots referenced by GetPathSuccess.
+          aarch64-linux-gnu-objdump -s --start-address=0x3278000 --stop-address=0x3278900 work/libil2cpp.so > output/sdk-json-static-slots.txt
+          # Keep an exact, expanded trace of the string-array construction site.
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe820 --stop-address=0xebeb30 work/libil2cpp.so > output/cdn-url-array-construction.asm
+
+      - name: Resolve all SDK callback JSON keys
+        run: |
+          set -euo pipefail
+          for spec in 3254000:3254400 3265000:3265500 3267000:3267100 3285000:3285200 3287000:3287800 3289000:3289700 328b000:328b0d00; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -s --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/sdk-json-key-slots.txt
+          done
+          python3 - <<'PY'
+          import json,pathlib
+          a=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+          keys={"domainList","result","msg","code"}
+          pathlib.Path("output/sdk-json-key-string-addresses.txt").write_text("\\n".join(f"{x['value']} {x['address']}" for x in a if x.get("value") in keys))
+          PY
+      - name: Capture remaining callback key pointers
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -s --start-address=0x32a9d00 --stop-address=0x32a9e00 work/libil2cpp.so > output/sdk-json-key-slots-extra.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x3267d00 --stop-address=0x3267e00 work/libil2cpp.so >> output/sdk-json-key-slots-extra.txt
+      - name: Resolve CDN URL static string sources and JSON branch keys
+        run: |
+          set -euo pipefail
+          for page in 3252000 325b000 325e000 326d000 3270000 3298000 32ac000; do
+            end=$(printf '%x' $((0x$page+0x1000)))
+            aarch64-linux-gnu-objdump -s --start-address=0x$page --stop-address=0x$end work/libil2cpp.so > output/got-$page.txt
+          done
+          python3 - <<'PY'
+          import json,re,pathlib
+          meta=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+          strings={int(x["address"],16):x["value"] for x in meta}
+          mem={}
+          for p in pathlib.Path("output").glob("got-*.txt"):
+              for line in p.read_text(errors="replace").splitlines():
+                  parts=line.split()
+                  if len(parts)>=2 and re.fullmatch(r"[0-9a-fA-F]{7,8}",parts[0]):
+                      base=int(parts[0],16)
+                      raw=bytearray()
+                      for token in parts[1:]:
+                          if not re.fullmatch(r"[0-9a-fA-F]{8}",token): break
+                          raw.extend(bytes.fromhex(token))
+                      for i,b in enumerate(raw): mem[base+i]=b
+          slots=[0x325e740,0x326d078,0x325bb98,0x3270af0,0x3298d98,0x3252850,0x32ac330]
+          out=[]
+          for slot in slots:
+              ptr=int.from_bytes(bytes(mem.get(slot+i,0) for i in range(8)),"little")
+              out.append(f"GOT 0x{slot:x} -> 0x{ptr:x} -> {strings.get(ptr, '<not a metadata string literal>')!r}")
+          pathlib.Path("output/cdn-url-static-string-map.txt").write_text("\\n".join(out))
+          PY
+          aarch64-linux-gnu-objdump -d -C --start-address=0x18a1420 --stop-address=0x18a1710 work/libil2cpp.so > output/OnSDKGetUpdateCDNPathFinish_json-branch.asm
+      - name: Dump managed static string objects used by CDN URL builder
+        run: |
+          set -euo pipefail
+          for addr in 333cfa8 333cb80 3341c00 33428c8 33402b0; do
+            end=$(printf '%x' $((0x$addr+0x80)))
+            aarch64-linux-gnu-objdump -s --start-address=0x$addr --stop-address=0x$end work/libil2cpp.so > output/string-object-$addr.txt
+          done
+      - name: Resolve string table targets used by CDN URL builder
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -s --start-address=0x20006b70 --stop-address=0x20006bd0 work/libil2cpp.so > output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x20006b90 --stop-address=0x20006bf0 work/libil2cpp.so >> output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x2000a490 --stop-address=0x2000a510 work/libil2cpp.so >> output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x20009390 --stop-address=0x20009410 work/libil2cpp.so >> output/url-string-targets-sample.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x2000ae80 --stop-address=0x2000af00 work/libil2cpp.so >> output/url-string-targets-sample.txt
+      - name: Decode URL builder string data in IL2CPP section
+        run: |
+          set -euo pipefail
+          for spec in 200068b0:20006930 20006b70:20006c40 20009390:20009430 2000a490:2000a520 2000ae70:2000af40; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -s -j il2cpp --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/url-string-data-il2cpp.txt
+          done
+      - name: Decode static URL string pointer arrays
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objcopy --dump-section .data=work/data.bin work/libil2cpp.so
+          aarch64-linux-gnu-objcopy --dump-section il2cpp=work/il2cpp.bin work/libil2cpp.so
+          python3 - <<'PY'
+          import pathlib,struct
+          data=pathlib.Path("work/data.bin").read_bytes(); code=pathlib.Path("work/il2cpp.bin").read_bytes()
+          data_vma=0x32ae318; code_vma=0xbc2c28
+          arrays=[0x333cfa8,0x333cb80,0x3341c00,0x33428c8,0x33402b0]
+          out=[]
+          for arr in arrays:
+              out.append(f"===== pointer array 0x{arr:x} =====")
+              off=arr-data_vma
+              for i in range(16):
+                  p=struct.unpack_from("<Q",data,off+i*8)[0]
+                  q=p-code_vma
+                  if 0<=q<len(code):
+                      raw=code[q:q+100]
+                      decoded=raw.split(b"\\x00",1)[0]
+                      try: s=decoded.decode("utf-8")
+                      except: s=repr(raw[:40])
+                      out.append(f"[{i}] 0x{p:x}: {s!r} | {raw[:40].hex()}")
+                  else: out.append(f"[{i}] 0x{p:x}: outside il2cpp section")
+          pathlib.Path("output/url-static-string-decoded.txt").write_text("\\n".join(out))
+          PY
+      - name: Trace exact static-field storage behind CDN URL segments
+        run: |
+          set -euo pipefail
+          for spec in 335b6f0:335b780 333cfa8:333d0a8 333cb80:333cc80 3341c00:3341d00 33402b0:33403b0 33807e0:3380860; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -s --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/cdn-static-storage-bytes.txt
+          done
+          for slot in 325bba8 325e740 326d078 3270af0 3252850 32ac330; do
+            grep -i "^0000000000*$slot " output/elf-relocations.txt >> output/cdn-static-storage-relocations.txt || true
+          done
+          grep -n -B 4 -A 8 -E '335b6f0|333cfa8|333cb80|3341c00|33402b0|33807e0' work/elf-relocations.txt > output/cdn-static-storage-xrefs.txt || true
+      - name: Trace URL builder prologue and metadata literal targets
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe704 --stop-address=0xebe830 work/libil2cpp.so > output/DownloadRemoteFileList-prologue.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe900 --stop-address=0xebea60 work/libil2cpp.so > output/DownloadRemoteFileList-object-fields.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0x325b000 --stop-address=0x325c000 work/libil2cpp.so > output/metadata-runtime-resolver-nearby.asm || true
+          python3 - <<'PY'
+          import pathlib,struct,json
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          out=[]
+          for ptr in [0x20006b7f,0x20006b97,0x2000a4a5,0x200093a1,0x2000ae87,0x200068bf]:
+              off=ptr-0x20000000
+              out.append(f"===== mapped metadata pointer 0x{ptr:x}, candidate file offset 0x{off:x} =====")
+              for delta in [-8,-4,-2,-1,0,1,2,4,8]:
+                  p=off+delta
+                  if 0<=p<len(b):
+                      out.append(f"{delta:+}: {b[p:p+32].hex(' ')}")
+          pathlib.Path("output/metadata-pointer-byte-windows.txt").write_text("\n".join(out))
+          # Header section pairs and metadata string-literal table entries around the candidate offsets.
+          hdr=[]
+          for pos in range(8,0x100,8):
+              o,n=struct.unpack_from("<II",b,pos)
+              hdr.append(f"header+0x{pos:x}: offset=0x{o:x} size=0x{n:x}")
+          pathlib.Path("output/metadata-header-map.txt").write_text("\n".join(hdr))
+          PY
+      - name: Trace IL2CPP runtime metadata initializer and token lookup
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb5fe80 --stop-address=0xb60040 work/libil2cpp.so > output/runtime-metadata-initializer.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe704 --stop-address=0xebee90 work/libil2cpp.so > output/DownloadRemoteFileList-full.asm
+          python3 - <<'PY'
+          import pathlib,json,struct
+          meta=json.loads(pathlib.Path("work/metadata-stringliteral.json").read_text(errors="replace"))
+          out=[]
+          for idx in [0x1715,0x1717,0x1719,0x171b,0x171d,0x171f]:
+              if idx < len(meta):
+                  out.append(f"index 0x{idx:x} ({idx}): {meta[idx].get('value')!r} @ {meta[idx].get('address')}")
+          pathlib.Path("output/runtime-token-index-check.txt").write_text("\n".join(out))
+          # Extract all metadata header pairs to permit mapping usage tables.
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          hdr=[]
+          for pos in range(8,0x100,8):
+              off,size=struct.unpack_from("<II",b,pos)
+              if off <= len(b) and size <= len(b)-off:
+                  hdr.append((pos,off,size))
+          pathlib.Path("output/metadata-sections.tsv").write_text("\n".join(f"0x{p:x}\t0x{o:x}\t0x{s:x}" for p,o,s in hdr))
+          PY
+          grep -n -B 3 -A 8 -E '0x325BBA8|0x3270AF0|0x3252850|0x335B6F0' output/static-field-declarations.txt > output/url-static-owner-candidates.txt || true
+      - name: Trace metadata usage token resolver and lookup tables
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa69400 --stop-address=0xa69780 work/libil2cpp.so > output/metadata-token-resolver.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa5f700 --stop-address=0xa5fd00 work/libil2cpp.so > output/metadata-usage-init.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa6d300 --stop-address=0xa6d520 work/libil2cpp.so > output/metadata-usage-helper.asm
+          grep -n -B 3 -A 6 -E 'MetadataUsage|metadataUsage|RuntimeMetadata|InitializeRuntime' work/dump.cs > output/metadata-usage-dump-context.txt || true
+          python3 - <<'PY'
+          import pathlib,struct
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          out=[]
+          for pos in range(8,0x180,8):
+              off,size=struct.unpack_from("<II",b,pos)
+              if off <= len(b) and size <= len(b)-off:
+                  out.append(f"header+0x{pos:x}: off=0x{off:x} size=0x{size:x}")
+          pathlib.Path("output/metadata-header-full.txt").write_text("\n".join(out))
+          # Show encoded static metadata values alongside their low 16-bit indexes.
+          data=pathlib.Path("work/libil2cpp.so").read_bytes()
+          # .data file offset is 0x329e318, VMA 0x32ae318.
+          base_off=0x329e318
+          for addr in [0x335b6f0,0x335b6f8,0x335b700,0x335b708]:
+              off=base_off+(addr-0x32ae318)
+              v=struct.unpack_from("<Q",data,off)[0]
+              out.append(f"data 0x{addr:x}: 0x{v:016x}, tag=0x{v>>16:04x}, low_index=0x{v&0xffff:04x}")
+          pathlib.Path("output/metadata-token-values.txt").write_text("\n".join(out[-4:]))
+          PY
+      - name: Disassemble metadata runtime resolver target and usage table
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61280 --stop-address=0xa61680 work/libil2cpp.so > output/runtime-metadata-init-target.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa5fce0 --stop-address=0xa60020 work/libil2cpp.so > output/runtime-metadata-field-resolver.asm
+          python3 - <<'PY'
+          import pathlib,struct
+          b=pathlib.Path("work/global-metadata.dat").read_bytes()
+          out=[]
+          for start,end in [(0x8a4c8c,0x8a5ef8),(0x843f80,0x844760),(0x87fed8,0x89c2e4)]:
+              out.append(f"===== metadata range 0x{start:x}-0x{end:x} =====")
+              for off in range(start,min(end,start+0x200),8):
+                  if off+8<=len(b):
+                      a,z=struct.unpack_from("<II",b,off)
+                      out.append(f"{off:08x}: {a:08x} {z:08x}")
+          pathlib.Path("output/metadata-usage-table-samples.txt").write_text("\n".join(out))
+          PY
+      - name: Trace metadata usage switch cases and string literal resolver
+        run: |
+          set -euo pipefail
+          for spec in a6197c:a61b00 a61c78:a61e00 b49978:b49b00; do
+            start=${spec%%:*}; end=${spec##*:}
+            aarch64-linux-gnu-objdump -d -C --start-address=0x$start --stop-address=0x$end work/libil2cpp.so >> output/metadata-usage-resolver-cases.asm
+          done
+          aarch64-linux-gnu-objdump -s --start-address=0x291d0f0 --stop-address=0x291d130 work/libil2cpp.so > output/metadata-usage-switch-table.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x325bba0 --stop-address=0x325bbd0 work/libil2cpp.so > output/cdn-static-got-neighbor.txt
+      - name: Trace metadata usage pair resolver
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa640e0 --stop-address=0xa64480 work/libil2cpp.so > output/metadata-usage-pair-resolver.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61584 --stop-address=0xa6197c work/libil2cpp.so > output/metadata-usage-kind-dispatch.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa694e8 --stop-address=0xa69510 work/libil2cpp.so > output/runtime-metadata-init-thunk.asm
+          grep -n -B 3 -A 8 -E '0xC0011715|0x8B8A|325BBA8|3270AF0|3252850' output/*.txt > output/cdn-metadata-token-crossrefs.txt || true
+      - name: Dump the actually referenced CDN URL static slot
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -s --start-address=0x3380650 --stop-address=0x33806d0 work/libil2cpp.so > output/cdn-url-actual-static-storage.txt
+          aarch64-linux-gnu-objdump -s --start-address=0x335b6e0 --stop-address=0x335b710 work/libil2cpp.so > output/cdn-url-adjacent-unused-storage.txt
+          grep -i -E '^000000000325bb98|^000000000325bba8' output/elf-relocations.txt > output/cdn-url-actual-vs-adjacent-relocations.txt || true
+          aarch64-linux-gnu-objdump -d -C --start-address=0xebe7e0 --stop-address=0xebea70 work/libil2cpp.so > output/cdn-url-six-segment-exact-loads.asm
+      - name: Decode actual URL builder object string pointer arrays
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objcopy --dump-section .data=work/data.bin work/libil2cpp.so
+          aarch64-linux-gnu-objcopy --dump-section il2cpp=work/il2cpp.bin work/libil2cpp.so
+          python3 - <<'PY'
+          import pathlib,struct
+          data=pathlib.Path("work/data.bin").read_bytes()
+          code=pathlib.Path("work/il2cpp.bin").read_bytes()
+          data_vma=0x32ae318
+          code_vma=0xbc2c28
+          out=[]
+          for base in [0x3341c00,0x33402b0]:
+              out.append(f"===== pointer array 0x{base:x} =====")
+              off=base-data_vma
+              for i in range(24):
+                  p=struct.unpack_from("<Q",data,off+i*8)[0]
+                  q=p-code_vma
+                  if 0<=q<len(code):
+                      raw=code[q:q+256].split(b"\\x00",1)[0]
+                      try: val=raw.decode("utf-8")
+                      except UnicodeDecodeError: val=raw.decode("utf-8","replace")
+                      out.append(f"[{i}] ptr=0x{p:x} value={val!r}")
+                  else:
+                      out.append(f"[{i}] ptr=0x{p:x} outside il2cpp VMA")
+          pathlib.Path("output/cdn-url-object-string-values.txt").write_text("\\n".join(out))
+          PY
+      - name: Trace object-field metadata tokens for CDN URL segments
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61c78 --stop-address=0xa62100 work/libil2cpp.so > output/cdn-url-object-token-resolver.asm
+          aarch64-linux-gnu-objdump -s --start-address=0x3341c00 --stop-address=0x3341d00 work/libil2cpp.so > output/cdn-url-object-token-array-a.asm
+          aarch64-linux-gnu-objdump -s --start-address=0x33402b0 --stop-address=0x33403b0 work/libil2cpp.so > output/cdn-url-object-token-array-b.asm
+          python3 - <<'PY'
+          import pathlib,struct
+          p=pathlib.Path("work/data.bin")
+          if not p.exists():
+              raise SystemExit("missing extracted data section")
+          b=p.read_bytes(); base=0x32ae318
+          for name,addr in [("A",0x3341c00),("B",0x33402b0)]:
+              off=addr-base
+              print(name)
+              for i in range(8):
+                  v=struct.unpack_from("<Q",b,off+i*8)[0]
+                  kind=(v>>29)&7; idx=(v>>1)&0x0fffffff
+                  print(f"{i}: token=0x{v:08x} kind={kind} index=0x{idx:x}")
+          PY
+      - name: Trace kind-8 metadata resolver and usage table
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb128e0 --stop-address=0xb13200 work/libil2cpp.so > output/cdn-url-kind8-resolver.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa612f0 --stop-address=0xa61f00 work/libil2cpp.so > output/cdn-url-metadata-dispatch-full.asm
+          aarch64-linux-gnu-objdump -s --start-address=0x291d0f0 --stop-address=0x291d180 work/libil2cpp.so > output/cdn-url-metadata-dispatch-jumptable.txt
+          grep -n -i -E 'a4a5|93a1|usage|metadata' output/metadata-usage-init.asm output/metadata-usage-helper.asm output/metadata-header-full.txt > output/cdn-url-metadata-usage-crossrefs.txt || true
+          python3 - <<'PY'
+          import pathlib,struct
+          p=pathlib.Path("work/global-metadata.dat")
+          b=p.read_bytes()
+          print("metadata bytes",len(b))
+          # print metadata header words to aid resolving usage list offsets
+          for off in range(0,0x110,4):
+              if off+4<=len(b):
+                  v=struct.unpack_from("<I",b,off)[0]
+                  print(f"{off:#06x}: {v:#010x}")
+          PY
+      - name: Find all code references to CDN metadata token arrays
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C work/libil2cpp.so > output/full-disassembly-for-cdn-xrefs.asm
+          grep -n -E '3341c00|33402b0|3341c0|33402b' output/full-disassembly-for-cdn-xrefs.asm > output/cdn-url-token-array-xrefs.txt || true
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb128e0 --stop-address=0xb12b20 work/libil2cpp.so > output/cdn-url-kind8-cache-miss-path.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61edc --stop-address=0xa62380 work/libil2cpp.so > output/cdn-url-metadata-index-resolution.asm
+          grep -n -E 'A4A5|93A1|a4a5|93a1' output/*.txt output/*.asm > output/cdn-url-token-literal-xrefs.txt || true
+      - name: Trace kind-8 metadata object construction
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa62054 --stop-address=0xa62680 work/libil2cpp.so > output/cdn-url-kind8-object-construction.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb11fc8 --stop-address=0xb12380 work/libil2cpp.so > output/cdn-url-kind8-cache-and-miss.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb603f0 --stop-address=0xb60800 work/libil2cpp.so > output/cdn-url-metadata-object-helper.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa61edc --stop-address=0xa62054 work/libil2cpp.so > output/cdn-url-kind-dispatch-entry.asm
+          grep -n -E 'b11fc8|a62054|b603f0|a61c78' output/*.asm > output/cdn-url-kind8-call-crossrefs.txt || true
+      - name: Trace allocator and metadata field conversion helpers
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb508bc --stop-address=0xb50a20 work/libil2cpp.so > output/cdn-url-object-allocator.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa60b60 --stop-address=0xa60f20 work/libil2cpp.so > output/cdn-url-object-field-conversion.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xa58c6c --stop-address=0xa58e20 work/libil2cpp.so > output/cdn-url-object-reference-conversion.asm
+          aarch64-linux-gnu-objdump -d -C --start-address=0xb120f4 --stop-address=0xb12160 work/libil2cpp.so > output/cdn-url-kind8-record-indexing.asm
+          grep -n -E '0xA4A5|0x93A1|a4a5|93a1|b508bc|a60b60' output/*.txt output/*.asm > output/cdn-url-object-conversion-crossrefs.txt || true
+      - name: Upload static-field trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-static-field-trace
+          path: output/*
+          retention-days: 30

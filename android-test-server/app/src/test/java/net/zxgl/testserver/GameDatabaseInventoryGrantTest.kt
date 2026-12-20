@@ -1,0 +1,207 @@
+package net.zxgl.testserver
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class GameDatabaseInventoryGrantTest {
+    private lateinit var context: Context
+    private lateinit var database: GameDatabase
+
+    @Before fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("zx_test_server.db")
+        database = GameDatabase(context)
+    }
+
+    @After fun tearDown() {
+        database.close()
+        context.deleteDatabase("zx_test_server.db")
+    }
+
+    private fun createRole(name: String): Long {
+        val db = database.writableDatabase
+        db.execSQL(
+            "INSERT INTO accounts(client_uid, created_at, last_login_at) VALUES(?, 1, 1)",
+            arrayOf("test-$name")
+        )
+        val accountId = db.rawQuery(
+            "SELECT account_id FROM accounts WHERE client_uid = ? LIMIT 1",
+            arrayOf("test-$name")
+        ).use {
+            check(it.moveToFirst()) { "test account was not inserted" }
+            it.getLong(0)
+        }
+        db.execSQL(
+            """INSERT INTO roles(account_id, server_id, role_name, character_sn, profession, created_at, updated_at)
+               VALUES(?, 1, ?, 1001, 1001, 1, 1)""",
+            arrayOf(accountId, name)
+        )
+        return db.rawQuery(
+            "SELECT role_id FROM roles WHERE account_id = ? AND role_name = ? LIMIT 1",
+            arrayOf(accountId.toString(), name)
+        ).use {
+            check(it.moveToFirst()) { "test role was not inserted" }
+            it.getLong(0)
+        }
+    }
+
+    private fun inventoryCount(roleId: Long): Int =
+        database.readableDatabase.rawQuery(
+            "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) }
+
+    @Test fun repeatedGrantKeyDoesNotDuplicateInventoryAndRejectsOtherRole() {
+        val owner = createRole("owner")
+        val other = createRole("other")
+
+        val first = database.addInventoryItems(owner, 203479, 7, 0, 5, grantKey = "monster-drop:77")
+        assertNotNull(first)
+        assertEquals(7, inventoryCount(owner))
+        assertEquals(2, first!!.size)
+
+        assertEquals(emptyList<GameDatabase.InventoryChange>(),
+            database.addInventoryItems(owner, 203479, 7, 0, 5, grantKey = "monster-drop:77"))
+        assertEquals(7, inventoryCount(owner))
+        assertNull(database.addInventoryItems(other, 203479, 7, 0, 5, grantKey = "monster-drop:77"))
+        assertEquals(0, inventoryCount(other))
+    }
+
+    @Test fun failedInventoryWriteRollsBackGrantReservation() {
+        val owner = createRole("owner")
+        assertNull(database.addInventoryItems(999999L, 203479, 1, 0, 5, grantKey = "monster-drop:88"))
+
+        val reservationCount = database.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM inventory_grants WHERE grant_key = ?",
+            arrayOf("monster-drop:88")
+        ).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(0, reservationCount)
+
+        assertNotNull(database.addInventoryItems(owner, 203479, 1, 0, 5, grantKey = "monster-drop:88"))
+        assertEquals(1, inventoryCount(owner))
+    }
+
+    @Test fun freshDatabaseCreatesGrantTable() {
+        database.writableDatabase.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'inventory_grants'",
+            null
+        ).use { assertTrue(it.moveToFirst()) }
+    }
+
+    @Test fun version20DatabaseMigratesGrantTableWithoutDroppingExistingData() {
+        database.close()
+        context.deleteDatabase("zx_test_server.db")
+        val legacy = SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("zx_test_server.db"), null)
+        legacy.execSQL("CREATE TABLE migration_sentinel(value TEXT NOT NULL)")
+        legacy.execSQL("CREATE TABLE roles(role_id INTEGER PRIMARY KEY)")
+        legacy.execSQL("INSERT INTO roles(role_id) VALUES(7)")
+        legacy.execSQL("""CREATE TABLE role_quest(role_id INTEGER PRIMARY KEY, quest_sn INTEGER NOT NULL, quest_state INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0, accept_time INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE)""")
+        legacy.execSQL("INSERT INTO role_quest VALUES(7,10001,2,9,1000,2000)")
+        legacy.execSQL("INSERT INTO migration_sentinel(value) VALUES('preserve-me')")
+        legacy.version = 20
+        legacy.close()
+
+        database = GameDatabase(context)
+        val upgraded = database.writableDatabase
+        upgraded.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'inventory_grants'",
+            null
+        ).use { assertTrue(it.moveToFirst()) }
+        upgraded.rawQuery("SELECT value FROM migration_sentinel", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals("preserve-me", it.getString(0))
+        }
+        upgraded.rawQuery("SELECT quest_sn, progress FROM role_quest WHERE role_id=7", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(10001, it.getInt(0))
+            assertEquals(9, it.getInt(1))
+        }
+
+        assertEquals(22, upgraded.version)
+    }
+
+
+    @Test fun maximumSharedDropLedgerPersistsBeyondLegacy256KbLimit() {
+        val ledger = SharedDropLedger.decode(null)
+        repeat(5_000) { index ->
+            val id = index + 1L
+            assertNotNull(ledger.create(
+                requestedId = id, sceneSn = 301, spawnSn = 30102018L,
+                itemSn = 203479, itemCount = 1, killerRoleId = 10L,
+                teamId = 77L, pickFlag = PartyLedger.PICK_FLAG_ROUND_ROBIN,
+                eligibleRoleIds = listOf(10L, 11L, 12L, 13L, 14L),
+                createdAtMs = 1_700_000_000_000L + id,
+                assignedRoleId = 10L, itemQuality = 3, overlap = 999
+            ))
+        }
+        val encoded = ledger.encode()
+        assertTrue("fixture must exceed the old 256 KB server_data limit", encoded.length > 256_000)
+        assertTrue("fixture must remain below the bounded 4 MB storage limit", encoded.length < 4_000_000)
+        assertTrue(database.saveServerData("shared_drops", encoded))
+        assertEquals(encoded, database.loadServerData("shared_drops"))
+        assertEquals(5_000, SharedDropLedger.decode(database.loadServerData("shared_drops")).all().size)
+    }
+
+    @Test fun saveServerDataBatchRollsBackAllRowsWhenSecondWriteFails() {
+        database.saveServerData("shared_drops", "old-drop-state")
+        database.saveServerData("parties", "old-party-state")
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_party_ledger BEFORE INSERT ON server_data
+               WHEN NEW.data_key = 'parties'
+               BEGIN SELECT RAISE(ABORT, 'forced party persistence failure'); END"""
+        )
+
+        assertFalse(database.saveServerDataBatch(linkedMapOf(
+            "shared_drops" to "new-drop-state",
+            "parties" to "new-party-state"
+        )))
+        assertEquals("old-drop-state", database.loadServerData("shared_drops"))
+        assertEquals("old-party-state", database.loadServerData("parties"))
+    }
+
+    @Test fun processRestartAfterInventoryCommitRecoversWithoutDuplicateGrant() {
+        val owner = createRole("restart-owner")
+        val ledger = SharedDropLedger.decode(null)
+        ledger.create(
+            requestedId = 77L, sceneSn = 301, spawnSn = 1001L,
+            itemSn = 203479, itemCount = 3, killerRoleId = owner,
+            teamId = 0L, pickFlag = PartyLedger.PICK_FLAG_FREE,
+            eligibleRoleIds = listOf(owner), createdAtMs = 100L,
+            assignedRoleId = owner, overlap = 5
+        )
+        assertTrue(database.saveServerData("shared_drops", ledger.encode()))
+
+        // Simulate process death after the bag transaction commits but before
+        // SharedDropLedger.markGranted() is persisted.
+        assertNotNull(database.addInventoryItems(
+            owner, 203479, 3, 0, 5,
+            grantKey = SharedDropLedger.inventoryGrantKey(77L)
+        ))
+        assertEquals(3, inventoryCount(owner))
+        database.close()
+
+        // New database/ledger instances model a fresh server process.
+        database = GameDatabase(context)
+        val recovered = SharedDropLedger.decode(database.loadServerData("shared_drops"))
+        assertFalse(recovered.get(77L)!!.granted)
+        assertEquals(emptyList<GameDatabase.InventoryChange>(), database.addInventoryItems(
+            owner, 203479, 3, 0, 5,
+            grantKey = SharedDropLedger.inventoryGrantKey(77L)
+        ))
+        assertEquals(3, inventoryCount(owner))
+
+        recovered.markGranted(77L)
+        assertTrue(database.saveServerData("shared_drops", recovered.encode()))
+        assertTrue(SharedDropLedger.decode(database.loadServerData("shared_drops")).get(77L)!!.granted)
+    }
+}

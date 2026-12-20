@@ -1,0 +1,66 @@
+name: Analyze Original Client Server Config
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/analyze-server-config.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  config-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip zip python3 llvm
+      - name: Download and extract original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("APK not found")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              with zipfile.ZipFile("work/client.apk") as apk:
+                  so=[n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so")]
+                  if not so: raise SystemExit("arm64 libil2cpp.so not found")
+                  open("work/libil2cpp.so","wb").write(apk.read(so[0]))
+                  print("Extracted",so[0])
+          PY
+      - name: Disassemble config and server API builders
+        run: |
+          set -e
+          llvm-objdump -d --demangle --start-address=0xF49B74 --stop-address=0xF4C120 work/libil2cpp.so > output/gameconfig-disassembly.txt
+          llvm-objdump -d --demangle --start-address=0xE79200 --stop-address=0xE79DCC work/libil2cpp.so > output/serverdata-disassembly.txt
+          llvm-objdump -d --demangle --start-address=0xE7A7C4 --stop-address=0xE7AB70 work/libil2cpp.so > output/server-selection-disassembly.txt
+          llvm-objdump -h work/libil2cpp.so > output/elf-sections.txt
+      - name: Upload private config analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-server-config
+          path: |
+            output/gameconfig-disassembly.txt
+            output/serverdata-disassembly.txt
+            output/server-selection-disassembly.txt
+            output/elf-sections.txt
+          retention-days: 7

@@ -1,0 +1,34 @@
+package net.zxgl.testserver
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ItemRecoveryCatalogTest {
+    @Test fun parsesFullSourceItemRules() {
+        val rows = ItemRecoveryCatalog.parse(
+            "itemSn\toverlap\trecoverKey\trecoverValue\tquality\n" +
+                "203479\t999\t1103\t1\t0\n" +
+                "203480\t20\t1103\t0\t3\n" +
+                "203481\t1\t1103\t0\t0\n" +
+                "invalid\t5\t1103\t5\t2\n"
+        )
+        assertEquals(ItemRecoveryConfig(999, 1103, 1L, 0), rows[203479])
+        assertEquals(ItemRecoveryConfig(20, 1103, 0L, 3), rows[203480])
+        assertEquals(ItemRecoveryConfig(1, 1103, 0L, 0), rows[203481])
+        assertEquals(3, rows.size)
+    }
+
+    @Test fun sourceSalePriceUsesRecoverValueThenQualityFallback() {
+        val rows = ItemRecoveryCatalog.parse(
+            "itemSn\toverlap\trecoverKey\trecoverValue\tquality\n" +
+                "203479\t999\t1103\t7\t1\n" +
+                "203480\t20\t1103\t0\t3\n" +
+                "203481\t1\t1103\t0\t0\n"
+        )
+        assertEquals(7L, rows.getValue(203479).recoverValue)
+        assertEquals(3L, rows.getValue(203480).quality.toLong())
+        assertEquals(1L, rows.getValue(203481).quality.coerceAtLeast(1).toLong())
+        assertTrue(rows.getValue(203480).overlap == 20)
+    }
+}
