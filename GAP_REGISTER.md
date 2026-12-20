@@ -1176,3 +1176,12 @@
 - CI run `50618373816` success：协议契约回归、Web注册回归、完整单元测试、Debug APK构建及上传全部成功。
 - 签名APK run `50618373789` success：签名构建与release资产发布成功。发布资产：`testserver-v0.5.39`，APK SHA-256 `83c6514d8d2afcfa5bcadf6c8beb82d356f7c52c6c256f4582a2860869326f41`。
 - 重要边界：构建通过和资源存在不等于客户端兑换端到端验证。普通奖励物品仍须验证ItemRecovery/ShopGoods中是否有可靠叠加上限；缺失时resolveGrants拒绝发奖。8个兑换配置行引用不存在的AwardFix组，查询已过滤，执行也会拒绝。非零GiftSn直购档位仍因缺少支付凭证验证而拒绝。活动Sn映射及客户端DAward兼容性仍待真实客户端联调。
+
+
+## 2026-12-20：生产配置提取及 ItemExchange 奖励覆盖率审计
+
+- 重新读取用户上传的源码 ZIP 中 Debug canonical 配置：`conf_ProduceItem.tsv` 为2072条（SHA-256 `f486106060bbaf071197dcfa7993c71f86959f982ecb2c2d35ee190ffd649158`）；Release副本只有816条，不能用作完整运行时资源。
+- 已在本地生成两份生产资源候选：`conf_ProduceItem.tsv.gz.b64`（2072条、zopfli gzip/base64 19008字符）及 `produce_products.tsv.gz.b64`（1828条、3544字符）。产物键来自配方引用的awardSn；逐项从canonical `conf_Item.tsv` 读取overlapNum列17与itemQuality列13，1828个引用全部存在且overlap>0、quality>=0。当前这两份候选尚未上传仓库，30040仍不能宣称资源加载闭环。
+- 新审计ItemExchange奖励组：以737条兑换配置和193条直购配置引用的AwardFix组为范围，筛选奖励行共777条，139个唯一非货币奖励SN。与当前完整`items.tsv`（2991行）匹配仅3个（203310、203322、203324）；与canonical ShopGoods itemSn合并后也仅4个（另有203160）。其余135个唯一奖励SN目前没有可验证的ItemRecovery/ShopGoods叠加配置。
+- 这意味着当前`ItemExchangeCatalog.resolveGrants`对大部分含普通物品的奖励组会返回null并拒绝领取；这是安全拒绝，不能为了“提高成功率”给这些物品臆造999叠加上限。即使AwardFix组存在，不能据此认定奖励可交付。
+- 下一步应追踪这些135个奖励SN的客户端物品定义来源（例如完整物品/装备/外观/功能物品配置映射），确认其背包类型、品质、叠加规则及GiveItem语义后，再补充严格投影和测试；未证实前继续拒绝发奖。生产两份资源待上传并完成对应CI后，才可重新评估30040。
