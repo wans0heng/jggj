@@ -234,6 +234,7 @@ class GameTcpProtocolServer(
         private const val CS_EQUIPMENT_RANDOM_INIT = 37428
         private const val CS_EQUIPMENT_RANDOM_REROLL = 37429
         private const val CS_EQUIPMENT_RANDOM_CONFIRM = 37431
+        private const val CS_EQUIPMENT_INHERIT = 37433
         private const val CS_GET_ALL_REFINE_HISTORY = 37406
         private const val SC_GET_ALL_REFINE_HISTORY = 37407
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
@@ -1565,6 +1566,52 @@ class GameTcpProtocolServer(
                                 int32(2, if (success) 0 else 1)
                             })
                             ServerLog.add(context, "确认装备随机属性：roleId=" + roleId + " itemId=" + itemId + " save=" + save + " success=" + success)
+                        }
+                        CS_EQUIPMENT_INHERIT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("装备继承前尚未登录角色")
+                            val destinationItemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val sourceItemId = Proto.readVarintField(payload, 2) ?: 0L
+                            val element = (Proto.readVarintField(payload, 3) ?: 0L) != 0L
+                            val equipment = database.listEquipment(roleId)
+                            val destination = equipment.firstOrNull { it.itemId == destinationItemId }
+                            val source = equipment.firstOrNull { it.itemId == sourceItemId }
+                            val growState = database.loadRoleData(roleId, "equip_grow")
+                            val sourceRefine = if (source != null) {
+                                EquipmentRefineHistory.refineLevel(growState, source.slotId)
+                                    .takeIf { it > 0 } ?: source.refineLevel
+                            } else 0
+                            val cost = EquipmentInheritanceCatalog.resolve(sourceRefine)
+                            val beforeMaterials = if (cost != null) database.listInventory(roleId)
+                                .filter { it.itemSn == cost.materialSn && it.bagType == 1 && it.pageId == 0 } else emptyList()
+                            val result = if (destination != null && source != null &&
+                                destinationItemId != sourceItemId && sourceRefine >= EquipmentInheritanceCatalog.minimumRefineLevel &&
+                                cost != null) {
+                                database.inheritEquipmentGrowth(
+                                    roleId, destinationItemId, sourceItemId,
+                                    cost.materialSn, cost.materialCount, cost.copper
+                                )
+                            } else null
+                            if (result != null) {
+                                val afterById = database.listInventory(roleId).associateBy { it.itemId }
+                                beforeMaterials.forEach { old ->
+                                    val after = afterById[old.itemId]
+                                    if (after == null || after.count != old.count) {
+                                        val updated = after ?: old.copy(count = 0)
+                                        send(output, SC_ITEM_CHANGE, scItemChange(
+                                            GameDatabase.InventoryChange(updated, isNew = false, isDeleted = after == null), from = 1
+                                        ))
+                                    }
+                                }
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, result.copperBalance))
+                                send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, listOf(result.destinationPosition)))
+                            }
+                            // The source handler does not yet have an element-level ledger; element=true
+                            // is accepted but does not charge or fabricate an element transfer.
+                            send(output, 37434, ByteArray(0))
+                            ServerLog.add(context,
+                                "装备继承：roleId=" + roleId + " destination=" + destinationItemId +
+                                    " source=" + sourceItemId + " element=" + element +
+                                    " sourceRefine=" + sourceRefine + " success=" + (result != null))
                         }
                         CS_EQUIPMENT_INLAY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("镶嵌宝石前尚未登录角色")
