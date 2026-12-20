@@ -1206,7 +1206,7 @@ class GameTcpProtocolServer(
                                 currentXp = savedProgress?.xp ?: database.getCurrency(role.id, 1104).toFloat()
                                 val loginEquipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(role.id))
                                 maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (loginEquipmentBonus[10] ?: 0f)
-                                maxMp = 120f
+                                maxMp = 120f + (loginEquipmentBonus[710] ?: 0f)
                                 currentHp = savedProgress?.hp?.coerceIn(0f, maxHp) ?: maxHp
                                 currentMp = savedProgress?.mp?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
@@ -1417,7 +1417,9 @@ class GameTcpProtocolServer(
                                 val bonus = EquipmentAttributeCatalog.bonus(context, equippedNow)
                                 synchronized(stateLock) {
                                     maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (bonus[10] ?: 0f)
+                                    maxMp = 120f + (bonus[710] ?: 0f)
                                     currentHp = minOf(currentHp, maxHp)
+                                    currentMp = minOf(currentMp, maxMp)
                                 }
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
@@ -1451,7 +1453,9 @@ class GameTcpProtocolServer(
                                     val bonus = EquipmentAttributeCatalog.bonus(context, equipment)
                                     synchronized(stateLock) {
                                         maxHp = 150f + maxOf(0, currentLevel - 1) * 30f + (bonus[10] ?: 0f)
+                                        maxMp = 120f + (bonus[710] ?: 0f)
                                         currentHp = minOf(currentHp, maxHp)
+                                        currentMp = minOf(currentMp, maxMp)
                                     }
                                     send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
                                     send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
