@@ -1094,3 +1094,17 @@
 - 根目录/Debug的`conf_Item.tsv`一致，SHA-256 `f324237ffa2bf60c857eaa67dc17ca42b0f08b087368f1f5d86b34094aed3cbc`。2072条配方引用1828个唯一awardSn，均能在conf_Item找到；投影后的1828条产物配置均有正叠加上限和非负品质值，叠加值为1的1478条、9999的350条。
 - 当前APK assets树仍缺少`data/conf_ProduceItem.tsv.gz.b64`与`data/produce_products.tsv.gz.b64`。30040 handler已经存在并调用这两个Catalog，但此前缺资源时会让资产读取异常冒泡。本轮修复为配置缺失/损坏时拒绝本次生产并记录原因，不再因Catalog异常中断TCP会话；不添加不完整回退。
 - 30040主处理仍待两个真实资源进入APK并通过构建验证后，才能视为资源加载闭环。40301/40303/40371/40373处理器仍未实现；活动分组映射未证实，继续保持不猜测。
+
+
+## 2026-12-20 新上传源码.zip复核：ItemExchange真实C#实现与Kotlin迁移缺口
+
+- 本轮重新从用户上传的`/mnt/data/源码.zip`读取原始文件；归档SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`，7044 entries、6730 files、314 directories，CRC错误0、重复路径0。
+- 本轮实际读取 `源码/ZxGame/ItemExchange.cs`、`Shop.cs` 及canonical根目录配置，而非沿用旧摘要。原始C#文件已经包含40301/40303/40371/40373的业务处理实现（源码注释批次92/132/133）；这只证明C#参考实现存在，不代表Kotlin已经移植。当前Kotlin `GameTcpProtocolServer.kt` 仍无这四个handler。
+- 真实协议字段（由ItemExchange.cs注释及构包代码记录）：40301请求field1=activitySn，40302回field1=activitySn、重复field2为{1=配置sn,2=已兑次数}；40303请求field1=activitySn、field2=exchangeSn、field3=exchangeNum，40304回field1=activitySn、field2=兑换sn/累计次数KV、field3=DAward；40371请求field1=actSn、field2=index，40372回field1=actSn、field2=index、field3=已购次数、field4=DAward；40373请求field1=actSn，40374回field1=actSn、重复field2为{1=index,2=已购次数}。
+- canonical配置重新计数：`conf_ItemExchangeAward.tsv` 737条数据、`conf_DayDirectBuy.tsv` 193条数据、`conf_AwardFix.tsv` 9299条数据、`conf_ActivityLimit.tsv` 1条数据（另有表头）。因此C#文件头部所写“ActivityLimit 0行”与当前归档实际不一致，应以当前文件内容为准。
+- 兑换配置有27个exchangeGroup；唯一ActivityLimit.gameGroupSn为5409001，与这27个group均不匹配。不能将请求activitySn映射到兑换group作猜测。兑换配置中28条记录的awardSn缺失AwardFix.groupId，共8个唯一awardSn：2013032(3行)、2025001(1)、2030151(7)、2030153(3)、2030157(3)、2031111(3)、2031351(7)、2031361(1)。兑换扣材料前必须拒绝这些缺奖励配置的行。
+- 直购配置引用181个唯一awardSn，全部能在AwardFix.groupId找到；可作为Catalog完整性测试基线。
+- C#实现本身存在需要在Kotlin迁移时修正的事务风险：40303先持久化增加兑换次数，再逐项扣材料并调用发奖，若扣款或奖励发放失败会留下错误次数/部分扣款；40371先读旧次数、发奖，再写次数，跨连接并发可能超限重复领取。Kotlin应在一个SQLite事务内完成限次校验、材料扣除、奖励入账与次数更新，并对写入失败做回滚测试，不能照搬该顺序。
+- C#私服实现将个人直购GiftSn作为充值商品ID但没有支付通道，当前代码选择不扣款而按limitNum发奖励。Kotlin不得将此行为伪装成真实支付成功；需要显式服务端策略开关/禁用策略，并在协议响应和文档中清晰说明。
+- 原始C#实现的活动SN直接按请求值匹配exchangeGroup是临时私服口径，不是由ActivityLimit数据证实的客户端活动映射。活动映射仍为开放缺口。
+- 本轮仅更新缺口登记；没有把C#实现误报为Kotlin完成，也没有把源码ZIP、数据库/WAL/SHM、日志或PFX上传仓库。
