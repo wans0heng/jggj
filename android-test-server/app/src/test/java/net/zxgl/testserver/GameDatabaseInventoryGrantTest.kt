@@ -320,4 +320,87 @@ class GameDatabaseInventoryGrantTest {
         assertTrue(database.saveServerData("shared_drops", recovered.encode()))
         assertTrue(SharedDropLedger.decode(database.loadServerData("shared_drops")).get(77L)!!.granted)
     }
+
+    @Test fun shopPurchaseAtomicallyDebitsCurrencyGrantsItemsAndPersistsLimit() {
+        val role = createRole("shop-purchase-success")
+        database.setCurrency(role, 1103, 500L)
+
+        val result = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88001, count = 2,
+            currencyKey = 1103, unitPrice = 30,
+            itemSn = 203479, itemCount = 4, overlap = 99,
+            itemQuality = 0, biggestNumber = 5
+        )
+
+        assertEquals(0, result.resultCode)
+        assertEquals(440L, database.getCurrency(role, 1103))
+        assertEquals(4, itemCount(role, 203479))
+        assertEquals(2, result.boughtCount)
+        assertNotNull(result.inventoryChange)
+        assertEquals(2, database.getShopBought(role)[88001])
+    }
+
+    @Test fun shopPurchaseRejectsInsufficientFundsWithoutChangingInventoryOrLimit() {
+        val role = createRole("shop-purchase-insufficient")
+        database.setCurrency(role, 1103, 20L)
+
+        val result = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88002, count = 1,
+            currencyKey = 1103, unitPrice = 30,
+            itemSn = 203479, itemCount = 1, overlap = 99,
+            itemQuality = 0, biggestNumber = 5
+        )
+
+        assertEquals(2, result.resultCode)
+        assertEquals(20L, database.getCurrency(role, 1103))
+        assertEquals(0, itemCount(role, 203479))
+        assertNull(database.getShopBought(role)[88002])
+    }
+
+    @Test fun shopPurchaseRejectsStackAndDailyLimitOverflowWithoutCharging() {
+        val role = createRole("shop-purchase-overflow")
+        database.setCurrency(role, 1103, 500L)
+        assertNotNull(database.addInventoryItems(role, 203479, 8, 0, 10))
+
+        val stackOverflow = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88003, count = 1,
+            currencyKey = 1103, unitPrice = 10,
+            itemSn = 203479, itemCount = 3, overlap = 10,
+            itemQuality = 0, biggestNumber = 5
+        )
+        assertEquals(3, stackOverflow.resultCode)
+        assertEquals(500L, database.getCurrency(role, 1103))
+        assertEquals(8, itemCount(role, 203479))
+
+        val dailyLimit = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88004, count = 3,
+            currencyKey = 1103, unitPrice = 10,
+            itemSn = 203480, itemCount = 3, overlap = 99,
+            itemQuality = 0, biggestNumber = 2
+        )
+        assertEquals(3, dailyLimit.resultCode)
+        assertEquals(500L, database.getCurrency(role, 1103))
+        assertEquals(0, itemCount(role, 203480))
+    }
+
+    @Test fun shopPurchaseRollsBackCurrencyAndInventoryIfLimitLedgerWriteFails() {
+        val role = createRole("shop-purchase-rollback")
+        database.setCurrency(role, 1103, 500L)
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_shop_limit BEFORE INSERT ON role_shop_limit
+               BEGIN SELECT RAISE(ABORT, 'forced shop limit failure'); END"""
+        )
+
+        val result = database.purchaseShopGoods(
+            roleId = role, goodsSn = 88005, count = 1,
+            currencyKey = 1103, unitPrice = 30,
+            itemSn = 203479, itemCount = 2, overlap = 99,
+            itemQuality = 0, biggestNumber = 5
+        )
+
+        assertEquals(1, result.resultCode)
+        assertEquals(500L, database.getCurrency(role, 1103))
+        assertEquals(0, itemCount(role, 203479))
+        assertNull(database.getShopBought(role)[88005])
+    }
 }
