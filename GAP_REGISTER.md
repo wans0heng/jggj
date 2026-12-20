@@ -1152,3 +1152,13 @@
 - 测试断言已更新为 PascalCase。提交：`03d43929ce6abb6029d70b9508c638471fb42980`。
 - CI run `50617636622` 与签名 APK run `50617636596` 正在验证此提交；最终结论待完成后记录。
 - 运行时阻塞仍在：`conf_ItemExchangeAward.tsv.gz.b64`（737行）、`conf_DayDirectBuy.tsv.gz.b64`（193行）、`conf_AwardFix_ItemExchange.tsv.gz.b64`（777行）尚未提交到 assets/data；本次代码已切换到第三个资源名，必须完成资源入仓后才能启用运行时目录加载。
+
+
+## 2026-12-20：ItemExchange 查询过滤与 DAward 奖励汇总修正
+
+- 分支当前基线：`4ceac5c14410360b5159fceada475e3d1b8ed6cd`，仅操作 `server-0.5.17-protocol-repair`。
+- 提交 `51a92e15ee1eb179d29e2287bc23e523ec8b3090`：40302兑换列表查询只返回存在非空AwardFix奖励组的配置；40374直购次数查询只返回存在奖励组的档位，避免客户端展示无法兑现的兑换/直购项目。该提交后续被本轮新提交取代。
+- 提交 `4ceac5c14410360b5159fceada475e3d1b8ed6cd`：40304/40372的DAward由真实AwardFix grant汇总构造，包含普通物品和货币奖励行；背包变化仍通过库存delta发送，货币余额仍通过货币刷新发送。DAward不是背包itemId的简单复制，货币奖励itemId以0表示汇总项，客户端对该编码的兼容性仍需真实客户端联调。
+- 代码提交已触发Actions：CI run `50617905589`、签名APK run `50617905562`。在该记录写入时仍处于运行中；不得沿用前一提交的CI结果。
+- 运行时关键阻塞未解除：三份ItemExchange资源仍未存在于仓库assets/data：`conf_ItemExchangeAward.tsv.gz.b64`（737行）、`conf_DayDirectBuy.tsv.gz.b64`（193行）、`conf_AwardFix_ItemExchange.tsv.gz.b64`（777行）。对应压缩Base64文本已在执行容器临时目录生成，但尚未提交GitHub；因此APK仍无法加载兑换Catalog，不能宣称兑换/直购已可运行。
+- 本轮核验最新开发分支HEAD为 `4ceac5c14410360b5159fceada475e3d1b8ed6cd`；main未修改。后续优先完成三个资源的原子Git tree提交，再对资源行数、SHA、CI和APK运行结果做核验。
