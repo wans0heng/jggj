@@ -35,8 +35,10 @@ class ItemExchangeCatalogTest {
             GameDatabase.ItemExchangeGrant(1103, 50, 0, 1),
             GameDatabase.ItemExchangeGrant(2001, 3, 0, 999)
         ), ItemExchangeCatalog.resolveGrants(77, awards, emptyMap(), emptyMap()))
-        assertEquals(listOf(GameDatabase.ItemExchangeGrant(2001, 3, 0, 20)),
-            ItemExchangeCatalog.resolveGrants(77, awards, mapOf(2001 to 20), emptyMap()))
+        assertEquals(listOf(
+            GameDatabase.ItemExchangeGrant(1103, 50, 0, 1),
+            GameDatabase.ItemExchangeGrant(2001, 3, 0, 20)
+        ), ItemExchangeCatalog.resolveGrants(77, awards, mapOf(2001 to 20), emptyMap()))
         assertNull(ItemExchangeCatalog.resolveGrants(78, awards, mapOf(2001 to 20), emptyMap()))
     }
 

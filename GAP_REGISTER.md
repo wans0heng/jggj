@@ -1216,3 +1216,10 @@
 - 失败断言仍要求缺少物品配置/品质时拒绝发奖，与`State.cs::GiveItem` 已确认的原版默认行为（quality=0、overlap=999）冲突；实现本身按原版回退，测试预期过时。
 - 修正测试：无物品配置时断言回退为quality 0/overlap 999；有overlap但无品质配置时断言quality 0并保留overlap；不存在AwardFix组仍断言拒绝。未放宽支付校验或缺失奖励组校验。
 - 本次只更新测试与差异登记，不更改运行时代码。等待修复提交后的完整CI复验；上一轮签名APK虽已发布，但CI失败，因此不得将该构建作为通过完整测试的版本。
+
+
+## 2026-12-20：ItemExchange测试断言补齐整组奖励
+- CI run `50620315522` 的协议契约与Web注册回归均通过；完整单元测试276项中1项失败，定位为 `resolvesCurrencyRewardsAndUsesOriginalFallbackForUnknownItems` 的第二个fallback断言。
+- 该断言只期待普通物品2001，却遗漏同一AwardFix组中的货币奖励1103。实现按AwardFix原始行顺序返回完整奖励组，包含1103货币和2001物品；不应在测试中丢弃货币奖励。
+- 已将断言改为同时期待 `ItemExchangeGrant(1103,50,0,1)` 与 `ItemExchangeGrant(2001,3,0,20)`。本次仅修正测试预期，运行时代码不变；需要新CI完整复验。
+- 对应签名APK run `50620315507` 成功并更新 `testserver-v0.5.39` release资产，但它在测试CI失败前独立构建，不能作为本次完整CI通过的证明。
