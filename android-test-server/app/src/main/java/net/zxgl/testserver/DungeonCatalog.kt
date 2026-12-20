@@ -97,7 +97,7 @@ internal class DungeonLedger(private val database: GameDatabase) {
         return synchronized(lock(roleId)) {
             val state = read(roleId)
             val today = todayYmd()
-            rollDay(state, today)
+            val rolled = rollDay(state, today)
             val used = state.optJSONObject("Used") ?: JSONObject()
             val settled = state.optJSONObject("Settled") ?: JSONObject().also { state.put("Settled", it) }
             val prefix = "$today:"
@@ -111,7 +111,10 @@ internal class DungeonLedger(private val database: GameDatabase) {
                     break
                 }
             }
-            if (pendingSn == 0) return@synchronized false
+            if (pendingSn == 0) {
+                if (rolled) persist(roleId, state)
+                return@synchronized false
+            }
             val settlementKey = prefix + pendingSn
             settled.put(settlementKey, settled.optInt(settlementKey, 0) + 1)
             val cleared = state.optJSONArray("Cleared") ?: JSONArray().also { state.put("Cleared", it) }
