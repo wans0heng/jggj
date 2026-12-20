@@ -2056,7 +2056,7 @@ class GameTcpProtocolServer(
                                 val rule = ItemExchangeCatalog.loadDirectBuys(context)[actSn]
                                 if (rule != null && index in rule.awardSns.indices &&
                                     rule.awardSns.size == rule.giftSns.size &&
-                                    rule.awardSns.size == rule.limitNums.size && rule.limitNums[index] > 0) {
+                                    rule.awardSns.size == rule.limitNums.size && rule.limitNums[index] > 0 && rule.giftSns[index] == 0) {
                                     val awardSn = rule.awardSns[index]
                                     val awards = ItemExchangeCatalog.loadAwards(context)
                                     if (awards[awardSn]?.isNotEmpty() == true) {
