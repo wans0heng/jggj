@@ -1852,6 +1852,134 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+
+    data class EquipmentElementResult(
+        val attempted: Boolean, val success: Boolean,
+        val inventoryChanges: List<InventoryChange>,
+        val currencyKey: Int, val currencyBalance: Long
+    )
+
+    /** Atomic source-port of FashionGem.cs 37417/37419 using role_data(fashion_gem). */
+    fun appendEquipmentElement(
+        roleId: Long, itemId: Long, elementSn: Int, materialSn: Int, materialCount: Int,
+        currencyKey: Int, copperCost: Long, successRate: Int, successRoll: Boolean
+    ): EquipmentElementResult? {
+        if (roleId <= 0L || itemId <= 0L || elementSn <= 0 || materialSn <= 0 ||
+            materialCount <= 0 || currencyKey <= 0 || copperCost < 0L || successRate !in 0..10000) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val equipped = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { it.moveToFirst() }
+            if (!equipped) return null
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'fashion_gem' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val elements = root.optJSONObject("Elements") ?: JSONObject()
+            if (elements.has(itemId.toString())) return null
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                arrayOf(roleId.toString(), currencyKey.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (balance < copperCost) return null
+            val rows = mutableListOf<InventoryItem>()
+            db.rawQuery(
+                "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_sn = ? ORDER BY item_id",
+                arrayOf(roleId.toString(), materialSn.toString())
+            ).use { c -> while (c.moveToNext()) rows += InventoryItem(
+                c.getLong(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5)
+            ) }
+            if (rows.sumOf { it.count.toLong() } < materialCount.toLong()) return null
+            var remaining = materialCount
+            val changes = mutableListOf<InventoryChange>()
+            for (item in rows) {
+                if (remaining <= 0) break
+                val used = minOf(item.count, remaining)
+                val left = item.count - used
+                if (left == 0) db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString()))
+                else db.update("role_inventory", ContentValues().apply {
+                    put("item_count", left); put("updated_at", System.currentTimeMillis())
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                changes += InventoryChange(item.copy(count = left), isNew = false, isDeleted = left == 0)
+                remaining -= used
+            }
+            val now = System.currentTimeMillis()
+            val nextBalance = balance - copperCost
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId); put("currency_key", currencyKey)
+                put("amount", nextBalance); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            val success = successRoll
+            if (success) {
+                elements.put(itemId.toString(), elementSn)
+                val levels = root.optJSONObject("ElementLevel") ?: JSONObject()
+                levels.put(itemId.toString(), 1)
+                root.put("ElementLevel", levels)
+                root.put("Elements", elements)
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId); put("data_key", "fashion_gem")
+                    put("value", root.toString()); put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return EquipmentElementResult(true, success, changes, currencyKey, nextBalance)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomic source-port of FashionGem.cs 37419. Failed removal preserves the element. */
+    fun removeEquipmentElement(roleId: Long, itemId: Long, currencyKey: Int, removeCost: Long): EquipmentElementResult? {
+        if (roleId <= 0L || itemId <= 0L || currencyKey <= 0 || removeCost < 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val equipped = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { it.moveToFirst() }
+            if (!equipped) return null
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'fashion_gem' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null } ?: return null
+            val root = JSONObject(raw)
+            val elements = root.optJSONObject("Elements") ?: return null
+            if (!elements.has(itemId.toString())) return null
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                arrayOf(roleId.toString(), currencyKey.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (balance < removeCost) return null
+            elements.remove(itemId.toString())
+            root.put("Elements", elements)
+            root.optJSONObject("ElementLevel")?.remove(itemId.toString())
+            val next = balance - removeCost
+            val now = System.currentTimeMillis()
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId); put("currency_key", currencyKey)
+                put("amount", next); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "fashion_gem")
+                put("value", root.toString()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return EquipmentElementResult(true, true, emptyList(), currencyKey, next)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun loadEquipmentRandomAttr(roleId: Long): String? = loadRoleData(roleId, "equip_random")
 
     fun loadRoleData(roleId: Long, key: String): String? {

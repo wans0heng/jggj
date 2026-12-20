@@ -1616,3 +1616,14 @@
 - 当前资源故障未修复：`equipment_attributes.bin.gz.b64` 远端内容仍导致ZipException；本地重建资源SHA256 `0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`，预期Git blob SHA `0feafc9402b302f84cb6377d03da8c6f14bb94e6`，跨工具无损上传仍待解决。
 - v0.5.40 APK release已成功；最新CI 332项中331通过、1项GZIP资源失败。不得将新增加的随机属性测试记为已通过，须等待本次提交CI。
 - main分支未修改；唯一写入分支仍为 `server-0.5.17-protocol-repair`。
+
+
+## 2026-12-21：装备元素附加/摘除服务端移植
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5、SQLite 0、Kotlin 0。
+- 根据 `源码/ZxGame/FashionGem.cs` 精确移植装备元素协议：37417读取itemId/elementSn，37418返回成功布尔；37419读取itemId，37420返回空包。
+- 对照 `conf_EquipmentElementAttrN.tsv` 920行及 `conf_EquipmentElementN.tsv` 1,120行，源代码按表顺序取元素type首个level=1记录，并取slot=1、level=1成本：材料203567×1、货币1103×40、成功率6000/10000、摘除费用1103×40。支持源表首匹配的23种元素SN（203567–203589）。
+- 新增 `EquipmentElementCatalog.kt`、SQLite原子附加/摘除方法、37417/37419处理器，以及6项 `EquipmentElementDatabaseTest`。数据库将元素和等级写入role_data(fashion_gem)，附加失败随机判定仍按源逻辑扣除材料/铜钱但不写入元素；材料/铜钱不足则整个事务不落库。
+- 新增测试和代码已提交，仍须以CI执行结果为准；此前338项中337通过、GZIP资源测试1失败。
+- 资源 `equipment_attributes.bin.gz.b64` 仍未修复；不能把当前分支视为全量CI通过。
+- main分支未修改；唯一写入分支仍为 `server-0.5.17-protocol-repair`。

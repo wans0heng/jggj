@@ -1586,6 +1586,39 @@ class GameTcpProtocolServer(
                             })
                             ServerLog.add(context, "确认装备随机属性：roleId=" + roleId + " itemId=" + itemId + " save=" + save + " success=" + success)
                         }
+                        37417 -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("元素附加前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val elementSn = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val cost = EquipmentElementCatalog.resolve(elementSn)
+                            val result = if (cost != null) database.appendEquipmentElement(
+                                roleId, itemId, elementSn, cost.materialSn, cost.materialCount,
+                                cost.currencyKey, cost.copper, cost.successRate,
+                                cost.successRate <= 0 || kotlin.random.Random.Default.nextInt(10000) < cost.successRate
+                            ) else null
+                            result?.inventoryChanges?.forEach { change ->
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                            }
+                            if (result != null) send(output, SC_REFRESH_CURRENCY,
+                                scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
+                            send(output, 37418, Proto.message { bool(1, result?.success == true) })
+                            ServerLog.add(context, "装备元素附加：roleId=$roleId itemId=$itemId element=$elementSn attempted=" + (result?.attempted == true) + " success=" + (result?.success == true))
+                        }
+                        37419 -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("元素摘除前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val elementSn = database.loadRoleData(roleId, "fashion_gem")?.let {
+                                JSONObject(it).optJSONObject("Elements")?.optInt(itemId.toString(), 0)
+                            } ?: 0
+                            val cost = EquipmentElementCatalog.resolve(elementSn)
+                            val result = if (cost != null) database.removeEquipmentElement(
+                                roleId, itemId, cost.currencyKey, cost.removeCost
+                            ) else null
+                            if (result != null) send(output, SC_REFRESH_CURRENCY,
+                                scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
+                            send(output, 37420, ByteArray(0))
+                            ServerLog.add(context, "装备元素摘除：roleId=$roleId itemId=$itemId success=" + (result != null))
+                        }
                         CS_EQUIPMENT_INHERIT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("装备继承前尚未登录角色")
                             val destinationItemId = Proto.readVarintField(payload, 1) ?: 0L
