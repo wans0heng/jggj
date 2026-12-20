@@ -1568,3 +1568,13 @@
 - Actions artifact未上传，因为仓库Actions artifact quota exhausted；APK通过私有测试Release上传。
 - 本轮重新扫描源码包CRC通过（7,044 entries / 6,730 files）；本地重建资源经Python实际Base64 decode + GZIP decompress校验：base64 11,160 chars、gzip 8,369 bytes、payload 217,280 bytes，magic `ZXEA`，SHA256 payload `1ad306433d48bdca2e3356c647f33272501d5b95c006e8713f8193e17d59be8e`。GitHub资产当前blob仍为旧SHA `92b64bf2ea1afd65844e2913742e267ab8a2b0bf`，本轮未能将本地重建内容写入GitHub，故ZIP/GZIP单测阻塞仍未解决。
 - 当前分支HEAD `e605aa0200aeaafe78d7cc02470cddc6edeb15c6`；main `80385e8f6719aac6ed9471ce919396eb6bda156d` 未修改。
+
+
+## 2026-12-21：继续处理装备属性资源上传阻塞
+
+- 再次完整CRC扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5；本轮重新扫描，不沿用旧结果。
+- 重新核对分支HEAD为 `5ae70db51cbed0ae67a1cae5904d8b1819ff08e1`，main为 `80385e8f6719aac6ed9471ce919396eb6bda156d`。
+- 复核CI run `50665019756`：协议合同、Web注册回归成功；全量测试失败，328项中327通过，唯一失败仍为装备属性GZIP资源测试（ZipException）。
+- 复核APK workflow run `50665019795`：所有构建与签名步骤成功，私有测试Release `testserver-v0.5.39` 已发布，APK 1,658,570 bytes；Actions artifact因仓库配额耗尽未上传。此APK不是全量测试通过版。
+- 本轮尝试通过Git blob API传输本地重建资源，但上传内容SHA与本地校验SHA不一致（远端临时悬空blob未写入tree/ref），因此没有替换正式资源，也没有触发新的CI。正式资源blob仍为 `92b64bf2ea1afd65844e2913742e267ab8a2b0bf`；资源问题继续列为阻塞，不能宣称修复。
+- 本地重建文件仍在本轮执行容器 `/tmp/equipment_attributes.bin.gz.b64`，SHA256（含LF）`0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`；GZIP roundtrip通过。下一步需采用可校验的无损文件传输方式，核对Git blob SHA等于 `0feafc9402b302f84cb6377d03da8c6f14bb94e6` 后才更新正式分支。
