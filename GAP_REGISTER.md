@@ -1729,3 +1729,10 @@
 - 将该验收步骤加入APK发布工作流和CI工作流，确保验证失败时不会发布/上传APK。
 - 应用版本提升到 `0.5.44` / versionCode `96`，避免继续覆盖v0.5.43历史测试包。
 - v0.5.43 APK目前仅有构建日志证明生成完整源数据；在v0.5.44工作流通过APK ZIP验收之前，不将GAP-020最终关闭。
+
+
+## 2026-12-21：修正完整属性资源切换后的单元测试路径
+
+- 复核 `EquipmentAttributeCatalogTest.uncompressedTsvCatalogLoadsKnownEquipmentAttributes` 发现其仍读取已删除的旧占位文件 `src/main/assets/data/equipment_attributes.tsv`，会导致资源切换后的测试路径失效。
+- 测试改为读取 `build/generated/equipment-attributes/assets/data/equipment_attributes.tsv`；Gradle对所有 `*UnitTest` 任务显式依赖 `materializeEquipmentAttributes`，保证测试执行前已还原并校验完整TSV。
+- 该修复与APK内ZIP验收门禁一起纳入后续CI；未通过CI前不关闭装备资源缺口。

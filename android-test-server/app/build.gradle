@@ -82,6 +82,11 @@ tasks.named("preBuild").configure {
     dependsOn(materializeEquipmentAttributes)
 }
 
+// Unit tests also read the generated TSV directly from the build directory.
+tasks.configureEach {
+    if (name.endsWith("UnitTest")) dependsOn(materializeEquipmentAttributes)
+}
+
 dependencies {
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
     testImplementation 'junit:junit:4.13.2'

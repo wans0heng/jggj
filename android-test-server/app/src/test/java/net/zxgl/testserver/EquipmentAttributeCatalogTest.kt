@@ -35,8 +35,8 @@ class EquipmentAttributeCatalogTest {
     }
 
     @Test fun uncompressedTsvCatalogLoadsKnownEquipmentAttributes() {
-        val file = File("src/main/assets/data/equipment_attributes.tsv")
-        assertTrue("Uncompressed equipment attribute TSV missing: " + file.absolutePath, file.isFile)
+        val file = File("build/generated/equipment-attributes/assets/data/equipment_attributes.tsv")
+        assertTrue("Generated complete equipment attribute TSV missing: " + file.absolutePath, file.isFile)
         val content = file.readText()
         val parsed = EquipmentAttributeCatalog.parseFlatEquipmentAttributes(content)
         assertEquals(mapOf(70 to 2f), parsed[10000004])
