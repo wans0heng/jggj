@@ -84,6 +84,22 @@ class GameDatabaseInventoryGrantTest {
         assertTrue("item IDs must be globally increasing", next!!.item.itemId > created.item.itemId)
     }
 
+    @Test fun globalItemIdSequenceSurvivesDatabaseReopen() {
+        val firstRole = createRole("global-id-before-restart")
+        val first = database.addInventoryItem(firstRole, 203482, 1, 0, 999)
+        assertNotNull(first)
+        val previousId = first!!.item.itemId
+
+        database.close()
+        database = GameDatabase(context)
+
+        val secondRole = createRole("global-id-after-restart")
+        val second = database.addInventoryItem(secondRole, 203483, 1, 0, 999)
+        assertNotNull(second)
+        assertTrue("global item ID high-water mark must survive process/database reopen",
+            second!!.item.itemId > previousId)
+    }
+
     @Test fun productionConsumesMaterialsAndGrantsOutputAtomically() {
         val role = createRole("production-success")
         assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))
