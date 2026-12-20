@@ -2009,6 +2009,7 @@ class GameTcpProtocolServer(
                             val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
                             val oldCount = (state.optJSONObject("Times") ?: state.optJSONObject("times") ?: JSONObject()).optInt(exchangeSn.toString(), 0)
                             var result: GameDatabase.ItemExchangeTransactionResult? = null
+                            var grantsForAward = emptyList<GameDatabase.ItemExchangeGrant>()
                             var rewardItemSns = emptySet<Int>()
                             try {
                                 val rule = ItemExchangeCatalog.loadExchanges(context)[exchangeSn]
@@ -2022,6 +2023,7 @@ class GameTcpProtocolServer(
                                     val qualities = if (rows.any { it.itemSn !in 1100..1199 }) itemCatalog.qualityValues(context) else emptyMap()
                                     val grants = ItemExchangeCatalog.resolveGrants(rule.awardSn, awards, overlaps, qualities)
                                     if (grants != null) {
+                                        grantsForAward = grants
                                         rewardItemSns = grants.map { it.itemSn }.toSet()
                                         result = database.transactItemExchange(
                                             roleId, "times", exchangeSn.toString(), count, rule.maxTimes,
@@ -2038,10 +2040,9 @@ class GameTcpProtocolServer(
                                     send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, balance))
                                 }
                             }
-                            val award = Proto.message {
-                                result?.inventoryChanges?.filter { !it.isDeleted && it.item.itemSn in rewardItemSns }
-                                    ?.forEach { bytes(1, dItemBytes(it.item)) }
-                            }
+                            val award = if (result != null) dItemExchangeAward(
+                                grantsForAward, count, result!!.inventoryChanges
+                            ) else ByteArray(0)
                             send(output, SC_ITEM_EXCHANGE_DO, Proto.message {
                                 int32(1, activitySn)
                                 bytes(2, Proto.message { int32(1, exchangeSn); int32(2, result?.newCount ?: oldCount) })
@@ -2059,6 +2060,7 @@ class GameTcpProtocolServer(
                             val counterKey = "$actSn:$index"
                             val oldCount = buys.optInt(counterKey, 0)
                             var result: GameDatabase.ItemExchangeTransactionResult? = null
+                            var grantsForAward = emptyList<GameDatabase.ItemExchangeGrant>()
                             var rewardItemSns = emptySet<Int>()
                             try {
                                 val rule = ItemExchangeCatalog.loadDirectBuys(context)[actSn]
@@ -2076,6 +2078,7 @@ class GameTcpProtocolServer(
                                         val qualities = if (rows.any { it.itemSn !in 1100..1199 }) itemCatalog.qualityValues(context) else emptyMap()
                                         val grants = ItemExchangeCatalog.resolveGrants(awardSn, awards, overlaps, qualities)
                                         if (grants != null) {
+                                            grantsForAward = grants
                                             rewardItemSns = grants.map { it.itemSn }.toSet()
                                             // GiftSn is a payment-product identifier, not proof of payment.
                                             // This test-server claim path does not fake a payment callback.
@@ -2094,10 +2097,9 @@ class GameTcpProtocolServer(
                                     send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, balance))
                                 }
                             }
-                            val award = Proto.message {
-                                result?.inventoryChanges?.filter { !it.isDeleted && it.item.itemSn in rewardItemSns }
-                                    ?.forEach { bytes(1, dItemBytes(it.item)) }
-                            }
+                            val award = if (result != null) dItemExchangeAward(
+                                grantsForAward, 1, result!!.inventoryChanges
+                            ) else ByteArray(0)
                             send(output, SC_PERSONAL_DIRECT_BUY, Proto.message {
                                 int32(1, actSn); int32(2, index); int32(3, result?.newCount ?: oldCount)
                                 if (result != null) bytes(4, award)
@@ -3656,6 +3658,33 @@ class GameTcpProtocolServer(
         int32(7, item.bagType)
         int32(10, item.pageId)
         int32(11, item.quality)
+    }
+
+    /** DAward mirrors the source server's reward summary, including currency rows. */
+    private fun dItemExchangeAward(
+        grants: List<GameDatabase.ItemExchangeGrant>,
+        requestedCount: Int,
+        changes: List<GameDatabase.InventoryChange>
+    ): ByteArray {
+        val totals = linkedMapOf<Pair<Int, Int>, Int>()
+        grants.forEach { grant ->
+            val key = grant.itemSn to grant.quality
+            totals[key] = Math.addExact(totals.getOrDefault(key, 0), Math.multiplyExact(grant.count, requestedCount))
+        }
+        return Proto.message {
+            totals.toSortedMap(compareBy<Pair<Int, Int>>({ it.first }, { it.second })).forEach { (key, count) ->
+                val (itemSn, quality) = key
+                val itemId = changes.firstOrNull { !it.isDeleted && it.item.itemSn == itemSn }?.item?.itemId ?: 0L
+                bytes(1, Proto.message {
+                    int64(1, itemId)
+                    int32(2, itemSn)
+                    int32(3, count)
+                    int32(7, 1)
+                    int32(10, 0)
+                    int32(11, quality)
+                })
+            }
+        }
     }
 
     /**
