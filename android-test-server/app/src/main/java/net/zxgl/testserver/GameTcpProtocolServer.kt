@@ -4714,20 +4714,18 @@ class GameTcpProtocolServer(
             bytes(2, unit)
         }
     }
-    private fun scQuerySceneSubLine(sceneSn: Int): ByteArray {
-        val summary = sceneSummary()
-        return Proto.message {
-            int32(1, sceneSn)
-            bytes(2, summary)
-            int32(3, 1)
-            int32(4, 0)
-        }
+    /**
+     * Source parity: ZxGame/Scene2.cs HandleSceneAck(60043) returns SCQuerySceneSubLine
+     * with fields 1, 3 and 4 explicitly zero; it does not enumerate conf_Scene.subline.
+     */
+    private fun scQuerySceneSubLine(sceneSn: Int): ByteArray = Proto.message {
+        int32(1, 0)
+        int32(3, 0)
+        int32(4, 0)
     }
 
-    /** SCRefreshSubLineLoad(60100): current DSceneSummary. */
-    private fun scRefreshSubLineLoad(): ByteArray = Proto.message {
-        bytes(1, sceneSummary())
-    }
+    /** Source parity: ZxGame/Program.cs 60099 -> 60100 returns an empty body. */
+    private fun scRefreshSubLineLoad(): ByteArray = byteArrayOf()
 
     /** SCClientPatchTest(65002): echoes sequence and test marker, with positive Unix server time. */
     private fun scClientPatchTest(sequence: Int): ByteArray = Proto.message {
