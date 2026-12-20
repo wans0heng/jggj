@@ -1021,3 +1021,10 @@
 
 - 对当前分支的完整 `GameTcpProtocolServer.kt`（4462行）重新逐字检索，未找到 `30040`、`40301`、`40303`、`40371`、`40373` 协议号；因此这些协议在Kotlin服务端仍没有专用handler，前述C#业务实现尚未迁移。以本次完整文件复核结果为准。
 - 上一条记录中“本轮直接检查源码字符串”的措辞不够精确，现明确限定为完整Kotlin主协议服务文件检索，不代表已经检查所有Kotlin文件或完成全部协议域迁移。
+
+
+### 30101 登录解码日志进一步定位
+
+- 原始 `zxgame_console.log` 第43、57行均记录收到 `30101 278B` 后发生 `CodedInputStream: read past limit`；堆栈定位到原始 `ZxProtocol/Messages/CSLogin.cs` 的 `MergeFrom` 第699行，即 protobuf field 6 / tag 50 的 `os` 字符串读取。
+- 原始C#定义字段6为OS字符串；当前Kotlin `CSLogin.kt` 同样将tag 50解析为字符串，字段编号映射一致。日志没有保存278B原始payload，暂时无法确认是客户端长度字段损坏、截断帧还是具体内容触发；不能把这条旧C#日志归因于当前Kotlin实现。
+- 本轮修复代码提交 `de36af6b8678369a47e80d3a691917685875be76` 的签名APK构建workflow `50610117903` 已success；同提交完整CI `50610117895` 检查时仍在全量单元测试阶段，尚未取得最终结论。最新分支HEAD为本记录提交前的 `562fdf92b926623cc03d4a765c88b25ab2f9db33`，本次仅补充证据记录。
