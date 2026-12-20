@@ -127,6 +127,29 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         setWriteAheadLoggingEnabled(true)
     }
 
+    /**
+     * Original ZxGame uses one process-wide ItemIdSeq for all roles. Persist the
+     * high-water mark in SQLite so grants cannot reuse another role's item ID.
+     * Call only while holding a write transaction.
+     */
+    private fun nextGlobalItemId(db: SQLiteDatabase): Long {
+        val stored = db.rawQuery(
+            "SELECT value FROM server_data WHERE data_key = 'global_item_id_seq' LIMIT 1",
+            null
+        ).use { if (it.moveToFirst()) it.getString(0).toLongOrNull() ?: 1000L else 1000L }
+        val existingMax = db.rawQuery(
+            "SELECT COALESCE(MAX(item_id), 1000) FROM role_inventory",
+            null
+        ).use { it.moveToFirst(); it.getLong(0) }
+        val next = Math.addExact(maxOf(1000L, stored, existingMax), 1L)
+        db.insertWithOnConflict("server_data", null, ContentValues().apply {
+            put("data_key", "global_item_id_seq")
+            put("value", next.toString())
+            put("updated_at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+        return next
+    }
+
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
@@ -1176,10 +1199,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     InventoryItem(existing.first, itemSn, nextCount, 1, 0, itemQuality), isNew = false
                 )
             } else {
-                val nextId = db.rawQuery(
-                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                    arrayOf(roleId.toString())
-                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                val nextId = nextGlobalItemId(db)
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", nextId)
                     put("role_id", roleId)
@@ -1735,10 +1755,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                             remaining -= add
                         } else {
                             val add = minOf(remaining, overlap)
-                            val id = db.rawQuery(
-                                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                                arrayOf(roleId.toString())
-                            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                            val id = nextGlobalItemId(db)
                             db.insertOrThrow("role_inventory", null, ContentValues().apply {
                                 put("item_id", id); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
                                 put("item_sn", sn); put("item_count", add); put("quality", quality)
@@ -2222,10 +2239,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
                 InventoryChange(InventoryItem(existing.first, itemSn, nextCount, bagType, pageId, quality), false)
             } else {
-                val id = db.rawQuery(
-                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                    arrayOf(roleId.toString())
-                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                val id = nextGlobalItemId(db)
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", id)
                     put("role_id", roleId)
@@ -2300,11 +2314,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 )
                 remaining -= added
             }
-            var nextId = db.rawQuery(
-                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                arrayOf(roleId.toString())
-            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
             splitInventoryCount(remaining, overlap).forEach { chunk ->
+                val nextId = nextGlobalItemId(db)
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", nextId)
                     put("role_id", roleId)
@@ -2319,7 +2330,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     InventoryItem(nextId, itemSn, chunk, bagType, pageId, quality),
                     true
                 )
-                nextId += 1L
             }
             db.setTransactionSuccessful()
             return changes
@@ -2512,10 +2522,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     InventoryItem(output.first, productSn, nextCount, 1, 0, quality), false, false
                 )
             } else {
-                val itemId = db.rawQuery(
-                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                    arrayOf(roleId.toString())
-                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                val itemId = nextGlobalItemId(db)
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", itemId)
                     put("role_id", roleId)
@@ -2712,10 +2719,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                                 )
                             }
                         } else {
-                            val itemId = db.rawQuery(
-                                "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                                arrayOf(roleId.toString())
-                            ).use { it.moveToFirst(); it.getLong(0) }
+                            val itemId = nextGlobalItemId(db)
                             db.insertOrThrow("role_inventory", null, ContentValues().apply {
                                 put("item_id", itemId); put("role_id", roleId); put("bag_type", 1)
                                 put("page_id", 0); put("item_sn", itemSn); put("item_count", grant.count)
@@ -2906,10 +2910,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), existing.first.toString()))
                 InventoryChange(InventoryItem(existing.first, row.itemSn, nextCount, 1, 0, row.quality), false)
             } else {
-                val newId = db.rawQuery(
-                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
-                    arrayOf(roleId.toString())
-                ).use { it.moveToFirst(); it.getLong(0) }
+                val newId = nextGlobalItemId(db)
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", newId); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
                     put("item_sn", row.itemSn); put("item_count", count); put("quality", row.quality)

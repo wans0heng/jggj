@@ -68,6 +68,22 @@ class GameDatabaseInventoryGrantTest {
             arrayOf(roleId.toString(), itemSn.toString())
         ).use { it.moveToFirst(); it.getInt(0) }
 
+    @Test fun newInventoryItemIdsAreGlobalAcrossRolesAndExistingSnapshots() {
+        val firstRole = createRole("global-id-first")
+        val secondRole = createRole("global-id-second")
+        database.writableDatabase.execSQL(
+            """INSERT INTO role_inventory(item_id,role_id,bag_type,page_id,item_sn,item_count,quality,updated_at)
+               VALUES(90000,?,?,0,203479,1,0,1)""",
+            arrayOf(secondRole, 1)
+        )
+        val created = database.addInventoryItem(firstRole, 203480, 1, 0, 999)
+        assertNotNull(created)
+        assertTrue("new item ID must exceed every role's imported item IDs", created!!.item.itemId > 90000L)
+        val next = database.addInventoryItem(secondRole, 203481, 1, 0, 999)
+        assertNotNull(next)
+        assertTrue("item IDs must be globally increasing", next!!.item.itemId > created.item.itemId)
+    }
+
     @Test fun productionConsumesMaterialsAndGrantsOutputAtomically() {
         val role = createRole("production-success")
         assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))
