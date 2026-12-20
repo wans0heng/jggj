@@ -188,6 +188,7 @@ class GameTcpProtocolServer(
         private const val CS_CONFIRM_DUNGEON = 31104
         private const val CS_QUERY_DUNGEON_INFO = 31113
         private const val CS_QUERY_DUNGEON_INSTANCE = 61501
+        private const val CS_QUERY_CHALLENGE_TOWER = 31107
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
         private const val CS_MAGIC_LEVELUP = 32903
@@ -280,6 +281,7 @@ class GameTcpProtocolServer(
         private const val SC_CONFIRM_DUNGEON = 31105
         private const val SC_QUERY_DUNGEON_INFO = 31114
         private const val SC_QUERY_DUNGEON_INSTANCE = 61502
+        private const val SC_QUERY_CHALLENGE_TOWER = 31108
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
         private const val SC_QUERY_QUEST_LIST = 32802
@@ -313,6 +315,13 @@ class GameTcpProtocolServer(
     private val dungeonLedger = DungeonLedger(database)
     private val dungeonQueryCatalog by lazy { DungeonQueryCatalog.load(context) }
     private val bossSoloDungeonLedger = BossSoloDungeonLedger(database)
+    private val challengeTowerLedger by lazy {
+        val total = context.assets.open("data/tower_trial_total.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.filter { it.isNotBlank() && !it.startsWith("#") }
+                .drop(1).mapNotNull { it.trim().toIntOrNull() }.lastOrNull() ?: 0
+        }
+        ChallengeTowerLedger(database, total)
+    }
     private val securitiesTradeLock = Any()
     private val unionMembershipLock = Any()
     private val partyLedgerLock = Any()
@@ -2887,6 +2896,14 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
                                 send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
                             }
+                        }
+                        CS_QUERY_CHALLENGE_TOWER -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询挑战塔前尚未登录角色")
+                            val (passed, todayMax) = challengeTowerLedger.query(roleId)
+                            send(output, SC_QUERY_CHALLENGE_TOWER, Proto.message {
+                                int32(1, passed)
+                                int32(2, todayMax)
+                            })
                         }
                         CS_START_DUNGEON -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("进入副本前尚未登录角色")
