@@ -2,6 +2,8 @@ package net.zxgl.testserver
 
 import android.content.Context
 import android.util.Base64
+import android.util.Log
+import java.io.FileNotFoundException
 import java.io.ByteArrayInputStream
 import java.util.zip.GZIPInputStream
 
@@ -29,15 +31,29 @@ object ItemRecoveryCatalog {
         cached?.let { return it }
         return synchronized(this) {
             cached ?: run {
-                val functionalSource = runCatching { readCompressedAsset(context, "data/items_functional.tsv.gz.b64") }.getOrNull()
-                val fullSource = runCatching { readCompressedAsset(context, "data/items_full.tsv.gz.b64") }.getOrNull()
+                // Only a genuinely absent asset may select a compatibility path. Corrupt Base64/GZIP
+                // or malformed complete catalogs must fail loudly instead of silently downgrading.
+                val functionalSource = try {
+                    readCompressedAsset(context, "data/items_functional.tsv.gz.b64")
+                } catch (_: FileNotFoundException) {
+                    null
+                }
+                val fullSource = try {
+                    readCompressedAsset(context, "data/items_full.tsv.gz.b64")
+                } catch (_: FileNotFoundException) {
+                    null
+                }
                 val parsed = if (fullSource != null) {
                     parseFullSourceItems(fullSource)
                 } else if (functionalSource != null) {
                     parseFunctionalItems(functionalSource)
                 } else {
-                    val sourceText = runCatching { readCompressedAsset(context, "data/item_recovery_catalog.tsv.gz.b64") }
-                        .getOrElse { readCompressedAsset(context, "data/shop_item_recovery.tsv.gz.b64") }
+                    Log.e("ItemRecoveryCatalog", "Complete 2991-row item catalog assets are missing; legacy fallback is incomplete")
+                    val sourceText = try {
+                        readCompressedAsset(context, "data/item_recovery_catalog.tsv.gz.b64")
+                    } catch (_: FileNotFoundException) {
+                        readCompressedAsset(context, "data/shop_item_recovery.tsv.gz.b64")
+                    }
                     if (sourceText.lineSequence().firstOrNull()?.contains("overlap") == true) parse(sourceText)
                     else parseLegacyRecovery(sourceText)
                 }

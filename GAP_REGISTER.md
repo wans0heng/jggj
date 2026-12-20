@@ -1005,3 +1005,13 @@
 - 原始归档含2176个C#文件；本轮完成全量成员/扩展统计及数据库、日志的重新读取，但没有声称已逐个完成2176个C#文件的方法级迁移对照。物品相关重点仍为 Item.cs 30002、ItemOps.cs 30040、ItemExchange.cs 40301/40303/40371/40373、Shop.cs 商店分支及 EquipGrow.cs/EquipRandom.cs 装备成长链；生产/兑换/直购handler和对应完整资源仍是缺口。
 - 新提交 0f5c716e30c65794539a4c3593e1b84f1802b5ad：ItemRecoveryCatalog.parseFunctionalItems 增加严格行数、列数、数值范围和唯一SN校验。该提交CI run 50609619189、APK构建run 50609619147 已触发；本次检查时两者仍在执行，不能报成功。
 - 仍未关闭的关键缺口：items.tsv完整资源2991行尚未进入APK；ItemRecoveryCatalog.loadConfigs仍会在full/functional资源都缺失时静默回退旧小表，因此严格解析器修复并不等于运行时完整性已解决；需接入完整资源并加压缩/原文SHA-256与唯一SN校验，再移除静默降级。装备6108行与已证实装备属性投影17756行也尚未进入APK；商店配置444行与轻量279行不一致；30040生产、40301/40303/40371/40373兑换直购事务尚未移植；30101解码越界需继续排查。六场景301–306全量资源与回归仍需保持全部覆盖。
+
+## 2026-12-20 本轮全量复扫：物品资源加载降级与原始业务链对照
+
+- 本轮重新扫描整个 `/mnt/data/源码.zip`：157,250,197 bytes，SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044 entries、6730 files、314 directories；重复路径0、CRC错误0。扩展清单重新统计：TSV 4131、C# 2176、JSON 46、LOG 27、DB 5、DB-WAL 4、DB-SHM 4、PFX 1。PFX未读取。
+- 本轮重新提取5份SQLite主库，并连同同目录WAL/SHM只读打开；5份 `PRAGMA integrity_check` 均为 `ok`。Debug ZxGame角色177、背包226、货币366、role_data 2162、任务167；Debug UI roles3；publish UI roles171；Release ZxGame/UI快照角色表为空或近空。快照并非同一时间点，不可混合导入。尚未完成五份快照逐个通过Kotlin导入器并逐表对账。
+- 本轮重新读取全部27份日志（含空日志）；`zxgame_console.log` 的 `30101 CodedInputStream: read past limit` 在第43、57行各出现一次，原因仍未证实。日志有大量30311/30312心跳与断连记录；未发现30040生产或40301/40303/40371/40373兑换直购的实测请求。不得将Socket断连直接归为业务错误。
+- 重新核对原始C# `ItemOps.cs`：30040含配方、数量1..99、等级、产物配置、材料库存、背包叠加上限、扣料、发产物及生产流水。原始 `ItemExchange.cs`：40301/40303/40371/40373有查询、兑换和直购实现；其中兑换先更新次数再扣材料，直购发奖后才更新次数，存在并发/失败窗口，Kotlin迁移应使用事务。当前Kotlin `GameTcpProtocolServer.kt` 未包含这五个协议号的专用实现（本轮直接检查源码字符串）。
+- 当前分支 `server-0.5.17-protocol-repair` 起始HEAD `6ecbf80b6e3b0baa15b98a091a8cdea07fafd449`，tree `b5de6531751bfd02c44736f7a21186e928d96854`。完整2991行 `items.tsv` 在ZIP中7个副本SHA-256完全一致：`41272c2b83dcd79781349447a7552d40a0314920914f7b58ed39e8ec33c976ad`；但Android assets仍缺 `items_full.tsv.gz.b64` 和 `items_functional.tsv.gz.b64`。完整源资源尚未进入APK。
+- 本轮代码修复：`ItemRecoveryCatalog` 现在只把明确的 `FileNotFoundException` 当作资源缺失；Base64/GZIP损坏或完整表解析失败会直接暴露，不再被 `runCatching` 吞掉并静默降级。完整资源缺失时旧兼容路径仍保留，但新增明确错误日志提示其数据不完整。新增完整源表缺行及重复SN测试。
+- 未关闭缺口：完整2991物品资源接入APK及SHA校验；装备6108行与已证实属性投影17756行未完整进入APK；商店原始444行与轻量279行不一致；30040生产与40301/40303/40371/40373事务移植；五份数据库Kotlin导入逐表对账；30101解码边界；301–306全部场景源码对照和自动化回归。不得将本轮解析器修复表述为物品系统完成。

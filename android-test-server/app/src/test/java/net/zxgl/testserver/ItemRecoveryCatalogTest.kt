@@ -80,4 +80,25 @@ class ItemRecoveryCatalogTest {
         }
     }
 
+
+    @Test fun rejectsIncompleteFullSourceItemCatalog() {
+        val source = "# sn\\tname\\toverlap\\trecover_key\\trecover_value\\ttype\\tquality\\thp_heal\\tdirect_use\\n" +
+            "100000\\titem\\t999\\t1103\\t1\\t1\\t0\\t0\\t0\\n"
+        try {
+            ItemRecoveryCatalog.parseFullSourceItems(source)
+            throw AssertionError("incomplete full source catalog must be rejected")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test fun rejectsDuplicateFullSourceItemSn() {
+        val header = "# sn\\tname\\toverlap\\trecover_key\\trecover_value\\ttype\\tquality\\thp_heal\\tdirect_use\\n"
+        val row = "100000\\titem\\t999\\t1103\\t1\\t1\\t0\\t0\\t0\\n"
+        try {
+            ItemRecoveryCatalog.parseFullSourceItems(header + row + row)
+            throw AssertionError("duplicate full source item SN must be rejected")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
 }
