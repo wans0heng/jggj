@@ -189,6 +189,7 @@ class GameTcpProtocolServer(
         private const val CS_QUERY_DUNGEON_INFO = 31113
         private const val CS_QUERY_DUNGEON_INSTANCE = 61501
         private const val CS_QUERY_CHALLENGE_TOWER = 31107
+        private const val CS_GET_BOSS_SOLO_INFO = 32301
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
         private const val CS_MAGIC_LEVELUP = 32903
@@ -282,6 +283,7 @@ class GameTcpProtocolServer(
         private const val SC_QUERY_DUNGEON_INFO = 31114
         private const val SC_QUERY_DUNGEON_INSTANCE = 61502
         private const val SC_QUERY_CHALLENGE_TOWER = 31108
+        private const val SC_GET_BOSS_SOLO_INFO = 32302
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
         private const val SC_QUERY_QUEST_LIST = 32802
@@ -315,6 +317,7 @@ class GameTcpProtocolServer(
     private val dungeonLedger = DungeonLedger(database)
     private val dungeonQueryCatalog by lazy { DungeonQueryCatalog.load(context) }
     private val bossSoloDungeonLedger = BossSoloDungeonLedger(database)
+    private val bossSoloDefinitions by lazy { BossSoloCatalog.load(context) }
     private val challengeTowerLedger by lazy {
         val total = context.assets.open("data/tower_trial_total.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }
@@ -2896,6 +2899,26 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
                                 send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
                             }
+                        }
+                        CS_GET_BOSS_SOLO_INFO -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询个人首领信息前尚未登录角色")
+                            val snapshot = bossSoloDungeonLedger.personalInfo(
+                                roleId, bossSoloDefinitions, dungeonQueryCatalog
+                            )
+                            send(output, SC_GET_BOSS_SOLO_INFO, Proto.message {
+                                int32(1, snapshot.dailyMax)
+                                int32(2, snapshot.dailyUsed)
+                                snapshot.rows.forEach { (sn, status) ->
+                                    bytes(3, Proto.message {
+                                        int32(1, sn)
+                                        int32(2, status.times)
+                                        if (status.passed) bool(3, true)
+                                        if (status.todayPassed) bool(4, true)
+                                        if (status.historyTime > 0L) int64(5, status.historyTime)
+                                    })
+                                }
+                            })
+                            ServerLog.add(context, "个人首领信息查询：roleId=$roleId rows=${snapshot.rows.size} daily=${snapshot.dailyUsed}/${snapshot.dailyMax}")
                         }
                         CS_QUERY_CHALLENGE_TOWER -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询挑战塔前尚未登录角色")
