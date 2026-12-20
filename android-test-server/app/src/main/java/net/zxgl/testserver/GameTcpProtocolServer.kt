@@ -1965,7 +1965,10 @@ class GameTcpProtocolServer(
                             val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
                             val times = state.optJSONObject("Times") ?: state.optJSONObject("times") ?: JSONObject()
                             val rules = try {
-                                ItemExchangeCatalog.loadExchanges(context).values.filter { it.exchangeGroup == activitySn }.sortedBy { it.sn }
+                                val awards = ItemExchangeCatalog.loadAwards(context)
+                                ItemExchangeCatalog.loadExchanges(context).values
+                                    .filter { it.exchangeGroup == activitySn && awards[it.awardSn]?.isNotEmpty() == true }
+                                    .sortedBy { it.sn }
                             } catch (error: Exception) {
                                 ServerLog.add(context, "兑换配置不可用：activitySn=$activitySn")
                                 emptyList()
@@ -1988,9 +1991,14 @@ class GameTcpProtocolServer(
                             }
                             send(output, SC_PERSONAL_DIRECT_QUERY, Proto.message {
                                 int32(1, actSn)
-                                rule?.limitNums?.indices?.forEach { index -> bytes(2, Proto.message {
-                                    int32(1, index); int32(2, buys.optInt("$actSn:$index", 0))
-                                }) }
+                                if (rule != null) {
+                                    val awards = try { ItemExchangeCatalog.loadAwards(context) } catch (_: Exception) { emptyMap() }
+                                    rule.limitNums.indices.filter { index ->
+                                        awards[rule.awardSns[index]]?.isNotEmpty() == true
+                                    }.forEach { index -> bytes(2, Proto.message {
+                                        int32(1, index); int32(2, buys.optInt("$actSn:$index", 0))
+                                    }) }
+                                }
                             })
                         }
                         CS_ITEM_EXCHANGE_DO -> {
