@@ -35,6 +35,20 @@ class ItemExchangeCatalogTest {
         assertNull(ItemExchangeCatalog.resolveGrants(78, awards, mapOf(2001 to 20), emptyMap()))
     }
 
+    @Test fun unknownAwardFixItemsUseTheOriginalGiveItemFallback() {
+        val awards = mapOf(88 to listOf(AwardFixEntry(88, 209999, 2)))
+        val resolved = ItemExchangeCatalog.resolveGrants(88, awards, emptyMap(), emptyMap())!!
+        assertEquals(listOf(GameDatabase.ItemExchangeGrant(209999, 2, 0, 999)), resolved)
+    }
+
+    @Test fun configuredItemsKeepTheirExactOverlapAndQuality() {
+        val awards = mapOf(89 to listOf(AwardFixEntry(89, 204221, 1)))
+        val resolved = ItemExchangeCatalog.resolveGrants(
+            89, awards, mapOf(204221 to 9999), mapOf(204221 to 2)
+        )!!
+        assertEquals(GameDatabase.ItemExchangeGrant(204221, 1, 2, 9999), resolved.single())
+    }
+
     @Test fun rejectsMismatchedExchangeMaterialArrays() {
         val src = "# sn\texchangeGroup\titemSn\titemNum\tawardSn\tgameType\tgameNum\n" +
             "1\t5400001\t[2001,2002]\t[2]\t2013101\t2\t4"

@@ -1200,3 +1200,11 @@
 - 当前开发分支仍缺 `data/conf_ProduceItem.tsv.gz.b64`（2072配方，19008字符）；因此30040运行时加载尚未闭环，不能把产品目录单独当成生产功能完成。
 - 从原始C# `ItemOps.cs` 核实30040语义：请求字段1 recipe SN、字段2 count；count范围1..99；检查角色等级达到LV、产物存在于conf_Item、扣除itemSn/itemNum材料后发放awardSn，回包30041字段1 DAward、字段2 result=0。原服务端不按vocationNum/gender过滤，optionalItem不进入扣材数组。Kotlin目前沿用这一私服口径，不伪造职业/性别映射。
 - 增加ProduceItemCatalog单元测试：重复材料SN合并计数、optionalItem保留、等级/奖励字段解析、材料数组长度不一致拒绝、重复recipe SN拒绝。待CI确认。
+
+
+### ItemExchange奖励物品缺口：按原版 GiveItem 回退规则修正
+
+- 本轮直接检查Debug源码 `State.cs` 的唯一背包发放入口 `GiveItem(Session, Socket, sn, num, from)`：`GameConf.GetItem(sn)` 查不到配置时，原版明确使用 `quality=0`、`overlap=999`，仍然创建/累加背包物品并发送30001；并非拒绝未知SN。
+- `ItemExchange.cs` 的 `ShGrant` 对1100..1199走货币，其余奖励直接调用 `GiveItem`。因此之前Kotlin对无conf_Item/ShopGoods叠加配置的奖励全部拒绝，反而偏离了原版私服的真实行为。
+- 提交 `4e39d34` 后续修正：`ItemExchangeCatalog.resolveGrants` 对缺失物品定义采用原版精确回退 `quality=0, overlap=999`；有conf_Item/ShopGoods配置的仍优先使用真实品质和叠加上限。新增测试覆盖未知SN回退和已配置SN精确值。
+- 该修正是对原版代码行为的复刻，不是任意猜测999；但仍需客户端实际背包显示与领取联调，尤其确认未知SN是否均由客户端通用物品视图承接。

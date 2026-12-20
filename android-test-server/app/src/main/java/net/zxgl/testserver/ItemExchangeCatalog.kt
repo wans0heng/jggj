@@ -90,7 +90,7 @@ internal object ItemExchangeCatalog {
             sn to PersonalDirectBuyRule(sn, awards, gifts, limits)
         }.also { require(it.size == expectedRows) { "Duplicate direct-buy SN" } }
 
-    /** Resolve source AwardFix rows to grants only when every ordinary item has a verified stack limit. */
+    /** Match State.GiveItem exactly: unknown conf_Item IDs default to quality 0 and overlap 999. */
     internal fun resolveGrants(
         awardSn: Int,
         awards: Map<Int, List<AwardFixEntry>>,
@@ -104,7 +104,7 @@ internal object ItemExchangeCatalog {
             if (entry.itemSn in 1100..1199) {
                 grants += GameDatabase.ItemExchangeGrant(entry.itemSn, entry.count, 0, 1)
             } else {
-                val overlap = overlaps[entry.itemSn]?.takeIf { it > 0 } ?: return null
+                val overlap = overlaps[entry.itemSn]?.takeIf { it > 0 } ?: 999
                 grants += GameDatabase.ItemExchangeGrant(
                     entry.itemSn, entry.count, qualities[entry.itemSn] ?: 0, overlap
                 )
