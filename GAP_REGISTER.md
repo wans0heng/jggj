@@ -1039,3 +1039,16 @@
 - 本轮重新读取Kotlin `ItemRecoveryCatalog.kt`：完整源表解析虽校验2991唯一SN，但此前会忽略空白行/注释行，导致源表结构异常可能仍通过行数校验。本轮提交 `50462c9a2036145faec4ff7a517e5e1405bec7b3`，完整源表现在严格要求表头+2991行、每行9列、禁止内部空白/注释行、校验数值范围和唯一SN。此前功能投影解析严格校验提交 `0f5c716e` 仍保留。此代码修复不等于完整资源已进入APK。
 - 仍开放的关键缺口：完整items 2991行与SHA校验资源未进入APK；ItemRecoveryCatalog在两份完整资源都缺失时仍保留带明确错误日志的旧兼容回退，正式完整资源尚未接入；equipment 6108行和已证实属性投影17756行未完整打包；ShopGoods源表444行而轻量资源279行；30040生产与40301/40303/40371/40373原子事务handler未移植；五份数据库快照尚未逐个通过Kotlin导入并逐表对账；30101帧解码边界仍需真实payload；301–306六场景必须继续完整源码对照和自动化回归。
 - 本轮未读取或上传PFX、原始数据库、WAL/SHM、日志。以上仅记录分析结论，不将原始敏感文件上传仓库。
+
+
+## 2026-12-20 本轮重新全归档扫描：生产配方解析器首批迁移
+
+- 本轮重新对 `/mnt/data/源码.zip` 从头计算SHA并验证所有成员：157,250,197 bytes；SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044 entries（6730 files、314 directories）、重复路径0、CRC错误0。扩展统计重新确认：TSV 4131、C# 2176、LOG 27、DB 5、DB-WAL 4、DB-SHM 4、PFX 1。PFX未读取。
+- 本轮重新将5份SQLite主库与各自同目录WAL/SHM隔离复制后只读打开；5份 `PRAGMA integrity_check` 全部为 `ok`。角色数：Debug ZxGame 177、Release ZxGame 0、Debug UI 3、Release UI 0、publish UI 171。快照时间/内容不同，不能混合；逐个通过Kotlin导入器并逐表对账仍未完成。
+- 本轮重新读取27份日志：30101=50、30311=5038、30312=1329、30002=215；未见30040、40301、40303、40371、40373请求记录。30101 `CodedInputStream: read past limit` 仍在UI console第43、57行各一次，缺少原始payload无法定因。
+- 本轮重新读取原始 `ItemOps.cs` 与 canonical Debug `conf_ProduceItem.tsv`：表头为10列，数据2072行，recipe SN无重复。字段包括配方SN、材料SN数组、材料数量数组、optionalItem、awardSn、LV、vocationNum、gender、type、partNum。原始C# 30040使用材料数组、等级、awardSn和背包限制；optionalItem等字段的实际处理仍需逐路径核对，不可擅自推断。
+- 重要复核：Kotlin `GameDatabase.produceInventoryItems()` 已经实现材料库存预检、背包产物叠加限制、同SQLite事务扣料+发货；因此缺口不是“没有事务底座”，而是缺少2072行真实配方Catalog接入、协议30040 handler、等级/产物配置校验、背包变化回包及事务测试。
+- 本轮新增 `ProduceItemCatalog.kt`（提交 `644858a8`）：严格校验canonical表头、2072行、10列、唯一配方SN、材料数组长度和值、产物SN和等级字段；重复材料按配方数量聚合。新增 `ProduceItemCatalogTest.kt`（提交 `ac4e5d39`）：覆盖解析、重复材料合并、材料数组不匹配、重复配方SN和完整行数校验。
+- 本轮新Catalog尚未接入APK assets，也未接入30040 handler；测试尚待Actions结果验证，不能称生产功能已完成。
+- 仍开放：2072行conf_ProduceItem资产打包及完整性hash校验；30040协议handler、Level/awardSn真实配置校验、成功/失败应答和背包delta回包；optionalItem/vocationNum/gender/type/partNum条件的原版语义；兑换/直购handler；完整物品/装备/商店资源；5份数据库逐快照导入对账；30101帧边界问题；301–306完整回归。
+- 原始数据库、WAL/SHM和日志仅本地只读分析，未上传；PFX未读取。
