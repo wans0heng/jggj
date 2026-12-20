@@ -1586,6 +1586,155 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /**
+     * Initializes the source-compatible equip_random ledger for an equipped item.
+     * The equipped-item check and ledger update share one SQLite transaction.
+     */
+    fun initializeEquipmentRandomAttr(roleId: Long, itemId: Long, keys: List<Int>, values: List<Int>): Boolean {
+        if (roleId <= 0L || itemId <= 0L || keys.isEmpty() || keys.size != values.size ||
+            keys.any { it <= 0 } || keys.size > 64) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val equipped = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { it.moveToFirst() }
+            if (!equipped) return false
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'equip_random' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val entry = items.optJSONObject(itemId.toString()) ?: JSONObject()
+            if (entry.optJSONArray("Keys") == null || entry.optJSONArray("Keys")!!.length() == 0) {
+                entry.put("Keys", JSONArray(keys))
+                entry.put("Confirmed", JSONArray(values))
+                entry.put("Pending", JSONArray())
+                entry.put("Rolls", 0)
+            }
+            items.put(itemId.toString(), entry)
+            root.put("Items", items)
+            root.put("CurrentItemId", itemId)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "equip_random")
+                put("value", root.toString()); put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) { return false } finally { db.endTransaction() }
+    }
+
+    /**
+     * Atomically charges reroll materials/copper and writes the pending attribute set.
+     * No inventory, currency, or ledger mutation survives unless every operation commits.
+     */
+    fun rerollEquipmentRandomAttr(
+        roleId: Long, itemId: Long, keys: List<Int>, values: List<Int>,
+        materialSn: Int, materialCount: Int, copperCost: Long
+    ): Boolean {
+        if (roleId <= 0L || itemId <= 0L || keys.isEmpty() || keys.size != values.size ||
+            keys.any { it <= 0 } || keys.size > 64 || materialSn <= 0 || materialCount <= 0 || copperCost < 0L) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val equipped = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { it.moveToFirst() }
+            if (!equipped) return false
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'equip_random' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val entry = items.optJSONObject(itemId.toString()) ?: JSONObject()
+            val existingKeys = entry.optJSONArray("Keys") ?: JSONArray()
+            val confirmed = entry.optJSONArray("Confirmed") ?: JSONArray()
+            if (existingKeys.length() > 0 && existingKeys.length() != keys.size) return false
+
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (balance < copperCost) return false
+            val materials = mutableListOf<InventoryItem>()
+            db.rawQuery(
+                "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_sn = ? ORDER BY item_id",
+                arrayOf(roleId.toString(), materialSn.toString())
+            ).use { c -> while (c.moveToNext()) materials += InventoryItem(
+                c.getLong(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5)
+            ) }
+            if (materials.sumOf { it.count.toLong() } < materialCount.toLong()) return false
+            var remaining = materialCount
+            val now = System.currentTimeMillis()
+            for (item in materials) {
+                if (remaining == 0) break
+                val used = minOf(item.count, remaining)
+                val left = item.count - used
+                if (left == 0) db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString()))
+                else db.update("role_inventory", ContentValues().apply {
+                    put("item_count", left); put("updated_at", now)
+                }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), item.itemId.toString()))
+                remaining -= used
+            }
+            db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                put("role_id", roleId); put("currency_key", 1103); put("amount", balance - copperCost)
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            val rolls = entry.optInt("Rolls", 0)
+            entry.put("Keys", if (existingKeys.length() == 0) JSONArray(keys) else existingKeys)
+            entry.put("Confirmed", confirmed)
+            entry.put("Pending", JSONArray(values))
+            entry.put("Rolls", Math.addExact(rolls, 1))
+            items.put(itemId.toString(), entry)
+            root.put("Items", items)
+            root.put("CurrentItemId", itemId)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "equip_random")
+                put("value", root.toString()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) { return false } finally { db.endTransaction() }
+    }
+
+    /** Confirms or discards the pending reroll without charging again. */
+    fun confirmEquipmentRandomAttr(roleId: Long, itemId: Long, save: Boolean): Boolean {
+        if (roleId <= 0L || itemId <= 0L) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'equip_random' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null } ?: return false
+            val root = JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: return false
+            val entry = items.optJSONObject(itemId.toString()) ?: return false
+            val pending = entry.optJSONArray("Pending") ?: return false
+            if (pending.length() == 0) return false
+            if (save) {
+                entry.put("Keys", entry.optJSONArray("Keys") ?: JSONArray())
+                entry.put("Confirmed", JSONArray(pending.toString()))
+            }
+            entry.put("Pending", JSONArray())
+            items.put(itemId.toString(), entry)
+            root.put("Items", items)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "equip_random")
+                put("value", root.toString()); put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) { return false } finally { db.endTransaction() }
+    }
+
+    fun loadEquipmentRandomAttr(roleId: Long): String? = loadRoleData(roleId, "equip_random")
+
     fun loadRoleData(roleId: Long, key: String): String? {
         if (roleId <= 0L || key.isBlank() || key.length > 128) return null
         return readableDatabase.rawQuery(
