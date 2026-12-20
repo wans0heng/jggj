@@ -27,6 +27,7 @@ internal object EquipmentSlotCatalog {
     private const val RELATIVE_PATH = "data/all_conf/conf_EquipmentSlotN.tsv"
     @Volatile private var cachedPath: String? = null
     @Volatile private var cachedRows: Map<Pair<Int, Int>, EquipmentSlotDef>? = null
+    @Volatile private var cachedRemovalCosts: Map<Int, Int>? = null
 
     fun find(context: Context, slotSn: Int, level: Int): EquipmentSlotDef? {
         if (slotSn < 0 || level <= 0) return null
@@ -36,8 +37,8 @@ internal object EquipmentSlotCatalog {
 
     fun removalCount(context: Context, itemSn: Int): Int? {
         if (itemSn <= 0) return null
-        val rows = load(context) ?: return null
-        return rows.values.mapNotNull { it.removalCount(itemSn) }.firstOrNull()
+        load(context) ?: return null
+        return cachedRemovalCosts?.get(itemSn)
     }
 
     private fun load(context: Context): Map<Pair<Int, Int>, EquipmentSlotDef>? {
@@ -46,12 +47,35 @@ internal object EquipmentSlotCatalog {
         cachedRows?.takeIf { cachedPath == path }?.let { return it }
         return synchronized(this) {
             cachedRows?.takeIf { cachedPath == path } ?: run {
-                val parsed = file.bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+                val raw = file.readText(Charsets.UTF_8)
+                val parsed = parse(raw)
                 cachedPath = path
                 cachedRows = parsed
+                cachedRemovalCosts = parseRemovalCosts(raw)
                 parsed
             }
         }
+    }
+
+    /** C# EquipGrow scans RawConf rows in source order and takes the first matching item. */
+    internal fun parseRemovalCosts(text: String): Map<Int, Int> {
+        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+        if (lines.isEmpty()) return emptyMap()
+        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
+        val costsIndex = header.indexOf("removeCost")
+        val countsIndex = header.indexOf("removeCostNum")
+        require(costsIndex >= 0 && countsIndex >= 0)
+        val result = linkedMapOf<Int, Int>()
+        lines.drop(1).forEach { line ->
+            val fields = line.split('\t')
+            val costs = parseIntArray(fields.getOrNull(costsIndex)?.trim() ?: return@forEach)
+            val counts = parseIntArray(fields.getOrNull(countsIndex)?.trim() ?: return@forEach)
+            costs.forEachIndexed { index, itemSn ->
+                val count = counts.getOrNull(index) ?: 0
+                if (itemSn > 0 && count > 0) result.putIfAbsent(itemSn, count)
+            }
+        }
+        return result
     }
 
     internal fun parse(text: String): Map<Pair<Int, Int>, EquipmentSlotDef> {

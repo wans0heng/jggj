@@ -58,8 +58,10 @@ class EquipmentRefineCatalogTest {
         EquipmentRefineCatalog.parse(header + "\n" + row(material = "[203562]"))
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun rejectsDuplicateSlotLevelTierKey() {
-        EquipmentRefineCatalog.parse(header + "\n" + row() + "\n" + row(sn = 1010010102))
+    @Test fun duplicateKeysUseLastSourceRowLikeLegacyGameConf() {
+        val first = row()
+        val second = first.replace("6000", "1200")
+        val parsed = EquipmentRefineCatalog.parse(header + "\n" + first + "\n" + second)
+        assertEquals(1200, parsed[Triple(1, 1, 1)]?.successRate)
     }
 }

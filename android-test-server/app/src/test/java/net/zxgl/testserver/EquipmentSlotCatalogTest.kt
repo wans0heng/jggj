@@ -25,11 +25,13 @@ class EquipmentSlotCatalogTest {
         assertNull(config.removalCount(999999))
     }
 
-    @Test fun removalCostLookupScansAllSlotRows() {
+    @Test fun removalCostLookupUsesFirstRawSourceRow() {
         val parsed = EquipmentSlotCatalog.parse(header + "\n" +
             row(slot = 0, level = 1, removeCosts = "[203160,203356]", removeCounts = "[2,1]") + "\n" +
             row(sn = 10000102, slot = 3, level = 2, removeCosts = "[203160]", removeCounts = "[4]"))
-        assertEquals(2, parsed.values.mapNotNull { it.removalCount(203160) }.firstOrNull())
+        assertEquals(2, EquipmentSlotCatalog.parseRemovalCosts(header + "\n" +
+            row(slot = 0, level = 1, removeCosts = "[203160,203356]", removeCounts = "[2,1]") + "\n" +
+            row(sn = 10000102, slot = 3, level = 2, removeCosts = "[203160]", removeCounts = "[4]"))[203160])
     }
 
     @Test fun indexesByEquipmentSlotAndGemIndex() {
@@ -48,8 +50,10 @@ class EquipmentSlotCatalogTest {
         EquipmentSlotCatalog.parse(header + "\n" + row(removeCosts = "[203160,203356]", removeCounts = "[1]"))
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun rejectsDuplicateSlotLevelKey() {
-        EquipmentSlotCatalog.parse(header + "\n" + row() + "\n" + row(sn = 10000102))
+    @Test fun duplicateSlotLevelKeysUseLastSourceRowLikeLegacyGameConf() {
+        val first = row()
+        val second = first.replace("[1103,5000]", "[1103,3000]")
+        val parsed = EquipmentSlotCatalog.parse(header + "\n" + first + "\n" + second)
+        assertEquals(3000L, parsed[0 to 1]?.currencyAmount)
     }
 }
