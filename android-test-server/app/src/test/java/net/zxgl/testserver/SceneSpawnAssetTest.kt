@@ -64,6 +64,9 @@ class SceneSpawnAssetTest {
             if (p.size < 15 || p[1].toIntOrNull() != 301 ||
                 p[3].toIntOrNull() != 2 || p[13].toIntOrNull() == 5
             ) return@mapNotNull null
+            val dx = p[7].toFloat() - entryX
+            val dz = p[9].toFloat() - entryZ
+            if (dx * dx + dz * dz > 100f * 100f) return@mapNotNull null
             p
         }
         assertEquals(24, monsterRows.size)

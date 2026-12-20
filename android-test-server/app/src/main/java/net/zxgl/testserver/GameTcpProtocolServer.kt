@@ -981,6 +981,10 @@ class GameTcpProtocolServer(
                             })
                             ServerLog.add(context, "社交基础信息查询：humanId=$humanId teamId=$teamId unionId=$unionId")
                         }
+                        CS_PING -> {
+                            // Source Login.cs: echo CSPing.seq and return current UTC Unix milliseconds.
+                            send(output, SC_PONG, PingProtocol.pong(payload, System.currentTimeMillis()))
+                        }
                         CS_LOGIN -> {
                             // Local passwordless test mode: use the same installation-bound
                             // guest account selected by HTTP /login. Do not trust the SDK UID
