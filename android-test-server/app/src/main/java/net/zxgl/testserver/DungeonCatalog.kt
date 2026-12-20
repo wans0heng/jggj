@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 internal data class DungeonDefinition(
@@ -163,7 +164,8 @@ internal class BossSoloDungeonLedger(private val database: GameDatabase) {
 
     private fun today(): String {
         val c = Calendar.getInstance()
-        return "%04d-%02d-%02d".format(
+        return String.format(
+            Locale.ROOT, "%04d-%02d-%02d",
             c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)
         )
     }
