@@ -1421,3 +1421,11 @@
 - 源码ZIP本轮重扫：7,044 entries / 6,730 files；C# 2,176、TSV 4,131、JSON 46、LOG 27、SQLite主库5、WAL 4、SHM 4。
 
 - 2026-12-21 验证修正：按 `DRefineHistory.cs` 的 WriteTo，false 的 Stone 字段仍显式写出（因为属性已赋值），单条消息长度为8字节；37407测试的嵌套长度由6更正为8。签名APK在更正前的代码上已构建成功，完整单测仍以新提交CI为准。
+
+
+## 2026-12-21：装备强化配置解析基础
+- 重扫源码ZIP：7,044 entries / 6,730 files；C# 2,176、TSV 4,131、JSON 46、LOG 27、SQLite主库5、WAL 4、SHM 4。
+- 已核对原版 `conf_EquipmentRefineN.tsv`：9,600行，列包含slotSn/useLevel/tier/level/successRate/reduceLevel/upgradeMateriaId/upgradeMateriaMoney等；费率以万分比表达，材料与货币成本来自两个数组。
+- 新增 `EquipmentRefineCatalog`：从服务器已选资源根目录读取完整原始配置，按(slotSn, level, tier)索引；不提供假默认成功率或材料。缺少文件、字段错误、重复键或非法费率均拒绝加载。
+- 新增5项解析测试：源字段映射、tier/level索引、失败降级字段、非法费率、非法材料和重复键。
+- 本次仅完成配置读取层；37408强化处理、道具/货币同事务扣除、保护道具语义、强化等级写入role_equipment及equip_grow历史仍未完成。37411/37413宝石路径亦未完成。
