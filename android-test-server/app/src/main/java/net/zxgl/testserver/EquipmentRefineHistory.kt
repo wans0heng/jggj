@@ -10,6 +10,16 @@ import org.json.JSONObject
  * PascalCase property names and the lower-case schema used by the Android server.
  */
 internal object EquipmentRefineHistory {
+    fun refineLevel(serialized: String?, position: Int): Int {
+        if (serialized.isNullOrBlank() || position < 0) return 0
+        return runCatching {
+            val root = JSONObject(serialized)
+            val slots = root.optJSONObject("Slots") ?: root.optJSONObject("slots") ?: return 0
+            val entry = slots.optJSONObject(position.toString()) ?: return 0
+            entry.optInt("Refine", entry.optInt("refine", 0)).coerceIn(0, 100)
+        }.getOrDefault(0)
+    }
+
     fun read(serialized: String?, position: Int): List<Int> {
         if (serialized.isNullOrBlank() || position < 0) return emptyList()
         return runCatching {

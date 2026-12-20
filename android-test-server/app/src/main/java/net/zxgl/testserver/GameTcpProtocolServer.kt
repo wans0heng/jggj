@@ -226,6 +226,7 @@ class GameTcpProtocolServer(
         private const val CS_PUT_ON_EQUIPMENT = 37402
         private const val CS_TAKE_OFF_EQUIPMENT = 37403
         private const val CS_EQUIPMENT_DECOMPOSE = 37404
+        private const val CS_EQUIPMENT_REFINE = 37408
         private const val CS_GET_ALL_REFINE_HISTORY = 37406
         private const val SC_GET_ALL_REFINE_HISTORY = 37407
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
@@ -1459,6 +1460,48 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_EQUIPMENT_REFINE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("强化装备前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            // C# reads protectSn as field 2 but currently does not consume it.
+                            val protectSn = Proto.readVarintField(payload, 2)?.toInt() ?: 0
+                            val equipped = database.listEquipment(roleId).firstOrNull { it.itemId == itemId }
+                            val bagItem = if (equipped == null) database.listInventory(roleId).firstOrNull {
+                                it.itemId == itemId && it.count == 1
+                            } else null
+                            val itemSn = equipped?.itemSn ?: bagItem?.itemSn ?: 0
+                            val equipment = EquipmentCatalog.get(context, itemSn)
+                            val position = equipped?.slotId ?: equipment?.pos ?: 0
+                            val state = database.loadRoleData(roleId, "equip_grow")
+                            val current = EquipmentRefineHistory.refineLevel(state, position)
+                            val tier = equipment?.tier ?: 0
+                            val config = if (position > 0 && tier > 0) {
+                                EquipmentRefineCatalog.find(context, position, current + 1, tier)
+                                    ?: EquipmentRefineCatalog.find(context, 1, current + 1, tier)
+                            } else null
+                            val result = if (itemId > 0L && position > 0 && itemSn > 0 && config != null) {
+                                val successRoll = kotlin.random.Random.Default.nextInt(10000) <
+                                    maxOf(1, config.successRate)
+                                database.refineEquipment(roleId, itemId, position, config, successRoll)
+                            } else null
+                            val applied = result != null && result.materialChanges.isNotEmpty()
+                            if (applied) {
+                                result!!.materialChanges.forEach { change ->
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                }
+                                send(output, SC_REFRESH_CURRENCY,
+                                    scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
+                                send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT,
+                                    scEquipmentSnapshot(roleId, emptyList()))
+                            }
+                            send(output, 37409, Proto.message {
+                                bool(1, applied && result!!.success)
+                                int64(2, itemId)
+                            })
+                            ServerLog.add(context,
+                                "装备强化：roleId=$roleId itemId=$itemId position=$position protectSn=$protectSn " +
+                                    "applied=$applied result=${result?.success} level=${result?.refineLevel}")
                         }
                         CS_GET_ALL_REFINE_HISTORY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("查询装备精炼历史前尚未登录角色")
