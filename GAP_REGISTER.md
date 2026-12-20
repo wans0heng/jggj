@@ -107,7 +107,7 @@
 ### GAP-009 — 装备/物品完整属性及使用效果
 - **C#依据**：`ZxGame/Equip.cs`、`EquipGrow.cs`、`EquipRandom.cs`、`Item.cs`、`GameConf.cs`；重点方法为`HandleEquip`、`HandleEquipGrow`、`HandleEquipRandom`、`HandleItemUse`。
 - **Kotlin对应**：`EquipmentCatalog.kt`、`EquipmentAttributeCatalog.kt`、`ItemEffectCatalog.kt`、`ItemRecoveryCatalog.kt`、`GameTcpProtocolServer.kt`、`GameDatabase.kt`。
-- **现状（本轮重新对照）**：Kotlin已接入穿戴/脱下、部分装备属性、NPC回收和按`items.tsv` hp_heal列恢复生命；当前APK资源仅含192条装备配置、20条装备属性映射、11条正数回血规则。原始`ZxGame/data/equipment.tsv`有6108条，`items.tsv`有2991条，`equip_refine.tsv`有3520条，`equip_slot.tsv`有6400条，当前完整数据尚未全部打包。
+- **现状（本轮重新对照）**：Kotlin已接入穿戴/脱下、部分装备属性、NPC回收和按`items.tsv` hp_heal列恢复生命；本轮已从原始`ZxGame/bin/Debug/net8.0/data/all_conf/conf_Equipment.tsv`（20,068行、82列）提取C# `Equip.cs`实际使用的`sn/baseAttr/baseAttrSectionMin`，按原版六个已确认属性键映射生成APK压缩回退资源；共有16,693个装备SN具有面板属性映射，3,375行不含这六类面板属性而无需写入该映射目录。外部完整TSV仍优先。其余原始`equipment.tsv`、`items.tsv`、`equip_refine.tsv`、`equip_slot.tsv`及其他配置字段覆盖仍需分别核验。
 - **明确未转换协议**：`EquipGrow.cs`中的37408精炼、37411镶嵌、37413拆宝石、37404分解、37406精炼历史；`EquipRandom.cs`中的37415/37422宝石合成、37426/37428/37429/37431随机属性、37433装备继承。当前Kotlin `GameTcpProtocolServer.kt`只有37402/37403穿脱专用分支，其余装备成长/随机属性请求尚未实现对应业务。
 - **物品边界**：C# `Item.cs::HandleItemUse`按物品实例ID扣除背包数量，当前确认的直接效果为`GameConf.GetItem(...).HpHeal`；Kotlin已对应实现HP恢复，但完整2991条items表未随APK打包，不能把11条回血投影说成全物品效果覆盖。
 - **验收**：按原始配置字段与 C# handler 建立逐类型矩阵，覆盖穿脱前后属性和存档恢复。
@@ -1483,3 +1483,13 @@
 - C#→Kotlin对照：原始 `ZxGame/EquipGrow.cs` 定义37408精炼、37411镶嵌、37413拆宝石、37404分解、37406历史；Kotlin侧存在 `EquipmentRefineCatalog.kt`、`EquipmentSlotCatalog.kt`、`GameDatabase.kt` 及相应协议handler/测试。需继续按 handler、字段、消耗顺序、事务边界逐项核对，配置文件存在不等于业务语义完全等价。
 - 本轮源码ZIP扫描已完成；逐文件/逐方法C#清册、全部TSV引用图、DB字段迁移映射、日志与协议覆盖仍未全部闭环。登录认证不作为本轮开发目标。
 - 本节记录本轮Actions失败和资源修复，不预先标记CI通过；修复后的Actions结果待回归。
+
+
+## 2026-12-21：装备基础属性完整APK回退资源
+
+- 原始来源：用户上传源码ZIP中的`ZxGame/bin/Debug/net8.0/data/all_conf/conf_Equipment.tsv`，20,068条装备记录、82列；本轮使用容器重新提取并解析。
+- C#依据：`ZxGame/Equip.cs` 的装备属性读取及 `EQUIP_PANEL_KEY` 映射；仅映射源代码确认的11→10、711→710、71→70、91→90、111→110、121→120六类属性，并使用 `baseAttrSectionMin`，重复键累加，数组长度取两者较小值。
+- APK资源：`data/equipment_attributes.bin.gz.b64`。以SN增量varint和六个uint16值压缩，仅包含16,693个实际含面板属性的装备SN；解压前含`ZXEA` magic和行数，运行时严格校验长度、varint、行数和尾随字节。原始TSV外部目录仍优先。
+- Kotlin：`EquipmentAttributeCatalog.kt` 新增gzip/base64二进制回退解析；旧的简化TSV仅作为缺少新资源时的兼容回退。
+- 回归：`EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows` 校验16,693条和源配置SN 342、201719119关键值；既有映射/重复属性/数组长度测试保留。
+- 边界：这次只补齐穿戴面板所需基础属性，不代表conf_Equipment其余79列、随机属性、装备继承、宝石合成等玩法已迁移。CI及APK构建结果以本提交对应Actions为准。
