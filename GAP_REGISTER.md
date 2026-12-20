@@ -1720,3 +1720,12 @@
 - 删除原20行占位 `src/main/assets/data/equipment_attributes.tsv`，避免与构建生成资源重复。`androidResources { noCompress 'tsv' }` 保留，目标是APK内完整TSV按ZIP STORED存储。
 - 此改动提交后仍需等待CI和APK构建；只有构建日志验证完整SHA/行数，且解包APK确认16,693 SN/17,756条记录和ZIP STORED，才将GAP-020标记完成。
 - 当前检查过的v0.5.43 CI APK（build 691）仍仅包含20行占位表；本次完整数据接入不能追溯性改变该旧APK。
+
+
+## 2026-12-21：v0.5.43完整数据构建日志核验与APK内资源自动验收
+
+- GitHub Actions APK构建日志已实际输出 `Verified complete equipment TSV: 16693 SNs, 17756 rows, SHA-256 9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`，随后 `:app:assembleDebug` 成功，Release资产已上传。此项证明构建前还原步骤真实运行成功；但该工作流尚未在上传前从APK ZIP中独立读取资产，因此APK内最终字节/ZIP压缩方式仍需自动验收。
+- 新增 `.github/scripts/verify_equipment_apk.py`，直接读取APK ZIP并严格验证 `assets/data/equipment_attributes.tsv`：文件大小、SHA-256、UTF-8表头、17,756条记录、16,693个唯一SN、SN/属性键唯一性、数值合法性，以及ZIP STORED（未压缩）。
+- 将该验收步骤加入APK发布工作流和CI工作流，确保验证失败时不会发布/上传APK。
+- 应用版本提升到 `0.5.44` / versionCode `96`，避免继续覆盖v0.5.43历史测试包。
+- v0.5.43 APK目前仅有构建日志证明生成完整源数据；在v0.5.44工作流通过APK ZIP验收之前，不将GAP-020最终关闭。

@@ -73,8 +73,8 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 95
-        versionName '0.5.43'
+        versionCode 96
+        versionName '0.5.44'
     }
 }
 
