@@ -91,11 +91,11 @@ object ItemRecoveryCatalog {
 
     internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
         val header = text.lineSequence().firstOrNull().orEmpty()
-        require(header == "# sn\\tname\\toverlap\\trecover_key\\trecover_value\\ttype\\tquality\\thp_heal\\tdirect_use") {
+        require(header == "# sn\tname\toverlap\trecover_key\trecover_value\ttype\tquality\thp_heal\tdirect_use") {
             "Unexpected full source items.tsv header"
         }
         text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
-            val p = line.split('\\t')
+            val p = line.split('\t')
             require(p.size == 9) { "Expected 9 item columns, got ${p.size}" }
             val sn = p[0].toIntOrNull() ?: error("Invalid item SN")
             val overlap = p[2].toIntOrNull() ?: error("Invalid item overlap")
