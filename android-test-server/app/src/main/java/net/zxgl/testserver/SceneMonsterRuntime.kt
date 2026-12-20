@@ -54,6 +54,8 @@ internal class SceneMonsterRuntime {
     }
 
     private val entries = ConcurrentHashMap<Key, Entry>()
+    // Index only dead spawn IDs per scene; respawn sweeps avoid scanning every live entity.
+    private val deadSpawnIdsByScene = ConcurrentHashMap<Int, MutableSet<Long>>()
     private val lastRespawnSweepAtMs = ConcurrentHashMap<Int, Long>()
     private val respawnSweepLock = Any()
 
@@ -103,6 +105,7 @@ internal class SceneMonsterRuntime {
             if (killed) {
                 entry.dead = true
                 entry.respawnAtMs = nowMs + respawnDelayMs
+                deadSpawnIdsByScene.computeIfAbsent(sceneSn) { ConcurrentHashMap.newKeySet<Long>() }.add(spawnSn)
             }
             DamageResult(before, entry.hp, killed)
         }
@@ -118,6 +121,7 @@ internal class SceneMonsterRuntime {
             }
             entry.dead = false
             entry.hp = entry.maxHp
+            deadSpawnIdsByScene[sceneSn]?.remove(spawnSn)
             entry.respawnAtMs = 0L
             entry.ai.x = entry.ai.homeX
             entry.ai.z = entry.ai.homeZ
@@ -170,16 +174,14 @@ internal class SceneMonsterRuntime {
         }
     }
 
-    /** Snapshot only dead entities so respawn workers do not scan every live spawn. */
-    fun deadSnapshots(sceneSn: Int): List<Snapshot> = entries.entries
-        .asSequence()
-        .filter { it.key.sceneSn == sceneSn }
-        .mapNotNull { (key, entry) ->
+    /** Snapshot only indexed dead entities; live scene spawns are never scanned by respawn workers. */
+    fun deadSnapshots(sceneSn: Int): List<Snapshot> =
+        deadSpawnIdsByScene[sceneSn].orEmpty().mapNotNull { spawnSn ->
+            val entry = entries[Key(sceneSn, spawnSn)] ?: return@mapNotNull null
             synchronized(entry) {
-                if (entry.dead) entry.snapshot(key.sceneSn, key.spawnSn) else null
+                if (entry.dead) entry.snapshot(sceneSn, spawnSn) else null
             }
         }
-        .toList()
 
     fun snapshots(sceneSn: Int): List<Snapshot> = entries.entries
         .filter { it.key.sceneSn == sceneSn }

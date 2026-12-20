@@ -161,6 +161,8 @@ class SceneMonsterRuntimeTest {
         runtime.damage(301, 30102018L, 60f, 1_000L)
         assertEquals(listOf(30102018L), runtime.deadSnapshots(301).map { it.spawnSn })
         assertTrue(runtime.deadSnapshots(302).isEmpty())
+        assertNotNull(runtime.respawnIfDue(301, 30102018L, 26_000L, observerPresent = true))
+        assertTrue(runtime.deadSnapshots(301).isEmpty())
     }
 
     @Test
