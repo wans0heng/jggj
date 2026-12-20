@@ -1559,3 +1559,12 @@
 - 本地从源码包重新构建该资产的校验结果：源表20,068行、有效映射16,693行；payload 217,280 bytes，gzip 8,369 bytes，base64 11,160 chars；GZIP roundtrip成功，magic为ZXEA，样本SN342={90:57}、SN201719119={90:51}。重建文件在本轮容器 `/tmp/equipment_attributes.bin.gz.b64`，SHA256（含末尾换行）`0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`。注意：该重建文件尚未上传到GitHub，不能算已修复。
 - 新CI run `50665019756` 对提交 `92e2e362` 正在运行：协议合同检查通过，Web注册回归运行中；全量测试和APK构建尚未开始。Build App run `50665019795` pending。不得提前声称成功。
 - 分支HEAD本轮核验为 `92e2e3624be292aff6ad6575820c7f81bae2c972`；main保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+
+
+## 2026-12-21：最新Actions结果复核
+
+- 对提交 `92e2e3624be292aff6ad6575820c7f81bae2c972` 的Android Test Server CI run `50665019756` 已结束：协议合同检查成功、Web注册回归成功；全量单元测试失败，328项中327通过、1失败。唯一失败仍为 `EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows`，`EquipmentAttributeCatalogTest.kt:44` 抛出 `java.util.zip.ZipException`。Gradle日志已核实。
+- 同一提交的APK workflow run `50665019795` 已成功：构建永久签名APK并更新私有预发布 `testserver-v0.5.39`，APK文件 `zx.server0.5.39.apk`，大小1,658,570 bytes；SHA256文件一并上传。Release页面 `https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.39`。该APK由92e2e362代码构建；全量单测未通过，不能视为完整验证版。
+- Actions artifact未上传，因为仓库Actions artifact quota exhausted；APK通过私有测试Release上传。
+- 本轮重新扫描源码包CRC通过（7,044 entries / 6,730 files）；本地重建资源经Python实际Base64 decode + GZIP decompress校验：base64 11,160 chars、gzip 8,369 bytes、payload 217,280 bytes，magic `ZXEA`，SHA256 payload `1ad306433d48bdca2e3356c647f33272501d5b95c006e8713f8193e17d59be8e`。GitHub资产当前blob仍为旧SHA `92b64bf2ea1afd65844e2913742e267ab8a2b0bf`，本轮未能将本地重建内容写入GitHub，故ZIP/GZIP单测阻塞仍未解决。
+- 当前分支HEAD `e605aa0200aeaafe78d7cc02470cddc6edeb15c6`；main `80385e8f6719aac6ed9471ce919396eb6bda156d` 未修改。
