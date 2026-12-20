@@ -113,6 +113,30 @@ class LegacySqliteImporterTest {
         })
     }
 
+    @Test fun conflictingLegacyInventoryRollsBackImportInsteadOfSilentlyDroppingRows() {
+        val db = target.writableDatabase
+        db.execSQL("INSERT INTO accounts(account_id,client_uid,created_at,last_login_at) VALUES(1,'legacy-account',1000,2000)")
+        db.execSQL("""INSERT INTO roles(role_id,account_id,server_id,role_name,character_sn,profession,level,xp,hp,mp,created_at,updated_at,last_login_at)
+            VALUES(7,1,1,'OldHero',1001,1001,36,123.5,88,44,1000,2000,2000)""")
+        db.execSQL("""INSERT INTO role_inventory(item_id,role_id,bag_type,page_id,item_sn,item_count,quality,updated_at)
+            VALUES(9001,7,1,0,203479,1,0,2000)""")
+        try {
+            LegacySqliteImporter.import(source, db, 3000L)
+            fail("Expected inventory key collision to abort the import")
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            // Import is one transaction: no position, currency, role data, or marker may leak.
+        }
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM role_position WHERE role_id=7", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM server_data WHERE data_key='legacy_csharp_sqlite_v1'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(1, db.rawQuery("SELECT item_count FROM role_inventory WHERE role_id=7 AND item_id=9001", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+    }
+
     @Test fun missingRequiredLegacyTableFailsWithoutPartialImport() {
         val broken = SQLiteDatabase.create(null)
         broken.execSQL("CREATE TABLE roles(id INTEGER PRIMARY KEY)")

@@ -112,7 +112,7 @@ internal object LegacySqliteImporter {
                         put("z", rows.float("pos_z", 0f))
                         put("updated_at", nowMillis)
                     }
-                    target.insertWithOnConflict("role_position", null, position, SQLiteDatabase.CONFLICT_IGNORE)
+                    target.insertOrThrow("role_position", null, position)
                 }
             }
 
@@ -132,7 +132,7 @@ internal object LegacySqliteImporter {
                             put("quality", 0)
                             put("updated_at", nowMillis)
                         }
-                        if (target.insertWithOnConflict("role_inventory", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) {
+                        if (target.insertOrThrow("role_inventory", null, values) != -1L) {
                             inventoryRows++
                         }
                     }
@@ -148,7 +148,7 @@ internal object LegacySqliteImporter {
                             put("amount", rows.long("value"))
                             put("updated_at", nowMillis)
                         }
-                        if (target.insertWithOnConflict("role_currency", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) {
+                        if (target.insertOrThrow("role_currency", null, values) != -1L) {
                             currencyRows++
                         }
                     }
@@ -184,7 +184,7 @@ internal object LegacySqliteImporter {
                     put("role_id", newId); put("data_key", c.string("key"))
                     put("value", c.string("value")); put("updated_at", now)
                 }
-                target.insertWithOnConflict("role_data", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("role_data", null, v)
             }
         }
     }
@@ -198,7 +198,7 @@ internal object LegacySqliteImporter {
                     put("quest_state", c.int("state")); put("progress", c.int("progress"))
                     put("accept_time", c.long("accept_time")); put("updated_at", now)
                 }
-                target.insertWithOnConflict("role_quest", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("role_quest", null, v)
             }
         }
     }
@@ -212,7 +212,7 @@ internal object LegacySqliteImporter {
                     put("item_sn", c.int("sn")); put("quality", 0); put("refine_level", 0)
                     put("bag_type", 1); put("page_id", 0); put("updated_at", now)
                 }
-                target.insertWithOnConflict("role_equipment", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("role_equipment", null, v)
             }
         }
     }
@@ -225,7 +225,7 @@ internal object LegacySqliteImporter {
                     put("role_id", newId); put("magic_sn", c.int("magic_sn"))
                     put("level", c.int("level")); put("updated_at", now)
                 }
-                target.insertWithOnConflict("role_magic", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("role_magic", null, v)
             }
         }
     }
@@ -238,7 +238,7 @@ internal object LegacySqliteImporter {
                     put("role_id", newId); put("goods_sn", c.int("goods_sn"))
                     put("bought", c.int("bought")); put("updated_at", now)
                 }
-                target.insertWithOnConflict("role_shop_limit", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("role_shop_limit", null, v)
             }
         }
     }
@@ -263,7 +263,7 @@ internal object LegacySqliteImporter {
                     put("used_by", c.long("used_by")); put("used_at", c.long("used_at"))
                     put("note", c.string("note"))
                 }
-                target.insertWithOnConflict("giftcodes", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("giftcodes", null, values)
             }
         }
     }
@@ -274,7 +274,7 @@ internal object LegacySqliteImporter {
                 val v = ContentValues().apply {
                     put("data_key", c.string("key")); put("value", c.string("value")); put("updated_at", now)
                 }
-                target.insertWithOnConflict("server_data", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                target.insertOrThrow("server_data", null, v)
             }
         }
     }
