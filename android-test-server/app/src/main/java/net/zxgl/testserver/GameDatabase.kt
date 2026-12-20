@@ -86,6 +86,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
     data class NpcSaleBatchResult(val changes: List<InventoryChange>, val totalCopper: Long, val currencyBalance: Long)
     data class NpcRestoreResult(val change: InventoryChange, val cost: Long, val currencyBalance: Long)
+    data class EquipmentGemInlayResult(val attempted: Boolean, val success: Boolean, val position: Int, val gemSn: Int, val inventoryChanges: List<InventoryChange>, val currencyKey: Int, val currencyBalance: Long)
+    data class EquipmentGemRemovalResult(val gemSn: Int, val inventoryChanges: List<InventoryChange>)
     data class EquipmentRefineResult(
         val itemId: Long,
         val position: Int,
@@ -1335,6 +1337,134 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * equip_grow history are committed in one SQLite transaction.
      * successRoll is supplied by the protocol layer so tests can cover both outcomes.
      */
+    /** 37411: atomically consumes a gem and currency; a failed roll still consumes both. */
+    internal fun inlayEquipmentGem(roleId: Long, itemId: Long, position: Int, gemSn: Int,
+        config: EquipmentSlotDef, successRoll: Boolean): EquipmentGemInlayResult? {
+        if (roleId <= 0L || itemId <= 0L || position <= 0 || gemSn <= 0 ||
+            config.level <= 0 || config.currencyKey <= 0 || config.currencyAmount <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val owned = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id=? AND item_id=? UNION ALL SELECT 1 FROM role_inventory WHERE role_id=? AND item_id=? AND item_count=1 LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
+            ).use { it.moveToFirst() }
+            if (!owned) return null
+            val raw = db.rawQuery("SELECT value FROM role_data WHERE role_id=? AND data_key='equip_grow' LIMIT 1",
+                arrayOf(roleId.toString())).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val key = if (root.has("Slots")) "Slots" else if (root.has("slots")) "slots" else "Slots"
+            val slots = root.optJSONObject(key) ?: JSONObject()
+            val entry = slots.optJSONObject(position.toString()) ?: JSONObject()
+            val gems = entry.optJSONArray("Gems") ?: entry.optJSONArray("gems") ?: JSONArray()
+            if (gems.length() + 1 != config.level || (config.slotSn != position && config.slotSn != 0)) return null
+            val balance = db.rawQuery("SELECT amount FROM role_currency WHERE role_id=? AND currency_key=? LIMIT 1",
+                arrayOf(roleId.toString(), config.currencyKey.toString())).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            val rows = mutableListOf<InventoryItem>()
+            db.rawQuery("SELECT item_id,item_sn,item_count,bag_type,page_id,quality FROM role_inventory WHERE role_id=? AND item_sn=? ORDER BY item_id",
+                arrayOf(roleId.toString(), gemSn.toString())).use { c ->
+                while (c.moveToNext()) rows += InventoryItem(c.getLong(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4),c.getInt(5))
+            }
+            val source = rows.firstOrNull { it.count > 0 }
+            if (balance < config.currencyAmount || source == null) {
+                db.setTransactionSuccessful()
+                return EquipmentGemInlayResult(false,false,position,gemSn,emptyList(),config.currencyKey,balance)
+            }
+            val remain = source.count - 1
+            if (remain == 0) db.delete("role_inventory","role_id=? AND item_id=?",arrayOf(roleId.toString(),source.itemId.toString()))
+            else db.update("role_inventory",ContentValues().apply { put("item_count",remain); put("updated_at",System.currentTimeMillis()) },
+                "role_id=? AND item_id=?",arrayOf(roleId.toString(),source.itemId.toString()))
+            val nextBalance = balance - config.currencyAmount
+            db.insertWithOnConflict("role_currency",null,ContentValues().apply {
+                put("role_id",roleId); put("currency_key",config.currencyKey); put("amount",nextBalance); put("updated_at",System.currentTimeMillis())
+            },SQLiteDatabase.CONFLICT_REPLACE)
+            if (successRoll) {
+                gems.put(gemSn); entry.put("Gems",gems)
+                if (!entry.has("Refine") && entry.has("refine")) entry.put("Refine",entry.getInt("refine"))
+                if (!entry.has("History") && entry.has("history")) entry.put("History",entry.getJSONArray("history"))
+                slots.put(position.toString(),entry); root.put(key,slots)
+                db.insertWithOnConflict("role_data",null,ContentValues().apply {
+                    put("role_id",roleId); put("data_key","equip_grow"); put("value",root.toString()); put("updated_at",System.currentTimeMillis())
+                },SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return EquipmentGemInlayResult(true,successRoll,position,gemSn,
+                listOf(InventoryChange(source.copy(count=remain),false,remain==0)),config.currencyKey,nextBalance)
+        } catch (_: Exception) { return null } finally { db.endTransaction() }
+    }
+
+    /** 37413: consumes the configured tool, removes the selected gem and returns it in one transaction. */
+    internal fun removeEquipmentGem(roleId: Long, itemId: Long, position: Int, gemIndex: Int,
+        removalItemSn: Int, removalCount: Int, returnedOverlap: Int, returnedQuality: Int): EquipmentGemRemovalResult? {
+        if (roleId <= 0L || itemId <= 0L || position <= 0 || gemIndex < 0 ||
+            removalItemSn <= 0 || removalCount <= 0 || returnedOverlap <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val owned = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id=? AND item_id=? UNION ALL SELECT 1 FROM role_inventory WHERE role_id=? AND item_id=? AND item_count=1 LIMIT 1",
+                arrayOf(roleId.toString(),itemId.toString(),roleId.toString(),itemId.toString())).use { it.moveToFirst() }
+            if (!owned) return null
+            val raw = db.rawQuery("SELECT value FROM role_data WHERE role_id=? AND data_key='equip_grow' LIMIT 1",
+                arrayOf(roleId.toString())).use { if (it.moveToFirst()) it.getString(0) else null } ?: return null
+            val root = JSONObject(raw)
+            val key = if (root.has("Slots")) "Slots" else if (root.has("slots")) "slots" else return null
+            val slots = root.optJSONObject(key) ?: return null
+            val entry = slots.optJSONObject(position.toString()) ?: return null
+            val gems = entry.optJSONArray("Gems") ?: entry.optJSONArray("gems") ?: return null
+            if (gemIndex !in 0 until gems.length()) return null
+            val removalRows = mutableListOf<InventoryItem>()
+            db.rawQuery("SELECT item_id,item_sn,item_count,bag_type,page_id,quality FROM role_inventory WHERE role_id=? AND item_sn=? ORDER BY item_id",
+                arrayOf(roleId.toString(),removalItemSn.toString())).use { c ->
+                while (c.moveToNext()) removalRows += InventoryItem(c.getLong(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4),c.getInt(5))
+            }
+            if (removalRows.sumOf { it.count.toLong() } < removalCount.toLong()) return null
+            val gemSn = gems.getInt(gemIndex)
+            if (gemSn <= 0) return null
+            val changes = mutableListOf<InventoryChange>()
+            var left = removalCount
+            removalRows.forEach { item ->
+                if (left <= 0) return@forEach
+                val used = minOf(left,item.count); val remain = item.count-used
+                if (remain == 0) db.delete("role_inventory","role_id=? AND item_id=?",arrayOf(roleId.toString(),item.itemId.toString()))
+                else db.update("role_inventory",ContentValues().apply { put("item_count",remain); put("updated_at",System.currentTimeMillis()) },
+                    "role_id=? AND item_id=?",arrayOf(roleId.toString(),item.itemId.toString()))
+                changes += InventoryChange(item.copy(count=remain),false,remain==0); left -= used
+            }
+            gems.remove(gemIndex); entry.put("Gems",gems); slots.put(position.toString(),entry); root.put(key,slots)
+            db.insertWithOnConflict("role_data",null,ContentValues().apply {
+                put("role_id",roleId); put("data_key","equip_grow"); put("value",root.toString()); put("updated_at",System.currentTimeMillis())
+            },SQLiteDatabase.CONFLICT_REPLACE)
+            var remaining = 1
+            val stacks = db.rawQuery("SELECT item_id,item_count FROM role_inventory WHERE role_id=? AND bag_type=1 AND page_id=0 AND item_sn=? AND quality=? ORDER BY item_id",
+                arrayOf(roleId.toString(),gemSn.toString(),returnedQuality.toString())).use { c ->
+                buildList { while(c.moveToNext()) add(c.getLong(0) to c.getInt(1)) }
+            }
+            val now = System.currentTimeMillis()
+            stacks.forEach { (id,count) ->
+                if (remaining <= 0) return@forEach
+                val add = minOf(remaining,(returnedOverlap-count).coerceAtLeast(0))
+                if (add > 0) {
+                    val next = count+add
+                    db.update("role_inventory",ContentValues().apply { put("item_count",next); put("updated_at",now) },
+                        "role_id=? AND item_id=?",arrayOf(roleId.toString(),id.toString()))
+                    changes += InventoryChange(InventoryItem(id,gemSn,next,1,0,returnedQuality),false)
+                    remaining -= add
+                }
+            }
+            splitInventoryCount(remaining,returnedOverlap).forEach { chunk ->
+                val newId = nextGlobalItemId(db)
+                db.insertOrThrow("role_inventory",null,ContentValues().apply {
+                    put("item_id",newId); put("role_id",roleId); put("bag_type",1); put("page_id",0)
+                    put("item_sn",gemSn); put("item_count",chunk); put("quality",returnedQuality); put("updated_at",now)
+                })
+                changes += InventoryChange(InventoryItem(newId,gemSn,chunk,1,0,returnedQuality),true)
+            }
+            db.setTransactionSuccessful()
+            return EquipmentGemRemovalResult(gemSn,changes)
+        } catch (_: Exception) { return null } finally { db.endTransaction() }
+    }
+
     internal fun refineEquipment(
         roleId: Long,
         itemId: Long,

@@ -34,6 +34,12 @@ internal object EquipmentSlotCatalog {
         return rows[slotSn to level]
     }
 
+    fun removalCount(context: Context, itemSn: Int): Int? {
+        if (itemSn <= 0) return null
+        val rows = load(context) ?: return null
+        return rows.values.mapNotNull { it.removalCount(itemSn) }.firstOrNull()
+    }
+
     private fun load(context: Context): Map<Pair<Int, Int>, EquipmentSlotDef>? {
         val file = ResourceCatalog.findFile(context, RELATIVE_PATH) ?: return null
         val path = file.canonicalPath

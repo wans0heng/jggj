@@ -190,6 +190,48 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(0, database.listEquipment(role).single().refineLevel)
     }
 
+    @Test fun equipmentGemInlaySuccessConsumesCostsAndPersistsGem() {
+        val role=createRole("gem-inlay-success"); val id=88101L
+        assertTrue(database.replaceEquipment(role,listOf(GameDatabase.EquippedItem(id,role,1,90001,3,0))))
+        assertNotNull(database.addInventoryItems(role,203343,2,0,99)); database.setCurrency(role,1103,100L)
+        val cfg=EquipmentSlotDef(10000101,1,1,1,8000,1103,25L,emptyList(),emptyList(),emptyList(),listOf(203160),listOf(1))
+        val r=database.inlayEquipmentGem(role,id,1,203343,cfg,true)
+        assertNotNull(r); assertTrue(r!!.attempted); assertTrue(r.success)
+        assertEquals(1,itemCount(role,203343)); assertEquals(75L,database.getCurrency(role,1103))
+        assertEquals(203343,org.json.JSONObject(database.loadRoleData(role,"equip_grow")!!).getJSONObject("Slots").getJSONObject("1").getJSONArray("Gems").getInt(0))
+    }
+
+    @Test fun equipmentGemInlayFailedRollStillConsumesGemAndCurrency() {
+        val role=createRole("gem-inlay-fail"); val id=88102L
+        assertTrue(database.replaceEquipment(role,listOf(GameDatabase.EquippedItem(id,role,1,90001,3,0))))
+        assertNotNull(database.addInventoryItems(role,203343,1,0,99)); database.setCurrency(role,1103,100L)
+        val cfg=EquipmentSlotDef(10000101,1,1,1,500,1103,25L,emptyList(),emptyList(),emptyList(),listOf(203160),listOf(1))
+        val r=database.inlayEquipmentGem(role,id,1,203343,cfg,false)
+        assertNotNull(r); assertTrue(r!!.attempted); assertFalse(r.success)
+        assertEquals(0,itemCount(role,203343)); assertEquals(75L,database.getCurrency(role,1103))
+        assertNull(database.loadRoleData(role,"equip_grow"))
+    }
+
+    @Test fun equipmentGemRemovalConsumesToolAndReturnsSelectedGem() {
+        val role=createRole("gem-remove"); val id=88103L
+        assertTrue(database.replaceEquipment(role,listOf(GameDatabase.EquippedItem(id,role,1,90001,3,0))))
+        assertNotNull(database.addInventoryItems(role,203160,2,0,99))
+        assertTrue(database.saveRoleData(role,"equip_grow", """{"Slots":{"1":{"Refine":2,"Gems":[203343,203155],"History":[1,2]}}}"""))
+        val r=database.removeEquipmentGem(role,id,1,0,203160,1,99,0)
+        assertNotNull(r); assertEquals(203343,r!!.gemSn)
+        assertEquals(1,itemCount(role,203160)); assertEquals(1,itemCount(role,203343))
+        val gems=org.json.JSONObject(database.loadRoleData(role,"equip_grow")!!).getJSONObject("Slots").getJSONObject("1").getJSONArray("Gems")
+        assertEquals(1,gems.length()); assertEquals(203155,gems.getInt(0))
+    }
+
+    @Test fun equipmentGemRemovalWithoutToolDoesNotChangeGemState() {
+        val role=createRole("gem-remove-no-tool"); val id=88104L
+        assertTrue(database.replaceEquipment(role,listOf(GameDatabase.EquippedItem(id,role,1,90001,3,0))))
+        assertTrue(database.saveRoleData(role,"equip_grow", """{"Slots":{"1":{"Gems":[203343]}}}"""))
+        assertNull(database.removeEquipmentGem(role,id,1,0,203160,1,99,0))
+        assertEquals(203343,org.json.JSONObject(database.loadRoleData(role,"equip_grow")!!).getJSONObject("Slots").getJSONObject("1").getJSONArray("Gems").getInt(0))
+    }
+
     @Test fun productionConsumesMaterialsAndGrantsOutputAtomically() {
         val role = createRole("production-success")
         assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))

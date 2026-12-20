@@ -25,6 +25,13 @@ class EquipmentSlotCatalogTest {
         assertNull(config.removalCount(999999))
     }
 
+    @Test fun removalCostLookupScansAllSlotRows() {
+        val parsed = EquipmentSlotCatalog.parse(header + "\n" +
+            row(slot = 0, level = 1, removeCosts = "[203160,203356]", removeCounts = "[2,1]") + "\n" +
+            row(sn = 10000102, slot = 3, level = 2, removeCosts = "[203160]", removeCounts = "[4]"))
+        assertEquals(2, parsed.values.mapNotNull { it.removalCount(203160) }.firstOrNull())
+    }
+
     @Test fun indexesByEquipmentSlotAndGemIndex() {
         val parsed = EquipmentSlotCatalog.parse(header + "\n" + row(slot = 3, level = 4, rate = 500))
         assertEquals(500, parsed[3 to 4]?.successRate)
