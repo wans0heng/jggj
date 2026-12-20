@@ -6,6 +6,7 @@ import android.content.Context
 internal object EquipmentAttributeCatalog {
     private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
     internal const val EXPECTED_BUNDLED_EQUIPMENT_COUNT = 16_693
+    internal const val EXPECTED_BUNDLED_ATTRIBUTE_ROWS = 17_756
     private val sourceToPanelKey = mapOf(11 to 10, 711 to 710, 71 to 70, 91 to 90, 111 to 110, 121 to 120)
     private val bundledPanelKeys = intArrayOf(10, 710, 70, 90, 110, 120)
     @Volatile private var loadedKey: String? = null
@@ -47,6 +48,8 @@ internal object EquipmentAttributeCatalog {
             "Bundled equipment attribute coverage mismatch: expected " +
                 EXPECTED_BUNDLED_EQUIPMENT_COUNT + " equipment SNs, found " + catalog.size
         }
+        val attributeRows = catalog.values.sumOf { it.size }
+        require(attributeRows == EXPECTED_BUNDLED_ATTRIBUTE_ROWS) { "Bundled equipment attribute row mismatch: expected " + EXPECTED_BUNDLED_ATTRIBUTE_ROWS + " rows, found " + attributeRows }
         require(catalog.keys.all { it > 0 }) { "Bundled equipment catalog contains invalid SN" }
         require(catalog.values.all { attrs -> attrs.keys.all { it in bundledPanelKeys } }) {
             "Bundled equipment catalog contains an unsupported panel key"

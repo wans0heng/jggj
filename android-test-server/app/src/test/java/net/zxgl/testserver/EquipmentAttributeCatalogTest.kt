@@ -53,7 +53,8 @@ class EquipmentAttributeCatalogTest {
 
     @Test fun bundledCatalogValidationAcceptsExactEquipmentCoverage() {
         val catalog = (1..EquipmentAttributeCatalog.EXPECTED_BUNDLED_EQUIPMENT_COUNT)
-            .associateWith { mapOf(90 to 1f) }
+            .associateWith { sn -> if (sn <= 1_063) mapOf(90 to 1f, 70 to 2f) else mapOf(90 to 1f) }
+        assertEquals(EquipmentAttributeCatalog.EXPECTED_BUNDLED_ATTRIBUTE_ROWS, catalog.values.sumOf { it.size })
         EquipmentAttributeCatalog.validateBundledCatalog(catalog)
     }
 
