@@ -1,6 +1,6 @@
 # Android 服务端移植缺口总清单
 
-最后更新：2026-12-21（完整装备属性数据构建接入；APK内资源验收待v0.5.44 CI）
+最后更新：2026-12-21（GAP-020 完整装备属性 TSV 已通过CI与APK ZIP验收）
 - **2026-12-20 商店购买重启持久化回归**：新增 SQLite 关闭并重新打开后的购买恢复测试，核对货币余额、库存和限购账本一致；重启后重复购买必须仍被限购拒绝，不能重复扣款或发货。
 
 分支：`server-0.5.17-protocol-repair`
@@ -44,7 +44,7 @@
 | GAP-016 | 跨设备网络连接与部署配置 | 暂缓 | P2 |
 | GAP-017 | 真实客户端安装、登录、选区、建角、进场景端到端验收 | 待验证 | P0 |
 | GAP-018 | 原始 ZxGame 逐文件迁移覆盖清册 | 进行中 | P1 |
-| GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 进行中 | P1 |
+| GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 已关闭（CI + APK ZIP验收） | P1 |
 
 
 - **2026-12-20 服务端商店事务回归补强**：新增 SQLite 集成测试覆盖 30361 底层购买事务：成功时扣币/发货/限购计数一致；余额不足、背包堆叠上限和单商品限购超限均不得扣币或发货；限购账本写入触发数据库异常时，必须回滚此前货币与背包变更。该测试只验证服务端持久化原子性，不代表客户端验收或完整商店功能关闭。
@@ -1745,3 +1745,12 @@
 - Release `testserver-v0.5.44` 已发布，APK `zx.server0.5.44.apk`，1,909,157 bytes，GitHub asset digest `sha256:cc142af160506ddb6b190bbef9111a0a803cf82627b7e828b1a1456c332b942b`。下载页：https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.44
 - 因此完整装备属性数据的构建还原与APK实际打包完整性验收已通过。Android CI run `50676055469` 的完整单元测试仍在运行；其结束后再最终确认测试门禁状态。
 - 当前唯一验证边界：本轮已由CI runner对上传前的同一APK进行ZIP内容验收；未从Release HTTP端重新下载二进制做第二次独立验签/哈希比较。
+
+
+## 2026-12-21：GAP-020 最终关闭记录
+
+- Android Test Server CI run `50676055469`：success。协议合同回归、Web注册回归、完整单元测试、Debug APK构建、APK内完整装备资源验收、APK artifact准备/上传均成功。
+- APK发布工作流 run `50676055470`：success。正式签名APK构建、同一APK的完整TSV ZIP验收、Release资产发布均成功。
+- APK ZIP验收结果：`assets/data/equipment_attributes.tsv`，231,931 bytes，17,756条记录，16,693个唯一装备SN；SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`；ZIP STORED未压缩。APK日志已直接输出PASS。
+- v0.5.44 Release：`zx.server0.5.44.apk`，1,909,157 bytes，asset digest `sha256:cc142af160506ddb6b190bbef9111a0a803cf82627b7e828b1a1456c332b942b`。
+- 因构建、单元测试、APK内资源完整性检查及Release发布均已通过，GAP-020关闭。边界：未进行真实客户端功能/战斗验证，该项仍由GAP-017等追踪。
