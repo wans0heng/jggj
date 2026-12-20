@@ -32,6 +32,14 @@ class EquipmentRefineHistoryTest {
         assertEquals(0, EquipmentRefineHistory.refineLevel("{", 2))
     }
 
+    @Test fun readsGemCountAndSelectedGemForBothStateCasingStyles() {
+        val state = """{"Slots":{"1":{"Gems":[203343,203155]}}}"""
+        assertEquals(2, EquipmentRefineHistory.gemCount(state, 1))
+        assertEquals(203155, EquipmentRefineHistory.gemAt(state, 1, 1))
+        assertEquals(0, EquipmentRefineHistory.gemCount(state, 2))
+        assertEquals(null, EquipmentRefineHistory.gemAt(state, 1, 3))
+    }
+
     @Test fun responseMatchesLegacy37407WireContract() {
         val expected = byteArrayOf(0x08, 0x02, 0x12, 0x08, 0x08, 0x01, 0x10, 0x03, 0x18, 0x00, 0x20, 0x00)
         assertArrayEquals(expected, EquipmentRefineHistory.response(2, listOf(3)))
