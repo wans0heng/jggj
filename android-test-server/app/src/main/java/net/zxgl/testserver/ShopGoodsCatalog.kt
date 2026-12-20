@@ -25,11 +25,16 @@ object ShopGoodsCatalog {
         cached?.let { return it }
         return synchronized(this) {
             cached ?: run {
-                val encoded = context.assets.open("data/shop_goods.tsv.gz.b64")
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                val text = GZIPInputStream(ByteArrayInputStream(bytes))
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val assetPath = "data/shop_goods.tsv.gz.b64"
+                val text = try {
+                    val encoded = context.assets.open(assetPath)
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                    GZIPInputStream(ByteArrayInputStream(bytes))
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } catch (ex: Exception) {
+                    throw IllegalStateException("商店配置压缩资源读取失败：$assetPath；${ex.javaClass.simpleName}: ${ex.message}", ex)
+                }
                 parse(text).also { cached = it }
             }
         }
