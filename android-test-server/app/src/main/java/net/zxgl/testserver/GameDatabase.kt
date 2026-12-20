@@ -2417,6 +2417,118 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+
+    /**
+     * Atomically consumes all configured production materials and grants the output item.
+     * The caller must validate the source recipe and character level before invoking this method.
+     */
+    fun produceInventoryItems(
+        roleId: Long,
+        requirements: Map<Int, Int>,
+        productSn: Int,
+        productCount: Int,
+        overlap: Int,
+        quality: Int = 0
+    ): List<InventoryChange>? {
+        if (roleId <= 0L || requirements.isEmpty() || productSn <= 0 ||
+            productCount <= 0 || overlap <= 0 || quality < 0 ||
+            requirements.any { (sn, count) -> sn <= 0 || count <= 0 }) return null
+        val normalized = requirements.toSortedMap()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val materialRows = linkedMapOf<Int, List<InventoryItem>>()
+            for ((itemSn, requiredCount) in normalized) {
+                val rows = db.rawQuery(
+                    "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? ORDER BY item_id",
+                    arrayOf(roleId.toString(), itemSn.toString())
+                ).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) add(InventoryItem(
+                            cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                            cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                        ))
+                    }
+                }
+                if (rows.sumOf { it.count.toLong() } < requiredCount.toLong()) return null
+                materialRows[itemSn] = rows
+            }
+            val existingOutputCount = db.rawQuery(
+                "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ?",
+                arrayOf(roleId.toString(), productSn.toString())
+            ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+            if (existingOutputCount + productCount.toLong() > overlap.toLong()) return null
+
+            val now = System.currentTimeMillis()
+            val changes = mutableListOf<InventoryChange>()
+            for ((itemSn, requiredCount) in normalized) {
+                var remaining = requiredCount
+                for (item in materialRows.getValue(itemSn)) {
+                    if (remaining <= 0) break
+                    val consumed = minOf(remaining, item.count)
+                    val left = item.count - consumed
+                    if (left == 0) {
+                        db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                            arrayOf(roleId.toString(), item.itemId.toString()))
+                        changes += InventoryChange(item.copy(count = 0), false, true)
+                    } else {
+                        db.update("role_inventory", ContentValues().apply {
+                            put("item_count", left)
+                            put("updated_at", now)
+                        }, "role_id = ? AND item_id = ?",
+                            arrayOf(roleId.toString(), item.itemId.toString()))
+                        changes += InventoryChange(item.copy(count = left), false, false)
+                    }
+                    remaining -= consumed
+                }
+                check(remaining == 0) { "Production material changed during transaction" }
+            }
+
+            val output = db.rawQuery(
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND quality = ? ORDER BY item_id LIMIT 1",
+                arrayOf(roleId.toString(), productSn.toString(), quality.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null
+            }
+            if (output != null) {
+                val nextCount = output.second + productCount
+                check(nextCount <= overlap)
+                db.update("role_inventory", ContentValues().apply {
+                    put("item_count", nextCount)
+                    put("updated_at", now)
+                }, "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), output.first.toString()))
+                changes += InventoryChange(
+                    InventoryItem(output.first, productSn, nextCount, 1, 0, quality), false, false
+                )
+            } else {
+                val itemId = db.rawQuery(
+                    "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", itemId)
+                    put("role_id", roleId)
+                    put("bag_type", 1)
+                    put("page_id", 0)
+                    put("item_sn", productSn)
+                    put("item_count", productCount)
+                    put("quality", quality)
+                    put("updated_at", now)
+                })
+                changes += InventoryChange(
+                    InventoryItem(itemId, productSn, productCount, 1, 0, quality), true, false
+                )
+            }
+            db.setTransactionSuccessful()
+            return changes
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Consumes by persistent itemId; also accepts itemSn for older clients/scripts. */
     fun consumeInventoryItem(roleId: Long, requestedId: Long, count: Int): InventoryChange? {
         if (count <= 0) return null
