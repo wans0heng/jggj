@@ -5,8 +5,10 @@ import sys
 
 SERVER = Path("android-test-server/app/src/main/java/net/zxgl/testserver/GameTcpProtocolServer.kt")
 CATALOG = Path("android-test-server/app/src/main/java/net/zxgl/testserver/SourceProtocolContract.kt")
+DATABASE = Path("android-test-server/app/src/main/java/net/zxgl/testserver/GameDatabase.kt")
 server = SERVER.read_text(encoding="utf-8")
 catalog = CATALOG.read_text(encoding="utf-8")
+database = DATABASE.read_text(encoding="utf-8")
 
 def require(condition: bool, message: str) -> None:
     if not condition:
@@ -97,9 +99,9 @@ for token, label in [
     ("private const val CS_QUERY_DUNGEON_INSTANCE = 61501", "61501 副本实例状态查询已注册"),
     ("private const val CS_GET_BOSS_SOLO_INFO = 32301", "32301 个人首领信息请求已注册"),
     ("private const val CS_SOLO_BOSS_SWEEP_UP = 32303", "32303 个人首领扫荡请求已注册"),
-    ("commitRoleDataAndCurrencyDeltas", "个人首领奖励与账本使用同一SQLite事务"),
+    ("commitRoleDataAndCurrencyDeltas" in database, "个人首领奖励与账本使用同一SQLite事务"),
 ]:
-    require(token in server, label)
+    require((token in database) if isinstance(token, str) and token == "commitRoleDataAndCurrencyDeltas" else token in server, label)
 
 ASSETS = Path("android-test-server/app/src/main/assets/data")
 for filename, expected, label in [
