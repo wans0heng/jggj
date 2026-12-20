@@ -1270,3 +1270,42 @@
 - 追加验证：全局物品ID高水位在关闭并重新打开SQLite数据库后仍保持单调递增，覆盖服务进程重启场景。
 
 - 生产流水时间单位校准：C# ItemOps.cs 使用 DateTimeOffset.UtcNow.ToUnixTimeSeconds() 写入 ProduceState.LastAt；Kotlin 继续用毫秒写 updated_at，但 produce_log.LastAt 改为 Unix 秒，并新增回归断言，防止毫秒/秒混淆。
+
+
+## 2026-12-21：源码.zip 全量清点、数据库与日志证据审计（每轮固定审计）
+
+### ZIP 全量清点
+- 对用户提供的 `/mnt/data/源码.zip` 重新读取 ZIP central directory：7,044个目录项，其中6,730个文件；解压后声明总大小555,223,432 bytes（约529.4 MiB）。本轮不把压缩包内bin/obj重复副本当作独立源配置。
+- 文件类型统计：TSV 4,131个（约271.9 MB），C# 2,176个（约7.44 MB），JSON 46个，LOG 27个（647,707 bytes），SQLite DB 5个（3,792,896 bytes），另有4组DB-WAL/SHM配套文件。另有协议响应模板 `s2c_template.txt`（16,273 bytes）、解决方案/项目文件及构建产物。
+- 配置目录去重核对：`ZxGame/data/all_conf` 与 Debug net8.0副本均539个TSV、45,376,329 bytes；Release net8.0副本525个TSV、26,279,485 bytes。Release不是完整配置源，优先使用源目录/Debug canonical，并记录重复副本差异。
+- 重点确认Debug `conf_ProduceItem.tsv` 2,072条；Release配置/控制台日志中曾加载816条，证明旧Release数据不可作为全量生产配方。Debug控制台日志还记录了conf加载行数及TCP监听端口，是校验资源运行时加载状态的重要证据。
+- ZIP含2,176个C#文件，不应只盯单一ItemOps.cs；后续按协议号/业务入口反向定位跨模块调用、状态写入、奖励和计时器逻辑。
+
+### 数据库与WAL审计
+- 本轮抽取并检查5份SQLite主库：Debug ZxGame、Release ZxGame、Debug ZxUiShell、Release ZxUiShell、Release publish ZxUiShell。对主库单文件执行只读 `PRAGMA integrity_check` 均返回ok。
+- Debug ZxGame快照：roles 177、role_bag 226、role_currency 366、role_data 2162、role_quest 167、role_equip 4、role_magic 4、role_shop_limit 4、giftcodes 27、server_data 35。
+- Release publish快照：roles 171、role_bag 223、role_currency 360、role_data 2089、role_quest 164、role_equip 4、role_magic 4、role_shop_limit 4、server_data 35。其余Release构建DB多为初始化/小样本库，不能当作生产数据源。
+- 重要限制：ZIP同时包含4组WAL/SHM文件；本轮完整性检查针对抽取的主库文件，不代表已把对应WAL事务合并后的最新逻辑快照全部核验。后续必须将每组DB与其同目录WAL/SHM配对，在副本上用SQLite正常恢复/只读备份后再做表行数、主键重复、跨表外键/角色状态一致性比较；不得直接覆盖原始快照。
+- 本轮已确认DB schema中包含角色、背包、货币、role_data、装备、技能、任务、商店限购、giftcode和server_data等表；下一轮应将Debug与Release publish两份有效快照按角色ID做差分，重点检查背包item_id/SN、角色货币、role_data关键键、任务和限购状态，并与Kotlin迁移代码逐字段核对。
+
+### 日志与协议模板审计
+- 已枚举27份LOG并统计请求号覆盖。主要游戏日志包含登录/角色查询/角色登录/场景视野请求（30101、30201、30207、60002）；未发现30040/30041生产、40301/40303/40371/40373兑换直购、30361商店购买的明确请求记录。日志缺少这些操作证据，不能声称它们有真实运行日志验证。
+- `ZxUiShell/bin/Debug/net8.0-windows/zxgame_console.log` 共约7,813行，记录配置加载、服务监听、数据库路径、协议收发及运行错误；已发现原始控制台记录conf_ProduceItem加载816行。它应纳入每轮C#/Kotlin差异核对，不应只读game_run*.log。
+- Gateway请求日志包含登录、版本、维护信息、角色列表、推荐服务器列表等路由样本；日志中含认证token/用户标识等敏感值，后续分析只统计路由、参数名和响应状态，严禁把token、账号或原始凭证复制进GitHub报告。
+- `s2c_template.txt` 有16,273 bytes，包含30102、30202、30312、32806/32807/32808、30204/30208/30209/30210、60013、60103/60105等服务端响应模板；应与C#序列化实现、Kotlin Proto builder逐字段比对，是比猜测协议字段更可靠的证据源。
+- 本轮未发现独立.proto文件；协议定义主要分散在C#序列化代码和s2c模板中。后续要将协议模板纳入协议覆盖率清单。
+
+### 本轮登记的缺口与行动项
+1. **ZIP内容级清点尚未闭环**：已统计所有文件类型和重点证据目录，但尚未逐个对2,176个C#文件做业务域索引、对4,131个TSV做schema/引用关系图。继续建立文件清单与用途索引，避免遗漏对转换有帮助的模块。
+2. **WAL一致性审计未完成**：四组WAL/SHM必须配对恢复后比较逻辑快照；主库单文件integrity_check通过不等于WAL状态完整。
+3. **DB迁移逐字段差异未完成**：需逐表对照C# SQL读写/序列化和Kotlin GameDatabase迁移/导入，列出字段映射、默认值、唯一键、索引、事务边界与缺失状态。
+4. **日志协议覆盖缺口**：当前日志证明登录/角色/场景链路存在样本，但生产、兑换直购、商店购买等关键操作没有请求样本；只能依据源码和单元测试，不能写成真实日志验证通过。
+5. **协议模板覆盖缺口**：s2c模板尚未完整解析为消息号/字段结构与Kotlin回包映射；需要建立消息号矩阵。
+6. **生产资源仍未入仓**：`conf_ProduceItem.tsv.gz.b64` 与完整物品投影本轮仍是本地候选，未提交GitHub；30040不能标记完成。
+7. **装备/商店资源缺口待重算**：此前equipment行数统计口径有误，本轮仅确认Debug canonical配置目录539表；下一轮按canonical原始文件精确提取conf_Equipment、装备属性、ShopGoods及物品表的行数/字段/引用覆盖，不沿用旧数字。
+8. **安全与隐私**：Gateway日志含认证凭证，报告只保留统计结果；不上传原始日志/数据库/凭证到仓库。
+
+### 本轮审计边界
+- 本轮完成ZIP结构清点、5份主库只读完整性检查、27份日志枚举/协议号覆盖粗审、Gateway日志和S2C模板抽样读取。
+- 本轮未修改运行时代码、未新增资源文件、未运行新Actions；无新APK构建。
+- 下一轮开始前仍需重新核验指定分支HEAD，并在本轮审计完成后更新本登记文件。
