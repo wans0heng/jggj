@@ -376,3 +376,11 @@ GitHub 分支：server-0.5.17-protocol-repair
 - 通过`legacy_csharp_sqlite_v1`标记保证一次性导入；目标已有同键数据不被覆盖。缺少必需源表或中途失败时事务回滚。
 - 自动化测试覆盖真实旧表名与列名的迁移、角色/背包/货币/位置/队伍状态保存、重复导入不重复写入、缺少必需表时回滚。
 - 首版不导入网关凭证/密码哈希；原始背包和装备schema没有品质与分页字段，导入目标采用默认值；旧uid映射为client_uid不等于账号认证体系已兼容。正式切换前还需针对多版本旧库和WAL快照做兼容验证。
+
+
+## 2026-12-20：Combat奖励与Party PickFlag源代码对照补充
+
+- `ZxGame/Combat.cs`的`GrantKillRewards`注释明确指出真实掉落表链`conf_Creature.drop → conf_Award → conf_AwardRand`仍是TODO；当前C# handler实际采用按等级选药品的临时奖励、即时入包与保存。不要将临时逻辑描述为原版完整掉落算法。
+- Kotlin `CreatureDropCatalog`已实现配置驱动的物品Award概率、随机组和物品权重抽取，但尚未覆盖/验证`conf_Award.money`与`roleExp`表达式（本六场景关联69条Award均使用taelBuff/expBuff、levelDiffExpRate、worldLevelExpRate变量），也未证明这些因子在服务端运行时如何计算。此项保留为Combat奖励移植缺口。
+- 本轮六场景关联151种Creature中121种使用dropType=2，映射到69个存在的Award；randomType 0有47条、randomType 1有22条。关联Award无非零sureIGroupId或sureItemId1..10。
+- 全部C#业务源码PickFlag引用只在`Party.cs`读取/回显`CSTeamSettings.PickFlag`；没有发现原版Combat击杀奖励或掉落领取算法。Kotlin轮流分配规则不能标为原版等价，直到获得运行时或其他权威证据。
