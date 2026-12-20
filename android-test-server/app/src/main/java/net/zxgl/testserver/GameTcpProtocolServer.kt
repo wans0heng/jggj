@@ -184,6 +184,10 @@ class GameTcpProtocolServer(
         private const val CS_SCENE_OBJECTS_IN_VIEW = 60002
         private const val CS_QUERY_SCENE_SUB_LINE = 60043
         private const val CS_QUERY_SUB_LINE_LOAD = 60099
+        private const val CS_START_DUNGEON = 31101
+        private const val CS_CONFIRM_DUNGEON = 31104
+        private const val CS_QUERY_DUNGEON_INFO = 31113
+        private const val CS_QUERY_DUNGEON_INSTANCE = 61501
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
         private const val CS_MAGIC_LEVELUP = 32903
@@ -270,6 +274,12 @@ class GameTcpProtocolServer(
         private const val SC_AFTER_ROLE_ENTER = 60026
         private const val SC_QUERY_SCENE_SUB_LINE = 60044
         private const val SC_REFRESH_SUB_LINE_LOAD = 60100
+        private const val SC_SYNC_DUNGEON_TIMES = 31106
+        private const val SC_ENTER_DUNGEON_CHECK = 31103
+        private const val SC_START_DUNGEON = 31102
+        private const val SC_CONFIRM_DUNGEON = 31105
+        private const val SC_QUERY_DUNGEON_INFO = 31114
+        private const val SC_QUERY_DUNGEON_INSTANCE = 61502
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
         private const val SC_QUERY_QUEST_LIST = 32802
@@ -299,6 +309,8 @@ class GameTcpProtocolServer(
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
+    private val dungeonCatalog by lazy { DungeonCatalog.load(context) }
+    private val dungeonLedger = DungeonLedger(database)
     private val securitiesTradeLock = Any()
     private val unionMembershipLock = Any()
     private val partyLedgerLock = Any()
@@ -2873,6 +2885,78 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
                                 send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
                             }
+                        }
+                        CS_START_DUNGEON -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("进入副本前尚未登录角色")
+                            val sn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val config = dungeonCatalog[sn]
+                            val result = dungeonLedger.enter(roleId, currentLevel, sn, config)
+                            if (result == 0 && config != null) {
+                                val left = dungeonLedger.remaining(roleId, config)
+                                send(output, SC_SYNC_DUNGEON_TIMES, Proto.message {
+                                    int32(1, config.type)
+                                    bytes(2, Proto.message {
+                                        int32(1, sn); int32(2, left); bool(3, false); bool(4, false)
+                                    })
+                                })
+                                send(output, SC_ENTER_DUNGEON_CHECK, Proto.message {
+                                    int32(1, sn)
+                                    int64(2, System.currentTimeMillis())
+                                })
+                            }
+                            send(output, SC_START_DUNGEON, Proto.message { int32(1, result) })
+                            if (result == 0 && config != null) {
+                                send(output, SC_QUERY_DUNGEON_INFO, Proto.message {
+                                    bytes(1, Proto.message {
+                                        int32(1, sn)
+                                        int32(2, dungeonLedger.remaining(roleId, config))
+                                        bool(3, false); bool(4, false)
+                                    })
+                                })
+                            }
+                            ServerLog.add(context, "副本进入校验：roleId=$roleId sn=$sn level=$currentLevel result=$result")
+                        }
+                        CS_CONFIRM_DUNGEON -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("副本结算前尚未登录角色")
+                            val confirm = (Proto.readVarintField(payload, 1) ?: 0L) != 0L
+                            val ok = dungeonLedger.confirm(roleId, confirm)
+                            if (ok) {
+                                val updated = grantExperience(output, roleId, currentLevel, currentXp, 100) { _, newMaxHp ->
+                                    synchronized(stateLock) {
+                                        maxHp = newMaxHp
+                                        currentHp = newMaxHp
+                                    }
+                                }
+                                currentLevel = updated.first
+                                currentXp = updated.second
+                                val balance = database.addCurrency(roleId, 1103, 500L)
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, balance))
+                            }
+                            send(output, SC_CONFIRM_DUNGEON, Proto.message {
+                                int32(1, if (ok) 0 else 1)
+                                int64(2, roleId)
+                                bool(3, confirm)
+                            })
+                            ServerLog.add(context, "副本结算：roleId=$roleId confirm=$confirm success=$ok")
+                        }
+                        CS_QUERY_DUNGEON_INFO -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询副本信息前尚未登录角色")
+                            val requested = Proto.readRepeatedInt64Field(payload, 1).map { it.toInt() }.distinct()
+                            send(output, SC_QUERY_DUNGEON_INFO, Proto.message {
+                                requested.forEach { sn ->
+                                    val config = dungeonCatalog[sn] ?: return@forEach
+                                    bytes(1, Proto.message {
+                                        int32(1, sn)
+                                        int32(2, dungeonLedger.remaining(roleId, config))
+                                        bool(3, false); bool(4, false)
+                                    })
+                                }
+                            })
+                        }
+                        CS_QUERY_DUNGEON_INSTANCE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询副本实例前尚未登录角色")
+                            send(output, SC_QUERY_DUNGEON_INSTANCE, Proto.message { int64(4, -1L) })
+                            ServerLog.add(context, "副本实例状态：roleId=$roleId status=NONE（与原版C#一致）")
                         }
                         CS_GET_MAGIC_INFO -> {
                             val roleId = activeRoleId
