@@ -81,6 +81,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
     data class NpcSaleBatchResult(val changes: List<InventoryChange>, val totalCopper: Long, val currencyBalance: Long)
     data class NpcRestoreResult(val change: InventoryChange, val cost: Long, val currencyBalance: Long)
+    data class EquipmentDecomposeResult(
+        val changes: List<InventoryChange>,
+        val currencyKey: Int,
+        val totalCurrency: Long,
+        val currencyBalance: Long
+    )
     data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
 
     data class InventoryItem(
@@ -2314,6 +2320,76 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             return changes
         } catch (_: android.database.sqlite.SQLiteConstraintException) {
             return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * C# EquipGrow.HandleEquipGrow(37404): consume one unit for each requested item instance,
+     * then credit only configured RecoverValue. Inventory and currency commit atomically.
+     */
+    fun decomposeEquipment(
+        roleId: Long,
+        itemIds: List<Long>,
+        recoveryValues: Map<Int, Pair<Int, Long>>
+    ): EquipmentDecomposeResult? {
+        if (roleId <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val changes = mutableListOf<InventoryChange>()
+            var currencyKey = 1103
+            var total = 0L
+            itemIds.filter { it > 0L }.take(64).forEach { itemId ->
+                val item = db.rawQuery(
+                    "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                    arrayOf(roleId.toString(), itemId.toString())
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else InventoryItem(
+                        cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                        cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                    )
+                } ?: return@forEach
+                if (item.count <= 0) return@forEach
+                val remaining = item.count - 1
+                if (remaining == 0) {
+                    db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), itemId.toString()))
+                } else {
+                    db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
+                }
+                changes += InventoryChange(item.copy(count = remaining), false, remaining == 0)
+                val recovery = recoveryValues[item.itemSn]
+                if (recovery != null && recovery.second > 0L) {
+                    currencyKey = recovery.first.takeIf { it > 0 } ?: 1103
+                    total = Math.addExact(total, recovery.second)
+                }
+            }
+            val balance = if (total > 0L) {
+                val current = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                val next = Math.addExact(current, total)
+                db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("currency_key", currencyKey)
+                    put("amount", next)
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                next
+            } else {
+                db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                    arrayOf(roleId.toString(), currencyKey.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+            }
+            db.setTransactionSuccessful()
+            return EquipmentDecomposeResult(changes, currencyKey, total, balance)
         } finally {
             db.endTransaction()
         }
