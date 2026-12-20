@@ -39,8 +39,8 @@ class EquipmentAttributeCatalogTest {
         assertTrue("Uncompressed equipment attribute TSV missing: " + file.absolutePath, file.isFile)
         val content = file.readText()
         val parsed = EquipmentAttributeCatalog.parseFlatEquipmentAttributes(content)
-        assertEquals(mapOf(90 to 57f), parsed[342])
-        assertEquals(mapOf(90 to 51f), parsed[201719119])
+        assertEquals(mapOf(70 to 2f), parsed[10000004])
+        assertEquals(mapOf(90 to 2f), parsed[10000006])
         assertTrue("Expected a plain-text TSV", content.startsWith("# item_sn\tpanel_key\tbonus"))
     }
 
