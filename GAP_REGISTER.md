@@ -1,6 +1,6 @@
 # Android 服务端移植缺口总清单
 
-最后更新：2026-12-21（装备属性资源完整性门禁补强；完整 TSV 尚未入库）
+最后更新：2026-12-21（完整装备属性数据构建接入；APK内资源验收待v0.5.44 CI）
 - **2026-12-20 商店购买重启持久化回归**：新增 SQLite 关闭并重新打开后的购买恢复测试，核对货币余额、库存和限购账本一致；重启后重复购买必须仍被限购拒绝，不能重复扣款或发货。
 
 分支：`server-0.5.17-protocol-repair`
@@ -44,7 +44,7 @@
 | GAP-016 | 跨设备网络连接与部署配置 | 暂缓 | P2 |
 | GAP-017 | 真实客户端安装、登录、选区、建角、进场景端到端验收 | 待验证 | P0 |
 | GAP-018 | 原始 ZxGame 逐文件迁移覆盖清册 | 进行中 | P1 |
-| GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |
+| GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 进行中 | P1 |
 
 
 - **2026-12-20 服务端商店事务回归补强**：新增 SQLite 集成测试覆盖 30361 底层购买事务：成功时扣币/发货/限购计数一致；余额不足、背包堆叠上限和单商品限购超限均不得扣币或发货；限购账本写入触发数据库异常时，必须回滚此前货币与背包变更。该测试只验证服务端持久化原子性，不代表客户端验收或完整商店功能关闭。
@@ -1736,3 +1736,4 @@
 - 复核 `EquipmentAttributeCatalogTest.uncompressedTsvCatalogLoadsKnownEquipmentAttributes` 发现其仍读取已删除的旧占位文件 `src/main/assets/data/equipment_attributes.tsv`，会导致资源切换后的测试路径失效。
 - 测试改为读取 `build/generated/equipment-attributes/assets/data/equipment_attributes.tsv`；Gradle对所有 `*UnitTest` 任务显式依赖 `materializeEquipmentAttributes`，保证测试执行前已还原并校验完整TSV。
 - 该修复与APK内ZIP验收门禁一起纳入后续CI；未通过CI前不关闭装备资源缺口。
+\n\n### GAP-020 — 完整装备属性 TSV 打包与运行时回退资源验收\n- **数据来源**：上传源码包 `ZxGame/bin/Debug/net8.0/data/all_conf/conf_Equipment.tsv`，依据 `ZxGame/Equip.cs` 的 `EQUIP_PANEL_KEY`、`EquipAttrIndex` 与 `baseAttrSectionMin` 提取。\n- **Kotlin对应**：`EquipmentAttributeCatalog.kt`；构建还原逻辑位于 `android-test-server/app/build.gradle`；APK验收脚本为 `.github/scripts/verify_equipment_apk.py`。\n- **数据状态**：本地完整TSV 231,931 bytes，17,756条记录，16,693个唯一装备SN，SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`。XZ分片已入库，构建日志已证明完整数据还原成功。\n- **当前状态**：v0.5.43 APK工作流构建成功并上传，但当时尚无APK ZIP内容验收步骤。v0.5.44已加入发布前/CI APK校验，且修复单元测试读取旧占位文件的路径；等待最新CI与APK工作流完成。\n- **关闭条件**：CI与APK发布工作流均成功；APK ZIP内资源路径为 `assets/data/equipment_attributes.tsv`，字节数、SHA、行数、SN数及唯一性全部正确，ZIP压缩方式为STORED；运行时回退解析测试通过。\n
