@@ -1596,3 +1596,13 @@
 - 复核run `50666022916`的发布日志：workflow将APK上传到既有tag `testserver-v0.5.39`，并删除后重新上传同名APK和SHA256SUMS，说明静态版本号未递增会覆盖历史测试包。
 - 已将 `android-test-server/app/build.gradle` 的versionCode从91提升到92，versionName从0.5.39提升到0.5.40，提交 `a60e4df108716444b6b76a86c3b3d91a30b24a56`。目标是下一次构建发布到新的 `testserver-v0.5.40`，避免再次覆盖0.5.39。
 - 对该提交的CI run `50666490381` 与Build App run `50666490396` 已自动排队，结果待回查。当前不能声称v0.5.40已构建或发布。
+
+
+## 2026-12-21：v0.5.40构建发布与资源测试复核
+
+- 本轮重新扫描 `/mnt/data/源码.zip`：157,250,197 bytes，7,044 entries，6,730 files，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5、SQLite 0、Kotlin 0。此为本轮重新扫描。
+- APK workflow run `50666490396` 成功，发布新tag `testserver-v0.5.40`，APK `zx.server0.5.40.apk`，1,658,562 bytes；SHA256（GitHub release asset digest）`18a224b1f1c64c6102c8e5bcc615f5e52fb51d38100ca7b0dcae30501bd448c3`。下载：`https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.40/zx.server0.5.40.apk`。Release：`https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.40`。Actions artifact仍因仓库配额耗尽跳过，Release资产已成功。
+- CI run `50666490381` 结束失败：协议合同检查成功、Web注册回归成功；全量单测332项中331通过、1失败。唯一失败仍为 `EquipmentAttributeCatalogTest.bundledCompressedCatalogContainsAllSourceMappedEquipmentRows`，GZIPInputStream在第44行抛出ZipException。新增装备继承SQLite集成测试通过。
+- 本轮本地已再次确认重建资源长度11,161字节，SHA256 `0abbfe368986e4ef166ef4c3f950afb0de53f0255a2d4fa6b3f50b9ea7412a52`，Git blob SHA预期 `0feafc9402b302f84cb6377d03da8c6f14bb94e6`；跨工具无损传输仍未完成，远端资产没有更改。当前远端资源继续阻塞GZIP测试，不能宣称修复。
+- 当前分支代码HEAD为 `a60e4df108716444b6b76a86c3b3d91a30b24a56`，本记录提交前分支HEAD核验为 `08c3d6ceb50d2476225c65a6bce82a3bcbd36285`；main保持 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
+- 后续优先级：无损替换装备属性压缩资源；在CI绿灯后发布独立版本；继续扩展继承事务回滚边界和装备属性系统。
