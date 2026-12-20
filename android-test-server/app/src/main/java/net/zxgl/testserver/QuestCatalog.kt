@@ -67,13 +67,20 @@ object QuestCatalog {
     fun load(context: Context) {
         if (loaded) return
         fun readGzipAsset(name: String): String {
-            val encoded = context.applicationContext.assets.open("data/$name.gz.b64")
-                .bufferedReader(Charsets.US_ASCII).use { it.readText().trim() }
-            val compressed = Base64.decode(encoded, Base64.DEFAULT)
-            return GZIPInputStream(ByteArrayInputStream(compressed))
-                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val assetPath = "data/$name.gz.b64"
+            try {
+                val encoded = context.applicationContext.assets.open(assetPath)
+                    .bufferedReader(Charsets.US_ASCII).use { it.readText().trim() }
+                val compressed = Base64.decode(encoded, Base64.DEFAULT)
+                return GZIPInputStream(ByteArrayInputStream(compressed))
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (ex: Exception) {
+                throw IllegalStateException("任务配置压缩资源读取失败：$assetPath；${ex.javaClass.simpleName}: ${ex.message}", ex)
+            }
         }
-        val parsed = parse(readGzipAsset("quests.tsv"), readGzipAsset("quest_rewards.tsv"), itemMeta)
+        val questsText = readGzipAsset("quests.tsv")
+        val rewardsText = readGzipAsset("quest_rewards.tsv")
+        val parsed = parse(questsText, rewardsText, itemMeta)
         require(parsed.rows.size == EXPECTED_QUEST_ROWS) {
             "quests.tsv row count mismatch: expected=$EXPECTED_QUEST_ROWS actual=${parsed.rows.size}"
         }
