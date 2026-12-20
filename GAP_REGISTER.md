@@ -1232,3 +1232,10 @@
 - APK资产：`zx.server0.5.39.apk`，1,581,514 bytes，GitHub release API digest `sha256:f71710fd86d9e7b651a0a9313502b4b389fe67811dcbd2f05b8c8ac20a8b595c`。
 - Debug CI artifact：`zx-server-627.zip`，artifact ID `17363514992`；artifact ZIP SHA-256 `ae03efddf807341d4d9e8b76f6202506cbc743a269329f0f8e29755be55b00b3`。
 - 该成功仅证明当前代码测试与构建通过，不代表30040生产配方资源已进入APK。当前仓库仍缺完整 `conf_ProduceItem.tsv.gz.b64`；`produce_products.tsv.gz.b64` 需要完成全量解压校验。生产系统仍未闭环。
+
+
+## 2026-12-20：生产物品按原版SN单槽位语义合并
+- 复核原始 `State.cs::GiveItem`：背包字典以物品SN为唯一键（`Session.Items[sn]`），不是以(SN,quality)为键；已有物品时沿用既有itemId并更新数量，品质使用当前conf_Item配置。
+- Kotlin生产事务原先查找产物时额外按quality过滤。若导入背包中同SN存在旧品质记录，会误判为无现有槽位，尝试新建第二条记录，与原版单SN槽位语义不一致。
+- 已修正 `produceInventoryItems`：按role_id/bag_type/page_id/item_sn查找既有产物，不按quality分槽；更新数量时同步校正为当前配置quality。材料扣除、产物增加、produce_log仍在同一SQLite事务内。
+- 这是服务端背包兼容修复；需经完整CI复验。配方资源缺失问题仍未解决，30040不能宣称运行时可用。

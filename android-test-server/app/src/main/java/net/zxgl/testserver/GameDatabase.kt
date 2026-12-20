@@ -2485,9 +2485,12 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 check(remaining == 0) { "Production material changed during transaction" }
             }
 
+            // The original server indexes its bag by item SN only (Session.Items[sn]),
+            // not by (SN, quality). Reuse that one slot even if imported data carries
+            // a stale quality value; the current conf_Item quality is authoritative.
             val output = db.rawQuery(
-                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND quality = ? ORDER BY item_id LIMIT 1",
-                arrayOf(roleId.toString(), productSn.toString(), quality.toString())
+                "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? ORDER BY item_id LIMIT 1",
+                arrayOf(roleId.toString(), productSn.toString())
             ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null
             }
@@ -2496,6 +2499,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 check(nextCount <= overlap)
                 db.update("role_inventory", ContentValues().apply {
                     put("item_count", nextCount)
+                    put("quality", quality)
                     put("updated_at", now)
                 }, "role_id = ? AND item_id = ?",
                     arrayOf(roleId.toString(), output.first.toString()))
