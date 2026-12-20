@@ -2338,10 +2338,32 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val requestedIds = itemIds.filter { it > 0L }.take(64)
+            val requestedItems = requestedIds.mapNotNull { itemId ->
+                db.rawQuery(
+                    "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
+                    arrayOf(roleId.toString(), itemId.toString())
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else InventoryItem(
+                        cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                        cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                    )
+                }
+            }
+            // The currently bundled recovery table is a subset of the original items.tsv.
+            // Never consume an item whose source recovery row is not yet available in the APK.
+            if (requestedItems.any { it.count > 0 && it.itemSn !in recoveryValues }) {
+                val copper = db.rawQuery(
+                    "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = 1103 LIMIT 1",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                db.setTransactionSuccessful()
+                return EquipmentDecomposeResult(emptyList(), 1103, 0L, copper)
+            }
             val changes = mutableListOf<InventoryChange>()
             var currencyKey = 1103
             var total = 0L
-            itemIds.filter { it > 0L }.take(64).forEach { itemId ->
+            requestedIds.forEach { itemId ->
                 val item = db.rawQuery(
                     "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1",
                     arrayOf(roleId.toString(), itemId.toString())
