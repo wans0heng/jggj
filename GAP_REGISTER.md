@@ -1743,8 +1743,8 @@
 - APK工作流 run `50676055470` 完成，正式签名构建、APK内资源验收、Release上传步骤均成功。
 - 验收脚本直接读取生成APK的ZIP条目 `assets/data/equipment_attributes.tsv`，日志确认：231,931 bytes、17,756 rows、16,693 unique SN；SHA-256 `9954cefab7dfad285198dda57412ead22844fb13115219952e5d39093328ac29`；ZIP method STORED（未压缩）。
 - Release `testserver-v0.5.44` 已发布，APK `zx.server0.5.44.apk`，1,909,157 bytes，GitHub asset digest `sha256:cc142af160506ddb6b190bbef9111a0a803cf82627b7e828b1a1456c332b942b`。下载页：https://github.com/wans0heng/jggj/releases/tag/testserver-v0.5.44
-- 因此完整装备属性数据的构建还原与APK实际打包完整性验收已通过。Android CI run `50676055469` 的完整单元测试仍在运行；其结束后再最终确认测试门禁状态。
-- 当前唯一验证边界：本轮已由CI runner对上传前的同一APK进行ZIP内容验收；未从Release HTTP端重新下载二进制做第二次独立验签/哈希比较。
+- 因此完整装备属性数据的构建还原与APK实际打包完整性验收已通过。后续 Android CI run `50676055469` 已 success，完整单元测试与Debug APK资源验收均通过（见下方GAP-020最终关闭记录）。
+- 验证边界：CI runner已对发布前同一APK进行ZIP内容验收；未从Release HTTP端重新下载二进制做第二次独立验签/哈希比较。
 
 
 ## 2026-12-21：GAP-020 最终关闭记录
