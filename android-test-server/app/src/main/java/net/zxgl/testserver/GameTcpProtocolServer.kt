@@ -1993,6 +1993,110 @@ class GameTcpProtocolServer(
                                 }) }
                             })
                         }
+                        CS_ITEM_EXCHANGE_DO -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("兑换物品前尚未登录角色")
+                            val activitySn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val exchangeSn = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val count = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
+                            val oldCount = (state.optJSONObject("times") ?: JSONObject()).optInt(exchangeSn.toString(), 0)
+                            var result: GameDatabase.ItemExchangeTransactionResult? = null
+                            var rewardItemSns = emptySet<Int>()
+                            try {
+                                val rule = ItemExchangeCatalog.loadExchanges(context)[exchangeSn]
+                                val awards = ItemExchangeCatalog.loadAwards(context)
+                                if (rule != null && rule.exchangeGroup == activitySn && count in 1..99 && awards[rule.awardSn]?.isNotEmpty() == true) {
+                                    val rows = awards.getValue(rule.awardSn)
+                                    val itemCatalog = ItemRecoveryCatalog
+                                    val overlaps = rows.asSequence().map { it.itemSn }.distinct()
+                                        .filter { it !in 1100..1199 }
+                                        .mapNotNull { sn -> itemCatalog.overlapOrNull(context, sn)?.let { sn to it } }.toMap()
+                                    val qualities = if (rows.any { it.itemSn !in 1100..1199 }) itemCatalog.qualityValues(context) else emptyMap()
+                                    val grants = ItemExchangeCatalog.resolveGrants(rule.awardSn, awards, overlaps, qualities)
+                                    if (grants != null) {
+                                        rewardItemSns = grants.map { it.itemSn }.toSet()
+                                        result = database.transactItemExchange(
+                                            roleId, "times", exchangeSn.toString(), count, rule.maxTimes,
+                                            rule.materialCounts, grants
+                                        )
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                ServerLog.add(context, "兑换执行拒绝：roleId=$roleId activity=$activitySn sn=$exchangeSn error=" + error.javaClass.simpleName)
+                            }
+                            if (result != null) {
+                                result!!.inventoryChanges.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
+                                result!!.currencyBalances.forEach { (key, balance) ->
+                                    send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, balance))
+                                }
+                            }
+                            val award = Proto.message {
+                                result?.inventoryChanges?.filter { !it.isDeleted && it.item.itemSn in rewardItemSns }
+                                    ?.forEach { bytes(1, dItemBytes(it.item)) }
+                            }
+                            send(output, SC_ITEM_EXCHANGE_DO, Proto.message {
+                                int32(1, activitySn)
+                                bytes(2, Proto.message { int32(1, exchangeSn); int32(2, result?.newCount ?: oldCount) })
+                                if (result != null) bytes(3, award)
+                            })
+                            val status = if (result != null) "成功" else "拒绝"
+                            ServerLog.add(context, "兑换$status：roleId=$roleId activity=$activitySn sn=$exchangeSn count=$count")
+                        }
+                        CS_PERSONAL_DIRECT_BUY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("领取个人直购奖励前尚未登录角色")
+                            val actSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val index = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val state = try { JSONObject(database.loadRoleData(roleId, "item_exchange") ?: "{}") } catch (_: Exception) { JSONObject() }
+                            val buys = state.optJSONObject("buys") ?: JSONObject()
+                            val counterKey = "$actSn:$index"
+                            val oldCount = buys.optInt(counterKey, 0)
+                            var result: GameDatabase.ItemExchangeTransactionResult? = null
+                            var rewardItemSns = emptySet<Int>()
+                            try {
+                                val rule = ItemExchangeCatalog.loadDirectBuys(context)[actSn]
+                                if (rule != null && index in rule.awardSns.indices &&
+                                    rule.awardSns.size == rule.giftSns.size &&
+                                    rule.awardSns.size == rule.limitNums.size && rule.limitNums[index] > 0) {
+                                    val awardSn = rule.awardSns[index]
+                                    val awards = ItemExchangeCatalog.loadAwards(context)
+                                    if (awards[awardSn]?.isNotEmpty() == true) {
+                                        val rows = awards.getValue(awardSn)
+                                        val itemCatalog = ItemRecoveryCatalog
+                                        val overlaps = rows.asSequence().map { it.itemSn }.distinct()
+                                            .filter { it !in 1100..1199 }
+                                            .mapNotNull { sn -> itemCatalog.overlapOrNull(context, sn)?.let { sn to it } }.toMap()
+                                        val qualities = if (rows.any { it.itemSn !in 1100..1199 }) itemCatalog.qualityValues(context) else emptyMap()
+                                        val grants = ItemExchangeCatalog.resolveGrants(awardSn, awards, overlaps, qualities)
+                                        if (grants != null) {
+                                            rewardItemSns = grants.map { it.itemSn }.toSet()
+                                            // GiftSn is a payment-product identifier, not proof of payment.
+                                            // This test-server claim path does not fake a payment callback.
+                                            result = database.transactItemExchange(
+                                                roleId, "buys", counterKey, 1, rule.limitNums[index], emptyMap(), grants
+                                            )
+                                        }
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                ServerLog.add(context, "个人直购领取拒绝：roleId=$roleId actSn=$actSn index=$index error=" + error.javaClass.simpleName)
+                            }
+                            if (result != null) {
+                                result!!.inventoryChanges.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
+                                result!!.currencyBalances.forEach { (key, balance) ->
+                                    send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, balance))
+                                }
+                            }
+                            val award = Proto.message {
+                                result?.inventoryChanges?.filter { !it.isDeleted && it.item.itemSn in rewardItemSns }
+                                    ?.forEach { bytes(1, dItemBytes(it.item)) }
+                            }
+                            send(output, SC_PERSONAL_DIRECT_BUY, Proto.message {
+                                int32(1, actSn); int32(2, index); int32(3, result?.newCount ?: oldCount)
+                                if (result != null) bytes(4, award)
+                            })
+                            val status = if (result != null) "领取成功" else "领取拒绝"
+                            ServerLog.add(context, "个人直购$status：roleId=$roleId actSn=$actSn index=$index")
+                        }
                         CS_SHOP_BUY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("购买商品前尚未登录角色")
                             val goodsSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
