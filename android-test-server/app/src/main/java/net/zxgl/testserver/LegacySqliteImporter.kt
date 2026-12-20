@@ -37,17 +37,28 @@ internal object LegacySqliteImporter {
     fun import(source: SQLiteDatabase, target: SQLiteDatabase, nowMillis: Long): Result {
         target.beginTransaction()
         try {
-            if (target.rawQuery(
-                    "SELECT 1 FROM server_data WHERE data_key = ? LIMIT 1",
-                    arrayOf(IMPORT_MARKER)
-                ).use { it.moveToFirst() }) {
-                target.setTransactionSuccessful()
-                return Result(0, 0, 0, true)
-            }
-
             require(tableExists(source, "roles")) { "Legacy roles table is missing" }
             require(tableExists(source, "role_bag")) { "Legacy role_bag table is missing" }
             require(tableExists(source, "role_currency")) { "Legacy role_currency table is missing" }
+
+            // The original project contains multiple legitimate DB snapshots (Debug, Release,
+            // publish). Do not silently treat a different snapshot as an already-completed import.
+            val expectedSourceCounts = listOf(
+                "roles" to source.countRows("roles"),
+                "inventory" to source.countRows("role_bag", "role_id IN (SELECT id FROM roles)"),
+                "currency" to source.countRows("role_currency", "role_id IN (SELECT id FROM roles)")
+            ).joinToString(";") { (name, count) -> "$name=$count" }
+            val priorMarker = target.rawQuery(
+                "SELECT value FROM server_data WHERE data_key = ? LIMIT 1",
+                arrayOf(IMPORT_MARKER)
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (priorMarker != null) {
+                check(priorMarker == expectedSourceCounts) {
+                    "A different legacy database snapshot was already imported; refusing to skip or merge it"
+                }
+                target.setTransactionSuccessful()
+                return Result(0, 0, 0, true)
+            }
 
             val roleIds = linkedMapOf<Long, Long>()
             var inventoryRows = 0
@@ -165,7 +176,7 @@ internal object LegacySqliteImporter {
 
             val marker = ContentValues().apply {
                 put("data_key", IMPORT_MARKER)
-                put("value", "roles=${roleIds.size};inventory=$inventoryRows;currency=$currencyRows")
+                put("value", expectedSourceCounts)
                 put("updated_at", nowMillis)
             }
             target.insertOrThrow("server_data", null, marker)
@@ -277,6 +288,12 @@ internal object LegacySqliteImporter {
                 target.insertOrThrow("server_data", null, v)
             }
         }
+    }
+
+    private fun SQLiteDatabase.countRows(table: String, where: String? = null): Int {
+        require(table.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
+        val sql = "SELECT COUNT(*) FROM $table" + (where?.let { " WHERE $it" } ?: "")
+        return rawQuery(sql, null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
     }
 
     private fun tableExists(db: SQLiteDatabase, name: String): Boolean =

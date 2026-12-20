@@ -113,6 +113,20 @@ class LegacySqliteImporterTest {
         })
     }
 
+    @Test fun differentLegacySnapshotIsNotMistakenForAnAlreadyImportedDatabase() {
+        LegacySqliteImporter.import(source, target.writableDatabase, 3000L)
+        source.execSQL("INSERT INTO role_bag VALUES(7,9002,203480,1,1)")
+        try {
+            LegacySqliteImporter.import(source, target.writableDatabase, 4000L)
+            fail("A changed source snapshot must not be silently skipped")
+        } catch (_: IllegalStateException) {
+            // A count signature mismatch requires an explicit migration decision.
+        }
+        assertEquals(1, target.readableDatabase.rawQuery("SELECT COUNT(*) FROM role_inventory", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+    }
+
     @Test fun conflictingLegacyInventoryRollsBackImportInsteadOfSilentlyDroppingRows() {
         val db = target.writableDatabase
         db.execSQL("INSERT INTO accounts(account_id,client_uid,created_at,last_login_at) VALUES(1,'legacy-account',1000,2000)")
