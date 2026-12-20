@@ -229,6 +229,8 @@ class GameTcpProtocolServer(
         private const val CS_EQUIPMENT_REFINE = 37408
         private const val CS_EQUIPMENT_INLAY = 37411
         private const val CS_EQUIPMENT_GEM_REMOVE = 37413
+        private const val CS_EQUIPMENT_COMPOSE_GEM = 37415
+        private const val CS_EQUIPMENT_COMPOSE_GEM_AUTO = 37422
         private const val CS_EQUIPMENT_RANDOM_SCHEME = 37424
         private const val CS_EQUIPMENT_RANDOM_QUERY = 37426
         private const val CS_EQUIPMENT_RANDOM_INIT = 37428
@@ -1474,6 +1476,23 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_EQUIPMENT_COMPOSE_GEM -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("合成宝石前尚未登录角色")
+                            val itemIds = Proto.readRepeatedInt64Field(payload, 1)
+                            val validInput = itemIds.size == 4 && itemIds.all { it > 0L }
+                            // Source EquipRandom.cs confirms no authoritative upgrade target:
+                            // conf_ItemCompose contains no gem recipes and conf_EquipmentRockN self-loops.
+                            // Match source fallback: do not consume items and return {rockSn=0, bind=false}.
+                            send(output, 37416, Proto.message { int32(1, 0); bool(2, false) })
+                            ServerLog.add(context, "宝石合成兜底：roleId=$roleId itemCount=${itemIds.size} validInput=$validInput result=unavailable")
+                        }
+                        CS_EQUIPMENT_COMPOSE_GEM_AUTO -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("一键合成宝石前尚未登录角色")
+                            val qualities = Proto.readRepeatedInt32Field(payload, 1)
+                            // No source-defined target gem exists; return an empty DAward list as EquipRandom.cs does.
+                            send(output, 37423, ByteArray(0))
+                            ServerLog.add(context, "宝石一键合成兜底：roleId=$roleId requestedQualities=${qualities.size} result=empty-award")
                         }
                         CS_EQUIPMENT_RANDOM_SCHEME -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("切换装备方案前尚未登录角色")
