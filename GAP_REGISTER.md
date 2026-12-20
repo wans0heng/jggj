@@ -1763,3 +1763,13 @@
 - 原版 C# 的 `DungeonReal.cs` 实现31101等级/次数校验、进场次数账本、31103进本确认、31104一次性结算；`DungeonQuery.cs` 的61501明确返回 `status=NONE(-1)`，因为原版没有正在运行的副本实例/场景系统。
 - `conf_Scene.tsv` 确实配置了普通场景线路参数（例如301 subline=15、roleLimit=500、isSwitchSubline=1、autoSubline=1；307 subline=3）；副本场景3000-等配置subline=1。但这些配置不代表原版C#已实现线路分配或实例隔离。
 - 本次撤回此前 Kotlin 中自行推断的线路列表生成、线路广播隔离，以及非原版的实例注册表；后续按 C# 已有处理逐项移植，未在 C# 实现的真实切线/副本实例标记为缺口，不伪造完成。
+
+
+## 2026-12-21：副本进入/次数/结算协议按 C# 开始移植
+
+- **源码依据**：`ZxGame/GameConf.cs` 的 `Load()` 实际读取 `data/dungeons.tsv`，字段为 `sn/name/scene_id/min_level/max_level/max_times/type`；本表为28条运行时记录。原始 `conf_Dungeon.tsv` 的62条配置不是该服务端 `GameConf.AllDungeons` 的直接加载表，不能直接全量开放。
+- **资源接入**：新增 `assets/data/dungeons.tsv`，逐行取自上传源码包 `ZxGame/data/dungeons.tsv`；新增 `DungeonCatalog.kt` 负责按原字段加载。
+- **协议接线**：`GameTcpProtocolServer.kt` 已接入31101、31104、31113、61501。31101执行配置存在性、角色等级区间和每日次数校验；成功时依次发送31106（副本类型及次数）、31103（副本ID与毫秒时间戳）、31102（result），并发送31114刷新该副本次数。31104要求confirm=true且账本存在未结算进场凭证；凭证先持久化消费，成功才发100经验及1103货币500，空包/重复/伪造确认不发奖。61501按C#返回61502字段4=-1（NONE）。
+- **持久化**：新增 `DungeonLedger`，使用现有SQLite `role_data` 的 `dungeon` 键，保留 `LastYmd/Used/Cleared/Settled` 字段；每日切换清理Used，结算按日期与副本SN去重。
+- **未完成边界**：31113次数/配置过滤已接入，但通过状态暂回false；Kotlin尚未移植C#复用的 `boss_solo` / `SoloDungeonInfo` 账本。31107挑战塔信息也未移植。61501返回NONE不代表已实现副本场景运行时；真实副本地图切换、怪物/掉落实例均仍缺失。
+- **验证状态**：代码与资源已推送到 `server-0.5.17-protocol-repair`；最新CI/APK工作流待完成，尚未宣称编译或测试通过。main未修改。
