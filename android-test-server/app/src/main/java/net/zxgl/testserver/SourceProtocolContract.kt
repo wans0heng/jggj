@@ -126,6 +126,10 @@ internal object SourceProtocolContract {
             m(1, "stopPos", "DVector3"), m(2, "faceDir", "DVector3"),
             v(3, "moveType"), Field(4, "clientTime", WireType.FIXED64)
         )),
+        Message(35520, "CSFashionInlayGem", "ZxProtocol/Messages/CSFashionInlayGem.cs", listOf(v(1,"fashionSn"),v(2,"gemSn"),v(3,"luckSn"))),
+        Message(35521, "SCFashionInlayGem", "ZxProtocol/Messages/SCFashionInlayGem.cs", listOf(v(1,"success"),m(2,"fashionData","DSingleFashion"))),
+        Message(35522, "CSFashionDumpGem", "ZxProtocol/Messages/CSFashionDumpGem.cs", listOf(v(1,"fashionSn"),v(2,"slotIndex"),v(3,"useItemSn"))),
+        Message(35523, "SCFashionDumpGem", "ZxProtocol/Messages/SCFashionDumpGem.cs", listOf(m(1,"fashionData","DSingleFashion"))),
         Message(61367, "CSChangeDirection", "ZxProtocol/Messages/CSChangeDirection.cs", listOf(
             m(1, "direction", "DVector3")
         ))
@@ -133,6 +137,8 @@ internal object SourceProtocolContract {
 
     /** Nested data object used by SCCharacterQuery. Field numbers follow DCharacter.WriteTo. */
     val dataTypes: Map<String, List<Field>> = mapOf(
+        "DSingleFashion" to listOf(v(1,"power"),m(2,"exterior","DExterior"),v(3,"gemSns",repeated=true),v(4,"worstedLevel")),
+        "DExterior" to listOf(v(1,"sn")),
         "DMailInfo" to listOf(m(1, "mails", "DMail", repeated = true), v(2, "type"), v(3, "left")),
         "DMail" to listOf(v(1, "id"), m(2, "from", "string"), v(3, "state"), m(4, "title", "string"), m(5, "content", "string"), m(6, "items", "DItem", repeated = true), v(7, "date"), v(8, "mailCfgId"), m(9, "titleParams", "string", repeated = true), m(10, "contentParams", "string", repeated = true), v(11, "endTime"), v(12, "mailType")),
         "DEndTime" to listOf(v(1, "mailId"), v(2, "endTime")),

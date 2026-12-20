@@ -1647,3 +1647,15 @@
 - 当前仓库内的 `equipment_attributes.tsv` 仍是小型占位表，不是完整源表；因此完整运行仍依赖已恢复的CDN `conf_Equipment.tsv`。不把占位表冒充全量数据。
 - 本轮重新扫描 `/mnt/data/源码.zip`：6,730 files、7,044 entries，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5。
 - 本提交CI待执行；GZIP资源历史损坏不再是该测试的执行依赖。main未修改。
+
+
+## 2026-12-21：非压缩装备属性回归通过、时装宝石服务端移植
+
+- 最新装备属性非压缩方案提交 `974f136d995ff97709850a88be520bfcf9925415` 的CI run `50668943341` 已成功：协议合同检查、Web注册回归、全量单元测试和debug APK构建步骤均成功；独立APK Build run `50668943388` 成功。旧GZIP资源不再是运行时/测试依赖。
+- APK workflow仍复用静态tag `testserver-v0.5.40`，本轮资产摘要更新为 `d3f173968b01cd24acc3a8a4a42c222d2b56be31b343652c5a1ee41e5d1105fa`；本次代码提交同步将versionCode/versionName提升至93/0.5.41，下一轮构建将使用新tag。
+- 对照本轮重扫的 `源码/ZxGame/FashionGem.cs`、`conf_FashionEnhance.tsv`（2,600数据行）及四个协议类，新增35520/35522时装宝石镶嵌/拆卸处理，返回35521/35523及DSingleFashion字段。
+- 镶嵌使用配置按fashionSn匹配enhanceGroup、level=1的首项材料；与宝石一起在SQLite事务中预检/扣除，写入role_data(fashion_gem)的Gems/Enhance。拆卸支持可选useItemSn，事务扣道具、返还宝石并清空槽位。
+- 新增FashionEnhanceCatalog解析器、FashionGem SQLite事务和回归测试，覆盖成功镶嵌、槽满、材料不足回滚、拆卸扣道具返还宝石、免费拆卸与非法槽位。
+- 源码中luckSn字段被读取但未参与镶嵌计算，移植保持此行为；DSingleFashion field3按源WriteInt32Array非packed（unpacked repeated）编码。
+- 本轮重新扫描 `/mnt/data/源码.zip`：6,730 files、7,044 entries，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5。
+- 本提交CI待执行，尚不能将新增时装宝石测试记为通过。main分支未修改。

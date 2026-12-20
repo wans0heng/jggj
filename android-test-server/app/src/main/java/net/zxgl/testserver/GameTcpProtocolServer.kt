@@ -1586,6 +1586,30 @@ class GameTcpProtocolServer(
                             })
                             ServerLog.add(context, "确认装备随机属性：roleId=" + roleId + " itemId=" + itemId + " save=" + save + " success=" + success)
                         }
+                        35520 -> {
+                            val roleId=activeRoleId ?: throw IllegalStateException("时装宝石镶嵌前尚未登录角色")
+                            val fashionSn=(Proto.readVarintField(payload,1) ?: 0L).toInt()
+                            val gemSn=(Proto.readVarintField(payload,2) ?: 0L).toInt()
+                            // Source reads luckSn but does not use it.
+                            val material=FashionEnhanceCatalog.resolve(context,fashionSn)
+                            val validGem=EquipmentElementCatalog.resolve(gemSn)!=null
+                            val result=if(material!=null && validGem) database.inlayFashionGem(roleId,fashionSn,gemSn,material.itemSn,material.count) else null
+                            result?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                            val state=result ?: fashionGemSnapshot(roleId,fashionSn)
+                            send(output,35521,Proto.message { bool(1,result!=null); bytes(2,scSingleFashion(fashionSn,state.gems,state.enhanceLevel)) })
+                            ServerLog.add(context,"时装宝石镶嵌：roleId=$roleId fashion=$fashionSn gem=$gemSn success="+(result!=null))
+                        }
+                        35522 -> {
+                            val roleId=activeRoleId ?: throw IllegalStateException("时装宝石拆卸前尚未登录角色")
+                            val fashionSn=(Proto.readVarintField(payload,1) ?: 0L).toInt()
+                            val slotIndex=(Proto.readVarintField(payload,2) ?: -1L).toInt()
+                            val useItemSn=(Proto.readVarintField(payload,3) ?: 0L).toInt()
+                            val result=database.dumpFashionGem(roleId,fashionSn,slotIndex,useItemSn)
+                            result?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                            val state=result ?: fashionGemSnapshot(roleId,fashionSn)
+                            send(output,35523,Proto.message { bytes(1,scSingleFashion(fashionSn,state.gems,state.enhanceLevel)) })
+                            ServerLog.add(context,"时装宝石拆卸：roleId=$roleId fashion=$fashionSn slot=$slotIndex success="+(result!=null))
+                        }
                         37417 -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("元素附加前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
@@ -4023,6 +4047,22 @@ class GameTcpProtocolServer(
      * DEquipSlotInfo: 1=slotId, 2=stateBits, 3=itemId, 4=itemSn, 5=refineLv.
      * Include touched empty slots so the client clears removed equipment.
      */
+    private fun fashionGemSnapshot(roleId: Long, fashionSn: Int): GameDatabase.FashionGemResult {
+        val root=runCatching { JSONObject(database.loadRoleData(roleId,"fashion_gem") ?: "{}") }.getOrDefault(JSONObject())
+        val arr=root.optJSONObject("Gems")?.optJSONArray(fashionSn.toString())
+        val slots=(0..2).map { arr?.optInt(it,0) ?: 0 }
+        val level=root.optJSONObject("Enhance")?.optInt(fashionSn.toString(),0) ?: 0
+        return GameDatabase.FashionGemResult(slots,level,emptyList())
+    }
+
+    /** DSingleFashion: power, DExterior, unpacked gemSns, worstedLevel. */
+    private fun scSingleFashion(fashionSn: Int, gems: List<Int>, enhanceLevel: Int): ByteArray = Proto.message {
+        int64(1,enhanceLevel.coerceAtLeast(0)*100L)
+        bytes(2,Proto.message { int32(1,fashionSn) })
+        gems.filter { it>0 }.forEach { int32(3,it) }
+        int32(4,enhanceLevel.coerceAtLeast(0))
+    }
+
     private fun scEquipmentCommon(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
         val slots = sortedMapOf<Int, GameDatabase.EquippedItem>()
         database.listEquipment(roleId).forEach { slots[it.slotId] = it }

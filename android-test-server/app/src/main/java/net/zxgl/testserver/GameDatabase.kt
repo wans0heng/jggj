@@ -1853,6 +1853,102 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
 
+
+    data class FashionGemResult(val gems: List<Int>, val enhanceLevel: Int, val inventoryChanges: List<InventoryChange>)
+
+    fun inlayFashionGem(roleId: Long, fashionSn: Int, gemSn: Int, materialSn: Int, materialCount: Int): FashionGemResult? {
+        if (roleId <= 0L || fashionSn <= 0 || gemSn <= 0 || materialCount < 0 || (materialCount > 0 && materialSn <= 0)) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery("SELECT value FROM role_data WHERE role_id=? AND data_key='fashion_gem' LIMIT 1", arrayOf(roleId.toString()))
+                .use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val gemsObject = root.optJSONObject("Gems") ?: JSONObject()
+            val key = fashionSn.toString()
+            val old = gemsObject.optJSONArray(key)
+            val slots = IntArray(3) { i -> if (old != null && i < old.length()) old.optInt(i, 0) else 0 }
+            val free = slots.indexOfFirst { it == 0 }
+            if (free < 0) return null
+            val required = linkedMapOf(gemSn to 1)
+            if (materialCount > 0) required[materialSn] = (required[materialSn] ?: 0) + materialCount
+            val changes = consumeInventoryInTransaction(db, roleId, required) ?: return null
+            slots[free] = gemSn
+            val saved = org.json.JSONArray()
+            slots.forEach { saved.put(it) }
+            gemsObject.put(key, saved)
+            val enhance = root.optJSONObject("Enhance") ?: JSONObject()
+            val level = maxOf(1, enhance.optInt(key, 0))
+            enhance.put(key, level)
+            root.put("Gems", gemsObject); root.put("Enhance", enhance)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "fashion_gem"); put("value", root.toString()); put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return FashionGemResult(slots.toList(), level, changes)
+        } catch (_: Exception) { return null } finally { db.endTransaction() }
+    }
+
+    fun dumpFashionGem(roleId: Long, fashionSn: Int, slotIndex: Int, useItemSn: Int): FashionGemResult? {
+        if (roleId <= 0L || fashionSn <= 0 || slotIndex !in 0..2 || useItemSn < 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery("SELECT value FROM role_data WHERE role_id=? AND data_key='fashion_gem' LIMIT 1", arrayOf(roleId.toString()))
+                .use { if (it.moveToFirst()) it.getString(0) else null } ?: return null
+            val root = JSONObject(raw)
+            val gemsObject = root.optJSONObject("Gems") ?: return null
+            val key = fashionSn.toString()
+            val old = gemsObject.optJSONArray(key) ?: return null
+            if (old.length() > 3) return null
+            val slots = IntArray(3) { i -> if (i < old.length()) old.optInt(i, 0) else 0 }
+            val gemSn = slots[slotIndex]
+            if (gemSn <= 0) return null
+            val changes = if (useItemSn > 0) consumeInventoryInTransaction(db, roleId, mapOf(useItemSn to 1)) ?: return null else mutableListOf()
+            slots[slotIndex] = 0
+            val saved = org.json.JSONArray()
+            slots.forEach { saved.put(it) }
+            gemsObject.put(key, saved); root.put("Gems", gemsObject)
+            val now = System.currentTimeMillis()
+            val newId = nextGlobalItemId(db)
+            db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                put("item_id", newId); put("role_id", roleId); put("bag_type", 1); put("page_id", 0)
+                put("item_sn", gemSn); put("item_count", 1); put("quality", 0); put("updated_at", now)
+            })
+            changes += InventoryChange(InventoryItem(newId, gemSn, 1, 1, 0, 0), true)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "fashion_gem"); put("value", root.toString()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return FashionGemResult(slots.toList(), maxOf(1, root.optJSONObject("Enhance")?.optInt(key, 0) ?: 0), changes)
+        } catch (_: Exception) { return null } finally { db.endTransaction() }
+    }
+
+    private fun consumeInventoryInTransaction(db: SQLiteDatabase, roleId: Long, requiredItems: Map<Int, Int>): MutableList<InventoryChange>? {
+        if (requiredItems.any { (sn, count) -> sn <= 0 || count < 0 }) return null
+        val changes = mutableListOf<InventoryChange>()
+        for ((sn, requested) in requiredItems) {
+            if (requested == 0) continue
+            val rows = mutableListOf<InventoryItem>()
+            db.rawQuery("SELECT item_id,item_sn,item_count,bag_type,page_id,quality FROM role_inventory WHERE role_id=? AND item_sn=? ORDER BY item_id",
+                arrayOf(roleId.toString(), sn.toString())).use { c ->
+                while (c.moveToNext()) rows += InventoryItem(c.getLong(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5))
+            }
+            if (rows.sumOf { it.count.toLong() } < requested.toLong()) return null
+            var remaining = requested
+            for (item in rows) {
+                if (remaining <= 0) break
+                val used = minOf(item.count, remaining); val left = item.count - used
+                if (left == 0) db.delete("role_inventory", "role_id=? AND item_id=?", arrayOf(roleId.toString(), item.itemId.toString()))
+                else db.update("role_inventory", ContentValues().apply { put("item_count", left); put("updated_at", System.currentTimeMillis()) },
+                    "role_id=? AND item_id=?", arrayOf(roleId.toString(), item.itemId.toString()))
+                changes += InventoryChange(item.copy(count = left), false, left == 0)
+                remaining -= used
+            }
+        }
+        return changes
+    }
+
     data class EquipmentElementResult(
         val attempted: Boolean, val success: Boolean,
         val inventoryChanges: List<InventoryChange>,
