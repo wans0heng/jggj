@@ -229,6 +229,10 @@ class GameTcpProtocolServer(
         private const val CS_EQUIPMENT_REFINE = 37408
         private const val CS_EQUIPMENT_INLAY = 37411
         private const val CS_EQUIPMENT_GEM_REMOVE = 37413
+        private const val CS_EQUIPMENT_RANDOM_QUERY = 37426
+        private const val CS_EQUIPMENT_RANDOM_INIT = 37428
+        private const val CS_EQUIPMENT_RANDOM_REROLL = 37429
+        private const val CS_EQUIPMENT_RANDOM_CONFIRM = 37431
         private const val CS_GET_ALL_REFINE_HISTORY = 37406
         private const val SC_GET_ALL_REFINE_HISTORY = 37407
         private const val SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT = 37401
@@ -1468,6 +1472,93 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
                                 }
                             }
+                        }
+                        CS_EQUIPMENT_RANDOM_QUERY -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("查询随机属性前尚未登录角色")
+                            val ledger = database.loadEquipmentRandomAttr(roleId)
+                            val root = if (ledger.isNullOrBlank()) JSONObject() else JSONObject(ledger)
+                            val itemId = root.optLong("CurrentItemId", 0L)
+                            val entry = root.optJSONObject("Items")?.optJSONObject(itemId.toString())
+                            val keys = entry?.optJSONArray("Keys") ?: org.json.JSONArray()
+                            val values = entry?.optJSONArray("Confirmed") ?: org.json.JSONArray()
+                            send(output, 37427, Proto.message {
+                                int64(1, itemId)
+                                for (i in 0 until minOf(keys.length(), values.length())) {
+                                    bytes(2, Proto.message {
+                                        int32(1, keys.optInt(i))
+                                        int32(2, values.optInt(i))
+                                    })
+                                }
+                            })
+                            ServerLog.add(context, "查询装备随机属性：roleId=" + roleId + " itemId=" + itemId + " count=" + minOf(keys.length(), values.length()))
+                        }
+                        CS_EQUIPMENT_RANDOM_INIT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("初始化随机属性前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val equipped = database.listEquipment(roleId).firstOrNull { it.itemId == itemId }
+                            val pool = equipped?.let { EquipmentRandomCatalog.pool(it.slotId, 1) }
+                            val ok = itemId > 0L && pool != null &&
+                                database.initializeEquipmentRandomAttr(roleId, itemId, pool.keys, pool.values)
+                            ServerLog.add(context, "初始化装备随机属性：roleId=" + roleId + " itemId=" + itemId + " success=" + ok)
+                        }
+                        CS_EQUIPMENT_RANDOM_REROLL -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("重铸随机属性前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val equipped = database.listEquipment(roleId).firstOrNull { it.itemId == itemId }
+                            val ledger = database.loadEquipmentRandomAttr(roleId)
+                            val root = if (ledger.isNullOrBlank()) JSONObject() else JSONObject(ledger)
+                            val entry = root.optJSONObject("Items")?.optJSONObject(itemId.toString())
+                            val rolls = entry?.optInt("Rolls", 0) ?: 0
+                            val pool = equipped?.let { EquipmentRandomCatalog.pool(it.slotId, rolls % 5 + 1) }
+                            val cost = EquipmentRandomCatalog.resetCost()
+                            val beforeInventory = if (cost != null) database.listInventory(roleId).filter { it.itemSn == cost.materialSn } else emptyList()
+                            val success = itemId > 0L && pool != null && cost != null &&
+                                database.rerollEquipmentRandomAttr(
+                                    roleId, itemId, pool.keys, pool.values,
+                                    cost.materialSn, cost.materialCount, cost.copper
+                                )
+                            val responseLedger = if (success) database.loadEquipmentRandomAttr(roleId) else null
+                            val responseRoot = if (responseLedger.isNullOrBlank()) JSONObject() else JSONObject(responseLedger)
+                            val responseEntry = responseRoot.optJSONObject("Items")?.optJSONObject(itemId.toString())
+                            val responseKeys = responseEntry?.optJSONArray("Keys") ?: org.json.JSONArray()
+                            val responseValues = responseEntry?.optJSONArray("Pending") ?: org.json.JSONArray()
+                            send(output, 37430, Proto.message {
+                                int64(1, itemId)
+                                int32(2, if (success) 0 else 1)
+                                if (success) {
+                                    for (i in 0 until minOf(responseKeys.length(), responseValues.length())) {
+                                        bytes(3, Proto.message {
+                                            int32(1, responseKeys.optInt(i))
+                                            int32(2, responseValues.optInt(i))
+                                        })
+                                    }
+                                }
+                            })
+                            if (success && cost != null) {
+                                val afterById = database.listInventory(roleId).associateBy { it.itemId }
+                                beforeInventory.forEach { old ->
+                                    val after = afterById[old.itemId]
+                                    if (after == null || after.count != old.count) {
+                                        val updated = after ?: old.copy(count = 0)
+                                        send(output, SC_ITEM_CHANGE, scItemChange(
+                                            GameDatabase.InventoryChange(updated, isNew = false, isDeleted = after == null), from = 1
+                                        ))
+                                    }
+                                }
+                                send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, database.getCurrency(roleId, 1103)))
+                            }
+                            ServerLog.add(context, "装备随机属性重铸：roleId=" + roleId + " itemId=" + itemId + " rolls=" + rolls + " success=" + success)
+                        }
+                        CS_EQUIPMENT_RANDOM_CONFIRM -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("确认随机属性前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val save = (Proto.readVarintField(payload, 2) ?: 0L) != 0L
+                            val success = database.confirmEquipmentRandomAttr(roleId, itemId, save)
+                            send(output, 37432, Proto.message {
+                                int64(1, itemId)
+                                int32(2, if (success) 0 else 1)
+                            })
+                            ServerLog.add(context, "确认装备随机属性：roleId=" + roleId + " itemId=" + itemId + " save=" + save + " success=" + success)
                         }
                         CS_EQUIPMENT_INLAY -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("镶嵌宝石前尚未登录角色")
