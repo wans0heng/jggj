@@ -1637,3 +1637,13 @@
 - 再次核对 `FashionGem.cs` 原文：35520/35522 对应35521/35523；每套时装3个宝石槽；镶嵌同时消耗宝石和 `conf_FashionEnhance` level=1首项材料；拆卸可选消耗拆卸道具并返还宝石。当前Kotlin服务端尚未实现这两个时装宝石协议。
 - 元素配置复核：`conf_EquipmentElementAttrN.tsv` 920行、23种元素type（203567–203589），均映射slotSn=1；`conf_EquipmentElementN.tsv` 1,120行，首个slot=1/level=1行配置材料203567×1、货币1103×40、成功率6000/10000、摘除费用1103×40。当前元素目录首级成本与此相符。
 - GZIP资源尚未修复；不得标记全量CI通过。main分支未修改。
+
+
+## 2026-12-21：装备属性资源切换为非压缩TSV测试
+
+- 按用户要求取消装备属性GZIP资源读取路径：`EquipmentAttributeCatalog` 不再引用Base64/GZIPInputStream，也不再尝试加载 `equipment_attributes.bin.gz.b64`。
+- 优先从本地CDN读取原始 `data/all_conf/conf_Equipment.tsv`，维持完整装备映射的源配置解析；只有CDN源表缺失时才尝试纯文本 `data/equipment_attributes.tsv`，并要求至少16,000件，避免误用当前仅含20条的测试占位资源。
+- 新增纯文本TSV解析器与测试，替换原来触发ZipException的GZIP测试；验证SN342属性90=57、SN201719119属性90=51及重复属性键合并。
+- 当前仓库内的 `equipment_attributes.tsv` 仍是小型占位表，不是完整源表；因此完整运行仍依赖已恢复的CDN `conf_Equipment.tsv`。不把占位表冒充全量数据。
+- 本轮重新扫描 `/mnt/data/源码.zip`：6,730 files、7,044 entries，CRC无错误；C# 2,176、TSV 4,131、JSON 46、LOG 27、DB 5。
+- 本提交CI待执行；GZIP资源历史损坏不再是该测试的执行依赖。main未修改。

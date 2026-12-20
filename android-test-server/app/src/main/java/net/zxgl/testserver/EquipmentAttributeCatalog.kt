@@ -1,17 +1,12 @@
 package net.zxgl.testserver
 
 import android.content.Context
-import android.util.Base64
-import java.io.ByteArrayInputStream
-import java.io.FileNotFoundException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.zip.GZIPInputStream
 
 /** Equipment bonuses follow the source Equip.cs mapping and source config values. */
 internal object EquipmentAttributeCatalog {
     private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
-    private const val BUNDLED_PATH = "data/equipment_attributes.bin.gz.b64"
     private val sourceToPanelKey = mapOf(11 to 10, 711 to 710, 71 to 70, 91 to 90, 111 to 110, 121 to 120)
     private val bundledPanelKeys = intArrayOf(10, 710, 70, 90, 110, 120)
     @Volatile private var loadedKey: String? = null
@@ -24,30 +19,16 @@ internal object EquipmentAttributeCatalog {
         val parsed = if (source != null) {
             source.bufferedReader(Charsets.UTF_8).use { parseEquipmentConfig(it.readText()) }
         } else {
-            val bundled = try {
-                context.applicationContext.assets.open(BUNDLED_PATH).bufferedReader(Charsets.US_ASCII).use { it.readText() }
-            } catch (_: FileNotFoundException) {
-                null
+            // Never read the damaged compressed fallback; full data must come from the restored CDN TSV.
+            val flatAsset = try {
+                context.applicationContext.assets.open("data/equipment_attributes.tsv")
+            } catch (e: java.io.FileNotFoundException) {
+                throw IllegalStateException("Missing uncompressed equipment config: " + SOURCE_PATH, e)
             }
-            if (bundled != null) {
-                val compressed = Base64.decode(bundled, Base64.DEFAULT)
-                val payload = GZIPInputStream(ByteArrayInputStream(compressed)).use { it.readBytes() }
-                parseBundledEquipmentAttributes(payload)
-            } else {
-                val result = linkedMapOf<Int, Map<Int, Float>>()
-                context.applicationContext.assets.open("data/equipment_attributes.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
-                    lines.drop(1).forEach { line ->
-                        val f = line.split('\t')
-                        if (f.size >= 3) {
-                            val sn = f[0].toIntOrNull() ?: return@forEach
-                            val panelKey = f[1].toIntOrNull() ?: return@forEach
-                            val value = f[2].toFloatOrNull() ?: return@forEach
-                            result[sn] = result[sn].orEmpty() + (panelKey to ((result[sn]?.get(panelKey) ?: 0f) + value))
-                        }
-                    }
-                }
-                result
-            }
+            flatAsset.bufferedReader(Charsets.UTF_8).use { parseFlatEquipmentAttributes(it.readText()) }
+                .also { parsed -> require(parsed.size >= 16_000) {
+                    "Uncompressed bundled equipment catalog is incomplete (" + parsed.size + " items); restore " + SOURCE_PATH + " from CDN"
+                } }
         }
         loadedKey = key
         byItemSn = parsed
@@ -63,6 +44,27 @@ internal object EquipmentAttributeCatalog {
         return result
     }
 
+    /** Plain UTF-8 TSV fallback: item_sn, panel_key, bonus. */
+    internal fun parseFlatEquipmentAttributes(text: String): Map<Int, Map<Int, Float>> {
+        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+        require(lines.isNotEmpty()) { "Equipment attribute TSV is empty" }
+        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
+        val snIndex = header.indexOf("item_sn")
+        val keyIndex = header.indexOf("panel_key")
+        val valueIndex = header.indexOf("bonus")
+        require(snIndex >= 0 && keyIndex >= 0 && valueIndex >= 0) { "Invalid uncompressed equipment attribute TSV header" }
+        val result = linkedMapOf<Int, MutableMap<Int, Float>>()
+        lines.drop(1).forEachIndexed { index, line ->
+            val fields = line.split('\t')
+            val sn = fields.getOrNull(snIndex)?.trim()?.toIntOrNull() ?: error("Invalid item SN at TSV row " + (index + 2))
+            val key = fields.getOrNull(keyIndex)?.trim()?.toIntOrNull() ?: error("Invalid panel key at TSV row " + (index + 2))
+            val value = fields.getOrNull(valueIndex)?.trim()?.toFloatOrNull() ?: error("Invalid bonus at TSV row " + (index + 2))
+            require(sn > 0 && key in bundledPanelKeys && value >= 0f) { "Invalid equipment attribute at TSV row " + (index + 2) }
+            val item = result.getOrPut(sn) { linkedMapOf() }
+            item[key] = (item[key] ?: 0f) + value
+        }
+        return result
+    }
     /** Binary APK fallback: ZXEA header, row count, then SN-delta varint + six uint16 min values. */
     internal fun parseBundledEquipmentAttributes(payload: ByteArray): Map<Int, Map<Int, Float>> {
         val input = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN)

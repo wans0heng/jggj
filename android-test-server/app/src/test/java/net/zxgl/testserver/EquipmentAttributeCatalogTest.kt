@@ -1,9 +1,6 @@
 package net.zxgl.testserver
 
-import java.io.ByteArrayInputStream
 import java.io.File
-import java.util.Base64
-import java.util.zip.GZIPInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,14 +34,20 @@ class EquipmentAttributeCatalogTest {
         assertEquals(mapOf(70 to 12f, 90 to 10f), EquipmentAttributeCatalog.bonusFor(listOf(1, 2), catalog))
     }
 
-    @Test fun bundledCompressedCatalogContainsAllSourceMappedEquipmentRows() {
-        val file = File("src/main/assets/data/equipment_attributes.bin.gz.b64")
-        assertTrue("Bundled equipment attribute asset missing: ${file.absolutePath}", file.isFile)
-        val compressed = Base64.getDecoder().decode(file.readText().trim())
-        val payload = GZIPInputStream(ByteArrayInputStream(compressed)).use { it.readBytes() }
-        val parsed = EquipmentAttributeCatalog.parseBundledEquipmentAttributes(payload)
-        assertEquals(16693, parsed.size)
+    @Test fun uncompressedTsvCatalogLoadsKnownEquipmentAttributes() {
+        val file = File("src/main/assets/data/equipment_attributes.tsv")
+        assertTrue("Uncompressed equipment attribute TSV missing: " + file.absolutePath, file.isFile)
+        val content = file.readText()
+        val parsed = EquipmentAttributeCatalog.parseFlatEquipmentAttributes(content)
         assertEquals(mapOf(90 to 57f), parsed[342])
         assertEquals(mapOf(90 to 51f), parsed[201719119])
+        assertTrue("Expected a plain-text TSV", content.startsWith("# item_sn\tpanel_key\tbonus"))
+    }
+
+    @Test fun uncompressedTsvParserAggregatesRepeatedPanelKeys() {
+        val parsed = EquipmentAttributeCatalog.parseFlatEquipmentAttributes(
+            "# item_sn\tpanel_key\tbonus\n1001\t90\t10\n1001\t90\t20\n1001\t70\t5\n"
+        )
+        assertEquals(mapOf(90 to 30f, 70 to 5f), parsed[1001])
     }
 }
