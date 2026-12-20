@@ -81,7 +81,7 @@ object ItemRecoveryCatalog {
 
     internal fun parseFunctionalItems(text: String): Map<Int, ItemRecoveryConfig> {
         val header = text.lineSequence().firstOrNull().orEmpty()
-        require(header == "sn\\toverlap\\trecover_key\\trecover_value\\tquality\\thp_heal") {
+        require(header == "sn\toverlap\trecover_key\trecover_value\tquality\thp_heal") {
             "Unexpected functional item catalog header"
         }
         val parsed = parse(text)
