@@ -1309,3 +1309,31 @@
 - 本轮完成ZIP结构清点、5份主库只读完整性检查、27份日志枚举/协议号覆盖粗审、Gateway日志和S2C模板抽样读取。
 - 本轮未修改运行时代码、未新增资源文件、未运行新Actions；无新APK构建。
 - 下一轮开始前仍需重新核验指定分支HEAD，并在本轮审计完成后更新本登记文件。
+
+
+## 2026-12-21：WAL恢复后数据库快照差异与C#迁移字段复核
+
+### WAL配对恢复结果
+- 使用源码ZIP中每个数据库同目录的 `zx.db`、`zx.db-wal`、`zx.db-shm` 配套文件，在容器临时副本上打开SQLite并通过SQLite backup API生成一致性快照；未修改ZIP原件。对恢复后的快照执行 `PRAGMA integrity_check`，5份均为 `ok`。
+- Debug ZxGame WAL 4,120,032 bytes；Release ZxGame WAL 337,872 bytes；Debug ZxUiShell WAL 4,120,032 bytes；Release ZxUiShell普通目录无主库表（仅4KB空DB及SHM）；Release publish ZxUiShell无WAL，主库已包含完整快照。
+- 恢复后的Debug ZxGame与Release publish快照行数：roles 177/171、role_bag 226/223、role_currency 366/360、role_data 2162/2089、role_quest 167/164、role_equip 4/4、role_magic 4/4、role_shop_limit 4/4、server_data 35/35。Debug多6个角色、3条背包、6条货币、73条role_data、3条任务；装备/技能/限购/服务端数据数量一致。
+- Debug独有role ID：7、11、7140、7141、7142、7143。两份快照的role_data key种类均为78，但Debug中mail、boss_solo、achievement、active_daily、activity、dungeon、fashion、lucky_draw、mount、pet、qigong、title、warehouse等key的角色记录数较多，说明差异是角色快照/业务数据，不是缺少这些key定义。
+- 两份快照均无同一角色内重复(item role_id,item_id)；但存在跨角色重复item_id（旧快照的item_id 1001等），这是历史数据事实。Kotlin新发放路径使用全服global_item_id_seq避免继续制造跨角色碰撞，不应在导入时简单拒绝这些历史重复。
+- 两份快照均有一条role_bag异常记录：role_id=104、item_id=203413、sn=203413、num=0、bag_type=1。C#加载时会把它作为背包条目载入；Kotlin导入器目前按原始值写入，需确定登录时是否过滤/清理零数量物品，避免客户端收到空槽或数据库留下无效库存。
+- 两份快照均有20个重复的跨角色item_id组；这不构成旧表主键冲突，因为旧表主键是(role_id,item_id)，但说明不能把item_id在历史快照中的全局唯一性作为导入前置条件。
+
+### C# State.cs 与 Kotlin LegacySqliteImporter 对照
+- C# `State.cs::LoadPlayerState` 读取RoleDb.LoadBag/LoadCurrency/LoadEquip/LoadMagic/LoadShopLimit；将背包按SN装入Session.Items（SN单槽位），并从已加载itemId抬高进程级ItemIdSeq。首次货币缺失时补1103/1101启动资金；新角色空背包时补203479 x5。随后SavePlayerState全量保存背包、货币、装备、技能、限购。
+- C# `State.cs::GiveItem` 使用 `GameConf.GetItem(sn)?.Quality ?? 0`；叠加上限取配置Overlap，缺失/非正时回退999。已有SN槽位沿用itemId并截断到overlap；新SN槽位分配全局NextItemId。
+- Kotlin `LegacySqliteImporter` 按原始表导入角色、位置、背包、货币、role_data、任务、装备、技能、商店限购、删除倒计时、giftcodes和server_data，并在一个目标事务中提交；对来源表内容计算SHA-256指纹，阻止误将不同快照重复/混合导入。
+- **新发现的字段差异**：旧C# `role_bag` schema没有quality列；Importer导入role_inventory时将quality硬编码为0。C#登录全量背包同步会按conf_Item重新读取真实Quality；Kotlin登录当前直接把数据库InventoryItem质量字段用于30001回包。若导入角色持有quality>0的物品，Kotlin可能发错品质。完整items_full资源入仓后应在Kotlin登录同步时从ItemRecoveryCatalog/conf_Item投影恢复品质（包括装备槽），或在导入时注入经验证的SN->quality映射；必须增加迁移测试覆盖quality>0，不能直接把0视为源配置真实品质。
+- **角色创建默认状态差异待核**：C# LoadPlayerState对新角色补100000铜/银及203479 x5；Importer只迁移旧库记录，不会为旧库已有但currency表缺少key的角色补默认值。需对照Kotlin登录后的starterCurrencyDefaults/shouldGrantStarterMedicine调用条件，确认迁移角色缺key时行为与C#一致，避免把“新角色初始化”错误应用到老角色。
+- **零数量背包记录差异待核**：旧快照存在num=0行，C# Session.Items仍会载入；Kotlin listInventory/登录回包是否过滤未确认。需要测试/规则确认后再修复，不擅自删除原始数据。
+
+### 本轮新缺口登记
+1. WAL恢复审计已完成5份主库，但Release普通UI目录仅空DB，不能作为数据源；只使用Debug ZxGame与Release publish作有效快照差分。
+2. 旧C#背包表没有quality字段；Kotlin importer硬编码0，Kotlin登录回包直接使用持久化quality，需补配置映射恢复及quality>0迁移回归。
+3. 旧快照有num=0背包记录（role104/item203413）；需确认C#/Kotlin登录对零数量行处理。
+4. 历史快照跨角色item_id重复20组；Kotlin当前全局序列方案能防止新碰撞，但历史导入必须允许旧重复。
+5. Debug比Release publish多6角色、3背包、6货币、73 role_data、3任务；需要逐角色/逐字段差异摘要，确认哪些是调试数据新增、哪些为发布数据丢失，不能简单把Debug覆盖到Release。
+6. 本轮仅完成DB恢复与迁移字段审计，未修改运行时代码、未新增资源、未运行Actions；生产配方和完整物品资源仍未入仓。
