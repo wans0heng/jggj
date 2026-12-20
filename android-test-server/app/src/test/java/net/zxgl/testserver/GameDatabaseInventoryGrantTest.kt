@@ -74,7 +74,7 @@ class GameDatabaseInventoryGrantTest {
         assertNotNull(database.addInventoryItems(role, 502, 2, 0, 999))
 
         val changes = database.produceInventoryItems(
-            roleId = role,
+            roleId = role, recipeSn = 10001,
             requirements = mapOf(501 to 2, 502 to 1),
             productSn = 700, productCount = 1, overlap = 1
         )
@@ -83,6 +83,16 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(1, itemCount(role, 501))
         assertEquals(1, itemCount(role, 502))
         assertEquals(1, itemCount(role, 700))
+        database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'produce_log'",
+            arrayOf(role.toString())
+        ).use {
+            assertTrue(it.moveToFirst())
+            val log = org.json.JSONObject(it.getString(0))
+            assertEquals(1, log.getInt("ProduceCount"))
+            assertEquals(10001, log.getInt("LastSn"))
+            assertEquals(1, log.getInt("LastCount"))
+        }
     }
 
     @Test fun productionWithInsufficientMaterialsDoesNotChangeInventory() {
@@ -90,11 +100,16 @@ class GameDatabaseInventoryGrantTest {
         assertNotNull(database.addInventoryItems(role, 501, 2, 0, 999))
 
         assertNull(database.produceInventoryItems(
-            roleId = role, requirements = mapOf(501 to 3),
+            roleId = role, recipeSn = 10002, requirements = mapOf(501 to 3),
             productSn = 700, productCount = 1, overlap = 1
         ))
         assertEquals(2, itemCount(role, 501))
         assertEquals(0, itemCount(role, 700))
+        val logCount = database.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM role_data WHERE role_id = ? AND data_key = 'produce_log'",
+            arrayOf(role.toString())
+        ).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(0, logCount)
     }
 
     @Test fun productionOutputStackLimitFailureDoesNotConsumeMaterials() {
@@ -103,7 +118,7 @@ class GameDatabaseInventoryGrantTest {
         assertNotNull(database.addInventoryItems(role, 700, 1, 0, 1))
 
         assertNull(database.produceInventoryItems(
-            roleId = role, requirements = mapOf(501 to 2),
+            roleId = role, recipeSn = 10003, requirements = mapOf(501 to 2),
             productSn = 700, productCount = 1, overlap = 1
         ))
         assertEquals(3, itemCount(role, 501))

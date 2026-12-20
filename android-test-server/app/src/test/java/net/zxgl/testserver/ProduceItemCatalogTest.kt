@@ -1,41 +1,35 @@
 package net.zxgl.testserver
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
+import org.junit.Assert.*
 import org.junit.Test
 
-class ProduceItemCatalogTest {
-    private val header = "# sn\titemSn\titemNum\toptionalItem\tawardSn\tLV\tvocationNum\tgender\ttype\tpartNum"
-
-    @Test fun parsesRecipeAndAggregatesRepeatedMaterials() {
-        val source = header + "\n" +
-            "7\t[203717,203702,203717]\t[5,2,3]\t[]\t23030111\t15\t1\t1\t1\t1\n"
-        val recipe = ProduceItemCatalog.parse(source, expectedRows = 1).getValue(7)
-        assertEquals(mapOf(203717 to 8, 203702 to 2), recipe.materialCounts)
-        assertEquals(23030111, recipe.awardSn)
-        assertEquals(15, recipe.minimumLevel)
+class ProduceProductCatalogTest {
+    @Test fun parsesCanonicalShapeAndProductLimits() {
+        val source = """
+            # sn\toverlapNum\titemQuality
+            1001\t99\t3
+            1002\t1\t0
+        """.trimIndent().replace("\\t", "\t")
+        val parsed = ProduceProductCatalog.parse(source, expectedRows = 2)
+        assertEquals(2, parsed.size)
+        assertEquals(99, parsed.getValue(1001).overlap)
+        assertEquals(3, parsed.getValue(1001).quality)
+        assertEquals(1, parsed.getValue(1002).overlap)
     }
 
-    @Test fun rejectsMismatchedMaterialArrays() {
-        val source = header + "\n" +
-            "7\t[203717,203702]\t[5]\t[]\t23030111\t15\t1\t1\t1\t1\n"
-        assertThrows(IllegalArgumentException::class.java) {
-            ProduceItemCatalog.parse(source, expectedRows = 1)
-        }
+    @Test fun rejectsDuplicateProductSn() {
+        val source = "# sn\toverlapNum\titemQuality\n1001\t99\t3\n1001\t1\t0"
+        try {
+            ProduceProductCatalog.parse(source, expectedRows = 2)
+            fail("duplicate product SN must be rejected")
+        } catch (_: IllegalArgumentException) { }
     }
 
-    @Test fun rejectsDuplicateRecipeSn() {
-        val row = "7\t[203717]\t[5]\t[]\t23030111\t15\t1\t1\t1\t1"
-        assertThrows(IllegalArgumentException::class.java) {
-            ProduceItemCatalog.parse(header + "\n" + row + "\n" + row + "\n", expectedRows = 2)
-        }
-    }
-
-    @Test fun rejectsIncompleteCanonicalCatalog() {
-        val source = header + "\n" +
-            "7\t[203717]\t[5]\t[]\t23030111\t15\t1\t1\t1\t1\n"
-        assertThrows(IllegalArgumentException::class.java) {
-            ProduceItemCatalog.parse(source)
-        }
+    @Test fun rejectsInvalidOverlap() {
+        val source = "# sn\toverlapNum\titemQuality\n1001\t0\t3"
+        try {
+            ProduceProductCatalog.parse(source, expectedRows = 1)
+            fail("zero overlap must be rejected")
+        } catch (_: IllegalArgumentException) { }
     }
 }

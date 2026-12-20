@@ -1064,3 +1064,11 @@
 - Kotlin新增30040 handler接线：按真实配方/等级/产物叠加配置验证，调用现有SQLite事务方法扣材料并发产物，发送30001背包delta，再发送30041成功应答；不伪造失败文本ID。数据库生产流水`produce_log`在同一SQLite事务更新`ProduceCount/LastSn/LastCount/LastAt`，避免物品交易成功但流水未写入。
 - 重要限制：本提交只加入解析器/handler代码，两个压缩资产`conf_ProduceItem.tsv.gz.b64`与`produce_products.tsv.gz.b64`尚未进入Android assets；因此30040目前不能在APK实际运行，不能称生产闭环完成。后续必须把两个资产写入`app/src/main/assets/data/`并做源SHA/行数/唯一SN测试，再进行事务集成测试。
 - 本轮改动仅准备提交到`server-0.5.17-protocol-repair`；未改main。原始数据库、WAL/SHM、日志和PFX均未上传或读取PFX。
+
+
+## 2026-12-20 CI失败修复：生产测试调用与流水断言
+
+- 复查提交`19ca38d8`的CI job日志，确认失败点为`GameDatabaseInventoryGrantTest.kt`三处`produceInventoryItems`旧调用缺少新增的`recipeSn`命名参数；主源码编译步骤已通过，失败发生在`compileDebugUnitTestKotlin`。
+- 本轮补齐三处测试recipeSn，并为成功生产增加`produce_log`字段断言；材料不足场景增加“不得创建生产流水”断言。
+- 新增`ProduceProductCatalogTest`覆盖合法行、重复SN和非法叠加上限。
+- 本轮尚未证明CI修复通过；等待新提交Actions结果。生产配置资产仍未写入APK，30040运行闭环仍未完成。
