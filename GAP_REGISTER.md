@@ -1365,3 +1365,11 @@
 ### 品质映射专项单元测试
 - 将SN->正品质映射抽为可单测纯函数；增加测试验证品质0不覆盖、品质3/5按SN返回。
 - 这验证配置映射层，不替代真实旧库迁移/30001回包集成测试；该端到端用例仍列为缺口。
+
+
+## 2026-12-21：C#核心服务端文件索引补充
+- 本轮重新从ZIP读取核心C#文件并建立首批函数/SQL索引：`State.cs` 10.6KB（LoadPlayerState/SavePlayerState/SyncFullState/GiveItem/TakeItemBySn/TakeItemById/Money/Spend/GrantMoney）；`RoleDb.cs` 45.0KB（11张表定义、角色/背包/货币/装备/技能/任务/角色扩展数据/礼包码CRUD）；`Login.cs` 28.2KB（CSLogin、角色查询/创建/登录、重连、引导）；`ItemOps.cs` 9.7KB；`ItemExchange.cs` 10.1KB；`EquipGrow.cs` 12.2KB；`Shop.cs` 11.9KB；`NpcShop.cs` 4.8KB；`ProtocolMap.cs` 4.5KB。
+- ZIP中C#总量2,176；按核心类名关键词得到360个文件候选，业务关键词命中505个（关键词集合有重叠，不代表独立模块数）；DB/SQLite路径关键词51个。当前先完成核心服务端类，不声称已逐行审完全部C#。
+- RoleDb确认SQLite schema包括roles、role_quest、role_bag、role_currency、role_equip、role_magic、role_shop_limit、role_data、server_data、role_delete、giftcodes；role_bag字段为(role_id,item_id,sn,num,bag_type)，确实没有quality。
+- 本轮C#索引再次确认物品品质必须来自conf_Item，而不是旧role_bag列；背包物品按SN在Session.Items中处理，NextItemId为全局递增语义。
+- 后续需将这9个核心C#文件逐函数映射到Kotlin文件与测试；再扩展到360个协议/业务候选，并将4,131份TSV建立列名、主键、引用关系索引。
