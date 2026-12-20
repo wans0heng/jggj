@@ -2549,6 +2549,194 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+
+    data class ItemExchangeGrant(val itemSn: Int, val count: Int, val quality: Int, val overlap: Int)
+    data class ItemExchangeTransactionResult(
+        val newCount: Int,
+        val inventoryChanges: List<InventoryChange>,
+        val currencyBalances: Map<Int, Long>
+    )
+
+    /**
+     * Atomically applies an exchange or personal-buy claim. The counter, material
+     * consumption, currency changes and all reward grants commit or roll back together.
+     * counterField is "times" (exchangeSn) or "buys" (actSn:index).
+     */
+    fun transactItemExchange(
+        roleId: Long,
+        counterField: String,
+        counterKey: String,
+        requestedCount: Int,
+        maxCount: Int,
+        materialCounts: Map<Int, Int>,
+        grants: List<ItemExchangeGrant>
+    ): ItemExchangeTransactionResult? {
+        if (roleId <= 0L || counterField !in setOf("times", "buys") ||
+            counterKey.isBlank() || counterKey.length > 64 ||
+            requestedCount !in 1..100 || maxCount <= 0 || grants.isEmpty() ||
+            materialCounts.any { (sn, count) -> sn <= 0 || count <= 0 } ||
+            grants.any { it.itemSn <= 0 || it.count <= 0 || it.quality < 0 || it.overlap <= 0 }) return null
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val prior = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'item_exchange' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val state = prior?.let { JSONObject(it) } ?: JSONObject()
+            val counters = state.optJSONObject(counterField) ?: JSONObject()
+            val current = counters.optInt(counterKey, 0)
+            val next = Math.addExact(current, requestedCount)
+            if (current < 0 || next > maxCount) return null
+
+            val normalizedMaterials = materialCounts.toSortedMap()
+            val inventoryMaterials = linkedMapOf<Int, List<InventoryItem>>()
+            val currencyBalances = linkedMapOf<Int, Long>()
+            for ((sn, perUse) in normalizedMaterials) {
+                val required = Math.multiplyExact(perUse, requestedCount)
+                if (sn in 1100..1199) {
+                    val balance = db.rawQuery(
+                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                        arrayOf(roleId.toString(), sn.toString())
+                    ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                    if (balance < required.toLong()) return null
+                    currencyBalances[sn] = balance
+                } else {
+                    val rows = db.rawQuery(
+                        """SELECT item_id, item_sn, item_count, bag_type, page_id, quality
+                           FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ?
+                           ORDER BY item_id""",
+                        arrayOf(roleId.toString(), sn.toString())
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) add(InventoryItem(
+                                cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                                cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                            ))
+                        }
+                    }
+                    if (rows.sumOf { it.count.toLong() } < required.toLong()) return null
+                    inventoryMaterials[sn] = rows
+                }
+            }
+
+            val now = System.currentTimeMillis()
+            val changes = mutableListOf<InventoryChange>()
+            for ((sn, perUse) in normalizedMaterials) {
+                val required = Math.multiplyExact(perUse, requestedCount)
+                if (sn in 1100..1199) {
+                    val nextBalance = currencyBalances.getValue(sn) - required.toLong()
+                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                        put("role_id", roleId); put("currency_key", sn)
+                        put("amount", nextBalance); put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                    currencyBalances[sn] = nextBalance
+                } else {
+                    var remaining = required
+                    for (item in inventoryMaterials.getValue(sn)) {
+                        if (remaining <= 0) break
+                        val consumed = minOf(remaining, item.count)
+                        val left = item.count - consumed
+                        if (left == 0) {
+                            db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                                arrayOf(roleId.toString(), item.itemId.toString()))
+                            changes += InventoryChange(item.copy(count = 0), false, true)
+                        } else {
+                            db.update("role_inventory", ContentValues().apply {
+                                put("item_count", left); put("updated_at", now)
+                            }, "role_id = ? AND item_id = ?",
+                                arrayOf(roleId.toString(), item.itemId.toString()))
+                            changes += InventoryChange(item.copy(count = left), false, false)
+                        }
+                        remaining -= consumed
+                    }
+                    check(remaining == 0) { "Exchange material changed during transaction" }
+                }
+            }
+
+            val rewardTotals = linkedMapOf<Triple<Int, Int, Int>, Pair<Int, Int>>()
+            for (grant in grants) {
+                val total = Math.multiplyExact(grant.count, requestedCount)
+                val key = Triple(grant.itemSn, grant.quality, grant.overlap)
+                val priorGrant = rewardTotals[key]
+                rewardTotals[key] = (Math.addExact(priorGrant?.first ?: 0, total)) to grant.overlap
+            }
+            for ((key, pair) in rewardTotals) {
+                val (itemSn, quality, _) = key
+                val (total, overlap) = pair
+                if (itemSn in 1100..1199) {
+                    val old = db.rawQuery(
+                        "SELECT amount FROM role_currency WHERE role_id = ? AND currency_key = ? LIMIT 1",
+                        arrayOf(roleId.toString(), itemSn.toString())
+                    ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                    val nextBalance = Math.addExact(old, total.toLong())
+                    db.insertWithOnConflict("role_currency", null, ContentValues().apply {
+                        put("role_id", roleId); put("currency_key", itemSn)
+                        put("amount", nextBalance); put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                    currencyBalances[itemSn] = nextBalance
+                } else {
+                    var remaining = total
+                    val existing = db.rawQuery(
+                        """SELECT item_id, item_count FROM role_inventory
+                           WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND quality = ?
+                           ORDER BY item_id""",
+                        arrayOf(roleId.toString(), itemSn.toString(), quality.toString())
+                    ).use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1)) }
+                    }
+                    for ((itemId, count) in existing) {
+                        if (remaining <= 0) break
+                        val added = minOf(remaining, (overlap - count).coerceAtLeast(0))
+                        if (added <= 0) continue
+                        val updated = count + added
+                        db.update("role_inventory", ContentValues().apply {
+                            put("item_count", updated); put("updated_at", now)
+                        }, "role_id = ? AND item_id = ?", arrayOf(roleId.toString(), itemId.toString()))
+                        changes += InventoryChange(
+                            InventoryItem(itemId, itemSn, updated, 1, 0, quality), false
+                        )
+                        remaining -= added
+                    }
+                    while (remaining > 0) {
+                        val chunk = minOf(overlap, remaining)
+                        val itemId = db.rawQuery(
+                            "SELECT COALESCE(MAX(item_id), 0) + 1 FROM role_inventory WHERE role_id = ?",
+                            arrayOf(roleId.toString())
+                        ).use { it.moveToFirst(); it.getLong(0) }
+                        db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                            put("item_id", itemId); put("role_id", roleId); put("bag_type", 1)
+                            put("page_id", 0); put("item_sn", itemSn); put("item_count", chunk)
+                            put("quality", quality); put("updated_at", now)
+                        })
+                        changes += InventoryChange(
+                            InventoryItem(itemId, itemSn, chunk, 1, 0, quality), true
+                        )
+                        remaining -= chunk
+                    }
+                }
+            }
+
+            counters.put(counterKey, next)
+            state.put(counterField, counters)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "item_exchange")
+                put("value", state.toString()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return ItemExchangeTransactionResult(next, changes, currencyBalances)
+        } catch (_: android.database.sqlite.SQLiteException) {
+            return null
+        } catch (_: org.json.JSONException) {
+            return null
+        } catch (_: ArithmeticException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Consumes by persistent itemId; also accepts itemSn for older clients/scripts. */
     fun consumeInventoryItem(roleId: Long, requestedId: Long, count: Int): InventoryChange? {
         if (count <= 0) return null
