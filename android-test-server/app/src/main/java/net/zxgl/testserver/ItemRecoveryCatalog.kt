@@ -122,26 +122,32 @@ object ItemRecoveryCatalog {
     }
 
     internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
-        val header = text.lineSequence().firstOrNull().orEmpty()
-        require(header == "# sn\tname\toverlap\trecover_key\trecover_value\ttype\tquality\thp_heal\tdirect_use") {
+        val lines = text.trimEnd('\n', '\r').lineSequence().toList()
+        require(lines.firstOrNull() == "# sn\tname\toverlap\trecover_key\trecover_value\ttype\tquality\thp_heal\tdirect_use") {
             "Unexpected full source items.tsv header"
         }
-        text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
+        require(lines.size == 2992) {
+            "Expected header plus 2991 source item rows, got ${(lines.size - 1).coerceAtLeast(0)}"
+        }
+        lines.drop(1).forEachIndexed { index, line ->
+            require(line.isNotBlank() && !line.startsWith("#")) { "Unexpected blank/comment item row ${index + 2}" }
             val p = line.split('\t')
-            require(p.size == 9) { "Expected 9 item columns, got ${p.size}" }
-            val sn = p[0].toIntOrNull() ?: error("Invalid item SN")
-            val overlap = p[2].toIntOrNull() ?: error("Invalid item overlap")
-            val recoverKey = p[3].toIntOrNull() ?: error("Invalid recover key")
-            val recoverValue = p[4].toLongOrNull() ?: error("Invalid recover value")
-            val itemType = p[5].toIntOrNull() ?: error("Invalid item type")
-            val quality = p[6].toIntOrNull() ?: error("Invalid item quality")
-            val hpHeal = p[7].toIntOrNull() ?: error("Invalid item hp heal")
-            val directUse = p[8].toIntOrNull() ?: error("Invalid direct_use")
-            require(sn > 0 && overlap > 0 && recoverValue >= 0L && itemType >= 0 && quality >= 0 && hpHeal >= 0 && directUse >= 0)
+            require(p.size == 9) { "Expected 9 item columns at row ${index + 2}, got ${p.size}" }
+            val sn = p[0].toIntOrNull() ?: error("Invalid item SN at row ${index + 2}")
+            val overlap = p[2].toIntOrNull() ?: error("Invalid item overlap at row ${index + 2}")
+            val recoverKey = p[3].toIntOrNull() ?: error("Invalid recover key at row ${index + 2}")
+            val recoverValue = p[4].toLongOrNull() ?: error("Invalid recover value at row ${index + 2}")
+            val itemType = p[5].toIntOrNull() ?: error("Invalid item type at row ${index + 2}")
+            val quality = p[6].toIntOrNull() ?: error("Invalid item quality at row ${index + 2}")
+            val hpHeal = p[7].toIntOrNull() ?: error("Invalid item hp heal at row ${index + 2}")
+            val directUse = p[8].toIntOrNull() ?: error("Invalid direct_use at row ${index + 2}")
+            require(sn > 0 && overlap > 0 && recoverValue >= 0L && itemType >= 0 && quality >= 0 && hpHeal >= 0 && directUse >= 0) {
+                "Invalid source item values at row ${index + 2}"
+            }
             require(!containsKey(sn)) { "Duplicate item SN $sn" }
             put(sn, ItemRecoveryConfig(overlap, recoverKey, recoverValue, quality, hpHeal, p[1], itemType, directUse))
         }
-        require(size == 2991) { "Expected 2991 unique source item rows, got ${size}" }
+        require(size == 2991) { "Expected 2991 unique source item rows, got $size" }
     }
 
     internal fun parse(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
