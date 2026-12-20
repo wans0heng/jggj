@@ -29,6 +29,8 @@ internal object ItemEffectCatalog {
     }
 
     fun hpHeal(context: Context, itemSn: Int): Int {
+        val sourceValue = runCatching { ItemRecoveryCatalog.hpHeal(context, itemSn) }.getOrDefault(0)
+        if (sourceValue > 0) return sourceValue
         load(context)
         return hpHealByItemSn[itemSn] ?: 0
     }
