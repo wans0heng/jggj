@@ -29,9 +29,12 @@ object ItemRecoveryCatalog {
         cached?.let { return it }
         return synchronized(this) {
             cached ?: run {
+                val functionalSource = runCatching { readCompressedAsset(context, "data/items_functional.tsv.gz.b64") }.getOrNull()
                 val fullSource = runCatching { readCompressedAsset(context, "data/items_full.tsv.gz.b64") }.getOrNull()
                 val parsed = if (fullSource != null) {
                     parseFullSourceItems(fullSource)
+                } else if (functionalSource != null) {
+                    parseFunctionalItems(functionalSource)
                 } else {
                     val sourceText = runCatching { readCompressedAsset(context, "data/item_recovery_catalog.tsv.gz.b64") }
                         .getOrElse { readCompressedAsset(context, "data/shop_item_recovery.tsv.gz.b64") }
@@ -74,6 +77,16 @@ object ItemRecoveryCatalog {
             val value = p[1].toLongOrNull() ?: return@forEach
             if (sn > 0 && value > 0L) put(sn, ItemRecoveryConfig(999, 1103, value, 0))
         }
+    }
+
+    internal fun parseFunctionalItems(text: String): Map<Int, ItemRecoveryConfig> {
+        val header = text.lineSequence().firstOrNull().orEmpty()
+        require(header == "sn\\toverlap\\trecover_key\\trecover_value\\tquality\\thp_heal") {
+            "Unexpected functional item catalog header"
+        }
+        val parsed = parse(text)
+        require(parsed.size == 2991) { "Expected 2991 functional item rows, got ${parsed.size}" }
+        return parsed
     }
 
     internal fun parseFullSourceItems(text: String): Map<Int, ItemRecoveryConfig> = buildMap {
