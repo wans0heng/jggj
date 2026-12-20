@@ -1072,3 +1072,14 @@
 - 本轮补齐三处测试recipeSn，并为成功生产增加`produce_log`字段断言；材料不足场景增加“不得创建生产流水”断言。
 - 新增`ProduceProductCatalogTest`覆盖合法行、重复SN和非法叠加上限。
 - 本轮尚未证明CI修复通过；等待新提交Actions结果。生产配置资产仍未写入APK，30040运行闭环仍未完成。
+
+
+## 2026-12-20 本轮重新扫描与生产事务故障注入
+
+- 再次完整扫描`/mnt/data/源码.zip`：SHA-256 `d1bd4c2bf46473c5e5ad4734e783a46e1d3ffbacc73cea7b994515035df99aaf`；7044 entries、6730 files、314 directories；CRC错误0、重复路径0。
+- 本轮重新只读打开5份SQLite主库并载入同目录WAL/SHM：5份`PRAGMA integrity_check`均为`ok`；roles数量依次177、0、3、0、0。各快照保持独立，未上传DB/WAL/SHM。
+- 本轮重新读取27份日志：30101=50、30311=5038、30312=1329、30002=215；30040/40301/40303/40371/40373均未见请求；`CodedInputStream: read past limit`共2次，仍缺少原始payload。
+- 本轮重新对照原始C# `ItemOps.cs`的30040：sn/count 1..99、角色LV、conf_Item产物、材料数组、材料数量、背包叠加限制；成功先发物品delta，再发30041的DAward+result=0，并更新produce_log。Kotlin现有实现与这些主路径对齐；vocationNum/gender/optionalItem等未被原版30040 handler读取，不额外推断。
+- 新增故障注入测试：在生产流水写入时由SQLite trigger强制失败，验证材料扣除和产物发放都随事务回滚；待本提交CI确认。
+- 继续核对ItemExchange：原始配置有737条兑换行、193条直购活动行、9299条AwardFix行；conf_ActivityLimit有1条记录，但27个兑换exchangeGroup均未在该表找到对应gameGroupSn，不能猜测活动SN映射。兑换配置中28条记录的awardSn缺少AwardFix groupId，对应8个唯一awardSn；必须扣材料前校验奖励配置。Kotlin GameTcpProtocolServer目前没有40301/40303/40371/40373 handler。
+- 生产资源仍未进入APK；当前仓库只含严格解析器与handler，不能称30040运行闭环。下一步要解决配置资产写入与源数据完整性校验，再推进403兑换/直购原子化实现。

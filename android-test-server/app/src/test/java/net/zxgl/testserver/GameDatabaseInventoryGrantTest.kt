@@ -95,6 +95,24 @@ class GameDatabaseInventoryGrantTest {
         }
     }
 
+    @Test fun productionLedgerFailureRollsBackMaterialAndProductChanges() {
+        val role = createRole("production-rollback")
+        assertNotNull(database.addInventoryItems(role, 501, 3, 0, 999))
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_produce_log BEFORE INSERT ON role_data
+               WHEN NEW.data_key = 'produce_log'
+               BEGIN SELECT RAISE(ABORT, 'forced production ledger failure'); END"""
+        )
+
+        assertNull(database.produceInventoryItems(
+            roleId = role, recipeSn = 10004,
+            requirements = mapOf(501 to 2),
+            productSn = 700, productCount = 1, overlap = 1
+        ))
+        assertEquals("material consumption must roll back", 3, itemCount(role, 501))
+        assertEquals("product delivery must roll back", 0, itemCount(role, 700))
+    }
+
     @Test fun productionWithInsufficientMaterialsDoesNotChangeInventory() {
         val role = createRole("production-insufficient")
         assertNotNull(database.addInventoryItems(role, 501, 2, 0, 999))
