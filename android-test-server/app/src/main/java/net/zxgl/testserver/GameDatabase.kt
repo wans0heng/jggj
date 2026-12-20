@@ -1771,7 +1771,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             val grow = if (growRaw.isNullOrBlank()) JSONObject() else JSONObject(growRaw)
             val slots = grow.optJSONObject("Slots") ?: grow.optJSONObject("slots") ?: JSONObject()
             val sourceGrow = slots.optJSONObject(srcPos.toString())
-            val sourceRefine = sourceGrow?.optInt("Refine", sourceGrow.optInt("refine", source[1].toInt())) ?: source[1].toInt()
+            val sourceRefine = sourceGrow?.let { it.optInt("Refine", it.optInt("refine", source[1].toInt())) } ?: source[1].toInt()
             if (sourceRefine < 0) return null
 
             val copper = db.rawQuery(
