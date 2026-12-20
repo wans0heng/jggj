@@ -1790,3 +1790,9 @@
 - **静态回归门禁**：`.github/scripts/check_protocol_contract.py` 增加副本/个人首领协议注册与配置行数断言。
 - **纠正先前记录**：`data/dungeons.tsv` 实际为29条数据（不是28条）；31113当前已读取真实 `boss_solo` 的Times/Passed/TodayPassed/HistoryTime，不再是“通过状态暂回false”。
 - **验证边界**：最近一次完整CI与APK构建（run 50679168121 / 50679168152）对应更早的提交 `240bbfbb`，两者均成功；本轮后续代码提交由GitHub连接器写入，尚未看到新CI运行记录，因此32301/32303与新增静态检查仍待新构建验证。不能把旧APK当作包含本轮新增功能的版本。
+
+
+- **32301/32303实现核验**：`BossSoloCatalog` 使用15条 `conf_BossSolo`、`conf_GameDaily(sn=12)` 每日上限和 `conf_AwardFix` 的6条固定货币奖励；`BossSoloLedger.sweep` 与 `GameDatabase.commitRoleDataAndCurrencyDeltas` 在同一SQLite事务内提交剩余次数、通关状态、历史时间及货币奖励。日期字符串统一使用Locale.ROOT，避免设备语言影响跨日账本。
+- **最新构建**：APK工作流 run `50680221554` 已成功，head SHA为 `2bd285ba3ad5797f10e10bd0483e791c9f21155d`，包含本轮副本、个人首领查询/扫荡及原子奖励事务代码；Release `testserver-v0.5.44` 的APK资产已更新。APK构建、签名、装备资源ZIP验收、Release上传均成功。
+- **静态合同回归**：首次失败原因是检查脚本在错误文件中寻找SQLite方法；已将数据库检查指向 `GameDatabase.kt`。最新CI run `50680348217` 的协议合同检查现已通过，Web注册回归与完整单元测试仍在运行中。
+- **分支边界**：当前功能代码HEAD为 `2bd285ba3ad5797f10e10bd0483e791c9f21155d`；`main`仍为 `80385e8f6719aac6ed9471ce919396eb6bda156d`，未修改。
