@@ -4583,7 +4583,10 @@ class GameTcpProtocolServer(
     /** SCQueryAttributes(61351): source-backed DIntKeyFloatValue entries. */
     private fun equipmentBonuses(roleId: Long?): Map<Int, Float> {
         if (roleId == null || roleId <= 0L) return emptyMap()
-        return EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
+        val equipped = database.listEquipment(roleId)
+        return EquipmentAttributeCatalog.bonus(
+            context, equipped, database.loadEquipmentRandomAttr(roleId)
+        )
     }
 
     private fun roleMaxHp(level: Int, roleId: Long?): Float =
