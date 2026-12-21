@@ -790,9 +790,9 @@ class GameTcpProtocolServer(
                     ?: monsterById[targetId]?.defense?.toFloat() ?: 0f
                 val targetInjuryRelief = targetStats?.attribute(760) ?: 0f
                 val damageMultiplier = CombatDamageFormula.damageMultiplier(
-                    attackerDamageBonus = combatBonus[1180] ?: 0f,
-                    skillDamageBonus = combatBonus[1200] ?: 0f,
-                    targetDamageReduction = targetStats?.attribute(1190) ?: 0f,
+                    attackerDamageBonus = 1f + (combatBonus[1180] ?: 0f),
+                    skillDamageBonus = 1f + (combatBonus[1200] ?: 0f),
+                    targetDamageReduction = targetStats?.attribute(1190, 1f) ?: 1f,
                     targetSufferMoreDamage = targetStats?.attribute(3110) ?: 0f,
                     isBasicAttack = isBasicAttack
                 )
