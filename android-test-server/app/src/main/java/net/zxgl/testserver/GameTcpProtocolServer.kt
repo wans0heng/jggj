@@ -1360,6 +1360,13 @@ class GameTcpProtocolServer(
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
+                                val wornTitleSn = database.getWornTitle(role.id, System.currentTimeMillis() / 1000L)
+                                if (wornTitleSn > 0) {
+                                    send(output, SC_WEAR_TITLE, Proto.message {
+                                        int32(1, wornTitleSn)
+                                        bool(2, true)
+                                    })
+                                }
                                 // NPCs in this scene are client-local (spawnCause=5); send the
                                 // initial server-owned monster view before restoring the saved
                                 // position, matching Login.cs -> SendMonsters -> 60010.
