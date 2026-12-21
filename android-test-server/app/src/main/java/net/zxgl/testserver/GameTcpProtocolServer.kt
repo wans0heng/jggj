@@ -1100,23 +1100,29 @@ class GameTcpProtocolServer(
                                     }
                                     ServerLog.add(context, "CSTransfer 拒绝：currentScene=$currentSceneSn type=$transferType targets=$targetList target=$targetSceneSn reason=$reason，返回30367")
                                 } else {
-                                    // The policy predicate above guarantees a non-null accepted target.
+                                    // Validate all prerequisites before broadcasting or mutating session/database state.
                                     val acceptedTargetSceneSn = requireNotNull(targetSceneSn)
-                                    val previous = onlinePeers[roleId]
-                                    if (previous != null) broadcastPeerLeave(previous)
-                                    val entry = SCENE_ENTRY_POINTS[acceptedTargetSceneSn] ?: SCENE_ENTRY_POINTS.getValue(TEST_SCENE_SN)
-                                    currentSceneSn = acceptedTargetSceneSn
-                                    currentX = entry.x
-                                    currentY = entry.y
-                                    currentZ = entry.z
-                                    sentMonsterIds.clear()
-                                    sentDropIds.clear()
-                                    // A scene transfer does not change role ownership. Keep pending
-                                    // drop claims so returning to this scene can still complete 60096.
-                                    database.savePosition(roleId, currentX, currentY, currentZ)
-                                    database.saveScene(roleId, currentSceneSn)
                                     val role = database.findRoleById(roleId)
-                                    if (role != null) {
+                                    val entry = SCENE_ENTRY_POINTS[acceptedTargetSceneSn]
+                                    if (role == null || entry == null) {
+                                        send(output, 30367, byteArrayOf())
+                                        ServerLog.add(
+                                            context,
+                                            "CSTransfer 失败：前置数据缺失 roleId=$roleId target=$acceptedTargetSceneSn roleExists=${role != null} entryExists=${entry != null}，会话场景未变更"
+                                        )
+                                    } else {
+                                        val previous = onlinePeers[roleId]
+                                        if (previous != null) broadcastPeerLeave(previous)
+                                        currentSceneSn = acceptedTargetSceneSn
+                                        currentX = entry.x
+                                        currentY = entry.y
+                                        currentZ = entry.z
+                                        sentMonsterIds.clear()
+                                        sentDropIds.clear()
+                                        // A scene transfer does not change role ownership. Keep pending
+                                        // drop claims so returning to this scene can still complete 60096.
+                                        database.savePosition(roleId, currentX, currentY, currentZ)
+                                        database.saveScene(roleId, currentSceneSn)
                                         send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(
                                             role, currentSceneSn, currentX, currentY, currentZ,
                                             currentHp, maxHp, currentMp, maxMp, currentXp,
@@ -1125,9 +1131,6 @@ class GameTcpProtocolServer(
                                         refreshSceneMonsters()
                                         publishPeerState(roleId)?.let { broadcastPeerEnter(it) }
                                         ServerLog.add(context, "CSTransfer 成功：type=$transferType scene=$currentSceneSn enter=($currentX,$currentY,$currentZ) changeType=WORLD_MAP")
-                                    } else {
-                                        send(output, 30367, byteArrayOf())
-                                        ServerLog.add(context, "CSTransfer 失败：角色记录不存在 roleId=$roleId")
                                     }
                                 }
                             }
