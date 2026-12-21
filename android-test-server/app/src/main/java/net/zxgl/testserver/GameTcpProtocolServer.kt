@@ -2748,11 +2748,19 @@ class GameTcpProtocolServer(
                             val quest = QuestCatalog.bySn(state.questSn)
                             val matched = quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
                                 (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)
+                            val rejectReason = when {
+                                quest == null -> "任务配置不存在"
+                                state.state != 1 -> "任务状态不是进行中"
+                                quest.goalType != 1 -> "当前任务不是NPC对话目标"
+                                step != 2 -> "NPC对话步骤不是END(2)"
+                                quest.npcSpawnSn > 0 && quest.npcSpawnSn != npcSn -> "NPC出生点ID不匹配"
+                                else -> "matched"
+                            }
                             ServerLog.add(
                                 context,
                                 "CSNpcDialog：npc=$npcSn step=$step quest=${state.questSn} state=${state.state} " +
                                     "goalType=${quest?.goalType ?: -1} expectedNpc=${quest?.npcSpawnSn ?: -1} " +
-                                    "progress=${state.progress}/${quest?.need ?: 0} matched=$matched"
+                                    "progress=${state.progress}/${quest?.need ?: 0} matched=$matched reason=$rejectReason"
                             )
                             if (matched) {
                                 advanceQuest(output, roleId, state, state.progress + 1, ::scheduleQuestCompletion)
@@ -2766,11 +2774,19 @@ class GameTcpProtocolServer(
                             val state = database.ensureQuestState(roleId)
                             val quest = QuestCatalog.bySn(state.questSn)
                             val matched = quest != null && state.state == 1 && questSn == quest.sn && goalSn == quest.goalSn
+                            val rejectReason = when {
+                                quest == null -> "当前任务配置不存在"
+                                state.state != 1 -> "任务状态不是进行中"
+                                questSn != quest.sn -> "请求任务ID与当前任务不一致"
+                                goalSn != quest.goalSn -> "请求目标ID与当前目标不一致"
+                                else -> "matched"
+                            }
                             ServerLog.add(
                                 context,
                                 "CSFinishQuestGoal：requestQuest=$questSn requestGoal=$goalSn delta=$delta " +
                                     "currentQuest=${state.questSn} state=${state.state} expectedGoal=${quest?.goalSn ?: -1} " +
-                                    "goalType=${quest?.goalType ?: -1} progress=${state.progress}/${quest?.need ?: 0} matched=$matched"
+                                    "goalType=${quest?.goalType ?: -1} progress=${state.progress}/${quest?.need ?: 0} " +
+                                    "matched=$matched reason=$rejectReason"
                             )
                             if (matched) {
                                 advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1, ::scheduleQuestCompletion)
@@ -2781,8 +2797,15 @@ class GameTcpProtocolServer(
                             val questSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                             val state = database.ensureQuestState(roleId)
                             val quest = QuestCatalog.bySn(questSn)
-                            if (quest != null && questSn == state.questSn && state.state == 0) {
-                                val updated = database.saveQuestState(roleId, quest.sn, 1, 0, System.currentTimeMillis() / 1000L)
+                            val accepted = quest != null && questSn == state.questSn && state.state == 0
+                            ServerLog.add(
+                                context,
+                                "CSAcceptQuest：request=$questSn current=${state.questSn} state=${state.state} " +
+                                    "known=${quest != null} accepted=$accepted"
+                            )
+                            if (accepted) {
+                                val updated = database.saveQuestState(roleId, quest!!.sn, 1, 0, System.currentTimeMillis() / 1000L)
+                                ServerLog.add(context, "任务接取保存：quest=${updated.questSn} state=${updated.state} progress=${updated.progress}")
                                 send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
                                 send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
                             }
@@ -4650,10 +4673,21 @@ class GameTcpProtocolServer(
         val quest = QuestCatalog.bySn(current.questSn) ?: return
         val progress = minOf(quest.need, maxOf(current.progress, requestedProgress))
         val nextState = if (progress >= quest.need) 2 else current.state
+        ServerLog.add(
+            context,
+            "任务推进开始：roleId=$roleId quest=${quest.sn} state=${current.state}->${nextState} " +
+                "progress=${current.progress}->${progress}/${quest.need}"
+        )
         val updated = database.saveQuestState(roleId, quest.sn, nextState, progress, current.acceptTimeSeconds)
+        ServerLog.add(
+            context,
+            "任务状态已保存：roleId=$roleId quest=${updated.questSn} state=${updated.state} " +
+                "progress=${updated.progress}/${quest.need}"
+        )
         send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
         if (nextState == 2 && current.state < 2) {
             send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
+            ServerLog.add(context, "任务进入完成态并已写出更新：roleId=$roleId quest=${quest.sn}")
             onFinished(quest)
         }
     }
