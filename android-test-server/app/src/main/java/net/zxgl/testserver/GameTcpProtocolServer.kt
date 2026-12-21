@@ -4583,8 +4583,9 @@ class GameTcpProtocolServer(
         120f + (equipmentBonuses(roleId)[710] ?: 0f)
 
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
-        val hp = roleMaxHp(level, roleId)
-        val mp = roleMaxMp(roleId)
+        // Keep base values unmodified here; merge() applies equipment bonuses exactly once.
+        val hp = 150f + maxOf(0, level - 1) * 30f
+        val mp = 120f
         val base = listOf(
             10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
             110 to 120f, 120 to 75f, 130 to 0f, 140 to 0f,
