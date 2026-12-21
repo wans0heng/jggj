@@ -85,4 +85,25 @@ questSn	exp	copper	items
         assertEquals(setOf(10001, 10002, 10003), next.keys)
     }
 
+    @Test
+    fun bundledMainQuestChainFrom10001Through10004MatchesSourceAssets() {
+        fun readAsset(name: String): String {
+            val file = java.io.File("src/main/assets/data/$name.gz.b64")
+            assertTrue("missing bundled asset: ${file.path}", file.isFile)
+            val encoded = file.readText(Charsets.US_ASCII).filterNot { it.isWhitespace() }
+            val compressed = java.util.Base64.getDecoder().decode(encoded)
+            return java.util.zip.GZIPInputStream(compressed.inputStream())
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }
+
+        val parsed = QuestCatalog.parse(
+            readAsset("quests.tsv"),
+            readAsset("quest_rewards.tsv")
+        )
+        val next = QuestCatalog.buildNextMainQuestIndex(parsed.rows)
+        assertEquals(10002, next[10001]?.sn)
+        assertEquals(10003, next[10002]?.sn)
+        assertEquals(10004, next[10003]?.sn)
+    }
+
 }
