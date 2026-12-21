@@ -5,7 +5,14 @@ import java.io.ByteArrayInputStream
 import java.util.Base64
 import java.util.zip.GZIPInputStream
 
-internal data class CreatureCombatStats(val maxHp: Float, val attack: Int, val defense: Int)
+internal data class CreatureCombatStats(
+    val maxHp: Float,
+    val attack: Int,
+    val defense: Int,
+    val attributes: Map<Int, Float> = emptyMap()
+) {
+    fun attribute(key: Int): Float = attributes[key] ?: 0f
+}
 
 internal class CreatureCombatCatalog private constructor(
     private val statsByCreature: Map<Int, CreatureCombatStats>
@@ -37,7 +44,16 @@ internal class CreatureCombatCatalog private constructor(
                 val hp = p[2].toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: return@mapNotNull null
                 val attack = p[3].toIntOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
                 val defense = p[4].toIntOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
-                creatureSn to CreatureCombatStats(hp, attack, defense)
+                val attributes = p.getOrNull(5).orEmpty().split(',')
+                    .mapNotNull { pair ->
+                        val values = pair.split(':', limit = 2)
+                        if (values.size != 2) return@mapNotNull null
+                        val key = values[0].toIntOrNull() ?: return@mapNotNull null
+                        val value = values[1].toFloatOrNull()?.takeIf { it.isFinite() }
+                            ?: return@mapNotNull null
+                        key to value
+                    }.toMap()
+                creatureSn to CreatureCombatStats(hp, attack, defense, attributes)
             }.toMap()
             return CreatureCombatCatalog(rows)
         }
