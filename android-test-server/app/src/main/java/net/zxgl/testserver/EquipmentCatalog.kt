@@ -12,13 +12,18 @@ internal data class EquipmentDef(
  * The small APK asset remains a safe fallback for offline starter testing only.
  */
 internal object EquipmentCatalog {
-    private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
+    private val SOURCE_PATHS = listOf(
+        "all_conf/conf_Equipment.tsv",
+        "data/all_conf/conf_Equipment.tsv",
+        "conf_Equipment.tsv",
+        "data/conf_Equipment.tsv"
+    )
     private const val MIN_COMPLETE_ROWS = 6_000
     @Volatile private var loadedKey: String? = null
     private val bySn = mutableMapOf<Int, EquipmentDef>()
 
     @Synchronized private fun load(context: Context) {
-        val source = ResourceCatalog.findFile(context, SOURCE_PATH)
+        val source = SOURCE_PATHS.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) }
         val key = source?.canonicalPath ?: "apk:data/equipment.tsv"
         if (loadedKey == key) return
         val parsed = if (source != null) {
@@ -29,7 +34,7 @@ internal object EquipmentCatalog {
                     }
                 }
         } else {
-            ServerLog.add(context, "装备配置警告：完整 conf_Equipment.tsv 不存在，暂用 APK 内置精简装备表")
+            ServerLog.add(context, "装备配置警告：未在 all_conf/conf_Equipment.tsv、data/all_conf/conf_Equipment.tsv、conf_Equipment.tsv、data/conf_Equipment.tsv 找到完整配置，暂用 APK 内置精简装备表")
             context.applicationContext.assets.open("data/equipment.tsv")
                 .bufferedReader(Charsets.UTF_8).use { reader ->
                     val lines = reader.readLines()
