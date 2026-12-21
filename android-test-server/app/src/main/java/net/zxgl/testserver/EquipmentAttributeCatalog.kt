@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import org.json.JSONObject
 
 /**
  * Projects conf_Equipment.baseAttr valueId keys into EProp attribute keys.
@@ -35,9 +36,46 @@ internal object EquipmentAttributeCatalog {
         1301 to 1300, 1311 to 1310, 1321 to 1320, 1671 to 1670, 3111 to 3110
     )
 
-    /** Aggregates the verified minimum values from every currently equipped item. */
-    fun bonus(context: Context, equipped: List<GameDatabase.EquippedItem>): Map<Int, Float> =
-        bonusFor(equipped.mapNotNull { EquipmentCatalog.get(context, it.itemSn) })
+    /**
+     * Aggregates base config attributes plus only the confirmed random attributes
+     * stored for currently equipped item IDs. Pending rerolls never affect stats.
+     */
+    fun bonus(
+        context: Context,
+        equipped: List<GameDatabase.EquippedItem>,
+        randomLedger: String? = null
+    ): Map<Int, Float> {
+        val base = bonusFor(equipped.mapNotNull { EquipmentCatalog.get(context, it.itemSn) })
+        val random = bonusFromLedger(randomLedger, equipped)
+        val merged = linkedMapOf<Int, Float>()
+        base.forEach { (key, value) -> merged[key] = value }
+        random.forEach { (key, value) -> merged[key] = (merged[key] ?: 0f) + value }
+        return merged
+    }
+
+    internal fun bonusFromLedger(
+        raw: String?,
+        equipped: List<GameDatabase.EquippedItem>
+    ): Map<Int, Float> {
+        if (raw.isNullOrBlank() || equipped.isEmpty()) return emptyMap()
+        return runCatching {
+            val items = JSONObject(raw).optJSONObject("Items") ?: return emptyMap()
+            val result = linkedMapOf<Int, Float>()
+            equipped.forEach { item ->
+                val entry = items.optJSONObject(item.itemId.toString()) ?: return@forEach
+                val keys = entry.optJSONArray("Keys") ?: return@forEach
+                val confirmed = entry.optJSONArray("Confirmed") ?: return@forEach
+                val count = minOf(keys.length(), confirmed.length())
+                for (index in 0 until count) {
+                    val attributeKey = SOURCE_TO_ATTRIBUTE[keys.optInt(index)] ?: continue
+                    val value = confirmed.optDouble(index, Double.NaN)
+                    if (!value.isFinite()) continue
+                    result[attributeKey] = (result[attributeKey] ?: 0f) + value.toFloat()
+                }
+            }
+            result
+        }.getOrDefault(emptyMap())
+    }
 
     internal fun bonusFor(equipment: List<EquipmentDef>): Map<Int, Float> {
         val result = linkedMapOf<Int, Float>()
