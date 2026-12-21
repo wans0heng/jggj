@@ -1288,13 +1288,20 @@ class GameTcpProtocolServer(
                                 // Legacy C# role_bag has no quality column. Restore the authoritative
                                 // conf_Item quality at login instead of sending the importer's placeholder 0.
                                 val sourceItemQualities = ItemRecoveryCatalog.qualityValues(context)
-                                database.listInventory(role.id).forEach { storedItem ->
+                                val restoredInventory = database.listInventory(role.id)
+                                restoredInventory.forEach { storedItem ->
                                     val item = storedItem.copy(
                                         quality = sourceItemQualities[storedItem.itemSn] ?: storedItem.quality
                                     )
                                     send(output, SC_ITEM_CHANGE,
                                         scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
                                 }
+                                ServerLog.add(
+                                    context,
+                                    "登录背包恢复：roleId=${role.id} stacks=${restoredInventory.size} " +
+                                        "items=${restoredInventory.sumOf { it.count }} " +
+                                        "questRewardItems=${restoredInventory.filter { it.itemSn in setOf(310601, 310762, 310782, 310783) }.joinToString { "${it.itemSn}x${it.count}" }}"
+                                )
                                 val equippedItems = database.listEquipment(role.id)
                                 equippedItems.forEach { equipped ->
                                     val item = GameDatabase.InventoryItem(
@@ -2705,13 +2712,16 @@ class GameTcpProtocolServer(
                             val count = if (requestedCount > 0) requestedCount else 1
                             val change = database.consumeInventoryItem(roleId, itemId, count)
                             val ok = change != null
+                            var hpHealPerItem = 0
+                            var hpAfterUse: Float? = null
                             if (change != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                                val hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
+                                hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
                                 if (hpHealPerItem > 0) {
                                     val heal = hpHealPerItem.toFloat() * count
                                     synchronized(stateLock) {
                                         currentHp = minOf(maxHp, currentHp + heal)
+                                        hpAfterUse = currentHp
                                         send(output, SC_UPDATE_HP, Proto.message {
                                         int64(1, roleId)
                                         int32(2, 2)
@@ -2719,8 +2729,12 @@ class GameTcpProtocolServer(
                                         int64(5, roleId)
                                         })
                                     }
-                                    ServerLog.add(context, "物品效果：itemSn=${change.item.itemSn} 每件回血=${hpHealPerItem} 数量=$count")
                                 }
+                                ServerLog.add(
+                                    context,
+                                    "物品使用结果：roleId=$roleId itemId=$itemId itemSn=${change.item.itemSn} " +
+                                        "num=$count consumed=true hpHealPerItem=$hpHealPerItem hpAfter=$hpAfterUse"
+                                )
                             }
                             send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
                             ServerLog.add(context, "CSItemUse：roleId=$roleId itemId=$itemId num=$count success=$ok")
@@ -4769,8 +4783,23 @@ class GameTcpProtocolServer(
             val changes = database.addInventoryItems(
                 roleId, reward.sn, reward.count, reward.quality, reward.overlap
             )
-            changes?.forEach { change ->
-                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+            if (changes == null) {
+                ServerLog.add(
+                    context,
+                    "任务物品奖励入库失败：roleId=$roleId quest=${quest.sn} itemSn=${reward.sn} " +
+                        "count=${reward.count} quality=${reward.quality} overlap=${reward.overlap}"
+                )
+            } else {
+                changes.forEach { change ->
+                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                }
+                val persistedCount = database.listInventory(roleId)
+                    .filter { it.itemSn == reward.sn }.sumOf { it.count }
+                ServerLog.add(
+                    context,
+                    "任务物品奖励已入库：roleId=$roleId quest=${quest.sn} itemSn=${reward.sn} " +
+                        "grant=${reward.count} persisted=$persistedCount changes=${changes.size}"
+                )
             }
         }
         return updated
