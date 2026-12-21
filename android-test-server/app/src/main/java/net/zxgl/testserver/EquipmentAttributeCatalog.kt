@@ -32,7 +32,7 @@ internal object EquipmentAttributeCatalog {
         1151 to 1150, 1161 to 1160, 1171 to 1170, 1181 to 1180, 1191 to 1190,
         1201 to 1200, 1211 to 1210, 1221 to 1220, 1231 to 1230, 1241 to 1240,
         1251 to 1250, 1261 to 1260, 1271 to 1270, 1281 to 1280, 1291 to 1290,
-        1301 to 1300, 1311 to 1310, 1321 to 1320
+        1301 to 1300, 1311 to 1310, 1321 to 1320, 1671 to 1670, 3111 to 3110
     )
 
     /** Aggregates the verified minimum values from every currently equipped item. */
