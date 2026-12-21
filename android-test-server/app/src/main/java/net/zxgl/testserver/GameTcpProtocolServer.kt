@@ -786,17 +786,24 @@ class GameTcpProtocolServer(
                 // formula 1003 omits skillAttackBuff, while formula 1002 includes it.
                 val isBasicAttack = magicSn in 101..115
                 val skillDamageBonus = if (isBasicAttack) 0f else combatBonus[1200] ?: 0f
+                val targetStats = monsterById[targetId]?.let { creatureCombatCatalog.get(it.creatureSn) }
+                val targetDefense = targetStats?.defense?.toFloat()
+                    ?: monsterById[targetId]?.defense?.toFloat() ?: 0f
+                val targetInjuryRelief = targetStats?.attribute(760) ?: 0f
+                val targetDivineProtection = targetStats?.attribute(1190) ?: 0f
+                val targetSufferMoreDamage = targetStats?.attribute(3110) ?: 0f
                 val damageMultiplier = 1f +
                     (combatBonus[1180] ?: 0f) / 10000f +
-                    skillDamageBonus / 10000f
-                val targetDefense = monsterById[targetId]?.defense?.toFloat() ?: 0f
+                    skillDamageBonus / 10000f -
+                    targetDivineProtection / 10000f +
+                    targetSufferMoreDamage / 10000f
                 val damage = CombatDamageFormula.calculate(
                     attack = attack,
                     attackMin = combatBonus[130] ?: 0f,
                     attackMax = combatBonus[140] ?: 0f,
                     defense = targetDefense,
                     damageAddition = combatBonus[770] ?: 0f,
-                    injuryRelief = 0f,
+                    injuryRelief = targetInjuryRelief,
                     skillAttack = skillAttack,
                     damageMultiplier = damageMultiplier,
                     minDamage = minDamage,
