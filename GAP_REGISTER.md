@@ -45,7 +45,7 @@
 | GAP-017 | 真实客户端安装、登录、选区、建角、进场景端到端验收 | 待验证 | P0 |
 | GAP-018 | 原始 ZxGame 逐文件迁移覆盖清册 | 进行中 | P1 |
 | GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 已关闭（CI + APK ZIP验收） | P1 |\n| GAP-021 | 普通场景线路切换与副本实例系统 | 未实现（原版C#仅有配置；没有完整切线/副本场景实例运行时） | P0 |
-| GAP-022 | 物品配置可选完整表缺失时的功能表回退 | 待验证（完整资源已入库，待CI/APK/真机） | P0 |
+| GAP-022 | 物品配置可选完整表缺失时的功能表回退 | 待真机（CI通过、APK资源已核验；补强门禁重跑中） | P0 |
 
 
 - **2026-12-20 服务端商店事务回归补强**：新增 SQLite 集成测试覆盖 30361 底层购买事务：成功时扣币/发货/限购计数一致；余额不足、背包堆叠上限和单商品限购超限均不得扣币或发货；限购账本写入触发数据库异常时，必须回滚此前货币与背包变更。该测试只验证服务端持久化原子性，不代表客户端验收或完整商店功能关闭。
@@ -1874,3 +1874,13 @@
 - **GitHub提交**：目标分支 `server-0.5.17-protocol-repair` 提交 `d21b1e383db2d97a37dfb3dfa0a8f088ad094a07`，替换 `android-test-server/app/src/main/assets/data/items_functional.tsv.gz.b64`；新blob `9eb04d46b8598d2e83739df17469cc391c6ea556`。提交后重新从GitHub读取，确认文件长度7,052字符，首尾与本地候选一致。
 - **当前状态**：完整数据已入库，GAP-022转为待验证；尚未证明CI、APK ZIP资源及真机服务启动通过。下一步核对本提交触发的Actions，成功后解包APK确认资源解压为2,991条，再请设备安装验证TCP监听。
 - **边界**：未修改 `main`，未降低运行时2,991条严格校验，未伪造/补齐记录。
+
+
+## 2026-12-21：GAP-022 首轮 CI 与 APK 资源核验结果
+
+- Android Test Server CI run `50707615618`：success。协议合同静态检查、Web注册回归、完整单元测试、Debug APK构建、装备属性APK验收及artifact上传全部通过。
+- Android APK发布 run `50707615653`：success。正式签名构建、装备属性APK验收、v0.5.45 Release资产覆盖上传成功。Release APK为1,941,187 bytes，GitHub asset digest `sha256:b96f3a7fd58e40308afb4f70ce54d4a1e7a5f95950797859c6005a480efb6bdd`。
+- 下载CI run artifact `17399405486` 并实际解包其中Debug APK：确认 `assets/data/items_functional.tsv.gz.b64` 存在，7,052字符；APK内资源Base64/GZIP解码成功，解压65,388 bytes，SHA-256 `1f67de24de8e7286d838c7c196f890d64339c88f6bfa560ae4e9f7be8bb6fc91`，2,991条数据、2,991个唯一SN，表头正确。该Debug APK来自资源修复提交 `d21b1e3`。
+- **补强门禁**：为避免以后只检查装备资源，已扩展 `.github/scripts/verify_equipment_apk.py`，现在同时校验APK内功能物品资源的Base64/GZIP、解压SHA、表头、2991行、2991唯一SN及字段数值；并让正式APK工作流在脚本变更时触发。代码提交 `abc83d5a1962cd34fc66d1a54f372fea7dd38d4b`、工作流提交 `99e7e8e231a84bca6866e8ecfb82d6f2fc784d89`。
+- 新一轮CI run `50708011019` 与正式APK工作流 run `50708015702` 已触发/排队，需等待新增APK内物品数据验收门禁通过。
+- **状态边界**：首轮Debug APK的物品资源ZIP验收通过；正式Release APK对应的新增物品验收门禁尚待本轮重跑。尚无设备日志证明服务端成功启动/TCP监听，因此GAP-022仍待真机验证，不关闭。
