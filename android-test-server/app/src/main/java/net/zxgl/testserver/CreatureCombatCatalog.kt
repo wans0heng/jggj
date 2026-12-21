@@ -11,7 +11,7 @@ internal data class CreatureCombatStats(
     val defense: Int,
     val attributes: Map<Int, Float> = emptyMap()
 ) {
-    fun attribute(key: Int): Float = attributes[key] ?: 0f
+    fun attribute(key: Int, default: Float = 0f): Float = attributes[key] ?: default
 }
 
 internal class CreatureCombatCatalog private constructor(
