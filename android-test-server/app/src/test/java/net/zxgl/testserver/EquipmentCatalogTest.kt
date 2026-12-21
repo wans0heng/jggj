@@ -1,0 +1,35 @@
+package net.zxgl.testserver
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class EquipmentCatalogTest {
+    @Test fun parsesOriginalConfEquipmentColumnsAndWeaponPosition() {
+        val text = "# sn\tname\tpos\tweaponType\ttier\tuseLevel\tprofession\tsex\tchangeToModelPartSn\tbaseAttr\tbaseAttrSectionMin\tbaseAttrSectionMax\tquality\n" +
+            "302\t鬼煞刀\t1\t1\t2\t105\t1\t0\t[950000211]\t[1321,131,141]\t[4,798,865]\t[4,798,865]\t4\n" +
+            "303\t屠龙刀\t1\t1\t2\t120\t1\t0\t[950000215]\t[1321,131,141]\t[4,1030,1116]\t[4,1030,1116]\t4\n"
+        val parsed = EquipmentCatalog.parseSourceEquipmentConfig(text)
+        assertEquals(2, parsed.size)
+        assertEquals(EquipmentDef(302, 1, 105, 1, 4, 0, 2), parsed[302])
+        assertEquals(EquipmentDef(303, 1, 120, 1, 4, 0, 2), parsed[303])
+    }
+
+    @Test fun skipsRowsWithoutValidEquipmentPosition() {
+        val text = "# sn\tname\tpos\tuseLevel\tprofession\tquality\tsex\ttier\n" +
+            "1001\tvalid\t2\t10\t1\t3\t0\t1\n" +
+            "1002\tno-position\t0\t10\t1\t3\t0\t1\n"
+        val parsed = EquipmentCatalog.parseSourceEquipmentConfig(text)
+        assertEquals(1, parsed.size)
+        assertNull(parsed[1002])
+    }
+
+    @Test fun parsesBundledFallbackFormat() {
+        val text = "# sn\tpos\tuse_level\tprofession\tquality\tsex\ttier\n" +
+            "1001\t2\t10\t1\t3\t0\t1\n"
+        assertEquals(
+            mapOf(1001 to EquipmentDef(1001, 2, 10, 1, 3, 0, 1)),
+            EquipmentCatalog.parseBundledEquipmentTsv(text)
+        )
+    }
+}
