@@ -171,6 +171,68 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val newlyUnlocked: Boolean
     )
 
+
+    /** Restore the currently worn, source-verified title at login; expired titles are cleared. */
+    internal fun getWornTitle(roleId: Long, nowSec: Long): Int {
+        if (roleId <= 0L || nowSec <= 0L) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (raw.isNullOrBlank()) {
+                db.setTransactionSuccessful()
+                return 0
+            }
+            val state = JSONObject(raw)
+            val wearing = state.optInt("Wearing", 0)
+            if (wearing <= 0) {
+                db.setTransactionSuccessful()
+                return 0
+            }
+            val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
+            val expiry = state.optJSONObject("ExpireAt")?.optLong(wearing.toString(), 0L) ?: 0L
+            val valid = wearing == 1001 &&
+                (0 until unlocked.length()).any { unlocked.optInt(it) == wearing } &&
+                (expiry <= 0L || expiry > nowSec)
+            if (!valid) {
+                if (expiry > 0L && expiry <= nowSec) {
+                    val retained = JSONArray()
+                    for (i in 0 until unlocked.length()) {
+                        val sn = unlocked.optInt(i)
+                        if (sn != wearing) retained.put(sn)
+                    }
+                    state.put("Unlocked", retained)
+                    val red = state.optJSONArray("RedPoint") ?: JSONArray()
+                    val retainedRed = JSONArray()
+                    for (i in 0 until red.length()) {
+                        val sn = red.optInt(i)
+                        if (sn != wearing) retainedRed.put(sn)
+                    }
+                    state.put("RedPoint", retainedRed)
+                    state.optJSONObject("ExpireAt")?.remove(wearing.toString())
+                }
+                state.put("Wearing", 0)
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("data_key", "title")
+                    put("value", state.toString())
+                    put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                db.setTransactionSuccessful()
+                return 0
+            }
+            db.setTransactionSuccessful()
+            return wearing
+        } catch (_: Exception) {
+            return 0
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Consume a title item and persist the title ledger in the same SQLite transaction. */
     internal fun consumeInventoryItemAndUnlockTitle(
         roleId: Long,
