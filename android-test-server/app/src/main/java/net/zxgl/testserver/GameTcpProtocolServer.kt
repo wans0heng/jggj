@@ -257,6 +257,7 @@ class GameTcpProtocolServer(
         private const val SC_UPDATE_HP = 61306
         private const val SC_UPDATE_MANA = 61308
         private const val SC_UNLOCK_TITLE = 31421
+        private const val SC_WEAR_TITLE = 31425
         private const val SC_REVIVE = 61322
         private const val SC_CHANGE_POSITION = 60010
         private const val SC_ADJUST_POS = 60106
@@ -2777,6 +2778,23 @@ class GameTcpProtocolServer(
                                     }
                                 }
                             }
+                        }
+                        31424 -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("穿戴称号前尚未登录角色")
+                            val titleSn = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
+                            val wear = Proto.readVarintField(payload, 2) == 1L
+                            val result = database.setTitleWearing(
+                                roleId, titleSn, wear, System.currentTimeMillis() / 1000L
+                            )
+                            send(output, SC_WEAR_TITLE, Proto.message {
+                                int32(1, titleSn)
+                                bool(2, result.accepted && wear)
+                            })
+                            ServerLog.add(
+                                context,
+                                "称号穿戴处理：roleId=$roleId titleSn=$titleSn wear=$wear " +
+                                    "accepted=${result.accepted} wearing=${result.wearing}"
+                            )
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
