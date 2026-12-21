@@ -4779,7 +4779,7 @@ class GameTcpProtocolServer(
             // Match C# HandleSubmitQuest: validate only that the requested quest is current.
             if (quest == null || quest.sn != questSn) {
                 ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state}")
-                return currentLevel to currentXp
+                return@synchronized currentLevel to currentXp
             }
             ServerLog.add(context, "CSSubmitQuest：request=$questSn state=${current.state} goalType=${quest.goalType} progress=${current.progress}/${quest.need}")
             val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
@@ -4796,7 +4796,7 @@ class GameTcpProtocolServer(
                 sendQuestSnapshot(output, updated)
                 ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（经验、货币、物品奖励已同步）")
             }
-            return updatedExp
+            updatedExp
         }
     }
     /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
