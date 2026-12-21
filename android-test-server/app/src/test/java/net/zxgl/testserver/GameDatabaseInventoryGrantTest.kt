@@ -627,4 +627,44 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(2, itemCount(role, 203482))
         assertEquals(1, database.loadShopLimit(role)[88007])
     }
+
+    @Test fun recoveryItemConsumptionAndHpPersistenceCommitAtomically() {
+        val role = createRole("recovery-atomic")
+        val granted = database.addInventoryItem(role, 203479, 2, 0, 999)
+        assertNotNull(granted)
+        val used = database.consumeInventoryItemAndRecoverHp(role, granted!!.item.itemId, 1, 250, 1000f)
+        assertNotNull(used)
+        assertEquals(400f, used!!.hpAfter, 0.001f)
+        assertEquals(1, itemCount(role, 203479))
+        assertEquals(400f, database.getRoleProgress(role)!!.hp)
+
+        database.close()
+        database = GameDatabase(context)
+        assertEquals("HP must survive database reopen", 400f, database.getRoleProgress(role)!!.hp)
+        assertEquals("inventory deduction must survive database reopen", 1, itemCount(role, 203479))
+    }
+
+    @Test fun recoveryItemCapsHpAndDeletesTheLastStackEntry() {
+        val role = createRole("recovery-cap")
+        val granted = database.addInventoryItem(role, 203479, 1, 0, 999)
+        assertNotNull(granted)
+        val db = database.writableDatabase
+        db.execSQL("UPDATE roles SET hp = 990 WHERE role_id = ?", arrayOf(role))
+        val used = database.consumeInventoryItemAndRecoverHp(role, granted!!.item.itemId, 1, 250, 1000f)
+        assertNotNull(used)
+        assertEquals(1000f, used!!.hpAfter, 0.001f)
+        assertTrue(used.change.isDeleted)
+        assertEquals(0, itemCount(role, 203479))
+        assertEquals(1000f, database.getRoleProgress(role)!!.hp)
+    }
+
+    @Test fun insufficientRecoveryItemsDoNotChangeHpOrInventory() {
+        val role = createRole("recovery-insufficient")
+        val granted = database.addInventoryItem(role, 203479, 1, 0, 999)
+        assertNotNull(granted)
+        val used = database.consumeInventoryItemAndRecoverHp(role, granted!!.item.itemId, 2, 250, 1000f)
+        assertNull(used)
+        assertEquals(1, itemCount(role, 203479))
+        assertEquals(150f, database.getRoleProgress(role)!!.hp)
+    }
 }
