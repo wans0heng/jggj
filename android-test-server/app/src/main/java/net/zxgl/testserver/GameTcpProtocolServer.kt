@@ -2710,30 +2710,41 @@ class GameTcpProtocolServer(
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
                             val requestedCount = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
                             val count = if (requestedCount > 0) requestedCount else 1
-                            val change = database.consumeInventoryItem(roleId, itemId, count)
+                            // Never consume an item merely because it exists. Only effects that
+                            // are actually implemented may report success; quest/open-box effects
+                            // must wait for their own source-verified handlers.
+                            val ownedItem = database.listInventory(roleId).firstOrNull {
+                                it.itemId == itemId || (itemId in 1..Int.MAX_VALUE.toLong() && it.itemSn == itemId.toInt())
+                            }
+                            val hpHealPerItem = ownedItem?.let { ItemEffectCatalog.hpHeal(context, it.itemSn) } ?: 0
+                            val supported = ownedItem != null && hpHealPerItem > 0 && count <= ownedItem.count
+                            val change = if (supported) database.consumeInventoryItem(roleId, itemId, count) else null
                             val ok = change != null
-                            var hpHealPerItem = 0
                             var hpAfterUse: Float? = null
                             if (change != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                                hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
-                                if (hpHealPerItem > 0) {
-                                    val heal = hpHealPerItem.toFloat() * count
-                                    synchronized(stateLock) {
-                                        currentHp = minOf(maxHp, currentHp + heal)
-                                        hpAfterUse = currentHp
-                                        send(output, SC_UPDATE_HP, Proto.message {
+                                val heal = hpHealPerItem.toFloat() * count
+                                synchronized(stateLock) {
+                                    currentHp = minOf(maxHp, currentHp + heal)
+                                    hpAfterUse = currentHp
+                                    send(output, SC_UPDATE_HP, Proto.message {
                                         int64(1, roleId)
                                         int32(2, 2)
                                         float32(4, currentHp)
                                         int64(5, roleId)
-                                        })
-                                    }
+                                    })
                                 }
                                 ServerLog.add(
                                     context,
                                     "物品使用结果：roleId=$roleId itemId=$itemId itemSn=${change.item.itemSn} " +
                                         "num=$count consumed=true hpHealPerItem=$hpHealPerItem hpAfter=$hpAfterUse"
+                                )
+                            } else {
+                                ServerLog.add(
+                                    context,
+                                    "物品使用拒绝：roleId=$roleId itemId=$itemId num=$count " +
+                                        "ownedItemSn=${ownedItem?.itemSn ?: 0} hpHealPerItem=$hpHealPerItem " +
+                                        "reason=${if (ownedItem == null) "背包不存在" else if (count > ownedItem.count) "数量不足" else "物品效果尚未实现"}"
                                 )
                             }
                             send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
@@ -4770,16 +4781,12 @@ class GameTcpProtocolServer(
         currentXp: Float,
         onLevelUp: (Int, Float) -> Unit
     ): Pair<Int, Float> {
-        // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
-        val expDelta = questExperienceReward(quest.rewardExp, currentLevel)
-        val updated = grantExperience(output, roleId, currentLevel, currentXp, expDelta, onLevelUp)
-        if (quest.rewardCopper > 0) {
-            val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
-            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, total))
-        }
+        // Persist item rewards before advancing quest state or granting the other rewards.
+        // A failed inventory write must not be silently treated as a completed reward.
         quest.rewardItems.forEach { reward ->
-            // Quest reward counts may exceed one stack. Match C# GiveItem by filling
-            // existing stacks first and emitting every newly-created overflow stack.
+            require(reward.count > 0 && reward.overlap > 0) {
+                "任务奖励配置无效：quest=${quest.sn} itemSn=${reward.sn} count=${reward.count} overlap=${reward.overlap}"
+            }
             val changes = database.addInventoryItems(
                 roleId, reward.sn, reward.count, reward.quality, reward.overlap
             )
@@ -4787,20 +4794,27 @@ class GameTcpProtocolServer(
                 ServerLog.add(
                     context,
                     "任务物品奖励入库失败：roleId=$roleId quest=${quest.sn} itemSn=${reward.sn} " +
-                        "count=${reward.count} quality=${reward.quality} overlap=${reward.overlap}"
+                        "count=${reward.count} quality=${reward.quality} overlap=${reward.overlap}；停止任务推进"
                 )
-            } else {
-                changes.forEach { change ->
-                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                }
-                val persistedCount = database.listInventory(roleId)
-                    .filter { it.itemSn == reward.sn }.sumOf { it.count }
-                ServerLog.add(
-                    context,
-                    "任务物品奖励已入库：roleId=$roleId quest=${quest.sn} itemSn=${reward.sn} " +
-                        "grant=${reward.count} persisted=$persistedCount changes=${changes.size}"
-                )
+                throw IllegalStateException("任务物品奖励入库失败：quest=${quest.sn} itemSn=${reward.sn}")
             }
+            changes.forEach { change ->
+                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+            }
+            val persistedCount = database.listInventory(roleId)
+                .filter { it.itemSn == reward.sn }.sumOf { it.count }
+            ServerLog.add(
+                context,
+                "任务物品奖励已入库：roleId=$roleId quest=${quest.sn} itemSn=${reward.sn} " +
+                    "grant=${reward.count} persisted=$persistedCount changes=${changes.size}"
+            )
+        }
+        // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
+        val expDelta = questExperienceReward(quest.rewardExp, currentLevel)
+        val updated = grantExperience(output, roleId, currentLevel, currentXp, expDelta, onLevelUp)
+        if (quest.rewardCopper > 0) {
+            val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
+            send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, total))
         }
         return updated
     }
