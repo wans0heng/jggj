@@ -7,32 +7,89 @@ internal data class EquipmentDef(
     val profession: Int, val quality: Int, val sex: Int, val tier: Int
 )
 
-/** Runtime lookup of the verified starter equipment rows shipped with this test server. */
+/**
+ * Reads the complete original conf_Equipment table from the configured resource directory.
+ * The small APK asset remains a safe fallback for offline starter testing only.
+ */
 internal object EquipmentCatalog {
+    private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
+    private const val MIN_COMPLETE_ROWS = 6_000
     @Volatile private var loaded = false
     private val bySn = mutableMapOf<Int, EquipmentDef>()
 
     @Synchronized private fun load(context: Context) {
         if (loaded) return
-        context.applicationContext.assets.open("data/equipment.tsv")
-            .bufferedReader(Charsets.UTF_8).useLines { lines ->
-                lines.drop(1).forEach { line ->
-                    val f = line.split('\t')
-                    if (f.size >= 7) {
-                        val v = f.take(7).map { it.toIntOrNull() }
-                        if (v.all { it != null }) {
-                            val n = v.map { it!! }
-                            if (n[0] > 0 && n[1] > 0) bySn[n[0]] =
-                                EquipmentDef(n[0], n[1], n[2], n[3], n[4], n[5], n[6])
-                        }
-                    }
-                }
+        val source = ResourceCatalog.findFile(context, SOURCE_PATH)
+        if (source != null) {
+            val parsed = source.bufferedReader(Charsets.UTF_8).use { parseSourceEquipmentConfig(it.readText()) }
+            require(parsed.size >= MIN_COMPLETE_ROWS) {
+                "Original equipment config is incomplete: expected at least $MIN_COMPLETE_ROWS rows, found ${parsed.size}"
             }
+            bySn.putAll(parsed)
+        } else {
+            context.applicationContext.assets.open("data/equipment.tsv")
+                .bufferedReader(Charsets.UTF_8).use { reader ->
+                    val lines = reader.readLines()
+                    if (lines.isNotEmpty()) bySn.putAll(parseBundledEquipmentTsv(lines.joinToString("\n")))
+                }
+        }
         loaded = true
     }
 
     fun get(context: Context, sn: Int): EquipmentDef? {
         load(context)
         return bySn[sn]
+    }
+
+    internal fun parseSourceEquipmentConfig(text: String): Map<Int, EquipmentDef> {
+        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+        require(lines.isNotEmpty()) { "Original equipment config is empty" }
+        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
+        fun column(name: String) = header.indexOf(name).also { require(it >= 0) { "Missing conf_Equipment column: $name" } }
+        val snIndex = column("sn")
+        val posIndex = column("pos")
+        val levelIndex = column("useLevel")
+        val professionIndex = column("profession")
+        val qualityIndex = column("quality")
+        val sexIndex = column("sex")
+        val tierIndex = column("tier")
+        val result = linkedMapOf<Int, EquipmentDef>()
+        lines.drop(1).forEachIndexed { index, line ->
+            val fields = line.split('\t')
+            fun value(at: Int, name: String): Int =
+                fields.getOrNull(at)?.trim()?.toIntOrNull()
+                    ?: error("Invalid conf_Equipment $name at row ${index + 2}")
+            val sn = value(snIndex, "sn")
+            val pos = value(posIndex, "pos")
+            if (sn <= 0 || pos <= 0) return@forEachIndexed
+            result[sn] = EquipmentDef(
+                sn, pos, value(levelIndex, "useLevel"),
+                value(professionIndex, "profession"), value(qualityIndex, "quality"),
+                value(sexIndex, "sex"), value(tierIndex, "tier")
+            )
+        }
+        return result
+    }
+
+    internal fun parseBundledEquipmentTsv(text: String): Map<Int, EquipmentDef> {
+        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+        if (lines.isEmpty()) return emptyMap()
+        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
+        fun column(name: String) = header.indexOf(name).also { require(it >= 0) { "Missing bundled equipment column: $name" } }
+        val indexes = listOf("sn", "pos", "use_level", "profession", "quality", "sex", "tier").map(::column)
+        val result = linkedMapOf<Int, EquipmentDef>()
+        lines.drop(1).forEachIndexed { index, line ->
+            val fields = line.split('\t')
+            val values = indexes.map { at ->
+                fields.getOrNull(at)?.trim()?.toIntOrNull()
+                    ?: error("Invalid bundled equipment value at row ${index + 2}")
+            }
+            if (values[0] > 0 && values[1] > 0) {
+                result[values[0]] = EquipmentDef(
+                    values[0], values[1], values[2], values[3], values[4], values[5], values[6]
+                )
+            }
+        }
+        return result
     }
 }
