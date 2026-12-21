@@ -1100,10 +1100,12 @@ class GameTcpProtocolServer(
                                     }
                                     ServerLog.add(context, "CSTransfer 拒绝：currentScene=$currentSceneSn type=$transferType targets=$targetList target=$targetSceneSn reason=$reason，返回30367")
                                 } else {
+                                    // The policy predicate above guarantees a non-null accepted target.
+                                    val acceptedTargetSceneSn = requireNotNull(targetSceneSn)
                                     val previous = onlinePeers[roleId]
                                     if (previous != null) broadcastPeerLeave(previous)
-                                    val entry = SCENE_ENTRY_POINTS[targetSceneSn] ?: SCENE_ENTRY_POINTS.getValue(TEST_SCENE_SN)
-                                    currentSceneSn = targetSceneSn
+                                    val entry = SCENE_ENTRY_POINTS[acceptedTargetSceneSn] ?: SCENE_ENTRY_POINTS.getValue(TEST_SCENE_SN)
+                                    currentSceneSn = acceptedTargetSceneSn
                                     currentX = entry.x
                                     currentY = entry.y
                                     currentZ = entry.z
