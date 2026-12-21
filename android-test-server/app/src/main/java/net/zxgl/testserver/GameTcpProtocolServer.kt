@@ -1334,6 +1334,7 @@ class GameTcpProtocolServer(
                                 // Send the fully restored equipment-aware attributes and HP after
                                 // inventory/equipment initialization, so the client UI starts in sync.
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(role.id, currentLevel))
                                 send(output, SC_UPDATE_HP, Proto.message {
                                     int64(1, role.id)
                                     int32(2, 2)
