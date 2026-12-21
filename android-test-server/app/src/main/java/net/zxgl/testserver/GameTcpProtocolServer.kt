@@ -2839,7 +2839,7 @@ class GameTcpProtocolServer(
                             val awardSupported = fixedAward.isNotEmpty()
                             val titleSupported = titleSn > 0
                             val enoughItems = ownedItem != null && count <= ownedItem.count
-                            val recoveryResult = if (enoughItems && recoverySupported) {
+                            val recoveryResult = if (enoughItems && recoverySupported && (timedRecovery == null || count == 1)) {
                                 database.consumeInventoryItemAndRecoverHp(
                                     roleId, itemId, count, hpHealPerItem, maxHp,
                                     restoreHpFully = restoresFullHp,
@@ -2943,6 +2943,7 @@ class GameTcpProtocolServer(
                                 val reason = when {
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
+                                    timedRecovery != null && count != 1 -> "持续恢复药品暂不支持批量使用"
                                     recoverySupported -> "生命/法力恢复持久化失败"
                                     titleSupported && count != 1 -> "称号道具暂不支持批量使用"
                                     titleSupported -> "称号已经解锁或称号数据保存失败"
