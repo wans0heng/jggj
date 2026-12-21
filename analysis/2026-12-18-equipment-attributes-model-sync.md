@@ -1,35 +1,39 @@
-# Equipment bonuses and model sync — superseded status (2026-12-21)
+# 2026-12-21 — Equipment attributes and model synchronization
 
-> This file replaces the 2026-12-18 implementation notes below. The earlier six-key equipment-stat mapping is historical research only and is **not an approved server rule**. Do not restore or use it.
+## Separation of responsibilities
 
-## Current branch behavior
+Equipment inventory ownership, equipment-slot snapshots, visual model updates and character-stat bonuses are separate concerns. Stat activation must not alter item ownership or model slot serialization.
 
-Reviewed against branch `server-0.5.17-protocol-repair`, commit `2b19f1314190640db9b0291bd6857bd89385b11c`.
+## Attribute source and mapping
 
-- `EquipmentAttributeCatalog.bonus(...)` returns an empty map.
-- `EquipmentAttributeCatalog.bonusFor(...)` also returns an empty map, including when a caller supplies a catalog containing arbitrary keys.
-- `roleAttributes(...)` returns the server's base attribute list without adding equipment-derived values.
-- Combat damage uses the existing base attack value and skill attack; it does not add equipment attribute bonuses.
-- Equipment ownership, bag/equipment slot snapshots, and visual model synchronization remain separate from stat activation.
-- Successful put-on/take-off sends the equipment slot snapshot, base attribute refresh, HP refresh, the role's 60025 model update, and a same-scene peer broadcast.
-- Scene entry uses the same `scHumanModel(roleId)` builder, so the equipped visual model is also included on login/scene entry.
+- Read `baseAttr` and `baseAttrSectionMin` from the complete configured `conf_Equipment.tsv`.
+- Map source keys using `conf_Attribute.valueId` to `EProp` keys.
+- Verified mappings include 131→130 attack minimum, 141→140 attack maximum, 151→150 critical, 161→160 critical resistance, 171→170 critical damage, 181→180 critical damage reduction, and 771→770 fixed damage addition.
+- 1321→1320 is attack distance, not attackMin or attackMax.
+- PercentId-only keys are not inferred as valueId mappings.
 
-## Model synchronization currently encoded
+## Runtime behavior
 
-- 37402 put-on and 37403 take-off are handled independently of attribute activation.
-- 37401 sends the equipment slot snapshot.
-- 60025 carries the role ID and role structure containing HumanModel.
-- HumanModel emits the 22 configured model slot IDs, including explicit zero-valued empty slots.
-- Each populated model slot uses the persisted equipment item ID, item SN and refine level.
+- Equipment bonuses are aggregated from every equipped item.
+- The same merged attribute snapshot feeds both 61351 SCQueryAttributes and 60013 SCUpdateSceneObjectAttr.
+- Base HP/MP caps are combined with equipped HP/MP limit bonuses. Login restoration, put-on, take-off and level-up use the same calculation.
+- The 60025 scene model update remains independent and continues to serialize the 22 model slots.
 
-## Known items still requiring verification
+## Combat
 
-- The 22-slot serializer is based on the supplied C# source contract; it still needs a real client session to verify that the client accepts the packet and renders the changed model for both self and nearby players.
-- The configured equipment table path, completeness guard and profession eligibility need to be verified against the actual resource directory used by the running Android server.
-- Equipment-derived stats remain intentionally inactive. Do not infer a key mapping from `baseAttr`, `baseAttrSectionMin`, panel labels, or the old six-key notes. Continue independent analysis of raw config semantics, client display expectations, server-side character-stat storage, and combat consumption before implementing any mapping.
+The supplied `conf_Formula` 1002/1003 defines the damage structure using base attack plus a random sample between EProp 130 and 140, minus target defense, plus fixed damage addition 770, minus fixed damage reduction 760, plus skill attack, then applies the relevant multipliers and minimum damage.
 
-## Verification status
+Kotlin now:
+- Adds the equipped attack bonus to base attack.
+- Samples attackMin..attackMax on each hit.
+- Applies fixed damage addition and configured target defense.
+- Uses the skill-damage modifier only for configured skills.
+- Keeps target fixed reduction/other target modifiers at zero when no verified target source exists.
 
-- Unit tests cover the no-equipment-bonus invariant and equipment TSV parsing.
-- The latest commit's Android CI, validation, and signed APK workflows were still running when this note was updated. Check their run conclusions before distributing an APK.
-- No real-device visual or combat test is claimed by this document.
+Critical and critical-damage attributes are mapped and synchronized. The 1002/1003 formula text does not define the critical roll procedure, so critical-hit damage behavior is not guessed.
+
+## Tests
+
+Regression tests cover equipment source-array parsing, key mapping, multiple equipped-item aggregation, 61351/60013 snapshot merging, random attack-range boundaries, fixed damage, defense, skill attack, multiplier and minimum damage.
+
+CI must pass on the latest branch commit before the APK is distributed. Real-device verification remains separate.
