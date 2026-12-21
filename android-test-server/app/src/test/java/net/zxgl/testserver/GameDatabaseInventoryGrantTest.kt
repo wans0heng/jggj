@@ -731,10 +731,15 @@ class GameDatabaseInventoryGrantTest {
         val pack = database.addInventoryItem(role, 203393, 1, 0, 999)
         assertNotNull(pack)
 
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_second_fixed_award BEFORE INSERT ON role_inventory
+               WHEN NEW.item_sn = 3010001
+               BEGIN SELECT RAISE(ABORT, 'forced reward insertion failure'); END"""
+        )
         val result = database.consumeInventoryItemAndGrantFixedAward(
             role, pack!!.item.itemId, 1, listOf(
                 ItemEffectCatalog.FixedAwardReward(3010000, 1, 0, 1),
-                ItemEffectCatalog.FixedAwardReward(3010001, 1, 0, 0)
+                ItemEffectCatalog.FixedAwardReward(3010001, 1, 0, 1)
             )
         )
         assertNull(result)
