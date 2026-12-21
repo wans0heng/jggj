@@ -24,3 +24,13 @@ Critical-related properties are mapped and synchronized. The supplied 1002/1003 
 ## Tests and verification
 
 Regression tests cover attribute parsing, mapping, aggregation, shared snapshot merge, attack-range endpoints/intermediate sample, fixed damage, defense, skill attack, damage multiplier and minimum damage. Check the latest GitHub Actions run before claiming success. No real-device validation is claimed here.
+
+## Formula selection and build record
+
+- Original `conf_Magic.tsv` identifies magic SN 101–115 as the basic attack motion group (`skillType=2)); Kotlin excludes the skill-damage bonus 1200 for this group and applies it to skill casts, matching the distinction between formulas 1003 and 1002.
+- Latest implementation commit: `260a20305f4ef835fd78458b0be541157b79a38b`.
+- Android Test Server CI full unit-test step: passed (run 50727734008).
+- Signed APK build and complete equipment-data verification: passed (run 50727734021).
+- Test APK: `testserver-v0.5.47`, versionCode 99; SHA-256 `d714e97ae9f0ebf72313ab6adf5b6cb07c6292e8850b948862e6ce75fab872b1`.
+- Validation workflow run 50727734011 was still running when this note was updated.
+- No real-device combat or critical-hit behavior is claimed.
