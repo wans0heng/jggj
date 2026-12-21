@@ -4798,7 +4798,6 @@ class GameTcpProtocolServer(
             }
             updatedExp
         }
-    }
     /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
     private fun scGuideAck(guideSn: Int, result: Int): ByteArray = Proto.message {
         int32(1, guideSn)
