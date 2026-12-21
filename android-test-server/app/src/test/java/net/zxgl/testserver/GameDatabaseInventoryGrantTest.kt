@@ -853,4 +853,33 @@ class GameDatabaseInventoryGrantTest {
         )
         assertFalse(database.setTitleWearing(role, 1001, true, 1_800_000_000L).accepted)
     }
+
+    @Test fun wornTitleIsRestoredAndExpiredTitleIsClearedAtLogin() {
+        val role = createRole("title-login-restore")
+        val item = database.addInventoryItem(role, 310601, 1, 0, 1)
+        assertNotNull(item)
+        assertNotNull(database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001))
+        assertTrue(database.setTitleWearing(role, 1001, true, 1_800_000_000L).accepted)
+        assertEquals(1001, database.getWornTitle(role, 1_800_000_001L))
+
+        database.writableDatabase.execSQL(
+            """UPDATE role_data SET value = ? WHERE role_id = ? AND data_key = 'title'""",
+            arrayOf(
+                org.json.JSONObject()
+                    .put("Unlocked", org.json.JSONArray().put(1001))
+                    .put("RedPoint", org.json.JSONArray())
+                    .put("Wearing", 1001)
+                    .put("ExpireAt", org.json.JSONObject().put("1001", 1_700_000_000L))
+                    .toString(),
+                role.toString()
+            )
+        )
+        assertEquals(0, database.getWornTitle(role, 1_800_000_002L))
+        val state = database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title'",
+            arrayOf(role.toString())
+        ).use { assertTrue(it.moveToFirst()); org.json.JSONObject(it.getString(0)) }
+        assertEquals(0, state.getInt("Wearing"))
+        assertEquals(0, state.getJSONArray("Unlocked").length())
+    }
 }
