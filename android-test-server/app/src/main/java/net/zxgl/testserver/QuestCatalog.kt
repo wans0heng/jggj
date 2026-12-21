@@ -174,6 +174,10 @@ internal fun questExperienceReward(configuredExp: Int?, level: Int): Int =
     configuredExp?.takeIf { it > 0 } ?: (30 + level * 20)
 
 /** Match the original C# NPC gate: a missing client NPC id (0) does not reject the configured target. */
+/** Apply a quest event delta to the latest persisted progress, capped by Need. */
+internal fun advanceQuestProgress(currentProgress: Int, delta: Int, need: Int): Int =
+    (currentProgress + delta.coerceAtLeast(1)).coerceAtMost(need.coerceAtLeast(1))
+
 internal fun questNpcMatches(expectedNpcSpawnSn: Int, receivedNpcSpawnSn: Int): Boolean =
     expectedNpcSpawnSn <= 0 || receivedNpcSpawnSn <= 0 || expectedNpcSpawnSn == receivedNpcSpawnSn
 
