@@ -111,6 +111,72 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
     data class InventoryChange(val item: InventoryItem, val isNew: Boolean, val isDeleted: Boolean = false)
 
+    data class ItemRecoveryUseResult(val change: InventoryChange, val hpAfter: Float)
+
+    /** Consume a recovery item and persist the capped HP update atomically. */
+    fun consumeInventoryItemAndRecoverHp(
+        roleId: Long,
+        requestedId: Long,
+        count: Int,
+        hpHealPerItem: Int,
+        maxHp: Float
+    ): ItemRecoveryUseResult? {
+        if (roleId <= 0L || count <= 0 || hpHealPerItem <= 0 ||
+            !maxHp.isFinite() || maxHp <= 0f) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val item = db.rawQuery(
+                """SELECT item_id, item_sn, item_count, bag_type, page_id, quality
+                   FROM role_inventory WHERE role_id = ? AND
+                   (item_id = ? OR (? BETWEEN 1 AND 2147483647 AND item_sn = ?))
+                   ORDER BY CASE WHEN item_id = ? THEN 0 ELSE 1 END LIMIT 1""",
+                arrayOf(roleId.toString(), requestedId.toString(), requestedId.toString(),
+                    requestedId.toString(), requestedId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            } ?: return null
+            if (item.count < count) return null
+
+            val progress = db.rawQuery(
+                "SELECT level, xp, hp, mp FROM roles WHERE role_id = ? LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else RoleProgress(
+                    cursor.getInt(0), cursor.getFloat(1), cursor.getFloat(2), cursor.getFloat(3)
+                )
+            } ?: return null
+            val heal = hpHealPerItem.toFloat() * count.toFloat()
+            if (!heal.isFinite()) return null
+            val hpAfter = minOf(maxHp, progress.hp + heal).coerceAtLeast(0f)
+            if (!hpAfter.isFinite() || db.update("roles", ContentValues().apply {
+                    put("hp", hpAfter)
+                    put("updated_at", System.currentTimeMillis())
+                }, "role_id = ?", arrayOf(roleId.toString())) != 1) return null
+
+            val remaining = item.count - count
+            val change = if (remaining == 0) {
+                db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString()))
+                InventoryChange(item.copy(count = 0), false, true)
+            } else {
+                if (db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = remaining), false, false)
+            }
+            db.setTransactionSuccessful()
+            return ItemRecoveryUseResult(change, hpAfter)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     data class QuestState(
         val roleId: Long,
         val questSn: Int,
