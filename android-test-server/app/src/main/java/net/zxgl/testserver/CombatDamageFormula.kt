@@ -3,12 +3,39 @@ package net.zxgl.testserver
 import kotlin.math.round
 
 /**
- * Mirrors ZxGame/Combat.cs: max(minDamage, max(0, Round(attack + skillAttack))).
- * Kotlin round and .NET MathF.Round both use midpoint-to-even semantics.
+ * Implements the common structure in conf_Formula 1002/1003:
+ * max(minDamage, max(0, attack + random(attackMin, attackMax) - defense
+ *   + damageAddition - injuryRelief + skillAttack) * damageMultiplier).
+ *
+ * randomUnit is injected so range boundaries and damage can be tested deterministically.
+ * Production callers pass Random.nextFloat() (uniform in [0, 1)).
  */
 internal object CombatDamageFormula {
-    fun calculate(attack: Float, skillAttack: Float, minDamage: Int): Int {
-        val rounded = round(attack + skillAttack).toInt()
-        return maxOf(minDamage.coerceAtLeast(1), maxOf(0, rounded))
+    fun rollAttackRange(attackMin: Float, attackMax: Float, randomUnit: Float): Float {
+        val low = attackMin.coerceAtLeast(0f)
+        val high = attackMax.coerceAtLeast(low)
+        val unit = randomUnit.coerceIn(0f, 1f)
+        return low + (high - low) * unit
+    }
+
+    fun calculate(
+        attack: Float,
+        attackMin: Float,
+        attackMax: Float,
+        defense: Float,
+        damageAddition: Float,
+        injuryRelief: Float,
+        skillAttack: Float,
+        damageMultiplier: Float,
+        minDamage: Int,
+        randomUnit: Float
+    ): Int {
+        val rolledAttack = rollAttackRange(attackMin, attackMax, randomUnit)
+        val beforeMultiplier = maxOf(
+            0f,
+            attack + rolledAttack - defense + damageAddition - injuryRelief + skillAttack
+        )
+        val rounded = round(beforeMultiplier * damageMultiplier).toInt()
+        return maxOf(minDamage.coerceAtLeast(1), rounded)
     }
 }
