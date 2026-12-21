@@ -1457,18 +1457,39 @@ class GameTcpProtocolServer(
                             var changed = 0
                             itemIds.forEachIndexed { index, itemId ->
                                 val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
-                                    ?: return@forEachIndexed
-                                if (bagItem.bagType == 3 || bagItem.count != 1) return@forEachIndexed
+                                if (bagItem == null) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId reason=inventory_item_not_found")
+                                    return@forEachIndexed
+                                }
+                                if (bagItem.bagType == 3 || bagItem.count != 1) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} bagType=${bagItem.bagType} count=${bagItem.count} reason=invalid_inventory_state")
+                                    return@forEachIndexed
+                                }
                                 val def = EquipmentCatalog.get(context, bagItem.itemSn)
-                                    ?: return@forEachIndexed
-                                if (def.useLevel > role.level) return@forEachIndexed
-                                if (!ProfessionCatalog.canUseEquipment(context, role.profession, def.profession)) return@forEachIndexed
+                                if (def == null) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} reason=equipment_metadata_missing catalog=equipment.tsv")
+                                    return@forEachIndexed
+                                }
+                                if (def.useLevel > role.level) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleLevel=${role.level} requiredLevel=${def.useLevel} reason=level_restriction")
+                                    return@forEachIndexed
+                                }
+                                if (!ProfessionCatalog.canUseEquipment(context, role.profession, def.profession)) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleProfession=${role.profession} equipmentProfession=${def.profession} reason=profession_restriction")
+                                    return@forEachIndexed
+                                }
                                 // The original server prefers the configured slot, falling back to request slot only when absent.
                                 val slotId = if (def.pos > 0) def.pos else requestedSlots.getOrNull(index) ?: 0
-                                if (slotId <= 0) return@forEachIndexed
+                                if (slotId <= 0) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlots.getOrNull(index)} reason=invalid_slot")
+                                    return@forEachIndexed
+                                }
                                 val before = database.listEquipment(roleId).firstOrNull { it.slotId == slotId }
                                 val after = database.equipInventoryItem(roleId, itemId, bagItem.itemSn, slotId)
-                                    ?: return@forEachIndexed
+                                if (after == null) {
+                                    ServerLog.add(context, "装备穿戴失败：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId reason=database_equip_failed")
+                                    return@forEachIndexed
+                                }
                                 val consumed = bagItem.copy(count = 0)
                                 send(output, SC_ITEM_CHANGE, scItemChange(
                                     GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1
