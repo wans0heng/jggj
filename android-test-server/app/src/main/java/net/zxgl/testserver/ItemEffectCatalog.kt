@@ -16,7 +16,7 @@ internal object ItemEffectCatalog {
     private val fullMpItems = mutableSetOf<Int>()
     private val fixedAwards = mutableMapOf<Int, MutableList<FixedAwardReward>>()
     private val titleUnlocks = mutableMapOf<Int, Int>()
-    private val timedRecovery = mutableMapOf<Int, TimedRecovery>()
+    private val timedRecoveryByItemSn = mutableMapOf<Int, TimedRecovery>()
 
     @Synchronized
     private fun load(context: Context) {
@@ -73,7 +73,7 @@ internal object ItemEffectCatalog {
                     val duration = fields[5].toLongOrNull() ?: return@forEach
                     if (sn > 0 && resource in setOf("hp", "mp") && instant >= 0 && tick > 0 &&
                         interval > 0L && duration >= interval) {
-                        timedRecovery[sn] = TimedRecovery(resource, instant, tick, interval, duration)
+                        timedRecoveryByItemSn[sn] = TimedRecovery(resource, instant, tick, interval, duration)
                     }
                 }
             }
@@ -122,6 +122,6 @@ internal object ItemEffectCatalog {
 
     fun timedRecovery(context: Context, itemSn: Int): TimedRecovery? {
         load(context)
-        return timedRecovery[itemSn]
+        return timedRecoveryByItemSn[itemSn]
     }
 }
