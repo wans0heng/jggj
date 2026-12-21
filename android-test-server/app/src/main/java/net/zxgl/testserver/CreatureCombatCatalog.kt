@@ -45,12 +45,12 @@ internal class CreatureCombatCatalog private constructor(
                 val attack = p[3].toIntOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
                 val defense = p[4].toIntOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
                 val attributes = p.getOrNull(5).orEmpty().split(',')
-                    .mapNotNull { pair ->
+                    .mapNotNull pairMap@ { pair ->
                         val values = pair.split(':', limit = 2)
-                        if (values.size != 2) return@mapNotNull null
-                        val key = values[0].toIntOrNull() ?: return@mapNotNull null
+                        if (values.size != 2) return@pairMap null
+                        val key = values[0].toIntOrNull() ?: return@pairMap null
                         val value = values[1].toFloatOrNull()?.takeIf { it.isFinite() }
-                            ?: return@mapNotNull null
+                            ?: return@pairMap null
                         key to value
                     }.toMap()
                 creatureSn to CreatureCombatStats(hp, attack, defense, attributes)
