@@ -61,4 +61,28 @@ questSn	exp	copper	items
         assertFalse(questNpcMatches(30111003, 30111002))
     }
 
+    @Test
+    fun mainQuestSuccessorsFollowPreQuestChainAndKeepFirstConfiguredChild() {
+        fun quest(sn: Int, preQuest: Int, type: Int = 1) = QuestDefinition(
+            sn = sn, name = "q$sn", type = type, preQuest = preQuest,
+            goalSn = sn * 10, goalType = 1, goalNum = 1, npcSpawnSn = 0,
+            monsterSn = 0, killCount = 0, rewardSn = 0, priority = 1,
+            rewardExp = null, rewardCopper = 0, rewardItems = emptyList()
+        )
+
+        val rows = listOf(
+            quest(10001, -1),
+            quest(10002, 10001),
+            quest(10003, 10002),
+            quest(10004, 10003),
+            quest(20002, 10001, type = 2)
+        )
+        val next = QuestCatalog.buildNextMainQuestIndex(rows)
+
+        assertEquals(10002, next[10001]?.sn)
+        assertEquals(10003, next[10002]?.sn)
+        assertEquals(10004, next[10003]?.sn)
+        assertEquals(setOf(10001, 10002, 10003), next.keys)
+    }
+
 }
