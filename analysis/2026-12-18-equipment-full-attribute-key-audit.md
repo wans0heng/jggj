@@ -46,7 +46,7 @@ The full Debug `conf_Equipment.tsv` contains 20,068 rows. Among nonzero `baseAtt
 - key 151 / critical: 16 records
 - key 761 / fixed damage reduction: 21 records
 - key 1321 / attack distance: 1,840 records
-- key 771 / fixed damage addition: no nonzero equipment rows in this table snapshot, but the property mapping and formula are defined by `conf_Attribute` and `conf_Formula`.
+- key 771 / fixed damage addition: no nonzero base-equipment rows in this table snapshot, but `conf_EquipmentAttribute.tsv` includes 771 in the random affix pool. Confirmed affix values are now aggregated from the equipped-item random ledger and applied as EProp 770.
 
 The catalog uses `baseAttrSectionMin` for equipment values, matching the original `Equip.cs` aggregation behavior. The equipment's attackMin and attackMax attributes are then used as a per-hit random interval by the combat formula; this is separate from rolling random equipment attributes.
 
