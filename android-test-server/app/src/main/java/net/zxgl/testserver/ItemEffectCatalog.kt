@@ -7,10 +7,13 @@ import android.content.Context
  * Full-recovery IDs are maintained in item_full_restore.tsv from the supplied source archive.
  */
 internal object ItemEffectCatalog {
+    data class FixedAwardReward(val itemSn: Int, val count: Int, val quality: Int, val overlap: Int)
+
     @Volatile private var loaded = false
     private val hpHealByItemSn = mutableMapOf<Int, Int>()
     private val fullHpItems = mutableSetOf<Int>()
     private val fullMpItems = mutableSetOf<Int>()
+    private val fixedAwards = mutableMapOf<Int, MutableList<FixedAwardReward>>()
 
     @Synchronized
     private fun load(context: Context) {
@@ -39,6 +42,22 @@ internal object ItemEffectCatalog {
                 }
             }
         }
+        context.applicationContext.assets.open("data/item_fixed_award.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.drop(1).forEach { line ->
+                val fields = line.split('\t')
+                if (fields.size >= 5) {
+                    val itemSn = fields[0].toIntOrNull() ?: return@forEach
+                    val rewardSn = fields[1].toIntOrNull() ?: return@forEach
+                    val count = fields[2].toIntOrNull() ?: return@forEach
+                    val quality = fields[3].toIntOrNull() ?: return@forEach
+                    val overlap = fields[4].toIntOrNull() ?: return@forEach
+                    if (itemSn > 0 && rewardSn > 0 && count > 0 && quality >= 0 && overlap > 0) {
+                        fixedAwards.getOrPut(itemSn) { mutableListOf() }
+                            .add(FixedAwardReward(rewardSn, count, quality, overlap))
+                    }
+                }
+            }
+        }
         loaded = true
     }
 
@@ -57,5 +76,11 @@ internal object ItemEffectCatalog {
     fun restoresFullMp(context: Context, itemSn: Int): Boolean {
         load(context)
         return itemSn in fullMpItems
+    }
+
+    /** Only fixed, positive-item-only award definitions are enabled; random/currency groups remain rejected. */
+    fun fixedAward(context: Context, itemSn: Int): List<FixedAwardReward> {
+        load(context)
+        return fixedAwards[itemSn]?.toList() ?: emptyList()
     }
 }
