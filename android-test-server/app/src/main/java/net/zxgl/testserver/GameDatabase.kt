@@ -113,6 +113,106 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     data class ItemRecoveryUseResult(val change: InventoryChange, val hpAfter: Float, val mpAfter: Float?)
 
+    data class ItemAwardUseResult(val consumed: InventoryChange, val rewards: List<InventoryChange>)
+
+    /** Consume an award item and grant every configured fixed reward in one SQLite transaction. */
+    fun consumeInventoryItemAndGrantFixedAward(
+        roleId: Long,
+        requestedId: Long,
+        count: Int,
+        rewards: List<ItemEffectCatalog.FixedAwardReward>
+    ): ItemAwardUseResult? {
+        if (roleId <= 0L || count <= 0 || rewards.isEmpty() ||
+            rewards.any { it.itemSn <= 0 || it.count <= 0 || it.quality < 0 || it.overlap <= 0 }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val item = db.rawQuery(
+                """SELECT item_id, item_sn, item_count, bag_type, page_id, quality
+                   FROM role_inventory WHERE role_id = ? AND
+                   (item_id = ? OR (? BETWEEN 1 AND 2147483647 AND item_sn = ?))
+                   ORDER BY CASE WHEN item_id = ? THEN 0 ELSE 1 END LIMIT 1""",
+                arrayOf(roleId.toString(), requestedId.toString(), requestedId.toString(),
+                    requestedId.toString(), requestedId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            } ?: return null
+            if (item.count < count) return null
+
+            val remaining = item.count - count
+            val consumed = if (remaining == 0) {
+                if (db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = 0), false, true)
+            } else {
+                if (db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = remaining), false, false)
+            }
+
+            val granted = mutableListOf<InventoryChange>()
+            val now = System.currentTimeMillis()
+            for (reward in rewards) {
+                var left = reward.count
+                val existing = db.rawQuery(
+                    """SELECT item_id, item_count FROM role_inventory
+                       WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND quality = ?
+                       ORDER BY item_id""",
+                    arrayOf(roleId.toString(), reward.itemSn.toString(), reward.quality.toString())
+                ).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1))
+                    }
+                }
+                for ((existingId, currentCount) in existing) {
+                    if (left <= 0) break
+                    val added = minOf(left, (reward.overlap - currentCount).coerceAtLeast(0))
+                    if (added <= 0) continue
+                    val nextCount = currentCount + added
+                    if (db.update("role_inventory", ContentValues().apply {
+                            put("item_count", nextCount)
+                            put("updated_at", now)
+                        }, "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), existingId.toString())) != 1) return null
+                    granted += InventoryChange(
+                        InventoryItem(existingId, reward.itemSn, nextCount, 1, 0, reward.quality), false
+                    )
+                    left -= added
+                }
+                splitInventoryCount(left, reward.overlap).forEach { chunk ->
+                    val newId = nextGlobalItemId(db)
+                    db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                        put("item_id", newId)
+                        put("role_id", roleId)
+                        put("bag_type", 1)
+                        put("page_id", 0)
+                        put("item_sn", reward.itemSn)
+                        put("item_count", chunk)
+                        put("quality", reward.quality)
+                        put("updated_at", now)
+                    })
+                    granted += InventoryChange(
+                        InventoryItem(newId, reward.itemSn, chunk, 1, 0, reward.quality), true
+                    )
+                }
+            }
+            db.setTransactionSuccessful()
+            return ItemAwardUseResult(consumed, granted)
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return null
+        } catch (_: ArithmeticException) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Consume a recovery item and persist the capped HP update atomically. */
     fun consumeInventoryItemAndRecoverHp(
         roleId: Long,
