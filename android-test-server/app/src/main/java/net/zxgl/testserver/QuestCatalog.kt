@@ -176,3 +176,14 @@ internal fun questExperienceReward(configuredExp: Int?, level: Int): Int =
 /** Match the original C# NPC gate: a missing client NPC id (0) does not reject the configured target. */
 internal fun questNpcMatches(expectedNpcSpawnSn: Int, receivedNpcSpawnSn: Int): Boolean =
     expectedNpcSpawnSn <= 0 || receivedNpcSpawnSn <= 0 || expectedNpcSpawnSn == receivedNpcSpawnSn
+
+
+/**
+ * Serializes quest submission side effects across the server's auto-submit
+ * worker and the client's CSSubmitQuest handler.
+ */
+internal object QuestSubmissionGate {
+    private val lock = Any()
+
+    fun <T> run(block: () -> T): T = synchronized(lock, block)
+}
