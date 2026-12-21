@@ -777,22 +777,14 @@ class GameTcpProtocolServer(
 
                 val skillAttack = magicConf?.skillAttack ?: 0f
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
-                // conf_Formula 1003: attack + random(attackMin, attackMax) - defense
-                // + fixed damage + skill attack. Creature defense has no authoritative source row,
-                // so it remains zero; equipment supplies attackMin/attackMax and fixed damage.
-                val equipmentBonus = EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
-                val attack = 15f + (equipmentBonus[70] ?: 0f)
-                val attackMin = equipmentBonus[130] ?: 0f
-                val attackMax = maxOf(attackMin, equipmentBonus[140] ?: attackMin)
-                val damage = CombatDamageFormula.calculate(
-                    attack = attack,
-                    skillAttack = skillAttack,
-                    minDamage = minDamage,
-                    attackMin = attackMin,
-                    attackMax = attackMax,
-                    fixedDamage = equipmentBonus[770] ?: 0f,
-                    randomUnit = kotlin.random.Random.nextFloat()
-                )
+                // Combat.cs uses attack + skillAttack directly. Creature defense is retained
+                // as source metadata, but conf_CreatureCommonAttr has no authoritative defense
+                // values and the original handler does not subtract the catalog's fallback field.
+                // equipment_attributes.tsv stores panel key 70; sum all equipped items.
+                val equipmentAttack = EquipmentAttributeCatalog
+                    .bonus(context, database.listEquipment(roleId))[70] ?: 0f
+                val attack = 15f + equipmentAttack
+                val damage = CombatDamageFormula.calculate(attack, skillAttack, minDamage)
                 // All clients damage the same scene-owned monster entity.
                 val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now) ?: return
                 val newHp = transition.hp
@@ -4554,13 +4546,11 @@ class GameTcpProtocolServer(
         val hp = 150f + maxOf(0, level - 1) * 30f
         val base = listOf(
             10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
-            110 to 120f, 120 to 75f, 130 to 0f, 140 to 0f,
-            150 to 100f, 160 to 0f, 170 to 15000f, 180 to 0f,
-            270 to 5f, 280 to null, 510 to null, 650 to 1f,
+            110 to 120f, 120 to 75f, 150 to 100f, 160 to 0f, 170 to 15000f,
+            180 to 0f, 270 to 5f, 280 to null, 510 to null, 650 to 1f,
             670 to 1f, 700 to 1f, 710 to 120f, 720 to 4f, 730 to 120f,
-            760 to 0f, 770 to 0f, 1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f,
-            1160 to 100f, 1170 to 0f, 1260 to 0f, 1270 to 0f,
-            1280 to 0f, 1290 to 0f, 1300 to 0f, 1320 to 0f
+            1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f, 1160 to 100f,
+            1170 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f, 1290 to 0f, 1300 to 0f
         )
         val bonus = roleId?.let { EquipmentAttributeCatalog.bonus(context, database.listEquipment(it)) }.orEmpty()
         return base.map { (key, value) -> key to value?.plus(bonus[key] ?: 0f) }
