@@ -21,6 +21,7 @@ class CreatureCombatCatalogTest {
         val catalog = CreatureCombatCatalog.fromTsv("22001\t261\t10\t0\t99999999\n")
         assertEquals(CreatureCombatStats(10f, 0, 99999999), catalog.get(22001))
         assertEquals(0f, catalog.get(22001)!!.attribute(760))
+        assertEquals(1f, catalog.get(22001)!!.attribute(1190, 1f))
     }
 
     @Test fun ignoresMalformedOrNonPositiveStats() {
