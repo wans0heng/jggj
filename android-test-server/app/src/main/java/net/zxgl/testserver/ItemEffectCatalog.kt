@@ -8,6 +8,7 @@ import android.content.Context
  */
 internal object ItemEffectCatalog {
     data class FixedAwardReward(val itemSn: Int, val count: Int, val quality: Int, val overlap: Int)
+    data class TimedRecovery(val resource: String, val instant: Int, val tick: Int, val intervalMs: Long, val durationMs: Long)
 
     @Volatile private var loaded = false
     private val hpHealByItemSn = mutableMapOf<Int, Int>()
@@ -15,6 +16,7 @@ internal object ItemEffectCatalog {
     private val fullMpItems = mutableSetOf<Int>()
     private val fixedAwards = mutableMapOf<Int, MutableList<FixedAwardReward>>()
     private val titleUnlocks = mutableMapOf<Int, Int>()
+    private val timedRecovery = mutableMapOf<Int, TimedRecovery>()
 
     @Synchronized
     private fun load(context: Context) {
@@ -59,6 +61,23 @@ internal object ItemEffectCatalog {
                 }
             }
         }
+        context.applicationContext.assets.open("data/item_timed_recovery.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.drop(1).forEach { line ->
+                val fields = line.split('\t')
+                if (fields.size >= 6) {
+                    val sn = fields[0].toIntOrNull() ?: return@forEach
+                    val resource = fields[1]
+                    val instant = fields[2].toIntOrNull() ?: return@forEach
+                    val tick = fields[3].toIntOrNull() ?: return@forEach
+                    val interval = fields[4].toLongOrNull() ?: return@forEach
+                    val duration = fields[5].toLongOrNull() ?: return@forEach
+                    if (sn > 0 && resource in setOf("hp", "mp") && instant >= 0 && tick > 0 &&
+                        interval > 0L && duration >= interval) {
+                        timedRecovery[sn] = TimedRecovery(resource, instant, tick, interval, duration)
+                    }
+                }
+            }
+        }
         context.applicationContext.assets.open("data/item_title_unlock.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.drop(1).forEach { line ->
                 val fields = line.split('\t')
@@ -99,5 +118,10 @@ internal object ItemEffectCatalog {
     fun unlockTitle(context: Context, itemSn: Int): Int {
         load(context)
         return titleUnlocks[itemSn] ?: 0
+    }
+
+    fun timedRecovery(context: Context, itemSn: Int): TimedRecovery? {
+        load(context)
+        return timedRecovery[itemSn]
     }
 }
