@@ -882,4 +882,24 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(0, state.getInt("Wearing"))
         assertEquals(0, state.getJSONArray("Unlocked").length())
     }
+
+    @Test fun titleMagicToggleRequiresUnlockedTitleAndPersists() {
+        val role = createRole("title-magic-toggle")
+        assertFalse(database.setTitleMagic(role, 1001, true))
+        val item = database.addInventoryItem(role, 310601, 1, 0, 1)
+        assertNotNull(item)
+        assertNotNull(database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001))
+        assertTrue(database.setTitleMagic(role, 1001, true))
+        var state = database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title'",
+            arrayOf(role.toString())
+        ).use { assertTrue(it.moveToFirst()); org.json.JSONObject(it.getString(0)) }
+        assertTrue(state.getBoolean("Magic"))
+        assertTrue(database.setTitleMagic(role, 1001, false))
+        state = database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title'",
+            arrayOf(role.toString())
+        ).use { assertTrue(it.moveToFirst()); org.json.JSONObject(it.getString(0)) }
+        assertFalse(state.getBoolean("Magic"))
+    }
 }
