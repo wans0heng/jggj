@@ -2781,23 +2781,18 @@ class GameTcpProtocolServer(
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
                             val requestedCount = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
                             val count = if (requestedCount > 0) requestedCount else 1
-                            // Never consume an item merely because it exists. Only effects that
-                            // are actually implemented may report success; quest/open-box effects
-                            // must wait for their own source-verified handlers.
                             val ownedItem = database.listInventory(roleId).firstOrNull {
                                 it.itemId == itemId || (itemId in 1..Int.MAX_VALUE.toLong() && it.itemSn == itemId.toInt())
                             }
                             val hpHealPerItem = ownedItem?.let { ItemEffectCatalog.hpHeal(context, it.itemSn) } ?: 0
-                            val supported = ownedItem != null && hpHealPerItem > 0 && count <= ownedItem.count
-                            val change = if (supported) database.consumeInventoryItem(roleId, itemId, count) else null
-                            val ok = change != null
-                            var hpAfterUse: Float? = null
-                            if (change != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                                val heal = hpHealPerItem.toFloat() * count
+                            val useResult = if (ownedItem != null && hpHealPerItem > 0 && count <= ownedItem.count) {
+                                database.consumeInventoryItemAndRecoverHp(roleId, itemId, count, hpHealPerItem, maxHp)
+                            } else null
+                            val ok = useResult != null
+                            if (useResult != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(useResult.change, from = 1))
                                 synchronized(stateLock) {
-                                    currentHp = minOf(maxHp, currentHp + heal)
-                                    hpAfterUse = currentHp
+                                    currentHp = useResult.hpAfter
                                     send(output, SC_UPDATE_HP, Proto.message {
                                         int64(1, roleId)
                                         int32(2, 2)
@@ -2807,15 +2802,20 @@ class GameTcpProtocolServer(
                                 }
                                 ServerLog.add(
                                     context,
-                                    "物品使用结果：roleId=$roleId itemId=$itemId itemSn=${change.item.itemSn} " +
-                                        "num=$count consumed=true hpHealPerItem=$hpHealPerItem hpAfter=$hpAfterUse"
+                                    "物品使用结果：roleId=$roleId itemId=$itemId itemSn=${useResult.change.item.itemSn} " +
+                                        "num=$count consumed=true hpHealPerItem=$hpHealPerItem hpAfter=${useResult.hpAfter} persisted=true"
                                 )
                             } else {
+                                val reason = when {
+                                    ownedItem == null -> "背包不存在"
+                                    count > ownedItem.count -> "数量不足"
+                                    hpHealPerItem <= 0 -> "物品效果尚未实现"
+                                    else -> "物品扣除或生命值持久化失败"
+                                }
                                 ServerLog.add(
                                     context,
                                     "物品使用拒绝：roleId=$roleId itemId=$itemId num=$count " +
-                                        "ownedItemSn=${ownedItem?.itemSn ?: 0} hpHealPerItem=$hpHealPerItem " +
-                                        "reason=${if (ownedItem == null) "背包不存在" else if (count > ownedItem.count) "数量不足" else "物品效果尚未实现"}"
+                                        "ownedItemSn=${ownedItem?.itemSn ?: 0} hpHealPerItem=$hpHealPerItem reason=$reason"
                                 )
                             }
                             send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
