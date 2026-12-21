@@ -445,10 +445,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         hpHealPerItem: Int,
         maxHp: Float,
         restoreHpFully: Boolean = false,
-        restoreMpTo: Float? = null
+        restoreMpTo: Float? = null,
+        mpHealPerItem: Int = 0,
+        maxMp: Float = 0f
     ): ItemRecoveryUseResult? {
-        if (roleId <= 0L || count <= 0 || (hpHealPerItem <= 0 && !restoreHpFully && restoreMpTo == null) ||
-            !maxHp.isFinite() || maxHp <= 0f ||
+        if (roleId <= 0L || count <= 0 || (hpHealPerItem <= 0 && !restoreHpFully && restoreMpTo == null && mpHealPerItem <= 0) ||
+            !maxHp.isFinite() || maxHp <= 0f || (mpHealPerItem > 0 && (!maxMp.isFinite() || maxMp <= 0f)) ||
             (restoreMpTo != null && (!restoreMpTo.isFinite() || restoreMpTo < 0f))) return null
         val db = writableDatabase
         db.beginTransaction()
@@ -480,11 +482,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             if (!heal.isFinite()) return null
             val hpAfter = if (restoreHpFully) maxHp else
                 if (hpHealPerItem > 0) minOf(maxHp, progress.hp + heal).coerceAtLeast(0f) else progress.hp
-            val mpAfter = restoreMpTo ?: progress.mp
+            val mpHeal = mpHealPerItem.toFloat() * count.toFloat()
+            if (!mpHeal.isFinite()) return null
+            val mpAfter = restoreMpTo ?: if (mpHealPerItem > 0) minOf(maxMp, progress.mp + mpHeal).coerceAtLeast(0f) else progress.mp
             if (!hpAfter.isFinite() || !mpAfter.isFinite()) return null
             val vitals = ContentValues().apply {
                 if (restoreHpFully || hpHealPerItem > 0) put("hp", hpAfter)
-                if (restoreMpTo != null) put("mp", mpAfter)
+                if (restoreMpTo != null || mpHealPerItem > 0) put("mp", mpAfter)
                 put("updated_at", System.currentTimeMillis())
             }
             if (db.update("roles", vitals, "role_id = ?", arrayOf(roleId.toString())) != 1) return null
@@ -503,10 +507,32 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 InventoryChange(item.copy(count = remaining), false, false)
             }
             db.setTransactionSuccessful()
-            return ItemRecoveryUseResult(change, hpAfter, if (restoreMpTo != null) mpAfter else null)
+            return ItemRecoveryUseResult(change, hpAfter, if (restoreMpTo != null || mpHealPerItem > 0) mpAfter else null)
         } finally {
             db.endTransaction()
         }
+    }
+
+
+    /** Apply one capped HP/MP regeneration tick without consuming another item. */
+    internal fun applyRecoveryTick(roleId: Long, hpDelta: Int, mpDelta: Int, maxHp: Float, maxMp: Float): Pair<Float, Float>? {
+        if (roleId <= 0L || hpDelta < 0 || mpDelta < 0 || (hpDelta == 0 && mpDelta == 0) ||
+            !maxHp.isFinite() || maxHp <= 0f || !maxMp.isFinite() || maxMp <= 0f) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = db.rawQuery(
+                "SELECT hp, mp FROM roles WHERE role_id = ? LIMIT 1", arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getFloat(0) to it.getFloat(1) else null } ?: return null
+            val hp = minOf(maxHp, current.first + hpDelta).coerceAtLeast(0f)
+            val mp = minOf(maxMp, current.second + mpDelta).coerceAtLeast(0f)
+            if (!hp.isFinite() || !mp.isFinite()) return null
+            if (db.update("roles", ContentValues().apply {
+                put("hp", hp); put("mp", mp); put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString())) != 1) return null
+            db.setTransactionSuccessful()
+            return hp to mp
+        } finally { db.endTransaction() }
     }
 
     data class QuestState(
