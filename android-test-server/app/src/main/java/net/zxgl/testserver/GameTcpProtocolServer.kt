@@ -4603,8 +4603,9 @@ class GameTcpProtocolServer(
             270 to 5f, 280 to null, 510 to null, 650 to 1f,
             670 to 1f, 700 to 1f, 710 to mp, 720 to 4f, 730 to mp,
             760 to 0f, 770 to 0f, 1000 to 1f, 1030 to 1f, 1040 to 1f,
-            1080 to 1f, 1160 to 100f, 1170 to 0f, 1180 to 0f, 1190 to 0f,
-            1200 to 0f, 1210 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f,
+            1080 to 1f, 1160 to 100f, 1170 to 0f, 1180 to 1f, 1190 to 1f,
+            1200 to 1f, 1210 to 0f, 1220 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f,
+            3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
         return EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
