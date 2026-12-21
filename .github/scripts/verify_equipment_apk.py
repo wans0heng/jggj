@@ -57,3 +57,52 @@ if len(sns) != EXPECTED_SNS:
     raise SystemExit(f"FAIL: unique equipment SN count {len(sns)}, expected {EXPECTED_SNS}")
 print(f"PASS: {ASSET}: {EXPECTED_BYTES} bytes, {EXPECTED_ROWS} rows, {EXPECTED_SNS} SNs")
 print(f"PASS: SHA-256 {digest}; ZIP method STORED (uncompressed)")
+
+
+# The functional item catalog is a required runtime asset. Verify the exact
+# source-derived 2,991-row projection inside the APK, not only in the Git tree.
+import base64
+import gzip
+
+ITEM_ASSET = "assets/data/items_functional.tsv.gz.b64"
+ITEM_SHA256 = "1f67de24de8e7286d838c7c196f890d64339c88f6bfa560ae4e9f7be8bb6fc91"
+ITEM_HEADER = "sn\toverlap\trecover_key\trecover_value\tquality\thp_heal"
+
+with zipfile.ZipFile(APK) as archive:
+    try:
+        encoded = archive.read(ITEM_ASSET).decode("ascii").strip()
+    except KeyError:
+        raise SystemExit(f"FAIL: missing APK asset {ITEM_ASSET}")
+try:
+    item_payload = gzip.decompress(base64.b64decode(encoded, validate=True))
+    item_text = item_payload.decode("utf-8")
+except Exception as exc:
+    raise SystemExit(f"FAIL: invalid functional item Base64/GZIP/UTF-8: {exc}")
+
+item_digest = hashlib.sha256(item_payload).hexdigest()
+if item_digest != ITEM_SHA256:
+    raise SystemExit(f"FAIL: functional item TSV SHA-256 {item_digest}, expected {ITEM_SHA256}")
+item_lines = item_text.splitlines()
+if not item_lines or item_lines[0] != ITEM_HEADER:
+    raise SystemExit("FAIL: functional item TSV header mismatch")
+if len(item_lines) != 2992:
+    raise SystemExit(f"FAIL: functional item TSV lines {len(item_lines)}, expected 2992 including header")
+item_sns = set()
+for line_no, line in enumerate(item_lines[1:], start=2):
+    fields = line.split("\t")
+    if len(fields) != 6:
+        raise SystemExit(f"FAIL: malformed functional item TSV line {line_no}")
+    sn, overlap, recover_key, recover_value, quality, hp_heal = fields
+    try:
+        values = [int(value) for value in fields]
+        if values[0] <= 0 or values[1] <= 0 or any(value < 0 for value in values[2:]):
+            raise ValueError
+    except ValueError:
+        raise SystemExit(f"FAIL: invalid functional item value at line {line_no}")
+    if sn in item_sns:
+        raise SystemExit(f"FAIL: duplicate functional item SN {sn}")
+    item_sns.add(sn)
+if len(item_sns) != 2991:
+    raise SystemExit(f"FAIL: functional item unique SN count {len(item_sns)}, expected 2991")
+print(f"PASS: {ITEM_ASSET}: 2,991 rows, 2,991 unique SNs")
+print(f"PASS: functional item TSV SHA-256 {item_digest}")
