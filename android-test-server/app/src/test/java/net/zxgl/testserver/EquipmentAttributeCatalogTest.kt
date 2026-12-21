@@ -10,8 +10,22 @@ class EquipmentAttributeCatalogTest {
     private fun row(sn: Int, keys: String, values: String) = "$sn\titem\t$keys\t$values\t$values"
 
     @Test fun mapsOnlySourceConfirmedAttributeKeysToPanelKeys() {
-        val parsed = EquipmentAttributeCatalog.parseEquipmentConfig(header + "\n" + row(1001, "[11,711,71,91,111,121,131]", "[100,80,2,57,10,9,999]"))
-        assertEquals(mapOf(10 to 100f, 710 to 80f, 70 to 2f, 90 to 57f, 110 to 10f, 120 to 9f), parsed[1001])
+        val parsed = EquipmentAttributeCatalog.parseEquipmentConfig(
+            header + "\n" + row(
+                1001,
+                "[11,711,71,91,111,121,131,141,151,761,771,1161,1171,1261,1271,1281,1291,1301,1321]",
+                "[100,80,2,57,10,9,999,888,777,666,555,444,333,222,111,100,90,80,70]"
+            )
+        )
+        assertEquals(
+            mapOf(
+                10 to 100f, 710 to 80f, 70 to 2f, 90 to 57f, 110 to 10f, 120 to 9f,
+                130 to 999f, 140 to 888f, 150 to 777f, 760 to 666f, 770 to 555f,
+                1160 to 444f, 1170 to 333f, 1260 to 222f, 1270 to 111f,
+                1280 to 100f, 1290 to 90f, 1300 to 80f, 1320 to 70f
+            ),
+            parsed[1001]
+        )
     }
 
     @Test fun sumsRepeatedMappedKeys() {
