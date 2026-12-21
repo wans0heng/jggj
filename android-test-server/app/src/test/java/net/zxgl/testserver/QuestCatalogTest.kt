@@ -41,6 +41,8 @@ class QuestCatalogTest {
         progress = advanceQuestProgress(progress, 20, 10)
         assertEquals(10, progress)
         assertEquals(10, advanceQuestProgress(10, 1, 10))
+        assertEquals(10, advanceQuestProgress(1, Int.MAX_VALUE, 10))
+        assertEquals(1, advanceQuestProgress(-5, 0, 10))
     }
 
     @Test
