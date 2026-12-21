@@ -50,6 +50,22 @@ class EquipmentAttributeCatalogTest {
         assertEquals(25f, merged[770]!!)
     }
 
+    @Test fun aggregatesOnlyConfirmedRandomAttributesForEquippedItemIds() {
+        val equipped = listOf(
+            GameDatabase.EquippedItem(5001L, 7L, 1, 302, 4, 0),
+            GameDatabase.EquippedItem(5002L, 7L, 2, 303, 4, 0)
+        )
+        val ledger = """{"Items":{"5001":{"Keys":[71,111,741,771,72,1162,742],"Confirmed":[5,3,7,9,20,10,20],"Pending":[50,50,50,50,50,50,50],"Rolls":1},"9999":{"Keys":[771],"Confirmed":[999]}}}"""
+        val bonus = EquipmentAttributeCatalog.bonusFromLedger(ledger, equipped)
+        assertEquals(5f, bonus[70]!!)
+        assertEquals(3f, bonus[110]!!)
+        assertEquals(7f, bonus[740]!!)
+        assertEquals(9f, bonus[770]!!)
+        assertFalse("percentId-only keys are not mapped by guess", bonus.containsKey(71))
+        assertFalse("pending reroll values must not be active", bonus[770] == 50f)
+        assertEquals(4, bonus.size)
+    }
+
     @Test fun unknownKeysAreIgnoredRatherThanMappedByGuess() {
         val item = EquipmentDef(1003, 1, 1, 0, 1, 0, 1, listOf(72, 12, 712, 152, 9999), listOf(1f, 2f, 3f, 4f, 5f), listOf(1f, 2f, 3f, 4f, 5f))
         assertEquals(emptyMap<Int, Float>(), EquipmentAttributeCatalog.bonusFor(listOf(item)))
