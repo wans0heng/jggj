@@ -34,6 +34,25 @@ class CombatDamageFormulaTest {
         assertEquals(36, damage)
     }
 
+    @Test fun selectsBasicAndSkillMultipliersAndAppliesMonsterMitigation() {
+        val basic = CombatDamageFormula.damageMultiplier(
+            attackerDamageBonus = 1000f,
+            skillDamageBonus = 2000f,
+            targetDamageReduction = 500f,
+            targetSufferMoreDamage = 250f,
+            isBasicAttack = true
+        )
+        val skill = CombatDamageFormula.damageMultiplier(
+            attackerDamageBonus = 1000f,
+            skillDamageBonus = 2000f,
+            targetDamageReduction = 500f,
+            targetSufferMoreDamage = 250f,
+            isBasicAttack = false
+        )
+        assertEquals(1.075f, basic)
+        assertEquals(1.275f, skill)
+    }
+
     @Test fun appliesDamageMultiplierAndMinimumDamageAfterTheFormula() {
         val scaled = CombatDamageFormula.calculate(
             attack = 10f, attackMin = 0f, attackMax = 0f,
