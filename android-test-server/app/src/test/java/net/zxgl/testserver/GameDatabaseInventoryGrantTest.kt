@@ -680,7 +680,7 @@ class GameDatabaseInventoryGrantTest {
         )
         assertNotNull(hpResult)
         assertEquals(1000f, hpResult!!.hpAfter, 0.001f)
-        assertEquals(150f, database.getRoleProgress(role)!!.hp, 0.001f) // initial test role HP remains capped by the DB's current value only when full restore is called with that cap
+        assertEquals(1000f, database.getRoleProgress(role)!!.hp, 0.001f)
 
         val mpResult = database.consumeInventoryItemAndRecoverHp(
             role, mpItem!!.item.itemId, 1, 0, 1000f, restoreMpTo = 500f
