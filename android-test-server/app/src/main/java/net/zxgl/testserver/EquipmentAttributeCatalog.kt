@@ -7,8 +7,16 @@ internal object EquipmentAttributeCatalog {
     private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
     internal const val EXPECTED_BUNDLED_EQUIPMENT_COUNT = 16_693
     internal const val EXPECTED_BUNDLED_ATTRIBUTE_ROWS = 17_756
-    private val sourceToPanelKey = mapOf(11 to 10, 711 to 710, 71 to 70, 91 to 90, 111 to 110, 121 to 120)
-    private val bundledPanelKeys = intArrayOf(10, 710, 70, 90, 110, 120)
+    private val sourceToPanelKey = mapOf(
+        11 to 10, 21 to 20, 71 to 70, 91 to 90, 111 to 110, 121 to 120,
+        131 to 130, 141 to 140, 151 to 150, 761 to 760, 771 to 770,
+        1161 to 1160, 1171 to 1170, 1261 to 1260, 1271 to 1270,
+        1281 to 1280, 1291 to 1290, 1301 to 1300, 1321 to 1320
+    )
+    private val bundledPanelKeys = intArrayOf(
+        10, 20, 710, 70, 90, 110, 120, 130, 140, 150, 760, 770,
+        1160, 1170, 1260, 1270, 1280, 1290, 1300, 1320
+    )
     @Volatile private var loadedKey: String? = null
     @Volatile private var byItemSn: Map<Int, Map<Int, Float>>? = null
 
