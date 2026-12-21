@@ -4769,32 +4769,36 @@ class GameTcpProtocolServer(
         currentLevel: Int,
         currentXp: Float,
         onLevelUp: (Int, Float) -> Unit
-    ): Pair<Int, Float> {
-        val current = database.ensureQuestState(roleId)
-        val quest = QuestCatalog.bySn(current.questSn)
-        // Match C# HandleSubmitQuest: validate only that the requested quest is current.
-        if (quest == null || quest.sn != questSn) {
-            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state}")
-            return currentLevel to currentXp
+    ): Pair<Int, Float> = synchronized(database) {
+        // Auto-submit and client CSSubmitQuest can race. Serialize the complete
+        // reward + state-transition sequence so only the first request can
+        // consume the current quest; a late duplicate then sees the next quest.
+    
+            val current = database.ensureQuestState(roleId)
+            val quest = QuestCatalog.bySn(current.questSn)
+            // Match C# HandleSubmitQuest: validate only that the requested quest is current.
+            if (quest == null || quest.sn != questSn) {
+                ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state}")
+                return currentLevel to currentXp
+            }
+            ServerLog.add(context, "CSSubmitQuest：request=$questSn state=${current.state} goalType=${quest.goalType} progress=${current.progress}/${quest.need}")
+            val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
+            // Submitted confirmation has state=3 and explicit acceptTime=0.
+            val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
+            send(output, SC_UPDATE_QUEST, Proto.message { bytes(1, submittedInfo) })
+            val next = QuestCatalog.nextOf(quest.sn)
+            if (next == null) {
+                database.saveQuestState(roleId, 0, -1, 0, 0)
+                ServerLog.add(context, "主线任务已完成：${quest.sn}")
+            } else {
+                val now = System.currentTimeMillis() / 1000L
+                val updated = database.saveQuestState(roleId, next.sn, 1, 0, now)
+                sendQuestSnapshot(output, updated)
+                ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（经验、货币、物品奖励已同步）")
+            }
+            return updatedExp
         }
-        ServerLog.add(context, "CSSubmitQuest：request=$questSn state=${current.state} goalType=${quest.goalType} progress=${current.progress}/${quest.need}")
-        val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
-        // Submitted confirmation has state=3 and explicit acceptTime=0.
-        val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
-        send(output, SC_UPDATE_QUEST, Proto.message { bytes(1, submittedInfo) })
-        val next = QuestCatalog.nextOf(quest.sn)
-        if (next == null) {
-            database.saveQuestState(roleId, 0, -1, 0, 0)
-            ServerLog.add(context, "主线任务已完成：${quest.sn}")
-        } else {
-            val now = System.currentTimeMillis() / 1000L
-            val updated = database.saveQuestState(roleId, next.sn, 1, 0, now)
-            sendQuestSnapshot(output, updated)
-            ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（经验、货币、物品奖励已同步）")
-        }
-        return updatedExp
     }
-
     /** SCSceneObjectEnterView(60003): field 2 is repeated DSceneUnit. */
     private fun scGuideAck(guideSn: Int, result: Int): ByteArray = Proto.message {
         int32(1, guideSn)
