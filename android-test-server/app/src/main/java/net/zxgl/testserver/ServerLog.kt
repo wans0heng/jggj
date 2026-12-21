@@ -56,6 +56,8 @@ object ServerLog {
             val files = logFiles()
             files.flatMap { file ->
                 try { file.readLines() } catch (_: Exception) { emptyList() }
+            }.filter { line ->
+                shouldRecord(line.substringAfter("] ", line))
             }.takeLast(MAX_LINES).forEach { lines.addLast(it) }
             initialized = true
         }
