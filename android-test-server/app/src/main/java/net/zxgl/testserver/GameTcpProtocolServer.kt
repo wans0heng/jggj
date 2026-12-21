@@ -2933,12 +2933,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；新增 ${counts.first} 个怪物，移除 ${counts.second} 个")
                                 if (!questBootstrapSent) {
                                     val questState = database.ensureQuestState(requestedRoleId)
-                                    send(output, SC_UPDATE_QUEST_CHAIN, scUpdateQuestChain())
-                                    send(output, SC_QUERY_QUEST_LIST, scQueryQuestList(questState))
-                                    if (questState.questSn > 0 && questState.state >= 1) {
-                                        send(output, SC_UPDATE_QUEST, scUpdateQuest(questState))
-                                        send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(questState))
-                                    }
+                                    sendQuestSnapshot(output, questState)
                                     questBootstrapSent = true
                                 }
                                 send(output, SC_AFTER_ROLE_ENTER, byteArrayOf())
@@ -4663,6 +4658,17 @@ class GameTcpProtocolServer(
         int32(8, 1)
     }
 
+    /** Send the same complete quest snapshot on first entry and every quest-chain transition. */
+    private fun sendQuestSnapshot(output: OutputStream, state: GameDatabase.QuestState) {
+        send(output, SC_UPDATE_QUEST_CHAIN, scUpdateQuestChain())
+        send(output, SC_QUERY_QUEST_LIST, scQueryQuestList(state))
+        if (state.questSn > 0 && state.state >= 1) {
+            send(output, SC_UPDATE_QUEST, scUpdateQuest(state))
+            send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(state))
+        }
+        ServerLog.add(context, "任务完整状态同步：quest=${state.questSn} state=${state.state} progress=${state.progress}")
+    }
+
     private fun advanceQuest(
         output: OutputStream,
         roleId: Long,
@@ -4783,8 +4789,7 @@ class GameTcpProtocolServer(
         } else {
             val now = System.currentTimeMillis() / 1000L
             val updated = database.saveQuestState(roleId, next.sn, 1, 0, now)
-            send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
-            send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
+            sendQuestSnapshot(output, updated)
             ServerLog.add(context, "任务提交：${quest.sn} -> ${next.sn}（经验、货币、物品奖励已同步）")
         }
         return updatedExp
