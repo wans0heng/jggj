@@ -782,7 +782,10 @@ class GameTcpProtocolServer(
                 // - configured target defense + fixed damage addition - target fixed reduction + skill attack.
                 // Target fixed injury relief has no verified monster source row yet, so remains 0.
                 val attack = 15f + (combatBonus[70] ?: 0f)
-                val skillDamageBonus = if (magicConf != null) combatBonus[1200] ?: 0f else 0f
+                // conf_Magic 101..115 are the source's basic-attack motions (skillType=2);
+                // formula 1003 omits skillAttackBuff, while formula 1002 includes it.
+                val isBasicAttack = magicSn in 101..115
+                val skillDamageBonus = if (isBasicAttack) 0f else combatBonus[1200] ?: 0f
                 val damageMultiplier = 1f +
                     (combatBonus[1180] ?: 0f) / 10000f +
                     skillDamageBonus / 10000f
