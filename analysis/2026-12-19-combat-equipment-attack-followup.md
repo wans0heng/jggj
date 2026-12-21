@@ -14,7 +14,8 @@ This note supersedes the earlier attack-only follow-up.
 - `EquipmentCatalog.kt` now parses the attribute key/min/max arrays from the complete configured equipment table.
 - `EquipmentAttributeCatalog.kt` maps the verified valueId keys and sums equipped-item values.
 - `CombatDamageFormula.kt` samples the attackMin..attackMax range for each hit and applies attack, target defense, fixed damage addition, target fixed reduction, skill attack, multiplier and minimum damage.
-- `GameTcpProtocolServer.kt` applies equipment attack and fixed-damage bonuses during combat. It uses configured monster defense. The skill-damage modifier is included only when a configured skill is present.
+- `GameTcpProtocolServer.kt` applies equipment attack and fixed-damage bonuses during combat. It uses configured monster defense plus target fixed injury relief (760), percentage damage reduction (1190), and sufferMoreDamage (3110) from the creature common-attribute catalog.
+- Basic attack motion IDs 101–115 use formula 1003 and omit skillAttackBuff; skill casts use formula 1002 and include it.
 - The same equipment-aware attribute snapshot is used for 61351 and 60013. HP/MP caps are recalculated after login, put-on, take-off and level-up.
 
 ## Critical handling boundary
