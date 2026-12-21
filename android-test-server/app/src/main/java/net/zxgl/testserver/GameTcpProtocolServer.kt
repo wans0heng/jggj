@@ -1079,13 +1079,26 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSTransfer：当前 TCP 会话尚未登录角色")
                             } else {
                                 val transferType = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
-                                val targetSceneSn = Proto.readRepeatedInt32Field(payload, 2).firstOrNull() ?: 0
-                                // C# Scene.HandleTransfer validates conf_Scene type=1 and a non-empty
-                                // SpawnData.ForScene list. Current Kotlin assets are entry-area samples only:
-                                // scene 301 is 100m; scenes 302-306 are 200m. They are not full maps.
-                                if (targetSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || !sceneMonsterSpawnIndex.hasScene(targetSceneSn)) {
+                                val targetList = Proto.readRepeatedInt32Field(payload, 2)
+                                val targetSceneSn = MapTransferPolicy.targetSceneSn(transferType, targetList)
+                                // Only WORLD_MAP_TRANSFER (type=1) has a scene SN in TargetList[0].
+                                // Other transfer modes use different TargetList layouts and are not
+                                // silently reinterpreted as map transfers.
+                                // Current Kotlin assets are verified only for 301-306 and are still
+                                // entry-area samples (301: 100m; 302-306: 200m), not complete maps.
+                                if (!MapTransferPolicy.isSupportedTarget(
+                                        targetSceneSn,
+                                        SUPPORTED_MONSTER_SCENE_SNS,
+                                        sceneMonsterSpawnIndex::hasScene
+                                    )
+                                ) {
                                     send(output, 30367, byteArrayOf())
-                                    ServerLog.add(context, "CSTransfer 拒绝：type=$transferType target=$targetSceneSn（目标场景缺少已验证刷新表或入口配置），返回30367")
+                                    val reason = when {
+                                        transferType != MapTransferPolicy.WORLD_MAP_TRANSFER -> "非世界地图传送类型"
+                                        targetSceneSn == null -> "缺少有效目标场景SN"
+                                        else -> "目标场景缺少已验证刷新表或入口配置"
+                                    }
+                                    ServerLog.add(context, "CSTransfer 拒绝：currentScene=$currentSceneSn type=$transferType targets=$targetList target=$targetSceneSn reason=$reason，返回30367")
                                 } else {
                                     val previous = onlinePeers[roleId]
                                     if (previous != null) broadcastPeerLeave(previous)
