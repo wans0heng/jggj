@@ -12,7 +12,7 @@ This note supersedes the earlier attack-only follow-up.
 ## Kotlin implementation
 
 - `EquipmentCatalog.kt` now parses the attribute key/min/max arrays from the complete configured equipment table.
-- `EquipmentAttributeCatalog.kt` maps the verified valueId keys and sums equipped-item values.
+- `EquipmentAttributeCatalog.kt` maps the verified valueId keys and sums base equipment values plus confirmed `equip_random` affixes by itemId. Pending reroll values remain inactive until confirmation.
 - `CombatDamageFormula.kt` samples the attackMin..attackMax range for each hit and applies attack, target defense, fixed damage addition, target fixed reduction, skill attack, multiplier and minimum damage.
 - `GameTcpProtocolServer.kt` applies equipment attack and fixed-damage bonuses during combat. It uses configured monster defense plus target fixed injury relief (760), percentage damage reduction (1190), and sufferMoreDamage (3110) from the creature common-attribute catalog.
 - Basic attack motion IDs 101–115 use formula 1003 and omit skillAttackBuff; skill casts use formula 1002 and include it.
