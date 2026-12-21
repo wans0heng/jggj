@@ -807,4 +807,50 @@ class GameDatabaseInventoryGrantTest {
             arrayOf(role.toString())
         ).use { it.moveToFirst(); it.getInt(0) })
     }
+
+    @Test fun unlockedTitleCanBeWornAndRemovedPersistently() {
+        val role = createRole("title-wear-roundtrip")
+        val item = database.addInventoryItem(role, 310601, 1, 0, 1)
+        assertNotNull(item)
+        assertNotNull(database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001))
+
+        val worn = database.setTitleWearing(role, 1001, true, 1_800_000_000L)
+        assertTrue(worn.accepted)
+        assertTrue(worn.wearing)
+        var state = database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title'",
+            arrayOf(role.toString())
+        ).use { assertTrue(it.moveToFirst()); org.json.JSONObject(it.getString(0)) }
+        assertEquals(1001, state.getInt("Wearing"))
+
+        val removed = database.setTitleWearing(role, 1001, false, 1_800_000_001L)
+        assertTrue(removed.accepted)
+        assertFalse(removed.wearing)
+        state = database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title'",
+            arrayOf(role.toString())
+        ).use { assertTrue(it.moveToFirst()); org.json.JSONObject(it.getString(0)) }
+        assertEquals(0, state.getInt("Wearing"))
+    }
+
+    @Test fun lockedOrExpiredTitleCannotBeWorn() {
+        val role = createRole("title-wear-denied")
+        assertFalse(database.setTitleWearing(role, 1001, true, 1_800_000_000L).accepted)
+
+        val item = database.addInventoryItem(role, 310601, 1, 0, 1)
+        assertNotNull(item)
+        assertNotNull(database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001))
+        database.writableDatabase.execSQL(
+            """UPDATE role_data SET value = ? WHERE role_id = ? AND data_key = 'title'""",
+            arrayOf(
+                org.json.JSONObject().put("Unlocked", org.json.JSONArray().put(1001))
+                    .put("RedPoint", org.json.JSONArray())
+                    .put("Wearing", 0)
+                    .put("ExpireAt", org.json.JSONObject().put("1001", 1_700_000_000L))
+                    .toString(),
+                role.toString()
+            )
+        )
+        assertFalse(database.setTitleWearing(role, 1001, true, 1_800_000_000L).accepted)
+    }
 }
