@@ -2827,12 +2827,15 @@ class GameTcpProtocolServer(
                                 it.itemId == itemId || (itemId in 1..Int.MAX_VALUE.toLong() && it.itemSn == itemId.toInt())
                             }
                             val itemSn = ownedItem?.itemSn ?: 0
-                            val hpHealPerItem = if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
+                            val timedRecovery = if (itemSn > 0) ItemEffectCatalog.timedRecovery(context, itemSn) else null
+                            val hpHealPerItem = timedRecovery?.takeIf { it.resource == "hp" }?.instant
+                                ?: if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
+                            val mpHealPerItem = timedRecovery?.takeIf { it.resource == "mp" }?.instant ?: 0
                             val restoresFullHp = itemSn > 0 && ItemEffectCatalog.restoresFullHp(context, itemSn)
                             val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
                             val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
                             val titleSn = if (itemSn > 0) ItemEffectCatalog.unlockTitle(context, itemSn) else 0
-                            val recoverySupported = hpHealPerItem > 0 || restoresFullHp || restoresFullMp
+                            val recoverySupported = hpHealPerItem > 0 || mpHealPerItem > 0 || restoresFullHp || restoresFullMp
                             val awardSupported = fixedAward.isNotEmpty()
                             val titleSupported = titleSn > 0
                             val enoughItems = ownedItem != null && count <= ownedItem.count
@@ -2840,7 +2843,9 @@ class GameTcpProtocolServer(
                                 database.consumeInventoryItemAndRecoverHp(
                                     roleId, itemId, count, hpHealPerItem, maxHp,
                                     restoreHpFully = restoresFullHp,
-                                    restoreMpTo = if (restoresFullMp) maxMp else null
+                                    restoreMpTo = if (restoresFullMp) maxMp else null,
+                                    mpHealPerItem = mpHealPerItem,
+                                    maxMp = maxMp
                                 )
                             } else null
                             val titleResult = if (enoughItems && !recoverySupported && !awardSupported &&
@@ -2869,10 +2874,44 @@ class GameTcpProtocolServer(
                                         send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
                                     }
                                 }
+                                if (timedRecovery != null) {
+                                    val hpTick = if (timedRecovery.resource == "hp") timedRecovery.tick else 0
+                                    val mpTick = if (timedRecovery.resource == "mp") timedRecovery.tick else 0
+                                    val tickCount = (timedRecovery.durationMs / timedRecovery.intervalMs).toInt()
+                                    Thread({
+                                        try {
+                                            repeat(tickCount) {
+                                                Thread.sleep(timedRecovery.intervalMs)
+                                                if (client.isClosed || activeRoleId != roleId) return@Thread
+                                                val tickResult = database.applyRecoveryTick(roleId, hpTick, mpTick, maxHp, maxMp)
+                                                    ?: return@Thread
+                                                synchronized(stateLock) {
+                                                    currentHp = tickResult.first
+                                                    currentMp = tickResult.second
+                                                    if (hpTick > 0) {
+                                                        send(output, SC_UPDATE_HP, Proto.message {
+                                                            int64(1, roleId); int32(2, 2)
+                                                            float32(4, currentHp); int64(5, roleId)
+                                                        })
+                                                    }
+                                                    if (mpTick > 0) {
+                                                        send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
+                                                    }
+                                                }
+                                            }
+                                        } catch (ex: Exception) {
+                                            ServerLog.add(context, "持续恢复中断：roleId=$roleId itemSn=$itemSn error=${ex.message}")
+                                        }
+                                    }, "item-recovery-$roleId-$itemSn").apply {
+                                        isDaemon = true
+                                        start()
+                                    }
+                                }
                                 ServerLog.add(
                                     context,
                                     "物品使用结果：roleId=$roleId itemId=$itemId itemSn=$itemSn num=$count " +
-                                        "consumed=true hpHealPerItem=$hpHealPerItem fullHp=$restoresFullHp " +
+                                        "consumed=true hpInstant=$hpHealPerItem mpInstant=$mpHealPerItem " +
+                                        "tick=${timedRecovery?.tick ?: 0} fullHp=$restoresFullHp " +
                                         "fullMp=$restoresFullMp hpAfter=${recoveryResult.hpAfter} " +
                                         "mpAfter=${recoveryResult.mpAfter} persisted=true"
                                 )
