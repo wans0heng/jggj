@@ -432,6 +432,21 @@ class GameDatabaseInventoryGrantTest {
         assertEquals("old-party-state", database.loadServerData("parties"))
     }
 
+    @Test fun questRewardGrantKeySurvivesRestartAndPreventsDuplicateDelivery() {
+        val role = createRole("quest-reward-idempotent")
+        val key = "quest:$role:10002:0:203562"
+
+        assertNotNull(database.addInventoryItems(role, 203562, 2, 0, 99, grantKey = key))
+        assertEquals(2, itemCount(role, 203562))
+        database.close()
+        database = GameDatabase(context)
+
+        val retry = database.addInventoryItems(role, 203562, 2, 0, 99, grantKey = key)
+        assertNotNull(retry)
+        assertTrue("a retried quest reward must be treated as already granted", retry!!.isEmpty())
+        assertEquals("reconnect must not duplicate a previously committed quest reward", 2, itemCount(role, 203562))
+    }
+
     @Test fun processRestartAfterInventoryCommitRecoversWithoutDuplicateGrant() {
         val owner = createRole("restart-owner")
         val ledger = SharedDropLedger.decode(null)
