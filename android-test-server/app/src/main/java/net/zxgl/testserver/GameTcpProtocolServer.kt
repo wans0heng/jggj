@@ -256,6 +256,7 @@ class GameTcpProtocolServer(
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
         private const val SC_UPDATE_MANA = 61308
+        private const val SC_UNLOCK_TITLE = 31421
         private const val SC_REVIVE = 61322
         private const val SC_CHANGE_POSITION = 60010
         private const val SC_ADJUST_POS = 60106
@@ -2790,8 +2791,10 @@ class GameTcpProtocolServer(
                             val restoresFullHp = itemSn > 0 && ItemEffectCatalog.restoresFullHp(context, itemSn)
                             val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
                             val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
+                            val titleSn = if (itemSn > 0) ItemEffectCatalog.unlockTitle(context, itemSn) else 0
                             val recoverySupported = hpHealPerItem > 0 || restoresFullHp || restoresFullMp
                             val awardSupported = fixedAward.isNotEmpty()
+                            val titleSupported = titleSn > 0
                             val enoughItems = ownedItem != null && count <= ownedItem.count
                             val recoveryResult = if (enoughItems && recoverySupported) {
                                 database.consumeInventoryItemAndRecoverHp(
@@ -2800,10 +2803,15 @@ class GameTcpProtocolServer(
                                     restoreMpTo = if (restoresFullMp) maxMp else null
                                 )
                             } else null
-                            val awardResult = if (enoughItems && !recoverySupported && awardSupported && count == 1) {
+                            val titleResult = if (enoughItems && !recoverySupported && !awardSupported &&
+                                titleSupported && count == 1) {
+                                database.consumeInventoryItemAndUnlockTitle(roleId, itemId, titleSn)
+                            } else null
+                            val awardResult = if (enoughItems && !recoverySupported && !titleSupported &&
+                                awardSupported && count == 1) {
                                 database.consumeInventoryItemAndGrantFixedAward(roleId, itemId, count, fixedAward)
                             } else null
-                            val ok = recoveryResult != null || awardResult != null
+                            val ok = recoveryResult != null || awardResult != null || titleResult != null
                             if (recoveryResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1))
                                 synchronized(stateLock) {
@@ -2828,6 +2836,19 @@ class GameTcpProtocolServer(
                                         "fullMp=$restoresFullMp hpAfter=${recoveryResult.hpAfter} " +
                                         "mpAfter=${recoveryResult.mpAfter} persisted=true"
                                 )
+                            } else if (titleResult != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(titleResult.consumed, from = 1))
+                                val titleBody = Proto.message {
+                                    int32(1, titleResult.titleSn)
+                                    int32(2, 0)
+                                    bool(3, true)
+                                }
+                                send(output, SC_UNLOCK_TITLE, Proto.message { bytes(1, titleBody) })
+                                ServerLog.add(
+                                    context,
+                                    "称号道具使用成功：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
+                                        "consumed=1 persisted=true"
+                                )
                             } else if (awardResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(awardResult.consumed, from = 1))
                                 awardResult.rewards.forEach { change ->
@@ -2844,6 +2865,8 @@ class GameTcpProtocolServer(
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
                                     recoverySupported -> "生命/法力恢复持久化失败"
+                                    titleSupported && count != 1 -> "称号道具暂不支持批量使用"
+                                    titleSupported -> "称号已经解锁或称号数据保存失败"
                                     awardSupported && count != 1 -> "固定礼包暂不支持批量开启"
                                     !awardSupported -> "物品效果尚未实现或奖励含随机/货币组"
                                     else -> "礼包奖励发放失败，事务已回滚"
@@ -2852,7 +2875,7 @@ class GameTcpProtocolServer(
                                     context,
                                     "物品使用拒绝：roleId=$roleId itemId=$itemId num=$count " +
                                         "ownedItemSn=$itemSn hpHealPerItem=$hpHealPerItem " +
-                                        "fullHp=$restoresFullHp fullMp=$restoresFullMp " +
+                                        "fullHp=$restoresFullHp fullMp=$restoresFullMp titleSn=$titleSn " +
                                         "fixedAwardEntries=${fixedAward.size} reason=$reason"
                                 )
                             }
