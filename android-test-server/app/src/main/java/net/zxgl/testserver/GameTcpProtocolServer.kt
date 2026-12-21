@@ -1636,6 +1636,10 @@ class GameTcpProtocolServer(
                             val pool = equipped?.let { EquipmentRandomCatalog.pool(it.slotId, 1) }
                             val ok = itemId > 0L && pool != null &&
                                 database.initializeEquipmentRandomAttr(roleId, itemId, pool.keys, pool.values)
+                            if (ok) {
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                            }
                             ServerLog.add(context, "初始化装备随机属性：roleId=" + roleId + " itemId=" + itemId + " success=" + ok)
                         }
                         CS_EQUIPMENT_RANDOM_REROLL -> {
@@ -1695,6 +1699,10 @@ class GameTcpProtocolServer(
                                 int64(1, itemId)
                                 int32(2, if (success) 0 else 1)
                             })
+                            if (success && save) {
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                            }
                             ServerLog.add(context, "确认装备随机属性：roleId=" + roleId + " itemId=" + itemId + " save=" + save + " success=" + success)
                         }
                         35520 -> {
