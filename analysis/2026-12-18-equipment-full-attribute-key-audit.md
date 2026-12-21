@@ -52,7 +52,7 @@ The catalog uses `baseAttrSectionMin` for equipment values, matching the origina
 
 - Formula 1003 (basic attack): `max(minDamage, max(0, attack + random(attackMin, attackMax) - defense + damageAddition - injuryRelief + skillAttack) * (1 + damageDealt - damageReceived + targetModifiers))`.
 - Formula 1002 (skill): same base expression, with the additional skill-damage modifier.
-- Kotlin uses the configured monster defense when available. Monster fixed injury relief and other target modifiers remain zero until their corresponding target-side source data is verified.
+- Kotlin loads the mapped target-side attributes from `conf_CreatureCommonAttr.tsv`: defense(90), fixed injury relief(760), divineProtection(1190), and sufferMoreDamage(3110). The current source snapshot has nonzero values for 760 and 1190; 3110 is mapped but has no nonzero creature rows in this snapshot.
 - Critical-related properties are mapped and synchronized. Formulas 1002/1003 do not themselves specify a critical roll or critical multiplier procedure, so the server does not invent one.
 
 ## Kotlin implementation
