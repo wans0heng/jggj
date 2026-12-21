@@ -116,7 +116,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     data class ItemAwardUseResult(val consumed: InventoryChange, val rewards: List<InventoryChange>)
 
     /** Consume an award item and grant every configured fixed reward in one SQLite transaction. */
-    fun consumeInventoryItemAndGrantFixedAward(
+    internal fun consumeInventoryItemAndGrantFixedAward(
         roleId: Long,
         requestedId: Long,
         count: Int,
