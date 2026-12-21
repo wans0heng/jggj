@@ -902,4 +902,37 @@ class GameDatabaseInventoryGrantTest {
         ).use { assertTrue(it.moveToFirst()); org.json.JSONObject(it.getString(0)) }
         assertFalse(state.getBoolean("Magic"))
     }
+
+    @Test fun mpRecoveryAndTimedTickPersistWithoutReconsumingPotion() {
+        val role = createRole("mp-timed-recovery")
+        database.writableDatabase.execSQL(
+            "UPDATE roles SET hp = 50, mp = 10 WHERE role_id = ?", arrayOf(role)
+        )
+        val item = database.addInventoryItem(role, 203491, 1, 0, 999)
+        assertNotNull(item)
+        val used = database.consumeInventoryItemAndRecoverHp(
+            role, item!!.item.itemId, 1, 0, 100f,
+            mpHealPerItem = 45, maxMp = 100f
+        )
+        assertNotNull(used)
+        assertEquals(55f, used!!.mpAfter!!, 0.01f)
+        assertEquals(0, itemCount(role, 203491))
+
+        val tick = database.applyRecoveryTick(role, 0, 15, 100f, 100f)
+        assertNotNull(tick)
+        assertEquals(70f, tick!!.second, 0.01f)
+        assertEquals(50f, tick.first.coerceAtLeast(50f), 0.01f)
+        assertEquals(0, itemCount(role, 203491))
+    }
+
+    @Test fun timedRecoveryTicksAreCappedAtMaximumManaAndHealth() {
+        val role = createRole("recovery-tick-cap")
+        database.writableDatabase.execSQL(
+            "UPDATE roles SET hp = 95, mp = 98 WHERE role_id = ?", arrayOf(role)
+        )
+        val tick = database.applyRecoveryTick(role, 20, 20, 100f, 100f)
+        assertNotNull(tick)
+        assertEquals(100f, tick!!.first, 0.01f)
+        assertEquals(100f, tick.second, 0.01f)
+    }
 }
