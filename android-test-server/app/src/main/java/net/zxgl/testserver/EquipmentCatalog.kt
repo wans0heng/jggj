@@ -3,8 +3,16 @@ package net.zxgl.testserver
 import android.content.Context
 
 internal data class EquipmentDef(
-    val sn: Int, val pos: Int, val useLevel: Int,
-    val profession: Int, val quality: Int, val sex: Int, val tier: Int
+    val sn: Int,
+    val pos: Int,
+    val useLevel: Int,
+    val profession: Int,
+    val quality: Int,
+    val sex: Int,
+    val tier: Int,
+    val baseAttr: List<Int> = emptyList(),
+    val baseAttrSectionMin: List<Float> = emptyList(),
+    val baseAttrSectionMax: List<Float> = emptyList()
 )
 
 /**
@@ -35,7 +43,7 @@ internal object EquipmentCatalog {
                     }
                 }
         } else {
-            ServerLog.add(context, "装备配置警告：未在 all_conf/conf_Equipment.tsv、data/all_conf/conf_Equipment.tsv、conf_Equipment.tsv、data/conf_Equipment.tsv 找到完整配置，暂用 APK 内置精简装备表")
+            ServerLog.add(context, "装备配置警告：未找到完整 conf_Equipment.tsv，暂用 APK 内置精简装备表；精简表不含完整装备属性")
             context.applicationContext.assets.open("data/equipment.tsv")
                 .bufferedReader(Charsets.UTF_8).use { reader ->
                     val lines = reader.readLines()
@@ -52,11 +60,38 @@ internal object EquipmentCatalog {
         return bySn[sn]
     }
 
+    private fun parseIntArray(raw: String?): List<Int> =
+        raw.orEmpty().trim().removePrefix("[").removeSuffix("]")
+            .split(',').mapNotNull { it.trim().toIntOrNull() }
+
+    private fun parseFloatArray(raw: String?): List<Float> =
+        raw.orEmpty().trim().removePrefix("[").removeSuffix("]")
+            .split(',').mapNotNull { it.trim().toFloatOrNull() }
+
+    private fun parseAttributeArrays(
+        fields: List<String>,
+        keyIndex: Int,
+        minIndex: Int,
+        maxIndex: Int,
+        rowLabel: String
+    ): Triple<List<Int>, List<Float>, List<Float>> {
+        val keys = fields.getOrNull(keyIndex)?.let(::parseIntArray).orEmpty()
+        val mins = fields.getOrNull(minIndex)?.let(::parseFloatArray).orEmpty()
+        val maxs = fields.getOrNull(maxIndex)?.let(::parseFloatArray).orEmpty()
+        if (keys.isNotEmpty() || mins.isNotEmpty() || maxs.isNotEmpty()) {
+            require(keys.size == mins.size && keys.size == maxs.size) {
+                "conf_Equipment attribute array length mismatch at $rowLabel: keys=${keys.size}, min=${mins.size}, max=${maxs.size}"
+            }
+        }
+        return Triple(keys, mins, maxs)
+    }
+
     internal fun parseSourceEquipmentConfig(text: String): Map<Int, EquipmentDef> {
         val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
         require(lines.isNotEmpty()) { "Original equipment config is empty" }
         val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
         fun column(name: String) = header.indexOf(name).also { require(it >= 0) { "Missing conf_Equipment column: $name" } }
+        fun optionalColumn(name: String) = header.indexOf(name)
         val snIndex = column("sn")
         val posIndex = column("pos")
         val levelIndex = column("useLevel")
@@ -64,6 +99,9 @@ internal object EquipmentCatalog {
         val qualityIndex = column("quality")
         val sexIndex = column("sex")
         val tierIndex = column("tier")
+        val keysIndex = optionalColumn("baseAttr")
+        val minIndex = optionalColumn("baseAttrSectionMin")
+        val maxIndex = optionalColumn("baseAttrSectionMax")
         val result = linkedMapOf<Int, EquipmentDef>()
         lines.drop(1).forEachIndexed { index, line ->
             val fields = line.split('\t')
@@ -73,10 +111,11 @@ internal object EquipmentCatalog {
             val sn = value(snIndex, "sn")
             val pos = value(posIndex, "pos")
             if (sn <= 0 || pos <= 0) return@forEachIndexed
+            val (keys, mins, maxs) = parseAttributeArrays(fields, keysIndex, minIndex, maxIndex, "row ${index + 2}")
             result[sn] = EquipmentDef(
                 sn, pos, value(levelIndex, "useLevel"),
                 value(professionIndex, "profession"), value(qualityIndex, "quality"),
-                value(sexIndex, "sex"), value(tierIndex, "tier")
+                value(sexIndex, "sex"), value(tierIndex, "tier"), keys, mins, maxs
             )
         }
         return result
@@ -87,6 +126,7 @@ internal object EquipmentCatalog {
         if (lines.isEmpty()) return emptyMap()
         val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
         fun column(name: String) = header.indexOf(name).also { require(it >= 0) { "Missing bundled equipment column: $name" } }
+        fun optionalColumn(name: String) = header.indexOf(name)
         val indexes = listOf("sn", "pos", "use_level", "profession", "quality", "sex", "tier").map(::column)
         val result = linkedMapOf<Int, EquipmentDef>()
         lines.drop(1).forEachIndexed { index, line ->
@@ -96,8 +136,13 @@ internal object EquipmentCatalog {
                     ?: error("Invalid bundled equipment value at row ${index + 2}")
             }
             if (values[0] > 0 && values[1] > 0) {
+                val (keys, mins, maxs) = parseAttributeArrays(
+                    fields, optionalColumn("base_attr"), optionalColumn("base_attr_min"),
+                    optionalColumn("base_attr_max"), "bundled row ${index + 2}"
+                )
                 result[values[0]] = EquipmentDef(
-                    values[0], values[1], values[2], values[3], values[4], values[5], values[6]
+                    values[0], values[1], values[2], values[3], values[4], values[5], values[6],
+                    keys, mins, maxs
                 )
             }
         }
