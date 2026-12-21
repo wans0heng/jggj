@@ -487,13 +487,24 @@ class GameTcpProtocolServer(
                         // Match Quest.cs: resend FINISHED after 600ms to cover a missed client update.
                         Thread.sleep(600L)
                         val latest = database.getQuestState(roleId) ?: return@Thread
-                        if (client.isClosed || latest.questSn != quest.sn || latest.state != 2) return@Thread
+                        if (client.isClosed || latest.questSn != quest.sn || latest.state != 2) {
+                            ServerLog.add(context, "任务完成重发取消：quest=${quest.sn} latest=${latest.questSn}/${latest.state} closed=${client.isClosed}")
+                            return@Thread
+                        }
+                        ServerLog.add(context, "任务完成重发：quest=${quest.sn} goalType=${quest.goalType} state=2")
                         send(output, SC_UPDATE_QUEST, scUpdateQuest(latest))
                         // Source Quest.cs auto-submits NPC-dialog goals 400ms after the FINISHED retry.
-                        if (quest.goalType != 1) return@Thread
+                        if (quest.goalType != 1) {
+                            ServerLog.add(context, "任务等待客户端提交：quest=${quest.sn} goalType=${quest.goalType}")
+                            return@Thread
+                        }
                         Thread.sleep(400L)
                         val ready = database.getQuestState(roleId) ?: return@Thread
-                        if (client.isClosed || ready.questSn != quest.sn || ready.state != 2) return@Thread
+                        if (client.isClosed || ready.questSn != quest.sn || ready.state != 2) {
+                            ServerLog.add(context, "任务自动提交取消：quest=${quest.sn} latest=${ready.questSn}/${ready.state} closed=${client.isClosed}")
+                            return@Thread
+                        }
+                        ServerLog.add(context, "任务自动提交开始：quest=${quest.sn}")
                         val updated = submitQuest(output, roleId, quest.sn, currentLevel, currentXp) { _, newMaxHp ->
                             synchronized(stateLock) {
                                 maxHp = newMaxHp
@@ -2717,11 +2728,17 @@ class GameTcpProtocolServer(
                             val step = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
                             val state = database.ensureQuestState(roleId)
                             val quest = QuestCatalog.bySn(state.questSn)
-                            if (quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
-                                (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)) {
+                            val matched = quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
+                                (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)
+                            ServerLog.add(
+                                context,
+                                "CSNpcDialog：npc=$npcSn step=$step quest=${state.questSn} state=${state.state} " +
+                                    "goalType=${quest?.goalType ?: -1} expectedNpc=${quest?.npcSpawnSn ?: -1} " +
+                                    "progress=${state.progress}/${quest?.need ?: 0} matched=$matched"
+                            )
+                            if (matched) {
                                 advanceQuest(output, roleId, state, state.progress + 1, ::scheduleQuestCompletion)
                             }
-                            ServerLog.add(context, "CSNpcDialog：npc=$npcSn step=$step quest=${state.questSn}")
                         }
                         CS_FINISH_QUEST_GOAL -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("推进任务前尚未登录角色")
@@ -2730,10 +2747,16 @@ class GameTcpProtocolServer(
                             val delta = (Proto.readVarintField(payload, 4) ?: 0L).toInt()
                             val state = database.ensureQuestState(roleId)
                             val quest = QuestCatalog.bySn(state.questSn)
-                            if (quest != null && state.state == 1 && questSn == quest.sn && goalSn == quest.goalSn) {
+                            val matched = quest != null && state.state == 1 && questSn == quest.sn && goalSn == quest.goalSn
+                            ServerLog.add(
+                                context,
+                                "CSFinishQuestGoal：requestQuest=$questSn requestGoal=$goalSn delta=$delta " +
+                                    "currentQuest=${state.questSn} state=${state.state} expectedGoal=${quest?.goalSn ?: -1} " +
+                                    "goalType=${quest?.goalType ?: -1} progress=${state.progress}/${quest?.need ?: 0} matched=$matched"
+                            )
+                            if (matched) {
                                 advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1, ::scheduleQuestCompletion)
                             }
-                            ServerLog.add(context, "CSFinishQuestGoal：quest=$questSn goal=$goalSn delta=$delta current=${state.progress}")
                         }
                         CS_ACCEPT_QUEST -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("接取任务前尚未登录角色")
@@ -4693,9 +4716,10 @@ class GameTcpProtocolServer(
         val quest = QuestCatalog.bySn(current.questSn)
         // Match C# HandleSubmitQuest: validate only that the requested quest is current.
         if (quest == null || quest.sn != questSn) {
-            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn}")
+            ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state}")
             return currentLevel to currentXp
         }
+        ServerLog.add(context, "CSSubmitQuest：request=$questSn state=${current.state} goalType=${quest.goalType} progress=${current.progress}/${quest.need}")
         val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
         // Submitted confirmation has state=3 and explicit acceptTime=0.
         val submittedInfo = Proto.message { int32(1, quest.sn); int32(2, 3); int64(3, 0) }
