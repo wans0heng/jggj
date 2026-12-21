@@ -4769,7 +4769,7 @@ class GameTcpProtocolServer(
         currentLevel: Int,
         currentXp: Float,
         onLevelUp: (Int, Float) -> Unit
-    ): Pair<Int, Float> = synchronized(database) {
+    ): Pair<Int, Float> = QuestSubmissionGate.run {
         // Auto-submit and client CSSubmitQuest can race. Serialize the complete
         // reward + state-transition sequence so only the first request can
         // consume the current quest; a late duplicate then sees the next quest.
