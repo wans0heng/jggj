@@ -145,4 +145,17 @@ class ItemRecoveryCatalogTest {
         assertEquals(6, hpItems.size)
         assertEquals(4, mpItems.size)
     }
+
+    @Test fun onlySourceVerifiedDeterministicFixedGiftAwardsAreEnabled() {
+        val context = RuntimeEnvironment.getApplication()
+        val starterPack = ItemEffectCatalog.fixedAward(context, 203393)
+        assertEquals(
+            listOf(3010000, 3010001, 3010002),
+            starterPack.map { it.itemSn }
+        )
+        assertEquals(listOf(1, 1, 1), starterPack.map { it.count })
+        assertEquals(2, ItemEffectCatalog.fixedAward(context, 203396).size)
+        assertTrue(ItemEffectCatalog.fixedAward(context, 203388).isEmpty())
+        assertTrue(ItemEffectCatalog.fixedAward(context, 203726).isEmpty())
+    }
 }
