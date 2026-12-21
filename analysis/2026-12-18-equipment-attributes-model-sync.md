@@ -14,8 +14,11 @@ Equipment inventory ownership, equipment-slot snapshots, visual model updates an
 
 ## Runtime behavior
 
-- Equipment bonuses are aggregated from every equipped item.
+- Base equipment bonuses are aggregated from the full `conf_Equipment` arrays.
+- Confirmed random affixes are also aggregated from the `equip_random` ledger by equipped itemId, using `Keys` and `Confirmed`. Pending rerolls are deliberately excluded.
+- Random attribute keys are mapped through the same verified `conf_Attribute.valueId` table; percentId-only keys are not guessed.
 - The same merged attribute snapshot feeds both 61351 SCQueryAttributes and 60013 SCUpdateSceneObjectAttr.
+- Random-attribute initialization and successful confirmation refresh both attribute packets and recalculate HP/MP caps; reroll preview alone does not activate pending values.
 - Base HP/MP caps are combined with equipped HP/MP limit bonuses. Login restoration, put-on, take-off and level-up use the same calculation.
 - The 60025 scene model update remains independent and continues to serialize the 22 model slots.
 
