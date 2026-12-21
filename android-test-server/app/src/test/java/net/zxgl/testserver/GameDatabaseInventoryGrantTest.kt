@@ -768,4 +768,43 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(listOf(2, 2, 1), stacks)
         assertEquals(5, itemCount(role, 3010000))
     }
+
+    @Test fun titleItemConsumptionAndUnlockStateCommitAtomically() {
+        val role = createRole("title-item-unlock")
+        val item = database.addInventoryItem(role, 310601, 2, 0, 1)
+        assertNotNull(item)
+
+        val unlocked = database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001)
+        assertNotNull(unlocked)
+        assertEquals(1, itemCount(role, 310601))
+        val raw = database.readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
+            arrayOf(role.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val state = org.json.JSONObject(raw)
+        assertEquals(1001, state.getJSONArray("Unlocked").getInt(0))
+        assertEquals(1001, state.getJSONArray("RedPoint").getInt(0))
+        assertEquals(0, state.getInt("Wearing"))
+
+        // Duplicate unlock must not consume the remaining title item.
+        assertNull(database.consumeInventoryItemAndUnlockTitle(role, item.item.itemId, 1001))
+        assertEquals(1, itemCount(role, 310601))
+    }
+
+    @Test fun titleUnlockFailureRollsBackItemConsumption() {
+        val role = createRole("title-item-rollback")
+        val item = database.addInventoryItem(role, 310601, 1, 0, 1)
+        assertNotNull(item)
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_title_state BEFORE INSERT ON role_data
+               WHEN NEW.data_key = 'title'
+               BEGIN SELECT RAISE(ABORT, 'forced title state failure'); END"""
+        )
+        assertNull(database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001))
+        assertEquals(1, itemCount(role, 310601))
+        assertEquals(0, database.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM role_data WHERE role_id = ? AND data_key = 'title'",
+            arrayOf(role.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+    }
 }
