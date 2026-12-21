@@ -4779,7 +4779,7 @@ class GameTcpProtocolServer(
             // Match C# HandleSubmitQuest: validate only that the requested quest is current.
             if (quest == null || quest.sn != questSn) {
                 ServerLog.add(context, "拒绝 CSSubmitQuest：request=$questSn current=${current.questSn} state=${current.state}")
-                return@synchronized currentLevel to currentXp
+                return@run currentLevel to currentXp
             }
             ServerLog.add(context, "CSSubmitQuest：request=$questSn state=${current.state} goalType=${quest.goalType} progress=${current.progress}/${quest.need}")
             val updatedExp = grantQuestReward(output, roleId, quest, currentLevel, currentXp, onLevelUp)
