@@ -27,8 +27,9 @@ Kotlin now:
 - Adds the equipped attack bonus to base attack.
 - Samples attackMin..attackMax on each hit.
 - Applies fixed damage addition and configured target defense.
-- Uses the skill-damage modifier only for configured skills.
-- Keeps target fixed reduction/other target modifiers at zero when no verified target source exists.
+- Loads target fixed injury relief (760) and percentage damage reduction (1190) from the full creature common-attribute catalog.
+- Applies target sufferMoreDamage (3110) when present; no nonzero values exist in the current creature snapshot.
+- Uses the skill-damage modifier only for skill formulas; basic-attack magic IDs 101–115 omit it.
 
 Critical and critical-damage attributes are mapped and synchronized. The 1002/1003 formula text does not define the critical roll procedure, so critical-hit damage behavior is not guessed.
 
