@@ -33,6 +33,18 @@ object ServerLog {
             ?.sortedBy { it.name }
             ?: emptyList()
 
+    /**
+     * 高频移动同步包每秒会产生多条日志，会淹没任务/交互诊断信息。
+     * 只过滤移动输入及其回显，不影响协议处理、广播或其他消息日志。
+     */
+    private fun shouldRecord(message: String): Boolean {
+        return !(
+            message.startsWith("TCP 收到 msgId=60102，") ||
+                message.startsWith("TCP 发送 msgId=60103，") ||
+                message.startsWith("CSCharacterControllerMoveInput：")
+            )
+    }
+
     fun init(context: Context) {
         synchronized(lock) {
             if (initialized) return
@@ -50,6 +62,7 @@ object ServerLog {
     }
 
     fun add(context: Context, message: String) {
+        if (!shouldRecord(message)) return
         init(context)
         val now = Date()
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
@@ -94,7 +107,7 @@ object ServerLog {
             try { it.delete() } catch (_: Exception) { }
         }
 
-        var remaining = logFiles()
+        val remaining = logFiles()
         var totalBytes = remaining.sumOf { it.length() }
         for (file in remaining) {
             if (totalBytes <= MAX_TOTAL_BYTES) break
