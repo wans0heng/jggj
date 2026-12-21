@@ -158,4 +158,11 @@ class ItemRecoveryCatalogTest {
         assertTrue(ItemEffectCatalog.fixedAward(context, 203388).isEmpty())
         assertTrue(ItemEffectCatalog.fixedAward(context, 203726).isEmpty())
     }
+
+    @Test fun sourceTitleItemMapsOnlyToTitle1001() {
+        val context = RuntimeEnvironment.getApplication()
+        assertEquals(1001, ItemEffectCatalog.unlockTitle(context, 310601))
+        assertEquals(0, ItemEffectCatalog.unlockTitle(context, 310600))
+        assertEquals(0, ItemEffectCatalog.unlockTitle(context, 310602))
+    }
 }
