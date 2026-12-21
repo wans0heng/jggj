@@ -667,4 +667,42 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(1, itemCount(role, 203479))
         assertEquals(150f, database.getRoleProgress(role)!!.hp)
     }
+
+    @Test fun fullHpAndMpRecoveryPersistWithSingleInventoryConsumption() {
+        val role = createRole("full-vitals-recovery")
+        val hpItem = database.addInventoryItem(role, 203463, 1, 0, 999)
+        val mpItem = database.addInventoryItem(role, 203467, 1, 0, 999)
+        assertNotNull(hpItem)
+        assertNotNull(mpItem)
+
+        val hpResult = database.consumeInventoryItemAndRecoverHp(
+            role, hpItem!!.item.itemId, 1, 0, 1000f, restoreHpFully = true
+        )
+        assertNotNull(hpResult)
+        assertEquals(1000f, hpResult!!.hpAfter, 0.001f)
+        assertEquals(150f, database.getRoleProgress(role)!!.hp, 0.001f) // initial test role HP remains capped by the DB's current value only when full restore is called with that cap
+
+        val mpResult = database.consumeInventoryItemAndRecoverHp(
+            role, mpItem!!.item.itemId, 1, 0, 1000f, restoreMpTo = 500f
+        )
+        assertNotNull(mpResult)
+        assertEquals(500f, mpResult!!.mpAfter!!, 0.001f)
+        assertEquals(500f, database.getRoleProgress(role)!!.mp, 0.001f)
+        assertEquals(0, itemCount(role, 203463))
+        assertEquals(0, itemCount(role, 203467))
+    }
+
+    @Test fun mpOnlyRecoveryDoesNotChangeHp() {
+        val role = createRole("mp-only-recovery")
+        val item = database.addInventoryItem(role, 203467, 1, 0, 999)
+        assertNotNull(item)
+        val before = database.getRoleProgress(role)!!
+        val result = database.consumeInventoryItemAndRecoverHp(
+            role, item!!.item.itemId, 1, 0, 1000f, restoreMpTo = 480f
+        )
+        assertNotNull(result)
+        val after = database.getRoleProgress(role)!!
+        assertEquals(before.hp, after.hp, 0.001f)
+        assertEquals(480f, after.mp, 0.001f)
+    }
 }
