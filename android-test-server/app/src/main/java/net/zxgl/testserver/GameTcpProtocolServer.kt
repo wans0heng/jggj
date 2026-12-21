@@ -779,8 +779,8 @@ class GameTcpProtocolServer(
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
                 val combatBonus = equipmentBonuses(roleId)
                 // conf_Formula 1002/1003: attack + random(attackMin, attackMax)
-                // - target defense + fixed damage addition - target fixed reduction + skill attack.
-                // Monster defense/reduction currently have no verified source row, so remain 0.
+                // - configured target defense + fixed damage addition - target fixed reduction + skill attack.
+                // Target fixed injury relief has no verified monster source row yet, so remains 0.
                 val attack = 15f + (combatBonus[70] ?: 0f)
                 val skillDamageBonus = if (magicConf != null) combatBonus[1200] ?: 0f else 0f
                 val damageMultiplier = 1f +
