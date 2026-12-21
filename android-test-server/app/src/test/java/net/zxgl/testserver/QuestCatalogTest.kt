@@ -2,6 +2,8 @@ package net.zxgl.testserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuestCatalogTest {
@@ -51,4 +53,12 @@ questSn	exp	copper	items
         assertEquals(0, row.rewardItems.single().quality)
         assertEquals(999, row.rewardItems.single().overlap)
     }
+    @Test
+    fun npcMatchingMirrorsOriginalCSharpZeroIdCompatibility() {
+        assertTrue(questNpcMatches(30111003, 0))
+        assertTrue(questNpcMatches(30111003, 30111003))
+        assertTrue(questNpcMatches(0, 30111003))
+        assertFalse(questNpcMatches(30111003, 30111002))
+    }
+
 }
