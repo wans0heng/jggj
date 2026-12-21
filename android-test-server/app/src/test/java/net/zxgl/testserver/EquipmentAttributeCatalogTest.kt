@@ -55,15 +55,17 @@ class EquipmentAttributeCatalogTest {
             GameDatabase.EquippedItem(5001L, 7L, 1, 302, 4, 0),
             GameDatabase.EquippedItem(5002L, 7L, 2, 303, 4, 0)
         )
-        val ledger = """{"Items":{"5001":{"Keys":[71,111,741,771,72,1162,742],"Confirmed":[5,3,7,9,20,10,20],"Pending":[50,50,50,50,50,50,50],"Rolls":1},"9999":{"Keys":[771],"Confirmed":[999]}}}"""
+        val ledger = """{"Items":{"5001":{"Keys":[11,71,111,741,771,761,72,1162,742],"Confirmed":[50,5,3,7,9,4,20,10,20],"Pending":[50,50,50,50,50,50,50,50,50],"Rolls":1},"9999":{"Keys":[771],"Confirmed":[999]}}}"""
         val bonus = EquipmentAttributeCatalog.bonusFromLedger(ledger, equipped)
+        assertEquals(50f, bonus[10]!!)
         assertEquals(5f, bonus[70]!!)
         assertEquals(3f, bonus[110]!!)
         assertEquals(7f, bonus[740]!!)
         assertEquals(9f, bonus[770]!!)
+        assertEquals(4f, bonus[760]!!)
         assertFalse("percentId-only keys are not mapped by guess", bonus.containsKey(71))
         assertFalse("pending reroll values must not be active", bonus[770] == 50f)
-        assertEquals(4, bonus.size)
+        assertEquals(6, bonus.size)
     }
 
     @Test fun unknownKeysAreIgnoredRatherThanMappedByGuess() {
