@@ -4675,23 +4675,34 @@ class GameTcpProtocolServer(
         current: GameDatabase.QuestState,
         requestedProgress: Int,
         onFinished: (QuestDefinition) -> Unit
-    ) {
-        val quest = QuestCatalog.bySn(current.questSn) ?: return
-        val progress = minOf(quest.need, maxOf(current.progress, requestedProgress))
-        val nextState = if (progress >= quest.need) 2 else current.state
+    ) = QuestSubmissionGate.run {
+        // Progress callbacks can race with submission or arrive late from a
+        // previous goal. Re-read persisted state while holding the same gate.
+        val latest = database.getQuestState(roleId) ?: return@run
+        if (latest.questSn != current.questSn || latest.state != 1) {
+            ServerLog.add(
+                context,
+                "忽略过期任务进度：roleId=$roleId requestQuest=${current.questSn} " +
+                    "latestQuest=${latest.questSn} latestState=${latest.state}"
+            )
+            return@run
+        }
+        val quest = QuestCatalog.bySn(latest.questSn) ?: return@run
+        val progress = minOf(quest.need, maxOf(latest.progress, requestedProgress))
+        val nextState = if (progress >= quest.need) 2 else latest.state
         ServerLog.add(
             context,
-            "任务推进开始：roleId=$roleId quest=${quest.sn} state=${current.state}->${nextState} " +
-                "progress=${current.progress}->${progress}/${quest.need}"
+            "任务推进开始：roleId=$roleId quest=${quest.sn} state=${latest.state}->${nextState} " +
+                "progress=${latest.progress}->${progress}/${quest.need}"
         )
-        val updated = database.saveQuestState(roleId, quest.sn, nextState, progress, current.acceptTimeSeconds)
+        val updated = database.saveQuestState(roleId, quest.sn, nextState, progress, latest.acceptTimeSeconds)
         ServerLog.add(
             context,
             "任务状态已保存：roleId=$roleId quest=${updated.questSn} state=${updated.state} " +
                 "progress=${updated.progress}/${quest.need}"
         )
         send(output, SC_UPDATE_QUEST_GOAL, scUpdateQuestGoal(updated))
-        if (nextState == 2 && current.state < 2) {
+        if (nextState == 2 && latest.state < 2) {
             send(output, SC_UPDATE_QUEST, scUpdateQuest(updated))
             ServerLog.add(context, "任务进入完成态并已写出更新：roleId=$roleId quest=${quest.sn}")
             onFinished(quest)
