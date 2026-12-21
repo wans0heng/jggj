@@ -4783,12 +4783,17 @@ class GameTcpProtocolServer(
     ): Pair<Int, Float> {
         // Persist item rewards before advancing quest state or granting the other rewards.
         // A failed inventory write must not be silently treated as a completed reward.
-        quest.rewardItems.forEach { reward ->
+        quest.rewardItems.forEachIndexed { rewardIndex, reward ->
             require(reward.count > 0 && reward.overlap > 0) {
                 "任务奖励配置无效：quest=${quest.sn} itemSn=${reward.sn} count=${reward.count} overlap=${reward.overlap}"
             }
+            // Main-story quests are one-shot. Persist a stable per-role/per-quest/per-reward
+            // ledger key so a reconnect or process restart between item grant and quest-state
+            // advancement cannot silently grant the same reward twice.
+            val grantKey = "quest:${roleId}:${quest.sn}:$rewardIndex:${reward.sn}"
             val changes = database.addInventoryItems(
-                roleId, reward.sn, reward.count, reward.quality, reward.overlap
+                roleId, reward.sn, reward.count, reward.quality, reward.overlap,
+                grantKey = grantKey
             )
             if (changes == null) {
                 ServerLog.add(
@@ -4806,7 +4811,7 @@ class GameTcpProtocolServer(
             ServerLog.add(
                 context,
                 "任务物品奖励已入库：roleId=$roleId quest=${quest.sn} itemSn=${reward.sn} " +
-                    "grant=${reward.count} persisted=$persistedCount changes=${changes.size}"
+                    "grant=${reward.count} persisted=$persistedCount changes=${changes.size} grantKey=$grantKey"
             )
         }
         // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
