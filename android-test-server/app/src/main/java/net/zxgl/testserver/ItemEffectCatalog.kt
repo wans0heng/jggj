@@ -14,6 +14,7 @@ internal object ItemEffectCatalog {
     private val fullHpItems = mutableSetOf<Int>()
     private val fullMpItems = mutableSetOf<Int>()
     private val fixedAwards = mutableMapOf<Int, MutableList<FixedAwardReward>>()
+    private val titleUnlocks = mutableMapOf<Int, Int>()
 
     @Synchronized
     private fun load(context: Context) {
@@ -58,6 +59,16 @@ internal object ItemEffectCatalog {
                 }
             }
         }
+        context.applicationContext.assets.open("data/item_title_unlock.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.drop(1).forEach { line ->
+                val fields = line.split('\t')
+                if (fields.size >= 2) {
+                    val itemSn = fields[0].toIntOrNull() ?: return@forEach
+                    val titleSn = fields[1].toIntOrNull() ?: return@forEach
+                    if (itemSn > 0 && titleSn > 0) titleUnlocks[itemSn] = titleSn
+                }
+            }
+        }
         loaded = true
     }
 
@@ -82,5 +93,11 @@ internal object ItemEffectCatalog {
     fun fixedAward(context: Context, itemSn: Int): List<FixedAwardReward> {
         load(context)
         return fixedAwards[itemSn]?.toList() ?: emptyList()
+    }
+
+    /** Returns only source-verified addTitle item mappings. */
+    fun unlockTitle(context: Context, itemSn: Int): Int {
+        load(context)
+        return titleUnlocks[itemSn] ?: 0
     }
 }
