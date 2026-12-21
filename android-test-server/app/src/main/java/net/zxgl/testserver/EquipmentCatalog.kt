@@ -14,26 +14,31 @@ internal data class EquipmentDef(
 internal object EquipmentCatalog {
     private const val SOURCE_PATH = "data/all_conf/conf_Equipment.tsv"
     private const val MIN_COMPLETE_ROWS = 6_000
-    @Volatile private var loaded = false
+    @Volatile private var loadedKey: String? = null
     private val bySn = mutableMapOf<Int, EquipmentDef>()
 
     @Synchronized private fun load(context: Context) {
-        if (loaded) return
         val source = ResourceCatalog.findFile(context, SOURCE_PATH)
-        if (source != null) {
-            val parsed = source.bufferedReader(Charsets.UTF_8).use { parseSourceEquipmentConfig(it.readText()) }
-            require(parsed.size >= MIN_COMPLETE_ROWS) {
-                "Original equipment config is incomplete: expected at least $MIN_COMPLETE_ROWS rows, found ${parsed.size}"
-            }
-            bySn.putAll(parsed)
+        val key = source?.canonicalPath ?: "apk:data/equipment.tsv"
+        if (loadedKey == key) return
+        val parsed = if (source != null) {
+            source.bufferedReader(Charsets.UTF_8).use { parseSourceEquipmentConfig(it.readText()) }
+                .also {
+                    require(it.size >= MIN_COMPLETE_ROWS) {
+                        "Original equipment config is incomplete: expected at least $MIN_COMPLETE_ROWS rows, found ${it.size}"
+                    }
+                }
         } else {
+            ServerLog.add(context, "装备配置警告：完整 conf_Equipment.tsv 不存在，暂用 APK 内置精简装备表")
             context.applicationContext.assets.open("data/equipment.tsv")
                 .bufferedReader(Charsets.UTF_8).use { reader ->
                     val lines = reader.readLines()
-                    if (lines.isNotEmpty()) bySn.putAll(parseBundledEquipmentTsv(lines.joinToString("\n")))
+                    if (lines.isEmpty()) emptyMap() else parseBundledEquipmentTsv(lines.joinToString("\n"))
                 }
         }
-        loaded = true
+        bySn.clear()
+        bySn.putAll(parsed)
+        loadedKey = key
     }
 
     fun get(context: Context, sn: Int): EquipmentDef? {
