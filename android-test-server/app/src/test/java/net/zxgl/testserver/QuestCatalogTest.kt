@@ -32,6 +32,18 @@ class QuestCatalogTest {
     }
 
     @Test
+    fun questProgressAppliesEachConcurrentEventAsAnIncrementAndCapsAtNeed() {
+        var progress = 0
+        progress = advanceQuestProgress(progress, 1, 10)
+        progress = advanceQuestProgress(progress, 1, 10)
+        progress = advanceQuestProgress(progress, 3, 10)
+        assertEquals(5, progress)
+        progress = advanceQuestProgress(progress, 20, 10)
+        assertEquals(10, progress)
+        assertEquals(10, advanceQuestProgress(10, 1, 10))
+    }
+
+    @Test
     fun parsesSourceQuestColumnsAndRewardItems() {
         val quests = """
 questSn	name	type	preQuest	goalSn	goalType	goalNum	npcSn	monSn	killCount	rewardSn	priority
