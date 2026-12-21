@@ -115,6 +115,56 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     data class ItemAwardUseResult(val consumed: InventoryChange, val rewards: List<InventoryChange>)
 
+    data class TitleWearResult(val accepted: Boolean, val wearing: Boolean)
+
+    /** Persist source-verified title wear state; this port currently validates title 1001 only. */
+    internal fun setTitleWearing(roleId: Long, titleSn: Int, wear: Boolean, nowSec: Long): TitleWearResult {
+        if (roleId <= 0L || titleSn != 1001 || nowSec <= 0L) return TitleWearResult(false, false)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (raw.isNullOrBlank()) return TitleWearResult(false, false)
+            val state = JSONObject(raw)
+            val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
+            if ((0 until unlocked.length()).none { unlocked.optInt(it) == titleSn })
+                return TitleWearResult(false, false)
+            val expires = state.optJSONObject("ExpireAt")
+            val expiry = expires?.optLong(titleSn.toString(), 0L) ?: 0L
+            if (expiry > 0L && expiry <= nowSec) return TitleWearResult(false, false)
+
+            val current = state.optInt("Wearing", 0)
+            if (wear) {
+                state.put("Wearing", titleSn)
+                val redPoint = state.optJSONArray("RedPoint") ?: JSONArray()
+                val retained = JSONArray()
+                for (i in 0 until redPoint.length()) {
+                    val value = redPoint.optInt(i)
+                    if (value != titleSn) retained.put(value)
+                }
+                state.put("RedPoint", retained)
+            } else if (current == titleSn) {
+                state.put("Wearing", 0)
+            }
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "title")
+                put("value", state.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return TitleWearResult(true, wear && current != titleSn || wear)
+        } catch (_: Exception) {
+            return TitleWearResult(false, false)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+
     data class ItemTitleUnlockResult(
         val consumed: InventoryChange,
         val titleSn: Int,
