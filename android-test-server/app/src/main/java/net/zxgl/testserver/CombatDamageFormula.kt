@@ -18,6 +18,19 @@ internal object CombatDamageFormula {
         return low + (high - low) * unit
     }
 
+    fun damageMultiplier(
+        attackerDamageBonus: Float,
+        skillDamageBonus: Float,
+        targetDamageReduction: Float,
+        targetSufferMoreDamage: Float,
+        isBasicAttack: Boolean
+    ): Float {
+        val skillBonus = if (isBasicAttack) 0f else skillDamageBonus
+        return 1f + (
+            attackerDamageBonus + skillBonus - targetDamageReduction + targetSufferMoreDamage
+        ) / 10000f
+    }
+
     fun calculate(
         attack: Float,
         attackMin: Float,
