@@ -777,10 +777,26 @@ class GameTcpProtocolServer(
 
                 val skillAttack = magicConf?.skillAttack ?: 0f
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
-                // Equipment attribute keys are not yet independently verified; do not apply
-                // equipment bonuses to combat until the server-side stat schema is established.
-                val attack = 15f
-                val damage = CombatDamageFormula.calculate(attack, skillAttack, minDamage)
+                val combatBonus = equipmentBonuses(roleId)
+                // conf_Formula 1002/1003: attack + random(attackMin, attackMax)
+                // - target defense + fixed damage addition - target fixed reduction + skill attack.
+                // Monster defense/reduction currently have no verified source row, so remain 0.
+                val attack = 15f + (combatBonus[70] ?: 0f)
+                val damageMultiplier = 1f +
+                    (combatBonus[1180] ?: 0f) / 10000f +
+                    (combatBonus[1200] ?: 0f) / 10000f
+                val damage = CombatDamageFormula.calculate(
+                    attack = attack,
+                    attackMin = combatBonus[130] ?: 0f,
+                    attackMax = combatBonus[140] ?: 0f,
+                    defense = 0f,
+                    damageAddition = combatBonus[770] ?: 0f,
+                    injuryRelief = 0f,
+                    skillAttack = skillAttack,
+                    damageMultiplier = damageMultiplier,
+                    minDamage = minDamage,
+                    randomUnit = kotlin.random.Random.nextFloat()
+                )
                 // All clients damage the same scene-owned monster entity.
                 val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now) ?: return
                 val newHp = transition.hp
@@ -1267,11 +1283,9 @@ class GameTcpProtocolServer(
                                 val savedProgress = database.getRoleProgress(role.id)
                                 currentLevel = savedProgress?.level ?: role.level
                                 currentXp = savedProgress?.xp ?: database.getCurrency(role.id, 1104).toFloat()
-                                // Equipment ownership and visual restoration are independent from
-                                // stat activation. Keep verified base stats until a server-side
-                                // equipment attribute schema is established.
-                                maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
-                                maxMp = 120f
+                                // Restore equipment-derived HP/MP caps before clamping persisted current values.
+                                maxHp = roleMaxHp(currentLevel, role.id)
+                                maxMp = roleMaxMp(role.id)
                                 currentHp = savedProgress?.hp?.coerceIn(0f, maxHp) ?: maxHp
                                 currentMp = savedProgress?.mp?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
@@ -1508,8 +1522,8 @@ class GameTcpProtocolServer(
                                 }
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 synchronized(stateLock) {
-                                    maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
-                                    maxMp = 120f
+                                    maxHp = roleMaxHp(currentLevel, roleId)
+                                    maxMp = roleMaxMp(roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
                                 }
@@ -1544,8 +1558,8 @@ class GameTcpProtocolServer(
                                     }
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     synchronized(stateLock) {
-                                        maxHp = 150f + maxOf(0, currentLevel - 1) * 30f
-                                        maxMp = 120f
+                                        maxHp = roleMaxHp(currentLevel, roleId)
+                                        maxMp = roleMaxMp(roleId)
                                         currentHp = minOf(currentHp, maxHp)
                                         currentMp = minOf(currentMp, maxMp)
                                     }
@@ -4555,19 +4569,32 @@ class GameTcpProtocolServer(
      */
     /** SCQuerySceneSubLine(60044): sceneSn, repeated DSceneSummary, lineCount, page. */
     /** SCQueryAttributes(61351): source-backed DIntKeyFloatValue entries. */
+    private fun equipmentBonuses(roleId: Long?): Map<Int, Float> {
+        if (roleId == null || roleId <= 0L) return emptyMap()
+        return EquipmentAttributeCatalog.bonus(context, database.listEquipment(roleId))
+    }
+
+    private fun roleMaxHp(level: Int, roleId: Long?): Float =
+        150f + maxOf(0, level - 1) * 30f + (equipmentBonuses(roleId)[10] ?: 0f)
+
+    private fun roleMaxMp(roleId: Long?): Float =
+        120f + (equipmentBonuses(roleId)[710] ?: 0f)
+
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
-        val hp = 150f + maxOf(0, level - 1) * 30f
+        val hp = roleMaxHp(level, roleId)
+        val mp = roleMaxMp(roleId)
         val base = listOf(
             10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
-            110 to 120f, 120 to 75f, 150 to 100f, 160 to 0f, 170 to 15000f,
-            180 to 0f, 270 to 5f, 280 to null, 510 to null, 650 to 1f,
-            670 to 1f, 700 to 1f, 710 to 120f, 720 to 4f, 730 to 120f,
-            1000 to 1f, 1030 to 1f, 1040 to 1f, 1080 to 1f, 1160 to 100f,
-            1170 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f, 1290 to 0f, 1300 to 0f
+            110 to 120f, 120 to 75f, 130 to 0f, 140 to 0f,
+            150 to 100f, 160 to 0f, 170 to 15000f, 180 to 0f,
+            270 to 5f, 280 to null, 510 to null, 650 to 1f,
+            670 to 1f, 700 to 1f, 710 to mp, 720 to 4f, 730 to mp,
+            760 to 0f, 770 to 0f, 1000 to 1f, 1030 to 1f, 1040 to 1f,
+            1080 to 1f, 1160 to 100f, 1170 to 0f, 1180 to 0f, 1190 to 0f,
+            1200 to 0f, 1210 to 0f, 1260 to 0f, 1270 to 0f, 1280 to 0f,
+            1290 to 0f, 1300 to 0f
         )
-        // Equipment attribute application is intentionally disabled pending independent
-        // verification of the server-side stat keys and calculation rules.
-        return base
+        return EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
     }
 
     private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
@@ -4790,7 +4817,7 @@ class GameTcpProtocolServer(
         while (xp.toDouble() >= expForLevel(level).toDouble() && guard++ < 30) {
             xp -= expForLevel(level).toFloat()
             level++
-            val newMaxHp = 150f + maxOf(0, level - 1) * 30f
+            val newMaxHp = roleMaxHp(level, roleId)
             onLevelUp(level, newMaxHp)
             database.updateRoleLevel(roleId, level)
             send(output, SC_LEVELUP, Proto.message { int32(1, level) })
