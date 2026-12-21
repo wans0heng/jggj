@@ -130,15 +130,19 @@ class ItemRecoveryCatalogTest {
 
     @Test fun sourceFullRestoreItemsAreMappedToCorrectVitalType() {
         val context = RuntimeEnvironment.getApplication()
-        listOf(203463, 203464, 203465, 203466, 203930, 203970).forEach { sn ->
+        val hpItems = listOf(203463, 203464, 203465, 203466, 203930, 203970)
+        val mpItems = listOf(203467, 203468, 203931, 203971)
+        hpItems.forEach { sn ->
             assertTrue("HP full item $sn", ItemEffectCatalog.restoresFullHp(context, sn))
+            assertEquals("HP item must not be classified as MP: $sn", false,
+                ItemEffectCatalog.restoresFullMp(context, sn))
         }
-        listOf(203467, 203468, 203931, 203971).forEach { sn ->
+        mpItems.forEach { sn ->
             assertTrue("MP full item $sn", ItemEffectCatalog.restoresFullMp(context, sn))
+            assertEquals("MP item must not be classified as HP: $sn", false,
+                ItemEffectCatalog.restoresFullHp(context, sn))
         }
-        listOf(203463, 203464, 203467, 203468).forEach { sn ->
-            assertEquals("HP/MP classification must not overlap for $sn", false,
-                ItemEffectCatalog.restoresFullHp(context, sn) && ItemEffectCatalog.restoresFullMp(context, sn))
-        }
+        assertEquals(6, hpItems.size)
+        assertEquals(4, mpItems.size)
     }
 }
