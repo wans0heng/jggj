@@ -115,6 +115,87 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     data class ItemAwardUseResult(val consumed: InventoryChange, val rewards: List<InventoryChange>)
 
+    data class ItemTitleUnlockResult(
+        val consumed: InventoryChange,
+        val titleSn: Int,
+        val newlyUnlocked: Boolean
+    )
+
+    /** Consume a title item and persist the title ledger in the same SQLite transaction. */
+    internal fun consumeInventoryItemAndUnlockTitle(
+        roleId: Long,
+        requestedId: Long,
+        titleSn: Int
+    ): ItemTitleUnlockResult? {
+        if (roleId <= 0L || titleSn <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val item = db.rawQuery(
+                """SELECT item_id, item_sn, item_count, bag_type, page_id, quality
+                   FROM role_inventory WHERE role_id = ? AND
+                   (item_id = ? OR (? BETWEEN 1 AND 2147483647 AND item_sn = ?))
+                   ORDER BY CASE WHEN item_id = ? THEN 0 ELSE 1 END LIMIT 1""",
+                arrayOf(roleId.toString(), requestedId.toString(), requestedId.toString(),
+                    requestedId.toString(), requestedId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            } ?: return null
+            if (item.count < 1) return null
+
+            val rawState = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val state = if (rawState.isNullOrBlank()) JSONObject() else JSONObject(rawState)
+            val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
+            val alreadyUnlocked = (0 until unlocked.length()).any { unlocked.optInt(it) == titleSn }
+            if (alreadyUnlocked) return null
+            unlocked.put(titleSn)
+            state.put("Unlocked", unlocked)
+
+            val redPoint = state.optJSONArray("RedPoint") ?: JSONArray()
+            if ((0 until redPoint.length()).none { redPoint.optInt(it) == titleSn }) redPoint.put(titleSn)
+            state.put("RedPoint", redPoint)
+            if (!state.has("Wearing")) state.put("Wearing", 0)
+            if (!state.has("PeculiarLevel")) state.put("PeculiarLevel", 0)
+            if (!state.has("Magic")) state.put("Magic", false)
+            if (!state.has("ExpireAt")) state.put("ExpireAt", JSONObject())
+            if (!state.has("Granted")) state.put("Granted", JSONArray())
+            if (!state.has("ClaimedLimited")) state.put("ClaimedLimited", JSONArray())
+
+            val remaining = item.count - 1
+            val consumed = if (remaining == 0) {
+                if (db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = 0), false, true)
+            } else {
+                if (db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = remaining), false, false)
+            }
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "title")
+                put("value", state.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return ItemTitleUnlockResult(consumed, titleSn, true)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+
     /** Consume an award item and grant every configured fixed reward in one SQLite transaction. */
     internal fun consumeInventoryItemAndGrantFixedAward(
         roleId: Long,
