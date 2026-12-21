@@ -921,7 +921,7 @@ class GameDatabaseInventoryGrantTest {
         val tick = database.applyRecoveryTick(role, 0, 15, 100f, 100f)
         assertNotNull(tick)
         assertEquals(70f, tick!!.second, 0.01f)
-        assertEquals(50f, tick.first.coerceAtLeast(50f), 0.01f)
+        assertEquals(50f, tick.first, 0.01f)
         assertEquals(0, itemCount(role, 203491))
     }
 
