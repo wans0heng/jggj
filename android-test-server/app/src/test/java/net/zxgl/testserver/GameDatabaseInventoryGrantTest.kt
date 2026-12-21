@@ -747,4 +747,25 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(0, itemCount(role, 3010000))
         assertEquals(0, itemCount(role, 3010001))
     }
+
+    @Test fun fixedAwardRewardsSplitAcrossConfiguredStackLimits() {
+        val role = createRole("fixed-award-stack-split")
+        val pack = database.addInventoryItem(role, 203393, 1, 0, 999)
+        assertNotNull(pack)
+
+        val result = database.consumeInventoryItemAndGrantFixedAward(
+            role, pack!!.item.itemId, 1, listOf(
+                ItemEffectCatalog.FixedAwardReward(3010000, 5, 0, 2)
+            )
+        )
+        assertNotNull(result)
+        val stacks = database.readableDatabase.rawQuery(
+            "SELECT item_count FROM role_inventory WHERE role_id = ? AND item_sn = 3010000 ORDER BY item_count DESC",
+            arrayOf(role.toString())
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+        }
+        assertEquals(listOf(2, 2, 1), stacks)
+        assertEquals(5, itemCount(role, 3010000))
+    }
 }
