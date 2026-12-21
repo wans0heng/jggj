@@ -33,12 +33,14 @@ The earlier audit treated several equipment keys as unconfirmed because it only 
 | 1201 | 1200 | Skill damage increase |
 | 1261–1301 | 1260–1300 | Control resistances |
 | 1321 | 1320 | Attack distance (not attackMin/attackMax) |
+| 1671 | 1670 | Qigong/special combat property |
+| 3111 | 3110 | Damage received increase |
 
 Mappings are sourced from `conf_Attribute.valueId` and `EProp`, not guessed from numeric proximity. PercentId-only values such as 12, 72, 152 and 712 are not treated as valueId mappings.
 
 ## Original equipment data distribution
 
-The full Debug `conf_Equipment.tsv` contains 20,067 rows. Among nonzero `baseAttrSectionMin` entries, the supplied source has:
+The full Debug `conf_Equipment.tsv` contains 20,068 rows. Among nonzero `baseAttrSectionMin` entries, the supplied source has:
 - key 131 / attackMin: 2,029 records
 - key 141 / attackMax: 2,029 records
 - key 151 / critical: 16 records
@@ -52,7 +54,7 @@ The catalog uses `baseAttrSectionMin` for equipment values, matching the origina
 
 - Formula 1003 (basic attack): `max(minDamage, max(0, attack + random(attackMin, attackMax) - defense + damageAddition - injuryRelief + skillAttack) * (1 + damageDealt - damageReceived + targetModifiers))`.
 - Formula 1002 (skill): same base expression, with the additional skill-damage modifier.
-- Kotlin loads the mapped target-side attributes from `conf_CreatureCommonAttr.tsv`: defense(90), fixed injury relief(760), divineProtection(1190), and sufferMoreDamage(3110). The current source snapshot has nonzero values for 760 and 1190; 3110 is mapped but has no nonzero creature rows in this snapshot.
+- Kotlin loads the mapped target-side attributes from `conf_CreatureCommonAttr.tsv`: defense(90), fixed injury relief(760), divineProtection(1190), and sufferMoreDamage(3110). The current source snapshot has nonzero values for 760 and 1190; 3110 is mapped but has no nonzero creature rows in this snapshot. The bundled creature catalog now carries the complete mapped attribute pairs for the 893 creature templates with positive HP, rather than only the original HP/attack/defense projection.
 - Critical-related properties are mapped and synchronized. Formulas 1002/1003 do not themselves specify a critical roll or critical multiplier procedure, so the server does not invent one.
 
 ## Kotlin implementation
