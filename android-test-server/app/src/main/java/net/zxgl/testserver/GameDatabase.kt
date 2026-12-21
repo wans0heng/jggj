@@ -172,6 +172,37 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     )
 
 
+
+    /** Persist the title effect toggle for the currently source-verified title. */
+    internal fun setTitleMagic(roleId: Long, titleSn: Int, magic: Boolean): Boolean {
+        if (roleId <= 0L || titleSn != 1001) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (raw.isNullOrBlank()) return false
+            val state = JSONObject(raw)
+            val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
+            if ((0 until unlocked.length()).none { unlocked.optInt(it) == titleSn }) return false
+            state.put("Magic", magic)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "title")
+                put("value", state.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Restore the currently worn, source-verified title at login; expired titles are cleared. */
     internal fun getWornTitle(roleId: Long, nowSec: Long): Int {
         if (roleId <= 0L || nowSec <= 0L) return 0
