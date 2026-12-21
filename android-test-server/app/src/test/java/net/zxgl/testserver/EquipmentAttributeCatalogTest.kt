@@ -8,9 +8,9 @@ class EquipmentAttributeCatalogTest {
     @Test fun mapsAttackRangeCriticalAndFixedDamageFromOriginalValueIds() {
         val weapon = EquipmentDef(
             sn = 302, pos = 1, useLevel = 105, profession = 1, quality = 4, sex = 0, tier = 2,
-            baseAttr = listOf(1321, 131, 141, 151, 161, 171, 181, 771, 761, 72),
-            baseAttrSectionMin = listOf(4f, 798f, 865f, 600f, 10f, 1500f, 20f, 25f, 3f, 999f),
-            baseAttrSectionMax = listOf(4f, 798f, 865f, 600f, 10f, 1500f, 20f, 25f, 3f, 999f)
+            baseAttr = listOf(1321, 131, 141, 151, 161, 171, 181, 771, 761, 1671, 3111, 72),
+            baseAttrSectionMin = listOf(4f, 798f, 865f, 600f, 10f, 1500f, 20f, 25f, 3f, 6f, 8f, 999f),
+            baseAttrSectionMax = listOf(4f, 798f, 865f, 600f, 10f, 1500f, 20f, 25f, 3f, 6f, 8f, 999f)
         )
         val bonus = EquipmentAttributeCatalog.bonusFor(listOf(weapon))
         assertEquals(4f, bonus[1320]!!)
@@ -22,6 +22,8 @@ class EquipmentAttributeCatalogTest {
         assertEquals(20f, bonus[180]!!)
         assertEquals(25f, bonus[770]!!)
         assertEquals(3f, bonus[760]!!)
+        assertEquals(6f, bonus[1670]!!)
+        assertEquals(8f, bonus[3110]!!)
         assertFalse("percentId-only keys must not be guessed", bonus.containsKey(71))
     }
 
