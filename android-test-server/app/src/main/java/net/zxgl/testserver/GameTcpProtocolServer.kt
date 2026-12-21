@@ -782,14 +782,16 @@ class GameTcpProtocolServer(
                 // - target defense + fixed damage addition - target fixed reduction + skill attack.
                 // Monster defense/reduction currently have no verified source row, so remain 0.
                 val attack = 15f + (combatBonus[70] ?: 0f)
+                val skillDamageBonus = if (magicConf != null) combatBonus[1200] ?: 0f else 0f
                 val damageMultiplier = 1f +
                     (combatBonus[1180] ?: 0f) / 10000f +
-                    (combatBonus[1200] ?: 0f) / 10000f
+                    skillDamageBonus / 10000f
+                val targetDefense = monsterById[targetId]?.defense?.toFloat() ?: 0f
                 val damage = CombatDamageFormula.calculate(
                     attack = attack,
                     attackMin = combatBonus[130] ?: 0f,
                     attackMax = combatBonus[140] ?: 0f,
-                    defense = 0f,
+                    defense = targetDefense,
                     damageAddition = combatBonus[770] ?: 0f,
                     injuryRelief = 0f,
                     skillAttack = skillAttack,
