@@ -8,6 +8,30 @@ import org.junit.Test
 
 class QuestCatalogTest {
     @Test
+    fun questSubmissionGateSerializesConcurrentSubmitters() {
+        val active = java.util.concurrent.atomic.AtomicInteger()
+        val maximumActive = java.util.concurrent.atomic.AtomicInteger()
+        val completed = java.util.concurrent.atomic.AtomicInteger()
+        val workers = List(8) {
+            Thread {
+                QuestSubmissionGate.run {
+                    val now = active.incrementAndGet()
+                    maximumActive.updateAndGet { previous -> maxOf(previous, now) }
+                    try {
+                        Thread.sleep(10L)
+                        completed.incrementAndGet()
+                    } finally {
+                        active.decrementAndGet()
+                    }
+                }
+            }.apply { start() }
+        }
+        workers.forEach { it.join() }
+        assertEquals(8, completed.get())
+        assertEquals(1, maximumActive.get())
+    }
+
+    @Test
     fun parsesSourceQuestColumnsAndRewardItems() {
         val quests = """
 questSn	name	type	preQuest	goalSn	goalType	goalNum	npcSn	monSn	killCount	rewardSn	priority
