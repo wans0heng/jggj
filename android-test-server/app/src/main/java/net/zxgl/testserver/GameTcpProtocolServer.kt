@@ -4673,7 +4673,7 @@ class GameTcpProtocolServer(
         output: OutputStream,
         roleId: Long,
         current: GameDatabase.QuestState,
-        requestedProgress: Int,
+        progressDelta: Int,
         onFinished: (QuestDefinition) -> Unit
     ) = QuestSubmissionGate.run {
         // Progress callbacks can race with submission or arrive late from a
@@ -4688,7 +4688,10 @@ class GameTcpProtocolServer(
             return@run
         }
         val quest = QuestCatalog.bySn(latest.questSn) ?: return@run
-        val progress = minOf(quest.need, maxOf(latest.progress, requestedProgress))
+        // All callers report an increment (one kill/dialog step or the
+        // client's CSFinishQuestGoal.Progress delta). Apply it to the freshly
+        // read persisted value inside the gate so concurrent events are not lost.
+        val progress = advanceQuestProgress(latest.progress, progressDelta, quest.need)
         val nextState = if (progress >= quest.need) 2 else latest.state
         ServerLog.add(
             context,
