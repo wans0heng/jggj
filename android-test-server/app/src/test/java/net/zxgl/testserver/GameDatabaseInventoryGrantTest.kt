@@ -705,4 +705,41 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(before.hp, after.hp, 0.001f)
         assertEquals(480f, after.mp, 0.001f)
     }
+
+    @Test fun fixedAwardItemConsumptionAndRewardsCommitAtomically() {
+        val role = createRole("fixed-award-atomic")
+        val pack = database.addInventoryItem(role, 203393, 1, 0, 999)
+        assertNotNull(pack)
+
+        val result = database.consumeInventoryItemAndGrantFixedAward(
+            role, pack!!.item.itemId, 1, listOf(
+                ItemEffectCatalog.FixedAwardReward(3010000, 1, 0, 1),
+                ItemEffectCatalog.FixedAwardReward(3010001, 1, 0, 1),
+                ItemEffectCatalog.FixedAwardReward(3010002, 1, 0, 1)
+            )
+        )
+        assertNotNull(result)
+        assertTrue(result!!.consumed.isDeleted)
+        assertEquals(0, itemCount(role, 203393))
+        assertEquals(1, itemCount(role, 3010000))
+        assertEquals(1, itemCount(role, 3010001))
+        assertEquals(1, itemCount(role, 3010002))
+    }
+
+    @Test fun fixedAwardFailureRollsBackConsumedPackAndPartialRewards() {
+        val role = createRole("fixed-award-rollback")
+        val pack = database.addInventoryItem(role, 203393, 1, 0, 999)
+        assertNotNull(pack)
+
+        val result = database.consumeInventoryItemAndGrantFixedAward(
+            role, pack!!.item.itemId, 1, listOf(
+                ItemEffectCatalog.FixedAwardReward(3010000, 1, 0, 1),
+                ItemEffectCatalog.FixedAwardReward(3010001, 1, 0, 0)
+            )
+        )
+        assertNull(result)
+        assertEquals(1, itemCount(role, 203393))
+        assertEquals(0, itemCount(role, 3010000))
+        assertEquals(0, itemCount(role, 3010001))
+    }
 }
