@@ -255,6 +255,7 @@ class GameTcpProtocolServer(
         private const val SC_PRODUCE_ITEM = 30041
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
+        private const val SC_UPDATE_MANA = 61308
         private const val SC_REVIVE = 61322
         private const val SC_CHANGE_POSITION = 60010
         private const val SC_ADJUST_POS = 60106
@@ -2784,38 +2785,54 @@ class GameTcpProtocolServer(
                             val ownedItem = database.listInventory(roleId).firstOrNull {
                                 it.itemId == itemId || (itemId in 1..Int.MAX_VALUE.toLong() && it.itemSn == itemId.toInt())
                             }
-                            val hpHealPerItem = ownedItem?.let { ItemEffectCatalog.hpHeal(context, it.itemSn) } ?: 0
-                            val useResult = if (ownedItem != null && hpHealPerItem > 0 && count <= ownedItem.count) {
-                                database.consumeInventoryItemAndRecoverHp(roleId, itemId, count, hpHealPerItem, maxHp)
+                            val itemSn = ownedItem?.itemSn ?: 0
+                            val hpHealPerItem = if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
+                            val restoresFullHp = itemSn > 0 && ItemEffectCatalog.restoresFullHp(context, itemSn)
+                            val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
+                            val supportedEffect = hpHealPerItem > 0 || restoresFullHp || restoresFullMp
+                            val useResult = if (ownedItem != null && supportedEffect && count <= ownedItem.count) {
+                                database.consumeInventoryItemAndRecoverHp(
+                                    roleId, itemId, count, hpHealPerItem, maxHp,
+                                    restoreHpFully = restoresFullHp,
+                                    restoreMpTo = if (restoresFullMp) maxMp else null
+                                )
                             } else null
                             val ok = useResult != null
                             if (useResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(useResult.change, from = 1))
                                 synchronized(stateLock) {
-                                    currentHp = useResult.hpAfter
-                                    send(output, SC_UPDATE_HP, Proto.message {
-                                        int64(1, roleId)
-                                        int32(2, 2)
-                                        float32(4, currentHp)
-                                        int64(5, roleId)
-                                    })
+                                    if (hpHealPerItem > 0 || restoresFullHp) {
+                                        currentHp = useResult.hpAfter
+                                        send(output, SC_UPDATE_HP, Proto.message {
+                                            int64(1, roleId)
+                                            int32(2, 2)
+                                            float32(4, currentHp)
+                                            int64(5, roleId)
+                                        })
+                                    }
+                                    if (useResult.mpAfter != null) {
+                                        currentMp = useResult.mpAfter
+                                        send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
+                                    }
                                 }
                                 ServerLog.add(
                                     context,
-                                    "物品使用结果：roleId=$roleId itemId=$itemId itemSn=${useResult.change.item.itemSn} " +
-                                        "num=$count consumed=true hpHealPerItem=$hpHealPerItem hpAfter=${useResult.hpAfter} persisted=true"
+                                    "物品使用结果：roleId=$roleId itemId=$itemId itemSn=$itemSn num=$count " +
+                                        "consumed=true hpHealPerItem=$hpHealPerItem fullHp=$restoresFullHp " +
+                                        "fullMp=$restoresFullMp hpAfter=${useResult.hpAfter} mpAfter=${useResult.mpAfter} persisted=true"
                                 )
                             } else {
                                 val reason = when {
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
-                                    hpHealPerItem <= 0 -> "物品效果尚未实现"
-                                    else -> "物品扣除或生命值持久化失败"
+                                    !supportedEffect -> "物品效果尚未实现"
+                                    else -> "物品扣除或生命/法力持久化失败"
                                 }
                                 ServerLog.add(
                                     context,
                                     "物品使用拒绝：roleId=$roleId itemId=$itemId num=$count " +
-                                        "ownedItemSn=${ownedItem?.itemSn ?: 0} hpHealPerItem=$hpHealPerItem reason=$reason"
+                                        "ownedItemSn=$itemSn hpHealPerItem=$hpHealPerItem " +
+                                        "fullHp=$restoresFullHp fullMp=$restoresFullMp reason=$reason"
                                 )
                             }
                             send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
