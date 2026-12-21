@@ -33,7 +33,7 @@ The earlier audit treated several equipment keys as unconfirmed because it only 
 | 1201 | 1200 | Skill damage increase |
 | 1261–1301 | 1260–1300 | Control resistances |
 | 1321 | 1320 | Attack distance (not attackMin/attackMax) |
-| 1671 | 1670 | Qigong/special combat property |
+| 1671 | 1670 | Slow resistance |
 | 3111 | 3110 | Damage received increase |
 
 Mappings are sourced from `conf_Attribute.valueId` and `EProp`, not guessed from numeric proximity. PercentId-only values such as 12, 72, 152 and 712 are not treated as valueId mappings.
