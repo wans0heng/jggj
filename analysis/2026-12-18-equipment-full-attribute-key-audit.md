@@ -1,49 +1,67 @@
-# 2026-12-18 客户端装备属性全量映射复核
+# 2026-12-21 — Equipment attribute mapping audit (corrected)
 
-## 核对来源
-- 客户端：`源码/ZxGame/Equip.cs`
-- 装备清单：`源码/ZxGame/data/equipment.tsv`
-- 装备详细配置：`源码/ZxGame/data/all_conf/conf_Equipment.tsv`
-- 本次依据用户已上传的 `源码.zip` 原始文件进行复核，不使用此前人工占位装备行推断。
+## Authoritative source evidence
 
-## 复核结果
-- `equipment.tsv`：6,108 条装备记录。
-- `conf_Equipment.tsv`：20,067 条配置记录。
-- 6,108 个装备 SN 均能在详细配置中找到唯一匹配记录，无缺失、无重复匹配。
-- 对全部装备读取 `baseAttr` 与 `baseAttrSectionMin`，逐元素配对；本次检查未发现数组长度异常或解析失败。
-- 客户端 `Equip.cs` 明确规定基础属性 key 到面板 key 的映射：
-  - 11 -> 10（HP上限）
-  - 711 -> 710（MP上限）
-  - 71 -> 70（攻击）
-  - 91 -> 90（防御）
-  - 111 -> 110（命中）
-  - 121 -> 120（闪避）
-- 映射依据是客户端源代码中的 `EQUIP_PANEL_KEY`，不是按数值猜测。
+The earlier audit treated several equipment keys as unconfirmed because it only inspected the old `Equip.cs` panel mapping. The complete supplied source archive also contains:
 
-## 可确认的属性记录
-只统计 `baseAttrSectionMin` 非零值，按上述明确映射提取：
-- 共 5,634 条属性记录，涉及 5,629 件装备。
-- 其中面板 key 90（防御）5,611 条；key 10（HP上限）19 条；key 710（MP上限）2 条；key 70（攻击）1 条；key 110（命中）1 条；key 120（闪避）本批次为 0 条。
-- 这些数值来自真实配置的 `baseAttrSectionMin`，遵循客户端逻辑：区间属性取下限，不随机生成数值。
+- `ZxProtocol/Messages/EProp.cs`: defines the runtime property keys, including `attackMin=130`, `attackMax=140`, `crit=150`, `critDef=160`, `critDegree=170`, `critDegreeDef=180`, `damageAddition=770`, and `attackRange=1320`.
+- `ZxGame/data/all_conf/conf_Attribute.tsv`: its `valueId` column links the equipment source key to the EProp property SN. For example, attackMin has `sn=130,valueId=131`; attackMax has `sn=140,valueId=141`; damageAddition has `sn=770,valueId=771`.
+- `ZxGame/data/all_conf/conf_Formula.tsv`: formulas 1002 and 1003 explicitly consume attack(70), random attackMin(130)..attackMax(140), defense(90), fixed damage addition(770), fixed damage reduction(760), and skill attack. Formula 1002 additionally consumes attacker 1180/1200 and defender 1190/3110 modifiers.
 
-## 明确不能擅自映射的属性
-非零但未出现在客户端 `EQUIP_PANEL_KEY` 中的基础 key：
-- 131：180 条
-- 141：180 条
-- 1321：180 条
-- 140：2 条
-- 72、12、712、152、130：各 1 条
+## Verified source-key mappings
 
-客户端 `Equip.cs` 注释明确指出 131/141/1321/72/12/712/152 等映射未实锤时一律跳过、不编造。本次服务端导入也必须遵守这一点。另有 130、140，同样尚未在映射表中确认，不应猜测其面板意义。
+| conf_Equipment baseAttr key | EProp key | Meaning |
+|---:|---:|---|
+| 11 | 10 | HP limit |
+| 21 | 20 | XP/energy limit |
+| 71 | 70 | Attack |
+| 91 | 90 | Defense |
+| 111 | 110 | Hit |
+| 121 | 120 | Dodge |
+| 131 | 130 | Attack minimum |
+| 141 | 140 | Attack maximum |
+| 151 | 150 | Critical chance/value |
+| 161 | 160 | Critical resistance |
+| 171 | 170 | Critical damage |
+| 181 | 180 | Critical damage reduction |
+| 761 | 760 | Fixed damage reduction received |
+| 771 | 770 | Fixed damage dealt increase |
+| 1161 | 1160 | Skill hit |
+| 1171 | 1170 | Skill dodge |
+| 1181 | 1180 | Damage dealt increase |
+| 1191 | 1190 | Damage received reduction |
+| 1201 | 1200 | Skill damage increase |
+| 1261–1301 | 1260–1300 | Control resistances |
+| 1321 | 1320 | Attack distance (not attackMin/attackMax) |
 
-## 当前服务端状态与缺口
-- `EquipmentAttributeCatalog.kt` 当前读取 `assets/data/equipment_attributes.tsv`。
-- 当前该 TSV 只有 20 条数据记录，覆盖 16 件装备；这是早期测试子集，不是全量属性库。
-- 服务端现阶段只应宣称实现了上述已确认 key 的映射逻辑；5,634 条已核实记录尚未全部进入运行时 assets。
-- 目前不能声称装备属性全量导入完成，也不能将未确认 key 合并到角色面板。
+Mappings are sourced from `conf_Attribute.valueId` and `EProp`, not guessed from numeric proximity. PercentId-only values such as 12, 72, 152 and 712 are not treated as valueId mappings.
 
-## 下一步
-1. 将核实后的 5,634 条映射记录完整、安全地导入服务端 assets。
-2. 在导入后检查 TSV 行数、SN 唯一覆盖率及与客户端源配置逐条一致性。
-3. 增加穿戴、脱下、升级、重连/重新登录的属性快照一致性测试。
-4. 对未映射 key 继续追踪客户端属性面板和战斗结算代码，找到真实转换逻辑后再接入。
+## Original equipment data distribution
+
+The full Debug `conf_Equipment.tsv` contains 20,067 rows. Among nonzero `baseAttrSectionMin` entries, the supplied source has:
+- key 131 / attackMin: 2,029 records
+- key 141 / attackMax: 2,029 records
+- key 151 / critical: 16 records
+- key 761 / fixed damage reduction: 21 records
+- key 1321 / attack distance: 1,840 records
+- key 771 / fixed damage addition: no nonzero equipment rows in this table snapshot, but the property mapping and formula are defined by `conf_Attribute` and `conf_Formula`.
+
+The catalog uses `baseAttrSectionMin` for equipment values, matching the original `Equip.cs` aggregation behavior. The equipment's attackMin and attackMax attributes are then used as a per-hit random interval by the combat formula; this is separate from rolling random equipment attributes.
+
+## Combat formula contract
+
+- Formula 1003 (basic attack): `max(minDamage, max(0, attack + random(attackMin, attackMax) - defense + damageAddition - injuryRelief + skillAttack) * (1 + damageDealt - damageReceived + targetModifiers))`.
+- Formula 1002 (skill): same base expression, with the additional skill-damage modifier.
+- Kotlin uses the configured monster defense when available. Monster fixed injury relief and other target modifiers remain zero until their corresponding target-side source data is verified.
+- Critical-related properties are mapped and synchronized. Formulas 1002/1003 do not themselves specify a critical roll or critical multiplier procedure, so the server does not invent one.
+
+## Kotlin implementation
+
+- `EquipmentCatalog.kt` parses the full baseAttr/min/max arrays.
+- `EquipmentAttributeCatalog.kt` aggregates source-key values into EProp keys and merges them into the shared attribute snapshot.
+- `CombatDamageFormula.kt` rolls an injected attack-range sample and applies fixed damage, defense, skill attack, multiplier and minimum damage.
+- `GameTcpProtocolServer.kt` uses the same equipment-aware snapshot for 61351 and 60013, and recalculates HP/MP caps after login, equip, unequip and level-up.
+
+## Verification status
+
+Unit tests have been added for source array parsing, mapping, aggregation, snapshot merge, attack-range boundaries, fixed damage, defense, skill attack, multiplier and minimum damage. CI results must be checked on the latest branch commit before claiming build success. No real-device combat or critical-hit test is claimed.
