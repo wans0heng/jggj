@@ -167,3 +167,7 @@ object QuestCatalog {
 /** C# Quest.cs fallback: a missing or non-positive configured EXP grants 30 + level * 20. */
 internal fun questExperienceReward(configuredExp: Int?, level: Int): Int =
     configuredExp?.takeIf { it > 0 } ?: (30 + level * 20)
+
+/** Match the original C# NPC gate: a missing client NPC id (0) does not reject the configured target. */
+internal fun questNpcMatches(expectedNpcSpawnSn: Int, receivedNpcSpawnSn: Int): Boolean =
+    expectedNpcSpawnSn <= 0 || receivedNpcSpawnSn <= 0 || expectedNpcSpawnSn == receivedNpcSpawnSn
