@@ -2747,13 +2747,13 @@ class GameTcpProtocolServer(
                             val state = database.ensureQuestState(roleId)
                             val quest = QuestCatalog.bySn(state.questSn)
                             val matched = quest != null && state.state == 1 && quest.goalType == 1 && step == 2 &&
-                                (quest.npcSpawnSn <= 0 || quest.npcSpawnSn == npcSn)
+                                questNpcMatches(quest.npcSpawnSn, npcSn)
                             val rejectReason = when {
                                 quest == null -> "任务配置不存在"
                                 state.state != 1 -> "任务状态不是进行中"
                                 quest.goalType != 1 -> "当前任务不是NPC对话目标"
                                 step != 2 -> "NPC对话步骤不是END(2)"
-                                quest.npcSpawnSn > 0 && quest.npcSpawnSn != npcSn -> "NPC出生点ID不匹配"
+                                quest.npcSpawnSn > 0 && npcSn > 0 && quest.npcSpawnSn != npcSn -> "NPC出生点ID不匹配"
                                 else -> "matched"
                             }
                             ServerLog.add(
