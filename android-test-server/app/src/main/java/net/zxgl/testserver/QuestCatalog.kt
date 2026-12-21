@@ -90,16 +90,21 @@ object QuestCatalog {
 
         val bySnBuilder = linkedMapOf<Int, QuestDefinition>()
         parsed.rows.forEach { bySnBuilder[it.sn] = it }
-        val nextBuilder = linkedMapOf<Int, QuestDefinition>()
-        parsed.rows.forEach { q ->
-            if (q.type == 1 && q.preQuest > 0 && !nextBuilder.containsKey(q.preQuest)) {
-                nextBuilder[q.preQuest] = q
-            }
-        }
         allRows = parsed.rows
         bySnIndex = bySnBuilder
-        nextByPreIndex = nextBuilder
+        nextByPreIndex = buildNextMainQuestIndex(parsed.rows)
         loaded = true
+    }
+
+    /** Preserve source order: the original catalog's first main-quest child wins. */
+    internal fun buildNextMainQuestIndex(rows: List<QuestDefinition>): Map<Int, QuestDefinition> {
+        val next = linkedMapOf<Int, QuestDefinition>()
+        rows.forEach { quest ->
+            if (quest.type == 1 && quest.preQuest > 0 && !next.containsKey(quest.preQuest)) {
+                next[quest.preQuest] = quest
+            }
+        }
+        return next
     }
 
     internal fun parse(
