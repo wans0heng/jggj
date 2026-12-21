@@ -2789,20 +2789,26 @@ class GameTcpProtocolServer(
                             val hpHealPerItem = if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
                             val restoresFullHp = itemSn > 0 && ItemEffectCatalog.restoresFullHp(context, itemSn)
                             val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
-                            val supportedEffect = hpHealPerItem > 0 || restoresFullHp || restoresFullMp
-                            val useResult = if (ownedItem != null && supportedEffect && count <= ownedItem.count) {
+                            val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
+                            val recoverySupported = hpHealPerItem > 0 || restoresFullHp || restoresFullMp
+                            val awardSupported = fixedAward.isNotEmpty()
+                            val enoughItems = ownedItem != null && count <= ownedItem.count
+                            val recoveryResult = if (enoughItems && recoverySupported) {
                                 database.consumeInventoryItemAndRecoverHp(
                                     roleId, itemId, count, hpHealPerItem, maxHp,
                                     restoreHpFully = restoresFullHp,
                                     restoreMpTo = if (restoresFullMp) maxMp else null
                                 )
                             } else null
-                            val ok = useResult != null
-                            if (useResult != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(useResult.change, from = 1))
+                            val awardResult = if (enoughItems && !recoverySupported && awardSupported && count == 1) {
+                                database.consumeInventoryItemAndGrantFixedAward(roleId, itemId, count, fixedAward)
+                            } else null
+                            val ok = recoveryResult != null || awardResult != null
+                            if (recoveryResult != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1))
                                 synchronized(stateLock) {
                                     if (hpHealPerItem > 0 || restoresFullHp) {
-                                        currentHp = useResult.hpAfter
+                                        currentHp = recoveryResult.hpAfter
                                         send(output, SC_UPDATE_HP, Proto.message {
                                             int64(1, roleId)
                                             int32(2, 2)
@@ -2810,8 +2816,8 @@ class GameTcpProtocolServer(
                                             int64(5, roleId)
                                         })
                                     }
-                                    if (useResult.mpAfter != null) {
-                                        currentMp = useResult.mpAfter
+                                    if (recoveryResult.mpAfter != null) {
+                                        currentMp = recoveryResult.mpAfter
                                         send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
                                     }
                                 }
@@ -2819,20 +2825,35 @@ class GameTcpProtocolServer(
                                     context,
                                     "物品使用结果：roleId=$roleId itemId=$itemId itemSn=$itemSn num=$count " +
                                         "consumed=true hpHealPerItem=$hpHealPerItem fullHp=$restoresFullHp " +
-                                        "fullMp=$restoresFullMp hpAfter=${useResult.hpAfter} mpAfter=${useResult.mpAfter} persisted=true"
+                                        "fullMp=$restoresFullMp hpAfter=${recoveryResult.hpAfter} " +
+                                        "mpAfter=${recoveryResult.mpAfter} persisted=true"
+                                )
+                            } else if (awardResult != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(awardResult.consumed, from = 1))
+                                awardResult.rewards.forEach { change ->
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                }
+                                ServerLog.add(
+                                    context,
+                                    "固定礼包使用成功：roleId=$roleId itemSn=$itemSn consumed=1 " +
+                                        "rewardEntries=${awardResult.rewards.size} rewardCount=${fixedAward.sumOf { it.count }} " +
+                                        "persisted=true"
                                 )
                             } else {
                                 val reason = when {
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
-                                    !supportedEffect -> "物品效果尚未实现"
-                                    else -> "物品扣除或生命/法力持久化失败"
+                                    recoverySupported -> "生命/法力恢复持久化失败"
+                                    awardSupported && count != 1 -> "固定礼包暂不支持批量开启"
+                                    !awardSupported -> "物品效果尚未实现或奖励含随机/货币组"
+                                    else -> "礼包奖励发放失败，事务已回滚"
                                 }
                                 ServerLog.add(
                                     context,
                                     "物品使用拒绝：roleId=$roleId itemId=$itemId num=$count " +
                                         "ownedItemSn=$itemSn hpHealPerItem=$hpHealPerItem " +
-                                        "fullHp=$restoresFullHp fullMp=$restoresFullMp reason=$reason"
+                                        "fullHp=$restoresFullHp fullMp=$restoresFullMp " +
+                                        "fixedAwardEntries=${fixedAward.size} reason=$reason"
                                 )
                             }
                             send(output, SC_ITEM_USE, Proto.message { int32(2, if (ok) 1 else 0) })
