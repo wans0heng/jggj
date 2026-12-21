@@ -45,7 +45,7 @@
 | GAP-017 | 真实客户端安装、登录、选区、建角、进场景端到端验收 | 待验证 | P0 |
 | GAP-018 | 原始 ZxGame 逐文件迁移覆盖清册 | 进行中 | P1 |
 | GAP-019 | TCP 会话待处理掉落跨角色/断线隔离 | 已关闭（CI） | P1 |\n| GAP-020 | 完整装备属性 TSV 打包与运行时回退资源验收 | 已关闭（CI + APK ZIP验收） | P1 |\n| GAP-021 | 普通场景线路切换与副本实例系统 | 未实现（原版C#仅有配置；没有完整切线/副本场景实例运行时） | P0 |
-| GAP-022 | 物品配置可选完整表缺失时的功能表回退 | 进行中 | P0 |
+| GAP-022 | 物品配置可选完整表缺失时的功能表回退 | 待验证（完整资源已入库，待CI/APK/真机） | P0 |
 
 
 - **2026-12-20 服务端商店事务回归补强**：新增 SQLite 集成测试覆盖 30361 底层购买事务：成功时扣币/发货/限购计数一致；余额不足、背包堆叠上限和单商品限购超限均不得扣币或发货；限购账本写入触发数据库异常时，必须回滚此前货币与背包变更。该测试只验证服务端持久化原子性，不代表客户端验收或完整商店功能关闭。
@@ -56,7 +56,7 @@
 - **C#依据**：`ZxGame/Item.cs`、`ZxGame/GameConf.cs` 的物品配置读取与属性使用。
 - **Kotlin对应**：`ItemRecoveryCatalog.kt::readCompressedAsset/loadConfigs`，`GameTcpProtocolServer.kt::start`。
 - **现状（2026-12-21）**：设备日志显示 `data/items_full.tsv.gz.b64` 不存在。仓库确实没有该可选完整表，但有 `data/items_functional.tsv.gz.b64`（2991条功能物品投影）。根因已定位：`readCompressedAsset` 将 `FileNotFoundException` 包装成 `IllegalStateException`，导致 `loadConfigs` 的缺失文件回退分支无法捕获。修复为原样重抛缺失文件异常；其他 Base64/GZIP/解析错误仍然失败，不静默降级。新增缺失资源异常回归测试，并将 APK 版本提升至 0.5.45/code 97，同时启动日志打印构建版本以识别设备实际安装包。
-- **状态**：修复待 CI 验证；尚未完成设备真实启动验收。
+- **状态**：功能资源已从用户补充文件重新压缩并提交到目标分支；源数据逐字段核验通过，当前等待新CI与APK ZIP验收；尚未完成设备真实启动验收。
 - **验收**：单测证明缺少可选 `items_full` 时保留 `FileNotFoundException`；完整 CI 和 APK 构建通过；设备日志显示 0.5.45(97)，TCP 服务启动成功。
 
 ## 缺口明细
@@ -1864,3 +1864,13 @@
 - 用户提供的 `items_functional.tsv.gz.b64` 严格Base64解码、GZIP解压通过；解压内容SHA-256与上述投影完全相同，逐字节相等，表头+2991条、2991个唯一SN。压缩文件去除尾部换行后为10096字符，GZIP字节7571字节。
 - C#语义交叉检查：`Item.cs` 用 `conf_Item.HpHeal` 计算回血；`ItemOps.cs` 读取 `conf_Item.Overlap` 约束生产产物叠加上限；Kotlin功能投影保留这两列，同时保留recover_key/recover_value/quality供NPC出售、分解及质量查询使用。
 - **仓库状态仍未闭环**：当前分支HEAD为 `ebc9ba2496315244450c83ef3ab991fd49ed7085`，仓库中的资源仍为8988字符旧文件（blob `c6fff69271825512e30c6d99dd07e81762f606c4`）。本地验证通过不等于已写入GitHub；必须先精确替换资源，再跑Actions并检查APK内资源行数，最后由设备日志验证TCP服务启动。
+
+
+## 2026-12-21：GAP-022 完整功能物品资源已精确入库
+
+- **源数据核验**：从用户上传的 `源码.zip` 读取 `ZxGame/data/items.tsv`，源文件SHA-256为 `41272c2b83dcd79781349447a7552d40a0314920914f7b58ed39e8ec33c976ad`；源表2,991条、2,991个唯一SN。
+- **投影核验**：用户上传的功能资源解压后为65,388字节，表头加2,991条数据；按 `sn/overlap/recover_key/recover_value/quality/hp_heal` 与C#源表逐SN逐字段比较，缺失/多余SN均为0，字段差异0；解压TSV SHA-256为 `1f67de24de8e7286d838c7c196f890d64339c88f6bfa560ae4e9f7be8bb6fc91`。
+- **压缩优化**：为降低Git提交体积，对相同TSV使用Zopfli重新生成GZIP+Base64；Base64文本7,052字符，严格解压后字节与原TSV一致，GZIP校验通过。
+- **GitHub提交**：目标分支 `server-0.5.17-protocol-repair` 提交 `d21b1e383db2d97a37dfb3dfa0a8f088ad094a07`，替换 `android-test-server/app/src/main/assets/data/items_functional.tsv.gz.b64`；新blob `9eb04d46b8598d2e83739df17469cc391c6ea556`。提交后重新从GitHub读取，确认文件长度7,052字符，首尾与本地候选一致。
+- **当前状态**：完整数据已入库，GAP-022转为待验证；尚未证明CI、APK ZIP资源及真机服务启动通过。下一步核对本提交触发的Actions，成功后解包APK确认资源解压为2,991条，再请设备安装验证TCP监听。
+- **边界**：未修改 `main`，未降低运行时2,991条严格校验，未伪造/补齐记录。
