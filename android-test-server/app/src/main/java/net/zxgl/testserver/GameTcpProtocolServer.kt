@@ -1522,6 +1522,7 @@ class GameTcpProtocolServer(
                                     int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
                                 })
                                 send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                                broadcastEquipmentModel(roleId, currentSceneSn)
                             } else {
                                 ServerLog.add(context, "CSPutOnEquipment：没有装备成功 roleId=$roleId itemIds=$itemIds")
                             }
@@ -1558,6 +1559,7 @@ class GameTcpProtocolServer(
                                         int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
                                     })
                                     send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                                    broadcastEquipmentModel(roleId, currentSceneSn)
                                     ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots returned=${before.size} remaining=${equipment.size}")
                                 } else {
                                     ServerLog.add(context, "CSTakeOffEquipment：数据库操作失败 roleId=$roleId slots=$slots")
@@ -3268,6 +3270,21 @@ class GameTcpProtocolServer(
 
     private fun peersInScene(sceneSn: Int, exceptRoleId: Long): List<OnlinePeerState> =
         onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.socket.isConnected && !it.socket.isClosed }
+
+    /** Source Equip.BroadcastModelUpdate also notifies every other player in the same scene. */
+    private fun broadcastEquipmentModel(roleId: Long, sceneSn: Int) {
+        val peers = peersInScene(sceneSn, roleId)
+        if (peers.isEmpty()) return
+        val body = scSceneRoleUpdate(roleId)
+        peers.forEach { peer ->
+            try {
+                send(peer.output, SC_SCENE_ROLE_UPDATE, body)
+            } catch (e: Exception) {
+                ServerLog.add(context, "装备外观同步失败：targetRoleId=$roleId recipientRoleId=${peer.roleId} ${e.message}")
+            }
+        }
+        ServerLog.add(context, "装备外观同步：roleId=$roleId scene=$sceneSn recipients=${peers.size}")
+    }
 
     private fun peerRole(peer: OnlinePeerState): ScenePeerProtocol.Role = ScenePeerProtocol.Role(
         peer.roleId, peer.name, peer.profession, peer.level,
