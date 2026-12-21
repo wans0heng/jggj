@@ -779,8 +779,8 @@ class GameTcpProtocolServer(
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
                 val combatBonus = equipmentBonuses(roleId)
                 // conf_Formula 1002/1003: attack + random(attackMin, attackMax)
-                // - configured target defense + fixed damage addition - target fixed reduction + skill attack.
-                // Target fixed injury relief has no verified monster source row yet, so remains 0.
+                // - configured target defense + fixed damage addition - target fixed injury relief + skill attack.
+                // Target percentage mitigation is loaded from creature common attributes below.
                 val attack = 15f + (combatBonus[70] ?: 0f)
                 // conf_Magic 101..115 are the source's basic-attack motions (skillType=2);
                 // formula 1003 omits skillAttackBuff, while formula 1002 includes it.
