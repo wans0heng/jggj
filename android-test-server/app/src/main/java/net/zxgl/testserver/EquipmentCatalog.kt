@@ -15,6 +15,7 @@ internal object EquipmentCatalog {
     private val SOURCE_PATHS = listOf(
         "all_conf/conf_Equipment.tsv",
         "data/all_conf/conf_Equipment.tsv",
+        "ZxGame/data/all_conf/conf_Equipment.tsv",
         "conf_Equipment.tsv",
         "data/conf_Equipment.tsv"
     )
@@ -24,7 +25,7 @@ internal object EquipmentCatalog {
 
     @Synchronized private fun load(context: Context) {
         val source = SOURCE_PATHS.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) }
-        val key = source?.canonicalPath ?: "apk:data/equipment.tsv"
+        val key = source?.let { "${it.canonicalPath}:${it.length()}:${it.lastModified()}" } ?: "apk:data/equipment.tsv"
         if (loadedKey == key) return
         val parsed = if (source != null) {
             source.bufferedReader(Charsets.UTF_8).use { parseSourceEquipmentConfig(it.readText()) }
