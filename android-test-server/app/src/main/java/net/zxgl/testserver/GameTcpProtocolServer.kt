@@ -833,7 +833,7 @@ class GameTcpProtocolServer(
                         questState.state == 1 && quest?.goalType == 2) {
                         val monsterKey = currentSceneSn * 100000 + spawn.creatureSn
                         if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
-                            advanceQuest(output, roleId, questState, questState.progress + 1, ::scheduleQuestCompletion)
+                            advanceQuest(output, roleId, questState, 1, ::scheduleQuestCompletion)
                         }
                     }
                     Thread {
@@ -2763,7 +2763,7 @@ class GameTcpProtocolServer(
                                     "progress=${state.progress}/${quest?.need ?: 0} matched=$matched reason=$rejectReason"
                             )
                             if (matched) {
-                                advanceQuest(output, roleId, state, state.progress + 1, ::scheduleQuestCompletion)
+                                advanceQuest(output, roleId, state, 1, ::scheduleQuestCompletion)
                             }
                         }
                         CS_FINISH_QUEST_GOAL -> {
@@ -2789,7 +2789,7 @@ class GameTcpProtocolServer(
                                     "matched=$matched reason=$rejectReason"
                             )
                             if (matched) {
-                                advanceQuest(output, roleId, state, state.progress + if (delta > 0) delta else 1, ::scheduleQuestCompletion)
+                                advanceQuest(output, roleId, state, if (delta > 0) delta else 1, ::scheduleQuestCompletion)
                             }
                         }
                         CS_ACCEPT_QUEST -> {
