@@ -165,4 +165,28 @@ class ItemRecoveryCatalogTest {
         assertEquals(0, ItemEffectCatalog.unlockTitle(context, 310600))
         assertEquals(0, ItemEffectCatalog.unlockTitle(context, 310602))
     }
+
+    @Test fun sourceAuraRecoveryValuesCoverAllTwelveHpAndTwelveMpPotions() {
+        val context = RuntimeEnvironment.getApplication()
+        val hp = ItemEffectCatalog.timedRecovery(context, 203479)
+        assertEquals("hp", hp?.resource)
+        assertEquals(60, hp?.instant)
+        assertEquals(20, hp?.tick)
+        assertEquals(2_000L, hp?.intervalMs)
+        assertEquals(6_000L, hp?.durationMs)
+
+        val hpTop = ItemEffectCatalog.timedRecovery(context, 203490)
+        assertEquals(2_100, hpTop?.instant)
+        assertEquals(700, hpTop?.tick)
+        val mp = ItemEffectCatalog.timedRecovery(context, 203491)
+        assertEquals("mp", mp?.resource)
+        assertEquals(45, mp?.instant)
+        assertEquals(15, mp?.tick)
+        val mpTop = ItemEffectCatalog.timedRecovery(context, 203502)
+        assertEquals(667, mpTop?.instant)
+        assertEquals(222, mpTop?.tick)
+
+        assertEquals(null, ItemEffectCatalog.timedRecovery(context, 203478))
+        assertEquals(null, ItemEffectCatalog.timedRecovery(context, 203503))
+    }
 }
