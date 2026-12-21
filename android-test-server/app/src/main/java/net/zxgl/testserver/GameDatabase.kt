@@ -156,7 +156,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 put("updated_at", System.currentTimeMillis())
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
-            return TitleWearResult(true, wear && current != titleSn || wear)
+            return TitleWearResult(true, wear)
         } catch (_: Exception) {
             return TitleWearResult(false, false)
         } finally {
