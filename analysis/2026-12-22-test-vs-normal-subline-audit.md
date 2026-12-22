@@ -11,7 +11,7 @@ From `源码/ZxGame/data/all_conf/conf_Scene.tsv`:
 - Scene 301 (河阳城): same values: `15,1,1,1`.
 - Scene 302 (青云山) and 303 (天音寺): also `15,1,1,1`.
 - Scene 307 (焚香谷): `subline=3`, switch and auto enabled, hasPkLine enabled.
-- Scenes 312–315 (修罗 instance maps): `subline=1`, switch and auto disabled, hasPkLine disabled.
+- Scenes 312–315 (修罗·怒忍堂/灭魂殿/安土王殿/归蝶王殿): `subline=1`, `isSwitchSubline=1`, `autoSubline=1`, `hasPkLine=1`, `type=1`, `crossScene=0`. These rows are not evidence of dungeon-instance isolation. (This corrects the earlier mistaken statement that these flags were disabled.)
 - Dungeon-like scene rows generally have one subline and no auto/switch setting.
 
 The configuration does not label a separate universal "test line" rule. Scene 300 is a test *scene*, and its line configuration matches scene 301.
@@ -46,3 +46,21 @@ Do not describe the current server as supporting separate test and normal lines.
 Keep dungeon instances as a separate instance dimension; do not conflate a dungeon map/instance with an ordinary scene sub-line.
 
 No code was changed by this audit. No task or item system was changed. `main` was not modified.
+
+
+## Passwordless login vs line visibility (追加核对)
+
+The current Kotlin passwordless flow is:
+1. On CSLogin (30101), resolve the installation-bound guest account and return SCLogin (30102).
+2. On CSCharacterLogin (30207), validate the selected role belongs to that account, bind the online role, restore role state, then send SCCharacterLogin (30208) and the scene-entry/bootstrap messages.
+
+This confirms that passwordless authentication and character entry are separate protocol stages. The current code reaches the character-entry path; the missing line list is not explained merely by the guest-account authentication method.
+
+The immediate line-UI blocker is the line protocol response:
+- CSQuerySceneSubLine (60043) currently gets a response with fields 1/3/4 set to zero and no repeated field-2 DSceneSummary entries. The response builder also does not echo the requested sceneSn.
+- CSQuerySubLineLoad (60099) currently gets an empty SCRefreshSubLineLoad (60100) body, despite the client protocol defining field 1 as DSceneSummary.
+- DSceneSummary fields are lineNum=1, load=2 (enum), isPkLine=3.
+
+Therefore, first repair the line-list/load protocol using verified scene configuration and a single ordinary line where appropriate; do not create a test line. Then implement line identity only if the client protocol/config confirms multiple ordinary sub-lines are needed. Dungeon instance isolation remains a separate requirement and must not be substituted with a test line.
+
+No conclusion that passwordless login itself is broken can be drawn from these findings. We need a complete client log around 30101, 30102, 30207, 30208, scene entry, 60043, 60044, 60099 and 60100 to determine whether any stage is missing or rejected.
