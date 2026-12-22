@@ -1647,7 +1647,21 @@ class GameTcpProtocolServer(
                                 send(output, SC_ITEM_CHANGE, scItemChange(
                                     GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1
                                 ))
+                                // The original client keeps equipped instances in its dedicated
+                                // equipment bag (bagType=3); SCEquipComm resolves slot item IDs there.
+                                val equippedBagItem = GameDatabase.InventoryItem(
+                                    bagItem.itemId, bagItem.itemSn, 1, 3, 0, bagItem.quality
+                                )
+                                send(output, SC_ITEM_CHANGE, scItemChange(
+                                    GameDatabase.InventoryChange(equippedBagItem, isNew = true), from = 0
+                                ))
                                 if (before != null) {
+                                    val oldEquippedBagItem = GameDatabase.InventoryItem(
+                                        before.itemId, before.itemSn, 1, 3, 0, before.quality
+                                    )
+                                    send(output, SC_ITEM_CHANGE, scItemChange(
+                                        GameDatabase.InventoryChange(oldEquippedBagItem, isNew = false, isDeleted = true), from = 1
+                                    ))
                                     val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
                                     if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
                                         GameDatabase.InventoryChange(returned, isNew = true), from = 0
@@ -1662,6 +1676,7 @@ class GameTcpProtocolServer(
                                     equippedNow.firstOrNull { it.itemId == id }?.slotId
                                 }
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
+                                send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId))
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(currentLevel, roleId)
@@ -1690,7 +1705,16 @@ class GameTcpProtocolServer(
                                 val before = database.listEquipment(roleId).filter { it.slotId in slots }
                                 val equipment = database.unequipSlots(roleId, slots)
                                 if (equipment != null) {
-                                    // Match the source server's GiveItem(...): returned gear must also appear in the bag.
+                                    // Equipped instances live in bagType=3 on the client. Remove
+                                    // them there before returning the same persistent IDs to bagType=1.
+                                    before.forEach { oldItem ->
+                                        val equippedBagItem = GameDatabase.InventoryItem(
+                                            oldItem.itemId, oldItem.itemSn, 1, 3, 0, oldItem.quality
+                                        )
+                                        send(output, SC_ITEM_CHANGE, scItemChange(
+                                            GameDatabase.InventoryChange(equippedBagItem, isNew = false, isDeleted = true), from = 1
+                                        ))
+                                    }
                                     val inventory = database.listInventory(roleId).associateBy { it.itemId }
                                     before.forEach { oldItem ->
                                         val returned = inventory[oldItem.itemId]
@@ -1700,6 +1724,7 @@ class GameTcpProtocolServer(
                                         }
                                     }
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
+                                    send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId))
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
                                         maxMp = roleMaxMp(currentLevel, roleId)
@@ -5710,10 +5735,15 @@ class GameTcpProtocolServer(
     }
 
     /** DHumanModel field 1 contains the real equipped slot list for 60001/60003. */
-    /** SCSceneRoleUpdate(60025): f1 role ID, f2 role struct containing only HumanModel. */
+    /**
+     * SCSceneRoleUpdate(60025): f1 role ID, f2 role struct containing HumanModel,
+     * f3 dataTypeSet. Original ActorMgr applies HumanModel.SlotsList only when
+     * (dataTypeSet & 1) != 0, then calls UpdateCharacter().
+     */
     private fun scSceneRoleUpdate(roleId: Long): ByteArray = Proto.message {
         int64(1, roleId)
         bytes(2, Proto.message { bytes(6, scHumanModel(roleId)) })
+        int32(3, 1) // DATA_TYPE_MODEL: required for the client to apply equipment slots
     }
 
     /** DTitleAvatar: 1=show, 2=speed, 3=type, 4=titleSns, 5=magicTitleSn. */
