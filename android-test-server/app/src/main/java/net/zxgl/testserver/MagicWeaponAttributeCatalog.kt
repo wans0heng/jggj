@@ -17,7 +17,7 @@ internal object MagicWeaponAttributeCatalog {
         val byAttribute = attributeIds.indices.associate { attributeIds[it] to additions[it].toFloat() }
         require(byAttribute.size == attributeIds.size) { "Duplicate magic treasure level attribute ID" }
         return sourceAttributeIds.map { id ->
-            byAttribute[id] ?: error("Missing original magic treasure level growth for attribute $id")
+            byAttribute[id] ?: throw IllegalArgumentException("Missing original magic treasure level growth for attribute $id")
         }
     }
 
