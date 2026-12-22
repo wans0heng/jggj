@@ -81,7 +81,39 @@ jobs:
               report.append(f"CLR_METADATA={bool(getattr(pe,'net',None))}")
               if not pe.net or not pe.net.mdtables:
                   raise RuntimeError("CLR metadata tables unavailable")
-              wanted=("PatchEntry","DungeonTravelGuard","PatchExtension")
+              def safe(v):
+                  try:
+                      return str(getattr(v,"value",v))
+                  except Exception:
+                      return "<unprintable>"
+              def token_row(table_name, token):
+                  rid=token & 0x00ffffff
+                  table=getattr(pe.net.mdtables,table_name,None)
+                  if table is None or rid<1 or rid>len(table.rows):
+                      report.append(f"TOKEN {token:#x} {table_name} row={rid} unavailable")
+                      return
+                  row=table.rows[rid-1]
+                  bits=[]
+                  for attr in ("Name","Rva","Signature","Class"):
+                      if hasattr(row,attr):
+                          val=getattr(row,attr)
+                          if attr=="Class" and hasattr(val,"row") and val.row is not None:
+                              owner=val.row
+                              val=(getattr(owner,"TypeNamespace",getattr(owner,"ResolutionScope","")),getattr(owner,"TypeName",getattr(owner,"Name","")))
+                          bits.append(f"{attr}={safe(val)}")
+                  report.append(f"TOKEN {token:#x} {table_name} row={rid} "+" ".join(bits))
+              for tok in [0x06000402,0x06000407,0x06000408,0x06000409,0x0600040A,0x0600040B,0x0600040C]:
+                  token_row("MethodDef",tok)
+              for tok in [0x0A0003A9,0x0A0003AC,0x0A0003B0,0x0A0003C0,0x0A0004FC,0x0A0004FD,0x0A0004FE,0x0A0004FF,0x0A000500,0x0A000501,0x0A000502]:
+                  token_row("MemberRef",tok)
+              for tok in [0x04000642,0x04000643,0x04000644,0x04000645,0x04000646,0x04000647,0x04000648,0x04000649,0x0400064A,0x0400064B,0x0400064C,0x0400064D]:
+                  token_row("Field",tok)
+              for off in [0x6004,0x6022,0x603e,0x606e,0x6098,0x60b4,0x60be,0x60d2,0x60ea,0x6102,0x611a,0x6136,0x6174,0x6188,0x619c,0x61b8,0x61c4,0x61d6,0x61f4,0x6204,0x6216,0x6242,0x626a,0x6292,0x62aa,0x62c2]:
+                  try:
+                      item=pe.net.user_strings.get(off)
+                      report.append(f"USER_STRING {off:#x} {safe(item)}")
+                  except Exception as e:
+                      report.append(f"USER_STRING {off:#x} ERROR {type(e).__name__}: {e}")
               methods=[]
               for td in pe.net.mdtables.TypeDef:
                   ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
@@ -104,15 +136,15 @@ jobs:
           except Exception as e:
               report.append(f"METADATA_PARSE_ERROR {type(e).__name__}: {e}")
               report.append(traceback.format_exc())
-          open("output/clientpatch-managed-methods.txt","w").write("\\n".join(report)+"\\n")
-          print("\\n".join(report[:1200]))
+          open("output/clientpatch-managed-methods.txt","w").write("\n".join(report)+"\n")
+          print("\n".join(report[:1600]))
           PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: original-clientpatch-managed-methods
-          path: output/
+          path: |\n            output/\n            work/ClientPatch.dll
           retention-days: 7
 
 
