@@ -96,7 +96,7 @@ object ItemRecoveryCatalog {
         loadConfigs(context)[itemSn]?.useEffects.orEmpty()
 
     /**
-     * In original conf_Item, *do_hp_increase/*do_mp_increase values are Aura SNs,
+     * In original conf_Item, do_hp_increase and do_mp_increase values are Aura SNs,
      * never heal amounts. Resolve the actual immediate/tick values from conf_Aura
      * and conf_AuraEffect so an Aura ID cannot be mistaken for HP/MP points.
      */
