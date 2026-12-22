@@ -2911,10 +2911,12 @@ class GameTcpProtocolServer(
                             val inventoryItemId = ownedItem?.itemId ?: itemId
                             val itemSn = ownedItem?.itemSn ?: 0
                             val timedRecovery = if (itemSn > 0) ItemEffectCatalog.timedRecovery(context, itemSn) else null
-                            // Immediate recovery amount comes from original conf_Item.useEffect.
-                            // Do not replace it with values from the legacy timed-recovery TSV.
-                            val hpHealPerItem = if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
-                            val mpHealPerItem = if (itemSn > 0) ItemRecoveryCatalog.mpHeal(context, itemSn) else 0
+                            // Aura-backed recovery values take precedence; raw useEffect values
+                            // are only a fallback for direct recovery consumables.
+                            val hpHealPerItem = timedRecovery?.takeIf { it.resource == "hp" }?.instant
+                                ?: if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
+                            val mpHealPerItem = timedRecovery?.takeIf { it.resource == "mp" }?.instant
+                                ?: if (itemSn > 0) ItemRecoveryCatalog.mpHeal(context, itemSn) else 0
                             val restoresFullHp = itemSn > 0 && ItemEffectCatalog.restoresFullHp(context, itemSn)
                             val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
                             val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
