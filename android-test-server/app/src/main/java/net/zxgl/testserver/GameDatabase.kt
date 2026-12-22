@@ -108,6 +108,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val currencyBalance: Long
     )
     data class RoleProgress(val level: Int, val xp: Float, val hp: Float, val mp: Float)
+    data class FashionActivationResult(val fashionSn: Int, val activeFashionSuits: List<Int>, val inventoryChanges: List<InventoryChange>)
 
     data class InventoryItem(
         val itemId: Long, val itemSn: Int, val count: Int,
@@ -2143,6 +2144,70 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             )
             db.setTransactionSuccessful()
             return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Atomically consumes the selected original-client fashion material and persists the unlocked suit. */
+    internal fun activateFashion(roleId: Long, fashionSn: Int, cost: FashionSuitCatalog.Cost): FashionActivationResult? {
+        if (roleId <= 0L || fashionSn <= 0 || cost.itemSn <= 0 || cost.count <= 0) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val rawState = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id=? AND data_key='fashion_state' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val state = if (rawState.isNullOrBlank()) JSONObject() else JSONObject(rawState)
+            val active = state.optJSONArray("ActiveFashionSuit") ?: JSONArray()
+            val unlocked = (0 until active.length()).map { active.optInt(it) }.toMutableSet()
+            if (fashionSn in unlocked) return null
+
+            val rows = mutableListOf<InventoryItem>()
+            db.rawQuery(
+                "SELECT item_id,item_sn,item_count,bag_type,page_id,quality FROM role_inventory WHERE role_id=? AND item_sn=? ORDER BY item_id",
+                arrayOf(roleId.toString(), cost.itemSn.toString())
+            ).use { cursor ->
+                while (cursor.moveToNext()) rows += InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            }
+            if (rows.sumOf { it.count.toLong() } < cost.count.toLong()) return null
+
+            var remaining = cost.count
+            val changes = mutableListOf<InventoryChange>()
+            for (item in rows) {
+                if (remaining <= 0) break
+                val consumed = minOf(remaining, item.count)
+                val next = item.count - consumed
+                if (next == 0) {
+                    db.delete("role_inventory", "role_id=? AND item_id=?",
+                        arrayOf(roleId.toString(), item.itemId.toString()))
+                } else {
+                    db.update("role_inventory", ContentValues().apply {
+                        put("item_count", next)
+                        put("updated_at", System.currentTimeMillis())
+                    }, "role_id=? AND item_id=?", arrayOf(roleId.toString(), item.itemId.toString()))
+                }
+                changes += InventoryChange(item.copy(count=next), false, next == 0)
+                remaining -= consumed
+            }
+            unlocked += fashionSn
+            val nextActive = JSONArray()
+            unlocked.sorted().forEach { nextActive.put(it) }
+            state.put("ActiveFashionSuit", nextActive)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "fashion_state")
+                put("value", state.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return FashionActivationResult(fashionSn, unlocked.sorted(), changes)
+        } catch (_: Exception) {
+            return null
         } finally {
             db.endTransaction()
         }
