@@ -1537,17 +1537,22 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleProfession=${role.profession} equipmentProfession=${def.profession} reason=profession_restriction")
                                     return@forEach
                                 }
-                                // Configuration determines the legal slot. If the client also supplies
-                                // a slot, require it to agree rather than silently equipping elsewhere.
+                                // conf_Equipment.pos is the equipment TYPE (1..6), while
+                                // CS_PutOnEquipment field 2 carries the client slot ID (11..62).
+                                // Resolve through conf_EquipmentPos and persist the client slot ID.
                                 val requestedSlot = entry.requestedSlot ?: 0
-                                if (def.pos > 0 && requestedSlot > 0 && requestedSlot != def.pos) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemId=${itemId} itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlot} reason=slot_mismatch")
-                                    return@forEach
-                                }
-                                val slotId = if (def.pos > 0) def.pos else requestedSlot
-                                if (slotId <= 0) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${entry.requestedSlot} reason=invalid_slot")
-                                    return@forEach
+                                val slotId = if (requestedSlot > 0) {
+                                    val mappedType = EquipmentPositionCatalog.equipmentType(context, requestedSlot)
+                                    if (mappedType == null || mappedType != def.pos) {
+                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredType=${def.pos} requestedSlot=$requestedSlot mappedType=$mappedType reason=slot_type_mismatch")
+                                        return@forEach
+                                    }
+                                    requestedSlot
+                                } else {
+                                    EquipmentPositionCatalog.clientSlotForType(context, def.pos) ?: run {
+                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredType=${def.pos} reason=slot_required_or_mapping_missing")
+                                        return@forEach
+                                    }
                                 }
                                 val before = database.listEquipment(roleId).firstOrNull { it.slotId == slotId }
                                 val after = database.equipInventoryItem(roleId, itemId, bagItem.itemSn, slotId)
