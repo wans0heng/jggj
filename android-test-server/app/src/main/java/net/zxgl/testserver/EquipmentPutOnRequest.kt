@@ -15,6 +15,7 @@ internal object EquipmentPutOnRequest {
         if (itemIds.isEmpty() || itemIds.size > 32) return null
         if (itemIds.any { it <= 0L } || itemIds.distinct().size != itemIds.size) return null
         if (requestedSlots.isNotEmpty() && requestedSlots.size != itemIds.size) return null
+        if (requestedSlots.any { it <= 0 } || requestedSlots.distinct().size != requestedSlots.size) return null
         return itemIds.mapIndexed { index, itemId ->
             EquipmentPutOnRequestEntry(itemId, requestedSlots.getOrNull(index))
         }
