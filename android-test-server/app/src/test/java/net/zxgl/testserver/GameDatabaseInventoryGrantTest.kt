@@ -121,6 +121,19 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(2, database.getRoleProgress(role)!!.level)
     }
 
+    @Test fun roleOneCleanupPreservesUntrackedBagItemsButRemovesEquippedItems() {
+        val role = createRole("role-one-preserve-legitimate-bag")
+        assertEquals(1L, role)
+        val equipped = database.addInventoryItem(role, 10000001, 1, 0, 1, bagType = 1)!!.item
+        val warehouse = database.addInventoryItem(role, 10000001, 1, 0, 1, bagType = 2)!!.item
+        assertNotNull(database.equipInventoryItem(role, equipped.itemId, equipped.itemSn, 1))
+
+        val result = database.removeRoleOneTestFixtures(role)
+        assertTrue(result.second)
+        assertTrue(database.listEquipment(role).isEmpty())
+        assertEquals(listOf(warehouse.itemId), database.listInventory(role).map { it.itemId })
+    }
+
     @Test fun equipmentSnapshotRejectsDuplicateItemIdentityEvenAcrossDifferentSlots() {
         val role = createRole("duplicate-equipment-identity")
         val item = GameDatabase.EquippedItem(9001L, role, 1, 302001, 4, 0)
