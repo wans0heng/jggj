@@ -79,6 +79,23 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(500_000_000L, database.getCurrency(role, 1101))
     }
 
+    @Test fun roleOneEquipmentTestKitIsGrantedAndRepairedDuringLoginBootstrap() {
+        val role = createRole("role-one-equipment-kit")
+        assertEquals(1L, role)
+        database.ensureEquipmentRestrictionTestKit(role)
+        val expected = listOf(10000001, 21030111, 22030111, 21030231, 21030251, 3000006, 3000000)
+        assertEquals(expected.toSet(), database.listInventory(role).map { it.itemSn }.toSet())
+        assertTrue(database.listInventory(role).all { it.bagType == 1 && it.pageId == 0 && it.count == 1 })
+
+        // Login repair is idempotent and restores only missing test fixtures.
+        database.ensureEquipmentRestrictionTestKit(role)
+        assertEquals(expected.size, database.listInventory(role).size)
+        database.writableDatabase.delete("role_inventory", "role_id = ? AND item_sn = ?",
+            arrayOf(role.toString(), "10000001"))
+        database.ensureEquipmentRestrictionTestKit(role)
+        assertEquals(1, database.listInventory(role).count { it.itemSn == 10000001 })
+    }
+
     @Test fun equipmentSnapshotRejectsDuplicateItemIdentityEvenAcrossDifferentSlots() {
         val role = createRole("duplicate-equipment-identity")
         val item = GameDatabase.EquippedItem(9001L, role, 1, 302001, 4, 0)
