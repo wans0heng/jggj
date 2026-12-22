@@ -94,8 +94,7 @@ jobs:
                           if typ=="table" and ("scene" in name.lower() or "transfer" in (sql or "").lower()):
                               cols=[r[1] for r in db.execute(f'pragma table_info("{name}")')]
                               report.append(f"SQLITE_COLUMNS {name}: {cols}")
-                              for row in db.execute(f'select * from "{name}" limit 1000'):
-                                  report.append(f"SQLITE_ROW {name}: {row}")
+                              report.append(f"SQLITE_ROW_SAMPLE_SUPPRESSED {name}: full table exported below")
                       db.close()
                   except Exception as e:
                       report.append(f"SQLITE_READ_ERROR {path}: {type(e).__name__}: {e}")
@@ -110,6 +109,11 @@ jobs:
               try:
                   with open(path,"rb") as f: is_db=f.read(16).startswith(b"SQLite format 3")
                   if not is_db: continue
+                  raw_db_out=f"output/original-client-db/{os.path.basename(path)}.sqlite"
+                  import shutil
+                  shutil.copyfile(path,raw_db_out)
+                  raw_db_sha=hashlib.sha256(open(raw_db_out,"rb").read()).hexdigest()
+                  report.append(f"RAW_SQLITE_COPY {raw_db_out} sha256={raw_db_sha}")
                   db=sqlite3.connect(f"file:{path}?mode=ro",uri=True)
                   db.row_factory=sqlite3.Row
                   dbname=os.path.basename(path)
@@ -124,7 +128,9 @@ jobs:
                           w=csv.writer(fp)
                           w.writerow(cols)
                           cur=db.execute('SELECT * FROM "'+name.replace('"','""')+'"')
-                          for row in cur: w.writerow([v.decode("utf-8","replace") if isinstance(v,bytes) else v for v in row])
+                          import base64
+                          for row in cur:
+                              w.writerow(["base64:"+base64.b64encode(v).decode("ascii") if isinstance(v,bytes) else v for v in row])
                       digest=hashlib.sha256(open(out,"rb").read()).hexdigest()
                       manifest.append({"database_asset":dbname,"table":name,"rows":count,"columns":len(cols),"column_names":cols,"csv":out,"sha256":digest,"create_sql":t["sql"]})
                   db.close()
@@ -148,6 +154,8 @@ jobs:
           path: |
             output/asset-report.txt
             output/scene-database-report.txt
-            output/textassets/\n            output/original-client-db/
+            output/textassets/
+            output/original-client-db/
+          if-no-files-found: error
           retention-days: 7
 
