@@ -3252,9 +3252,13 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "拒绝 CSQuerySceneSubLine：当前 TCP 会话尚未成功登录角色")
                             } else {
                                 val requestedSceneSn = Proto.readVarintField(payload, 1) ?: currentSceneSn.toLong()
-                                val page = (Proto.readVarintField(payload, 2) ?: 0L).toInt().coerceAtLeast(0)
-                                val pageSize = (Proto.readVarintField(payload, 3) ?: 10L).toInt().coerceIn(1, 50)
-                                if (requestedSceneSn.toInt() == currentSceneSn) {
+                                val page = SubLineRequestPolicy.page(
+                                    Proto.readVarintField(payload, 2) ?: 0L
+                                )
+                                val pageSize = SubLineRequestPolicy.pageSize(
+                                    Proto.readVarintField(payload, 3) ?: 10L
+                                )
+                                if (SubLineRequestPolicy.matchesActiveScene(requestedSceneSn, currentSceneSn)) {
                                     val response = scQuerySceneSubLine(currentSceneSn, page, pageSize)
                                     ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page pageSize=$pageSize lines=1")
                                     send(output, SC_QUERY_SCENE_SUB_LINE, response)
