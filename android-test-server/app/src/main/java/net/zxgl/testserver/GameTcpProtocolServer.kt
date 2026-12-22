@@ -5003,12 +5003,12 @@ class GameTcpProtocolServer(
         // hardcoded attack=15 ignored the role's actual level-145 attack (671 for character 1).
         val characterSn = roleId?.let { database.findRoleById(it)?.characterSn } ?: 1
         val levelBase = LevelAttributeCatalog.attributes(context, level, characterSn)
-        val hp = levelBase[10] ?: (150f + maxOf(0, level - 1) * 30f)
-        val mp = levelBase[710] ?: 120f
-        val attack = levelBase[70] ?: 15f
-        val defense = levelBase[90] ?: 5f
-        val hit = levelBase[110] ?: 120f
-        val dodge = levelBase[120] ?: 75f
+        val hp = levelBase[10]?.takeIf { it > 0f } ?: (150f + maxOf(0, level - 1) * 30f)
+        val mp = levelBase[710]?.takeIf { it > 0f } ?: 120f
+        val attack = levelBase[70]?.takeIf { it > 0f } ?: 15f
+        val defense = levelBase[90]?.takeIf { it > 0f } ?: 5f
+        val hit = levelBase[110]?.takeIf { it > 0f } ?: 120f
+        val dodge = levelBase[120]?.takeIf { it > 0f } ?: 75f
         val base = listOf(
             10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to attack, 90 to defense,
             110 to hit, 120 to dodge, 130 to 0f, 140 to 0f,
