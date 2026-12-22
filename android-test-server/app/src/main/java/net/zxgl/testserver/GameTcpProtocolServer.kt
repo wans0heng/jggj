@@ -4943,7 +4943,9 @@ class GameTcpProtocolServer(
                 val equipped = slots[slotId]
                 bytes(1, Proto.message {
                     int32(1, slotId)
-                    int32(2, if (equipped != null) 1 else 0)
+                    // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1)
+                    // when slotSettingType=0. Missing value 2 tints the equipped icon red.
+                    int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
                     if (equipped != null) {
                         int64(3, equipped.itemId)
                         int32(4, equipped.itemSn)
@@ -4954,6 +4956,10 @@ class GameTcpProtocolServer(
                 })
             }
         }
+    }
+
+    private companion object {
+        const val EQUIP_STATE_EFFICACY_VALID = 1 shl 1
     }
 
     /** SCEquipComm(37421) wraps the same DEquipCommon payload used by 37401. */
