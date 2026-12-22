@@ -44,9 +44,12 @@ class EquipmentCatalogTest {
         }
     }
     @Test fun rejectsDuplicateEquipmentSnInsteadOfOverwritingEarlierResourceRow() {
-        val text = "# sn\tname\tpos\tuseLevel\tprofession\tquality\tsex\ttier\\n" +
-            "1001\tfirst\t2\t10\t1\t3\t0\t1\\n" +
-            "1001\tsecond\t3\t10\t1\t3\t0\t1\\n"
+        val text = "# sn\tname\tpos\tuseLevel\tprofession\tquality\tsex\ttier
+" +
+            "1001\tfirst\t2\t10\t1\t3\t0\t1
+" +
+            "1001\tsecond\t3\t10\t1\t3\t0\t1
+"
         try {
             EquipmentCatalog.parseSourceEquipmentConfig(text)
             throw AssertionError("Expected duplicate equipment SN to be rejected")
@@ -56,8 +59,10 @@ class EquipmentCatalogTest {
     }
 
     @Test fun rejectsMalformedOrNonFiniteAttributeValues() {
-        val malformed = "# sn\tname\tpos\tuseLevel\tprofession\tquality\tsex\ttier\tbaseAttr\tbaseAttrSectionMin\tbaseAttrSectionMax\\n" +
-            "1001\tbroken\t2\t10\t1\t3\t0\t1\t[131,141]\t[10,x]\t[10,20]\\n"
+        val malformed = "# sn\tname\tpos\tuseLevel\tprofession\tquality\tsex\ttier\tbaseAttr\tbaseAttrSectionMin\tbaseAttrSectionMax
+" +
+            "1001\tbroken\t2\t10\t1\t3\t0\t1\t[131,141]\t[10,x]\t[10,20]
+"
         val nonFinite = malformed.replace("[10,x]", "[10,NaN]")
         for (text in listOf(malformed, nonFinite)) {
             try {
