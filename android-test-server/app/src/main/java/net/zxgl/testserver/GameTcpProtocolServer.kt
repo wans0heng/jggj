@@ -3025,10 +3025,26 @@ class GameTcpProtocolServer(
                                 val refreshedAttributes = scQueryAttributes(currentLevel, roleId)
                                 send(output, SC_QUERY_ATTRIBUTES, refreshedAttributes)
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                // Attribute refresh can make the client recalculate its HP bar.
+                                // Recompute the new maximum, but preserve the authoritative current HP:
+                                // wearing a title must never act as a full heal.
+                                val titleHpSnapshot = synchronized(stateLock) {
+                                    maxHp = roleMaxHp(currentLevel, roleId)
+                                    maxMp = roleMaxMp(roleId)
+                                    if (currentHp > maxHp) currentHp = maxHp
+                                    publishPeerState(roleId)
+                                    currentHp
+                                }
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, 2)
+                                    float32(4, titleHpSnapshot)
+                                    int64(5, roleId)
+                                })
                                 ServerLog.add(
                                     context,
                                     "称号道具使用成功并自动穿戴：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
-                                        "consumed=1 persisted=true wearing=true magic=true syncSent=31421,31425,31436"
+                                        "consumed=1 persisted=true wearing=true magic=true currentHp=$titleHpSnapshot maxHp=$maxHp hpPreserved=true"
                                 )
                             } else if (auraResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1))
