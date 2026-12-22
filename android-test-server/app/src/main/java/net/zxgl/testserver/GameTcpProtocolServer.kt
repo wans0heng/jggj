@@ -257,7 +257,9 @@ class GameTcpProtocolServer(
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
         private const val SC_UPDATE_HP = 61306
         private const val SC_UPDATE_MANA = 61308
-        private const val SC_UNLOCK_TITLE = 31421
+        // Packet-level traces are noisy; enable only when diagnosing raw protocol traffic.
+    private val PROTOCOL_PACKET_TRACE: Boolean = System.getenv("ZX_PACKET_TRACE") == "1"
+    private const val SC_UNLOCK_TITLE = 31421
         private const val SC_WEAR_TITLE = 31425
         private const val SC_MAGIC_TITLE = 31436
         private const val SC_REVIVE = 61322
@@ -1044,7 +1046,9 @@ class GameTcpProtocolServer(
                     val header = readExact(input, 4)
                     val messageId = uint32(header, 0).toInt()
                     val payload = readExact(input, (frameLength - HEADER_SIZE).toInt())
-                    ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
+                    if (PROTOCOL_PACKET_TRACE) {
+                        ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
+                    }
                     val partyRoleId = activeRoleId
                     if (partyRoleId != null && isPartyMessage(messageId)) {
                         handlePartyMessage(messageId, payload, partyRoleId, output)
@@ -3526,9 +3530,11 @@ class GameTcpProtocolServer(
                         }
                         else -> {
                             // Source-faithful ProtocolMap fallback: only mapped client requests get a reply.
-                            val payloadHex = payload.take(32).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
-                            val truncated = if (payload.size > 32) "..." else ""
-                            ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId payload=${payload.size} bytes hex=$payloadHex$truncated")
+                            if (PROTOCOL_PACKET_TRACE) {
+                                val payloadHex = payload.take(32).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                                val truncated = if (payload.size > 32) "..." else ""
+                                ServerLog.add(context, "暂未实现客户端消息 msgId=$messageId payload=${payload.size} bytes hex=$payloadHex$truncated")
+                            }
                             ProtocolReplyMap.reply(context, messageId, payload)?.let { reply ->
                                 send(output, reply.scId, reply.body)
                             }
@@ -4456,7 +4462,9 @@ class GameTcpProtocolServer(
             output.write(payload)
             output.flush()
         }
-        ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
+        if (PROTOCOL_PACKET_TRACE) {
+            ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
+        }
     }
 
     private fun scLogin(): ByteArray = Proto.message {
