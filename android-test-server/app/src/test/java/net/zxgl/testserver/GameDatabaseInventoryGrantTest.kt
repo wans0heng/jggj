@@ -118,6 +118,20 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(listOf(344), database.getActiveAuras(role, 2_003_000L).map { it.auraSn })
     }
 
+    @Test fun attackAndDefenseAuraGroupsCanBeActiveTogether() {
+        val role = createRole("aura-independent-groups")
+        val attack = AuraConsumableCatalog.get(context, 203534)!!
+        val defense = AuraConsumableCatalog.get(context, 203535)!!
+        val attackItem = database.addInventoryItems(role, attack.itemSn, 1, 0, 99)!!
+        val defenseItem = database.addInventoryItems(role, defense.itemSn, 1, 0, 99)!!
+
+        assertNotNull(database.consumeInventoryItemAndActivateAura(role, attackItem.item.itemId, attack, 4_000_000L))
+        assertNotNull(database.consumeInventoryItemAndActivateAura(role, defenseItem.item.itemId, defense, 4_001_000L))
+        assertEquals(setOf(423, 424), database.getActiveAuras(role, 4_002_000L).map { it.auraSn }.toSet())
+        assertEquals(0, itemCount(role, 203534))
+        assertEquals(0, itemCount(role, 203535))
+    }
+
     @Test fun auraExpiryIsRemovedOnReadAndMissingItemNeverCreatesAura() {
         val role = createRole("aura-expiry")
         val rule = AuraConsumableCatalog.get(context, 203535)!!
