@@ -118,7 +118,7 @@ jobs:
 
       - name: Inspect all Unity runtime bundles statically
         if: ${{ true }} # Re-enabled: inspect original APK Unity bundles for ClientPatch.bytes and transfer popup strings.
-        continue-on-error: true
+        continue-on-error: false
         timeout-minutes: 60
         run: |
           set -e
@@ -129,10 +129,10 @@ jobs:
           candidates=[n for n in apk.namelist() if n.startswith("assets/") and n.lower().endswith(".bundle")]
           priority=("patch","hotupdate","hot_update","config","localiz","language","lang","text","script","code","data")
           candidates=sorted(candidates, key=lambda n: (0 if any(k in n.lower() for k in priority) else 1, -apk.getinfo(n).file_size,n))
-          lines=["# Static inspection of all Unity runtime bundles","","- Scope: every assets/*.bundle entry in the original APK, capped at 250 largest entries.",
+          lines=["# Static inspection of all Unity runtime bundles","","- Scope: every assets/*.bundle entry in the original APK; no bundle-count cap.",
                  "- Method: UnityPy serialized-object metadata and raw TextAsset bytes only; no embedded code is executed.",
                  f"- Bundle entries found: {len(candidates)}",""]
-          marker=re.compile(rb"ClientPatch|副本内不能传送|传送符不足|CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID",re.I)
+          marker=re.compile(("ClientPatch|副本内不能传送|传送符不足|CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID").encode("utf-8"),re.I)
           totals=collections.Counter()
           saved=[]
           for idx,name in enumerate(candidates):
