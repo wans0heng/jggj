@@ -3754,8 +3754,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         // Keep values within the signed 32-bit client range and restrict this to role_id=1.
         if (roleId == 1L) {
             val testCurrenciesByType = linkedMapOf(
-                1103 to Int.MAX_VALUE.toLong(), // copper
-                1101 to Int.MAX_VALUE.toLong()  // silver
+                1103 to 500_000_000L, // copper
+                1101 to 500_000_000L  // silver
             )
             testCurrenciesByType.forEach { (currencyType, amount) ->
                 setCurrency(roleId, currencyType, amount)
