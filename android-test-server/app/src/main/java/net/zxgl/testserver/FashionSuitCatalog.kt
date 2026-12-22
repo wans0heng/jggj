@@ -54,9 +54,9 @@ internal object FashionSuitCatalog {
             60 -> 36
             else -> return emptyList()
         }
-        val base = if (suffix in 55..59) (familyKey + 10) * 100_000 else ordinaryBase
+        val base = if (suffix in 55..59) (familyKey / 10 + 100) * 100_000 else ordinaryBase
         val first = base + mapped * 10 + 1
-        return if (suffix == 3) listOf(first, first + 1, first + 4) else listOf(first, first + 1)
+        return if (suffix == 3 && familyKey <= 110) listOf(first, first + 1, first + 4) else listOf(first, first + 1)
     }
 
     /** The client sends only the selected material SN; resolve it to exactly one configured cost. */
