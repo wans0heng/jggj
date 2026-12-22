@@ -55,3 +55,5 @@ jobs:
           name: original-client-runtime-config-assets
           path: output/*
           retention-days: 7
+
+# Re-run extraction to inspect the exact client scene database and patch assets.
