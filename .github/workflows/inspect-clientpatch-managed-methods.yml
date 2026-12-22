@@ -27,7 +27,7 @@ jobs:
             -o work/source.zip \
             "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           python3 - <<'PY'
-          import zipfile, UnityPy, hashlib, sys\nsys.stdout.reconfigure(errors="backslashreplace")
+          import zipfile, UnityPy, hashlib
           with zipfile.ZipFile("work/source.zip") as z:
               apkinfo=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
               with z.open(apkinfo) as src, open("work/client.apk","wb") as dst:
