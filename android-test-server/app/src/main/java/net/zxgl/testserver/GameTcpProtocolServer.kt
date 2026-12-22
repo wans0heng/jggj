@@ -4839,6 +4839,9 @@ class GameTcpProtocolServer(
         val slotIds = (slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
         if (slotIds.isEmpty()) slotIds.add(0)
         return Proto.message {
+            // DEquipCommon.curEquipSlot: 0=Main. The server currently persists one
+            // equipment set, so both online 37401 and login 37421 use the Main set.
+            int32(2, 0)
             slotIds.forEach { slotId ->
                 val equipped = slots[slotId]
                 bytes(1, Proto.message {
@@ -4849,6 +4852,9 @@ class GameTcpProtocolServer(
                         int32(4, equipped.itemSn)
                         int32(5, equipped.refineLevel)
                     }
+                    // DEquipSlotInfo.slotSettingType (field 6) is explicitly zero
+                    // for the default equipment slots in the client model template.
+                    int32(6, 0)
                 })
             }
         }
