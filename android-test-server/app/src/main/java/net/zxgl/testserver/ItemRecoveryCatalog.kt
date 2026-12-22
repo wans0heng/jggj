@@ -80,6 +80,24 @@ object ItemRecoveryCatalog {
         if (row.recoverKey > 0 && row.recoverValue > 0L) sn to row.recoverValue else null
     }.toMap()
 
+    /** Decoded original-client useEffect array, preserving its individual string elements. */
+    fun useEffects(context: Context, itemSn: Int): List<String> {
+        val row = loadConfigs(context)[itemSn] ?: return emptyList()
+        // Re-read the compact effect map from the source SQLite row through the same strict decoder.
+        val effects = linkedMapOf<Int, List<String>>()
+        OriginalClientConfigCatalog.query(context, "conf_Item", arrayOf("sn", "useEffect")).use { cursor ->
+            val snCol = cursor.getColumnIndexOrThrow("sn")
+            val effectCol = cursor.getColumnIndexOrThrow("useEffect")
+            while (cursor.moveToNext()) {
+                if (cursor.getInt(snCol) == itemSn) {
+                    effects[itemSn] = decodeStringArray(cursor.getBlob(effectCol))
+                    break
+                }
+            }
+        }
+        return effects[itemSn].orEmpty()
+    }
+
     fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
 
     fun mpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.mpHeal ?: 0
