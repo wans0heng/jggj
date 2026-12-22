@@ -124,6 +124,7 @@ class GameDatabaseMagicWeaponEnergyTest {
 
     @Test fun magicWeaponGatherExpConsumesAllSourceMaterialsAndPersistsAcrossReconnect() {
         val roleId = createRole()
+        database.updateRoleLevel(roleId, 145)
         val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
         assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
         val small = database.addInventoryItem(roleId, 203659, 2, 0, 99)!!.item
