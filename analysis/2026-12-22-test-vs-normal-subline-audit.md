@@ -100,3 +100,10 @@ A second review of the supplied archive found that `TransferType.SWITCH_LINE_TRA
 `DSwitchSceneParam` has `sceneSn` field 1, `sceneId` field 2, `lineNum` field 3, and `switchType` field 4, but it is nested in `CSHostingServerTransfer` message 60058. This is not proof that ordinary client line selection sends 60058.
 
 Accordingly, the previous implementation that treated `CSTransfer` type 4 `TargetList[0]` as a line number and returned a synthetic successful 60001 has been removed. Type 4 is no longer acknowledged as a successful line switch until the actual client request layout is established. This correction avoids falsely claiming that line switching works. The 60043/60044 and 60099/60100 single-line listing/load response remains, while true multi-line runtime isolation is still pending.
+
+
+## Line-scoped monster runtime foundation (2026-12-22)
+
+The Kotlin `SceneMonsterRuntime` key and indexes are now partitioned by `(sceneSn, lineNum, spawnSn)`. HP, death, respawn deadlines, AI state, scene snapshots, dead-spawn indexes, and respawn-sweep claims therefore have separate storage scopes for different ordinary lines, even when scene and spawn identifiers are identical. Existing call sites still use the default `lineNum=1`; no second ordinary line is advertised or activated yet. The new unit tests exercise independent HP/state and respawn-sweep windows for line 1 versus line 2. This is a runtime foundation only: online peer visibility, per-line spawn subscriptions, drop ownership/storage, and a verified client line-switch request remain to be wired before multiple lines can safely run.
+
+Validation note: workflow run `50964624997` was built from earlier commit `0c9eccddf47c0606e9efc6a51c752e1a2a81d43b`, before the correction that removed the unsupported type-4 payload assumption and before the line-scoped runtime commits. It failed during `compileDebugKotlin`; its result does not validate the current branch head. The current line-scope changes have not yet received a successful CI result.
