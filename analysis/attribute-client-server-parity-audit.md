@@ -91,6 +91,69 @@ cross-check of keys present in `conf_Equipment.baseAttr`, not proof that every
 random-affix key in `conf_EquipmentAttribute` has equivalent semantics; random affixes
 remain subject to their own source-ID audit.
 
+
+### Random equipment affix: original client SQLite and runtime contract
+
+The original client decompile confirms the random-affix data is not a list of direct
+EProp values. `ItemMod.GetSuperBaseAttrs` uses each `DIntKeyIntValue.Key` as an
+index into the selected `conf_EquipmentAttribute.AttributeID` array, then uses
+`Value` as a tier index (0..4) to select `AttributeValue1..AttributeValue5`.
+The selected AttributeID is the source attribute key; its meaning must then be
+resolved through `conf_Attribute.valueId` or `percentId`.
+
+The original client SQLite contains 72 `conf_EquipmentAttribute` rows and 17
+distinct AttributeID values. The keys actually present are:
+
+| Source AttributeID | conf_Attribute row | Meaning |
+|---:|---|---|
+| 11 | sn=10, valueId=11 | HP fixed |
+| 12 | sn=10, percentId=12 | HP percentage |
+| 71 | sn=70, valueId=71 | Attack fixed |
+| 72 | sn=70, percentId=72 | Attack percentage |
+| 91 | sn=90, valueId=91 | Defense fixed |
+| 92 | sn=90, percentId=92 | Defense percentage |
+| 111 | sn=110, valueId=111 | Hit fixed |
+| 121 | sn=120, valueId=121 | Dodge fixed |
+| 741 | sn=740, valueId=741 | Wugong attack fixed |
+| 742 | sn=740, percentId=742 | Wugong attack percentage |
+| 751 | sn=750, valueId=751 | Wugong defense fixed |
+| 752 | sn=750, percentId=752 | Wugong defense percentage |
+| 761 | sn=760, valueId=761 | Injury relief fixed |
+| 771 | sn=770, valueId=771 | Damage addition fixed |
+| 781 | sn=780, valueId=781 | Qigong grade fixed |
+| 1162 | sn=1160, percentId=1162 | Wugong hit percentage |
+| 1172 | sn=1170, percentId=1172 | Wugong dodge percentage |
+
+Client random-affix message contract:
+- CSQueryResettingEquipmentRandomAttr 37426 has no fields.
+- SCQueryResettingEquipmentRandomAttr 37427: field 1 itemId (int64), field 2 repeated DIntKeyIntValue.
+- CSEquipmentRandomAttrInit 37428: field 1 itemId (int64).
+- CSEquipmentRandomAttrReset 37429: field 1 itemId (int64).
+- SCEquipmentRandomAttrReset 37430: field 1 itemId, field 2 result, field 3 repeated DIntKeyIntValue.
+- CSEquipmentRandomAttrConfirm 37431: field 1 itemId, field 2 save (bool).
+- SCEquipmentRandomAttrConfirm 37432: field 1 itemId, field 2 result.
+
+Client enables random affixes only when equipment level meets
+`EQUIPMENTATTRIBUTE_TIGGER_LEVEL` and quality >= 7. The selected set is chosen by
+equipment position and quality; the attribute row is chosen by equipment level
+range. The client panel translates tier index into the configured
+`AttributeValue1..AttributeValue5` amount. This is distinct from the key's
+fixed/percentage semantic.
+
+**Server parity gap:** the current `EquipmentAttributeCatalog.bonusFromLedger`
+projects only the fixed `valueId` map. It intentionally drops the seven
+percentage source keys above. It also treats ledger keys as already-resolved source
+IDs; this must be checked against the server's persisted `Keys` representation
+before enabling percent effects. Do not simply map percentage IDs to EProp and add
+them as flat numbers. Their effective base-stat formula/scale and order relative to
+title percentage and Aura modifiers still need to be traced from original client
+runtime. Until that is verified, these percent affixes must remain excluded from
+combat stats rather than being misapplied.
+
+The random-affix tier generation/commit lifecycle must additionally retain the
+client's position/quality/level selection and the pending-vs-confirmed distinction.
+CI/unit tests do not substitute for the client runtime comparison.
+
 ### Blood refine source facts verified (original client SQLite / decompiled client)
 
 - Request CSBloodRefine is message 39205: field 1 itemId (int64), field 2 bagType enum, field 3 costItemSn (int32). The client selects BAG_TYPE or EQUIPMENT_TYPE based on whether the treasure is worn.
