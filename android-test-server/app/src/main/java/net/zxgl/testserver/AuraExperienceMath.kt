@@ -11,7 +11,7 @@ internal object AuraExperienceMath {
         if (baseExperience <= 0 || active.isEmpty()) return baseExperience.coerceAtLeast(0)
         val bonus = active.asSequence()
             .filter { it.effectAttribute1 == EXPERIENCE_BONUS_ATTRIBUTE }
-            .sumOf { it.effectValue1.toFloat() }
+            .fold(0f) { total, rule -> total + rule.effectValue1.toFloat() }
         return ExperienceBonusMath.apply(baseExperience, bonus)
     }
 }
