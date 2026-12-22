@@ -12,7 +12,7 @@ import java.security.MessageDigest
  */
 internal object OriginalClientConfigCatalog {
     private const val ASSET = "data/original-client-config.sqlite"
-    private const val EXPECTED_SHA256 = "beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092"
+    private const val EXPECTED_SHA256 = "beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092"
     private const val DB_NAME = "original-client-config.sqlite"
 
     @Volatile private var cached: SQLiteDatabase? = null
