@@ -1479,44 +1479,6 @@ class GameTcpProtocolServer(
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), lineId = currentLineId, teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
-                                // FashionMod does not issue CSGetFashionInfo (35501) on this
-                                // client's login path. Push the authoritative snapshot proactively.
-                                runCatching {
-                                    val fashionState = JSONObject(database.loadRoleData(role.id, "fashion_state") ?: "{}")
-                                    val activeSuitArray = fashionState.optJSONArray("ActiveFashionSuit") ?: JSONArray()
-                                    val activeSuitSns = (0 until activeSuitArray.length())
-                                        .map { activeSuitArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
-                                    val activeDataArray = fashionState.optJSONArray("ActiveFashionData") ?: JSONArray()
-                                    val activeDataSns = (0 until activeDataArray.length())
-                                        .map { activeDataArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
-                                    val wornArray = fashionState.optJSONArray("WornFashion") ?: JSONArray()
-                                    val wornSns = (0 until wornArray.length())
-                                        .map { wornArray.optInt(it) }.filter { it > 0 }.toSet()
-                                    val fashionInfo = Proto.message { activeSuitSns.forEach { int32(5, it) } }
-                                    val fashionSnapshot = Proto.message {
-                                        bytes(1, fashionInfo)
-                                        activeSuitSns.forEach { suitSn ->
-                                            FashionSuitCatalog.suitParts(suitSn).forEach { partSn ->
-                                                bytes(2, scActivatedFashion(partSn, partSn in wornSns))
-                                            }
-                                        }
-                                        activeDataSns.forEach { itemSn ->
-                                            FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn ->
-                                                bytes(2, scActivatedFashion(exteriorSn, exteriorSn in wornSns))
-                                            }
-                                        }
-                                        bool(4, true)
-                                    }
-                                    send(output, 35502, fashionSnapshot)
-                                    ServerLog.add(
-                                        context,
-                                        "登录时装主动同步：roleId=${role.id} suits=${activeSuitSns.size} " +
-                                            "single=${activeDataSns.size} worn=${wornSns.size} " +
-                                            "wornSns=${wornSns.sorted()} msgId=35502 sent=true"
-                                    )
-                                }.onFailure { error ->
-                                    ServerLog.add(context, "登录时装主动同步失败：roleId=${role.id} error=${error.message}")
-                                }
                                 // 30210 already carries persisted WearTitleSn/MagicTitleSn.
                                 // Do not replay 31425 during login: the client treats it as a
                                 // live wear action and shows the "穿戴成功" toast again.
@@ -2002,26 +1964,49 @@ class GameTcpProtocolServer(
                             val suitCost=if(singleEntry==null) FashionSuitCatalog.selectedCost(fashionSn,activeItemSn) else null
                             val suitResult=if(suitCost!=null) database.activateFashion(roleId,fashionSn,suitCost) else null
                             val success=singleResult!=null || suitResult!=null
-                            if(singleResult!=null) {
-                                singleResult.inventoryChanges.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
-                                val state=runCatching { JSONObject(database.loadRoleData(roleId,"fashion_state") ?: "{}") }.getOrDefault(JSONObject())
-                                val suits=state.optJSONArray("ActiveFashionSuit") ?: JSONArray()
-                                val info=Proto.message { for(i in 0 until suits.length()) { val sn=suits.optInt(i); if(sn>0) int32(5,sn) } }
-                                send(output,35503,Proto.message {
-                                    bytes(1,info)
-                                    bytes(2,scActivatedFashion(singleEntry!!.exteriorSn))
-                                    int32(4,1)
-                                })
-                            } else if(suitResult!=null) {
-                                suitResult.inventoryChanges.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
-                                val info=Proto.message { suitResult.activeFashionSuits.forEach { int32(5,it) } }
-                                send(output,35503,Proto.message {
-                                    bytes(1,info)
-                                    FashionSuitCatalog.suitParts(fashionSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) }
-                                    int32(4,1)
+                            if(success) {
+                                singleResult?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                                suitResult?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+
+                                // Activation changes the fashion collection, not just a wear slot.
+                                // The client refreshes its fashion list from 35502; 35503 only
+                                // updates incremental fashion data and does not invoke RefreshFationList.
+                                val state=runCatching {
+                                    JSONObject(database.loadRoleData(roleId,"fashion_state") ?: "{}")
+                                }.getOrDefault(JSONObject())
+                                val activeSuitArray=state.optJSONArray("ActiveFashionSuit") ?: JSONArray()
+                                val activeSuitSns=(0 until activeSuitArray.length())
+                                    .map { activeSuitArray.optInt(it) }.filter { it>0 }.distinct().sorted()
+                                val activeDataArray=state.optJSONArray("ActiveFashionData") ?: JSONArray()
+                                val activeDataSns=(0 until activeDataArray.length())
+                                    .map { activeDataArray.optInt(it) }.filter { it>0 }.distinct().sorted()
+                                val wornArray=state.optJSONArray("WornFashion") ?: JSONArray()
+                                val wornSns=(0 until wornArray.length())
+                                    .map { wornArray.optInt(it) }.filter { it>0 }.toSet()
+                                val fashionInfo=Proto.message {
+                                    activeSuitSns.forEach { int32(5,it) }
+                                }
+                                send(output,35502,Proto.message {
+                                    bytes(1,fashionInfo)
+                                    activeSuitSns.forEach { suitSn ->
+                                        FashionSuitCatalog.suitParts(suitSn).forEach { partSn ->
+                                            bytes(2,scActivatedFashion(partSn,partSn in wornSns))
+                                        }
+                                    }
+                                    activeDataSns.forEach { itemSn ->
+                                        FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn ->
+                                            bytes(2,scActivatedFashion(exteriorSn,exteriorSn in wornSns))
+                                        }
+                                    }
+                                    bool(4,true)
                                 })
                             }
-                            ServerLog.add(context,"激活时装：roleId=$roleId fashion=$fashionSn material=$activeItemSn kind=${if(singleEntry!=null) "single" else "suit"} success=$success")
+                            ServerLog.add(
+                                context,
+                                "激活时装：roleId=$roleId fashion=$fashionSn material=$activeItemSn " +
+                                    "kind=${if(singleEntry!=null) "single" else "suit"} success=$success " +
+                                    "sync=${if(success) "35502" else "none"}"
+                            )
                         }
                         35520 -> {
                             val roleId=activeRoleId ?: throw IllegalStateException("时装宝石镶嵌前尚未登录角色")
