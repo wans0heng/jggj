@@ -109,16 +109,16 @@ class GameDatabaseInventoryGrantTest {
         assertTrue(result.second)
         assertEquals(0, database.listInventory(role).size)
         assertTrue(database.listEquipment(role).isEmpty())
-        assertEquals(1, database.getRoleProgress(role)!!.level)
+        assertEquals(145, database.getRoleProgress(role)!!.level)
         assertEquals(0f, database.getRoleProgress(role)!!.xp)
 
         // A later legitimate item with the same SN and later level progress are preserved.
         database.addInventoryItem(role, 10000001, 1, 0, 1)
-        database.saveRoleExperience(role, 2, 100f)
+        database.saveRoleExperience(role, 146, 100f)
         val second = database.removeRoleOneTestFixtures(role)
         assertFalse(second.second)
         assertEquals(1, database.listInventory(role).size)
-        assertEquals(2, database.getRoleProgress(role)!!.level)
+        assertEquals(146, database.getRoleProgress(role)!!.level)
     }
 
     @Test fun roleOneCleanupPreservesUntrackedBagItemsButRemovesEquippedItems() {
