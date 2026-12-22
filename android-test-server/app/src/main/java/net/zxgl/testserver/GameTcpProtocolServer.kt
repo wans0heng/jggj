@@ -2892,6 +2892,22 @@ class GameTcpProtocolServer(
                                 int32(1, titleSn)
                                 bool(2, result.accepted && wear)
                             })
+                            if (result.accepted) {
+                                synchronized(stateLock) {
+                                    maxHp = roleMaxHp(currentLevel, roleId)
+                                    maxMp = roleMaxMp(roleId)
+                                    currentHp = minOf(currentHp, maxHp)
+                                    currentMp = minOf(currentMp, maxMp)
+                                }
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                send(output, SC_UPDATE_HP, Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, 2)
+                                    float32(4, currentHp)
+                                    int64(5, roleId)
+                                })
+                            }
                             ServerLog.add(
                                 context,
                                 "称号穿戴处理：roleId=$roleId titleSn=$titleSn wear=$wear " +
@@ -4840,11 +4856,21 @@ class GameTcpProtocolServer(
         )
     }
 
+    private fun roleAttributeBonuses(roleId: Long?): Map<Int, Float> {
+        if (roleId == null || roleId <= 0L) return emptyMap()
+        val merged = equipmentBonuses(roleId).toMutableMap()
+        val wornTitleSn = database.getWornTitle(roleId, System.currentTimeMillis() / 1000L)
+        TitleAttributeCatalog.bonus(context, wornTitleSn).forEach { (key, value) ->
+            merged[key] = (merged[key] ?: 0f) + value
+        }
+        return merged
+    }
+
     private fun roleMaxHp(level: Int, roleId: Long?): Float =
-        150f + maxOf(0, level - 1) * 30f + (equipmentBonuses(roleId)[10] ?: 0f)
+        150f + maxOf(0, level - 1) * 30f + (roleAttributeBonuses(roleId)[10] ?: 0f)
 
     private fun roleMaxMp(roleId: Long?): Float =
-        120f + (equipmentBonuses(roleId)[710] ?: 0f)
+        120f + (roleAttributeBonuses(roleId)[710] ?: 0f)
 
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
         // Keep base values unmodified here; merge() applies equipment bonuses exactly once.
@@ -4862,7 +4888,7 @@ class GameTcpProtocolServer(
             3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
-        val equipped = EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
+        val equipped = EquipmentAttributeCatalog.merge(base, roleAttributeBonuses(roleId))
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
         return AuraAttributeMath.apply(equipped, activeAuras)
     }
