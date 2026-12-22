@@ -1,5 +1,9 @@
 package net.zxgl.testserver
 
+import android.content.Context
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 /**
  * Source-verified projection of the original client's conf_MagicTreasureBloodRef.
  *
@@ -40,6 +44,45 @@ internal object MagicWeaponBloodRefineCatalog {
     fun get(costItemSn: Int): Rule? = rules.firstOrNull { it.costItemSn == costItemSn }
 
     fun all(): List<Rule> = rules
+
+    /**
+     * Resolves the client-side cap from conf_MagicTreasure.bloodRefAttrRateMax.
+     * The arrays are keyed by baseAttrId; never assume the nine values' position
+     * is the same as a material SN or EProp key.
+     */
+    fun maxAttributeValue(context: Context, treasureSn: Int, attributeId: Int): Float? {
+        if (treasureSn <= 0 || attributeId <= 0) return null
+        val row = OriginalClientConfigCatalog.row(
+            context, "conf_MagicTreasure", "sn=?", arrayOf(treasureSn.toString())
+        ) ?: return null
+        val ids = decodeIntArray(row["baseAttrId"] as? ByteArray) ?: return null
+        val caps = decodeFloatArray(row["bloodRefAttrRateMax"] as? ByteArray) ?: return null
+        return capFor(ids.toList(), caps.toList(), attributeId)
+    }
+
+    internal fun capFor(attributeIds: List<Int>, caps: List<Float>, attributeId: Int): Float? {
+        if (attributeIds.isEmpty() || attributeIds.size != caps.size || attributeId <= 0) return null
+        val index = attributeIds.indexOf(attributeId)
+        if (index < 0) return null
+        val cap = caps[index]
+        return cap.takeIf { it.isFinite() && it >= 0f }
+    }
+
+    private fun decodeIntArray(raw: ByteArray?): IntArray? {
+        if (raw == null || raw.size < 4 || raw.size % 4 != 0) return null
+        val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        val count = buffer.int
+        if (count < 0 || count > 64 || raw.size != 4 + count * 4) return null
+        return IntArray(count) { buffer.int }
+    }
+
+    private fun decodeFloatArray(raw: ByteArray?): FloatArray? {
+        if (raw == null || raw.size < 4 || raw.size % 4 != 0) return null
+        val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        val count = buffer.int
+        if (count < 0 || count > 64 || raw.size != 4 + count * 4) return null
+        return FloatArray(count) { buffer.float }
+    }
 
     fun isValidRuleSet(): Boolean {
         if (rules.size != 9 || rules.map { it.costItemSn }.distinct().size != rules.size) return false
