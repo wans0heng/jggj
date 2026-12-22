@@ -65,6 +65,10 @@ jobs:
           assert db.execute('SELECT COUNT(*) FROM conf_Item').fetchone()[0]==4562
           assert db.execute('SELECT COUNT(*) FROM conf_Equipment').fetchone()[0]==7147
           print("Original client SQLite integrity and row counts verified")
+          sns=(10000001,21030111,22030111,21030231,21030251,3000006,3000000)
+          for sn in sns:
+              row=db.execute("SELECT sn,pos,useLevel,profession,quality,sex FROM conf_Equipment WHERE sn=?",(sn,)).fetchone()
+              print(f"ROLE1_EQUIPMENT_FIXTURE sn={sn} metadata={row}")
           PY
 
       - name: Check protocol contract regression
