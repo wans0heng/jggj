@@ -1120,29 +1120,9 @@ class GameTcpProtocolServer(
                             } else {
                                 val transferType = (Proto.readVarintField(payload, 1) ?: 0L).toInt()
                                 val targetList = Proto.readRepeatedInt32Field(payload, 2)
-                                val requestedLineNum = MapTransferPolicy.targetLineNum(transferType, targetList)
-                                if (transferType == MapTransferPolicy.SWITCH_LINE_TRANSFER) {
-                                    if (requestedLineNum == null || !MapTransferPolicy.isRunningLine(requestedLineNum)) {
-                                        send(output, 30367, byteArrayOf())
-                                        ServerLog.add(context, "CSTransfer 换线拒绝：roleId=$roleId scene=$currentSceneSn line=$requestedLineNum；当前仅运行普通线路1，未伪造额外线路")
-                                    } else {
-                                        val role = database.findRoleById(roleId)
-                                        if (role == null) {
-                                            send(output, 30367, byteArrayOf())
-                                            ServerLog.add(context, "CSTransfer 换线失败：角色不存在 roleId=$roleId")
-                                        } else {
-                                            // EChangeSceneType.SWITCH_LINE=10. Acknowledge the only
-                                            // running line without moving the player or resetting scene state.
-                                            send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(
-                                                role, currentSceneSn, currentX, currentY, currentZ,
-                                                currentHp, maxHp, currentMp, maxMp, currentXp,
-                                                expForLevel(currentLevel).toFloat(), changeType = 10,
-                                                teamId = partyLedger.teamFor(roleId)?.id ?: 0L
-                                            ))
-                                            ServerLog.add(context, "CSTransfer 换线成功：roleId=$roleId scene=$currentSceneSn line=1 changeType=SWITCH_LINE(10)")
-                                        }
-                                    }
-                                } else {
+                                // TransferType=4 is known, but the supplied protocol archive does not
+                                // prove the CSTransfer.TargetList layout for selecting a line. Do not
+                                // misread it as a line number or acknowledge a fake switch.
                                 val targetSceneSn = MapTransferPolicy.targetSceneSn(transferType, targetList)
                                 // Only WORLD_MAP_TRANSFER (type=1) has a scene SN in TargetList[0].
                                 // Other transfer modes use different TargetList layouts and are not
