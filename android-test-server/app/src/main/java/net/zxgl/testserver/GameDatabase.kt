@@ -3749,11 +3749,17 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         defaults.filter { (key, amount) -> existingCurrencies[key] != amount }
             .forEach { (key, amount) -> setCurrency(roleId, key, amount) }
 
-        // Protocol test account: keep the two verified base currencies at the
-        // signed 32-bit client maximum. This is restricted to database role_id=1.
+        // Protocol test account: grant each currency by its own currency_key.
+        // A keyed map prevents duplicate entries for the same currency type.
+        // Keep values within the signed 32-bit client range and restrict this to role_id=1.
         if (roleId == 1L) {
-            setCurrency(roleId, 1103, Int.MAX_VALUE.toLong())
-            setCurrency(roleId, 1101, Int.MAX_VALUE.toLong())
+            val testCurrenciesByType = linkedMapOf(
+                1103 to Int.MAX_VALUE.toLong(), // copper
+                1101 to Int.MAX_VALUE.toLong()  // silver
+            )
+            testCurrenciesByType.forEach { (currencyType, amount) ->
+                setCurrency(roleId, currencyType, amount)
+            }
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
