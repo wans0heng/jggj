@@ -84,7 +84,7 @@ jobs:
                               if obj.type.name=="TextAsset":
                                   blob=getattr(asset,"m_Script",None)
                                   if blob is None: blob=getattr(asset,"script",b"")
-                                  if isinstance(blob,str): blob=blob.encode("utf8","replace")
+                                  if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
                                   if blob:
                                       hits=[n.decode("utf8","replace") for n in needles if n in blob]
                                       if hits or "patch" in str(name).lower():
