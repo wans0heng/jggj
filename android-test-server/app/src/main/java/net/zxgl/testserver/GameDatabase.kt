@@ -795,51 +795,33 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /**
-     * One-time, source-verified starter equipment for protocol testing.
-     * These eight universal level-1 test items are present in the supplied
-     * conf_Equipment.tsv (SN 10000001..10000008; slots 1..4, two alternatives).
-     * The grant is idempotent and only adds items to the normal backpack.
+     * Remove the legacy role-1 protocol test kit once, identified by its grant ledger.
+     * Role 1 now receives currency only; never remove same-SN items the player acquired later.
      */
-    private fun grantEquipmentTestKit(db: SQLiteDatabase, roleId: Long, now: Long) {
+    private fun removeLegacyEquipmentTestKit(db: SQLiteDatabase, roleId: Long) {
         if (roleId != 1L) return
         val grantKey = "equipment-test-kit-v2"
-        val alreadyGranted = db.rawQuery(
+        val wasGranted = db.rawQuery(
             "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
             arrayOf(grantKey, roleId.toString())
         ).use { it.moveToFirst() }
-        if (alreadyGranted) return
-
-        // One item for each source-backed client slot; unsupported slots are intentionally omitted.
-        val itemSns = listOf(
-            10000001, 10000002, 10000003, 10000004, // slots 11, 21, 31, 41
-            20140505, 20271401, 20271402,            // slots 51, 61, 62
-            3000015, 3000000, 3000001, 3000002,      // slots 211, 221, 231, 241
-            70013111, 20013211, 20013311,            // slots 311, 321, 331
-            20274101, 55012895                       // slots 411, 431
+        if (!wasGranted) return
+        val itemSns = intArrayOf(
+            10000001, 10000002, 10000003, 10000004,
+            20140505, 20271401, 20271402, 3000015, 3000000, 3000001, 3000002,
+            70013111, 20013211, 20013311, 20274101, 55012895
         )
-        itemSns.forEach { itemSn ->
-            val alreadyOwned = db.rawQuery(
-                "SELECT 1 FROM role_inventory WHERE role_id = ? AND item_sn = ? LIMIT 1",
-                arrayOf(roleId.toString(), itemSn.toString())
-            ).use { it.moveToFirst() }
-            if (alreadyOwned) return@forEach
-            val itemId = nextGlobalItemId(db)
-            db.insertOrThrow("role_inventory", null, ContentValues().apply {
-                put("item_id", itemId)
-                put("role_id", roleId)
-                put("bag_type", 1)
-                put("page_id", 0)
-                put("item_sn", itemSn)
-                put("item_count", 1)
-                put("quality", 0)
-                put("updated_at", now)
-            })
-        }
-        db.insertOrThrow("inventory_grants", null, ContentValues().apply {
-            put("grant_key", grantKey)
-            put("role_id", roleId)
-            put("created_at", now)
-        })
+        val placeholders = itemSns.joinToString(",") { "?" }
+        db.delete(
+            "role_inventory",
+            "role_id = ? AND item_sn IN ($placeholders)",
+            arrayOf(roleId.toString(), *itemSns.map(Int::toString).toTypedArray())
+        )
+        db.delete(
+            "inventory_grants",
+            "grant_key = ? AND role_id = ?",
+            arrayOf(grantKey, roleId.toString())
+        )
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -1630,7 +1612,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         try {
             val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
             if (existing != null) {
-                grantEquipmentTestKit(db, existing.id, now)
+                removeLegacyEquipmentTestKit(db, existing.id)
                 db.setTransactionSuccessful()
                 return existing
             }
@@ -1652,7 +1634,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
-            // Test kit is deliberately not granted to newly created non-default roles.
+            removeLegacyEquipmentTestKit(db, id)
             db.setTransactionSuccessful()
             return role
         } finally {
@@ -1718,7 +1700,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
-            grantEquipmentTestKit(db, id, now)
             db.setTransactionSuccessful()
             return role
         } catch (_: android.database.sqlite.SQLiteConstraintException) {
@@ -3763,7 +3744,9 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
-        if (shouldGrantStarterMedicine(existingCurrencies, inventoryEmpty)) {
+        // Role 1 is a currency-only protocol test character: do not issue equipment,
+        // starter medicine, or any other inventory item to it.
+        if (roleId != 1L && shouldGrantStarterMedicine(existingCurrencies, inventoryEmpty)) {
             addInventoryItem(roleId, 203479, 5, 0, 999)
         }
     }
