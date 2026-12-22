@@ -1917,7 +1917,7 @@ class GameTcpProtocolServer(
                             val info=Proto.message { activeSns.forEach { int32(5,it) } }
                             send(output,35502,Proto.message {
                                 bytes(1,info)
-                                activeSns.forEach { sn -> bytes(2,scActivatedFashion(sn)) }
+                                activeSns.forEach { suitSn -> FashionSuitCatalog.suitParts(suitSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) } }
                                 bool(4,true)
                             })
                             ServerLog.add(context,"查询时装信息：roleId=$roleId active=${activeSns.size}")
@@ -1933,7 +1933,7 @@ class GameTcpProtocolServer(
                                 val info=Proto.message { result.activeFashionSuits.forEach { int32(5,it) } }
                                 send(output,35503,Proto.message {
                                     bytes(1,info)
-                                    bytes(2,scActivatedFashion(fashionSn))
+                                    FashionSuitCatalog.suitParts(fashionSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) }
                                     int32(4,1)
                                 })
                             }
