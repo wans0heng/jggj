@@ -1614,6 +1614,10 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleProfession=${role.profession} equipmentProfession=${def.profession} reason=profession_restriction")
                                     return@forEach
                                 }
+                                if (!EquipmentCatalog.canUseSex(context, role.characterSn, def.sex)) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} characterSn=${role.characterSn} equipmentSex=${def.sex} reason=sex_restriction")
+                                    return@forEach
+                                }
                                 // conf_Equipment.pos is the equipment TYPE (1..6), while
                                 // CS_PutOnEquipment field 2 carries the client slot ID (11..62).
                                 // Resolve through conf_EquipmentPos and persist the client slot ID.
