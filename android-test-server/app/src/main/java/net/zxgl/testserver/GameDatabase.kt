@@ -119,11 +119,13 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     data class ItemAwardUseResult(val consumed: InventoryChange, val rewards: List<InventoryChange>)
 
-    data class TitleWearResult(val accepted: Boolean, val wearing: Boolean)
+    data class TitleWearResult(val accepted: Boolean, val wearing: Boolean, val reason: String)
 
     /** Persist source-verified title wear state; this port currently validates title 1001 only. */
     internal fun setTitleWearing(roleId: Long, titleSn: Int, wear: Boolean, nowSec: Long): TitleWearResult {
-        if (roleId <= 0L || titleSn != 1001 || nowSec <= 0L) return TitleWearResult(false, false)
+        if (roleId <= 0L) return TitleWearResult(false, false, "invalid_role")
+        if (titleSn != 1001) return TitleWearResult(false, false, "unsupported_title_sn")
+        if (nowSec <= 0L) return TitleWearResult(false, false, "invalid_time")
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -131,14 +133,14 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
                 arrayOf(roleId.toString())
             ).use { if (it.moveToFirst()) it.getString(0) else null }
-            if (raw.isNullOrBlank()) return TitleWearResult(false, false)
+            if (raw.isNullOrBlank()) return TitleWearResult(false, false, "title_state_missing")
             val state = JSONObject(raw)
             val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
             if ((0 until unlocked.length()).none { unlocked.optInt(it) == titleSn })
-                return TitleWearResult(false, false)
+                return TitleWearResult(false, false, "title_not_unlocked")
             val expires = state.optJSONObject("ExpireAt")
             val expiry = expires?.optLong(titleSn.toString(), 0L) ?: 0L
-            if (expiry > 0L && expiry <= nowSec) return TitleWearResult(false, false)
+            if (expiry > 0L && expiry <= nowSec) return TitleWearResult(false, false, "title_expired")
 
             val current = state.optInt("Wearing", 0)
             if (wear) {
@@ -160,9 +162,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 put("updated_at", System.currentTimeMillis())
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
-            return TitleWearResult(true, wear)
-        } catch (_: Exception) {
-            return TitleWearResult(false, false)
+            return TitleWearResult(true, wear, "ok")
+        } catch (e: Exception) {
+            return TitleWearResult(false, false, "database_error:" + e.javaClass.simpleName)
         } finally {
             db.endTransaction()
         }
