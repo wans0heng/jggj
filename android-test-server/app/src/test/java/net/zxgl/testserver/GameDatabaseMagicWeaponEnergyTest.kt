@@ -36,7 +36,7 @@ class GameDatabaseMagicWeaponEnergyTest {
         )
         val accountId = db.rawQuery(
             "SELECT account_id FROM accounts WHERE client_uid = ? LIMIT 1",
-            arrayOf("magic-weapon-energy-test")
+            arrayOf(clientUid)
         ).use { check(it.moveToFirst()); it.getLong(0) }
         db.execSQL(
             """INSERT INTO roles(account_id, server_id, role_name, character_sn, profession, created_at, updated_at)
@@ -44,8 +44,8 @@ class GameDatabaseMagicWeaponEnergyTest {
             arrayOf(accountId, roleName)
         )
         return db.rawQuery(
-            "SELECT role_id FROM roles WHERE account_id = ? LIMIT 1",
-            arrayOf(accountId.toString())
+            "SELECT role_id FROM roles WHERE account_id = ? AND role_name = ? LIMIT 1",
+            arrayOf(accountId.toString(), roleName)
         ).use { check(it.moveToFirst()); it.getLong(0) }
     }
 
