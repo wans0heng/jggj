@@ -306,12 +306,18 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             unlocked.put(titleSn)
             state.put("Unlocked", unlocked)
 
+            // Using a title item unlocks and equips it immediately. Attribute wear and
+            // visible title display are separate client states, so persist both atomically.
+            state.put("Wearing", titleSn)
+            state.put("Magic", true)
             val redPoint = state.optJSONArray("RedPoint") ?: JSONArray()
-            if ((0 until redPoint.length()).none { redPoint.optInt(it) == titleSn }) redPoint.put(titleSn)
-            state.put("RedPoint", redPoint)
-            if (!state.has("Wearing")) state.put("Wearing", 0)
+            val retainedRedPoint = JSONArray()
+            for (i in 0 until redPoint.length()) {
+                val value = redPoint.optInt(i)
+                if (value != titleSn) retainedRedPoint.put(value)
+            }
+            state.put("RedPoint", retainedRedPoint)
             if (!state.has("PeculiarLevel")) state.put("PeculiarLevel", 0)
-            if (!state.has("Magic")) state.put("Magic", false)
             if (!state.has("ExpireAt")) state.put("ExpireAt", JSONObject())
             if (!state.has("Granted")) state.put("Granted", JSONArray())
             if (!state.has("ClaimedLimited")) state.put("ClaimedLimited", JSONArray())
