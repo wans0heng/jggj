@@ -4,6 +4,15 @@ import android.content.Context
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+internal data class ItemRecoveryAura(
+    val auraSn: Int,
+    val durationMs: Long,
+    val immediateAmount: Int,
+    val tickAmount: Int,
+    val tickIntervalMs: Int,
+    val isHp: Boolean
+)
+
 internal data class ItemRecoveryConfig(
     val overlap: Int,
     val recoverKey: Int,
@@ -86,9 +95,40 @@ object ItemRecoveryCatalog {
     fun useEffects(context: Context, itemSn: Int): List<String> =
         loadConfigs(context)[itemSn]?.useEffects.orEmpty()
 
-    fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
+    /**
+     * In original conf_Item, *do_hp_increase/*do_mp_increase values are Aura SNs,
+     * never heal amounts. Resolve the actual immediate/tick values from conf_Aura
+     * and conf_AuraEffect so an Aura ID cannot be mistaken for HP/MP points.
+     */
+    fun recoveryAura(context: Context, itemSn: Int): ItemRecoveryAura? {
+        val effects = useEffects(context, itemSn)
+        val hpIndex = effects.indexOf("*do_hp_increase")
+        val mpIndex = effects.indexOf("*do_mp_increase")
+        val isHp = hpIndex >= 0
+        val index = if (isHp) hpIndex else mpIndex
+        if (index < 0) return null
+        val auraSn = effects.getOrNull(index + 1)?.toIntOrNull()?.takeIf { it > 0 } ?: return null
+        val aura = OriginalClientConfigCatalog.row(
+            context, "conf_Aura", "sn=?", arrayOf(auraSn.toString())
+        ) ?: return null
+        val duration = (aura["duration"] as? Number)?.toLong()?.takeIf { it > 0L } ?: return null
+        val firstEffect = (aura["effectId1"] as? Number)?.toInt()?.takeIf { it > 0 } ?: return null
+        val secondEffect = (aura["effectId2"] as? Number)?.toInt()?.takeIf { it > 0 } ?: return null
+        fun effect(sn: Int): Map<String, Any?>? =
+            OriginalClientConfigCatalog.row(context, "conf_AuraEffect", "sn=?", arrayOf(sn.toString()))
+        val immediate = effect(firstEffect) ?: return null
+        val periodic = effect(secondEffect) ?: return null
+        val immediateAmount = (immediate["param2"] as? Number)?.toInt()?.takeIf { it > 0 } ?: return null
+        val tickAmount = (periodic["param2"] as? Number)?.toInt()?.takeIf { it > 0 } ?: return null
+        val tickInterval = (periodic["tickTime"] as? Number)?.toInt()?.takeIf { it > 0 } ?: return null
+        return ItemRecoveryAura(auraSn, duration, immediateAmount, tickAmount, tickInterval, isHp)
+    }
 
-    fun mpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.mpHeal ?: 0
+    fun hpHeal(context: Context, itemSn: Int): Int =
+        recoveryAura(context, itemSn)?.takeIf { it.isHp }?.immediateAmount ?: 0
+
+    fun mpHeal(context: Context, itemSn: Int): Int =
+        recoveryAura(context, itemSn)?.takeUnless { it.isHp }?.immediateAmount ?: 0
 
     fun qualityValues(context: Context): Map<Int, Int> =
         loadConfigs(context).mapNotNull { (sn, row) -> if (row.quality > 0) sn to row.quality else null }.toMap()
