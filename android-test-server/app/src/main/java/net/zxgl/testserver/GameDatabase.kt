@@ -3914,7 +3914,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val levelAfter: Int, val expAfter: Long
     )
 
-    fun consumeMagicWeaponExpItems(
+    internal fun consumeMagicWeaponExpItems(
         roleId: Long, weaponItemId: Long, bagType: Int, expByItemSn: Map<Int, Long>,
         levelRules: Map<Int, MagicWeaponLevelCatalog.Rule>
     ): MagicWeaponExpUseResult? {
