@@ -20,6 +20,14 @@ class AuraProtocolCodecTest {
         assertEquals(null, ProtoWireRuntime.varint(aura, 7))
     }
 
+    @Test fun endedPacketContainsOwnerAndAuraId() {
+        val body = AuraProtocolCodec.ended(roleId = 1234L, auraId = 423L)
+        val decoded = ProtoWireRuntime.decode(body)
+        assertEquals(1234L, ProtoWireRuntime.varint(decoded, 1))
+        assertEquals(423L, ProtoWireRuntime.varint(decoded, 2))
+        assertEquals(null, ProtoWireRuntime.varint(decoded, 3))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun beganPacketRejectsInvalidIdentityOrDuration() {
         AuraProtocolCodec.began(roleId = 0L, auraSn = 423, remainingMs = 1000L)
