@@ -3248,7 +3248,20 @@ class GameTcpProtocolServer(
                                     bytes(1, dItemBytes(result.weapon, info))
                                     int32(2, 0)
                                 })
-                                ServerLog.add(context, "法宝聚灵成功：roleId=$roleId itemId=$itemId itemSn=${result.weapon.itemSn} consumed=${result.consumed.size} levelAfter=${result.levelAfter} expAfter=${result.expAfter}")
+                                if (bagType == 3) {
+                                    synchronized(stateLock) {
+                                        maxHp = roleMaxHp(currentLevel, roleId)
+                                        maxMp = roleMaxMp(currentLevel, roleId)
+                                        currentHp = minOf(currentHp, maxHp)
+                                        currentMp = minOf(currentMp, maxMp)
+                                    }
+                                    send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                    send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                    send(output, SC_UPDATE_HP, Proto.message {
+                                        int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
+                                    })
+                                }
+                                ServerLog.add(context, "法宝聚灵成功：roleId=$roleId itemId=$itemId itemSn=${result.weapon.itemSn} consumed=${result.consumed.size} levelAfter=${result.levelAfter} expAfter=${result.expAfter} attributesRefreshed=${bagType == 3}")
                             }
                         }
                         CS_MAGIC_WEAPON_ENCHANT -> {
