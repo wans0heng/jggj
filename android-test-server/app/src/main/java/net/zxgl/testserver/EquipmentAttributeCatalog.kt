@@ -55,29 +55,15 @@ internal object EquipmentAttributeCatalog {
         return merged
     }
 
+    /**
+     * Legacy random-affix ledgers store source IDs and numeric values, but the client
+     * wire contract requires array indices and tier indices. Never apply those
+     * legacy values to combat attributes.
+     */
     internal fun bonusFromLedger(
         raw: String?,
         equipped: List<GameDatabase.EquippedItem>
-    ): Map<Int, Float> {
-        if (raw.isNullOrBlank() || equipped.isEmpty()) return emptyMap()
-        return runCatching {
-            val items = JSONObject(raw).optJSONObject("Items") ?: return emptyMap()
-            val result = linkedMapOf<Int, Float>()
-            equipped.forEach { item ->
-                val entry = items.optJSONObject(item.itemId.toString()) ?: return@forEach
-                val keys = entry.optJSONArray("Keys") ?: return@forEach
-                val confirmed = entry.optJSONArray("Confirmed") ?: return@forEach
-                val count = minOf(keys.length(), confirmed.length())
-                for (index in 0 until count) {
-                    val attributeKey = SOURCE_TO_ATTRIBUTE[keys.optInt(index)] ?: continue
-                    val value = confirmed.optDouble(index, Double.NaN)
-                    if (!value.isFinite()) continue
-                    result[attributeKey] = (result[attributeKey] ?: 0f) + value.toFloat()
-                }
-            }
-            result
-        }.getOrDefault(emptyMap())
-    }
+    ): Map<Int, Float> = emptyMap()
 
     internal fun bonusFor(equipment: List<EquipmentDef>): Map<Int, Float> {
         val result = linkedMapOf<Int, Float>()
