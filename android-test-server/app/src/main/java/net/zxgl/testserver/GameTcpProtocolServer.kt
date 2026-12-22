@@ -537,7 +537,7 @@ class GameTcpProtocolServer(
             fun refreshSceneDrops(): Pair<Int, Int> {
                 val roleId = activeRoleId ?: return 0 to 0
                 val candidates = synchronized(sharedDropLedgerLock) {
-                    sharedDropLedger.visibleForRole(currentSceneSn, roleId)
+                    sharedDropLedger.visibleForRole(currentSceneSn, roleId, currentLineId)
                 }.mapNotNull { record ->
                     val spawn = monsterById[record.spawnSn] ?: return@mapNotNull null
                     val dx = (record.dropX ?: spawn.x) - currentX
@@ -649,6 +649,7 @@ class GameTcpProtocolServer(
                                     teamId = ownership.teamId, pickFlag = ownership.pickFlag,
                                     eligibleRoleIds = ownership.eligibleRoleIds, createdAtMs = System.currentTimeMillis(),
                                     assignedRoleId = ownership.assignedRoleId,
+                                    lineId = currentLineId,
                                     itemQuality = reward.quality, overlap = reward.overlap,
                                     dropX = monsterPositionAtDeath?.x ?: spawn.x,
                                     dropY = spawn.y,
@@ -2082,7 +2083,7 @@ class GameTcpProtocolServer(
                             val dropId = Proto.readVarintField(payload, 1) ?: 0L
                             val ownership = synchronized(sharedDropLedgerLock) { sharedDropLedger.get(dropId) }
                             val canClaim = synchronized(sharedDropLedgerLock) { sharedDropLedger.canClaim(dropId, roleId) }
-                            if (!canClaim || ownership == null) {
+                            if (!canClaim || ownership == null || ownership.sceneSn != currentSceneSn || ownership.lineId != currentLineId) {
                                 send(output, SC_PICKUP_DROP_ITEM, Proto.message { int32(1, 1); int64(2, dropId) })
                                 ServerLog.add(context, "CSPickupDropItem拒绝：roleId=$roleId dropId=$dropId known=${ownership != null} killer=${ownership?.killerRoleId} assigned=${ownership?.assignedRoleId} eligible=${ownership?.eligibleRoleIds}")
                             } else {
@@ -4952,7 +4953,7 @@ class GameTcpProtocolServer(
         val body = scSceneDropEnterView(listOf(record to spawn))
         val radius2 = 130f * 130f
         onlinePeers.values.toList().forEach { peer ->
-            if (peer.sceneSn != record.sceneSn || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
+            if (peer.sceneSn != record.sceneSn || peer.lineId != record.lineId || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
             val dx = peer.x - (record.dropX ?: spawn.x)
             val dz = peer.z - (record.dropZ ?: spawn.z)
             if (dx * dx + dz * dz > radius2) return@forEach
