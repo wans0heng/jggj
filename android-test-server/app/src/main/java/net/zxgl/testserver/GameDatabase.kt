@@ -856,8 +856,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     /**
      * One-time cleanup for the former role-1 test fixtures.
-     * Reset only the injected level-145 test level and remove only items recorded by
-     * the old fixture grant ledgers. Other roles and normal player inventory are untouched.
+     * Reset the injected level-145 test level and remove the exact known test-kit SNs.
+     * This also clears stale equipped rows left by the retired v2 cleanup. Other roles are untouched.
      */
     fun removeRoleOneTestFixtures(roleId: Long): Pair<Int, Boolean> {
         if (roleId != 1L) return 0 to false
@@ -875,12 +875,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             }
 
             val fixtureKeys = listOf("equipment-restriction-test-kit-v1", "equipment-test-kit-v2")
-            val wasGranted = fixtureKeys.any { key ->
-                db.rawQuery(
-                    "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
-                    arrayOf(key, roleId.toString())
-                ).use { it.moveToFirst() }
-            }
             val fixtureItems = intArrayOf(
                 10000001, 10000002, 10000003, 10000004,
                 21030111, 22030111, 21030231, 21030251,
@@ -888,7 +882,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 3000000, 3000001, 3000002, 70013111, 20013211,
                 20013311, 20274101, 55012895
             )
-            val removed = if (wasGranted) {
+            val removed = run {
                 val placeholders = fixtureItems.joinToString(",") { "?" }
                 val args = arrayOf(roleId.toString(), *fixtureItems.map(Int::toString).toTypedArray())
                 db.delete(
@@ -902,7 +896,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     db.delete("inventory_grants", "grant_key = ? AND role_id = ?", arrayOf(key, roleId.toString()))
                 }
                 removedEquipped + removedInventory
-            } else 0
+            }
 
             db.update("roles", ContentValues().apply {
                 put("level", 1)
