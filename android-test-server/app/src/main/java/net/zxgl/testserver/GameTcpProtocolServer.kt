@@ -115,6 +115,7 @@ class GameTcpProtocolServer(
 ) {
     companion object {
         const val DEFAULT_PORT = 19012
+        private const val EQUIP_STATE_EFFICACY_VALID = 1 shl 1
         private const val HEADER_SIZE = 8
         private const val MAX_FRAME_SIZE = 0x40000
         private const val MAX_CLIENTS = 8
@@ -4956,10 +4957,6 @@ class GameTcpProtocolServer(
                 })
             }
         }
-    }
-
-    private companion object {
-        const val EQUIP_STATE_EFFICACY_VALID = 1 shl 1
     }
 
     /** SCEquipComm(37421) wraps the same DEquipCommon payload used by 37401. */
