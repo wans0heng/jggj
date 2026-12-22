@@ -119,6 +119,47 @@ class GameDatabaseMagicWeaponEnergyTest {
         assertEquals(1, database.listInventory(roleId).single { it.itemId == consumableId }.count)
     }
 
+
+    @Test fun magicWeaponEnchantConsumesCostsAndPersistsMarkerAcrossReconnect() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+        val material = database.addInventoryItem(roleId, 203681, 2, 0, 99)!!.item
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_currency(role_id,currency_key,amount,updated_at) VALUES(?,1103,250000,1)",
+            arrayOf(roleId)
+        )
+
+        val result = database.consumeMagicWeaponEnchantCost(
+            roleId, weapon.itemId, 3, MagicWeaponEnchantCatalog.get(203681)!!
+        )
+        assertNotNull(result)
+        assertEquals(203681, result!!.qiGuangSn)
+        assertEquals(1, database.listInventory(roleId).single { it.itemId == material.itemId }.count)
+        assertEquals(150000L, database.getCurrency(roleId, 1103))
+        val stored = JSONObject(database.loadRoleData(roleId, "magic_weapon_enchant")!!)
+        assertEquals(203681, stored.getJSONObject("Items").getJSONObject(weapon.itemId.toString()).getInt("QiGuangSn"))
+
+        database.close()
+        database = GameDatabase(context)
+        val afterReconnect = JSONObject(database.loadRoleData(roleId, "magic_weapon_enchant")!!)
+        assertEquals(203681, afterReconnect.getJSONObject("Items").getJSONObject(weapon.itemId.toString()).getInt("QiGuangSn"))
+        assertEquals(150000L, database.getCurrency(roleId, 1103))
+    }
+
+    @Test fun magicWeaponEnchantRejectsMissingCostsWithoutConsumingAnything() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+        val material = database.addInventoryItem(roleId, 203680, 1, 0, 99)!!.item
+
+        assertNull(database.consumeMagicWeaponEnchantCost(
+            roleId, weapon.itemId, 3, MagicWeaponEnchantCatalog.get(203680)!!
+        ))
+        assertEquals(1, database.listInventory(roleId).single { it.itemId == material.itemId }.count)
+        assertNull(database.loadRoleData(roleId, "magic_weapon_enchant"))
+    }
+
     @Test fun refusesToConsumeWhenMagicWeaponIsNotInActiveSlot311() {
         val roleId = createRole()
         val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
