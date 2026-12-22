@@ -2,9 +2,7 @@ package net.zxgl.testserver
 
 import android.content.Context
 
-/** Source-verified recovery values for Magic Weapon energy consumables.
- * This catalog is descriptive only: it does not consume an item or mutate weapon energy.
- */
+/** Source-verified recovery item values, magic-weapon IDs, and level energy capacities. */
 internal object MagicWeaponEnergyCatalog {
     data class Rule(val itemSn: Int, val energy: Long)
 
