@@ -4,28 +4,58 @@ import android.content.Context
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+internal data class TitleAttributeBonuses(
+    val fixed: Map<Int, Float>,
+    val percent: Map<Int, Float>
+)
+
 /**
- * Reads title attribute arrays from the exact, integrity-checked original client SQLite.
- * Only equipped (equipProp*) attributes are combat bonuses; defaultProp* are collection
- * display attributes and are deliberately not added to role combat stats.
+ * Resolves title equipPropType through the original conf_Attribute table:
+ * valueId is fixed; percentId modifies its corresponding base attribute.
+ * Percentage values use the game's 1/10000 scale.
  */
 internal object TitleAttributeCatalog {
-    fun bonus(context: Context, titleSn: Int): Map<Int, Float> {
-        if (titleSn <= 0) return emptyMap()
+    fun bonuses(context: Context, titleSn: Int): TitleAttributeBonuses {
+        if (titleSn <= 0) return TitleAttributeBonuses(emptyMap(), emptyMap())
         val row = OriginalClientConfigCatalog.row(
             context, "conf_TitleContent", "sn=?", arrayOf(titleSn.toString())
-        ) ?: return emptyMap()
-        val types = decodeIntArray(row["equipPropType"] as? ByteArray) ?: return emptyMap()
-        val values = decodeIntArray(row["equipPropValue"] as? ByteArray) ?: return emptyMap()
-        if (types.isEmpty() || types.size != values.size) return emptyMap()
-        val result = linkedMapOf<Int, Float>()
-        types.indices.forEach { index ->
-            val key = EquipmentAttributeCatalog.attributeKey(types[index]) ?: return@forEach
-            val value = values[index]
-            if (value == 0) return@forEach
-            result[key] = (result[key] ?: 0f) + value.toFloat()
+        ) ?: return TitleAttributeBonuses(emptyMap(), emptyMap())
+        val types = decodeIntArray(row["equipPropType"] as? ByteArray)
+            ?: return TitleAttributeBonuses(emptyMap(), emptyMap())
+        val values = decodeIntArray(row["equipPropValue"] as? ByteArray)
+            ?: return TitleAttributeBonuses(emptyMap(), emptyMap())
+        if (types.isEmpty() || types.size != values.size)
+            return TitleAttributeBonuses(emptyMap(), emptyMap())
+
+        val fixedTargets = HashMap<Int, Int>()
+        val percentTargets = HashMap<Int, Int>()
+        OriginalClientConfigCatalog.query(
+            context, "conf_Attribute", arrayOf("sn", "valueId", "percentId")
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val baseKey = cursor.getInt(0)
+                val fixedId = cursor.getInt(1)
+                val percentId = cursor.getInt(2)
+                if (fixedId > 0) fixedTargets[fixedId] = baseKey
+                if (percentId > 0) percentTargets[percentId] = baseKey
+            }
         }
-        return result
+
+        val fixed = linkedMapOf<Int, Float>()
+        val percent = linkedMapOf<Int, Float>()
+        types.indices.forEach { index ->
+            val type = types[index]
+            val value = values[index].toFloat()
+            if (value == 0f) return@forEach
+            val fixedKey = fixedTargets[type]
+            if (fixedKey != null) {
+                fixed[fixedKey] = (fixed[fixedKey] ?: 0f) + value
+                return@forEach
+            }
+            val percentKey = percentTargets[type] ?: return@forEach
+            percent[percentKey] = (percent[percentKey] ?: 0f) + value
+        }
+        return TitleAttributeBonuses(fixed, percent)
     }
 
     private fun decodeIntArray(raw: ByteArray?): IntArray? {
@@ -34,5 +64,21 @@ internal object TitleAttributeCatalog {
         val count = buffer.int
         if (count < 0 || count > 64 || raw.size != 4 + count * 4) return null
         return IntArray(count) { buffer.int }
+    }
+}
+
+internal object TitleAttributeMath {
+    const val PERCENT_SCALE = 10_000f
+
+    fun apply(
+        base: List<Pair<Int, Float?>>,
+        fixed: Map<Int, Float>,
+        percent: Map<Int, Float>
+    ): List<Pair<Int, Float?>> {
+        val merged = EquipmentAttributeCatalog.merge(base, fixed).toMutableMap()
+        percent.forEach { (key, value) ->
+            merged[key] = (merged[key] ?: 0f) * (1f + value / PERCENT_SCALE)
+        }
+        return merged.entries.map { it.key to it.value }
     }
 }
