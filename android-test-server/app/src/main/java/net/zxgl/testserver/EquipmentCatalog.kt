@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import java.security.MessageDigest
 
 internal data class EquipmentDef(
     val sn: Int,
