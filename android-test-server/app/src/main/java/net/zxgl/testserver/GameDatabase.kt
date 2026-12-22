@@ -38,7 +38,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 22
+        private const val DATABASE_VERSION = 23
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
@@ -889,6 +889,16 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 PRIMARY KEY(role_id, slot_id)
             )"""
         )
+        db.execSQL(
+            """CREATE TABLE role_equipment_item_state (
+                role_id INTEGER NOT NULL,
+                item_id INTEGER NOT NULL,
+                refine_level INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, item_id),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
 
         db.execSQL(
             """CREATE TABLE role_position (
@@ -1000,6 +1010,23 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 23 && newVersion >= 23) {
+            db.execSQL(
+                """CREATE TABLE role_equipment_item_state (
+                    role_id INTEGER NOT NULL,
+                    item_id INTEGER NOT NULL,
+                    refine_level INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, item_id),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL(
+                """INSERT INTO role_equipment_item_state(role_id, item_id, refine_level, updated_at)
+                   SELECT role_id, item_id, refine_level, updated_at FROM role_equipment"""
+            )
+        }
+
         if (oldVersion < 22 && newVersion >= 22) {
         db.execSQL("""CREATE TABLE shared_drop_records (
             drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
@@ -3500,6 +3527,10 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     put("refine_level", item.refineLevel)
                     put("updated_at", now)
                 })
+                db.insertWithOnConflict("role_equipment_item_state", null, ContentValues().apply {
+                    put("role_id", roleId); put("item_id", item.itemId)
+                    put("refine_level", item.refineLevel); put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
             }
             db.setTransactionSuccessful()
             return true
@@ -3539,12 +3570,20 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             if (alreadyEquipped) return null
 
             val old = db.rawQuery(
-                "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                "SELECT item_id, item_sn, quality, bag_type, page_id, refine_level FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
                 arrayOf(roleId.toString(), slotId.toString())
             ).use { cursor ->
-                if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
+                if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong(), cursor.getInt(5).toLong())
             }
             if (old != null) {
+                db.insertWithOnConflict("role_equipment_item_state", null, ContentValues().apply {
+                    put("role_id", roleId); put("item_id", old[0])
+                    put("refine_level", old[5].toInt()); put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                db.insertWithOnConflict("role_equipment_item_state", null, ContentValues().apply {
+                    put("role_id", roleId); put("item_id", item[0])
+                    put("refine_level", item[5].toInt()); put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
                 db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", old[0]); put("role_id", roleId)
@@ -3556,10 +3595,14 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             val removed = db.delete("role_inventory", "role_id = ? AND item_id = ? AND item_count = 1",
                 arrayOf(roleId.toString(), itemId.toString()))
             if (removed != 1) return null
+            val savedRefineLevel = db.rawQuery(
+                "SELECT refine_level FROM role_equipment_item_state WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
             db.insertOrThrow("role_equipment", null, ContentValues().apply {
                 put("item_id", itemId); put("role_id", roleId); put("slot_id", slotId)
                 put("item_sn", itemSn); put("quality", inventory[3])
-                put("refine_level", 0); put("bag_type", inventory[1]); put("page_id", inventory[2]); put("updated_at", System.currentTimeMillis())
+                put("refine_level", savedRefineLevel); put("bag_type", inventory[1]); put("page_id", inventory[2]); put("updated_at", System.currentTimeMillis())
             })
             db.setTransactionSuccessful()
             return listEquipment(roleId)
@@ -3578,7 +3621,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         try {
             for (slotId in slotIds.distinct()) {
                 val item = db.rawQuery(
-                    "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
+                    "SELECT item_id, item_sn, quality, bag_type, page_id, refine_level FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
                     arrayOf(roleId.toString(), slotId.toString())
                 ).use { cursor ->
                     if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
