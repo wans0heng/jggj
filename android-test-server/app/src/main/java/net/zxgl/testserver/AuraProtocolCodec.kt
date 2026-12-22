@@ -1,0 +1,41 @@
+package net.zxgl.testserver
+
+import java.io.ByteArrayOutputStream
+
+/** Wire-compatible packet bodies for the source DAura/SCAuraBegan message definitions. */
+internal object AuraProtocolCodec {
+    fun began(roleId: Long, auraSn: Int, remainingMs: Long): ByteArray {
+        require(roleId > 0L && auraSn > 0 && remainingMs > 0L)
+        val aura = ByteArrayOutputStream().apply {
+            int64(1, auraSn.toLong())
+            int32(2, auraSn)
+            int64(3, roleId)
+            int64(4, roleId)
+            int32(5, 1)
+            int64(6, remainingMs)
+            int32(8, 1)
+        }.toByteArray()
+        return ByteArrayOutputStream().apply { bytes(1, aura) }.toByteArray()
+    }
+
+    private fun ByteArrayOutputStream.int32(field: Int, value: Int) = varintField(field, value.toLong())
+    private fun ByteArrayOutputStream.int64(field: Int, value: Long) = varintField(field, value)
+    private fun ByteArrayOutputStream.bytes(field: Int, value: ByteArray) {
+        tag(field, 2)
+        writeVarint(value.size.toLong())
+        write(value)
+    }
+    private fun ByteArrayOutputStream.varintField(field: Int, value: Long) {
+        tag(field, 0)
+        writeVarint(value)
+    }
+    private fun ByteArrayOutputStream.tag(field: Int, wire: Int) = writeVarint(((field shl 3) or wire).toLong())
+    private fun ByteArrayOutputStream.writeVarint(input: Long) {
+        var value = input
+        while (value and -128L != 0L) {
+            write(((value and 0x7fL) or 0x80L).toInt())
+            value = value ushr 7
+        }
+        write(value.toInt())
+    }
+}
