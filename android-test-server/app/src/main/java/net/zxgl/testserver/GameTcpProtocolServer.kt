@@ -1370,6 +1370,19 @@ class GameTcpProtocolServer(
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
+                                // Log the exact persisted title state used to build field 22 of 30210.
+                                val loginTitleState = runCatching {
+                                    JSONObject(database.loadRoleData(role.id, "title") ?: "{}")
+                                }.getOrDefault(JSONObject())
+                                val loginUnlocked = loginTitleState.optJSONArray("Unlocked") ?: JSONArray()
+                                val loginWear = loginTitleState.optInt("Wearing", 0)
+                                val loginMagic = loginWear.takeIf { it > 0 && loginTitleState.optBoolean("Magic", false) } ?: 0
+                                ServerLog.add(
+                                    context,
+                                    "登录称号同步：roleId=${role.id} unlocked=" +
+                                        (0 until loginUnlocked.length()).joinToString(",") { loginUnlocked.optInt(it).toString() } +
+                                        " wearTitleSn=$loginWear magicTitleSn=$loginMagic msgId=30210 sent=true"
+                                )
                                 // Equipment instances live in bag type 3. The client must receive
                                 // those item IDs before the full slot map binds them in ItemMod.
                                 // Restore the complete ordinary inventory before equipment bindings.
@@ -3016,7 +3029,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(
                                     context,
                                     "称号道具使用成功并自动穿戴：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
-                                        "consumed=1 persisted=true wearing=true magic=true"
+                                        "consumed=1 persisted=true wearing=true magic=true syncSent=31421,31425,31436"
                                 )
                             } else if (auraResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1))
