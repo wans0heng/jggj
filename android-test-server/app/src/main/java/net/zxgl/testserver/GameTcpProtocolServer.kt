@@ -3529,7 +3529,7 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "游戏 TCP 客户端断开")
     }
 
-    private fun peersInScene(sceneSn: Int, exceptRoleId: Long, lineId: Int = 1): List<OnlinePeerState> =
+    private fun peersInScene(sceneSn: Int, exceptRoleId: Long, lineId: Int = onlinePeers[exceptRoleId]?.lineId ?: 1): List<OnlinePeerState> =
         onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.lineId == lineId && it.socket.isConnected && !it.socket.isClosed }
 
     /** Source Equip.BroadcastModelUpdate also notifies every other player in the same scene. */
@@ -3555,7 +3555,7 @@ class GameTcpProtocolServer(
     )
 
     private fun broadcastPeerEnter(joined: OnlinePeerState) {
-        val peers = peersInScene(joined.sceneSn, joined.roleId)
+        val peers = peersInScene(joined.sceneSn, joined.roleId, joined.lineId)
         if (peers.isEmpty()) return
         val body = ScenePeerProtocol.enterView(listOf(peerRole(joined)))
         peers.forEach { peer ->
@@ -5394,8 +5394,8 @@ class GameTcpProtocolServer(
     }
     /**
      * 60044: expose the one ordinary runtime line currently supported by this server.
-     * Do not advertise the conf_Scene.subline capacity as independently running lines:
-     * peer/monster/drop state is not yet partitioned by line identity.
+     * Do not advertise conf_Scene.subline capacity as independently running lines:
+     * only line 1 is enabled; additional lines remain closed pending end-to-end validation.
      * Request fields: sceneSn=1, page=2, pageSize=3.
      * Response fields: sceneSn=1, repeated DSceneSummary=2, lineCount=3, page=4.
      */
