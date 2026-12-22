@@ -1176,7 +1176,6 @@ class GameTcpProtocolServer(
                                         ServerLog.add(context, "CSTransfer 成功：type=$transferType scene=$currentSceneSn enter=($currentX,$currentY,$currentZ) changeType=WORLD_MAP")
                                     }
                                 }
-                                }
                             }
                         }
                         CS_ACCOUNT_RECONNECT -> {
