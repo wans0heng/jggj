@@ -165,6 +165,7 @@ class GameTcpProtocolServer(
         private const val CS_CAST_INTERRUPT = 61009
         private const val CS_CAST_FIRE = 61011
         private const val CS_PICKUP_DROP_ITEM = 60096
+        private const val CS_MAGIC_WEAPON_ENCHANT = 39211
         private const val CS_ITEM_USE = 30002
         private const val CS_PRODUCE_ITEM = 30040
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
@@ -254,6 +255,7 @@ class GameTcpProtocolServer(
         private const val SC_EQUIPMENT_DECOMPOSE = 37405
         private const val SC_EQUIPMENT_INLAY = 37412
         private const val SC_EQUIPMENT_GEM_REMOVE = 37414
+        private const val SC_MAGIC_WEAPON_ENCHANT = 39212
         private const val SC_ITEM_USE = 30003
         private const val SC_PRODUCE_ITEM = 30041
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
@@ -3224,6 +3226,25 @@ class GameTcpProtocolServer(
                                     "accepted=${result.accepted} wearing=${result.wearing} reason=${result.reason}"
                             )
                         }
+                        CS_MAGIC_WEAPON_ENCHANT -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("法宝灌魔前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val bagType = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val costItemSn = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            val rule = MagicWeaponEnchantCatalog.get(costItemSn)
+                            val result = if (rule == null) null else database.consumeMagicWeaponEnchantCost(roleId, itemId, bagType, rule)
+                            if (result == null) {
+                                send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message { int32(2, 1) })
+                                ServerLog.add(context, "法宝灌魔拒绝：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=invalid_target_or_insufficient_cost")
+                            } else {
+                                val info = dMagicWeaponInfoBytes(roleId, itemId, result.item.itemSn)
+                                send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message {
+                                    bytes(1, dItemBytes(result.item, info))
+                                    int32(2, 0)
+                                })
+                                ServerLog.add(context, "法宝灌魔已扣费并同步标记：roleId=$roleId itemId=$itemId itemSn=${result.item.itemSn} costItemSn=$costItemSn skillsPreserved=${result.jobSkills.size} skillRoll=not_generated")
+                            }
+                        }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
@@ -5148,6 +5169,12 @@ class GameTcpProtocolServer(
         val state = database.magicWeaponEnergyState(roleId, itemId)
         val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn)
         val ownerName = database.findRoleById(roleId)?.name.orEmpty()
+        val enchantRoot = runCatching {
+            JSONObject(database.loadRoleData(roleId, "magic_weapon_enchant").orEmpty())
+        }.getOrDefault(JSONObject())
+        val enchantState = enchantRoot.optJSONObject("Items")?.optJSONObject(itemId.toString()) ?: JSONObject()
+        val qiGuangSn = enchantState.optInt("QiGuangSn", 0)
+        val jobSkills = enchantState.optJSONArray("JobSkillList") ?: JSONArray()
         return Proto.message {
             int32(1, state.level)
             int64(2, 0L)
@@ -5160,9 +5187,16 @@ class GameTcpProtocolServer(
             // The original client iterates ExSkillList without a null check.
             // Keep one valid source skill at level 0 until the skill-roll protocol is implemented.
             bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, 0) })
-            // DMagicWeaponInfo.field11 is QiGuangSn (client ItemInfo.ChangeUseLevelSn).
-            // No enchant has been applied yet, so explicitly synchronize the empty value.
-            int32(11, 0)
+            // JobSkillList is DMagicWeaponInfo.field10 (DIntKeyIntValue).
+            for (index in 0 until jobSkills.length()) {
+                val skill = jobSkills.optJSONObject(index) ?: continue
+                bytes(10, Proto.message {
+                    int32(1, skill.optInt("Key"))
+                    int32(2, skill.optInt("Value"))
+                })
+            }
+            // QiGuangSn is a separate client marker, not the skill attachment itself.
+            int32(11, qiGuangSn)
             int64(12, roleId)
         }
     }
