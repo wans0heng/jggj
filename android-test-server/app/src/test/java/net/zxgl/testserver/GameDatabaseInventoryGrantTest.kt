@@ -68,6 +68,17 @@ class GameDatabaseInventoryGrantTest {
             arrayOf(roleId.toString(), itemSn.toString())
         ).use { it.moveToFirst(); it.getInt(0) }
 
+    @Test fun roleOneStarterInitializationDoesNotGrantWorldMapTeleportTalismans() {
+        val role = createRole("role-one-no-teleport-grant")
+        assertEquals(1L, role)
+
+        database.ensureStarterInventory(role)
+
+        assertEquals(0, itemCount(role, 203310))
+        assertEquals(500_000_000L, database.getCurrency(role, 1103))
+        assertEquals(500_000_000L, database.getCurrency(role, 1101))
+    }
+
     @Test fun equipmentSnapshotRejectsDuplicateItemIdentityEvenAcrossDifferentSlots() {
         val role = createRole("duplicate-equipment-identity")
         val item = GameDatabase.EquippedItem(9001L, role, 1, 302001, 4, 0)
