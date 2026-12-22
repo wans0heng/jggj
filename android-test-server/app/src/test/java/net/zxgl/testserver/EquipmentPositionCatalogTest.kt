@@ -5,14 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EquipmentPositionCatalogTest {
-    private val source = """# sn\tequipType\tprofession\tpic\tnameText
-11\t1\t0\tweapon\t1
-21\t2\t0\that\t2
-31\t3\t0\tcoat\t3
-41\t4\t0\tshoes\t4
-51\t5\t0\tnecklace\t5
-61\t6\t0\tring1\t6
-62\t6\t0\tring2\t6
+    private val source = """# sn	equipType	profession	pic	nameText
+11	1	0	weapon	1
+21	2	0	hat	2
+31	3	0	coat	3
+41	4	0	shoes	4
+51	5	0	necklace	5
+61	6	0	ring1	6
+62	6	0	ring2	6
 """
 
     @Test fun mapsClientSlotsToEquipmentTypes() {
@@ -36,6 +36,7 @@ class EquipmentPositionCatalogTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsDuplicateClientSlotIds() {
-        EquipmentPositionCatalog.parse(source + "41\t4\t0\tduplicate\t4\n")
+        EquipmentPositionCatalog.parse(source + "41	4	0	duplicate	4
+")
     }
 }
