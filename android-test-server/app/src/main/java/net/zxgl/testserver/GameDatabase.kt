@@ -854,6 +854,53 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /**
+     * One-time, source-verified equipment restriction fixture for the dedicated role 1.
+     * It is separate from the retired legacy kit and never runs for another role.
+     * role 1 is the fixed level-145 male, basic-job-1 test character.
+     */
+    private fun grantEquipmentRestrictionTestKit(db: SQLiteDatabase, roleId: Long) {
+        if (roleId != 1L) return
+        val grantKey = "equipment-restriction-test-kit-v1"
+        val alreadyGranted = db.rawQuery(
+            "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
+            arrayOf(grantKey, roleId.toString())
+        ).use { it.moveToFirst() }
+        if (alreadyGranted) return
+
+        val items = intArrayOf(
+            10000001, // unrestricted test sword, level 1
+            21030111, // profession 1, unrestricted sex: expected pass
+            22030111, // profession 2, unrestricted sex: expected profession rejection
+            21030231, // profession 1, male: expected pass
+            21030251, // profession 1, female: expected sex rejection
+            3000006,  // male cosmetic head: expected pass
+            3000000   // female cosmetic head: expected sex rejection
+        )
+        db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+            put("grant_key", grantKey)
+            put("role_id", roleId)
+            put("created_at", System.currentTimeMillis())
+        })
+        val now = System.currentTimeMillis()
+        for (itemSn in items) {
+            db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                put("item_id", nextGlobalItemId(db))
+                put("role_id", roleId)
+                put("bag_type", 1)
+                put("page_id", 0)
+                put("item_sn", itemSn)
+                put("item_count", 1)
+                put("quality", 0)
+                put("updated_at", now)
+            })
+        }
+        android.util.Log.i(
+            "ZXEquipmentTestKit",
+            "Granted source-verified equipment restriction kit roleId=1 items=${items.joinToString(",")}"
+        )
+    }
+
+    /**
      * Remove the legacy role-1 protocol test kit once, identified by its grant ledger.
      * Role 1 now receives currency only; never remove same-SN items the player acquired later.
      */
@@ -1680,6 +1727,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     }, "role_id = ?", arrayOf("1"))
                 }
                 removeLegacyEquipmentTestKit(db, existing.id)
+                grantEquipmentRestrictionTestKit(db, existing.id)
                 val refreshed = findRoleById(db, existing.id) ?: existing
                 db.setTransactionSuccessful()
                 return refreshed
@@ -1703,6 +1751,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
             removeLegacyEquipmentTestKit(db, id)
+            grantEquipmentRestrictionTestKit(db, id)
             db.setTransactionSuccessful()
             return role
         } finally {
