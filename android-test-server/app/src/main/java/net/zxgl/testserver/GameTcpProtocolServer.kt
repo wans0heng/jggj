@@ -3239,6 +3239,9 @@ class GameTcpProtocolServer(
                                 send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message { int32(2, 1) })
                                 ServerLog.add(context, "法宝聚灵拒绝：roleId=$roleId itemId=$itemId bagType=$bagType reason=no_valid_exp_items_or_invalid_weapon")
                             } else {
+                                result.consumed.forEach { change ->
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                }
                                 val info = dMagicWeaponInfoBytes(roleId, itemId, result.weapon.itemSn)
                                 send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message {
                                     bytes(1, dItemBytes(result.weapon, info))
