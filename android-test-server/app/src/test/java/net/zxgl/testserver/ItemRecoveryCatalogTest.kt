@@ -30,9 +30,19 @@ class ItemRecoveryCatalogTest {
 
     @Test fun hpAndMpConsumableAmountsDecodeFromSeparateOriginalEffectEntries() {
         val context = RuntimeEnvironment.getApplication()
-        assertEquals(427, ItemRecoveryCatalog.hpHeal(context, 203479))
-        assertEquals(433, ItemRecoveryCatalog.hpHeal(context, 203485))
-        assertEquals(439, ItemRecoveryCatalog.mpHeal(context, 203491))
+        assertEquals(60, ItemRecoveryCatalog.hpHeal(context, 203479))
+        assertEquals(800, ItemRecoveryCatalog.hpHeal(context, 203485))
+        assertEquals(45, ItemRecoveryCatalog.mpHeal(context, 203491))
+        val hpAura = ItemRecoveryCatalog.recoveryAura(context, 203479)
+        assertEquals(427, hpAura?.auraSn)
+        assertEquals(6_000L, hpAura?.durationMs)
+        assertEquals(60, hpAura?.immediateAmount)
+        assertEquals(20, hpAura?.tickAmount)
+        assertEquals(2_000, hpAura?.tickIntervalMs)
+        val mpAura = ItemRecoveryCatalog.recoveryAura(context, 203491)
+        assertEquals(439, mpAura?.auraSn)
+        assertEquals(45, mpAura?.immediateAmount)
+        assertEquals(15, mpAura?.tickAmount)
         assertEquals(0, ItemRecoveryCatalog.mpHeal(context, 203479))
     }
     @Test fun originalItemDirectUseFlagIsPreserved() {
@@ -74,10 +84,10 @@ class ItemRecoveryCatalogTest {
 
     @Test fun hpAndMpRecoveryUseOriginalSqliteValuesInsteadOfLegacyOverrides() {
         val context = RuntimeEnvironment.getApplication()
-        assertEquals(427, ItemRecoveryCatalog.hpHeal(context, 203479))
-        assertEquals(433, ItemRecoveryCatalog.hpHeal(context, 203485))
-        assertEquals(438, ItemRecoveryCatalog.hpHeal(context, 203490))
-        assertEquals(439, ItemRecoveryCatalog.mpHeal(context, 203491))
+        assertEquals(60, ItemRecoveryCatalog.hpHeal(context, 203479))
+        assertEquals(800, ItemRecoveryCatalog.hpHeal(context, 203485))
+        assertEquals(2100, ItemRecoveryCatalog.hpHeal(context, 203490))
+        assertEquals(45, ItemRecoveryCatalog.mpHeal(context, 203491))
     }
 
     @Test fun fixedAwardUsesOriginalConfAwardAndRejectsRandomOrSpecialRewards() {
