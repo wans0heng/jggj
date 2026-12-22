@@ -36,10 +36,10 @@ internal object MagicWeaponEnergyCatalog {
 
     internal fun parseLevels(text: String): Map<Int, Long> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
-        require(lines.firstOrNull() == "level\\tmaxEnergy") { "Unexpected magic weapon level catalog header" }
+        require(lines.firstOrNull() == "level\tmaxEnergy") { "Unexpected magic weapon level catalog header" }
         return buildMap {
             lines.drop(1).forEachIndexed { index, line ->
-                val columns = line.split('\\t')
+                val columns = line.split('\t')
                 require(columns.size == 2) { "Magic weapon level row ${index + 2} must have 2 columns" }
                 val level = columns[0].toIntOrNull() ?: error("Invalid level at row ${index + 2}")
                 val energy = columns[1].toLongOrNull() ?: error("Invalid max energy at row ${index + 2}")
