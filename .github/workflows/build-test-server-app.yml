@@ -47,7 +47,7 @@ jobs:
           ZX_KEY_ALIAS: ${{ secrets.ZX_KEY_ALIAS }}
           ZX_KEY_PASSWORD: ${{ secrets.ZX_KEY_PASSWORD }}
         run: gradle assembleDebug
-      - name: Verify complete equipment data inside APK
+      - name: Verify packaged equipment attribute projection
         run: python3 .github/scripts/verify_equipment_apk.py android-test-server/app/build/outputs/apk/debug/app-debug.apk
       - name: Create versioned APK filename
         id: apk
