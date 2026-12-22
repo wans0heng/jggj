@@ -64,3 +64,15 @@ The immediate line-UI blocker is the line protocol response:
 Therefore, first repair the line-list/load protocol using verified scene configuration and a single ordinary line where appropriate; do not create a test line. Then implement line identity only if the client protocol/config confirms multiple ordinary sub-lines are needed. Dungeon instance isolation remains a separate requirement and must not be substituted with a test line.
 
 No conclusion that passwordless login itself is broken can be drawn from these findings. We need a complete client log around 30101, 30102, 30207, 30208, scene entry, 60043, 60044, 60099 and 60100 to determine whether any stage is missing or rejected.
+
+
+## Implementation progress (2026-12-22)
+
+The Kotlin server now has the first protocol-level ordinary-line response implementation on `server-0.5.17-protocol-repair`:
+
+- 60043 reads request `sceneSn=1`, `page=2`, and `pageSize=3`; it validates that the requested scene matches the active scene.
+- 60044 now echoes the active `sceneSn`, includes one `DSceneSummary` on page 0, returns `lineCount=1`, and echoes the page number.
+- 60099 now returns 60100 with `subLineInfo` containing the ordinary line summary (lineNum=1, LIGHT_LOAD=1, isPkLine=false).
+- The implementation deliberately exposes only one ordinary line. It does not advertise the configured `subline` capacity as multiple running lines because player visibility, monsters, drops, and persistence are not yet partitioned by line identity.
+- No test line was added. Dungeon instance isolation is still a separate unfinished implementation task.
+- CI run for commit `76b769fc12196fc56e2653c253459f0f11318187` was queued at the time of this update; compile/unit-test/APK results are not yet confirmed.
