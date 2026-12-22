@@ -167,6 +167,7 @@ class GameTcpProtocolServer(
         private const val CS_PICKUP_DROP_ITEM = 60096
         private const val CS_GATHER_MAGIC_WEAPON_EXP = 39201
         private const val CS_MAGIC_WEAPON_ENCHANT = 39211
+        private const val CS_MAGIC_WEAPON_BLOOD_REFINE = 39205
         private const val CS_ITEM_USE = 30002
         private const val CS_PRODUCE_ITEM = 30040
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
@@ -258,6 +259,7 @@ class GameTcpProtocolServer(
         private const val SC_EQUIPMENT_INLAY = 37412
         private const val SC_EQUIPMENT_GEM_REMOVE = 37414
         private const val SC_MAGIC_WEAPON_ENCHANT = 39212
+        private const val SC_MAGIC_WEAPON_BLOOD_REFINE = 39206
         private const val SC_ITEM_USE = 30003
         private const val SC_PRODUCE_ITEM = 30041
         private const val SC_ITEM_BAG_CLEAR_UP = 30008
@@ -3247,6 +3249,20 @@ class GameTcpProtocolServer(
                                 }
                                 ServerLog.add(context, "法宝聚灵成功：roleId=$roleId itemId=$itemId itemSn=${result.weapon.itemSn} consumed=${result.consumed.size} levelAfter=${result.levelAfter} expAfter=${result.expAfter} attributesRefreshed=${bagType == 3}")
                             }
+                        }
+                        CS_MAGIC_WEAPON_BLOOD_REFINE -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("法宝血炼前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val bagType = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val costItemSn = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
+                            // Blood-refine probability/count-band semantics and the authoritative
+                            // result algorithm are not verified. Fail closed before inventory,
+                            // currency, persisted BloodRefineList, or combat attributes are touched.
+                            send(output, SC_MAGIC_WEAPON_BLOOD_REFINE, Proto.message { int32(2, 1) })
+                            ServerLog.add(
+                                context,
+                                "法宝血炼拒绝且未扣费：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=roll_algorithm_not_verified"
+                            )
                         }
                         CS_MAGIC_WEAPON_ENCHANT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("法宝灌魔前尚未登录角色")
