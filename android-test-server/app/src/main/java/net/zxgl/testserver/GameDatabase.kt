@@ -339,6 +339,183 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
 
+    data class AuraItemUseResult(
+        val consumed: InventoryChange,
+        val activated: AuraConsumableCatalog.Rule,
+        val replacedAuraSns: List<Int>,
+        val active: List<AuraConsumableCatalog.Rule>
+    )
+
+    private fun auraRuleJson(rule: AuraConsumableCatalog.Rule, expiresAtMs: Long): JSONObject =
+        JSONObject().apply {
+            put("itemSn", rule.itemSn)
+            put("auraSn", rule.auraSn)
+            put("expiresAtMs", expiresAtMs)
+            put("durationMs", rule.durationMs)
+            put("conflictGroup", rule.conflictGroup)
+            put("groupPriority", rule.groupPriority)
+            put("timeWhenOffline", rule.timeWhenOffline)
+            put("finishWhenOffline", rule.finishWhenOffline)
+            put("finishWhenDead", rule.finishWhenDead)
+            put("effectAttribute1", rule.effectAttribute1)
+            put("effectValue1", rule.effectValue1)
+            put("effectAttribute2", rule.effectAttribute2)
+            put("effectValue2", rule.effectValue2)
+        }
+
+    private fun parseAuraRules(raw: String?, nowMs: Long): List<AuraConsumableCatalog.Rule> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val row = array.optJSONObject(i) ?: continue
+                if (row.optLong("expiresAtMs", 0L) <= nowMs) continue
+                val itemSn = row.optInt("itemSn")
+                val auraSn = row.optInt("auraSn")
+                val duration = row.optLong("durationMs")
+                val group = row.optInt("conflictGroup")
+                val priority = row.optInt("groupPriority")
+                val attr1 = row.optInt("effectAttribute1")
+                val value1 = row.optInt("effectValue1")
+                val attr2 = row.optInt("effectAttribute2")
+                val value2 = row.optInt("effectValue2")
+                if (itemSn <= 0 || auraSn <= 0 || duration <= 0L || group <= 0 ||
+                    priority <= 0 || attr1 <= 0 || value1 <= 0 ||
+                    !((attr2 == 0 && value2 == 0) || (attr2 > 0 && value2 > 0))) continue
+                add(AuraConsumableCatalog.Rule(
+                    itemSn, auraSn, duration, group, priority,
+                    row.optBoolean("timeWhenOffline"), row.optBoolean("finishWhenOffline"),
+                    row.optBoolean("finishWhenDead"), attr1, value1, attr2, value2
+                ))
+            }
+        }
+    }
+
+    /** Consume one Aura item and replace lower-priority effects in its conflict group atomically. */
+    internal fun consumeInventoryItemAndActivateAura(
+        roleId: Long,
+        requestedId: Long,
+        rule: AuraConsumableCatalog.Rule,
+        nowMs: Long
+    ): AuraItemUseResult? {
+        if (roleId <= 0L || requestedId <= 0L || nowMs <= 0L ||
+            rule.itemSn <= 0 || rule.auraSn <= 0 || rule.durationMs <= 0L) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val item = db.rawQuery(
+                """SELECT item_id, item_sn, item_count, bag_type, page_id, quality
+                   FROM role_inventory WHERE role_id = ? AND
+                   (item_id = ? OR (? BETWEEN 1 AND 2147483647 AND item_sn = ?))
+                   ORDER BY CASE WHEN item_id = ? THEN 0 ELSE 1 END LIMIT 1""",
+                arrayOf(roleId.toString(), requestedId.toString(), requestedId.toString(),
+                    requestedId.toString(), requestedId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else InventoryItem(
+                    cursor.getLong(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
+                )
+            } ?: return null
+            if (item.itemSn != rule.itemSn || item.count < 1) return null
+
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'aura' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val active = parseAuraRules(raw, nowMs).toMutableList()
+            val sameGroup = active.filter { it.conflictGroup == rule.conflictGroup }
+            // Original group priority is ascending: a weaker/equal effect cannot displace a stronger one.
+            if (sameGroup.any { it.groupPriority >= rule.groupPriority }) return null
+            val replaced = sameGroup.map { it.auraSn }
+            active.removeAll { it.conflictGroup == rule.conflictGroup }
+            active += rule
+
+            val remaining = item.count - 1
+            val consumed = if (remaining == 0) {
+                if (db.delete("role_inventory", "role_id = ? AND item_id = ?",
+                        arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = 0), false, true)
+            } else {
+                if (db.update("role_inventory", ContentValues().apply {
+                        put("item_count", remaining)
+                        put("updated_at", nowMs)
+                    }, "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), item.itemId.toString())) != 1) return null
+                InventoryChange(item.copy(count = remaining), false, false)
+            }
+            val expiresAt = Math.addExact(nowMs, rule.durationMs)
+            val json = JSONArray()
+            active.forEach { entry ->
+                val expiry = if (entry.itemSn == rule.itemSn && entry.auraSn == rule.auraSn) expiresAt
+                    else {
+                        // Preserve each existing entry's original absolute expiry from storage.
+                        val old = JSONArray(raw ?: "[]")
+                        var found = 0L
+                        for (index in 0 until old.length()) {
+                            val row = old.optJSONObject(index) ?: continue
+                            if (row.optInt("auraSn") == entry.auraSn) {
+                                found = row.optLong("expiresAtMs", 0L)
+                                break
+                            }
+                        }
+                        found
+                    }
+                if (expiry > nowMs) json.put(auraRuleJson(entry, expiry))
+            }
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "aura")
+                put("value", json.toString())
+                put("updated_at", nowMs)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return AuraItemUseResult(consumed, rule, replaced, active)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Returns unexpired persisted Aura effects and removes expired entries durably. */
+    internal fun getActiveAuras(roleId: Long, nowMs: Long): List<AuraConsumableCatalog.Rule> {
+        if (roleId <= 0L || nowMs <= 0L) return emptyList()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'aura' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val active = parseAuraRules(raw, nowMs)
+            val old = if (raw.isNullOrBlank()) JSONArray() else runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+            if (active.size != old.length()) {
+                val json = JSONArray()
+                active.forEach { rule ->
+                    for (i in 0 until old.length()) {
+                        val row = old.optJSONObject(i) ?: continue
+                        if (row.optInt("auraSn") == rule.auraSn) {
+                            json.put(row)
+                            break
+                        }
+                    }
+                }
+                db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("data_key", "aura")
+                    put("value", json.toString())
+                    put("updated_at", nowMs)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+            return active
+        } catch (_: Exception) {
+            return emptyList()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Consume an award item and grant every configured fixed reward in one SQLite transaction. */
     internal fun consumeInventoryItemAndGrantFixedAward(
         roleId: Long,
