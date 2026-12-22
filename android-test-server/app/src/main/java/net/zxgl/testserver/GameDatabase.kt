@@ -478,6 +478,33 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    internal data class AuraSnapshot(
+        val rule: AuraConsumableCatalog.Rule,
+        val expiresAtMs: Long
+    )
+
+    /** Includes absolute expiry so protocol packets can send the remaining Aura duration. */
+    internal fun getActiveAuraSnapshots(roleId: Long, nowMs: Long): List<AuraSnapshot> {
+        val active = getActiveAuras(roleId, nowMs)
+        if (active.isEmpty()) return emptyList()
+        val raw = readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'aura' LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        val rows = runCatching { JSONArray(raw ?: "[]") }.getOrDefault(JSONArray())
+        return active.mapNotNull { rule ->
+            var expiry = 0L
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                if (row.optInt("auraSn") == rule.auraSn && row.optInt("itemSn") == rule.itemSn) {
+                    expiry = row.optLong("expiresAtMs", 0L)
+                    break
+                }
+            }
+            expiry.takeIf { it > nowMs }?.let { AuraSnapshot(rule, it) }
+        }
+    }
+
     /** Returns unexpired persisted Aura effects and removes expired entries durably. */
     internal fun getActiveAuras(roleId: Long, nowMs: Long): List<AuraConsumableCatalog.Rule> {
         if (roleId <= 0L || nowMs <= 0L) return emptyList()
