@@ -67,7 +67,7 @@ jobs:
                   if blob is None or len(blob)==0:
                       blob=getattr(asset,"script",b"")
                   if isinstance(blob,str):
-                      blob=blob.encode("utf-8",errors="surrogatepass")
+                      blob=blob.encode("utf-8",errors="surrogateescape")
                   if not blob:
                       continue
                   name=f"textasset-{obj.path_id}-{i}.bin"
