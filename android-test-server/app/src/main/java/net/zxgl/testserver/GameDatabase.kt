@@ -4029,7 +4029,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             db.insertWithOnConflict("role_data",null,ContentValues().apply {
                 put("role_id",roleId); put("data_key","magic_weapon_energy")
                 put("value",root.toString()); put("updated_at",System.currentTimeMillis())
-            },SQLiteDatabase.CONFLICT_REPLACE)
+            },SQLiteDatabase.CONFLICT_REPLACE).takeIf { it != -1L } ?: return null
             val weapon = if (bagType == 1) {
                 val row = inv ?: return null
                 InventoryItem(weaponItemId,weaponSn,row[1],row[2],row[3],row[4])
