@@ -41,9 +41,11 @@ internal object EquipmentCatalog {
                     require(it.size >= MIN_COMPLETE_ROWS) {
                         "Original equipment config is incomplete: expected at least $MIN_COMPLETE_ROWS rows, found ${it.size}"
                     }
+                    ServerLog.add(context, "完整装备配置已加载：${source.canonicalPath}，装备记录 ${it.size} 条")
                 }
         } else {
-            ServerLog.add(context, "装备配置警告：未找到完整 conf_Equipment.tsv，暂用 APK 内置精简装备表；精简表不含完整装备属性")
+            val root = ResourceCatalog.rootPath(context)?.canonicalPath ?: "未设置资源目录"
+            ServerLog.add(context, "装备配置错误：未找到完整 conf_Equipment.tsv；资源根目录=$root；已检查路径=${SOURCE_PATHS.joinToString()}。当前仅有APK精简表，不能提供完整装备属性")
             context.applicationContext.assets.open("data/equipment.tsv")
                 .bufferedReader(Charsets.UTF_8).use { reader ->
                     val lines = reader.readLines()
