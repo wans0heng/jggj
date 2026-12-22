@@ -3047,7 +3047,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(
                                     context,
                                     "称号道具使用成功并自动穿戴：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
-                                        "consumed=1 persisted=true wearing=true magic=true currentHp=$titleHpSnapshot maxHp=$maxHp hpPreserved=true"
+                                        "consumed=1 persisted=true wearing=true magic=true currentHp=${titleResources.first} maxHp=$maxHp hpPreserved=true"
                                 )
                             } else if (auraResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1))
