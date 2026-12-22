@@ -4207,6 +4207,22 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 setCurrency(roleId, currencyType, amount)
             }
 
+            // Explicitly requested role-1 magic-treasure test kit. Each grant is
+            // ledger-protected so reconnects never duplicate the treasure/materials.
+            addInventoryItems(
+                roleId, 70013111, 1, 0, 1,
+                grantKey = "role-1-magic-treasure-main-70013111-v1"
+            )
+            val magicTreasureTestMaterials = listOf(
+                203826, 203827, 203828, 203829, 203830, 203831, 203832,
+                203680, 203681, 203682, 203683, 203684, 203685
+            )
+            magicTreasureTestMaterials.forEach { itemSn ->
+                addInventoryItems(
+                    roleId, itemSn, 10, 0, 999,
+                    grantKey = "role-1-magic-treasure-material-$itemSn-v1"
+                )
+            }
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
