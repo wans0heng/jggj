@@ -5206,6 +5206,7 @@ class GameTcpProtocolServer(
     private fun dMagicWeaponInfoBytes(roleId: Long, itemId: Long, itemSn: Int): ByteArray {
         val state = database.magicWeaponEnergyState(roleId, itemId)
         val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn)
+        val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
         val ownerName = database.findRoleById(roleId)?.name.orEmpty()
         val enchantRoot = runCatching {
             JSONObject(database.loadRoleData(roleId, "magic_weapon_enchant").orEmpty())
@@ -5220,7 +5221,7 @@ class GameTcpProtocolServer(
             string(4, ownerName)
             int32(5, defaults.createSn)
             defaults.baseAttributes.forEach { float32(6, it) }
-            defaults.levelAttributes.forEach { float32(7, it) }
+            levelGrowth.forEach { float32(7, it) }
             defaults.bloodRefine.forEach { float32(8, it) }
             // The original client iterates ExSkillList without a null check.
             // Keep one valid source skill at level 0 until the skill-roll protocol is implemented.
