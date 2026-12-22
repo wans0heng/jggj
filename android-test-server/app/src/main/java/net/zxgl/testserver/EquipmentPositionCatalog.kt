@@ -2,7 +2,7 @@ package net.zxgl.testserver
 
 import android.content.Context
 
-/** Maps client equipment slot IDs (11/21/.../62) to conf_Equipment.pos types (1..6). */
+/** Maps client equipment slot IDs (11/21/...) to conf_Equipment.pos types (1..6). */
 internal object EquipmentPositionCatalog {
     private val paths = listOf(
         "all_conf/conf_EquipmentPos.tsv",
@@ -10,11 +10,23 @@ internal object EquipmentPositionCatalog {
         "ZxGame/data/all_conf/conf_EquipmentPos.tsv",
         "conf_EquipmentPos.tsv"
     )
+
+    // Verified against 源码/ZxGame/data/all_conf/conf_EquipmentPos.tsv.
+    // The slot map is tiny and stable, so keep the canonical mapping available
+    // when the optional external resource directory has not been configured.
+    private val bundledFallback = linkedMapOf(
+        11 to 1, 21 to 2, 31 to 3, 41 to 4, 51 to 5, 61 to 6, 62 to 6,
+        211 to 21, 221 to 22, 231 to 23, 241 to 24, 251 to 25,
+        311 to 31, 321 to 32, 331 to 33, 411 to 41, 421 to 42,
+        431 to 43, 441 to 44, 451 to 45, 461 to 46, 511 to 51
+    )
+
     @Volatile private var cacheKey: String? = null
     @Volatile private var cache: Map<Int, Int> = emptyMap()
 
-    private fun load(context: Context): Map<Int, Int>? {
-        val file = paths.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) } ?: return null
+    private fun load(context: Context): Map<Int, Int> {
+        val file = paths.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) }
+            ?: return bundledFallback
         val key = "${file.canonicalPath}:${file.length()}:${file.lastModified()}"
         if (cacheKey != key) synchronized(this) {
             if (cacheKey != key) {
@@ -26,10 +38,10 @@ internal object EquipmentPositionCatalog {
     }
 
     fun equipmentType(context: Context, clientSlot: Int): Int? =
-        load(context)?.get(clientSlot)
+        load(context)[clientSlot]
 
     fun clientSlotForType(context: Context, equipmentType: Int): Int? =
-        load(context)?.entries?.filter { it.value == equipmentType }?.singleOrNull()?.key
+        load(context).entries.filter { it.value == equipmentType }.singleOrNull()?.key
 
     internal fun parse(text: String): Map<Int, Int> {
         val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
@@ -54,4 +66,6 @@ internal object EquipmentPositionCatalog {
         require(result.isNotEmpty()) { "conf_EquipmentPos has no valid rows" }
         return result
     }
+
+    internal fun fallbackForTest(): Map<Int, Int> = bundledFallback.toMap()
 }
