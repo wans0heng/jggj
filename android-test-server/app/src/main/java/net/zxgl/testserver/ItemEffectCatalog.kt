@@ -4,7 +4,7 @@ import android.content.Context
 
 /**
  * Runtime projection of source conf_Item use effects and hp_heal values.
- * Full-recovery IDs are maintained in item_full_restore.tsv from the supplied source archive.
+ * Effect metadata is read from the original client's conf_Item SQLite useEffect arrays.
  */
 internal object ItemEffectCatalog {
     data class FixedAwardReward(val itemSn: Int, val count: Int, val quality: Int, val overlap: Int)
@@ -12,10 +12,7 @@ internal object ItemEffectCatalog {
 
     @Volatile private var loaded = false
     private val hpHealByItemSn = mutableMapOf<Int, Int>()
-    private val fullHpItems = mutableSetOf<Int>()
-    private val fullMpItems = mutableSetOf<Int>()
     private val fixedAwards = mutableMapOf<Int, MutableList<FixedAwardReward>>()
-    private val titleUnlocks = mutableMapOf<Int, Int>()
     private val timedRecoveryByItemSn = mutableMapOf<Int, TimedRecovery>()
 
     @Synchronized
@@ -29,18 +26,6 @@ internal object ItemEffectCatalog {
                         val itemSn = fields[0].toIntOrNull()
                         val hpHeal = fields[1].toIntOrNull()
                         if (itemSn != null && hpHeal != null && hpHeal > 0) hpHealByItemSn[itemSn] = hpHeal
-                    }
-                }
-            }
-        }
-        context.applicationContext.assets.open("data/item_full_restore.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
-            lines.drop(1).forEach { line ->
-                val fields = line.split('\t')
-                if (fields.size >= 2) {
-                    val sn = fields[0].toIntOrNull() ?: return@forEach
-                    when (fields[1]) {
-                        "hp_full" -> fullHpItems.add(sn)
-                        "mp_full" -> fullMpItems.add(sn)
                     }
                 }
             }
@@ -78,16 +63,6 @@ internal object ItemEffectCatalog {
                 }
             }
         }
-        context.applicationContext.assets.open("data/item_title_unlock.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
-            lines.drop(1).forEach { line ->
-                val fields = line.split('\t')
-                if (fields.size >= 2) {
-                    val itemSn = fields[0].toIntOrNull() ?: return@forEach
-                    val titleSn = fields[1].toIntOrNull() ?: return@forEach
-                    if (itemSn > 0 && titleSn > 0) titleUnlocks[itemSn] = titleSn
-                }
-            }
-        }
         loaded = true
     }
 
@@ -99,13 +74,11 @@ internal object ItemEffectCatalog {
     }
 
     fun restoresFullHp(context: Context, itemSn: Int): Boolean {
-        load(context)
-        return itemSn in fullHpItems
+        return ItemRecoveryCatalog.useEffects(context, itemSn).contains("*do_hp_full")
     }
 
     fun restoresFullMp(context: Context, itemSn: Int): Boolean {
-        load(context)
-        return itemSn in fullMpItems
+        return ItemRecoveryCatalog.useEffects(context, itemSn).contains("*do_mp_full")
     }
 
     /** Only fixed, positive-item-only award definitions are enabled; random/currency groups remain rejected. */
@@ -116,8 +89,9 @@ internal object ItemEffectCatalog {
 
     /** Returns only source-verified addTitle item mappings. */
     fun unlockTitle(context: Context, itemSn: Int): Int {
-        load(context)
-        return titleUnlocks[itemSn] ?: 0
+        val effect = ItemRecoveryCatalog.useEffects(context, itemSn)
+        val index = effect.indexOf("addTitle")
+        return effect.getOrNull(index + 1)?.toIntOrNull()?.takeIf { it > 0 } ?: 0
     }
 
     fun timedRecovery(context: Context, itemSn: Int): TimedRecovery? {
