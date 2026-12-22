@@ -293,6 +293,10 @@ class GameTcpProtocolServer(
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
         private const val SC_QUERY_QUEST_LIST = 32802
+        private const val SC_AURA_BEGAN = 61101
+        private const val SC_AURA_ENDED = 61102
+        private const val SC_AURA_UPDATE = 61103
+        private const val SC_AURA_REFRESH = 61104
         private const val SC_QUERY_ATTRIBUTES = 61351
         private const val SC_UPDATE_QUEST_GOAL = 32806
         private const val SC_UPDATE_QUEST = 32807
@@ -1348,6 +1352,7 @@ class GameTcpProtocolServer(
                                 // inventory/equipment initialization, so the client UI starts in sync.
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(role.id, currentLevel))
+                                sendActiveAuraSnapshot(output, role.id)
                                 send(output, SC_UPDATE_HP, Proto.message {
                                     int64(1, role.id)
                                     int32(2, 2)
@@ -2942,6 +2947,11 @@ class GameTcpProtocolServer(
                                 val refreshedAttributes = scQueryAttributes(currentLevel, roleId)
                                 send(output, SC_QUERY_ATTRIBUTES, refreshedAttributes)
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                val auraSnapshot = database.getActiveAuraSnapshots(roleId, System.currentTimeMillis())
+                                    .firstOrNull { it.rule.auraSn == auraRule?.auraSn }
+                                if (auraSnapshot != null) {
+                                    send(output, SC_AURA_BEGAN, scAuraBegan(roleId, auraSnapshot, System.currentTimeMillis()))
+                                }
                                 ServerLog.add(
                                     context,
                                     "Aura道具使用成功：roleId=$roleId itemSn=$itemSn auraSn=${auraRule?.auraSn} " +
@@ -4813,6 +4823,31 @@ class GameTcpProtocolServer(
     private fun scQueryAttributes(level: Int, roleId: Long? = null): ByteArray = Proto.message {
         roleAttributes(level, roleId).forEach { (key, value) -> bytes(1, attributeEntry(key, value)) }
     }
+
+    /** Source-compatible DAura (fields 1-6 and 8) wrapped by SCAuraBegan.field1. */
+    private fun scAuraBegan(roleId: Long, snapshot: GameDatabase.AuraSnapshot, nowMs: Long): ByteArray {
+        val rule = snapshot.rule
+        val remainingMs = (snapshot.expiresAtMs - nowMs).coerceAtLeast(0L)
+        val aura = Proto.message {
+            int64(1, rule.auraSn.toLong())
+            int32(2, rule.auraSn)
+            int64(3, roleId)
+            int64(4, roleId)
+            int32(5, 1)
+            int64(6, remainingMs)
+            int32(8, 1)
+        }
+        return Proto.message { bytes(1, aura) }
+    }
+
+    private fun sendActiveAuraSnapshot(output: OutputStream, roleId: Long) {
+        val nowMs = System.currentTimeMillis()
+        database.getActiveAuraSnapshots(roleId, nowMs).forEach { snapshot ->
+            val remainingMs = snapshot.expiresAtMs - nowMs
+            if (remainingMs > 0L) send(output, SC_AURA_BEGAN, scAuraBegan(roleId, snapshot, nowMs))
+        }
+    }
+
 
     private fun scUpdateSceneObjectAttr(roleId: Long, level: Int): ByteArray = Proto.message {
         int64(1, roleId)
