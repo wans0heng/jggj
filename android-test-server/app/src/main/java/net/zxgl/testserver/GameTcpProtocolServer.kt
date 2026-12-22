@@ -2838,9 +2838,11 @@ class GameTcpProtocolServer(
                             val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
                             val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
                             val titleSn = if (itemSn > 0) ItemEffectCatalog.unlockTitle(context, itemSn) else 0
+                            val auraRule = if (itemSn > 0) AuraConsumableCatalog.get(context, itemSn) else null
                             val recoverySupported = hpHealPerItem > 0 || mpHealPerItem > 0 || restoresFullHp || restoresFullMp
                             val awardSupported = fixedAward.isNotEmpty()
                             val titleSupported = titleSn > 0
+                            val auraSupported = auraRule != null
                             val enoughItems = ownedItem != null && count <= ownedItem.count
                             val recoveryResult = if (enoughItems && recoverySupported && (timedRecovery == null || count == 1)) {
                                 database.consumeInventoryItemAndRecoverHp(
@@ -2856,10 +2858,14 @@ class GameTcpProtocolServer(
                                 database.consumeInventoryItemAndUnlockTitle(roleId, itemId, titleSn)
                             } else null
                             val awardResult = if (enoughItems && !recoverySupported && !titleSupported &&
-                                awardSupported && count == 1) {
+                                !auraSupported && awardSupported && count == 1) {
                                 database.consumeInventoryItemAndGrantFixedAward(roleId, itemId, count, fixedAward)
                             } else null
-                            val ok = recoveryResult != null || awardResult != null || titleResult != null
+                            val auraResult = if (enoughItems && !recoverySupported && !titleSupported &&
+                                !awardSupported && auraRule != null && count == 1) {
+                                database.consumeInventoryItemAndActivateAura(roleId, itemId, auraRule, System.currentTimeMillis())
+                            } else null
+                            val ok = recoveryResult != null || awardResult != null || titleResult != null || auraResult != null
                             if (recoveryResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1))
                                 synchronized(stateLock) {
@@ -2931,6 +2937,17 @@ class GameTcpProtocolServer(
                                     "称号道具使用成功：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
                                         "consumed=1 persisted=true"
                                 )
+                            } else if (auraResult != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1))
+                                val refreshedAttributes = scQueryAttributes(currentLevel, roleId)
+                                send(output, SC_QUERY_ATTRIBUTES, refreshedAttributes)
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                ServerLog.add(
+                                    context,
+                                    "Aura道具使用成功：roleId=$roleId itemSn=$itemSn auraSn=${auraRule?.auraSn} " +
+                                        "expiresInMs=${auraRule?.durationMs} replaced=${auraResult.replacedAuraSns} " +
+                                        "attributesRefreshed=true persisted=true"
+                                )
                             } else if (awardResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(awardResult.consumed, from = 1))
                                 awardResult.rewards.forEach { change ->
@@ -2950,6 +2967,8 @@ class GameTcpProtocolServer(
                                     recoverySupported -> "生命/法力恢复持久化失败"
                                     titleSupported && count != 1 -> "称号道具暂不支持批量使用"
                                     titleSupported -> "称号已经解锁或称号数据保存失败"
+                                    auraSupported && count != 1 -> "Aura增益道具暂不支持批量使用"
+                                    auraSupported -> "Aura状态保存失败、已存在同冲突组效果或道具未通过校验"
                                     awardSupported && count != 1 -> "固定礼包暂不支持批量开启"
                                     !awardSupported -> "物品效果尚未实现或奖励含随机/货币组"
                                     else -> "礼包奖励发放失败，事务已回滚"
