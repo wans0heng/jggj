@@ -4,44 +4,77 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MagicWeaponAttributeCatalogTest {
-    @Test fun levelOneMagicTreasureAttributesUseBasePlusOneLevelIncrement() {
-        val defaults = MagicWeaponEnergyCatalog.WeaponDefaults(
-            baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
-            levelAttributes = listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f),
-            bloodRefine = List(9) { 0f },
-            firstExSkill = 10012,
-            createSn = 1
+    private val originalLevelAttributeIds = intArrayOf(
+        131, 141, 11, 711, 91, 1261, 1271, 1281, 1291, 1301
+    )
+    private val originalLevelAttributeAdds = intArrayOf(
+        2, 5, 10, 8, 3, 2, 2, 2, 2, 2
+    )
+
+    private fun defaults() = MagicWeaponEnergyCatalog.WeaponDefaults(
+        baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
+        // This legacy vector is deliberately not used for runtime alignment.
+        levelAttributes = List(9) { 0f },
+        bloodRefine = List(9) { 0f },
+        firstExSkill = 10012,
+        createSn = 1
+    )
+
+    @Test fun levelGrowthIsMatchedByAttributeIdAndSkipsDefenseOnlyEntry() {
+        val projected = MagicWeaponAttributeCatalog.projectLevelGrowth(
+            originalLevelAttributeIds, originalLevelAttributeAdds
         )
-        val result = MagicWeaponAttributeCatalog.bonusFor(defaults, 1)
+        assertEquals(listOf(2f, 5f, 10f, 8f, 2f, 2f, 2f, 2f, 2f), projected)
+        assertEquals(9, projected.size)
+    }
+
+    @Test fun levelOneMagicTreasureAttributesUseOriginalClientEPropKeys() {
+        val growth = MagicWeaponAttributeCatalog.projectLevelGrowth(
+            originalLevelAttributeIds, originalLevelAttributeAdds
+        )
+        val result = MagicWeaponAttributeCatalog.bonusFor(defaults(), 1, growth)
         assertEquals(mapOf(
             130 to 3f, 140 to 8f, 10 to 13f, 710 to 11f,
-            1260 to 4f, 1280 to 3f, 1300 to 3f, 1270 to 3f, 1290 to 3f
+            1260 to 3f, 1280 to 3f, 1300 to 3f, 1270 to 3f, 1290 to 3f
         ), result)
     }
 
-    @Test fun magicTreasureLevelGrowthIsAppliedToAllAttributes() {
-        val defaults = MagicWeaponEnergyCatalog.WeaponDefaults(
-            baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
-            levelAttributes = listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f),
-            bloodRefine = listOf(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f),
-            firstExSkill = 10012,
-            createSn = 1
+    @Test fun levelGrowthIsAppliedToEachMatchingAttribute() {
+        val growth = MagicWeaponAttributeCatalog.projectLevelGrowth(
+            originalLevelAttributeIds, originalLevelAttributeAdds
         )
-        val levelOne = MagicWeaponAttributeCatalog.bonusFor(defaults, 1)
-        val levelTen = MagicWeaponAttributeCatalog.bonusFor(defaults, 10)
-        assertEquals(20f, levelTen.getValue(130) - levelOne.getValue(130), 0.001f)
-        assertEquals(50f, levelTen.getValue(140) - levelOne.getValue(140), 0.001f)
-        assertEquals(100f, levelTen.getValue(10) - levelOne.getValue(10), 0.001f)
-        assertEquals(80f, levelTen.getValue(710) - levelOne.getValue(710), 0.001f)
+        val levelOne = MagicWeaponAttributeCatalog.bonusFor(defaults(), 1, growth)
+        val levelTen = MagicWeaponAttributeCatalog.bonusFor(defaults(), 10, growth)
+        assertEquals(18f, levelTen.getValue(130) - levelOne.getValue(130), 0.001f)
+        assertEquals(45f, levelTen.getValue(140) - levelOne.getValue(140), 0.001f)
+        assertEquals(90f, levelTen.getValue(10) - levelOne.getValue(10), 0.001f)
+        assertEquals(72f, levelTen.getValue(710) - levelOne.getValue(710), 0.001f)
+        assertEquals(18f, levelTen.getValue(1260) - levelOne.getValue(1260), 0.001f)
     }
 
     @Test fun invalidLevelIsClampedToOriginalRange() {
-        val defaults = MagicWeaponEnergyCatalog.WeaponDefaults(
-            List(9) { 1f }, List(9) { 2f }, List(9) { 0f }, 10012, 1
+        val growth = MagicWeaponAttributeCatalog.projectLevelGrowth(
+            originalLevelAttributeIds, originalLevelAttributeAdds
         )
         assertEquals(
-            MagicWeaponAttributeCatalog.bonusFor(defaults, 31),
-            MagicWeaponAttributeCatalog.bonusFor(defaults, 999)
+            MagicWeaponAttributeCatalog.bonusFor(defaults(), 31, growth),
+            MagicWeaponAttributeCatalog.bonusFor(defaults(), 999, growth)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun missingOriginalAttributeMappingIsRejected() {
+        MagicWeaponAttributeCatalog.projectLevelGrowth(
+            intArrayOf(131, 141, 11, 711, 91, 1261, 1271, 1281, 1291),
+            intArrayOf(2, 5, 10, 8, 3, 2, 2, 2, 2)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun duplicateOriginalAttributeMappingIsRejected() {
+        MagicWeaponAttributeCatalog.projectLevelGrowth(
+            intArrayOf(131, 141, 11, 711, 91, 1261, 1271, 1281, 1291, 1291),
+            intArrayOf(2, 5, 10, 8, 3, 2, 2, 2, 2, 2)
         )
     }
 }
