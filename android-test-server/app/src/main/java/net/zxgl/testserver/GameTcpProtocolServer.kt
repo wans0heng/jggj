@@ -1916,14 +1916,43 @@ class GameTcpProtocolServer(
                             val activeSns=(0 until active.length()).map { active.optInt(it) }.filter { it>0 }.distinct().sorted()
                             val activeData=state.optJSONArray("ActiveFashionData") ?: JSONArray()
                             val activeDataSns=(0 until activeData.length()).map { activeData.optInt(it) }.filter { it>0 }.distinct().sorted()
+                            val wornArray=state.optJSONArray("WornFashion") ?: JSONArray()
+                            val wornSns=(0 until wornArray.length()).map { wornArray.optInt(it) }.filter { it>0 }.toSet()
                             val info=Proto.message { activeSns.forEach { int32(5,it) } }
                             send(output,35502,Proto.message {
                                 bytes(1,info)
-                                activeSns.forEach { suitSn -> FashionSuitCatalog.suitParts(suitSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) } }
-                                activeDataSns.forEach { itemSn -> FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn -> bytes(2,scActivatedFashion(exteriorSn)) } }
+                                activeSns.forEach { suitSn -> FashionSuitCatalog.suitParts(suitSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn,partSn in wornSns)) } }
+                                activeDataSns.forEach { itemSn -> FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn -> bytes(2,scActivatedFashion(exteriorSn,exteriorSn in wornSns)) } }
                                 bool(4,true)
                             })
                             ServerLog.add(context,"查询时装信息：roleId=$roleId suits=${activeSns.size} single=${activeDataSns.size}")
+                        }
+                        35504 -> {
+                            val roleId=activeRoleId ?: throw IllegalStateException("穿戴时装前尚未登录角色")
+                            val fields=ProtoWireRuntime.decode(payload)
+                            val requested=ProtoWireRuntime.repeatedInt32(fields,1).filter { it>0 }.distinct()
+                            val isWear=Proto.readVarintField(payload,2)?.let { it!=0L } ?: false
+                            val state=runCatching { JSONObject(database.loadRoleData(roleId,"fashion_state") ?: "{}") }.getOrDefault(JSONObject())
+                            val activeSuits=state.optJSONArray("ActiveFashionSuit") ?: JSONArray()
+                            val activeSuitSns=(0 until activeSuits.length()).map { activeSuits.optInt(it) }.filter { it>0 }
+                            val activeData=state.optJSONArray("ActiveFashionData") ?: JSONArray()
+                            val activeDataSns=(0 until activeData.length()).map { activeData.optInt(it) }.filter { it>0 }
+                            val unlocked=activeDataSns.mapNotNull { FashionDataCatalog.exteriorSn(it) }.toMutableSet()
+                            activeSuitSns.forEach { suitSn -> unlocked.addAll(FashionSuitCatalog.suitParts(suitSn)) }
+                            val valid=requested.filter { it in unlocked }
+                            val wornArray=state.optJSONArray("WornFashion") ?: JSONArray()
+                            val worn=(0 until wornArray.length()).map { wornArray.optInt(it) }.filter { it>0 }.toMutableSet()
+                            if(isWear) worn.addAll(valid) else worn.removeAll(valid.toSet())
+                            val sortedWorn=worn.sorted()
+                            state.put("WornFashion",JSONArray(sortedWorn))
+                            val saved=database.saveRoleData(roleId,"fashion_state",state.toString())
+                            val info=Proto.message { activeSuitSns.distinct().forEach { int32(5,it) } }
+                            send(output,35503,Proto.message {
+                                bytes(1,info)
+                                valid.forEach { fashionSn -> bytes(2,scActivatedFashion(fashionSn,fashionSn in worn)) }
+                                int32(4,5)
+                            })
+                            ServerLog.add(context,"时装穿戴：roleId=$roleId requested=$requested valid=$valid wear=$isWear saved=$saved worn=${sortedWorn.size}")
                         }
                         35524 -> {
                             val roleId=activeRoleId ?: throw IllegalStateException("激活时装前尚未登录角色")
@@ -4976,10 +5005,10 @@ class GameTcpProtocolServer(
     }
 
     /** Permanent unlocked suit record; DExterior fields are Sn=1, Wear=2, ExpiredTime=3. */
-    private fun scActivatedFashion(fashionSn: Int): ByteArray = Proto.message {
+    private fun scActivatedFashion(fashionSn: Int, wear: Boolean = false): ByteArray = Proto.message {
         bytes(2,Proto.message {
             int32(1,fashionSn)
-            bool(2,false)
+            bool(2,wear)
             int64(3,-1L)
         })
     }
