@@ -1975,7 +1975,16 @@ class GameTcpProtocolServer(
                             val activeDataSns=(0 until activeData.length()).map { activeData.optInt(it) }.filter { it>0 }
                             val unlocked=activeDataSns.mapNotNull { FashionDataCatalog.exteriorSn(it) }.toMutableSet()
                             activeSuitSns.forEach { suitSn -> unlocked.addAll(FashionSuitCatalog.suitParts(suitSn)) }
-                            val valid=requested.filter { it in unlocked }
+                            // The original client has two request shapes:
+                            // single-fashion rows send ConfFashionData.sn (the exterior SN),
+                            // while RoleModule.OnClickEquip sends ConfFashionSuit.sn.
+                            // A suit SN is NOT one of its exterior part SNs, so expand it
+                            // before checking unlock state and persisting worn parts.
+                            val expandedRequested=requested.flatMap { requestSn ->
+                                val suitParts=FashionSuitCatalog.suitParts(requestSn)
+                                if(suitParts.isNotEmpty()) suitParts else listOf(requestSn)
+                            }.distinct()
+                            val valid=expandedRequested.filter { it in unlocked }
                             val wornArray=state.optJSONArray("WornFashion") ?: JSONArray()
                             val worn=(0 until wornArray.length()).map { wornArray.optInt(it) }.filter { it>0 }.toMutableSet()
                             if(isWear) worn.addAll(valid) else worn.removeAll(valid.toSet())
@@ -2005,8 +2014,9 @@ class GameTcpProtocolServer(
                             }
                             ServerLog.add(
                                 context,
-                                "时装穿戴：roleId=$roleId requested=$requested valid=$valid wear=$isWear " +
-                                    "saved=$saved verified=$verified persisted=$persistedWorn requestedState=$sortedWorn"
+                                "时装穿戴：roleId=$roleId requested=$requested expanded=$expandedRequested " +
+                                    "valid=$valid wear=$isWear saved=$saved verified=$verified " +
+                                    "persisted=$persistedWorn requestedState=$sortedWorn"
                             )
                         }
                         35524 -> {
