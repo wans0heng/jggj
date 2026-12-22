@@ -855,36 +855,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /**
-     * Remove the legacy role-1 protocol test kit once, identified by its grant ledger.
-     * Role 1 now receives currency only; never remove same-SN items the player acquired later.
-     */
-    private fun removeLegacyEquipmentTestKit(db: SQLiteDatabase, roleId: Long) {
-        if (roleId != 1L) return
-        val grantKey = "equipment-test-kit-v2"
-        val wasGranted = db.rawQuery(
-            "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
-            arrayOf(grantKey, roleId.toString())
-        ).use { it.moveToFirst() }
-        if (!wasGranted) return
-        val itemSns = intArrayOf(
-            10000001, 10000002, 10000003, 10000004,
-            20140505, 20271401, 20271402, 3000015, 3000000, 3000001, 3000002,
-            70013111, 20013211, 20013311, 20274101, 55012895
-        )
-        val placeholders = itemSns.joinToString(",") { "?" }
-        db.delete(
-            "role_inventory",
-            "role_id = ? AND item_sn IN ($placeholders)",
-            arrayOf(roleId.toString(), *itemSns.map(Int::toString).toTypedArray())
-        )
-        db.delete(
-            "inventory_grants",
-            "grant_key = ? AND role_id = ?",
-            arrayOf(grantKey, roleId.toString())
-        )
-    }
-
-    /**
      * One-time cleanup for the former role-1 test fixtures.
      * Reset only the injected level-145 test level and remove only items recorded by
      * the old fixture grant ledgers. Other roles and normal player inventory are untouched.
@@ -926,12 +896,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                     "role_id = ? AND item_id IN (SELECT item_id FROM role_equipment WHERE role_id = ? AND item_sn IN ($placeholders))",
                     arrayOf(roleId.toString(), roleId.toString(), *fixtureItems.map(Int::toString).toTypedArray())
                 )
-                db.delete("role_equipment", "role_id = ? AND item_sn IN ($placeholders)", args)
-                db.delete("role_inventory", "role_id = ? AND item_sn IN ($placeholders)", args)
+                val removedEquipped = db.delete("role_equipment", "role_id = ? AND item_sn IN ($placeholders)", args)
+                val removedInventory = db.delete("role_inventory", "role_id = ? AND item_sn IN ($placeholders)", args)
                 fixtureKeys.forEach { key ->
                     db.delete("inventory_grants", "grant_key = ? AND role_id = ?", arrayOf(key, roleId.toString()))
                 }
-                fixtureItems.size
+                removedEquipped + removedInventory
             } else 0
 
             db.update("roles", ContentValues().apply {
@@ -1743,7 +1713,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         try {
             val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
             if (existing != null) {
-                removeLegacyEquipmentTestKit(db, existing.id)
                 val refreshed = findRoleById(db, existing.id) ?: existing
                 db.setTransactionSuccessful()
                 return refreshed
@@ -1766,7 +1735,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
-            removeLegacyEquipmentTestKit(db, id)
             db.setTransactionSuccessful()
             return role
         } finally {
