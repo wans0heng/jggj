@@ -13,7 +13,8 @@ internal data class ItemRecoveryConfig(
     val mpHeal: Int = 0,
     val name: String = "",
     val itemType: Int = 0,
-    val directUse: Int = 0
+    val directUse: Int = 0,
+    val useEffects: List<String> = emptyList()
 )
 
 /** Item metadata is sourced from the original client's conf_Item SQLite table only. */
@@ -59,7 +60,8 @@ object ItemRecoveryCatalog {
                             mpHeal = mpHeal,
                             name = name,
                             itemType = cursor.getInt(typeCol),
-                            directUse = cursor.getInt(directCol)
+                            directUse = cursor.getInt(directCol),
+                            useEffects = effect
                         )
                     }
                 }
@@ -81,22 +83,8 @@ object ItemRecoveryCatalog {
     }.toMap()
 
     /** Decoded original-client useEffect array, preserving its individual string elements. */
-    fun useEffects(context: Context, itemSn: Int): List<String> {
-        val row = loadConfigs(context)[itemSn] ?: return emptyList()
-        // Re-read the compact effect map from the source SQLite row through the same strict decoder.
-        val effects = linkedMapOf<Int, List<String>>()
-        OriginalClientConfigCatalog.query(context, "conf_Item", arrayOf("sn", "useEffect")).use { cursor ->
-            val snCol = cursor.getColumnIndexOrThrow("sn")
-            val effectCol = cursor.getColumnIndexOrThrow("useEffect")
-            while (cursor.moveToNext()) {
-                if (cursor.getInt(snCol) == itemSn) {
-                    effects[itemSn] = decodeStringArray(cursor.getBlob(effectCol))
-                    break
-                }
-            }
-        }
-        return effects[itemSn].orEmpty()
-    }
+    fun useEffects(context: Context, itemSn: Int): List<String> =
+        loadConfigs(context)[itemSn]?.useEffects.orEmpty()
 
     fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
 
