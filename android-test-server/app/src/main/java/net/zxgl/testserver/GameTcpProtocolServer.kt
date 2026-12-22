@@ -1668,6 +1668,7 @@ class GameTcpProtocolServer(
                                     int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
                                 })
                                 send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                                logEquipmentModelState(roleId, currentSceneSn, "穿戴")
                                 broadcastEquipmentModel(roleId, currentSceneSn)
                             } else {
                                 ServerLog.add(context, "CSPutOnEquipment：没有装备成功 roleId=$roleId itemIds=$itemIds")
@@ -1705,6 +1706,7 @@ class GameTcpProtocolServer(
                                         int64(1, roleId); int32(2, 2); float32(4, currentHp); int64(5, roleId)
                                     })
                                     send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                                    logEquipmentModelState(roleId, currentSceneSn, "脱下")
                                     broadcastEquipmentModel(roleId, currentSceneSn)
                                     ServerLog.add(context, "CSTakeOffEquipment：roleId=$roleId slots=$slots returned=${before.size} remaining=${equipment.size}")
                                 } else {
@@ -3656,6 +3658,24 @@ class GameTcpProtocolServer(
 
     private fun peersInScene(sceneSn: Int, exceptRoleId: Long, lineId: Int = onlinePeers[exceptRoleId]?.lineId ?: 1): List<OnlinePeerState> =
         onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.lineId == lineId && it.socket.isConnected && !it.socket.isClosed }
+
+    /**
+     * Emit one compact diagnostic after a successful equipment change. This records the
+     * persisted client slot IDs and the exact DHumanModel payload size without changing
+     * the wire response; it lets a real client test distinguish missing persistence from
+     * a model-render/update problem.
+     */
+    private fun logEquipmentModelState(roleId: Long, sceneSn: Int, action: String) {
+        val equipped = database.listEquipment(roleId).sortedBy { it.slotId }
+        val slots = equipped.joinToString(",") {
+            "${it.slotId}:${it.itemSn}:${it.itemId}:${it.refineLevel}"
+        }.ifEmpty { "empty" }
+        val modelBytes = scHumanModel(roleId).size
+        ServerLog.add(
+            context,
+            "装备模型数据：action=$action roleId=$roleId scene=$sceneSn equippedCount=${equipped.size} slots=[$slots] humanModelBytes=$modelBytes"
+        )
+    }
 
     /** Source Equip.BroadcastModelUpdate also notifies every other player in the same scene. */
     private fun broadcastEquipmentModel(roleId: Long, sceneSn: Int) {
