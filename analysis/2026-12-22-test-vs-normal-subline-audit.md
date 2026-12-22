@@ -76,3 +76,18 @@ The Kotlin server now has the first protocol-level ordinary-line response implem
 - The implementation deliberately exposes only one ordinary line. It does not advertise the configured `subline` capacity as multiple running lines because player visibility, monsters, drops, and persistence are not yet partitioned by line identity.
 - No test line was added. Dungeon instance isolation is still a separate unfinished implementation task.
 - CI run for commit `76b769fc12196fc56e2653c253459f0f11318187` was queued at the time of this update; compile/unit-test/APK results are not yet confirmed.
+
+
+## Switch-line request discovery (2026-12-22)
+
+Further inspection of the supplied original protocol/source archive identified the client-side switch-line transfer contract:
+
+- `TransferType.SWITCH_LINE_TRANSFER` is enum value `4`.
+- The request is the existing `CSTransfer` message 30366: field 1 is transfer type; field 2 is repeated target integers. The original source comments identify type 4 as line switching, while type 1 uses target[0] as a world-map scene SN. These target layouts must not be conflated.
+- `EChangeSceneType.SWITCH_LINE` is value `10`, the scene-entry change type used to represent a line switch.
+- `CSForceSwitchScene` is message 60085 with an empty body; it is not the normal user-selected line-number request.
+- `DSwitchSceneParam` contains `lineNum` as field 3, but in the supplied protocol it is nested in `CSHostingServerTransfer` 60058; this does not establish that 60058 is the ordinary user line-switch request.
+
+Kotlin now distinguishes `CSTransfer` type 4 from world-map type 1. It accepts a request for line 1 and responds with `SCRoleEnterScene` 60001 using `changeType=10` without resetting scene state. It explicitly rejects line numbers other than 1 because no additional line runtime is currently isolated. Unit coverage was added for parsing the type-4 target and enforcing the single actually-running line.
+
+This is a protocol-level single-line acknowledgement, **not multi-line isolation**. Multiple lines remain blocked on adding line identity to online peers, monster state, drops, broadcasts, and persistence. Dungeon instance IDs remain a separate pending implementation. No test line, task-system change, item-system change, or `main` branch change was made.
