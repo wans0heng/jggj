@@ -1612,9 +1612,18 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         try {
             val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
             if (existing != null) {
+                // The dedicated test character is fixed at level 145. Persist this
+                // only for the exact global role ID 1; never rewrite other roles.
+                if (existing.id == 1L && existing.level != 145) {
+                    db.update("roles", ContentValues().apply {
+                        put("level", 145)
+                        put("updated_at", now)
+                    }, "role_id = ?", arrayOf("1"))
+                }
                 removeLegacyEquipmentTestKit(db, existing.id)
+                val refreshed = findRoleById(db, existing.id) ?: existing
                 db.setTransactionSuccessful()
-                return existing
+                return refreshed
             }
             val values = ContentValues().apply {
                 put("account_id", accountId)
