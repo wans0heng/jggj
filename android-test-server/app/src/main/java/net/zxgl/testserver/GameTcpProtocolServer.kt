@@ -64,7 +64,8 @@ private data class OnlinePeerState(
     val sceneSn: Int, val x: Float, val y: Float, val z: Float,
     val dirX: Float, val dirY: Float, val dirZ: Float,
     val hp: Float, val maxHp: Float, val mp: Float, val maxMp: Float, val xp: Float,
-    val socket: Socket, val output: OutputStream
+    val socket: Socket, val output: OutputStream,
+    val lineId: Int = 1
 )
 
 private data class SceneMonsterSpawn(
@@ -446,6 +447,8 @@ class GameTcpProtocolServer(
             var closeAfterLogout = false
             var questBootstrapSent = false
             var currentSceneSn = TEST_SCENE_SN
+            // Only ordinary line 1 is enabled until line switching and all state scopes are verified.
+            var currentLineId = 1
             var currentX = 1188.5f
             var currentY = 51.3000488f
             var currentZ = 1155.0f
@@ -483,7 +486,7 @@ class GameTcpProtocolServer(
                 val peer = OnlinePeerState(
                     roleId, role.name, role.profession, currentLevel, currentSceneSn,
                     currentX, currentY, currentZ, currentDirX, currentDirY, currentDirZ,
-                    currentHp, maxHp, currentMp, maxMp, currentXp, client, output
+                    currentHp, maxHp, currentMp, maxMp, currentXp, client, output, currentLineId
                 )
                 onlinePeers[roleId] = peer
                 return peer
@@ -576,7 +579,7 @@ class GameTcpProtocolServer(
                 val addMonsters = candidates.filter { spawn ->
                     val id = spawn.spawnSn.toLong()
                     val shared = sceneMonsterRuntime.ensure(
-                        SceneMonsterRuntime.Spawn(currentSceneSn, id, spawn.level, spawn.x, spawn.z, spawn.maxHp),
+                        SceneMonsterRuntime.Spawn(currentSceneSn, id, spawn.level, spawn.x, spawn.z, spawn.maxHp, currentLineId),
                         System.currentTimeMillis()
                     )
                     if (shared.dead) return@filter false
@@ -586,7 +589,7 @@ class GameTcpProtocolServer(
                 addMonsters.forEach { sentMonsterIds.add(it.spawnSn.toLong()) }
                 if (addMonsters.isNotEmpty()) {
                     val sharedById = addMonsters.mapNotNull { spawn ->
-                        sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())
+                        sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong(), currentLineId)
                             ?.let { spawn.spawnSn.toLong() to it }
                     }.toMap()
                     val hpById = sharedById.mapValues { it.value.hp }
@@ -758,7 +761,7 @@ class GameTcpProtocolServer(
                     })
                 }
 
-                val requestedMonster = if (targetId > 0L) sceneMonsterRuntime.snapshot(currentSceneSn, targetId) else null
+                val requestedMonster = if (targetId > 0L) sceneMonsterRuntime.snapshot(currentSceneSn, targetId, currentLineId) else null
                 if (targetId > 0L && requestedMonster?.dead == true) return
                 if (targetId <= 0L || requestedMonster == null || !sentMonsterIds.contains(targetId)) {
                     val px = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tx else currentX
@@ -766,7 +769,7 @@ class GameTcpProtocolServer(
                     var bestId = 0L
                     var bestScore = Float.MAX_VALUE
                     sentMonsterIds.forEach { candidateId ->
-                        val candidateState = sceneMonsterRuntime.snapshot(currentSceneSn, candidateId) ?: return@forEach
+                        val candidateState = sceneMonsterRuntime.snapshot(currentSceneSn, candidateId, currentLineId) ?: return@forEach
                         if (candidateState.dead) return@forEach
                         val spawn = monsterById[candidateId] ?: return@forEach
                         // Target fallback must use the authoritative moved position, not the spawn origin.
@@ -826,7 +829,7 @@ class GameTcpProtocolServer(
                     randomUnit = kotlin.random.Random.nextFloat()
                 )
                 // All clients damage the same scene-owned monster entity.
-                val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now) ?: return
+                val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now, lineNum = currentLineId) ?: return
                 val newHp = transition.hp
                 monsterHp[targetId] = newHp
                 if (transition.killedNow) {
@@ -918,11 +921,11 @@ class GameTcpProtocolServer(
                         // A single worker per scene scans respawns every 450ms; joins never reset a dead spawn.
                         // Match the original MON_R_IN rule: revive only after the fixed 25s cooldown
                         // and only while at least one live player is within the 100m enter radius.
-                        if (sceneMonsterRuntime.claimRespawnSweep(currentSceneSn, now)) {
+                        if (sceneMonsterRuntime.claimRespawnSweep(currentSceneSn, now, lineNum = currentLineId)) {
                             val observers = onlinePeers.values.filter {
-                                it.sceneSn == currentSceneSn && !it.socket.isClosed
+                                it.sceneSn == currentSceneSn && it.lineId == currentLineId && !it.socket.isClosed
                             }
-                            sceneMonsterRuntime.deadSnapshots(currentSceneSn).forEach { dead ->
+                            sceneMonsterRuntime.deadSnapshots(currentSceneSn, currentLineId).forEach { dead ->
                                 val id = dead.spawnSn
                                 val spawn = monsterById[id] ?: return@forEach
                                 val observerPresent = observers.any { peer ->
@@ -931,7 +934,7 @@ class GameTcpProtocolServer(
                                     dx * dx + dz * dz <= 100f * 100f
                                 }
                                 if (!observerPresent) return@forEach
-                                val respawned = sceneMonsterRuntime.respawnIfDue(currentSceneSn, id, now, observerPresent = true)
+                                val respawned = sceneMonsterRuntime.respawnIfDue(currentSceneSn, id, now, observerPresent = true, lineNum = currentLineId)
                                 if (respawned != null) {
                                     monsterHp[id] = respawned.hp
                                     deadMonsterIds.remove(id)
@@ -947,12 +950,12 @@ class GameTcpProtocolServer(
                         // Iterate only this session's visible monster IDs, not every spawn in the map.
                         sentMonsterIds.toList().forEach { id ->
                             val spawn = monsterById[id] ?: return@forEach
-                            val sharedState = sceneMonsterRuntime.snapshot(currentSceneSn, id) ?: return@forEach
+                            val sharedState = sceneMonsterRuntime.snapshot(currentSceneSn, id, currentLineId) ?: return@forEach
                             if (sharedState.dead) return@forEach
                             // AI is advanced by exactly one of the sessions currently observing this monster.
                             // Do not let an off-screen nearby role become the scheduler/target owner.
                             val targetPeer = onlinePeers.values.asSequence()
-                                .filter { it.sceneSn == currentSceneSn && !it.socket.isClosed &&
+                                .filter { it.sceneSn == currentSceneSn && it.lineId == currentLineId && !it.socket.isClosed &&
                                     onlineMonsterViews[it.roleId]?.contains(id) == true }
                                 .minByOrNull { peer ->
                                     val dx = peer.x - sharedState.x; val dz = peer.z - sharedState.z
@@ -961,7 +964,7 @@ class GameTcpProtocolServer(
                             if (targetPeer.roleId != roleId) return@forEach
                             val patrolX = spawn.x + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
                             val patrolZ = spawn.z + (kotlin.random.Random.Default.nextFloat() - 0.5f) * 5f
-                            val aiTick = sceneMonsterRuntime.tickAi(currentSceneSn, id, now, currentX, currentZ, patrolX, patrolZ) ?: return@forEach
+                            val aiTick = sceneMonsterRuntime.tickAi(currentSceneSn, id, now, currentX, currentZ, patrolX, patrolZ, lineNum = currentLineId) ?: return@forEach
                             val startX = aiTick.startX
                             val startZ = aiTick.startZ
                             val decision = aiTick.decision
@@ -989,7 +992,7 @@ class GameTcpProtocolServer(
                                                 if (activeRoleId != roleId || currentSceneSn !in SUPPORTED_MONSTER_SCENE_SNS || isDead.get()) return@synchronized
                                                 // Another player may have killed this shared monster during the cast wind-up.
                                                 // A delayed hit from a dead spawn must never damage its former target.
-                                                if (!sceneMonsterRuntime.isAlive(currentSceneSn, id)) return@synchronized
+                                                if (!sceneMonsterRuntime.isAlive(currentSceneSn, id, currentLineId)) return@synchronized
                                                 val hitDx = currentX - attackX
                                                 val hitDz = currentZ - attackZ
                                                 if (hitDx * hitDx + hitDz * hitDz > 8f * 8f) return@synchronized
@@ -3525,8 +3528,8 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "游戏 TCP 客户端断开")
     }
 
-    private fun peersInScene(sceneSn: Int, exceptRoleId: Long): List<OnlinePeerState> =
-        onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.socket.isConnected && !it.socket.isClosed }
+    private fun peersInScene(sceneSn: Int, exceptRoleId: Long, lineId: Int = 1): List<OnlinePeerState> =
+        onlinePeers.values.filter { it.roleId != exceptRoleId && it.sceneSn == sceneSn && it.lineId == lineId && it.socket.isConnected && !it.socket.isClosed }
 
     /** Source Equip.BroadcastModelUpdate also notifies every other player in the same scene. */
     private fun broadcastEquipmentModel(roleId: Long, sceneSn: Int) {
@@ -4949,7 +4952,7 @@ class GameTcpProtocolServer(
         val body = scSceneDropEnterView(listOf(record to spawn))
         val radius2 = 130f * 130f
         onlinePeers.values.toList().forEach { peer ->
-            if (peer.sceneSn != record.sceneSn || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
+            if (peer.sceneSn != record.sceneSn || peer.lineId != currentLineIdForDrop(record) || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
             val dx = peer.x - (record.dropX ?: spawn.x)
             val dz = peer.z - (record.dropZ ?: spawn.z)
             if (dx * dx + dz * dz > radius2) return@forEach
