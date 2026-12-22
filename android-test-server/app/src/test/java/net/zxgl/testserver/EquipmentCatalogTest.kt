@@ -14,7 +14,7 @@ class EquipmentCatalogTest {
     @Test fun loadsTheOriginalClientEquipmentTableFromVerifiedSqlite() {
         val context = RuntimeEnvironment.getApplication()
         assertEquals(7147L, OriginalClientConfigCatalog.count(context, "conf_Equipment"))
-        val equipment = EquipmentCatalog.get(context, 302)
+        val equipment = EquipmentCatalog.get(context, 300001)
         assertNotNull(equipment)
         assertTrue(equipment!!.sn > 0)
         assertTrue(equipment.pos > 0)
