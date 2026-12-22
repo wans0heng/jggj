@@ -1980,14 +1980,31 @@ class GameTcpProtocolServer(
                             // while RoleModule.OnClickEquip sends ConfFashionSuit.sn.
                             // A suit SN is NOT one of its exterior part SNs, so expand it
                             // before checking unlock state and persisting worn parts.
-                            val expandedRequested=requested.flatMap { requestSn ->
-                                val suitParts=FashionSuitCatalog.suitParts(requestSn)
-                                if(suitParts.isNotEmpty()) suitParts else listOf(requestSn)
-                            }.distinct()
-                            val valid=expandedRequested.filter { it in unlocked }
                             val wornArray=state.optJSONArray("WornFashion") ?: JSONArray()
                             val worn=(0 until wornArray.length()).map { wornArray.optInt(it) }.filter { it>0 }.toMutableSet()
-                            if(isWear) worn.addAll(valid) else worn.removeAll(valid.toSet())
+                            // The original suit button checks IsHasWare(suitSN), but the
+                            // client's curEquipListSn contains the suit's exterior part SNs.
+                            // Therefore a worn suit is still reported as not worn and the
+                            // client sends isWear=true on every click. Interpret a suit request
+                            // as a toggle using its complete persisted part set; single-fashion
+                            // requests continue to honor the explicit isWear flag.
+                            val suitRequests=requested.mapNotNull { requestSn ->
+                                FashionSuitCatalog.suitParts(requestSn).takeIf { it.isNotEmpty() }
+                            }
+                            val singleRequests=requested.filter { FashionSuitCatalog.suitParts(it).isEmpty() }
+                            val suitPartsRequested=suitRequests.flatten().distinct()
+                            val suitEffectiveWear=suitPartsRequested.isNotEmpty() &&
+                                !suitPartsRequested.all { it in worn }
+                            val expandedRequested=(suitPartsRequested + singleRequests).distinct()
+                            val valid=expandedRequested.filter { it in unlocked }
+                            val validSuitParts=valid.filter { it in suitPartsRequested }
+                            val validSingles=valid.filter { it !in suitPartsRequested }
+                            if(validSuitParts.isNotEmpty()) {
+                                if(suitEffectiveWear) worn.addAll(validSuitParts) else worn.removeAll(validSuitParts.toSet())
+                            }
+                            if(validSingles.isNotEmpty()) {
+                                if(isWear) worn.addAll(validSingles) else worn.removeAll(validSingles.toSet())
+                            }
                             val sortedWorn=worn.sorted()
                             state.put("WornFashion",JSONArray(sortedWorn))
                             val saved=valid.isNotEmpty() && database.saveRoleData(roleId,"fashion_state",state.toString())
