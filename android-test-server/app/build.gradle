@@ -107,9 +107,9 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 106
-        versionName '0.5.54'
-        // Includes the original ConfFashionData.sn mapping in DExterior.Sn.
+        versionCode 107
+        versionName '0.5.55'
+        // Includes persisted CSWearFashion (35504) state and login Wear restoration.
     }
 }
 
