@@ -7,6 +7,16 @@ package net.zxgl.testserver
  */
 internal object MapTransferPolicy {
     const val WORLD_MAP_TRANSFER = 1
+    const val SWITCH_LINE_TRANSFER = 4
+    const val ONLY_RUNNING_LINE = 1
+
+    /** CSTransfer type 4 carries the requested line number in TargetList[0]. */
+    fun targetLineNum(transferType: Int, targets: List<Int>): Int? {
+        if (transferType != SWITCH_LINE_TRANSFER) return null
+        return targets.firstOrNull()?.takeIf { it > 0 }
+    }
+
+    fun isRunningLine(lineNum: Int): Boolean = lineNum == ONLY_RUNNING_LINE
 
     fun targetSceneSn(transferType: Int, targets: List<Int>): Int? {
         if (transferType != WORLD_MAP_TRANSFER) return null
