@@ -47,9 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           RELEASE_JSON=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/wans0heng/jggj/releases/tags/v1)
-          ASSET_URL=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".sqlite")))' <<< "$RELEASE_JSON")
+          ASSET_ID=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["id"] for a in d["assets"] if a["name"].endswith(".sqlite")))' <<< "$RELEASE_JSON")
           mkdir -p android-test-server/app/src/main/assets/data
-          curl -fL --retry 4 -o android-test-server/app/src/main/assets/data/original-client-config.sqlite "$ASSET_URL"
+          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o android-test-server/app/src/main/assets/data/original-client-config.sqlite "https://api.github.com/repos/wans0heng/jggj/releases/assets/$ASSET_ID"
+          test "$(stat -c %s android-test-server/app/src/main/assets/data/original-client-config.sqlite)" = "37871616"
           echo "beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092  android-test-server/app/src/main/assets/data/original-client-config.sqlite" | sha256sum -c -
           python3 - <<'PY'
           import sqlite3
