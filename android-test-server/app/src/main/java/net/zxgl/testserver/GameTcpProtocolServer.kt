@@ -1316,15 +1316,36 @@ class GameTcpProtocolServer(
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
                                 database.ensureQuestState(role.id)
-                                currentSceneSn = database.getSceneSn(role.id)
-                                val savedPosition = database.getPosition(role.id)
-                                // Enter at the scene spawn point first; restore the logout
-                                // position with SCChangePosition after initial scene objects.
-                                currentX = 1188.5f
-                                currentY = 51.3000488f
-                                currentZ = 1155.0f
+                                val savedSceneSn = database.getSceneSn(role.id)
+                                val sceneDecision = RoleSceneRestorePolicy.resolve(
+                                    savedSceneSn,
+                                    TEST_SCENE_SN,
+                                    SUPPORTED_MONSTER_SCENE_SNS,
+                                    sceneMonsterSpawnIndex::hasScene
+                                )
+                                currentSceneSn = sceneDecision.sceneSn
+                                val savedPosition = if (sceneDecision.restoreSavedPosition) {
+                                    database.getPosition(role.id)
+                                } else {
+                                    null
+                                }
+                                // Always initialize at the selected scene's verified entry point.
+                                // Restore a saved position only when its persisted scene is valid.
+                                val loginEntry = SCENE_ENTRY_POINTS[currentSceneSn]
+                                    ?: SCENE_ENTRY_POINTS.getValue(TEST_SCENE_SN)
+                                currentX = loginEntry.x
+                                currentY = loginEntry.y
+                                currentZ = loginEntry.z
                                 pendingLoginRestorePosition = savedPosition?.let {
                                     Triple(it.x, it.y, it.z)
+                                }
+                                if (!sceneDecision.restoreSavedPosition) {
+                                    database.saveScene(role.id, currentSceneSn)
+                                    database.savePosition(role.id, currentX, currentY, currentZ)
+                                    ServerLog.add(
+                                        context,
+                                        "登录场景已纠正：roleId=${role.id} savedScene=$savedSceneSn fallbackScene=$currentSceneSn savedPositionDiscarded=true"
+                                    )
                                 }
                                 val savedProgress = database.getRoleProgress(role.id)
                                 currentLevel = savedProgress?.level ?: role.level
