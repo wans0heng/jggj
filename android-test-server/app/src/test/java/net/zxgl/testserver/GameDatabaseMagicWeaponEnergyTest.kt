@@ -82,6 +82,7 @@ class GameDatabaseMagicWeaponEnergyTest {
         val values = listOf(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f)
         assertTrue(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, weapon.itemSn, values))
         assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
+        assertEquals(List(9) { 0f }, database.magicWeaponBloodRefine(roleId, weapon.itemId + 999))
         database.close()
         database = GameDatabase(context)
         assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
