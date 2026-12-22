@@ -1421,7 +1421,8 @@ class GameTcpProtocolServer(
                                     context,
                                     "登录背包恢复：roleId=${role.id} stacks=${restoredInventory.size} " +
                                         "items=${restoredInventory.sumOf { it.count }} " +
-                                        "questRewardItems=${restoredInventory.filter { it.itemSn in setOf(310601, 310762, 310782, 310783) }.joinToString { "${it.itemSn}x${it.count}" }}"
+                                        "questRewardItems=${restoredInventory.filter { it.itemSn in setOf(310601, 310762, 310782, 310783) }.joinToString { "${it.itemSn}x${it.count}" }} " +
+                                        "equipmentTestKit=${restoredInventory.filter { it.itemSn in setOf(10000001, 21030111, 22030111, 21030231, 21030251, 3000006, 3000000) }.joinToString { "${it.itemSn}#${it.itemId}x${it.count}/bag${it.bagType}" }}"
                                 )
                                 val equippedItems = database.listEquipment(role.id)
                                 equippedItems.forEach { equipped ->
