@@ -14,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Download original APK
+      - name: Download exact original APK and extract runtime bundles
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -e
-          mkdir -p work output
+          set -euo pipefail
+          mkdir -p work output/textassets output/sqlite
           curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
@@ -28,8 +28,6 @@ jobs:
           python3 - <<'PY'
           import zipfile, hashlib, os
           with zipfile.ZipFile("work/source.zip") as z:
-              with z.open(max(x for x in z.infolist() if x.filename.lower().endswith(".apk")), "r") as _:
-                  pass
               apk_name=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
               with z.open(apk_name) as src, open("work/client.apk","wb") as dst:
                   while True:
@@ -49,53 +47,72 @@ jobs:
                   report.append(f"{name}: {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()}")
               open("output/asset-report.txt","w").write("\\n".join(report)+"\\n")
           PY
-      - name: Extract and inspect SQLite scene configuration
+      - name: Extract all Unity TextAssets and inspect scene/transfer data safely
         run: |
-          set -e
+          set -euo pipefail
           python3 -m pip install --disable-pip-version-check UnityPy
           python3 - <<'PY'
-          import UnityPy, sqlite3, os
-          os.makedirs("output/sqlite", exist_ok=True)
+          import UnityPy, sqlite3, os, hashlib, re
+          os.makedirs("output/textassets", exist_ok=True)
           env=UnityPy.load("output/config.bundle")
+          report=[]
           extracted=[]
-          for obj in env.objects:
+          needles=[b"conf_Scene",b"conf_MapTeleporter",b"conf_Teleporter",b"133006",b"107192",b"431000", "副本内不能传送".encode(), "当前场景不可以传送".encode()]
+          for i,obj in enumerate(env.objects):
               if obj.type.name != "TextAsset":
                   continue
-              data=obj.read()
-              blob=getattr(data,"m_Script",None)
-              if blob is None or len(blob)==0:
-                  blob=getattr(data,"script",b"")
-              if isinstance(blob,str): blob=blob.encode("utf-8", errors="surrogatepass")
-              if blob:
-                  path=f"output/sqlite/textasset-{obj.path_id}.bin"
-                  open(path,"wb").write(blob)
+              try:
+                  asset=obj.read()
+                  blob=getattr(asset,"m_Script",None)
+                  if blob is None or len(blob)==0:
+                      blob=getattr(asset,"script",b"")
+                  if isinstance(blob,str):
+                      blob=blob.encode("utf-8",errors="surrogatepass")
+                  if not blob:
+                      continue
+                  name=f"textasset-{obj.path_id}-{i}.bin"
+                  path="output/textassets/"+name
+                  with open(path,"wb") as f: f.write(blob)
+                  digest=hashlib.sha256(blob).hexdigest()
+                  found=[n.decode("utf-8","replace") for n in needles if n in blob]
                   extracted.append(path)
-          report=[]
+                  report.append(f"TEXTASSET path_id={obj.path_id} bytes={len(blob)} sha256={digest} file={name} hits={found}")
+              except Exception as e:
+                  report.append(f"TEXTASSET_ERROR path_id={obj.path_id}: {type(e).__name__}: {e}")
+          db_count=0
           for path in extracted:
-              if open(path,"rb").read(16).startswith(b"SQLite format 3"):
-                  report.append(f"DATABASE {path}")
-                  db=sqlite3.connect(f"file:{path}?mode=ro",uri=True)
-                  for typ,name,sql in db.execute("select type,name,sql from sqlite_master order by type,name"):
-                      report.append(f"OBJECT {typ} {name}: {sql}")
-                      if typ=="table" and ("scene" in name.lower() or "transfer" in (sql or "").lower()):
-                          try:
-                              cols=[x[1] for x in db.execute(f'pragma table_info("{name}")')]
-                              report.append(f"COLUMNS {name}: {cols}")
+              try:
+                  with open(path,"rb") as f: head=f.read(16)
+                  if not head.startswith(b"SQLite format 3"):
+                      continue
+                  db_count+=1
+                  report.append(f"SQLITE_CANDIDATE {path}")
+                  try:
+                      db=sqlite3.connect(f"file:{path}?mode=ro",uri=True)
+                      for typ,name,sql in db.execute("select type,name,sql from sqlite_master order by type,name"):
+                          report.append(f"SQLITE_OBJECT {typ} {name}: {sql}")
+                          if typ=="table" and ("scene" in name.lower() or "transfer" in (sql or "").lower()):
+                              cols=[r[1] for r in db.execute(f'pragma table_info("{name}")')]
+                              report.append(f"SQLITE_COLUMNS {name}: {cols}")
                               for row in db.execute(f'select * from "{name}" limit 1000'):
-                                  report.append(f"ROW {name}: {row}")
-                          except Exception as e: report.append(f"TABLE_ERROR {name}: {e}")
-                  db.close()
-          report.insert(0,f"TextAssets extracted: {len(extracted)}")
+                                  report.append(f"SQLITE_ROW {name}: {row}")
+                      db.close()
+                  except Exception as e:
+                      report.append(f"SQLITE_READ_ERROR {path}: {type(e).__name__}: {e}")
+              except Exception as e:
+                  report.append(f"FILE_ERROR {path}: {e}")
+          report.insert(0,f"Unity objects={len(env.objects)} TextAssets extracted={len(extracted)} SQLite candidates={db_count}")
           open("output/scene-database-report.txt","w").write("\\n".join(report)+"\\n")
-          print("\\n".join(report[:300]))
-          if not any(x.startswith("DATABASE ") for x in report):
-              raise SystemExit("No SQLite TextAsset found in config.bundle")
+          print("\\n".join(report[:500]))
+          if not extracted:
+              raise SystemExit("No TextAssets could be extracted")
           PY
-      - name: Upload private runtime config assets
+      - name: Upload compact runtime config evidence
         uses: actions/upload-artifact@v4
         with:
-          name: original-client-runtime-config-assets
-          path: output/*
+          name: original-client-runtime-config-evidence
+          path: |
+            output/asset-report.txt
+            output/scene-database-report.txt
+            output/textassets/
           retention-days: 7
-
-# Re-run extraction to inspect the exact client scene database and patch assets.
