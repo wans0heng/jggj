@@ -794,6 +794,42 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         return next
     }
 
+    /**
+     * One-time, source-verified starter equipment for protocol testing.
+     * These eight universal level-1 test items are present in the supplied
+     * conf_Equipment.tsv (SN 10000001..10000008; slots 1..4, two alternatives).
+     * The grant is idempotent and only adds items to the normal backpack.
+     */
+    private fun grantEquipmentTestKit(db: SQLiteDatabase, roleId: Long, now: Long) {
+        val grantKey = "equipment-test-kit-v1"
+        val alreadyGranted = db.rawQuery(
+            "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
+            arrayOf(grantKey, roleId.toString())
+        ).use { it.moveToFirst() }
+        if (alreadyGranted) return
+
+        val itemSns = listOf(10000001, 10000002, 10000003, 10000004,
+            10000005, 10000006, 10000007, 10000008)
+        itemSns.forEach { itemSn ->
+            val itemId = nextGlobalItemId(db)
+            db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                put("item_id", itemId)
+                put("role_id", roleId)
+                put("bag_type", 1)
+                put("page_id", 0)
+                put("item_sn", itemSn)
+                put("item_count", 1)
+                put("quality", 0)
+                put("updated_at", now)
+            })
+        }
+        db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+            put("grant_key", grantKey)
+            put("role_id", roleId)
+            put("created_at", now)
+        })
+    }
+
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
@@ -1582,6 +1618,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         try {
             val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
             if (existing != null) {
+                grantEquipmentTestKit(db, existing.id, now)
                 db.setTransactionSuccessful()
                 return existing
             }
@@ -1603,6 +1640,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
+            grantEquipmentTestKit(db, id, now)
             db.setTransactionSuccessful()
             return role
         } finally {
@@ -1668,6 +1706,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
+            grantEquipmentTestKit(db, id, now)
             db.setTransactionSuccessful()
             return role
         } catch (_: android.database.sqlite.SQLiteConstraintException) {
