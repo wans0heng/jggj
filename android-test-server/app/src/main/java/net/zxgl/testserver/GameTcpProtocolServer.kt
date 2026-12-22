@@ -1505,16 +1505,16 @@ class GameTcpProtocolServer(
                                 ?: throw IllegalStateException("穿戴装备失败：角色不存在")
                             // Fields 1 (itemId) and 2 (pos) are parallel repeated fields.
                             // Never filter/deduplicate one side before pairing, or positions shift.
-                            val itemIds = Proto.readRepeatedInt64Field(payload, 1)
-                            val requestedSlots = Proto.readRepeatedInt32Field(payload, 2)
-                            val malformedRequest = itemIds.isEmpty() || itemIds.size > 32 ||
-                                itemIds.any { it <= 0L } || itemIds.distinct().size != itemIds.size ||
-                                (requestedSlots.isNotEmpty() && requestedSlots.size != itemIds.size)
-                            if (malformedRequest) {
-                                ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemIds=${itemIds.size} slots=${requestedSlots.size} reason=malformed_parallel_fields")
+                            val rawItemIds = Proto.readRepeatedInt64Field(payload, 1)
+                            val rawSlots = Proto.readRepeatedInt32Field(payload, 2)
+                            val requestEntries = EquipmentPutOnRequest.parse(rawItemIds, rawSlots)
+                            if (requestEntries == null) {
+                                ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemIds=${rawItemIds.size} slots=${rawSlots.size} reason=malformed_parallel_fields")
                             }
+                            val itemIds = requestEntries?.map { it.itemId } ?: emptyList()
                             var changed = 0
-                            if (!malformedRequest) itemIds.forEachIndexed { index, itemId ->
+                            requestEntries?.forEach { entry ->
+                                val itemId = entry.itemId
                                 val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
                                 if (bagItem == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId reason=inventory_item_not_found")
@@ -1539,7 +1539,7 @@ class GameTcpProtocolServer(
                                 }
                                 // Configuration determines the legal slot. If the client also supplies
                                 // a slot, require it to agree rather than silently equipping elsewhere.
-                                val requestedSlot = requestedSlots.getOrNull(index) ?: 0
+                                val requestedSlot = entry.requestedSlot ?: 0
                                 if (def.pos > 0 && requestedSlot > 0 && requestedSlot != def.pos) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemId=${itemId} itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlot} reason=slot_mismatch")
                                     return@forEachIndexed
