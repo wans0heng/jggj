@@ -1691,7 +1691,7 @@ class GameTcpProtocolServer(
                                     "通用装备穿戴链路核验：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId " +
                                         "configuredType=${def.pos} useLevel=${def.useLevel} profession=${def.profession} sex=${def.sex} " +
                                         "roleLevel=${role.level} characterSn=${role.characterSn} basicJob=${ProfessionCatalog.basicJob(context, role.characterSn) ?: -1} " +
-                                        "itemChangeOut=1 itemChangeEquipBagIn=1 sc37401=1 sc37421=1 stateBits=1 slotSettingType=0"
+                                        "itemChangeOut=1 itemChangeEquipBagIn=1 scItemChangeEquipComm=1 sc37401=1 sc37421=1 stateBits=2 slotSettingType=0"
                                 )
                                 ServerLog.add(context, "穿戴装备：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId equipped=${after.size}")
                             }
@@ -1700,6 +1700,10 @@ class GameTcpProtocolServer(
                                 val touched = itemIds.mapNotNull { id ->
                                     equippedNow.firstOrNull { it.itemId == id }?.slotId
                                 }
+                                // The original client refreshes equipped slots inside OnSCItemChange
+                                // when an equipment-bag list and EquipComm arrive together.
+                                // Refresh bagType=3 first, then let the same handler run InitEquipData.
+                                send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, touched))
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, touched))
                                 synchronized(stateLock) {
@@ -4957,6 +4961,17 @@ class GameTcpProtocolServer(
                 })
             }
         }
+    }
+
+    /** SC_ITEM_CHANGE equipment-bag refresh with embedded EquipComm (field 6). */
+    private fun scEquipmentBagRefresh(roleId: Long, touchedSlots: Collection<Int>): ByteArray = Proto.message {
+        database.listEquipment(roleId).sortedBy { it.slotId }.forEach { equipped ->
+            bytes(2, dItemBytes(GameDatabase.InventoryItem(
+                equipped.itemId, equipped.itemSn, 1, 3, 0, equipped.quality
+            )))
+        }
+        int32(4, 0)
+        bytes(6, scEquipmentCommon(roleId, touchedSlots))
     }
 
     /** SCEquipComm(37421) wraps the same DEquipCommon payload used by 37401. */
