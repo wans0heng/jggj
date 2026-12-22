@@ -43,11 +43,12 @@ internal object MagicWeaponAttributeCatalog {
     internal fun bonusFor(
         defaults: MagicWeaponEnergyCatalog.WeaponDefaults,
         currentLevel: Int,
-        levelGrowth: List<Float>
+        levelGrowth: List<Float>,
+        bloodRefine: List<Float> = defaults.bloodRefine
     ): Map<Int, Float> {
         val level = currentLevel.coerceIn(1, 31)
         require(defaults.baseAttributes.size == sourceAttributeIds.size)
-        require(defaults.bloodRefine.size == sourceAttributeIds.size)
+        require(bloodRefine.size == sourceAttributeIds.size)
         require(levelGrowth.size == sourceAttributeIds.size)
         return buildMap {
             sourceAttributeIds.forEachIndexed { index, sourceId ->
@@ -55,7 +56,7 @@ internal object MagicWeaponAttributeCatalog {
                     ?: error("Unmapped original magic treasure attribute $sourceId")
                 val value = defaults.baseAttributes[index] +
                     levelGrowth[index] * level.toFloat() +
-                    defaults.bloodRefine[index]
+                    bloodRefine[index]
                 require(value.isFinite()) { "Non-finite magic treasure attribute $sourceId" }
                 put(attributeKey, value)
             }
@@ -65,7 +66,13 @@ internal object MagicWeaponAttributeCatalog {
     fun bonus(
         context: Context,
         equipped: List<GameDatabase.EquippedItem>,
-        levelForItem: (Long) -> Int
+        levelForItem: (Long) -> Int,
+        bloodRefineForItem: (Long) -> List<Float> = { itemId ->
+            // Legacy callers without a database callback retain source defaults.
+            equipped.firstOrNull { it.itemId == itemId }?.let {
+                MagicWeaponEnergyCatalog.weaponDefaults(context, it.itemSn).bloodRefine
+            } ?: List(9) { 0f }
+        }
     ): Map<Int, Float> {
         val result = linkedMapOf<Int, Float>()
         equipped.asSequence()
@@ -73,7 +80,7 @@ internal object MagicWeaponAttributeCatalog {
             .forEach { item ->
                 val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, item.itemSn)
                 val growth = levelGrowth(context, item.itemSn)
-                val itemBonus = bonusFor(defaults, levelForItem(item.itemId), growth)
+                val itemBonus = bonusFor(defaults, levelForItem(item.itemId), growth, bloodRefineForItem(item.itemId))
                 itemBonus.forEach { (key, value) -> result[key] = (result[key] ?: 0f) + value }
             }
         return result
