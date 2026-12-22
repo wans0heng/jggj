@@ -1376,7 +1376,7 @@ class GameTcpProtocolServer(
                                 currentXp = savedProgress?.xp ?: database.getCurrency(role.id, 1104).toFloat()
                                 // Restore equipment-derived HP/MP caps before clamping persisted current values.
                                 maxHp = roleMaxHp(currentLevel, role.id)
-                                maxMp = roleMaxMp(role.id)
+                                maxMp = roleMaxMp(currentLevel, role.id)
                                 currentHp = savedProgress?.hp?.coerceIn(0f, maxHp) ?: maxHp
                                 currentMp = savedProgress?.mp?.coerceIn(0f, maxMp) ?: maxMp
                                 castCooldowns.clear()
@@ -1653,7 +1653,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
-                                    maxMp = roleMaxMp(roleId)
+                                    maxMp = roleMaxMp(currentLevel, roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
                                 }
@@ -1690,7 +1690,7 @@ class GameTcpProtocolServer(
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
-                                        maxMp = roleMaxMp(roleId)
+                                        maxMp = roleMaxMp(currentLevel, roleId)
                                         currentHp = minOf(currentHp, maxHp)
                                         currentMp = minOf(currentMp, maxMp)
                                     }
@@ -1758,7 +1758,7 @@ class GameTcpProtocolServer(
                             if (ok) {
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
-                                    maxMp = roleMaxMp(roleId)
+                                    maxMp = roleMaxMp(currentLevel, roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
                                 }
@@ -1830,7 +1830,7 @@ class GameTcpProtocolServer(
                             if (success && save) {
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
-                                    maxMp = roleMaxMp(roleId)
+                                    maxMp = roleMaxMp(currentLevel, roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
                                 }
@@ -2923,7 +2923,7 @@ class GameTcpProtocolServer(
                             if (result.accepted) {
                                 val resources = synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
-                                    maxMp = roleMaxMp(roleId)
+                                    maxMp = roleMaxMp(currentLevel, roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
                                     publishPeerState(roleId)
@@ -3048,7 +3048,7 @@ class GameTcpProtocolServer(
                                 // wearing a title must never act as a full heal.
                                 val titleResources = synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
-                                    maxMp = roleMaxMp(roleId)
+                                    maxMp = roleMaxMp(currentLevel, roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
                                     publishPeerState(roleId)
@@ -4995,8 +4995,8 @@ class GameTcpProtocolServer(
     private fun roleMaxHp(level: Int, roleId: Long?): Float =
         roleAttributes(level, roleId).firstOrNull { it.first == 10 }?.second ?: 150f
 
-    private fun roleMaxMp(roleId: Long?): Float =
-        roleAttributes(1, roleId).firstOrNull { it.first == 710 }?.second ?: 120f
+    private fun roleMaxMp(level: Int, roleId: Long?): Float =
+        roleAttributes(level, roleId).firstOrNull { it.first == 710 }?.second ?: 120f
 
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
         // conf_LevelAttribute is the source of level/archetype growth stats; the previous
