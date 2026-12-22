@@ -34,6 +34,16 @@ class MagicWeaponBloodRefineCatalogTest {
         assertEquals(0.445f, MagicWeaponBloodRefineCatalog.get(203828)!!.attributeRateAddMax)
     }
 
+    @Test fun resolvesTreasureBloodRefineCapBySourceAttributeIdNotArrayGuess() {
+        val ids = listOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291)
+        val caps = listOf(2.25f, 5.7f, 10.95f, 8.03f, 1.5f, 1.5f, 1.5f, 1.5f, 1.5f)
+        assertEquals(2.25f, MagicWeaponBloodRefineCatalog.capFor(ids, caps, 131))
+        assertEquals(10.95f, MagicWeaponBloodRefineCatalog.capFor(ids, caps, 11))
+        assertEquals(1.5f, MagicWeaponBloodRefineCatalog.capFor(ids, caps, 1291))
+        assertNull(MagicWeaponBloodRefineCatalog.capFor(ids, caps, 91))
+        assertNull(MagicWeaponBloodRefineCatalog.capFor(ids, caps.dropLast(1), 131))
+    }
+
     @Test fun unknownMaterialsAreRejectedAndCatalogShapeIsValid() {
         assertNull(MagicWeaponBloodRefineCatalog.get(203825))
         assertNull(MagicWeaponBloodRefineCatalog.get(203835))
