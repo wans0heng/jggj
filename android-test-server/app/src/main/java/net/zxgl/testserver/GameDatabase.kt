@@ -162,8 +162,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
             return added
-        } catch (_: Exception) {
-            return 0
+        } catch (e: Exception) {
+            android.util.Log.e("ZXTitleGrant", "grantUnlockedTitlesForTesting failed roleId=$roleId", e)
+            return -1
         } finally {
             db.endTransaction()
         }
