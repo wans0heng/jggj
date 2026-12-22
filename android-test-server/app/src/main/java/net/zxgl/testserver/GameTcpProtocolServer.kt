@@ -1479,6 +1479,44 @@ class GameTcpProtocolServer(
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
                                 send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), lineId = currentLineId, teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
+                                // FashionMod does not issue CSGetFashionInfo (35501) on this
+                                // client's login path. Push the authoritative snapshot proactively.
+                                runCatching {
+                                    val fashionState = JSONObject(database.loadRoleData(role.id, "fashion_state") ?: "{}")
+                                    val activeSuitArray = fashionState.optJSONArray("ActiveFashionSuit") ?: JSONArray()
+                                    val activeSuitSns = (0 until activeSuitArray.length())
+                                        .map { activeSuitArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
+                                    val activeDataArray = fashionState.optJSONArray("ActiveFashionData") ?: JSONArray()
+                                    val activeDataSns = (0 until activeDataArray.length())
+                                        .map { activeDataArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
+                                    val wornArray = fashionState.optJSONArray("WornFashion") ?: JSONArray()
+                                    val wornSns = (0 until wornArray.length())
+                                        .map { wornArray.optInt(it) }.filter { it > 0 }.toSet()
+                                    val fashionInfo = Proto.message { activeSuitSns.forEach { int32(5, it) } }
+                                    val fashionSnapshot = Proto.message {
+                                        bytes(1, fashionInfo)
+                                        activeSuitSns.forEach { suitSn ->
+                                            FashionSuitCatalog.suitParts(suitSn).forEach { partSn ->
+                                                bytes(2, scActivatedFashion(partSn, partSn in wornSns))
+                                            }
+                                        }
+                                        activeDataSns.forEach { itemSn ->
+                                            FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn ->
+                                                bytes(2, scActivatedFashion(exteriorSn, exteriorSn in wornSns))
+                                            }
+                                        }
+                                        bool(4, true)
+                                    }
+                                    send(output, 35502, fashionSnapshot)
+                                    ServerLog.add(
+                                        context,
+                                        "登录时装主动同步：roleId=${role.id} suits=${activeSuitSns.size} " +
+                                            "single=${activeDataSns.size} worn=${wornSns.size} " +
+                                            "wornSns=${wornSns.sorted()} msgId=35502 sent=true"
+                                    )
+                                }.onFailure { error ->
+                                    ServerLog.add(context, "登录时装主动同步失败：roleId=${role.id} error=${error.message}")
+                                }
                                 // 30210 already carries persisted WearTitleSn/MagicTitleSn.
                                 // Do not replay 31425 during login: the client treats it as a
                                 // live wear action and shows the "穿戴成功" toast again.
