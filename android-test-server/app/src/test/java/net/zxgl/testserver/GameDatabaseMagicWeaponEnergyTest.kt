@@ -28,11 +28,11 @@ class GameDatabaseMagicWeaponEnergyTest {
         context.deleteDatabase("zx_test_server.db")
     }
 
-    private fun createRole(): Long {
+    private fun createRole(clientUid: String = "magic-weapon-energy-test", roleName: String = "法宝精力测试"): Long {
         val db = database.writableDatabase
         db.execSQL(
             "INSERT INTO accounts(client_uid, created_at, last_login_at) VALUES(?, 1, 1)",
-            arrayOf("magic-weapon-energy-test")
+            arrayOf(clientUid)
         )
         val accountId = db.rawQuery(
             "SELECT account_id FROM accounts WHERE client_uid = ? LIMIT 1",
@@ -40,8 +40,8 @@ class GameDatabaseMagicWeaponEnergyTest {
         ).use { check(it.moveToFirst()); it.getLong(0) }
         db.execSQL(
             """INSERT INTO roles(account_id, server_id, role_name, character_sn, profession, created_at, updated_at)
-               VALUES(?, 1, '法宝精力测试', 1001, 1001, 1, 1)""",
-            arrayOf(accountId)
+               VALUES(?, 1, ?, 1001, 1001, 1, 1)""",
+            arrayOf(accountId, roleName)
         )
         return db.rawQuery(
             "SELECT role_id FROM roles WHERE account_id = ? LIMIT 1",
@@ -89,6 +89,22 @@ class GameDatabaseMagicWeaponEnergyTest {
         assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, weapon.itemSn, List(8) { 1f }))
         assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, 99999999, values))
         assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId + 99, weapon.itemSn, values))
+    }
+
+    @Test fun bloodRefineReadIsScopedToOwningRoleNotTheRemoteViewer() {
+        val ownerRoleId = createRole("blood-refine-owner", "法宝持有人")
+        val viewerRoleId = createRole("blood-refine-viewer", "查看者")
+        val weapon = database.addInventoryItem(ownerRoleId, 70013111, 1, 0, 1)!!.item
+        val values = listOf(0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f)
+
+        assertTrue(database.saveMagicWeaponBloodRefine(ownerRoleId, weapon.itemId, weapon.itemSn, values))
+
+        // The owner can read the persisted nine-value snapshot.
+        assertEquals(values, database.magicWeaponBloodRefine(ownerRoleId, weapon.itemId))
+        // A different role cannot read another role's private ledger merely by knowing itemId.
+        assertEquals(List(9) { 0f }, database.magicWeaponBloodRefine(viewerRoleId, weapon.itemId))
+        // Looking up the same item under the owner after the viewer read remains intact.
+        assertEquals(values, database.magicWeaponBloodRefine(ownerRoleId, weapon.itemId))
     }
 
     @Test fun magicWeaponBloodRefineFollowsItemFromBagToSlot311AndBack() {
