@@ -37,6 +37,38 @@ class MagicWeaponEnergyCatalogTest {
         assertEquals(false, MagicWeaponEnergyCatalog.isMagicWeapon(203661))
     }
 
+    @Test fun sourceWeaponDefaultsCoverAll18WeaponsAndKeepClientArraysInitialized() {
+        val rows = """
+            itemSn\tbaseAttr\tlevelAttr\tbloodRefine\tfirstExSkill\tcreateSn
+            70013111\t1,3,3,3,1,1,1,1,1\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70093111\t3,11,10,9,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70153112\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70153113\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70153114\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70273111\t7,21,35,35,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70273112\t7,21,35,35,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70273113\t7,21,35,35,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            70273114\t7,21,35,35,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            71033111\t2,8,6,8,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            71153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            72033111\t2,8,6,8,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            72153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            73033111\t2,8,6,8,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            73153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            74033111\t2,8,6,8,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+            74153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
+        """.trimIndent()
+        val parsed = MagicWeaponEnergyCatalog.parseWeaponDefaults(rows)
+        assertEquals(18, parsed.size)
+        assertEquals(listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
+            parsed.getValue(70013111).baseAttributes)
+        assertEquals(9, parsed.getValue(70013111).levelAttributes.size)
+        assertEquals(9, parsed.getValue(70013111).bloodRefine.size)
+        assertEquals(10012, parsed.getValue(70013111).firstExSkill)
+        assertEquals(1, parsed.getValue(70013111).createSn)
+    }
+
     @Test fun originalLevelTableHasExactCapacityForAll31Levels() {
         val rows = listOf(
             240, 260, 280, 300, 320, 340, 360, 380, 400, 420,
