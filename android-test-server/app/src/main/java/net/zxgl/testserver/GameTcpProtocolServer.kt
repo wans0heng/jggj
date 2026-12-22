@@ -2902,10 +2902,13 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
                             val requestedCount = (Proto.readVarintField(payload, 2) ?: 1L).toInt()
-                            val count = if (requestedCount > 0) requestedCount else 1
+                            // Invalid counts are rejected; never silently consume one item.
+                            val count = requestedCount
                             val ownedItem = database.listInventory(roleId).firstOrNull {
                                 it.itemId == itemId || (itemId in 1..Int.MAX_VALUE.toLong() && it.itemSn == itemId.toInt())
                             }
+                            // Transactions require the inventory row ID, not the config item SN.
+                            val inventoryItemId = ownedItem?.itemId ?: itemId
                             val itemSn = ownedItem?.itemSn ?: 0
                             val timedRecovery = if (itemSn > 0) ItemEffectCatalog.timedRecovery(context, itemSn) else null
                             val hpHealPerItem = timedRecovery?.takeIf { it.resource == "hp" }?.instant
@@ -2924,7 +2927,7 @@ class GameTcpProtocolServer(
                             val enoughItems = ownedItem != null && count <= ownedItem.count
                             val recoveryResult = if (enoughItems && recoverySupported && (timedRecovery == null || count == 1)) {
                                 database.consumeInventoryItemAndRecoverHp(
-                                    roleId, itemId, count, hpHealPerItem, maxHp,
+                                    roleId, inventoryItemId, count, hpHealPerItem, maxHp,
                                     restoreHpFully = restoresFullHp,
                                     restoreMpTo = if (restoresFullMp) maxMp else null,
                                     mpHealPerItem = mpHealPerItem,
@@ -2933,15 +2936,15 @@ class GameTcpProtocolServer(
                             } else null
                             val titleResult = if (enoughItems && !recoverySupported && !awardSupported &&
                                 titleSupported && count == 1) {
-                                database.consumeInventoryItemAndUnlockTitle(roleId, itemId, titleSn)
+                                database.consumeInventoryItemAndUnlockTitle(roleId, inventoryItemId, titleSn)
                             } else null
                             val awardResult = if (enoughItems && !recoverySupported && !titleSupported &&
                                 !auraSupported && awardSupported && count == 1) {
-                                database.consumeInventoryItemAndGrantFixedAward(roleId, itemId, count, fixedAward)
+                                database.consumeInventoryItemAndGrantFixedAward(roleId, inventoryItemId, count, fixedAward)
                             } else null
                             val auraResult = if (enoughItems && !recoverySupported && !titleSupported &&
                                 !awardSupported && auraRule != null && count == 1) {
-                                database.consumeInventoryItemAndActivateAura(roleId, itemId, auraRule, System.currentTimeMillis())
+                                database.consumeInventoryItemAndActivateAura(roleId, inventoryItemId, auraRule, System.currentTimeMillis())
                             } else null
                             val ok = recoveryResult != null || awardResult != null || titleResult != null || auraResult != null
                             if (recoveryResult != null) {
