@@ -16,7 +16,7 @@ internal object MagicWeaponSkillPoolCatalog {
     )
 
     fun poolSnForProfession(professionSn: Int): Int? =
-        if (professionSn in 1..5) 10000 + professionSn * 100 + 1 else null
+        if (professionSn in 1..4) 10000 + professionSn * 100 + 1 else null
 
     fun skills(poolSn: Int): List<Skill> = pools[poolSn].orEmpty()
     fun forProfession(professionSn: Int): List<Skill> =
