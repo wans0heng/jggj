@@ -20,6 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy
           curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
