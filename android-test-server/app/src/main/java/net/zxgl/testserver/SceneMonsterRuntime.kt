@@ -123,7 +123,7 @@ internal class SceneMonsterRuntime {
     /** Returns true exactly once when a dead monster becomes alive again. */
     fun respawnIfDue(sceneSn: Int, spawnSn: Long, nowMs: Long, observerPresent: Boolean, lineNum: Int = 1): Snapshot? {
         if (!observerPresent) return null
-        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return null
         return synchronized(entry) {
             if (!entry.dead || entry.respawnAtMs <= 0L || nowMs < entry.respawnAtMs) {
                 return@synchronized null
