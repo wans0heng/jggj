@@ -3022,8 +3022,22 @@ class GameTcpProtocolServer(
                                         roleId, recoveryAura.auraSn, recoveryAura.durationMs
                                     ))
                                     scheduleRecoveryAura(
-                                        output, roleId, recoveryAura
-                                    ) { !client.isClosed && activeRoleId == roleId }
+                                        output, roleId, recoveryAura, maxHp, maxMp,
+                                        { !client.isClosed && activeRoleId == roleId }
+                                    ) { hp, mp ->
+                                        synchronized(stateLock) {
+                                            currentHp = hp
+                                            currentMp = mp
+                                            if (recoveryAura.isHp) {
+                                                send(output, SC_UPDATE_HP, Proto.message {
+                                                    int64(1, roleId); int32(2, 2)
+                                                    float32(4, currentHp); int64(5, roleId)
+                                                })
+                                            } else {
+                                                send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
+                                            }
+                                        }
+                                    }
                                 }
                                 synchronized(stateLock) {
                                     if (hpHealPerItem > 0 || restoresFullHp) {
@@ -5104,7 +5118,10 @@ class GameTcpProtocolServer(
         output: OutputStream,
         roleId: Long,
         aura: ItemRecoveryAura,
-        isSessionActive: () -> Boolean
+        maxHp: Float,
+        maxMp: Float,
+        isSessionActive: () -> Boolean,
+        onTick: (Float, Float) -> Unit
     ) {
         Thread({
             try {
@@ -5119,18 +5136,7 @@ class GameTcpProtocolServer(
                         maxHp,
                         maxMp
                     ) ?: return@Thread
-                    synchronized(stateLock) {
-                        currentHp = applied.first
-                        currentMp = applied.second
-                        if (aura.isHp) {
-                            send(output, SC_UPDATE_HP, Proto.message {
-                                int64(1, roleId); int32(2, 2)
-                                float32(4, currentHp); int64(5, roleId)
-                            })
-                        } else {
-                            send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
-                        }
-                    }
+                    onTick(applied.first, applied.second)
                     ServerLog.add(
                         context,
                         "恢复Aura持续回复：roleId=$roleId auraSn=${aura.auraSn} " +
