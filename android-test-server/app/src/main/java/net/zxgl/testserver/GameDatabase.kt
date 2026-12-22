@@ -869,7 +869,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val marker = "role-1-test-fixture-cleanup-v1"
+            val marker = "role-1-test-fixture-cleanup-v2"
             val alreadyCleaned = db.rawQuery(
                 "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
                 arrayOf(marker, roleId.toString())
