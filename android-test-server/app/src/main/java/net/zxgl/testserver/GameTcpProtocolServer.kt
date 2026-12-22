@@ -1946,13 +1946,28 @@ class GameTcpProtocolServer(
                             val sortedWorn=worn.sorted()
                             state.put("WornFashion",JSONArray(sortedWorn))
                             val saved=database.saveRoleData(roleId,"fashion_state",state.toString())
-                            val info=Proto.message { activeSuitSns.distinct().forEach { int32(5,it) } }
-                            send(output,35503,Proto.message {
-                                bytes(1,info)
-                                valid.forEach { fashionSn -> bytes(2,scActivatedFashion(fashionSn,fashionSn in worn)) }
-                                int32(4,5)
-                            })
-                            ServerLog.add(context,"时装穿戴：roleId=$roleId requested=$requested valid=$valid wear=$isWear saved=$saved worn=${sortedWorn.size}")
+                            // Never tell the client that a wear change succeeded until the
+                            // exact persisted state can be read back from role_data.
+                            val persistedState=if(saved) runCatching {
+                                JSONObject(database.loadRoleData(roleId,"fashion_state") ?: "{}")
+                            }.getOrNull() else null
+                            val persistedArray=persistedState?.optJSONArray("WornFashion") ?: JSONArray()
+                            val persistedWorn=(0 until persistedArray.length())
+                                .map { persistedArray.optInt(it) }.filter { it>0 }.toSet()
+                            val verified=saved && persistedState!=null && persistedWorn==sortedWorn.toSet()
+                            if(verified) {
+                                val info=Proto.message { activeSuitSns.distinct().forEach { int32(5,it) } }
+                                send(output,35503,Proto.message {
+                                    bytes(1,info)
+                                    valid.forEach { fashionSn -> bytes(2,scActivatedFashion(fashionSn,fashionSn in persistedWorn)) }
+                                    int32(4,5)
+                                })
+                            }
+                            ServerLog.add(
+                                context,
+                                "时装穿戴：roleId=$roleId requested=$requested valid=$valid wear=$isWear " +
+                                    "saved=$saved verified=$verified persisted=$persistedWorn requestedState=$sortedWorn"
+                            )
                         }
                         35524 -> {
                             val roleId=activeRoleId ?: throw IllegalStateException("激活时装前尚未登录角色")
