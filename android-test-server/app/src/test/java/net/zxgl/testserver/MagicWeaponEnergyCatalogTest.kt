@@ -58,7 +58,7 @@ class MagicWeaponEnergyCatalogTest {
             73153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
             74033111\t2,8,6,8,2,2,2,2,2\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
             74153111\t3,11,14,14,3,3,3,3,3\t2,5,10,8,3,2,2,2,2\t0,0,0,0,0,0,0,0,0\t10012\t1
-        """.trimIndent()
+        """.trimIndent().replace("\\t", "\t")
         val parsed = MagicWeaponEnergyCatalog.parseWeaponDefaults(rows)
         assertEquals(18, parsed.size)
         assertEquals(listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
