@@ -1920,7 +1920,7 @@ class GameTcpProtocolServer(
                             send(output,35502,Proto.message {
                                 bytes(1,info)
                                 activeSns.forEach { suitSn -> FashionSuitCatalog.suitParts(suitSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) } }
-                                activeDataSns.forEach { itemSn -> FashionDataCatalog.partSn(itemSn)?.let { partSn -> bytes(2,scActivatedFashion(partSn)) } }
+                                activeDataSns.forEach { itemSn -> FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn -> bytes(2,scActivatedFashion(exteriorSn)) } }
                                 bool(4,true)
                             })
                             ServerLog.add(context,"查询时装信息：roleId=$roleId suits=${activeSns.size} single=${activeDataSns.size}")
