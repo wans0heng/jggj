@@ -1306,6 +1306,9 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId result=1")
                             } else {
+                                // Keep the dedicated test character at level 145 in persistent storage.
+                                // This runs on the actual character-login path, before progress is loaded.
+                                if (role.id == 1L) database.updateRoleLevel(role.id, 145)
                                 activeRoleId = role.id
                                 bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds)
                                 boundRoleId = role.id
