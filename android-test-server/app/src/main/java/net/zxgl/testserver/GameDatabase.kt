@@ -4229,6 +4229,13 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     grantKey = "role-1-magic-treasure-enchant-material-$itemSn-v1"
                 )
             }
+            // Original conf_Item: addMagicTreasureEXP items (500 / 5,500 EXP).
+            listOf(203659, 203660).forEach { itemSn ->
+                addInventoryItems(
+                    roleId, itemSn, 10, 0, 999,
+                    grantKey = "role-1-magic-treasure-exp-material-$itemSn-v1"
+                )
+            }
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
