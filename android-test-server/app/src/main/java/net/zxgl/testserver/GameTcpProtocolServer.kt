@@ -4860,6 +4860,12 @@ class GameTcpProtocolServer(
 
     private fun scCharacterQuery(roles: List<GameDatabase.Role>): ByteArray = Proto.message {
         roles.forEach { roleData ->
+            val fashionState = runCatching {
+                JSONObject(database.loadRoleData(roleData.id, "fashion_state") ?: "{}")
+            }.getOrDefault(JSONObject())
+            val wornArray = fashionState.optJSONArray("WornFashion") ?: JSONArray()
+            val wornExteriorSns = (0 until wornArray.length())
+                .map { wornArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
             bytes(1, Proto.message {
                 int64(1, roleData.id)
                 string(2, roleData.name)
@@ -4868,11 +4874,26 @@ class GameTcpProtocolServer(
                 int32(5, roleData.level)
                 if (roleData.characterDiy.isNotEmpty()) bytes(7, Proto.message { string(1, roleData.characterDiy) })
                 int64(14, roleData.lastLoginAt)
+                // SCCharacterQuery.DCharacter field 10 is repeated DExterior.
+                // UI_ChooseCharacter passes this list directly to its preview actor.
+                wornExteriorSns.forEach { exteriorSn ->
+                    bytes(10, Proto.message {
+                        int32(1, exteriorSn)
+                        bool(2, true)
+                        int64(3, -1L)
+                    })
+                }
+                if (wornExteriorSns.isNotEmpty()) bool(28, true)
                 // Match legacy Build60001.Build30202 defaults while preserving saved customization.
                 int32(25, roleData.faceId.takeIf { it != 0 } ?: 10001)
                 int32(26, roleData.hairId.takeIf { it != 0 } ?: 10015)
                 if (roleData.deleteOverTime != 0L) int64(15, roleData.deleteOverTime)
             })
+            ServerLog.add(
+                context,
+                "角色列表时装预览：roleId=${roleData.id} worn=${wornExteriorSns.joinToString(",")} " +
+                    "exteriorCount=${wornExteriorSns.size} fashionVisible=${wornExteriorSns.isNotEmpty()}"
+            )
         }
     }
     private fun scCharacterCreateFailure(): ByteArray = Proto.message {
