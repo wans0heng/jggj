@@ -25,6 +25,21 @@ class MapTransferPolicyTest {
     }
 
     @Test
+    fun paidTransferUsesClientTargetCoordinatesInsteadOfSceneEntryPoint() {
+        val position = MapTransferPolicy.paidTargetPosition(11, listOf(301, 1250, 5130, -3400))
+        assertEquals(12.5f, position?.x)
+        assertEquals(51.3f, position?.y)
+        assertEquals(-34.0f, position?.z)
+        assertEquals(null, MapTransferPolicy.paidTargetPosition(11, listOf(301)))
+        assertEquals(null, MapTransferPolicy.paidTargetPosition(1, listOf(301, 1250, 5130, -3400)))
+    }
+
+    @Test
+    fun paidTransferRejectsOutOfRangeCoordinates() {
+        assertEquals(null, MapTransferPolicy.paidTargetPosition(11, listOf(301, Int.MAX_VALUE, 0, 0)))
+    }
+
+    @Test
     fun currentSceneTransferFlagAllowsNormalMapsAndBlocksVerifiedDungeon() {
         for (sceneSn in 301..306) assertTrue("scene=$sceneSn", MapTransferPolicy.canTransferFrom(sceneSn))
         assertFalse(MapTransferPolicy.canTransferFrom(1003))
