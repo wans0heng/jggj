@@ -100,7 +100,7 @@ object ItemRecoveryCatalog {
      * never heal amounts. Resolve the actual immediate/tick values from conf_Aura
      * and conf_AuraEffect so an Aura ID cannot be mistaken for HP/MP points.
      */
-    fun recoveryAura(context: Context, itemSn: Int): ItemRecoveryAura? {
+    internal fun recoveryAura(context: Context, itemSn: Int): ItemRecoveryAura? {
         val effects = useEffects(context, itemSn)
         val hpIndex = effects.indexOf("*do_hp_increase")
         val mpIndex = effects.indexOf("*do_mp_increase")
