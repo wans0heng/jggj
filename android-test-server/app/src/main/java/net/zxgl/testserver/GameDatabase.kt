@@ -860,9 +860,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /**
-     * One-time cleanup for the former role-1 test fixtures.
-     * Reset the injected level-145 test level and remove the exact known test-kit SNs.
-     * This also clears stale equipped rows left by the retired v2 cleanup. Other roles are untouched.
+     * One-time cleanup for role 1's former test fixtures.
+     * Role 1 is now currency-only: remove all equipped rows, but remove bag items
+     * only when the corresponding historical test-kit grant ledger proves they were injected.
      */
     fun removeRoleOneTestFixtures(roleId: Long): Pair<Int, Boolean> {
         if (roleId != 1L) return 0 to false
@@ -879,29 +879,41 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 return 0 to false
             }
 
-            val fixtureKeys = listOf("equipment-restriction-test-kit-v1", "equipment-test-kit-v2")
-            val fixtureItems = intArrayOf(
-                10000001, 10000002, 10000003, 10000004,
-                21030111, 22030111, 21030231, 21030251,
-                20140505, 20271401, 20271402, 3000015, 3000006,
-                3000000, 3000001, 3000002, 70013111, 20013211,
-                20013311, 20274101, 55012895
-            )
-            val removed = run {
-                val placeholders = fixtureItems.joinToString(",") { "?" }
-                val args = arrayOf(roleId.toString(), *fixtureItems.map(Int::toString).toTypedArray())
-                db.delete(
-                    "role_equipment_item_state",
-                    "role_id = ? AND item_id IN (SELECT item_id FROM role_equipment WHERE role_id = ? AND item_sn IN ($placeholders))",
-                    arrayOf(roleId.toString(), roleId.toString(), *fixtureItems.map(Int::toString).toTypedArray())
+            val fixtureSets = listOf(
+                "equipment-restriction-test-kit-v1" to intArrayOf(
+                    10000001, 21030111, 22030111, 21030231, 21030251, 3000006, 3000000
+                ),
+                "equipment-test-kit-v2" to intArrayOf(
+                    10000001, 10000002, 10000003, 10000004, 20140505,
+                    20271401, 20271402, 3000015, 3000000, 3000001, 3000002,
+                    70013111, 20013211, 20013311, 20274101, 55012895
                 )
-                val removedEquipped = db.delete("role_equipment", "role_id = ? AND item_sn IN ($placeholders)", args)
-                val removedInventory = db.delete("role_inventory", "role_id = ? AND item_sn IN ($placeholders)", args)
-                fixtureKeys.forEach { key ->
-                    db.delete("inventory_grants", "grant_key = ? AND role_id = ?", arrayOf(key, roleId.toString()))
+            )
+            var removedInventory = 0
+            fixtureSets.forEach { (grantKey, itemSns) ->
+                val wasGranted = db.rawQuery(
+                    "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
+                    arrayOf(grantKey, roleId.toString())
+                ).use { it.moveToFirst() }
+                if (wasGranted) {
+                    val placeholders = itemSns.joinToString(",") { "?" }
+                    removedInventory += db.delete(
+                        "role_inventory",
+                        "role_id = ? AND item_sn IN ($placeholders)",
+                        arrayOf(roleId.toString(), *itemSns.map(Int::toString).toTypedArray())
+                    )
                 }
-                removedEquipped + removedInventory
+                db.delete(
+                    "inventory_grants", "grant_key = ? AND role_id = ?",
+                    arrayOf(grantKey, roleId.toString())
+                )
             }
+
+            // The old v2 cleanup only touched bag rows; stale test weapons could remain equipped.
+            // Role 1 is explicitly a currency-only test role, so clear its equipped slots and
+            // their per-item refine state while preserving unrelated bag inventory.
+            val removedEquipped = db.delete("role_equipment", "role_id = ?", arrayOf(roleId.toString()))
+            db.delete("role_equipment_item_state", "role_id = ?", arrayOf(roleId.toString()))
 
             db.update("roles", ContentValues().apply {
                 put("level", 1)
@@ -914,9 +926,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 put("created_at", System.currentTimeMillis())
             })
             db.setTransactionSuccessful()
+            val removed = removedInventory + removedEquipped
             android.util.Log.i(
                 "ZXRoleOneCleanup",
-                "roleId=1 removedFixtureItems=$removed levelResetTo=1 oneTime=true"
+                "roleId=1 removedFixtureInventory=$removedInventory removedEquipped=$removedEquipped " +
+                    "levelResetTo=1 oneTime=true"
             )
             return removed to true
         } finally {
