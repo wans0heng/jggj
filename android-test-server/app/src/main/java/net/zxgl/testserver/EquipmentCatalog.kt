@@ -62,6 +62,39 @@ internal object EquipmentCatalog {
         return bySn[sn]
     }
 
+    /**
+     * conf_Equipment.sex: 0=unrestricted, 1=male, 2=female.
+     * conf_Character.sex: 1=male, 0=female. Resolve by the character SN
+     * persisted at role creation; never infer sex from profession.
+     */
+    fun canUseSex(context: Context, characterSn: Int, equipmentSex: Int): Boolean {
+        if (equipmentSex == 0) return true
+        if (equipmentSex !in 1..2 || characterSn <= 0) return false
+        val characterSex = OriginalClientConfigCatalog.query(
+            context, "conf_Character", arrayOf("sn", "sex")
+        ).use { cursor ->
+            val snCol = cursor.getColumnIndexOrThrow("sn")
+            val sexCol = cursor.getColumnIndexOrThrow("sex")
+            var found: Int? = null
+            while (cursor.moveToNext()) {
+                if (cursor.getInt(snCol) == characterSn) {
+                    found = cursor.getInt(sexCol)
+                    break
+                }
+            }
+            found
+        } ?: return false
+        return sexRestrictionMatches(characterSex, equipmentSex)
+    }
+
+    internal fun sexRestrictionMatches(characterSex: Int?, equipmentSex: Int): Boolean =
+        when (equipmentSex) {
+            0 -> true
+            1 -> characterSex == 1
+            2 -> characterSex == 0
+            else -> false
+        }
+
     private fun readIntArray(blob: ByteArray?): List<Int> {
         if (blob == null || blob.isEmpty()) return emptyList()
         require(blob.size >= 4) { "Invalid original equipment integer array header" }
