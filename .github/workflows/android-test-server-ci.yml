@@ -38,6 +38,26 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Download and verify original client SQLite resource
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p android-test-server/app/src/main/assets/data
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir android-test-server/app/src/main/assets/data --clobber
+          mv android-test-server/app/src/main/assets/data/textasset-318294304277049147-1.bin.sqlite android-test-server/app/src/main/assets/data/original-client-config.sqlite
+          test "$(stat -c %s android-test-server/app/src/main/assets/data/original-client-config.sqlite)" = "37871616"
+          echo "beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092  android-test-server/app/src/main/assets/data/original-client-config.sqlite" | sha256sum -c -
+          python3 - <<'PY'
+          import sqlite3
+          p="android-test-server/app/src/main/assets/data/original-client-config.sqlite"
+          db=sqlite3.connect("file:"+p+"?mode=ro",uri=True)
+          assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+          assert db.execute('SELECT COUNT(*) FROM conf_Item').fetchone()[0]==4562
+          assert db.execute('SELECT COUNT(*) FROM conf_Equipment').fetchone()[0]==7147
+          print("Original client SQLite integrity and row counts verified")
+          PY
+
       - name: Check protocol contract regression
         run: python3 .github/scripts/check_protocol_contract.py
 
