@@ -236,3 +236,29 @@ hazard checklist, not a description of currently successful runtime behavior:
 - All nine rows share bloodRefCount [1,10,50,100,200] and bloodRefCountAddRate [5000,1000,500,100,0]. Their attributeRateAddMin/Max values are captured in MagicWeaponBloodRefineCatalog.
 - The client enforces per-attribute upper limits from conf_MagicTreasure.bloodRefAttrRateMax, indexed by the corresponding baseAttrId. The displayed value is DMagicWeaponInfo.BloodRefineList, not QiGuangSn.
 - Important: the source count-band arrays' precise runtime probability semantics are not inferred. Do not consume materials or roll a blood-refine result until that algorithm is verified. The catalog is source data only, not an enabled feature.
+
+
+### Magic treasure: display/combat convergence check (2026-12-23)
+
+A current-branch call-site audit confirms that the same roleAttributes(roleId)
+result is consumed by:
+- SCQueryAttributes (61351) player attribute snapshot;
+- SCUpdateSceneObjectAttr (60013) scene-object attribute refresh;
+- the attacker's combat attribute map before the basic-attack calculation; and
+- roleMaxHp / roleMaxMp resource limits.
+
+The slot-311 magic treasure is excluded from ordinary equipment aggregation and
+added once by MagicWeaponAttributeCatalog.bonus. Its nine source IDs are projected
+to the same EProp keys used by the role attribute snapshot. This establishes
+server-side aggregation-path convergence and prevents slot-311 double counting.
+
+**Still not proven:** MagicWeaponAttributeCatalog currently reads only the
+conf_MagicTreasureLevel row where level=1 and multiplies attrAddmin by the current
+treasure level. The source config contains per-level rows, but this pass has not
+yet compared every row against the original client runtime formula. Therefore
+the attribute-ID mapping and shared server aggregation path are verified, while
+the per-level growth formula is not yet client-parity verified. Do not describe
+magic treasure level growth as fully matched until the client formula is traced
+and tests compare multiple nontrivial levels against it. Blood-refine values also
+remain zero/fail-closed until a valid 39205 success algorithm and persisted DItem
+response are implemented.
