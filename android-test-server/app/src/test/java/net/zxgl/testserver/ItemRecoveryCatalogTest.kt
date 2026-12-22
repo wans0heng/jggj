@@ -27,6 +27,13 @@ class ItemRecoveryCatalogTest {
         assertTrue(effect.contains("*gotomap,301"))
     }
 
+    @Test fun hpAndMpConsumableAmountsDecodeFromSeparateOriginalEffectEntries() {
+        val context = RuntimeEnvironment.getApplication()
+        assertEquals(427, ItemRecoveryCatalog.hpHeal(context, 203479))
+        assertEquals(433, ItemRecoveryCatalog.hpHeal(context, 203485))
+        assertEquals(439, ItemRecoveryCatalog.mpHeal(context, 203491))
+        assertEquals(0, ItemRecoveryCatalog.mpHeal(context, 203479))
+    }
     @Test fun originalItemDirectUseFlagIsPreserved() {
         val context = RuntimeEnvironment.getApplication()
         val item = OriginalClientConfigCatalog.item(context, 203310)
