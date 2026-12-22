@@ -32,6 +32,33 @@ internal object FashionSuitCatalog {
         return Definition(cost1, Cost(material, 1))
     }
 
+    /** Resolve FashionSuit.suit exterior IDs from the original 320-row client table. */
+    fun suitParts(fashionSn: Int): List<Int> {
+        if (resolve(fashionSn) == null) return emptyList()
+        val familyKey = fashionSn / 1_000
+        val suffix = fashionSn % 1_000
+        val ordinaryBase = familyKey * 10_000
+        val mapped = when (suffix) {
+            in 1..5 -> suffix
+            6 -> 14
+            7 -> 15
+            8 -> 16
+            9 -> 17
+            10 -> 19
+            in 11..26 -> suffix + 9
+            55 -> 31
+            56 -> 2
+            57 -> 1
+            58 -> 26
+            59 -> 3
+            60 -> 36
+            else -> return emptyList()
+        }
+        val base = if (suffix in 55..59) (familyKey + 10) * 100_000 else ordinaryBase
+        val first = base + mapped * 10 + 1
+        return if (suffix == 3) listOf(first, first + 1, first + 4) else listOf(first, first + 1)
+    }
+
     /** The client sends only the selected material SN; resolve it to exactly one configured cost. */
     fun selectedCost(fashionSn: Int, activeItemSn: Int): Cost? {
         val definition = resolve(fashionSn) ?: return null
