@@ -46,7 +46,7 @@ jobs:
               name=getattr(asset,"m_Name","") or ""
               if name=="ClientPatch":
                   blob=getattr(asset,"m_Script",b"")
-                  if isinstance(blob,str): blob=blob.encode("utf-8","surrogatepass")
+                  if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
                   open("work/ClientPatch.dll","wb").write(blob)
                   found.append((obj.path_id,len(blob),hashlib.sha256(blob).hexdigest()))
           if not found: raise SystemExit("ClientPatch TextAsset not found in assets/patch_lib.bundle")
