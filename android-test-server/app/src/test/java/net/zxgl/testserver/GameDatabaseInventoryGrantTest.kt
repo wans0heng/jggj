@@ -89,7 +89,7 @@ class GameDatabaseInventoryGrantTest {
         assertEquals("second attachment in equipment position 33", 1, itemCount(role, 20013311))
         for (itemSn in 203680..203685) assertEquals("enchant material $itemSn", 10, itemCount(role, itemSn))
         for (itemSn in listOf(203659, 203660)) assertEquals("magic treasure EXP material $itemSn", 10, itemCount(role, itemSn))
-        for (itemSn in 203826..203832) assertEquals("blood-refine material is not an attachment", 0, itemCount(role, itemSn))
+        for (itemSn in 203826..203834) assertEquals("blood-refine material $itemSn", 10, itemCount(role, itemSn))
         assertTrue("the test treasure remains in the bag, not auto-equipped", database.listEquipment(role).isEmpty())
 
         database.ensureStarterInventory(role)
@@ -98,6 +98,7 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(1, itemCount(role, 20013311))
         for (itemSn in 203680..203685) assertEquals(10, itemCount(role, itemSn))
         for (itemSn in listOf(203659, 203660)) assertEquals(10, itemCount(role, itemSn))
+        for (itemSn in 203826..203834) assertEquals(10, itemCount(role, itemSn))
     }
 
     @Test fun magicTreasureTestKitIsRestrictedToRoleOne() {
@@ -110,7 +111,7 @@ class GameDatabaseInventoryGrantTest {
         database.ensureStarterInventory(roleTwo)
         assertEquals(1, itemCount(roleOne, 70013111))
         assertEquals(0, itemCount(roleTwo, 70013111))
-        for (itemSn in listOf(20013211, 20013311, 203659, 203660) + (203680..203685).toList()) {
+        for (itemSn in listOf(20013211, 20013311, 203659, 203660) + (203680..203685).toList() + (203826..203834).toList()) {
             assertEquals("role two must not receive $itemSn", 0, itemCount(roleTwo, itemSn))
         }
     }
