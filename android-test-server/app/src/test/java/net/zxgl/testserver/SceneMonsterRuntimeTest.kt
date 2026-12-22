@@ -185,6 +185,27 @@ class SceneMonsterRuntimeTest {
         runtime.damage(301, 30102018L, 30f, 1_000L)
         assertEquals(60f, runtime.snapshot(302, 30102018L)!!.hp, 0f)
     }
+
+    @Test
+    fun sameSceneAndSpawnHaveIndependentMonsterStatePerLine() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f, 60f, 1), 0L)
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102018L, 1, 0f, 0f, 90f, 2), 0L)
+        runtime.damage(301, 30102018L, 20f, 1_000L, lineNum = 1)
+        assertEquals(40f, runtime.snapshot(301, 30102018L, 1)!!.hp, 0f)
+        assertEquals(90f, runtime.snapshot(301, 30102018L, 2)!!.hp, 0f)
+        assertEquals(1, runtime.snapshots(301, 1).single().lineNum)
+        assertEquals(2, runtime.snapshots(301, 2).single().lineNum)
+    }
+
+    @Test
+    fun respawnSweepWindowsAreIndependentPerLine() {
+        val runtime = SceneMonsterRuntime()
+        assertTrue(runtime.claimRespawnSweep(301, 10_000L, lineNum = 1))
+        assertTrue(runtime.claimRespawnSweep(301, 10_000L, lineNum = 2))
+        assertFalse(runtime.claimRespawnSweep(301, 10_100L, lineNum = 1))
+    }
+
     @Test
     fun onlyOneSessionWorkerCanClaimEachSceneAiTickWindow() {
         val runtime = SceneMonsterRuntime()
