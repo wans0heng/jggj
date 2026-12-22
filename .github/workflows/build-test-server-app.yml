@@ -52,7 +52,17 @@ jobs:
           test "$(stat -c %s android-test-server/app/src/main/assets/data/original-client-config.sqlite)" = "37871616"
           ACTUAL_SHA=$(sha256sum android-test-server/app/src/main/assets/data/original-client-config.sqlite | cut -d' ' -f1)
           echo "Downloaded SQLite SHA-256: $ACTUAL_SHA"
-          echo "beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092  android-test-server/app/src/main/assets/data/original-client-config.sqlite" | sha256sum -c -
+          EXPECTED_SHA="beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092"
+          python3 - <<'PY'
+          import hashlib, pathlib
+          p=pathlib.Path("android-test-server/app/src/main/assets/data/original-client-config.sqlite")
+          actual=hashlib.sha256(p.read_bytes()).hexdigest()
+          expected="beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092"
+          print(f"SQLite SHA-256 actual={actual!r} expected={expected!r} lengths={len(actual)}/{len(expected)}")
+          if actual != expected:
+              raise SystemExit("Original client SQLite SHA-256 mismatch")
+          print("Original client SQLite SHA-256 verified")
+          PY
           python3 - <<'PY'
           import sqlite3
           p="android-test-server/app/src/main/assets/data/original-client-config.sqlite"
