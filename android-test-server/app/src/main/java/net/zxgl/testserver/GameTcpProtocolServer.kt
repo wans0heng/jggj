@@ -1392,6 +1392,42 @@ class GameTcpProtocolServer(
                                 database.ensureStarterInventory(role.id)
                                 database.ensureEquipmentRestrictionTestKit(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
+                                // Restore the persisted fashion collection and worn flags as part of login.
+                                // The client only rebuilds its activated-fashion list from the full 35502 snapshot.
+                                val loginFashionState = runCatching {
+                                    JSONObject(database.loadRoleData(role.id, "fashion_state") ?: "{}")
+                                }.getOrDefault(JSONObject())
+                                val loginActiveSuitArray = loginFashionState.optJSONArray("ActiveFashionSuit") ?: JSONArray()
+                                val loginActiveSuitSns = (0 until loginActiveSuitArray.length())
+                                    .map { loginActiveSuitArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
+                                val loginActiveDataArray = loginFashionState.optJSONArray("ActiveFashionData") ?: JSONArray()
+                                val loginActiveDataSns = (0 until loginActiveDataArray.length())
+                                    .map { loginActiveDataArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
+                                val loginWornArray = loginFashionState.optJSONArray("WornFashion") ?: JSONArray()
+                                val loginWornSns = (0 until loginWornArray.length())
+                                    .map { loginWornArray.optInt(it) }.filter { it > 0 }.toSet()
+                                val loginFashionInfo = Proto.message {
+                                    loginActiveSuitSns.forEach { int32(5, it) }
+                                }
+                                send(output, 35502, Proto.message {
+                                    bytes(1, loginFashionInfo)
+                                    loginActiveSuitSns.forEach { suitSn ->
+                                        FashionSuitCatalog.suitParts(suitSn).forEach { partSn ->
+                                            bytes(2, scActivatedFashion(partSn, partSn in loginWornSns))
+                                        }
+                                    }
+                                    loginActiveDataSns.forEach { itemSn ->
+                                        FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn ->
+                                            bytes(2, scActivatedFashion(exteriorSn, exteriorSn in loginWornSns))
+                                        }
+                                    }
+                                    bool(4, true)
+                                })
+                                ServerLog.add(
+                                    context,
+                                    "登录时装恢复：roleId=${role.id} suits=${loginActiveSuitSns.joinToString(",")} " +
+                                        "single=${loginActiveDataSns.joinToString(",")} worn=${loginWornSns.sorted().joinToString(",")} msgId=35502 sent=true"
+                                )
                                 // Log the exact persisted title state used to build field 22 of 30210.
                                 val loginTitleState = runCatching {
                                     JSONObject(database.loadRoleData(role.id, "title") ?: "{}")
