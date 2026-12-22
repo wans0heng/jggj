@@ -53,6 +53,34 @@ class CombatDamageFormulaTest {
         assertEquals(1.275f, skill)
     }
 
+    @Test fun zeroBasisPointBonusesProduceExactlyOneHundredPercentDamage() {
+        assertEquals(
+            1f,
+            CombatDamageFormula.damageMultiplier(
+                attackerDamageBonus = 0f,
+                skillDamageBonus = 0f,
+                targetDamageReduction = 0f,
+                targetSufferMoreDamage = 0f,
+                isBasicAttack = false
+            ),
+            0f
+        )
+    }
+
+    @Test fun tenThousandBasisPointsProduceOneHundredPercentBonus() {
+        assertEquals(
+            2f,
+            CombatDamageFormula.damageMultiplier(
+                attackerDamageBonus = 10_000f,
+                skillDamageBonus = 0f,
+                targetDamageReduction = 0f,
+                targetSufferMoreDamage = 0f,
+                isBasicAttack = false
+            ),
+            0f
+        )
+    }
+
     @Test fun appliesDamageMultiplierAndMinimumDamageAfterTheFormula() {
         val scaled = CombatDamageFormula.calculate(
             attack = 10f, attackMin = 0f, attackMax = 0f,
