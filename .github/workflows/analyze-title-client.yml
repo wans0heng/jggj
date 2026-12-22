@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-          bash /tmp/dotnet-install.sh --channel 8.0 --install-dir "$RUNNER_TEMP/dotnet"
+          bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$RUNNER_TEMP/dotnet"
           echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/dotnet/dotnet" tool install ilspycmd --tool-path "$RUNNER_TEMP/ilspy"
