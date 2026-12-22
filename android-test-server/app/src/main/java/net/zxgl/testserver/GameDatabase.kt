@@ -117,7 +117,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     data class InventoryChange(val item: InventoryItem, val isNew: Boolean, val isDeleted: Boolean = false)
 
     data class ItemRecoveryUseResult(val change: InventoryChange, val hpAfter: Float, val mpAfter: Float?)
-    data class MagicWeaponEnergyState(val level: Int, val energy: Long)
+    data class MagicWeaponEnergyState(val level: Int, val energy: Long, val exp: Long = 0L)
     data class MagicWeaponEnergyUseResult(
         val consumed: InventoryChange, val weaponItemId: Long, val level: Int,
         val energyAfter: Long, val maxEnergy: Long
@@ -3904,8 +3904,68 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val item = root.optJSONObject("Items")?.optJSONObject(itemId.toString()) ?: JSONObject()
         return MagicWeaponEnergyState(
             item.optInt("Level", 1).coerceIn(1, 31),
-            item.optLong("Energy", 0L).coerceAtLeast(0L)
+            item.optLong("Energy", 0L).coerceAtLeast(0L),
+            item.optLong("Exp", 0L).coerceAtLeast(0L)
         )
+    }
+
+    data class MagicWeaponExpUseResult(val weapon: InventoryItem, val consumed: List<InventoryChange>, val expAfter: Long)
+
+    fun consumeMagicWeaponExpItems(
+        roleId: Long, weaponItemId: Long, bagType: Int, expByItemSn: Map<Int, Long>
+    ): MagicWeaponExpUseResult? {
+        if (roleId <= 0L || weaponItemId <= 0L || bagType !in 1..3 ||
+            expByItemSn.isEmpty() || expByItemSn.any { (sn, exp) -> sn <= 0 || exp <= 0L }) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val inv = if (bagType == 1) db.rawQuery(
+                "SELECT item_sn,item_count,bag_type,page_id,quality FROM role_inventory WHERE role_id=? AND item_id=? LIMIT 1",
+                arrayOf(roleId.toString(), weaponItemId.toString())
+            ).use { c -> if (c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4)) else null } else null
+            val eqSn = if (bagType == 3) db.rawQuery(
+                "SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? AND slot_id=311 LIMIT 1",
+                arrayOf(roleId.toString(), weaponItemId.toString())
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } else 0
+            val weaponSn = inv?.get(0) ?: eqSn
+            if (!MagicWeaponEnergyCatalog.isMagicWeapon(weaponSn)) return null
+            if (bagType == 1 && (inv == null || inv[2] != 1 || inv[1] != 1)) return null
+            if (bagType == 3 && eqSn != weaponSn) return null
+
+            val materials = mutableListOf<InventoryItem>()
+            for (sn in expByItemSn.keys) db.rawQuery(
+                "SELECT item_id,item_sn,item_count,bag_type,page_id,quality FROM role_inventory WHERE role_id=? AND item_sn=? AND bag_type=1 ORDER BY item_id",
+                arrayOf(roleId.toString(), sn.toString())
+            ).use { c -> while (c.moveToNext()) materials += InventoryItem(c.getLong(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4),c.getInt(5)) }
+            val totalExp = materials.sumOf { Math.multiplyExact(it.count.toLong(), expByItemSn[it.itemSn] ?: 0L) }
+            if (totalExp <= 0L) return null
+
+            val raw = db.rawQuery("SELECT value FROM role_data WHERE role_id=? AND data_key='magic_weapon_energy' LIMIT 1",
+                arrayOf(roleId.toString())).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val state = items.optJSONObject(weaponItemId.toString()) ?: JSONObject()
+            val expAfter = Math.addExact(state.optLong("Exp", 0L).coerceAtLeast(0L), totalExp)
+            val changes = mutableListOf<InventoryChange>()
+            for (material in materials) {
+                if (db.delete("role_inventory","role_id=? AND item_id=?",arrayOf(roleId.toString(),material.itemId.toString())) != 1) return null
+                changes += InventoryChange(material.copy(count=0), false, true)
+            }
+            state.put("Exp", expAfter)
+            items.put(weaponItemId.toString(), state)
+            root.put("Items", items)
+            db.insertWithOnConflict("role_data",null,ContentValues().apply {
+                put("role_id",roleId); put("data_key","magic_weapon_energy")
+                put("value",root.toString()); put("updated_at",System.currentTimeMillis())
+            },SQLiteDatabase.CONFLICT_REPLACE)
+            val weapon = if (bagType == 1) {
+                val row = inv ?: return null
+                InventoryItem(weaponItemId,weaponSn,row[1],row[2],row[3],row[4])
+            } else InventoryItem(weaponItemId,weaponSn,1,3,0,0)
+            db.setTransactionSuccessful()
+            return MagicWeaponExpUseResult(weapon,changes,expAfter)
+        } catch (_: Exception) { return null }
+        finally { db.endTransaction() }
     }
 
     /**
