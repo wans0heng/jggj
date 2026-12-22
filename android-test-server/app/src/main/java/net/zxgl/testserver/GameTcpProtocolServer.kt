@@ -559,7 +559,7 @@ class GameTcpProtocolServer(
             }
 
             fun refreshSceneMonsters(): Pair<Int, Int> {
-                val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f)
+                val visibleKeep = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 130f, currentLineId)
                     .map { it.spawnSn.toLong() }.toSet()
                 val removeIds = sentMonsterIds.filter { it !in visibleKeep }
                 if (removeIds.isNotEmpty()) {
@@ -573,7 +573,7 @@ class GameTcpProtocolServer(
                         }
                     }
                 }
-                val candidates = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f)
+                val candidates = nearbySceneMonsters(currentSceneSn, currentX, currentZ, 100f, currentLineId)
                     .filter { it.spawnSn.toLong() !in sentMonsterIds }
                 // View membership is session-local; the monster runtime itself is scene-global.
                 val addMonsters = candidates.filter { spawn ->
@@ -616,7 +616,7 @@ class GameTcpProtocolServer(
                 currentXp = updated.second
                 val dropRate = (System.getenv("ZX_DROP_RATE")?.toIntOrNull() ?: 100).coerceIn(0, 100)
                 val rolledDrops = creatureDropCatalog.roll(spawn.creatureSn, dropRate)
-                val monsterPositionAtDeath = sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong())
+                val monsterPositionAtDeath = sceneMonsterRuntime.snapshot(currentSceneSn, spawn.spawnSn.toLong(), currentLineId)
                 rolledDrops.forEach { reward ->
                     val itemSn = reward.itemSn
                     val itemCount = reward.itemCount
@@ -844,7 +844,7 @@ class GameTcpProtocolServer(
                     int64(5, roleId)
                 }
                 val hitSpawn = monsterById[targetId]
-                if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_UPDATE_HP, hpUpdate)
+                if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_UPDATE_HP, hpUpdate, lineId = currentLineId)
                 else send(output, SC_UPDATE_HP, hpUpdate)
                 val effect = Proto.message {
                     int32(1, 1)
@@ -861,7 +861,7 @@ class GameTcpProtocolServer(
                     int64(3, roleId)
                     bytes(4, effect)
                 }
-                if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_MAGIC_EFFECT, effectUpdate)
+                if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_MAGIC_EFFECT, effectUpdate, lineId = currentLineId)
                 else send(output, SC_MAGIC_EFFECT, effectUpdate)
                 ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
                 if (newHp <= 0f) {
@@ -886,7 +886,7 @@ class GameTcpProtocolServer(
                             val leavePayload = scSceneObjectLeaveView(listOf(targetId))
                             val killedSpawn = monsterById[targetId]
                             if (killedSpawn != null) {
-                                broadcastMonsterMessage(currentSceneSn, killedSpawn, null, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload, radius = 130f, visibilityMonsterId = targetId, visibilityAdded = false)
+                                broadcastMonsterMessage(currentSceneSn, killedSpawn, null, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload, radius = 130f, visibilityMonsterId = targetId, visibilityAdded = false, lineId = currentLineId)
                             } else if (sentMonsterIds.remove(targetId)) {
                                 send(output, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload)
                             }
@@ -941,7 +941,7 @@ class GameTcpProtocolServer(
                                     deadMonsterIds.remove(id)
                                     monsterRespawnAt.remove(id)
                                     val enterPayload = scSceneObjectEnterView(listOf(spawn), mapOf(id to respawned.hp))
-                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, radius = 100f, visibilityMonsterId = id, visibilityAdded = true)
+                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_SCENE_OBJECT_ENTER_VIEW, enterPayload, radius = 100f, visibilityMonsterId = id, visibilityAdded = true, lineId = currentLineId)
                                     ServerLog.add(context, "场景怪物重生：sceneSn=$currentSceneSn spawnSn=$id cooldown=${SceneMonsterRuntime.RESPAWN_DELAY_MS}ms")
                                 }
                             }
@@ -974,7 +974,7 @@ class GameTcpProtocolServer(
                                 MonsterAiPolicy.Action.RETURN_HOME,
                                 MonsterAiPolicy.Action.PATROL -> {
                                     val movePayload = MonsterAiProtocol.startMove(id, startX, spawn.y, startZ, decision.targetX, spawn.y, decision.targetZ)
-                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_START_MOVE, movePayload)
+                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_START_MOVE, movePayload, lineId = currentLineId)
                                 }
                                 MonsterAiPolicy.Action.ATTACK -> {
                                     val attackX = aiTick.currentX
@@ -985,7 +985,7 @@ class GameTcpProtocolServer(
                                     val monsterCast = Proto.message {
                                         int64(1, id); int32(2, 301501); bytes(3, castTarget); bytes(4, casterPos)
                                     }
-                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_CAST_FIRE, monsterCast)
+                                    broadcastMonsterMessage(currentSceneSn, spawn, null, SC_CAST_FIRE, monsterCast, lineId = currentLineId)
                                     Thread {
                                         try {
                                             Thread.sleep(550L)
@@ -4164,7 +4164,7 @@ class GameTcpProtocolServer(
         val target = onlinePeers[targetRoleId] ?: return
         val radius2 = radius * radius
         onlinePeers.values.toList().forEach { peer ->
-            if (peer.roleId == targetRoleId || peer.sceneSn != target.sceneSn || peer.socket.isClosed) return@forEach
+            if (peer.roleId == targetRoleId || peer.sceneSn != target.sceneSn || peer.lineId != target.lineId || peer.socket.isClosed) return@forEach
             val dx = peer.x - target.x
             val dz = peer.z - target.z
             if (dx * dx + dz * dz > radius2) return@forEach
@@ -5346,10 +5346,10 @@ class GameTcpProtocolServer(
         return loaded
     }
 
-    private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f): List<SceneMonsterSpawn> {
+    private fun nearbySceneMonsters(sceneSn: Int, centerX: Float, centerZ: Float, radius: Float = 100f, lineId: Int = 1): List<SceneMonsterSpawn> {
         if (sceneSn !in SUPPORTED_MONSTER_SCENE_SNS) return emptyList()
         return sceneMonsterSpawnIndex.inScene(sceneSn).filter { spawn ->
-            val position = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong())
+            val position = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong(), lineId)
             val dx = (position?.x ?: spawn.x) - centerX
             val dz = (position?.z ?: spawn.z) - centerZ
             dx * dx + dz * dz <= radius * radius
