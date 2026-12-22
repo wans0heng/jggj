@@ -3580,10 +3580,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     put("role_id", roleId); put("item_id", old[0])
                     put("refine_level", old[5].toInt()); put("updated_at", System.currentTimeMillis())
                 }, SQLiteDatabase.CONFLICT_REPLACE)
-                db.insertWithOnConflict("role_equipment_item_state", null, ContentValues().apply {
-                    put("role_id", roleId); put("item_id", item[0])
-                    put("refine_level", item[5].toInt()); put("updated_at", System.currentTimeMillis())
-                }, SQLiteDatabase.CONFLICT_REPLACE)
                 db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", old[0]); put("role_id", roleId)
@@ -3624,8 +3620,12 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     "SELECT item_id, item_sn, quality, bag_type, page_id, refine_level FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
                     arrayOf(roleId.toString(), slotId.toString())
                 ).use { cursor ->
-                    if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong())
+                    if (!cursor.moveToFirst()) null else longArrayOf(cursor.getLong(0), cursor.getInt(1).toLong(), cursor.getInt(2).toLong(), cursor.getInt(3).toLong(), cursor.getInt(4).toLong(), cursor.getInt(5).toLong())
                 } ?: continue
+                db.insertWithOnConflict("role_equipment_item_state", null, ContentValues().apply {
+                    put("role_id", roleId); put("item_id", item[0])
+                    put("refine_level", item[5].toInt()); put("updated_at", System.currentTimeMillis())
+                }, SQLiteDatabase.CONFLICT_REPLACE)
                 db.delete("role_equipment", "role_id = ? AND slot_id = ?", arrayOf(roleId.toString(), slotId.toString()))
                 db.insertOrThrow("role_inventory", null, ContentValues().apply {
                     put("item_id", item[0]); put("role_id", roleId)
