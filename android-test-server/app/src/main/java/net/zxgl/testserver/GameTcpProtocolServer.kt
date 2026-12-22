@@ -2910,13 +2910,10 @@ class GameTcpProtocolServer(
                             // Transactions require the inventory row ID, not the config item SN.
                             val inventoryItemId = ownedItem?.itemId ?: itemId
                             val itemSn = ownedItem?.itemSn ?: 0
-                            val timedRecovery = if (itemSn > 0) ItemEffectCatalog.timedRecovery(context, itemSn) else null
-                            // Aura-backed recovery values take precedence; raw useEffect values
-                            // are only a fallback for direct recovery consumables.
-                            val hpHealPerItem = timedRecovery?.takeIf { it.resource == "hp" }?.instant
-                                ?: if (itemSn > 0) ItemEffectCatalog.hpHeal(context, itemSn) else 0
-                            val mpHealPerItem = timedRecovery?.takeIf { it.resource == "mp" }?.instant
-                                ?: if (itemSn > 0) ItemRecoveryCatalog.mpHeal(context, itemSn) else 0
+                            // Original SQLite useEffect is authoritative; legacy TSV instant/tick
+                            // values conflict with the client (203479 is 427 HP, not 60).
+                            val hpHealPerItem = if (itemSn > 0) ItemRecoveryCatalog.hpHeal(context, itemSn) else 0
+                            val mpHealPerItem = if (itemSn > 0) ItemRecoveryCatalog.mpHeal(context, itemSn) else 0
                             val restoresFullHp = itemSn > 0 && ItemEffectCatalog.restoresFullHp(context, itemSn)
                             val restoresFullMp = itemSn > 0 && ItemEffectCatalog.restoresFullMp(context, itemSn)
                             val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
@@ -2928,7 +2925,7 @@ class GameTcpProtocolServer(
                             val titleSupported = titleSn > 0
                             val auraSupported = auraRule != null
                             val enoughItems = ownedItem != null && count > 0 && count <= ownedItem.count
-                            val recoveryResult = if (enoughItems && recoverySupported && (timedRecovery == null || count == 1)) {
+                            val recoveryResult = if (enoughItems && recoverySupported) {
                                 database.consumeInventoryItemAndRecoverHp(
                                     roleId, inventoryItemId, count, hpHealPerItem, maxHp,
                                     restoreHpFully = restoresFullHp,
@@ -2967,44 +2964,10 @@ class GameTcpProtocolServer(
                                         send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
                                     }
                                 }
-                                if (timedRecovery != null) {
-                                    val hpTick = if (timedRecovery.resource == "hp") timedRecovery.tick else 0
-                                    val mpTick = if (timedRecovery.resource == "mp") timedRecovery.tick else 0
-                                    val tickCount = (timedRecovery.durationMs / timedRecovery.intervalMs).toInt()
-                                    Thread({
-                                        try {
-                                            repeat(tickCount) {
-                                                Thread.sleep(timedRecovery.intervalMs)
-                                                if (client.isClosed || activeRoleId != roleId) return@Thread
-                                                val tickResult = database.applyRecoveryTick(roleId, hpTick, mpTick, maxHp, maxMp)
-                                                    ?: return@Thread
-                                                synchronized(stateLock) {
-                                                    currentHp = tickResult.first
-                                                    currentMp = tickResult.second
-                                                    if (hpTick > 0) {
-                                                        send(output, SC_UPDATE_HP, Proto.message {
-                                                            int64(1, roleId); int32(2, 2)
-                                                            float32(4, currentHp); int64(5, roleId)
-                                                        })
-                                                    }
-                                                    if (mpTick > 0) {
-                                                        send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
-                                                    }
-                                                }
-                                            }
-                                        } catch (ex: Exception) {
-                                            ServerLog.add(context, "持续恢复中断：roleId=$roleId itemSn=$itemSn error=${ex.message}")
-                                        }
-                                    }, "item-recovery-$roleId-$itemSn").apply {
-                                        isDaemon = true
-                                        start()
-                                    }
-                                }
                                 ServerLog.add(
                                     context,
                                     "物品使用结果：roleId=$roleId itemId=$itemId itemSn=$itemSn num=$count " +
                                         "consumed=true hpInstant=$hpHealPerItem mpInstant=$mpHealPerItem " +
-                                        "tick=${timedRecovery?.tick ?: 0} fullHp=$restoresFullHp " +
                                         "fullMp=$restoresFullMp hpAfter=${recoveryResult.hpAfter} " +
                                         "mpAfter=${recoveryResult.mpAfter} persisted=true"
                                 )
@@ -3054,7 +3017,6 @@ class GameTcpProtocolServer(
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
                                     magicWeaponEnergyRule != null -> "法宝精力道具已识别（恢复" + magicWeaponEnergyRule.energy + "点），但当前客户端请求未提供法宝精力栏目标识；为避免误扣物品，暂不消费"
-                                    timedRecovery != null && count != 1 -> "持续恢复药品暂不支持批量使用"
                                     recoverySupported -> "生命/法力恢复持久化失败"
                                     titleSupported && count != 1 -> "称号道具暂不支持批量使用"
                                     titleSupported -> "称号已经解锁或称号数据保存失败"

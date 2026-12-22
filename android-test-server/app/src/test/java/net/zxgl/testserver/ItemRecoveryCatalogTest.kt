@@ -72,34 +72,11 @@ class ItemRecoveryCatalogTest {
         assertTrue(!ItemEffectCatalog.restoresFullMp(context, 203463))
     }
 
-    @Test fun sourceAuraRecoveryValuesUseExecutableEffectParameters() {
+    @Test fun hpAndMpRecoveryUseOriginalSqliteValuesInsteadOfLegacyOverrides() {
         val context = RuntimeEnvironment.getApplication()
-        val hp = ItemEffectCatalog.timedRecovery(context, 203479)
-        assertEquals("hp", hp?.resource)
-        assertEquals(60, hp?.instant)
-        assertEquals(20, hp?.tick)
-        assertEquals(2000L, hp?.intervalMs)
-        assertEquals(6000L, hp?.durationMs)
-
-        val hpMiddle1 = ItemEffectCatalog.timedRecovery(context, 203485)
-        assertEquals(800, hpMiddle1?.instant)
-        assertEquals(226, hpMiddle1?.tick)
-        val hpMiddle2 = ItemEffectCatalog.timedRecovery(context, 203486)
-        assertEquals(1100, hpMiddle2?.instant)
-        assertEquals(336, hpMiddle2?.tick)
-
-        val hpTop = ItemEffectCatalog.timedRecovery(context, 203490)
-        assertEquals(2100, hpTop?.instant)
-        assertEquals(700, hpTop?.tick)
-        val mp = ItemEffectCatalog.timedRecovery(context, 203491)
-        assertEquals("mp", mp?.resource)
-        assertEquals(45, mp?.instant)
-        assertEquals(15, mp?.tick)
-        val mpTop = ItemEffectCatalog.timedRecovery(context, 203502)
-        assertEquals(667, mpTop?.instant)
-        assertEquals(222, mpTop?.tick)
-
-        assertNull(ItemEffectCatalog.timedRecovery(context, 203478))
-        assertNull(ItemEffectCatalog.timedRecovery(context, 203503))
+        assertEquals(427, ItemRecoveryCatalog.hpHeal(context, 203479))
+        assertEquals(433, ItemRecoveryCatalog.hpHeal(context, 203485))
+        assertEquals(438, ItemRecoveryCatalog.hpHeal(context, 203490))
+        assertEquals(439, ItemRecoveryCatalog.mpHeal(context, 203491))
     }
-}
+}}
