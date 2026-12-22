@@ -3016,6 +3016,15 @@ class GameTcpProtocolServer(
                             val ok = recoveryResult != null || awardResult != null || titleResult != null || auraResult != null
                             if (recoveryResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1))
+                                val recoveryAura = ItemRecoveryCatalog.recoveryAura(context, itemSn)
+                                if (recoveryAura != null) {
+                                    send(output, SC_AURA_BEGAN, AuraProtocolCodec.began(
+                                        roleId, recoveryAura.auraSn, recoveryAura.durationMs
+                                    ))
+                                    scheduleRecoveryAura(
+                                        output, roleId, recoveryAura
+                                    ) { !client.isClosed && activeRoleId == roleId }
+                                }
                                 synchronized(stateLock) {
                                     if (hpHealPerItem > 0 || restoresFullHp) {
                                         currentHp = recoveryResult.hpAfter
@@ -5084,6 +5093,61 @@ class GameTcpProtocolServer(
             val remainingMs = snapshot.expiresAtMs - nowMs
             if (remainingMs > 0L) send(output, SC_AURA_BEGAN, scAuraBegan(roleId, snapshot, nowMs))
         }
+    }
+
+    /**
+     * Recovery consumables are client-visible Auras too: *do_hp_increase and
+     * *do_mp_increase carry Aura SNs. Send the original Aura lifecycle and apply
+     * its source-defined periodic ticks separately from the immediate recovery.
+     */
+    private fun scheduleRecoveryAura(
+        output: OutputStream,
+        roleId: Long,
+        aura: ItemRecoveryAura,
+        isSessionActive: () -> Boolean
+    ) {
+        Thread({
+            try {
+                val tickCount = (aura.durationMs / aura.tickIntervalMs).toInt()
+                repeat(tickCount) {
+                    Thread.sleep(aura.tickIntervalMs.toLong())
+                    if (!isSessionActive()) return@Thread
+                    val applied = database.applyRecoveryTick(
+                        roleId,
+                        if (aura.isHp) aura.tickAmount else 0,
+                        if (aura.isHp) 0 else aura.tickAmount,
+                        maxHp,
+                        maxMp
+                    ) ?: return@Thread
+                    synchronized(stateLock) {
+                        currentHp = applied.first
+                        currentMp = applied.second
+                        if (aura.isHp) {
+                            send(output, SC_UPDATE_HP, Proto.message {
+                                int64(1, roleId); int32(2, 2)
+                                float32(4, currentHp); int64(5, roleId)
+                            })
+                        } else {
+                            send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
+                        }
+                    }
+                    ServerLog.add(
+                        context,
+                        "恢复Aura持续回复：roleId=$roleId auraSn=${aura.auraSn} " +
+                            "resource=${if (aura.isHp) "HP" else "MP"} tick=${aura.tickAmount} " +
+                            "current=${if (aura.isHp) applied.first else applied.second}"
+                    )
+                }
+                if (isSessionActive()) {
+                    send(output, SC_AURA_ENDED, AuraProtocolCodec.ended(roleId, aura.auraSn.toLong()))
+                    ServerLog.add(context, "恢复Aura结束同步：roleId=$roleId auraSn=${aura.auraSn}")
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (e: Exception) {
+                ServerLog.add(context, "恢复Aura处理失败：roleId=$roleId auraSn=${aura.auraSn} reason=${e.message}")
+            }
+        }, "recovery-aura-$roleId-${aura.auraSn}").apply { isDaemon = true }.start()
     }
 
     private fun scheduleAuraExpiry(
