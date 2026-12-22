@@ -33,6 +33,15 @@ class FashionSuitCatalogTest {
         assertEquals(emptyList<Int>(), FashionSuitCatalog.suitParts(999999))
     }
 
+    @Test fun neverExpandsAnyOriginalSinglePieceFashionAsSuit() {
+        val singlePieceSns = FashionDataCatalog.allExteriorSns()
+        assertEquals(165, singlePieceSns.size)
+        singlePieceSns.forEach { fashionSn ->
+            assertEquals("single-piece fashion $fashionSn must not expand as a suit", emptyList<Int>(),
+                FashionSuitCatalog.suitParts(fashionSn))
+        }
+    }
+
     @Test fun acceptsOnlyTheMaterialSelectedByClient() {
         assertEquals(FashionSuitCatalog.Cost(310302, 1), FashionSuitCatalog.selectedCost(100004, 310302))
         assertEquals(FashionSuitCatalog.Cost(203326, 20), FashionSuitCatalog.selectedCost(100004, 203326))
