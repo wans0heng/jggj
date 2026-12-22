@@ -98,3 +98,20 @@
 - 新增 `MagicWeaponEnergyCatalog.kt` 与 `item_magic_weapon_energy.tsv`，固化六种原版道具的精确恢复量，并增加解析测试。
 - CS_ITEM_USE 现在能识别这六种道具，但在没有法宝精力栏位身份/目标法宝itemId的情况下明确拒绝，且不扣除道具。尚未实现精力写入或39209同步；避免误加角色MP或误扣物品。
 - 后续必须找到客户端 `*do_nrg_full` 的目标法宝选择/自动补充语义，或原版对应请求协议，再实现数据库能量持久化与39209同步。
+
+
+## 装备伤害公式复核与修正（本轮）
+
+- 原版 `conf_Attribute.tsv` 确认：131=攻击下限值、141=攻击上限值、151=暴击值、161=抗暴、171=暴击伤害、181=暴伤减免、771=固定伤害增加、761=固定伤害减免。
+- 这些属性已由 `EquipmentAttributeCatalog` 映射到EProp 130/140/150/160/170/180/770/760；装备属性目录测试已覆盖映射和属性快照合并。
+- 原版 `conf_Formula.tsv` 1002/1003以1为倍率基准，再加减万分比属性。发现战斗调用方曾把攻击/技能伤害加成预先加1，同时把目标减伤缺省为1，导致基准被重复计算。
+- 已修正 `GameTcpProtocolServer`：调用方传入原始万分比增量，目标减伤缺省0；由 `CombatDamageFormula` 统一添加1.0基准。
+- 新增测试：无增减伤时倍率严格为1.0；攻击伤害增加10000点万分比时倍率严格为2.0。
+- 暴击属性目前已映射并进入属性快照，但暴击触发/随机判定仍未接入战斗伤害流程；没有在缺少原版暴击公式证据时自行发明概率算法。
+
+## CI测试问题修复（本轮）
+
+- 旧验证run `50938915300` 的417项测试中有1项失败：`AuraConsumableCatalogTest.rejectsDuplicateAuraItemMappingsAndMalformedFlags`。
+- 原因是配置解析器对非法flag使用Kotlin `error()`，抛出IllegalStateException，而测试期望非法配置统一抛出IllegalArgumentException。
+- 已把非法flag分支改为明确抛出IllegalArgumentException；修复提交 `787316cde7221fa3340badc85eff97074379ad96`。
+- 新提交的验证正在运行，尚未有最终结果。
