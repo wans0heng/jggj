@@ -4714,7 +4714,9 @@ class GameTcpProtocolServer(
 
     private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
         when {
-            change.isDeleted -> bytes(3, Proto.message { int64(1, change.item.itemId) })
+            // DItem requires Sn(field 2) and Num(field 3), even in SCItemChange.delList.
+            // Reuse the complete DItem encoder; sending only itemId makes the client parser throw.
+            change.isDeleted -> bytes(3, dItemBytes(change.item))
             change.isNew -> bytes(1, dItemBytes(change.item))
             else -> bytes(2, dItemBytes(change.item))
         }
