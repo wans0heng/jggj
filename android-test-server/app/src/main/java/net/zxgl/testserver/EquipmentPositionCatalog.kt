@@ -41,7 +41,10 @@ internal object EquipmentPositionCatalog {
         load(context)[clientSlot]
 
     fun clientSlotForType(context: Context, equipmentType: Int): Int? =
-        load(context).entries.filter { it.value == equipmentType }.singleOrNull()?.key
+        uniqueClientSlotForType(load(context), equipmentType)
+
+    internal fun uniqueClientSlotForType(mapping: Map<Int, Int>, equipmentType: Int): Int? =
+        mapping.entries.filter { it.value == equipmentType }.singleOrNull()?.key
 
     internal fun parse(text: String): Map<Int, Int> {
         val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
