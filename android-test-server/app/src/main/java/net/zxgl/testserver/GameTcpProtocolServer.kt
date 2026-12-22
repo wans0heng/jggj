@@ -1518,42 +1518,42 @@ class GameTcpProtocolServer(
                                 val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
                                 if (bagItem == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId reason=inventory_item_not_found")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 if (bagItem.bagType != 1 || bagItem.pageId != 0 || bagItem.count != 1) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} bagType=${bagItem.bagType} count=${bagItem.count} reason=invalid_inventory_state")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 val def = EquipmentCatalog.get(context, bagItem.itemSn)
                                 if (def == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} reason=equipment_metadata_missing catalog=equipment.tsv")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 if (def.useLevel > role.level) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleLevel=${role.level} requiredLevel=${def.useLevel} reason=level_restriction")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 if (!ProfessionCatalog.canUseEquipment(context, role.profession, def.profession)) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleProfession=${role.profession} equipmentProfession=${def.profession} reason=profession_restriction")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 // Configuration determines the legal slot. If the client also supplies
                                 // a slot, require it to agree rather than silently equipping elsewhere.
                                 val requestedSlot = entry.requestedSlot ?: 0
                                 if (def.pos > 0 && requestedSlot > 0 && requestedSlot != def.pos) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemId=${itemId} itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlot} reason=slot_mismatch")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 val slotId = if (def.pos > 0) def.pos else requestedSlot
                                 if (slotId <= 0) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlots.getOrNull(index)} reason=invalid_slot")
-                                    return@forEachIndexed
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${entry.requestedSlot} reason=invalid_slot")
+                                    return@forEach
                                 }
                                 val before = database.listEquipment(roleId).firstOrNull { it.slotId == slotId }
                                 val after = database.equipInventoryItem(roleId, itemId, bagItem.itemSn, slotId)
                                 if (after == null) {
                                     ServerLog.add(context, "装备穿戴失败：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId reason=database_equip_failed")
-                                    return@forEachIndexed
+                                    return@forEach
                                 }
                                 val consumed = bagItem.copy(count = 0)
                                 send(output, SC_ITEM_CHANGE, scItemChange(
