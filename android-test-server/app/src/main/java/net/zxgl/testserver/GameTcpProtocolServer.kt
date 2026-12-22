@@ -5130,13 +5130,50 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun dItemBytes(item: GameDatabase.InventoryItem): ByteArray = Proto.message {
+    private fun dMagicWeaponInfoBytes(roleId: Long, itemId: Long): ByteArray {
+        val state = database.magicWeaponEnergyState(roleId, itemId)
+        return Proto.message {
+            int32(1, state.level)
+            int64(2, 0L)
+            int64(3, state.energy)
+            int64(12, roleId)
+        }
+    }
+
+    private fun dItemBytes(
+        item: GameDatabase.InventoryItem,
+        magicWeaponInfo: ByteArray? = null
+    ): ByteArray = Proto.message {
         int64(1, item.itemId)
         int32(2, item.itemSn)
         int32(3, item.count)
         int32(7, item.bagType)
         int32(10, item.pageId)
         int32(11, item.quality)
+        if (magicWeaponInfo != null) bytes(19, magicWeaponInfo)
+    }
+
+    private fun dEquipmentItemBytes(
+        roleId: Long,
+        equipped: GameDatabase.EquippedItem,
+        quality: Int = equipped.quality
+    ): ByteArray {
+        val item = GameDatabase.InventoryItem(
+            equipped.itemId, equipped.itemSn, 1, 3, 0, quality
+        )
+        val magicInfo = if (equipped.slotId == 311 &&
+            MagicWeaponEnergyCatalog.isMagicWeapon(equipped.itemSn)
+        ) dMagicWeaponInfoBytes(roleId, equipped.itemId) else null
+        return dItemBytes(item, magicInfo)
+    }
+
+    private fun scEquipmentItemChange(
+        roleId: Long,
+        equipped: GameDatabase.EquippedItem,
+        quality: Int
+    ): ByteArray = Proto.message {
+        bytes(1, dEquipmentItemBytes(roleId, equipped, quality))
+        int32(4, 0)
     }
 
     /** DAward mirrors the source server's reward summary, including currency rows. */
@@ -5227,9 +5264,7 @@ class GameTcpProtocolServer(
     /** SC_ITEM_CHANGE equipment-bag refresh with embedded EquipComm (field 6). */
     private fun scEquipmentBagRefresh(roleId: Long, touchedSlots: Collection<Int>): ByteArray = Proto.message {
         database.listEquipment(roleId).sortedBy { it.slotId }.forEach { equipped ->
-            bytes(2, dItemBytes(GameDatabase.InventoryItem(
-                equipped.itemId, equipped.itemSn, 1, 3, 0, equipped.quality
-            )))
+            bytes(2, dEquipmentItemBytes(roleId, equipped))
         }
         int32(4, 0)
         bytes(6, scEquipmentCommon(roleId, touchedSlots))
