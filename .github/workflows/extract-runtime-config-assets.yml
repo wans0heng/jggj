@@ -147,6 +147,12 @@ jobs:
           if not extracted:
               raise SystemExit("No TextAssets could be extracted")
           PY
+      - name: Validate original APK item and equipment catalogs
+        run: |
+          set -euo pipefail
+          DB=$(find output/original-client-db -maxdepth 1 -type f -name '*.sqlite' | head -n 1)
+          test -n "$DB"
+          python3 .github/scripts/verify_apk_item_equipment_db.py "$DB" --output output/original-client-db/apk-item-equipment-validation.json
       - name: Upload compact runtime config evidence
         uses: actions/upload-artifact@v4
         with:
