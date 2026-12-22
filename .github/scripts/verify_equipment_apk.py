@@ -141,7 +141,7 @@ if len(equipment_lines) != EQUIPMENT_ROWS + 1:
     raise SystemExit(
         f"FAIL: original equipment TSV rows {len(equipment_lines) - 1}, expected {EQUIPMENT_ROWS}"
     )
-equipment_header = [column.strip() for column in equipment_lines[0].lstrip("#").split("\\t")]
+equipment_header = [column.strip() for column in equipment_lines[0].lstrip("#").split("\t")]
 required_columns = {"sn", "pos", "baseAttr", "baseAttrSectionMin", "baseAttrSectionMax"}
 if not required_columns.issubset(set(equipment_header)):
     raise SystemExit(
@@ -149,7 +149,7 @@ if not required_columns.issubset(set(equipment_header)):
     )
 equipment_sns = set()
 for line_no, line in enumerate(equipment_lines[1:], start=2):
-    fields = line.split("\\t")
+    fields = line.split("\t")
     if len(fields) != len(equipment_header):
         raise SystemExit(
             f"FAIL: original equipment TSV column count mismatch at line {line_no}: {len(fields)}"
