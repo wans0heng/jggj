@@ -76,7 +76,7 @@ jobs:
         working-directory: android-test-server
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Verify complete equipment data inside APK
+      - name: Verify equipment attribute projection and functional item subset
         run: python3 .github/scripts/verify_equipment_apk.py android-test-server/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare APK and checksum
