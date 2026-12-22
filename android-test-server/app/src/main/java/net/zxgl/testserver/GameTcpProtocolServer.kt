@@ -5130,12 +5130,22 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun dMagicWeaponInfoBytes(roleId: Long, itemId: Long): ByteArray {
+    private fun dMagicWeaponInfoBytes(roleId: Long, itemId: Long, itemSn: Int): ByteArray {
         val state = database.magicWeaponEnergyState(roleId, itemId)
+        val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn)
+        val ownerName = database.findRoleById(roleId)?.name.orEmpty()
         return Proto.message {
             int32(1, state.level)
             int64(2, 0L)
             int64(3, state.energy)
+            string(4, ownerName)
+            int32(5, defaults.createSn)
+            defaults.baseAttributes.forEach { float32(6, it) }
+            defaults.levelAttributes.forEach { float32(7, it) }
+            defaults.bloodRefine.forEach { float32(8, it) }
+            // The original client iterates ExSkillList without a null check.
+            // Keep one valid source skill at level 0 until the skill-roll protocol is implemented.
+            bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, 0) })
             int64(12, roleId)
         }
     }
@@ -5163,7 +5173,7 @@ class GameTcpProtocolServer(
         )
         val magicInfo = if (equipped.slotId == 311 &&
             MagicWeaponEnergyCatalog.isMagicWeapon(equipped.itemSn)
-        ) dMagicWeaponInfoBytes(roleId, equipped.itemId) else null
+        ) dMagicWeaponInfoBytes(roleId, equipped.itemId, equipped.itemSn) else null
         return dItemBytes(item, magicInfo)
     }
 
