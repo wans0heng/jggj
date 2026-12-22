@@ -1961,7 +1961,7 @@ class GameTcpProtocolServer(
                                 activeDataSns.forEach { itemSn -> FashionDataCatalog.exteriorSn(itemSn)?.let { exteriorSn -> bytes(2,scActivatedFashion(exteriorSn,exteriorSn in wornSns)) } }
                                 bool(4,true)
                             })
-                            ServerLog.add(context,"查询时装信息：roleId=$roleId suits=${activeSns.size} single=${activeDataSns.size}")
+                            ServerLog.add(context,"查询时装信息：roleId=$roleId suits=${activeSns.joinToString(",")} single=${activeDataSns.joinToString(",")} worn=${wornSns.sorted().joinToString(",")} dataCount=${activeSns.sumOf { FashionSuitCatalog.suitParts(it).size } + activeDataSns.count { FashionDataCatalog.exteriorSn(it)!=null }} msgId=35502 sent=true")
                         }
                         35504 -> {
                             val roleId=activeRoleId ?: throw IllegalStateException("穿戴时装前尚未登录角色")
