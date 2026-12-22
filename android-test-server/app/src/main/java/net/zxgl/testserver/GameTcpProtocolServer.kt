@@ -2911,7 +2911,7 @@ class GameTcpProtocolServer(
                             ServerLog.add(
                                 context,
                                 "称号穿戴处理：roleId=$roleId titleSn=$titleSn wear=$wear " +
-                                    "accepted=${result.accepted} wearing=${result.wearing}"
+                                    "accepted=${result.accepted} wearing=${result.wearing} reason=${result.reason}"
                             )
                         }
                         CS_ITEM_USE -> {
