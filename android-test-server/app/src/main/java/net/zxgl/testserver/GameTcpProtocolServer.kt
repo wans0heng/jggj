@@ -165,6 +165,7 @@ class GameTcpProtocolServer(
         private const val CS_CAST_INTERRUPT = 61009
         private const val CS_CAST_FIRE = 61011
         private const val CS_PICKUP_DROP_ITEM = 60096
+        private const val CS_GATHER_MAGIC_WEAPON_EXP = 39201
         private const val CS_MAGIC_WEAPON_ENCHANT = 39211
         private const val CS_ITEM_USE = 30002
         private const val CS_PRODUCE_ITEM = 30040
@@ -208,6 +209,7 @@ class GameTcpProtocolServer(
         private const val SC_LOGIN = 30102
         private const val SC_ITEM_CHANGE = 30001
         private const val SC_MAGIC_WEAPON_ENERGY = 39209
+        private const val SC_GATHER_MAGIC_WEAPON_EXP = 39202
         private const val SC_REFRESH_CURRENCY = 30344
         private const val SC_ITEM_EXCHANGE_QUERY = 40302
         private const val SC_ITEM_EXCHANGE_DO = 40304
@@ -3226,6 +3228,25 @@ class GameTcpProtocolServer(
                                     "accepted=${result.accepted} wearing=${result.wearing} reason=${result.reason}"
                             )
                         }
+                        CS_GATHER_MAGIC_WEAPON_EXP -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("法宝聚灵前尚未登录角色")
+                            val itemId = Proto.readVarintField(payload, 1) ?: 0L
+                            val bagType = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
+                            val result = database.consumeMagicWeaponExpItems(
+                                roleId, itemId, bagType, mapOf(203659 to 500L, 203660 to 5_500L)
+                            )
+                            if (result == null) {
+                                send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message { int32(2, 1) })
+                                ServerLog.add(context, "法宝聚灵拒绝：roleId=$roleId itemId=$itemId bagType=$bagType reason=no_valid_exp_items_or_invalid_weapon")
+                            } else {
+                                val info = dMagicWeaponInfoBytes(roleId, itemId, result.weapon.itemSn)
+                                send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message {
+                                    bytes(1, dItemBytes(result.weapon, info))
+                                    int32(2, 0)
+                                })
+                                ServerLog.add(context, "法宝聚灵成功：roleId=$roleId itemId=$itemId itemSn=\${result.weapon.itemSn} consumed=\${result.consumed.size} expAfter=\${result.expAfter}")
+                            }
+                        }
                         CS_MAGIC_WEAPON_ENCHANT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("法宝灌魔前尚未登录角色")
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
@@ -5177,7 +5198,7 @@ class GameTcpProtocolServer(
         val jobSkills = enchantState.optJSONArray("JobSkillList") ?: JSONArray()
         return Proto.message {
             int32(1, state.level)
-            int64(2, 0L)
+            int64(2, state.exp)
             int64(3, state.energy)
             string(4, ownerName)
             int32(5, defaults.createSn)
