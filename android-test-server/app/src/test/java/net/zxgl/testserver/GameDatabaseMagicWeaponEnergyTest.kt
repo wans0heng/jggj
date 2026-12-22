@@ -91,6 +91,23 @@ class GameDatabaseMagicWeaponEnergyTest {
         assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId + 99, weapon.itemSn, values))
     }
 
+    @Test fun magicWeaponBloodRefineFollowsItemFromBagToSlot311AndBack() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        val values = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f)
+
+        assertTrue(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, weapon.itemSn, values))
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+        assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
+
+        database.close()
+        database = GameDatabase(context)
+        assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
+
+        assertNotNull(database.unequipSlots(roleId, listOf(311)))
+        assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
+    }
+
     @Test fun consumesItemPersistsEnergyAndCapsAtCurrentLevelMaximum() {
         val roleId = createRole()
         val (weaponId, consumableId) = prepare(roleId)
