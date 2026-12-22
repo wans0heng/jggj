@@ -4323,6 +4323,21 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     grantKey = "role-1-magic-treasure-blood-refine-material-$itemSn-v1"
                 )
             }
+            // Existing role-1 databases may already have the v1 grant ledger from
+            // an earlier server build. Top up each blood-refine material to 10 once,
+            // without duplicating materials already present in the bag.
+            (203826..203834).forEach { itemSn ->
+                val currentCount = listInventory(roleId)
+                    .filter { it.itemSn == itemSn && it.bagType == 1 }
+                    .sumOf { it.count }
+                val missingCount = (10 - currentCount).coerceAtLeast(0)
+                if (missingCount > 0) {
+                    addInventoryItems(
+                        roleId, itemSn, missingCount, 0, 999,
+                        grantKey = "role-1-magic-treasure-blood-refine-material-$itemSn-topup-v2"
+                    )
+                }
+            }
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
