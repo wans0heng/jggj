@@ -74,7 +74,9 @@ internal object TitleAttributeMath {
         base: List<Pair<Int, Float?>>,
         percent: Map<Int, Float>
     ): List<Pair<Int, Float?>> {
-        val result = base.toMutableMap()
+        val result = linkedMapOf<Int, Float?>().apply {
+            base.forEach { (key, value) -> put(key, value) }
+        }
         percent.forEach { (key, value) ->
             result[key] = (result[key] ?: 0f) * (1f + value / PERCENT_SCALE)
         }
