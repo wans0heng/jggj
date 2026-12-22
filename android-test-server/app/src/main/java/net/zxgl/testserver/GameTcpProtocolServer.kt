@@ -2068,7 +2068,9 @@ class GameTcpProtocolServer(
                                 val fashionInfo=Proto.message {
                                     activeSuitSns.forEach { int32(5,it) }
                                 }
-                                send(output,35502,Proto.message {
+                                val snapshotDataCount=activeSuitSns.sumOf { FashionSuitCatalog.suitParts(it).size } +
+                                    activeDataSns.count { FashionDataCatalog.exteriorSn(it)!=null }
+                                val snapshotPayload=Proto.message {
                                     bytes(1,fashionInfo)
                                     activeSuitSns.forEach { suitSn ->
                                         FashionSuitCatalog.suitParts(suitSn).forEach { partSn ->
@@ -2081,7 +2083,14 @@ class GameTcpProtocolServer(
                                         }
                                     }
                                     bool(4,true)
-                                })
+                                }
+                                send(output,35502,snapshotPayload)
+                                ServerLog.add(
+                                    context,
+                                    "激活后时装快照：roleId=$roleId trigger=$fashionSn activeSingle=${activeDataSns.joinToString(",")} " +
+                                        "activeSuits=${activeSuitSns.joinToString(",")} worn=${wornSns.sorted().joinToString(",")} " +
+                                        "dataCount=$snapshotDataCount payloadBytes=${snapshotPayload.size} msgId=35502 sent=true"
+                                )
                             }
                             ServerLog.add(
                                 context,
