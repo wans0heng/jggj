@@ -2851,6 +2851,7 @@ class GameTcpProtocolServer(
                             val fixedAward = if (itemSn > 0) ItemEffectCatalog.fixedAward(context, itemSn) else emptyList()
                             val titleSn = if (itemSn > 0) ItemEffectCatalog.unlockTitle(context, itemSn) else 0
                             val auraRule = if (itemSn > 0) AuraConsumableCatalog.get(context, itemSn) else null
+                            val magicWeaponEnergyRule = if (itemSn > 0) MagicWeaponEnergyCatalog.get(context, itemSn) else null
                             val recoverySupported = hpHealPerItem > 0 || mpHealPerItem > 0 || restoresFullHp || restoresFullMp
                             val awardSupported = fixedAward.isNotEmpty()
                             val titleSupported = titleSn > 0
@@ -2981,6 +2982,7 @@ class GameTcpProtocolServer(
                                 val reason = when {
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
+                                    magicWeaponEnergyRule != null -> "法宝精力道具已识别（恢复" + magicWeaponEnergyRule.energy + "点），但当前客户端请求未提供法宝精力栏目标识；为避免误扣物品，暂不消费"
                                     timedRecovery != null && count != 1 -> "持续恢复药品暂不支持批量使用"
                                     recoverySupported -> "生命/法力恢复持久化失败"
                                     titleSupported && count != 1 -> "称号道具暂不支持批量使用"
