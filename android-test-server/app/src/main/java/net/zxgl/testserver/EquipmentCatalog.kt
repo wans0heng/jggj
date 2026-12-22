@@ -17,7 +17,7 @@ internal data class EquipmentDef(
 
 /**
  * Reads the complete original conf_Equipment table from the configured resource directory.
- * The small APK asset remains a safe fallback for offline starter testing only.
+ * This catalog has exactly one authoritative source; missing data disables equipment lookup.
  */
 internal object EquipmentCatalog {
     // One authoritative source only. No filename/path probing and no APK fallback.
