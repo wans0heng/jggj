@@ -3244,11 +3244,13 @@ class GameTcpProtocolServer(
                             if (roleId == null) {
                                 ServerLog.add(context, "拒绝 CSQuerySceneSubLine：当前 TCP 会话尚未成功登录角色")
                             } else {
-                                val requestedSceneSn = Proto.readVarintField(payload, 1) ?: TEST_SCENE_SN.toLong()
-                                val page = Proto.readVarintField(payload, 2) ?: 0L
+                                val requestedSceneSn = Proto.readVarintField(payload, 1) ?: currentSceneSn.toLong()
+                                val page = (Proto.readVarintField(payload, 2) ?: 0L).toInt().coerceAtLeast(0)
+                                val pageSize = (Proto.readVarintField(payload, 3) ?: 10L).toInt().coerceIn(1, 50)
                                 if (requestedSceneSn.toInt() == currentSceneSn) {
-                                    ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page")
-                                    send(output, SC_QUERY_SCENE_SUB_LINE, scQuerySceneSubLine(currentSceneSn))
+                                    val response = scQuerySceneSubLine(currentSceneSn, page, pageSize)
+                                    ServerLog.add(context, "处理 CSQuerySceneSubLine：roleId=$roleId sceneSn=$requestedSceneSn page=$page pageSize=$pageSize lines=1")
+                                    send(output, SC_QUERY_SCENE_SUB_LINE, response)
                                 } else {
                                     ServerLog.add(context, "拒绝 CSQuerySceneSubLine：请求场景不匹配 requested=$requestedSceneSn active=$currentSceneSn")
                                 }
@@ -3259,7 +3261,7 @@ class GameTcpProtocolServer(
                             if (roleId == null) {
                                 ServerLog.add(context, "拒绝 CSQuerySubLineLoad：当前 TCP 会话尚未成功登录角色")
                             } else {
-                                ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId，返回当前测试线路状态")
+                                ServerLog.add(context, "处理 CSQuerySubLineLoad：roleId=$roleId scene=$currentSceneSn line=1")
                                 send(output, SC_REFRESH_SUB_LINE_LOAD, scRefreshSubLineLoad())
                             }
                         }
@@ -5383,17 +5385,26 @@ class GameTcpProtocolServer(
         }
     }
     /**
-     * Source parity: ZxGame/Scene2.cs HandleSceneAck(60043) returns SCQuerySceneSubLine
-     * with fields 1, 3 and 4 explicitly zero; it does not enumerate conf_Scene.subline.
+     * 60044: expose the one ordinary runtime line currently supported by this server.
+     * Do not advertise the conf_Scene.subline capacity as independently running lines:
+     * peer/monster/drop state is not yet partitioned by line identity.
+     * Request fields: sceneSn=1, page=2, pageSize=3.
+     * Response fields: sceneSn=1, repeated DSceneSummary=2, lineCount=3, page=4.
      */
-    private fun scQuerySceneSubLine(sceneSn: Int): ByteArray = Proto.message {
-        int32(1, 0)
-        int32(3, 0)
-        int32(4, 0)
+    private fun scQuerySceneSubLine(sceneSn: Int, page: Int, pageSize: Int): ByteArray = Proto.message {
+        int32(1, sceneSn)
+        if (page == 0) bytes(2, sceneSummary())
+        int32(3, 1)
+        int32(4, page)
     }
 
-    /** Source parity: ZxGame/Program.cs 60099 -> 60100 returns an empty body. */
-    private fun scRefreshSubLineLoad(): ByteArray = byteArrayOf()
+    /**
+     * 60100: acknowledge the selected ordinary line with DSceneSummary field 1.
+     * This server currently runs a single ordinary line; dungeon instances remain separate.
+     */
+    private fun scRefreshSubLineLoad(): ByteArray = Proto.message {
+        bytes(1, sceneSummary())
+    }
 
     /** SCClientPatchTest(65002): echoes sequence and test marker, with positive Unix server time. */
     private fun scClientPatchTest(sequence: Int): ByteArray = Proto.message {
