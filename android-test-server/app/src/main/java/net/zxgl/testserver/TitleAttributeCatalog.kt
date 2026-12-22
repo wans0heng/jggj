@@ -70,15 +70,14 @@ internal object TitleAttributeCatalog {
 internal object TitleAttributeMath {
     const val PERCENT_SCALE = 10_000f
 
-    fun apply(
+    fun applyPercent(
         base: List<Pair<Int, Float?>>,
-        fixed: Map<Int, Float>,
         percent: Map<Int, Float>
     ): List<Pair<Int, Float?>> {
-        val merged = EquipmentAttributeCatalog.merge(base, fixed).toMutableMap()
+        val result = base.toMutableMap()
         percent.forEach { (key, value) ->
-            merged[key] = (merged[key] ?: 0f) * (1f + value / PERCENT_SCALE)
+            result[key] = (result[key] ?: 0f) * (1f + value / PERCENT_SCALE)
         }
-        return merged.entries.map { it.key to it.value }
+        return result.entries.map { it.key to it.value }
     }
 }
