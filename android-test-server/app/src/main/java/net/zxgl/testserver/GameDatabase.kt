@@ -3852,6 +3852,19 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * C# State.cs -> LoadPlayerState parity: seed missing copper/silver balances,
      * but grant the five-item starter medicine only to a genuinely fresh role.
      */
+    /** Repair the dedicated role-1 equipment test kit during character login. */
+    fun ensureEquipmentRestrictionTestKit(roleId: Long) {
+        if (roleId != 1L) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            grantEquipmentRestrictionTestKit(db, roleId)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun ensureStarterInventory(roleId: Long) {
         val existingCurrencies = listCurrencies(roleId)
         val defaults = starterCurrencyDefaults(existingCurrencies)
