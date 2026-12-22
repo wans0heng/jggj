@@ -2,7 +2,7 @@ package net.zxgl.testserver
 
 /**
  * Exact skillPool and ConfMagicTreasureSkillPool data decoded from the original client SQLite.
- * Profession SNs 1..5 map to pool SNs 10101..10401; 10001 is the shared basic pool.
+ * The five pool IDs referenced by all 18 source magic-treasure rows are retained exactly.
  * This catalog does not infer how enchant random rules select/replace skills.
  */
 internal object MagicWeaponSkillPoolCatalog {
@@ -15,11 +15,6 @@ internal object MagicWeaponSkillPoolCatalog {
         10401 to listOf(4007 to 4,4001 to 3,4004 to 8,4006 to 6,4005 to 4,4016 to 10,4010 to 9,4015 to 12,4013 to 14,4012 to 11,4018 to 13,4024 to 18,4025 to 16,4019 to 15,4022 to 20,4101 to 21,4103 to 22,4106 to 23,4107 to 24,4109 to 25,4801 to 27,4804 to 28,4802 to 29,4803 to 30)
     )
 
-    fun poolSnForProfession(professionSn: Int): Int? =
-        if (professionSn in 1..4) 10000 + professionSn * 100 + 1 else null
-
+    fun poolIds(): Set<Int> = pools.keys
     fun skills(poolSn: Int): List<Skill> = pools[poolSn].orEmpty()
-    fun forProfession(professionSn: Int): List<Skill> =
-        poolSnForProfession(professionSn)?.let(::skills).orEmpty()
-    fun sharedSkills(): List<Skill> = skills(10001)
 }
