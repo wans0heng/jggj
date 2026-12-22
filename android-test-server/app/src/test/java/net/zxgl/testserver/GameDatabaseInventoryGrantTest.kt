@@ -89,7 +89,7 @@ class GameDatabaseInventoryGrantTest {
         val item = database.addInventoryItems(role, 203534, 1, 0, 99)!!
         val rule = AuraConsumableCatalog.get(context, 203534)!!
         val now = 1_800_000_000_000L
-        val result = database.consumeInventoryItemAndActivateAura(role, item.item.itemId, rule, now)
+        val result = database.consumeInventoryItemAndActivateAura(role, item.first().item.itemId, rule, now)
         assertNotNull(result)
         assertEquals(0, itemCount(role, 203534))
         assertEquals(listOf(423), result!!.active.map { it.auraSn })
@@ -109,7 +109,7 @@ class GameDatabaseInventoryGrantTest {
         val lowItem = database.addInventoryItems(role, low.itemSn, 1, 0, 99)!!
         val highItem = database.addInventoryItems(role, high.itemSn, 1, 0, 99)
 
-        val first = database.consumeInventoryItemAndActivateAura(role, lowItem.item.itemId, low, 2_000_000L)
+        val first = database.consumeInventoryItemAndActivateAura(role, lowItem.first().item.itemId, low, 2_000_000L)
         assertNotNull(first)
         assertEquals(1, itemCount(role, 203794))
         assertNull(database.consumeInventoryItemAndActivateAura(role, highItem!!.item.itemId, high, 2_001_000L))
@@ -125,8 +125,8 @@ class GameDatabaseInventoryGrantTest {
         val attackItem = database.addInventoryItems(role, attack.itemSn, 1, 0, 99)!!
         val defenseItem = database.addInventoryItems(role, defense.itemSn, 1, 0, 99)!!
 
-        assertNotNull(database.consumeInventoryItemAndActivateAura(role, attackItem.item.itemId, attack, 4_000_000L))
-        assertNotNull(database.consumeInventoryItemAndActivateAura(role, defenseItem.item.itemId, defense, 4_001_000L))
+        assertNotNull(database.consumeInventoryItemAndActivateAura(role, attackItem.first().item.itemId, attack, 4_000_000L))
+        assertNotNull(database.consumeInventoryItemAndActivateAura(role, defenseItem.first().item.itemId, defense, 4_001_000L))
         assertEquals(setOf(423, 424), database.getActiveAuras(role, 4_002_000L).map { it.auraSn }.toSet())
         assertEquals(0, itemCount(role, 203534))
         assertEquals(0, itemCount(role, 203535))
@@ -137,7 +137,7 @@ class GameDatabaseInventoryGrantTest {
         val rule = AuraConsumableCatalog.get(context, 203534)!!
         val item = database.addInventoryItems(role, rule.itemSn, 1, 0, 99)!!
         val now = 5_000_000L
-        assertNotNull(database.consumeInventoryItemAndActivateAura(role, item.item.itemId, rule, now))
+        assertNotNull(database.consumeInventoryItemAndActivateAura(role, item.first().item.itemId, rule, now))
 
         val snapshots = database.getActiveAuraSnapshots(role, now + 1_000L)
         assertEquals(1, snapshots.size)
@@ -153,7 +153,7 @@ class GameDatabaseInventoryGrantTest {
         assertTrue(database.getActiveAuras(role, 3_000_000L).isEmpty())
 
         val item = database.addInventoryItems(role, 203535, 1, 0, 99)!!
-        val activated = database.consumeInventoryItemAndActivateAura(role, item.item.itemId, rule, 3_000_000L)
+        val activated = database.consumeInventoryItemAndActivateAura(role, item.first().item.itemId, rule, 3_000_000L)
         assertNotNull(activated)
         assertEquals(listOf(424), database.getActiveAuras(role, 3_000_001L).map { it.auraSn })
         assertTrue(database.getActiveAuras(role, 3_000_000L + rule.durationMs).isEmpty())
@@ -863,7 +863,7 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(0, state.getInt("Wearing"))
 
         // Duplicate unlock must not consume the remaining title item.
-        assertNull(database.consumeInventoryItemAndUnlockTitle(role, item.item.itemId, 1001))
+        assertNull(database.consumeInventoryItemAndUnlockTitle(role, item.first().item.itemId, 1001))
         assertEquals(1, itemCount(role, 310601))
     }
 
