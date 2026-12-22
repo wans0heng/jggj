@@ -3019,6 +3019,9 @@ class GameTcpProtocolServer(
                                     int32(1, titleResult.titleSn)
                                     bool(2, true)
                                 })
+                                // 31436 updates the title UI state only. The original client renders
+                                // the in-world avatar from SCSceneRoleUpdate -> DHumanModel.TitleAvatar.
+                                send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
                                 val refreshedAttributes = scQueryAttributes(currentLevel, roleId)
                                 send(output, SC_QUERY_ATTRIBUTES, refreshedAttributes)
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
