@@ -4314,6 +4314,15 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     grantKey = "role-1-magic-treasure-exp-material-$itemSn-v1"
                 )
             }
+            // Original conf_MagicTreasureBloodRef: nine dedicated blood-refine
+            // materials, one for each source attribute ID 131/141/11/711/1261/1281/1301/1271/1291.
+            // Keep these distinct from enchant and EXP materials; grant once to role 1.
+            (203826..203834).forEach { itemSn ->
+                addInventoryItems(
+                    roleId, itemSn, 10, 0, 999,
+                    grantKey = "role-1-magic-treasure-blood-refine-material-$itemSn-v1"
+                )
+            }
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
