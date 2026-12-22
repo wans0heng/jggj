@@ -4213,14 +4213,20 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 roleId, 70013111, 1, 0, 1,
                 grantKey = "role-1-magic-treasure-main-70013111-v1"
             )
-            val magicTreasureTestMaterials = listOf(
-                203826, 203827, 203828, 203829, 203830, 203831, 203832,
-                203680, 203681, 203682, 203683, 203684, 203685
-            )
-            magicTreasureTestMaterials.forEach { itemSn ->
+            // The magic-treasure system occupies three real equipment positions:
+            // 31 = main treasure, 32 = first attachment, 33 = second attachment.
+            // Use the universal level-1 items from the original equipment config.
+            listOf(20013211, 20013311).forEach { itemSn ->
+                addInventoryItems(
+                    roleId, itemSn, 1, 0, 1,
+                    grantKey = "role-1-magic-treasure-attachment-$itemSn-v1"
+                )
+            }
+            // Enchant consumables are separate from the three wearable equipment pieces.
+            (203680..203685).forEach { itemSn ->
                 addInventoryItems(
                     roleId, itemSn, 10, 0, 999,
-                    grantKey = "role-1-magic-treasure-material-$itemSn-v1"
+                    grantKey = "role-1-magic-treasure-enchant-material-$itemSn-v1"
                 )
             }
         }
