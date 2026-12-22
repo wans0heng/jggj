@@ -35,3 +35,23 @@ If a verified item-transfer path changes owning role while preserving item insta
 ## Validation
 
 Source audit only. Remote numerical attribute display has not been fixed or tested in-game.
+
+
+## Follow-up: current APK metadata and runtime-bundle cross-check
+
+A second pass compared the checked-in current-APK extraction artifacts rather than relying on the legacy C# protocol source:
+
+- `analysis/client-protocol-message-schemas.txt` reports `SCInitRoleDetailData` not found in the current APK dump/metadata.
+- The same extraction has no declarations for `DItem`, `DItemBag`, `DMagicWeaponInfo`, `BloodRefineList`, `CSMagicWeapon*`, or `SCMagicWeapon*`. Its focused type inventory contains generic protobuf abstractions and unrelated data types, not the legacy item-detail protocol family.
+- `analysis/client-runtime-payload-inspection.md` covers 2,247 Unity bundles. The magic-treasure UI bundles are present, but the inspected bundles expose no TextAsset/MonoScript/MonoBehaviour detail objects from which a role-inspect request or item-detail consumer can be recovered.
+- The symbol `GetRoleInfoListCallback` found in metadata belongs to the `WMOnePlugin` Android Java bridge (redeem-code/user-role lookup); it is not evidence of the in-game inspect-player protocol.
+
+This is stronger evidence that the current APK extraction does not contain the legacy C# message names, but it is still not proof that the live client has no inspect path: code may be supplied by another native/runtime component or a non-extracted asset. The current metadata does not provide a safe numeric request ID or response schema.
+
+### Implementation gate
+
+Do not implement remote blood-refine display by sending legacy `DMagicWeaponInfo` based only on the C# protocol source. First obtain a client-side runtime trace of the actual inspect action (outbound message ID and bytes, inbound message ID and bytes), or the exact generated message class/schema from the runtime component that owns it. Then bind the response's item instance to its owning role and read BloodRefineList under that owner ID. Keep peer appearance updates separate.
+
+### Build validation update
+
+For branch HEAD `6da74d345f71312e36817bd052e425585873713b`, the three workflows `51201707464`, `51201707446`, and `51201707410` all completed successfully. The versioned release `testserver-v0.5.63` was updated to that exact commit. This validates build/package and CI only; it does not validate remote inspect behavior in-game.
