@@ -41,7 +41,7 @@ class AuraExperienceMathTest {
     }
 
     @Test fun fractionalBonusRoundsToNearestWholeExperiencePoint() {
-        val aura = expAura(344, 10_000)
+        val aura = expAura(344, 15_000)
         assertEquals(3, AuraExperienceMath.applyToMonsterKill(1, listOf(aura)))
     }
 }
