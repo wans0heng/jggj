@@ -2906,20 +2906,23 @@ class GameTcpProtocolServer(
                                 bool(2, result.accepted && wear)
                             })
                             if (result.accepted) {
-                                synchronized(stateLock) {
+                                val resources = synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(roleId)
                                     currentHp = minOf(currentHp, maxHp)
                                     currentMp = minOf(currentMp, maxMp)
+                                    publishPeerState(roleId)
+                                    currentHp to currentMp
                                 }
+                                // Recalculate and synchronize the complete derived attribute set,
+                                // then send authoritative current resources separately (never heal).
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
                                 send(output, SC_UPDATE_HP, Proto.message {
-                                    int64(1, roleId)
-                                    int32(2, 2)
-                                    float32(4, currentHp)
-                                    int64(5, roleId)
+                                    int64(1, roleId); int32(2, 2); float32(4, resources.first); int64(5, roleId)
                                 })
+                                send(output, SC_UPDATE_MANA, Proto.message { float32(1, resources.second) })
+                                send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
                             }
                             ServerLog.add(
                                 context,
@@ -3028,19 +3031,19 @@ class GameTcpProtocolServer(
                                 // Attribute refresh can make the client recalculate its HP bar.
                                 // Recompute the new maximum, but preserve the authoritative current HP:
                                 // wearing a title must never act as a full heal.
-                                val titleHpSnapshot = synchronized(stateLock) {
+                                val titleResources = synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(roleId)
-                                    if (currentHp > maxHp) currentHp = maxHp
+                                    currentHp = minOf(currentHp, maxHp)
+                                    currentMp = minOf(currentMp, maxMp)
                                     publishPeerState(roleId)
-                                    currentHp
+                                    currentHp to currentMp
                                 }
                                 send(output, SC_UPDATE_HP, Proto.message {
-                                    int64(1, roleId)
-                                    int32(2, 2)
-                                    float32(4, titleHpSnapshot)
-                                    int64(5, roleId)
+                                    int64(1, roleId); int32(2, 2)
+                                    float32(4, titleResources.first); int64(5, roleId)
                                 })
+                                send(output, SC_UPDATE_MANA, Proto.message { float32(1, titleResources.second) })
                                 ServerLog.add(
                                     context,
                                     "称号道具使用成功并自动穿戴：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
