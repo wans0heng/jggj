@@ -32,10 +32,12 @@ internal object EquipmentCatalog {
 
     @Synchronized private fun load(context: Context) {
         val source = ResourceCatalog.findFile(context, SOURCE_PATH)
-        val key = source?.let { "${it.canonicalPath}:${it.length()}:${it.lastModified()}" } ?: "missing:$SOURCE_PATH"
+        val key = source?.let { "${it.canonicalPath}:${it.length()}:${it.lastModified()}" } ?: "bundled:$SOURCE_PATH"
         if (loadedKey == key) return
-        val parsed = if (source != null) {
-            val bytes = source.readBytes()
+        val bytes = source?.readBytes() ?: runCatching {
+            context.assets.open(SOURCE_PATH).use { it.readBytes() }
+        }.getOrNull()
+        val parsed = if (bytes != null) {
             require(bytes.size.toLong() == EXPECTED_BYTES) {
                 "Original equipment config size mismatch: expected $EXPECTED_BYTES bytes, found ${bytes.size}"
             }
@@ -48,11 +50,11 @@ internal object EquipmentCatalog {
                 require(it.size == EXPECTED_ROWS) {
                     "Original equipment config row count mismatch: expected $EXPECTED_ROWS, found ${it.size}"
                 }
-                ServerLog.add(context, "完整装备配置校验通过：${source.canonicalPath}，${bytes.size} bytes，SHA-256=$digest，装备记录 ${it.size} 条")
+                ServerLog.add(context, "完整装备配置校验通过：${source?.canonicalPath ?: "APK assets/$SOURCE_PATH"}，${bytes.size} bytes，SHA-256=$digest，装备记录 ${it.size} 条")
             }
         } else {
             val root = ResourceCatalog.rootPath(context)?.canonicalPath ?: "未设置资源目录"
-            ServerLog.add(context, "装备配置错误：唯一权威资源 $SOURCE_PATH 不存在；资源根目录=$root。已禁用精简表回退，装备读取不可用")
+            ServerLog.add(context, "装备配置错误：唯一权威资源 $SOURCE_PATH 不存在于资源根目录或APK assets；资源根目录=$root。装备读取不可用")
             emptyMap()
         }
         bySn.clear()
