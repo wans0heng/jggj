@@ -76,6 +76,20 @@ class GameDatabaseMagicWeaponEnergyTest {
         assertEquals(weapon.itemSn, database.listInventory(roleId).single { it.itemId == weapon.itemId }.itemSn)
     }
 
+    @Test fun magicWeaponBloodRefinePersistsByItemAndSurvivesReconnect() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        val values = listOf(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f)
+        assertTrue(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, weapon.itemSn, values))
+        assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
+        database.close()
+        database = GameDatabase(context)
+        assertEquals(values, database.magicWeaponBloodRefine(roleId, weapon.itemId))
+        assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, weapon.itemSn, List(8) { 1f }))
+        assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId, 99999999, values))
+        assertFalse(database.saveMagicWeaponBloodRefine(roleId, weapon.itemId + 99, weapon.itemSn, values))
+    }
+
     @Test fun consumesItemPersistsEnergyAndCapsAtCurrentLevelMaximum() {
         val roleId = createRole()
         val (weaponId, consumableId) = prepare(roleId)
