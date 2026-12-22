@@ -5,6 +5,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MagicWeaponSkillPoolCatalogTest {
+    @Test fun allOriginalMagicTreasuresReferenceTheFiveSourcePools() {
+        assertEquals(18, MagicWeaponSkillPoolCatalog.weaponSns().size)
+        for (weaponSn in MagicWeaponSkillPoolCatalog.weaponSns()) {
+            assertEquals(listOf(10001, 10101, 10201, 10301, 10401),
+                MagicWeaponSkillPoolCatalog.poolIdsForWeapon(weaponSn))
+        }
+        assertTrue(MagicWeaponSkillPoolCatalog.poolIdsForWeapon(123456).isEmpty())
+    }
+
     @Test fun retainsEveryOriginalPoolAndSkillMasteryPair() {
         assertEquals(setOf(10001, 10101, 10201, 10301, 10401), MagicWeaponSkillPoolCatalog.poolIds())
         assertEquals(listOf(
