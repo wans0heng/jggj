@@ -1685,6 +1685,13 @@ class GameTcpProtocolServer(
                                     ))
                                 }
                                 changed++
+                                ServerLog.add(
+                                    context,
+                                    "通用装备穿戴链路核验：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId " +
+                                        "configuredType=${def.pos} useLevel=${def.useLevel} profession=${def.profession} sex=${def.sex} " +
+                                        "roleLevel=${role.level} characterSn=${role.characterSn} basicJob=${ProfessionCatalog.basicJob(context, role.characterSn) ?: -1} " +
+                                        "itemChangeOut=1 itemChangeEquipBagIn=1 sc37401=1 sc37421=1 stateBits=1 slotSettingType=0"
+                                )
                                 ServerLog.add(context, "穿戴装备：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId equipped=${after.size}")
                             }
                             if (changed > 0) {
