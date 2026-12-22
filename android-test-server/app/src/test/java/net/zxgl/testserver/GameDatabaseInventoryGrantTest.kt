@@ -771,7 +771,7 @@ class GameDatabaseInventoryGrantTest {
 
     @Test fun titleItemConsumptionAndUnlockStateCommitAtomically() {
         val role = createRole("title-item-unlock")
-        val item = database.addInventoryItem(role, 310601, 2, 0, 1)
+        val item = database.addInventoryItem(role, 310601, 2, 0, 99)
         assertNotNull(item)
 
         val unlocked = database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001)
