@@ -39,6 +39,23 @@ class MagicWeaponAttributeCatalogTest {
         ), result)
     }
 
+    @Test fun persistedBloodRefineIsAddedToTheSameClientAndCombatAttributeKeys() {
+        val growth = MagicWeaponAttributeCatalog.projectLevelGrowth(
+            originalLevelAttributeIds, originalLevelAttributeAdds
+        )
+        val bloodRefine = listOf(0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f, 4.5f)
+        val result = MagicWeaponAttributeCatalog.bonusFor(defaults(), 1, growth, bloodRefine)
+        assertEquals(3.5f, result.getValue(130), 0.001f)
+        assertEquals(9f, result.getValue(140), 0.001f)
+        assertEquals(14.5f, result.getValue(10), 0.001f)
+        assertEquals(13f, result.getValue(710), 0.001f)
+        assertEquals(5.5f, result.getValue(1260), 0.001f)
+        assertEquals(6f, result.getValue(1280), 0.001f)
+        assertEquals(6.5f, result.getValue(1300), 0.001f)
+        assertEquals(7f, result.getValue(1270), 0.001f)
+        assertEquals(7.5f, result.getValue(1290), 0.001f)
+    }
+
     @Test fun levelGrowthIsAppliedToEachMatchingAttribute() {
         val growth = MagicWeaponAttributeCatalog.projectLevelGrowth(
             originalLevelAttributeIds, originalLevelAttributeAdds
