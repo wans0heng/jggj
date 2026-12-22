@@ -3909,13 +3909,18 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         )
     }
 
-    data class MagicWeaponExpUseResult(val weapon: InventoryItem, val consumed: List<InventoryChange>, val expAfter: Long)
+    data class MagicWeaponExpUseResult(
+        val weapon: InventoryItem, val consumed: List<InventoryChange>,
+        val levelAfter: Int, val expAfter: Long
+    )
 
     fun consumeMagicWeaponExpItems(
-        roleId: Long, weaponItemId: Long, bagType: Int, expByItemSn: Map<Int, Long>
+        roleId: Long, weaponItemId: Long, bagType: Int, expByItemSn: Map<Int, Long>,
+        levelRules: Map<Int, MagicWeaponLevelCatalog.Rule>
     ): MagicWeaponExpUseResult? {
         if (roleId <= 0L || weaponItemId <= 0L || bagType !in 1..3 ||
-            expByItemSn.isEmpty() || expByItemSn.any { (sn, exp) -> sn <= 0 || exp <= 0L }) return null
+            expByItemSn.isEmpty() || expByItemSn.any { (sn, exp) -> sn <= 0 || exp <= 0L } ||
+            levelRules.keys != (1..31).toSet()) return null
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -3945,12 +3950,25 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
             val items = root.optJSONObject("Items") ?: JSONObject()
             val state = items.optJSONObject(weaponItemId.toString()) ?: JSONObject()
-            val expAfter = Math.addExact(state.optLong("Exp", 0L).coerceAtLeast(0L), totalExp)
+            var levelAfter = state.optInt("Level", 1).coerceIn(1, 31)
+            var expAfter = Math.addExact(state.optLong("Exp", 0L).coerceAtLeast(0L), totalExp)
+            val roleLevel = db.rawQuery(
+                "SELECT level FROM roles WHERE role_id=? LIMIT 1", arrayOf(roleId.toString())
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (roleLevel < 1) return null
+            // Level-up thresholds and PlayerLv gates are copied from conf_MagicTreasureLevel.
+            while (levelAfter < 31) {
+                val next = levelRules[levelAfter + 1] ?: break
+                if (roleLevel < next.playerLevel || expAfter < next.exp) break
+                expAfter -= next.exp
+                levelAfter++
+            }
             val changes = mutableListOf<InventoryChange>()
             for (material in materials) {
                 if (db.delete("role_inventory","role_id=? AND item_id=?",arrayOf(roleId.toString(),material.itemId.toString())) != 1) return null
                 changes += InventoryChange(material.copy(count=0), false, true)
             }
+            state.put("Level", levelAfter)
             state.put("Exp", expAfter)
             items.put(weaponItemId.toString(), state)
             root.put("Items", items)
@@ -3963,7 +3981,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 InventoryItem(weaponItemId,weaponSn,row[1],row[2],row[3],row[4])
             } else InventoryItem(weaponItemId,weaponSn,1,3,0,0)
             db.setTransactionSuccessful()
-            return MagicWeaponExpUseResult(weapon,changes,expAfter)
+            return MagicWeaponExpUseResult(weapon,changes,levelAfter,expAfter)
         } catch (_: Exception) { return null }
         finally { db.endTransaction() }
     }
