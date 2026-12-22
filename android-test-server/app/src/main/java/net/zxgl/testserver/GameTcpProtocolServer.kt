@@ -4983,15 +4983,6 @@ class GameTcpProtocolServer(
         return TitleAttributeCatalog.bonuses(context, wornTitleSn)
     }
 
-    private fun roleAttributeBonuses(roleId: Long?): Map<Int, Float> {
-        if (roleId == null || roleId <= 0L) return emptyMap()
-        val merged = equipmentBonuses(roleId).toMutableMap()
-        wornTitleBonuses(roleId).fixed.forEach { (key, value) ->
-            merged[key] = (merged[key] ?: 0f) + value
-        }
-        return merged
-    }
-
     private fun roleMaxHp(level: Int, roleId: Long?): Float =
         roleAttributes(level, roleId).firstOrNull { it.first == 10 }?.second ?: 150f
 
@@ -5022,11 +5013,11 @@ class GameTcpProtocolServer(
             1290 to 0f, 1300 to 0f
         )
         val titleBonuses = wornTitleBonuses(roleId)
-        val equipped = TitleAttributeMath.apply(
-            base, roleAttributeBonuses(roleId), titleBonuses.percent
-        )
+        val equipped = EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
+        val titleScaled = TitleAttributeMath.applyPercent(equipped, titleBonuses.percent)
+        val titled = EquipmentAttributeCatalog.merge(titleScaled, titleBonuses.fixed)
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
-        return AuraAttributeMath.apply(equipped, activeAuras)
+        return AuraAttributeMath.apply(titled, activeAuras)
     }
 
     private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
