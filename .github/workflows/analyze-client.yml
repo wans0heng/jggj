@@ -119,7 +119,7 @@ jobs:
       - name: Inspect all Unity runtime bundles statically
         if: ${{ true }} # Re-enabled: inspect original APK Unity bundles for ClientPatch.bytes and transfer popup strings.
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 60
         run: |
           set -e
           python3 -m pip install --quiet UnityPy
@@ -135,7 +135,7 @@ jobs:
           marker=re.compile(rb"ClientPatch|副本内不能传送|传送符不足|CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID",re.I)
           totals=collections.Counter()
           saved=[]
-          for idx,name in enumerate(candidates[:250]):
+          for idx,name in enumerate(candidates):
             info=apk.getinfo(name)
             try:
               raw=apk.read(name)
@@ -156,7 +156,8 @@ jobs:
                   details.append(f"obj{oi}:{typ}:read_error={type(e).__name__}")
                   continue
                 if typ=="TextAsset":
-                  blob=getattr(data,"script",b"")
+                  blob=getattr(data,"m_Script",None)
+                  if blob is None or len(blob)==0: blob=getattr(data,"script",b"")
                   if isinstance(blob,str): blob=blob.encode("utf-8","ignore")
                   if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
                   blob=bytes(blob)
