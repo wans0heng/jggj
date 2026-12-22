@@ -1426,7 +1426,24 @@ class GameTcpProtocolServer(
                                         "equipmentTestKit=${restoredInventory.filter { it.itemSn in setOf(10000001, 21030111, 22030111, 21030231, 21030251, 3000006, 3000000) }.joinToString { "${it.itemSn}#${it.itemId}x${it.count}/bag${it.bagType}" }}"
                                 )
                                 val equippedItems = database.listEquipment(role.id)
+                                val loginBasicJob = ProfessionCatalog.basicJob(context, role.characterSn)
                                 equippedItems.forEach { equipped ->
+                                    val equipmentDef = EquipmentCatalog.get(context, equipped.itemSn)
+                                    val levelAllowed = equipmentDef?.let { it.useLevel <= role.level } ?: false
+                                    val professionAllowed = equipmentDef?.let {
+                                        ProfessionCatalog.canUseEquipment(context, role.characterSn, it.profession)
+                                    } ?: false
+                                    val sexAllowed = equipmentDef?.let {
+                                        EquipmentCatalog.canUseSex(context, role.characterSn, it.sex)
+                                    } ?: false
+                                    ServerLog.add(
+                                        context,
+                                        "登录装备限制核验：roleId=${role.id} itemId=${equipped.itemId} itemSn=${equipped.itemSn} " +
+                                            "slot=${equipped.slotId} roleLevel=${role.level} requiredLevel=${equipmentDef?.useLevel ?: -1} " +
+                                            "characterSn=${role.characterSn} basicJob=${loginBasicJob ?: -1} equipmentProfession=${equipmentDef?.profession ?: -1} " +
+                                            "levelAllowed=$levelAllowed professionAllowed=$professionAllowed sexAllowed=$sexAllowed " +
+                                            "result=${levelAllowed && professionAllowed && sexAllowed}"
+                                    )
                                     val item = GameDatabase.InventoryItem(
                                         equipped.itemId, equipped.itemSn, 1, 3, 0,
                                         sourceItemQualities[equipped.itemSn] ?: equipped.quality
