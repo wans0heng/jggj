@@ -1503,17 +1503,24 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("穿戴装备前尚未登录角色")
                             val role = database.findRoleById(roleId)
                                 ?: throw IllegalStateException("穿戴装备失败：角色不存在")
+                            // Fields 1 (itemId) and 2 (pos) are parallel repeated fields.
+                            // Never filter/deduplicate one side before pairing, or positions shift.
                             val itemIds = Proto.readRepeatedInt64Field(payload, 1)
-                                .filter { it > 0L }.distinct().take(32)
                             val requestedSlots = Proto.readRepeatedInt32Field(payload, 2)
+                            val malformedRequest = itemIds.isEmpty() || itemIds.size > 32 ||
+                                itemIds.any { it <= 0L } || itemIds.distinct().size != itemIds.size ||
+                                (requestedSlots.isNotEmpty() && requestedSlots.size != itemIds.size)
+                            if (malformedRequest) {
+                                ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemIds=${itemIds.size} slots=${requestedSlots.size} reason=malformed_parallel_fields")
+                            }
                             var changed = 0
-                            itemIds.forEachIndexed { index, itemId ->
+                            if (!malformedRequest) itemIds.forEachIndexed { index, itemId ->
                                 val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
                                 if (bagItem == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId reason=inventory_item_not_found")
                                     return@forEachIndexed
                                 }
-                                if (bagItem.bagType == 3 || bagItem.count != 1) {
+                                if (bagItem.bagType != 1 || bagItem.pageId != 0 || bagItem.count != 1) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} bagType=${bagItem.bagType} count=${bagItem.count} reason=invalid_inventory_state")
                                     return@forEachIndexed
                                 }
@@ -1530,8 +1537,14 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleProfession=${role.profession} equipmentProfession=${def.profession} reason=profession_restriction")
                                     return@forEachIndexed
                                 }
-                                // The original server prefers the configured slot, falling back to request slot only when absent.
-                                val slotId = if (def.pos > 0) def.pos else requestedSlots.getOrNull(index) ?: 0
+                                // Configuration determines the legal slot. If the client also supplies
+                                // a slot, require it to agree rather than silently equipping elsewhere.
+                                val requestedSlot = requestedSlots.getOrNull(index) ?: 0
+                                if (def.pos > 0 && requestedSlot > 0 && requestedSlot != def.pos) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemId=${itemId} itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlot} reason=slot_mismatch")
+                                    return@forEachIndexed
+                                }
+                                val slotId = if (def.pos > 0) def.pos else requestedSlot
                                 if (slotId <= 0) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredPos=${def.pos} requestedSlot=${requestedSlots.getOrNull(index)} reason=invalid_slot")
                                     return@forEachIndexed
