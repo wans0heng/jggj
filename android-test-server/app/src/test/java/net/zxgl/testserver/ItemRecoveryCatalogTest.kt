@@ -79,7 +79,7 @@ class ItemRecoveryCatalogTest {
         assertEquals(438, ItemRecoveryCatalog.hpHeal(context, 203490))
         assertEquals(439, ItemRecoveryCatalog.mpHeal(context, 203491))
     }
-}
+
     @Test fun fixedAwardUsesOriginalConfAwardAndRejectsRandomOrSpecialRewards() {
         val context = RuntimeEnvironment.getApplication()
         val beginner = ItemEffectCatalog.fixedAward(context, 203393)
