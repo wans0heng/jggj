@@ -598,7 +598,11 @@ class GameTcpProtocolServer(
             }
 
             fun grantKillRewards(roleId: Long, spawn: SceneMonsterSpawn) {
-                val exp = if (spawn.exp > 0) spawn.exp else 5
+                val baseExp = if (spawn.exp > 0) spawn.exp else 5
+                // Aura type 652 is applied exclusively to monster-kill EXP. Quest reward
+                // paths remain independent and are intentionally not modified.
+                val activeAuras = database.getActiveAuras(roleId, System.currentTimeMillis())
+                val exp = AuraExperienceMath.applyToMonsterKill(baseExp, activeAuras)
                 val updated = grantExperience(output, roleId, currentLevel, currentXp, exp) { _, newMaxHp ->
                     synchronized(stateLock) {
                         maxHp = newMaxHp
@@ -685,7 +689,7 @@ class GameTcpProtocolServer(
                     }
                     ServerLog.add(context, "怪物掉落：killer=$roleId recipient=${ownership.assignedRoleId} dropId=$dropId itemSn=$itemSn count=$itemCount granted=$granted teamId=${ownership.teamId} eligible=${ownership.eligibleRoleIds} pickFlag=${ownership.pickFlag} rate=$dropRate")
                 }
-                ServerLog.add(context, "击杀奖励：roleId=$roleId exp=$exp drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
+                ServerLog.add(context, "击杀奖励：roleId=$roleId baseExp=$baseExp exp=$exp aura=${activeAuras.filter { it.effectAttribute1 == 652 }.map { it.auraSn }} drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
             }
 
             fun handleCast(body: ByteArray, isFire: Boolean) {
