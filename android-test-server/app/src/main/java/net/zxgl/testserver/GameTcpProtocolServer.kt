@@ -1133,7 +1133,13 @@ class GameTcpProtocolServer(
                                 // modes (especially SWITCH_LINE_TRANSFER=4) are not scene transfers.
                                 // Current Kotlin assets are verified only for 301-306 and are still
                                 // entry-area samples (301: 100m; 302-306: 200m), not complete maps.
-                                if (!MapTransferPolicy.isSupportedTarget(
+                                if (!MapTransferPolicy.canTransferFrom(currentSceneSn)) {
+                                    send(output, 30367, byteArrayOf())
+                                    ServerLog.add(
+                                        context,
+                                        "CSTransfer 拒绝：当前场景不允许传送 currentScene=$currentSceneSn type=$transferType targets=$targetList，返回30367"
+                                    )
+                                } else if (!MapTransferPolicy.isSupportedTarget(
                                         targetSceneSn,
                                         SUPPORTED_MONSTER_SCENE_SNS,
                                         sceneMonsterSpawnIndex::hasScene
