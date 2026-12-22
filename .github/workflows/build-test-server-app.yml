@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - 'android-test-server/app/**'
+      - 'original-equipment-resources.zip'
       - 'android-test-server/build.gradle'
       - 'android-test-server/settings.gradle'
       - 'android-test-server/gradle.properties'
