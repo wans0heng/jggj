@@ -17,9 +17,51 @@ internal object MagicWeaponEnergyCatalog {
         203666 to 10_000L
     )
 
+    private val weaponSns = setOf(
+        70013111, 70093111, 70153111, 70153112, 70153113, 70153114,
+        70273111, 70273112, 70273113, 70273114, 71033111, 71153111,
+        72033111, 72153111, 73033111, 73153111, 74033111, 74153111
+    )
+
     @Volatile private var cached: Map<Int, Rule>? = null
+    @Volatile private var cachedLevels: Map<Int, Long>? = null
 
     fun get(context: Context, itemSn: Int): Rule? = load(context)[itemSn]
+
+    fun isMagicWeapon(itemSn: Int): Boolean = itemSn in weaponSns
+
+    fun maxEnergy(context: Context, level: Int): Long =
+        loadLevels(context)[level.coerceIn(1, 31)]
+            ?: error("Missing source-verified magic weapon energy capacity for level $level")
+
+    internal fun parseLevels(text: String): Map<Int, Long> {
+        val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
+        require(lines.firstOrNull() == "level\\tmaxEnergy") { "Unexpected magic weapon level catalog header" }
+        return buildMap {
+            lines.drop(1).forEachIndexed { index, line ->
+                val columns = line.split('\\t')
+                require(columns.size == 2) { "Magic weapon level row ${index + 2} must have 2 columns" }
+                val level = columns[0].toIntOrNull() ?: error("Invalid level at row ${index + 2}")
+                val energy = columns[1].toLongOrNull() ?: error("Invalid max energy at row ${index + 2}")
+                require(level in 1..31 && energy > 0L) { "Invalid magic weapon level row ${index + 2}" }
+                require(!containsKey(level)) { "Duplicate magic weapon level $level" }
+                put(level, energy)
+            }
+        }.also { parsed ->
+            require(parsed.size == 31 && parsed[1] == 240L && parsed[30] == 970L && parsed[31] == 970L) {
+                "Magic weapon level catalog must match the original 31-level capacity table"
+            }
+        }
+    }
+
+    private fun loadLevels(context: Context): Map<Int, Long> {
+        cachedLevels?.let { return it }
+        return synchronized(this) {
+            cachedLevels ?: context.applicationContext.assets.open("data/magic_weapon_energy_levels.tsv")
+                .bufferedReader(Charsets.UTF_8).use { parseLevels(it.readText()) }
+                .also { cachedLevels = it }
+        }
+    }
 
     internal fun parse(text: String): Map<Int, Rule> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
