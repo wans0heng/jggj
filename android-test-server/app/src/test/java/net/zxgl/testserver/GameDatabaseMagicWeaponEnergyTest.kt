@@ -121,6 +121,39 @@ class GameDatabaseMagicWeaponEnergyTest {
     }
 
 
+    @Test fun magicWeaponGatherExpConsumesAllSourceMaterialsAndPersistsAcrossReconnect() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+        val small = database.addInventoryItem(roleId, 203659, 2, 0, 99)!!.item
+        val large = database.addInventoryItem(roleId, 203660, 3, 0, 99)!!.item
+
+        val result = database.consumeMagicWeaponExpItems(
+            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L)
+        )
+        assertNotNull(result)
+        assertEquals(17_500L, result!!.expAfter)
+        assertTrue(result.consumed.size == 2)
+        assertTrue(database.listInventory(roleId).none { it.itemId == small.itemId || it.itemId == large.itemId })
+        assertEquals(17_500L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+
+        database.close()
+        database = GameDatabase(context)
+        assertEquals(17_500L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+        assertNull(database.consumeMagicWeaponExpItems(
+            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L)
+        ))
+    }
+
+    @Test fun magicWeaponGatherExpRejectsUnownedTargetAndKeepsMaterials() {
+        val roleId = createRole()
+        val small = database.addInventoryItem(roleId, 203659, 2, 0, 99)!!.item
+        assertNull(database.consumeMagicWeaponExpItems(
+            roleId, 999999L, 1, mapOf(203659 to 500L, 203660 to 5_500L)
+        ))
+        assertEquals(2, database.listInventory(roleId).single { it.itemId == small.itemId }.count)
+    }
+
     @Test fun magicWeaponEnchantConsumesCostsAndPersistsMarkerAcrossReconnect() {
         val roleId = createRole()
         val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
