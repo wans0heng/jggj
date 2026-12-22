@@ -5555,6 +5555,31 @@ class GameTcpProtocolServer(
         bytes(2, Proto.message { bytes(6, scHumanModel(roleId)) })
     }
 
+    /** DTitleAvatar: 1=show, 2=speed, 3=type, 4=titleSns, 5=magicTitleSn. */
+    private fun scTitleAvatar(roleId: Long): ByteArray {
+        val nowSec = System.currentTimeMillis() / 1000L
+        val state = runCatching {
+            JSONObject(database.loadRoleData(roleId, "title") ?: "{}")
+        }.getOrDefault(JSONObject())
+        val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
+        val expiryByTitle = state.optJSONObject("ExpireAt") ?: JSONObject()
+        val validTitles = (0 until unlocked.length()).mapNotNull { index ->
+            val sn = unlocked.optInt(index, 0)
+            if (sn <= 0) return@mapNotNull null
+            val expiry = expiryByTitle.optLong(sn.toString(), 0L)
+            if (expiry > 0L && expiry <= nowSec) null else sn
+        }
+        val wearing = state.optInt("Wearing", 0).takeIf { it in validTitles } ?: 0
+        val magicTitleSn = if (wearing > 0 && state.optBoolean("Magic", false)) wearing else 0
+        return Proto.message {
+            bool(1, true)
+            int32(2, 0)
+            int32(3, 0)
+            validTitles.forEach { int32(4, it) }
+            int32(5, magicTitleSn)
+        }
+    }
+
     private fun scHumanModel(roleId: Long): ByteArray {
         // Equipment rows persist the client slot ID (11, 21, ...), as resolved by
         // EquipmentPositionCatalog during CS_PUT_ON_EQUIPMENT. Do not convert it again:
@@ -5577,13 +5602,10 @@ class GameTcpProtocolServer(
                     int32(6, 0) // slotSettingType; source template explicitly serializes zero
                 })
             }
-            // Preserve the source model template's non-slot metadata.
-            bytes(6, Proto.message {
-                int32(1, 0)
-                int32(2, 5)
-                int32(3, 1)
-                int32(5, 0)
-            })
+            // DHumanModel field 6 is DTitleAvatar (verified from the original managed client).
+            // Do not put the old generic metadata message here: the client parses this field
+            // as title display state and reads MagicTitleSn from DTitleAvatar field 5.
+            bytes(6, scTitleAvatar(roleId))
             bytes(9, Proto.message {
                 int32(1, 1)
                 int32(2, 1)
