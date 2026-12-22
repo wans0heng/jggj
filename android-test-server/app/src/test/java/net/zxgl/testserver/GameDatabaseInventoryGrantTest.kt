@@ -82,6 +82,22 @@ class GameDatabaseInventoryGrantTest {
         assertFalse(GameDatabase.hasValidEquipmentSnapshot(role, listOf(item.copy(quality = -1))))
     }
 
+    @Test fun equipmentRefinementSurvivesSlotReplacement() {
+        val role = createRole("equipment-refine-replacement")
+        val first = database.addInventoryItem(role, 302001, 1, 4, 1)!!.item
+        val second = database.addInventoryItem(role, 302002, 1, 4, 1)!!.item
+        assertNotNull(database.equipInventoryItem(role, first.itemId, first.itemSn, slotId = 1))
+        database.writableDatabase.execSQL(
+            "UPDATE role_equipment SET refine_level = 9 WHERE role_id = ? AND item_id = ?",
+            arrayOf(role, first.itemId)
+        )
+        assertNotNull(database.equipInventoryItem(role, second.itemId, second.itemSn, slotId = 1))
+        assertEquals(1, database.listInventory(role).single { it.itemId == first.itemId }.count)
+        val restored = database.equipInventoryItem(role, first.itemId, first.itemSn, slotId = 1)
+        assertNotNull(restored)
+        assertEquals(9, restored!!.single { it.itemId == first.itemId }.refineLevel)
+    }
+
     @Test fun equipmentRefinementSurvivesUnequipAndReequip() {
         val role = createRole("equipment-refine-roundtrip")
         val granted = database.addInventoryItem(role, 302001, 1, 4, 1)!!
