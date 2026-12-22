@@ -5266,7 +5266,8 @@ class GameTcpProtocolServer(
         bagType: Int
     ): ByteArray? = when (bagType) {
         1 -> database.listInventory(roleId).firstOrNull {
-            it.itemId == itemId && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+            it.itemId == itemId && it.bagType == 1 &&
+                MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
         }?.let { item ->
             val info = dMagicWeaponInfoBytes(roleId, item.itemId, item.itemSn)
             dItemBytes(item, info)
