@@ -1,0 +1,114 @@
+name: Inspect Original Client Patch and Scene Bundles
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-client-patch-and-scene-bundles.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download exact original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output/matches
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      block=src.read(8*1024*1024)
+                      if not block: break
+                      dst.write(block)
+              print(f"APK={apk.filename} bytes={apk.file_size}")
+          PY
+      - name: Inspect all APK UnityFS bundles and patch payload candidates
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import zipfile, os, tempfile, hashlib, re
+          import UnityPy
+          apk_path="work/client.apk"
+          report=[]
+          needles=[b"ClientPatch",b"BlockSceneTransfer",b"PatchEntry",b"当前场景不可以传送".decode().encode(),b"副本内不能传送".decode().encode()]
+          with zipfile.ZipFile(apk_path) as apk:
+              infos=apk.infolist()
+              report.append(f"APK entries={len(infos)}")
+              direct=[x for x in infos if any(k in x.filename.lower() for k in ("clientpatch","patchentry","client_patch"))]
+              report.append("DIRECT_PATCH_PATHS:")
+              report.extend(f"{x.filename} bytes={x.file_size}" for x in direct)
+              candidates=[]
+              for info in infos:
+                  if info.is_dir() or info.file_size < 8 or info.file_size > 1200*1024*1024:
+                      continue
+                  if not (info.filename.startswith("assets/") or info.filename.endswith((".bundle",".assets",".assetbundle",".bytes"))):
+                      continue
+                  try:
+                      with apk.open(info) as f: sig=f.read(8)
+                  except Exception:
+                      continue
+                  if sig.startswith((b"UnityFS",b"UnityWeb",b"UnityRaw")):
+                      candidates.append(info)
+              report.append(f"UNITY_CONTAINER_CANDIDATES={len(candidates)}")
+              report.extend(f"CONTAINER {x.filename} bytes={x.file_size}" for x in candidates)
+              for idx,info in enumerate(candidates):
+                  tmp=f"work/container-{idx}.bin"
+                  try:
+                      with apk.open(info) as src, open(tmp,"wb") as dst:
+                          while True:
+                              block=src.read(8*1024*1024)
+                              if not block: break
+                              dst.write(block)
+                      env=UnityPy.load(tmp)
+                      found=0
+                      for obj in env.objects:
+                          try:
+                              asset=obj.read()
+                              name=getattr(asset,"m_Name","") or getattr(asset,"name","") or ""
+                              if isinstance(name,bytes): name=name.decode("utf8","replace")
+                              if obj.type.name=="TextAsset":
+                                  blob=getattr(asset,"m_Script",None)
+                                  if blob is None: blob=getattr(asset,"script",b"")
+                                  if isinstance(blob,str): blob=blob.encode("utf8","replace")
+                                  if blob:
+                                      hits=[n.decode("utf8","replace") for n in needles if n in blob]
+                                      if hits or "patch" in str(name).lower():
+                                          out=f"output/matches/{idx}-{obj.path_id}.bin"
+                                          open(out,"wb").write(blob)
+                                          report.append(f"MATCH container={info.filename} type=TextAsset name={name!r} path_id={obj.path_id} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()} hits={hits} file={out}")
+                                          found+=1
+                              elif "patch" in str(name).lower():
+                                  report.append(f"PATCH_NAMED_OBJECT container={info.filename} type={obj.type.name} name={name!r} path_id={obj.path_id}")
+                                  found+=1
+                          except Exception as e:
+                              report.append(f"OBJECT_ERROR container={info.filename} path_id={obj.path_id} error={type(e).__name__}:{e}")
+                      report.append(f"SCANNED container={info.filename} objects={len(env.objects)} matches={found}")
+                  except Exception as e:
+                      report.append(f"CONTAINER_ERROR container={info.filename} error={type(e).__name__}:{e}")
+                  finally:
+                      try: os.remove(tmp)
+                      except OSError: pass
+          open("output/client-bundle-scan-report.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:600]))
+          PY
+      - name: Upload compact scan evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-patch-and-scene-scan
+          path: output/
+          retention-days: 7
