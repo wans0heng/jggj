@@ -7,7 +7,7 @@ on:
       - ".github/workflows/extract-runtime-config-assets.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   extract:
@@ -157,6 +157,15 @@ jobs:
           DB=$(find output/original-client-db -maxdepth 1 -type f -name '*.sqlite' | head -n 1)
           test -n "$DB"
           python3 .github/scripts/verify_apk_item_equipment_db.py "$DB" --output output/original-client-db/apk-item-equipment-validation.json
+      - name: Publish verified original client SQLite as release resource
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1
+          name: Original client v1 resources
+          body: Original APK-derived SQLite resource. SHA-256: beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092
+          files: output/original-client-db/*.sqlite
+          fail_on_unmatched_files: true
+          overwrite_files: true
       - name: Upload compact runtime config evidence
         uses: actions/upload-artifact@v4
         with:
