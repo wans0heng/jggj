@@ -1,49 +1,52 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
- * Runtime projection of conf_TransJob.tsv.
+ * Resolves the original client's character -> initial transfer job -> basic job chain.
  *
- * Role profession values are trans-job SNs (for example 1001), while
- * equipment.tsv profession restrictions are basic-job IDs (for example 1).
- * Unknown trans-job SNs intentionally return null so callers cannot
- * accidentally bypass a class restriction.
+ * conf_Character.transJob is a little-endian int array of conf_TransJob SNs.
+ * conf_TransJob.basicJob is the profession restriction stored by conf_Equipment.
  */
 internal object ProfessionCatalog {
-    @Volatile private var loaded = false
-    private val basicJobByTransJobSn = mutableMapOf<Int, Int>()
+    fun basicJob(context: Context, characterSn: Int): Int? {
+        if (characterSn <= 0) return null
+        val transJobSn = OriginalClientConfigCatalog.query(
+            context, "conf_Character", arrayOf("sn", "transJob"), "sn=?",
+            arrayOf(characterSn.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val blob = cursor.getBlob(cursor.getColumnIndexOrThrow("transJob"))
+                ?: return@use null
+            decodeIntArray(blob).firstOrNull()?.takeIf { it > 0 }
+        } ?: return null
 
-    @Synchronized
-    private fun load(context: Context) {
-        if (loaded) return
-        context.applicationContext.assets
-            .open("data/trans_job_basic.tsv")
-            .bufferedReader(Charsets.UTF_8)
-            .useLines { lines ->
-                lines.drop(1).forEach { line ->
-                    val fields = line.split('\t')
-                    if (fields.size >= 2) {
-                        val transJobSn = fields[0].toIntOrNull()
-                        val basicJob = fields[1].toIntOrNull()
-                        if (transJobSn != null && basicJob != null) {
-                            basicJobByTransJobSn[transJobSn] = basicJob
-                        }
-                    }
-                }
-            }
-        loaded = true
+        return OriginalClientConfigCatalog.query(
+            context, "conf_TransJob", arrayOf("sn", "basicJob"), "sn=?",
+            arrayOf(transJobSn.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null
+            else cursor.getInt(cursor.getColumnIndexOrThrow("basicJob")).takeIf { it > 0 }
+        }
     }
 
-    fun basicJob(context: Context, transJobSn: Int): Int? {
-        load(context)
-        return basicJobByTransJobSn[transJobSn]
-            ?.takeIf { it > 0 }
-    }
-
-    fun canUseEquipment(context: Context, transJobSn: Int, equipmentProfession: Int): Boolean {
+    fun canUseEquipment(context: Context, characterSn: Int, equipmentProfession: Int): Boolean {
         if (equipmentProfession == 0) return true
-        val basicJob = basicJob(context, transJobSn) ?: return false
+        val basicJob = basicJob(context, characterSn) ?: return false
         return basicJob == equipmentProfession
+    }
+
+    internal fun decodeIntArray(blob: ByteArray): List<Int> {
+        require(blob.size >= 4 && blob.size % 4 == 0) {
+            "Invalid original client integer array blob: ${blob.size} bytes"
+        }
+        val buffer = ByteBuffer.wrap(blob).order(ByteOrder.LITTLE_ENDIAN)
+        val count = buffer.int
+        require(count >= 0 && blob.size == 4 + count * 4) {
+            "Invalid original client integer array header: count=$count bytes=${blob.size}"
+        }
+        return List(count) { buffer.int }
     }
 }
