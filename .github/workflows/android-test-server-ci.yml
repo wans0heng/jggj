@@ -7,6 +7,7 @@ on:
       - server-0.5.17-protocol-repair
     paths:
       - "android-test-server/**"
+      - "original-equipment-resources.zip"
       - ".github/workflows/android-test-server-ci.yml"
       - ".github/scripts/**"
 
