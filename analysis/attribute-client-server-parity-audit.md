@@ -173,6 +173,50 @@ Further client runtime evidence for percentage display:
   Keep random percent affixes excluded from effective combat stats until that order
   is proven, then add tests for the combined calculation and live refresh.
 
+
+### Random-affix selection contract: exact client-side gating and row lookup
+
+Additional decompiled client evidence from `GOEGame/ItemMod.cs`:
+- `GetConfEquipmentAttributeSet(item)` looks up `conf_EquipmentAttributeSet` by
+  exact `positionSn == item.TargetPos`, then exact `quality == item.Quality`.
+- Random affixes are enabled only when
+  `item.EquipLevel >= ParamUtils.IntParse("EQUIPMENTATTRIBUTE_TIGGER_LEVEL")`
+  and `item.Quality >= 7`. The threshold value is a server/client parameter and
+  must be read from the original parameter config, not guessed.
+- `GetConfEquipmentAttribute(item)` uses the selected set's
+  `attributeGroupSn`, then selects the `conf_EquipmentAttribute` row whose
+  `levelDn <= item.EquipLevel <= levelUp`.
+- It does not select the first row in a position group. Different qualities can
+  have different attribute groups, and different equipment levels select different
+  attribute rows.
+- `GetSuperBaseAttrs` interprets each wire `DIntKeyIntValue` as:
+  `Key = zero-based index into selected AttributeID[]`;
+  `Value = tier index 0..4`, which selects AttributeValue1..AttributeValue5.
+  The client resolves the actual source attribute ID and numeric amount locally.
+- `GetConfEquipScore` also interprets Value as a tier index into
+  `qualityMark[]`; it is not a numeric attribute amount.
+- `PartRandomAttr.SetCostItem` reads resetItem[0/1] and resetItemNum[0/1] from
+  the exact selected `conf_EquipmentAttribute` row, so reroll costs must be row-
+  specific, not taken from the first global attribute row.
+
+Current server implementation is not compliant:
+- It selects the first set row matching position only, ignores equipment quality,
+  ignores levelDn/levelUp, and chooses the first attribute row in the group.
+- It passes the chosen AttributeID values as wire Keys and numeric
+  AttributeValueN values as wire Values, whereas the client requires array indices
+  and tier indices.
+- It rotates a tier column based on reroll count; the client uses the tier index
+  as a quality grade, not a reroll counter.
+- It derives reset cost from the first global attribute row instead of the exact
+  equipment's selected attribute row.
+
+**Safety decision:** random-affix initialization and reroll must not be considered
+usable or chargeable until the server implements the original set/level selection,
+the actual weighted selection rules from the authoritative server implementation,
+and the exact wire representation. Do not infer random generation from the
+configuration field names alone. Existing ledger values produced by the incorrect
+implementation must not be treated as valid client wire entries or combat bonuses.
+
 ### Blood refine source facts verified (original client SQLite / decompiled client)
 
 - Request CSBloodRefine is message 39205: field 1 itemId (int64), field 2 bagType enum, field 3 costItemSn (int32). The client selects BAG_TYPE or EQUIPMENT_TYPE based on whether the treasure is worn.
