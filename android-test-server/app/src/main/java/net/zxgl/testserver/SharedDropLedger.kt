@@ -30,7 +30,8 @@ internal class SharedDropLedger private constructor(
         val overlap: Int = 999,
         val dropX: Float? = null,
         val dropY: Float? = null,
-        val dropZ: Float? = null
+        val dropZ: Float? = null,
+        val lineId: Int = 1
     ) {
         fun canAccess(roleId: Long): Boolean = roleId > 0L && roleId in eligibleRoleIds
     }
@@ -51,9 +52,10 @@ internal class SharedDropLedger private constructor(
         overlap: Int = 999,
         dropX: Float? = null,
         dropY: Float? = null,
-        dropZ: Float? = null
+        dropZ: Float? = null,
+        lineId: Int = 1
     ): DropRecord? {
-        if (requestedId <= 0L || sceneSn <= 0 || spawnSn <= 0L || itemSn <= 0 ||
+        if (requestedId <= 0L || sceneSn <= 0 || lineId <= 0 || spawnSn <= 0L || itemSn <= 0 ||
             itemCount <= 0 || killerRoleId <= 0L || records.containsKey(requestedId) ||
             listOf(dropX, dropY, dropZ).any { it != null && !it.isFinite() }) return null
         val owners = eligibleRoleIds.filter { it > 0L }.distinct()
@@ -61,7 +63,7 @@ internal class SharedDropLedger private constructor(
         val record = DropRecord(requestedId, sceneSn, spawnSn, itemSn, itemCount,
             killerRoleId, teamId.coerceAtLeast(0L), pickFlag, owners, createdAtMs.coerceAtLeast(0L),
             assignedRoleId, false, itemQuality.coerceIn(0, 5), overlap.coerceAtLeast(1),
-            dropX, dropY, dropZ)
+            dropX, dropY, dropZ, lineId)
         // Never evict an ungranted drop: doing so would permanently lose a pending reward.
         if (records.size >= MAX_RECORDS) {
             val completedId = records.values.firstOrNull { it.granted }?.dropId ?: return null
@@ -96,8 +98,8 @@ internal class SharedDropLedger private constructor(
         return record.copy(granted = true).also { records[dropId] = it }
     }
     /** Active scene drops visible to this role under the kill-time party snapshot. */
-    @Synchronized fun visibleForRole(sceneSn: Int, roleId: Long): List<DropRecord> =
-        records.values.filter { it.sceneSn == sceneSn && it.canAccess(roleId) }
+    @Synchronized fun visibleForRole(sceneSn: Int, roleId: Long, lineId: Int = 1): List<DropRecord> =
+        records.values.filter { it.sceneSn == sceneSn && it.lineId == lineId && it.canAccess(roleId) }
 
     /** Removes a consumed drop so it is no longer re-announced after movement/reconnect. */
     @Synchronized fun remove(dropId: Long): DropRecord? = records.remove(dropId)
@@ -125,6 +127,7 @@ internal class SharedDropLedger private constructor(
             r.dropX?.let { row.put("dropX", it) }
             r.dropY?.let { row.put("dropY", it) }
             r.dropZ?.let { row.put("dropZ", it) }
+            row.put("lineId", r.lineId)
             rows.put(row)
         }
         return JSONObject().put("nextId", nextId).put("records", rows).toString()
@@ -159,9 +162,10 @@ internal class SharedDropLedger private constructor(
                         row.optInt("overlap", 999).coerceAtLeast(1),
                         row.optDouble("dropX", Double.NaN).toFloat().takeIf { it.isFinite() },
                         row.optDouble("dropY", Double.NaN).toFloat().takeIf { it.isFinite() },
-                        row.optDouble("dropZ", Double.NaN).toFloat().takeIf { it.isFinite() }
+                        row.optDouble("dropZ", Double.NaN).toFloat().takeIf { it.isFinite() },
+                        row.optInt("lineId", 1).takeIf { it > 0 } ?: 1
                     )
-                    if (record.dropId > 0L && record.sceneSn > 0 && record.spawnSn > 0L &&
+                    if (record.dropId > 0L && record.sceneSn > 0 && record.lineId > 0 && record.spawnSn > 0L &&
                         record.itemSn > 0 && record.itemCount > 0 && record.killerRoleId in owners &&
                         record.assignedRoleId in owners) {
                         records[record.dropId] = record
