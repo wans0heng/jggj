@@ -121,10 +121,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     data class TitleWearResult(val accepted: Boolean, val wearing: Boolean, val reason: String)
 
-    /** Persist source-verified title wear state; this port currently validates title 1001 only. */
+    /** Persist wear state for any unlocked, unexpired title SN present in the title ledger. */
     internal fun setTitleWearing(roleId: Long, titleSn: Int, wear: Boolean, nowSec: Long): TitleWearResult {
         if (roleId <= 0L) return TitleWearResult(false, false, "invalid_role")
-        if (titleSn != 1001) return TitleWearResult(false, false, "unsupported_title_sn")
+        if (titleSn <= 0) return TitleWearResult(false, false, "invalid_title_sn")
         if (nowSec <= 0L) return TitleWearResult(false, false, "invalid_time")
         val db = writableDatabase
         db.beginTransaction()
@@ -181,7 +181,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     /** Persist the title effect toggle for the currently source-verified title. */
     internal fun setTitleMagic(roleId: Long, titleSn: Int, magic: Boolean): Boolean {
-        if (roleId <= 0L || titleSn != 1001) return false
+        if (roleId <= 0L || titleSn <= 0) return false
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -231,8 +231,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             }
             val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
             val expiry = state.optJSONObject("ExpireAt")?.optLong(wearing.toString(), 0L) ?: 0L
-            val valid = wearing == 1001 &&
-                (0 until unlocked.length()).any { unlocked.optInt(it) == wearing } &&
+            val valid = (0 until unlocked.length()).any { unlocked.optInt(it) == wearing } &&
                 (expiry <= 0L || expiry > nowSec)
             if (!valid) {
                 if (expiry > 0L && expiry <= nowSec) {
