@@ -65,7 +65,7 @@ jobs:
               blob=getattr(data,"m_Script",None)
               if blob is None or len(blob)==0:
                   blob=getattr(data,"script",b"")
-              if isinstance(blob,str): blob=blob.encode()
+              if isinstance(blob,str): blob=blob.encode("utf-8", errors="surrogatepass")
               if blob:
                   path=f"output/sqlite/textasset-{obj.path_id}.bin"
                   open(path,"wb").write(blob)
