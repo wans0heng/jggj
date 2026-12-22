@@ -718,18 +718,20 @@ class GameTcpProtocolServer(
                 val cx = casterPosition?.let { Proto.readFloatField(it, 1) } ?: currentX
                 val cy = casterPosition?.let { Proto.readFloatField(it, 2) } ?: currentY
                 val cz = casterPosition?.let { Proto.readFloatField(it, 3) } ?: currentZ
-                // Verified original CSMagicCast(61001): field 1=magicSn, field 2=target, field 6=position.
-                // No actualMagicSn field is defined for 61001. CSCastFire(61011) uses field 3=position, field 4=direction.
-                val casterDirection = if (isFire) Proto.readBytesField(body, 4) else null
+                // SourceProtocolContract / original CSMagicCast: 1=magicSn, 2=target,
+                // 3=casterDirection, 4=actualMagicSn, 5=isPrepare, 6=casterPosition.
+                // CSCastFire(61011): 3=casterPosition, 4=casterDirection.
+                val casterDirection = Proto.readBytesField(body, if (isFire) 4 else 3)
+                val actualMagicSn = if (isFire) null else Proto.readVarintField(body, 4)?.toInt()
                 val dirX = casterDirection?.let { Proto.readFloatField(it, 1) }
                 val dirY = casterDirection?.let { Proto.readFloatField(it, 2) }
                 val dirZ = casterDirection?.let { Proto.readFloatField(it, 3) }
                 val facingSnapshot = "角色朝向=($currentDirX,$currentDirY,$currentDirZ)"
-                val castDirectionSnapshot = if (casterDirection == null) "61011方向=未提供" else "61011方向=($dirX,$dirY,$dirZ)"
+                val castDirectionSnapshot = "施法方向字段=${if (isFire) 4 else 3}(${dirX ?: "未提供"},${dirY ?: "未提供"},${dirZ ?: "未提供"})"
                 ServerLog.add(
                     context,
                     "施法方向采样：roleId=$roleId msgId=${if (isFire) CS_CAST_FIRE else CS_MAGIC_CAST} magic=$magicSn " +
-                        "actualMagic=61001协议无此字段 target=$targetId casterPos=($cx,$cy,$cz) $facingSnapshot $castDirectionSnapshot"
+                        "actualMagic=${actualMagicSn ?: "未提供"} target=$targetId casterPos=($cx,$cy,$cz) $facingSnapshot $castDirectionSnapshot"
                 )
                 val now = System.currentTimeMillis()
                 val duplicate = lastCastIsFire != isFire && now - lastCastTick < 400L &&
