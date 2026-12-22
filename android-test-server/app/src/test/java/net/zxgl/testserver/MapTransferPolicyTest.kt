@@ -17,6 +17,13 @@ class MapTransferPolicyTest {
     }
 
     @Test
+    fun currentSceneTransferFlagAllowsNormalMapsAndBlocksVerifiedDungeon() {
+        for (sceneSn in 301..306) assertTrue("scene=$sceneSn", MapTransferPolicy.canTransferFrom(sceneSn))
+        assertFalse(MapTransferPolicy.canTransferFrom(1003))
+        assertFalse(MapTransferPolicy.canTransferFrom(999999))
+    }
+
+    @Test
     fun supportedTransferRequiresBothSupportedSceneAndVerifiedSpawnData() {
         val supported = setOf(301, 302, 303)
         assertTrue(MapTransferPolicy.isSupportedTarget(301, supported) { it == 301 })
