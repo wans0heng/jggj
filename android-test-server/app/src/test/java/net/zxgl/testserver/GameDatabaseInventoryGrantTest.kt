@@ -68,6 +68,20 @@ class GameDatabaseInventoryGrantTest {
             arrayOf(roleId.toString(), itemSn.toString())
         ).use { it.moveToFirst(); it.getInt(0) }
 
+    @Test fun equipmentSnapshotRejectsDuplicateItemIdentityEvenAcrossDifferentSlots() {
+        val role = createRole("duplicate-equipment-identity")
+        val item = GameDatabase.EquippedItem(9001L, role, 1, 302001, 4, 0)
+        assertFalse(GameDatabase.hasValidEquipmentSnapshot(role, listOf(item, item.copy(slotId = 2))))
+    }
+
+    @Test fun equipmentSnapshotRejectsDuplicateSlotsAndInvalidMetadata() {
+        val role = createRole("invalid-equipment-snapshot")
+        val item = GameDatabase.EquippedItem(9001L, role, 1, 302001, 4, 0)
+        assertFalse(GameDatabase.hasValidEquipmentSnapshot(role, listOf(item, item.copy(itemId = 9002L))))
+        assertFalse(GameDatabase.hasValidEquipmentSnapshot(role, listOf(item.copy(refineLevel = -1))))
+        assertFalse(GameDatabase.hasValidEquipmentSnapshot(role, listOf(item.copy(quality = -1))))
+    }
+
     @Test fun newInventoryItemIdsAreGlobalAcrossRolesAndExistingSnapshots() {
         val firstRole = createRole("global-id-first")
         val secondRole = createRole("global-id-second")
