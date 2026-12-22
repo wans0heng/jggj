@@ -25,7 +25,7 @@ internal object EquipmentPositionCatalog {
         return cache[clientSlot]
     }
 
-    internal fun parse(text: String): Map<Int, Int> {
+    fun clientSlotForType(context: Context, equipmentType: Int): Int? {\n        val file = paths.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) } ?: return null\n        val key = "${file.canonicalPath}:${file.length()}:${file.lastModified()}"\n        if (cacheKey != key) synchronized(this) {\n            if (cacheKey != key) {\n                cache = file.bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }\n                cacheKey = key\n            }\n        }\n        return cache.entries.filter { it.value == equipmentType }.singleOrNull()?.key\n    }\n\n    internal fun parse(text: String): Map<Int, Int> {
         val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
         require(lines.isNotEmpty()) { "conf_EquipmentPos is empty" }
         val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
