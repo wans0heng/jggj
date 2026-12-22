@@ -43,14 +43,15 @@ jobs:
           base64 -d android-test-server/signing/release-keystore.b64 > android-test-server/signing/release-keystore.keystore
       - name: Download and verify original client SQLite resource
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          RELEASE_JSON=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/wans0heng/jggj/releases/tags/v1)
-          ASSET_ID=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["id"] for a in d["assets"] if a["name"].endswith(".sqlite")))' <<< "$RELEASE_JSON")
           mkdir -p android-test-server/app/src/main/assets/data
-          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o android-test-server/app/src/main/assets/data/original-client-config.sqlite "https://api.github.com/repos/wans0heng/jggj/releases/assets/$ASSET_ID"
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir android-test-server/app/src/main/assets/data --clobber
+          mv android-test-server/app/src/main/assets/data/textasset-318294304277049147-1.bin.sqlite android-test-server/app/src/main/assets/data/original-client-config.sqlite
           test "$(stat -c %s android-test-server/app/src/main/assets/data/original-client-config.sqlite)" = "37871616"
+          ACTUAL_SHA=$(sha256sum android-test-server/app/src/main/assets/data/original-client-config.sqlite | cut -d' ' -f1)
+          echo "Downloaded SQLite SHA-256: $ACTUAL_SHA"
           echo "beb71af2fc40ce7a349567740abc30b589ad4842d622831d1ad5a0784c342092  android-test-server/app/src/main/assets/data/original-client-config.sqlite" | sha256sum -c -
           python3 - <<'PY'
           import sqlite3
