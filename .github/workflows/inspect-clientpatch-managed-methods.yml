@@ -27,7 +27,7 @@ jobs:
             -o work/source.zip \
             "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           python3 - <<'PY'
-          import zipfile, UnityPy, hashlib
+          import zipfile, UnityPy, hashlib, sys\nsys.stdout.reconfigure(errors="backslashreplace")
           with zipfile.ZipFile("work/source.zip") as z:
               apkinfo=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
               with z.open(apkinfo) as src, open("work/client.apk","wb") as dst:
@@ -46,7 +46,7 @@ jobs:
               name=getattr(asset,"m_Name","") or ""
               if name=="ClientPatch":
                   blob=getattr(asset,"m_Script",b"")
-                  if isinstance(blob,str): blob=blob.encode()
+                  if isinstance(blob,str): blob=blob.encode("utf-8","surrogatepass")
                   open("work/ClientPatch.dll","wb").write(blob)
                   found.append((obj.path_id,len(blob),hashlib.sha256(blob).hexdigest()))
           if not found: raise SystemExit("ClientPatch TextAsset not found in assets/patch_lib.bundle")
