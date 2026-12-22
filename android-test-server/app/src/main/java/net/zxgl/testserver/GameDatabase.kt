@@ -801,16 +801,28 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      * The grant is idempotent and only adds items to the normal backpack.
      */
     private fun grantEquipmentTestKit(db: SQLiteDatabase, roleId: Long, now: Long) {
-        val grantKey = "equipment-test-kit-v1"
+        if (roleId != 1L) return
+        val grantKey = "equipment-test-kit-v2"
         val alreadyGranted = db.rawQuery(
             "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
             arrayOf(grantKey, roleId.toString())
         ).use { it.moveToFirst() }
         if (alreadyGranted) return
 
-        val itemSns = listOf(10000001, 10000002, 10000003, 10000004,
-            10000005, 10000006, 10000007, 10000008)
+        // One item for each source-backed client slot; unsupported slots are intentionally omitted.
+        val itemSns = listOf(
+            10000001, 10000002, 10000003, 10000004, // slots 11, 21, 31, 41
+            20140505, 20271401, 20271402,            // slots 51, 61, 62
+            3000015, 3000000, 3000001, 3000002,      // slots 211, 221, 231, 241
+            70013111, 20013211, 20013311,            // slots 311, 321, 331
+            20274101, 55012895                       // slots 411, 431
+        )
         itemSns.forEach { itemSn ->
+            val alreadyOwned = db.rawQuery(
+                "SELECT 1 FROM role_inventory WHERE role_id = ? AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemSn.toString())
+            ).use { it.moveToFirst() }
+            if (alreadyOwned) return@forEach
             val itemId = nextGlobalItemId(db)
             db.insertOrThrow("role_inventory", null, ContentValues().apply {
                 put("item_id", itemId)
@@ -1640,7 +1652,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
-            grantEquipmentTestKit(db, id, now)
+            // Test kit is deliberately not granted to newly created non-default roles.
             db.setTransactionSuccessful()
             return role
         } finally {
