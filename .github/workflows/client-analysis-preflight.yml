@@ -107,6 +107,42 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               f.write("resource_version="+str(d["version"])+"\n")
           PY
+      - name: Probe live CDN metadata without downloading client binaries
+        if: steps.version.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, pathlib
+          d=json.load(open("preflight/live-version.json"))
+          root=d["updateUrl"].rstrip("/")
+          lines=["updateUrl="+root]
+          req=urllib.request.Request(root, method="HEAD", headers={"User-Agent":"zx-client-preflight/1.0"})
+          try:
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  lines += ["head_status="+str(r.status), "head_final_url="+r.geturl(),
+                            "head_content_type="+r.headers.get("Content-Type",""),
+                            "head_content_length="+r.headers.get("Content-Length",""),
+                            "head_etag="+r.headers.get("ETag","")]
+          except Exception as e:
+              lines.append("head_error="+repr(e))
+          req=urllib.request.Request(root, headers={"Range":"bytes=0-65535","User-Agent":"zx-client-preflight/1.0"})
+          try:
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  body=r.read(65536)
+                  lines += ["range_status="+str(r.status), "range_final_url="+r.geturl(),
+                            "range_content_type="+r.headers.get("Content-Type",""),
+                            "range_content_range="+r.headers.get("Content-Range",""),
+                            "range_bytes_read="+str(len(body))]
+                  ct=r.headers.get("Content-Type","").lower()
+                  if any(x in ct for x in ("text","json","xml","html")):
+                      lines.append("text_preview="+body[:4096].decode("utf-8","replace").replace("\\n"," ")[:4096])
+                  else:
+                      lines.append("text_preview=omitted_non_text_response")
+          except Exception as e:
+              lines.append("range_error="+repr(e))
+          pathlib.Path("preflight/cdn-probe.txt").write_text("\\n".join(lines)+"\\n")
+          print("\\n".join(lines))
+          PY
       - name: Remove duplicated multi-gigabyte inputs before publishing snapshot
         if: always()
         run: |
