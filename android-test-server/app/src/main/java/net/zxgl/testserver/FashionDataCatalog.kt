@@ -31,4 +31,5 @@ internal object FashionDataCatalog {
     fun entry(fashionSn: Int): Entry? = entries[fashionSn]
     fun exteriorSn(fashionSn: Int): Int? = entry(fashionSn)?.exteriorSn
     fun size(): Int = entries.size
+    fun allExteriorSns(): Set<Int> = entries.keys
 }
