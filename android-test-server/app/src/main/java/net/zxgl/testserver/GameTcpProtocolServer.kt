@@ -2924,7 +2924,7 @@ class GameTcpProtocolServer(
                             val awardSupported = fixedAward.isNotEmpty()
                             val titleSupported = titleSn > 0
                             val auraSupported = auraRule != null
-                            val enoughItems = ownedItem != null && count <= ownedItem.count
+                            val enoughItems = ownedItem != null && count > 0 && count <= ownedItem.count
                             val recoveryResult = if (enoughItems && recoverySupported && (timedRecovery == null || count == 1)) {
                                 database.consumeInventoryItemAndRecoverHp(
                                     roleId, inventoryItemId, count, hpHealPerItem, maxHp,
