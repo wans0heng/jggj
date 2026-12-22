@@ -5160,6 +5160,9 @@ class GameTcpProtocolServer(
             // The original client iterates ExSkillList without a null check.
             // Keep one valid source skill at level 0 until the skill-roll protocol is implemented.
             bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, 0) })
+            // DMagicWeaponInfo.field11 is QiGuangSn (client ItemInfo.ChangeUseLevelSn).
+            // No enchant has been applied yet, so explicitly synchronize the empty value.
+            int32(11, 0)
             int64(12, roleId)
         }
     }
