@@ -1990,7 +1990,7 @@ class GameTcpProtocolServer(
                             if(isWear) worn.addAll(valid) else worn.removeAll(valid.toSet())
                             val sortedWorn=worn.sorted()
                             state.put("WornFashion",JSONArray(sortedWorn))
-                            val saved=database.saveRoleData(roleId,"fashion_state",state.toString())
+                            val saved=valid.isNotEmpty() && database.saveRoleData(roleId,"fashion_state",state.toString())
                             // Never tell the client that a wear change succeeded until the
                             // exact persisted state can be read back from role_data.
                             val persistedState=if(saved) runCatching {
@@ -2015,8 +2015,8 @@ class GameTcpProtocolServer(
                             ServerLog.add(
                                 context,
                                 "时装穿戴：roleId=$roleId requested=$requested expanded=$expandedRequested " +
-                                    "valid=$valid wear=$isWear saved=$saved verified=$verified " +
-                                    "persisted=$persistedWorn requestedState=$sortedWorn"
+                                    "valid=$valid rejected=${expandedRequested.filter { it !in unlocked }} wear=$isWear " +
+                                    "saved=$saved verified=$verified persisted=$persistedWorn requestedState=$sortedWorn"
                             )
                         }
                         35524 -> {
