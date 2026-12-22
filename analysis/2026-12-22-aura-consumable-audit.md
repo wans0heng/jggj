@@ -115,3 +115,15 @@
 - 原因是配置解析器对非法flag使用Kotlin `error()`，抛出IllegalStateException，而测试期望非法配置统一抛出IllegalArgumentException。
 - 已把非法flag分支改为明确抛出IllegalArgumentException；修复提交 `787316cde7221fa3340badc85eff97074379ad96`。
 - 新提交的验证正在运行，尚未有最终结果。
+
+
+## 原版战斗属性公式进一步核对
+
+直接复核 `源码/ZxGame/data/all_conf/conf_Formula.tsv` 的1002/1003原始行：
+- 技能：`max(minDamage, max(0, attack70 + random(attackMin130, attackMax140) - defense90 + damageAddition770 - injuryRelief760 + skillAttack) * (1 + attacker1180/10000 + skill1200/10000 - defender1190/10000 + defender3110/10000))`
+- 普攻：同一固定伤害与随机攻击区间，但不包含技能伤害属性1200和技能附加攻击参数。
+- `conf_Attribute.tsv`再次确认攻击区间 valueId 131/141、暴击151、抗暴161、暴击伤害171、暴伤减免181；其EProp基础键分别为130/140/150/160/170/180。
+- `EProp.cs`确认EProp枚举中对应键130/140/150/160/170/180以及固定伤害增加770。
+- 当前Android实现按1002/1003结构计算随机攻击区间、固定伤害、固定减伤和万分比倍率。普攻识别依据conf_Magic 101–115。
+- 已在上一轮修正倍率调用方的重复1.0基准。
+- 在提供的源码包中，`Combat.cs`是简化版伤害实现，没有暴击概率判定、暴击伤害乘数执行细节；只看到EProp枚举和属性配置。因此暴击触发仍标记为未实现，不能根据属性名称擅自假设概率/倍率算法。
