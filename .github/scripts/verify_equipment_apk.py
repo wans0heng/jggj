@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the complete equipment TSV is present in an APK as an uncompressed asset."""
+"""Verify the packaged equipment attribute projection and functional item subset."""
 import hashlib
 import sys
 import zipfile
