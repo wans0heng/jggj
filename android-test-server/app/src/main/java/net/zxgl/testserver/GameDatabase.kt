@@ -855,64 +855,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     /**
-     * One-time, source-verified equipment restriction fixture for the dedicated role 1.
-     * It is separate from the retired legacy kit and never runs for another role.
-     * role 1 is the fixed level-145 male, basic-job-1 test character.
-     */
-    private fun grantEquipmentRestrictionTestKit(db: SQLiteDatabase, roleId: Long) {
-        if (roleId != 1L) return
-        val grantKey = "equipment-restriction-test-kit-v1"
-        val alreadyGranted = db.rawQuery(
-            "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
-            arrayOf(grantKey, roleId.toString())
-        ).use { it.moveToFirst() }
-
-        val items = intArrayOf(
-            10000001, // unrestricted test sword, level 1
-            21030111, // profession 1, unrestricted sex: expected pass
-            22030111, // profession 2, unrestricted sex: expected profession rejection
-            21030231, // profession 1, male: expected pass
-            21030251, // profession 1, female: expected sex rejection
-            3000006,  // male cosmetic head: expected pass
-            3000000   // female cosmetic head: expected sex rejection
-        )
-        if (!alreadyGranted) {
-            db.insertOrThrow("inventory_grants", null, ContentValues().apply {
-                put("grant_key", grantKey)
-                put("role_id", roleId)
-                put("created_at", System.currentTimeMillis())
-            })
-        }
-
-        // Repair a partially missing test kit on login. Do not duplicate any item SN
-        // already present in the role's bag; ordinary player items are never removed.
-        val now = System.currentTimeMillis()
-        val restored = mutableListOf<Int>()
-        for (itemSn in items) {
-            val exists = db.rawQuery(
-                "SELECT 1 FROM role_inventory WHERE role_id = ? AND item_sn = ? LIMIT 1",
-                arrayOf(roleId.toString(), itemSn.toString())
-            ).use { it.moveToFirst() }
-            if (exists) continue
-            db.insertOrThrow("role_inventory", null, ContentValues().apply {
-                put("item_id", nextGlobalItemId(db))
-                put("role_id", roleId)
-                put("bag_type", 1)
-                put("page_id", 0)
-                put("item_sn", itemSn)
-                put("item_count", 1)
-                put("quality", 0)
-                put("updated_at", now)
-            })
-            restored += itemSn
-        }
-        android.util.Log.i(
-            "ZXEquipmentTestKit",
-            "Verified roleId=1 priorGrant=$alreadyGranted restored=${restored.joinToString(",")} expected=${items.joinToString(",")}"
-        )
-    }
-
-    /**
      * Remove the legacy role-1 protocol test kit once, identified by its grant ledger.
      * Role 1 now receives currency only; never remove same-SN items the player acquired later.
      */
@@ -940,6 +882,77 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             "grant_key = ? AND role_id = ?",
             arrayOf(grantKey, roleId.toString())
         )
+    }
+
+    /**
+     * One-time cleanup for the former role-1 test fixtures.
+     * Reset only the injected level-145 test level and remove only items recorded by
+     * the old fixture grant ledgers. Other roles and normal player inventory are untouched.
+     */
+    fun removeRoleOneTestFixtures(roleId: Long): Pair<Int, Boolean> {
+        if (roleId != 1L) return 0 to false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val marker = "role-1-test-fixture-cleanup-v1"
+            val alreadyCleaned = db.rawQuery(
+                "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
+                arrayOf(marker, roleId.toString())
+            ).use { it.moveToFirst() }
+            if (alreadyCleaned) {
+                db.setTransactionSuccessful()
+                return 0 to false
+            }
+
+            val fixtureKeys = listOf("equipment-restriction-test-kit-v1", "equipment-test-kit-v2")
+            val wasGranted = fixtureKeys.any { key ->
+                db.rawQuery(
+                    "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
+                    arrayOf(key, roleId.toString())
+                ).use { it.moveToFirst() }
+            }
+            val fixtureItems = intArrayOf(
+                10000001, 10000002, 10000003, 10000004,
+                21030111, 22030111, 21030231, 21030251,
+                20140505, 20271401, 20271402, 3000015, 3000006,
+                3000000, 3000001, 3000002, 70013111, 20013211,
+                20013311, 20274101, 55012895
+            )
+            val removed = if (wasGranted) {
+                val placeholders = fixtureItems.joinToString(",") { "?" }
+                val args = arrayOf(roleId.toString(), *fixtureItems.map(Int::toString).toTypedArray())
+                db.delete(
+                    "role_equipment_item_state",
+                    "role_id = ? AND item_id IN (SELECT item_id FROM role_equipment WHERE role_id = ? AND item_sn IN ($placeholders))",
+                    arrayOf(roleId.toString(), roleId.toString(), *fixtureItems.map(Int::toString).toTypedArray())
+                )
+                db.delete("role_equipment", "role_id = ? AND item_sn IN ($placeholders)", args)
+                db.delete("role_inventory", "role_id = ? AND item_sn IN ($placeholders)", args)
+                fixtureKeys.forEach { key ->
+                    db.delete("inventory_grants", "grant_key = ? AND role_id = ?", arrayOf(key, roleId.toString()))
+                }
+                fixtureItems.size
+            } else 0
+
+            db.update("roles", ContentValues().apply {
+                put("level", 1)
+                put("xp", 0f)
+                put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString()))
+            db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+                put("grant_key", marker)
+                put("role_id", roleId)
+                put("created_at", System.currentTimeMillis())
+            })
+            db.setTransactionSuccessful()
+            android.util.Log.i(
+                "ZXRoleOneCleanup",
+                "roleId=1 removedFixtureItems=$removed levelResetTo=1 oneTime=true"
+            )
+            return removed to true
+        } finally {
+            db.endTransaction()
+        }
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -1730,16 +1743,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         try {
             val existing = findRoleByName(db, accountId, serverId, DEFAULT_ROLE_NAME)
             if (existing != null) {
-                // The dedicated test character is fixed at level 145. Persist this
-                // only for the exact global role ID 1; never rewrite other roles.
-                if (existing.id == 1L && existing.level != 145) {
-                    db.update("roles", ContentValues().apply {
-                        put("level", 145)
-                        put("updated_at", now)
-                    }, "role_id = ?", arrayOf("1"))
-                }
                 removeLegacyEquipmentTestKit(db, existing.id)
-                grantEquipmentRestrictionTestKit(db, existing.id)
                 val refreshed = findRoleById(db, existing.id) ?: existing
                 db.setTransactionSuccessful()
                 return refreshed
@@ -1763,7 +1767,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             })
             val role = findRoleById(db, id) ?: error("角色创建后无法读取")
             removeLegacyEquipmentTestKit(db, id)
-            grantEquipmentRestrictionTestKit(db, id)
             db.setTransactionSuccessful()
             return role
         } finally {
@@ -3983,19 +3986,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * C# State.cs -> LoadPlayerState parity: seed missing copper/silver balances,
      * but grant the five-item starter medicine only to a genuinely fresh role.
      */
-    /** Repair the dedicated role-1 equipment test kit during character login. */
-    fun ensureEquipmentRestrictionTestKit(roleId: Long) {
-        if (roleId != 1L) return
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            grantEquipmentRestrictionTestKit(db, roleId)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
-
     fun ensureStarterInventory(roleId: Long) {
         val existingCurrencies = listCurrencies(roleId)
         val defaults = starterCurrencyDefaults(existingCurrencies)
