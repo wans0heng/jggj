@@ -3912,6 +3912,12 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     /** Read the nine persisted blood-refine values in original conf_MagicTreasure.baseAttrId order. */
     fun magicWeaponBloodRefine(roleId: Long, itemId: Long): List<Float> {
         if (roleId <= 0L || itemId <= 0L) return List(9) { 0f }
+        val owned = readableDatabase.rawQuery(
+            "SELECT 1 FROM role_inventory WHERE role_id=? AND item_id=? " +
+                "UNION ALL SELECT 1 FROM role_equipment WHERE role_id=? AND item_id=? AND slot_id=311 LIMIT 1",
+            arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
+        ).use { it.moveToFirst() }
+        if (!owned) return List(9) { 0f }
         val raw = loadRoleData(roleId, "magic_weapon_blood_refine")
         val item = runCatching {
             JSONObject(raw.orEmpty()).optJSONObject("Items")?.optJSONObject(itemId.toString())
