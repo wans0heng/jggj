@@ -66,9 +66,11 @@ object ItemRecoveryCatalog {
         }
     }
 
-    fun load(context: Context): Map<Int, Long> = loadConfigs(context).mapValues { (_, row) ->
-        if (row.recoverValue > 0L) row.recoverValue else row.quality.coerceAtLeast(1).toLong()
-    }
+    fun load(context: Context): Map<Int, Long> = loadConfigs(context).mapNotNull { (sn, row) ->
+        // Never substitute item quality for an absent source recovery value.
+        // Only entries explicitly defined by conf_Item.recoverMoney are recoverable.
+        if (row.recoverKey > 0 && row.recoverValue > 0L) sn to row.recoverValue else null
+    }.toMap()
 
     fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
 
