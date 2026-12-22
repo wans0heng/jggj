@@ -63,6 +63,14 @@ class EquipmentPositionCatalogTest {
         assertEquals(62, map.entries.single { it.key == 62 }.key)
     }
 
+    @Test fun omittedSlotResolvesOnlyWhenEquipmentTypeHasOneClientSlot() {
+        val map = EquipmentPositionCatalog.parse(source)
+        assertEquals(11, EquipmentPositionCatalog.uniqueClientSlotForType(map, 1))
+        // Type 6 has two ring slots; never silently choose ring 1 over ring 2.
+        assertNull(EquipmentPositionCatalog.uniqueClientSlotForType(map, 6))
+        assertNull(EquipmentPositionCatalog.uniqueClientSlotForType(map, 999))
+    }
+
     @Test fun unknownSlotDoesNotProduceType() {
         assertNull(EquipmentPositionCatalog.parse(source)[99])
     }
