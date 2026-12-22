@@ -10,10 +10,18 @@ class MapTransferPolicyTest {
     fun worldMapAndTeleporterTransferReadTargetAsSceneSn() {
         assertEquals(301, MapTransferPolicy.targetSceneSn(1, listOf(301)))
         assertEquals(301, MapTransferPolicy.targetSceneSn(2, listOf(301)))
+        assertEquals(301, MapTransferPolicy.targetSceneSn(11, listOf(301, 1250, 0, -3400)))
         assertEquals(null, MapTransferPolicy.targetSceneSn(4, listOf(301)))
         assertEquals(null, MapTransferPolicy.targetSceneSn(5, listOf(301, 1)))
         assertEquals(null, MapTransferPolicy.targetSceneSn(1, emptyList()))
         assertEquals(null, MapTransferPolicy.targetSceneSn(2, listOf(0)))
+    }
+
+    @Test
+    fun paidTransferUsesFirstTargetAsSceneSnAndAcceptsClientCoordinateTail() {
+        assertEquals(11, MapTransferPolicy.PAID_TRANSFER)
+        assertEquals(301, MapTransferPolicy.targetSceneSn(11, listOf(301, 1250, 0, -3400)))
+        assertEquals(null, MapTransferPolicy.targetSceneSn(11, emptyList()))
     }
 
     @Test
