@@ -865,7 +865,6 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
             arrayOf(grantKey, roleId.toString())
         ).use { it.moveToFirst() }
-        if (alreadyGranted) return
 
         val items = intArrayOf(
             10000001, // unrestricted test sword, level 1
@@ -876,13 +875,24 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             3000006,  // male cosmetic head: expected pass
             3000000   // female cosmetic head: expected sex rejection
         )
-        db.insertOrThrow("inventory_grants", null, ContentValues().apply {
-            put("grant_key", grantKey)
-            put("role_id", roleId)
-            put("created_at", System.currentTimeMillis())
-        })
+        if (!alreadyGranted) {
+            db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+                put("grant_key", grantKey)
+                put("role_id", roleId)
+                put("created_at", System.currentTimeMillis())
+            })
+        }
+
+        // Repair a partially missing test kit on login. Do not duplicate any item SN
+        // already present in the role's bag; ordinary player items are never removed.
         val now = System.currentTimeMillis()
+        val restored = mutableListOf<Int>()
         for (itemSn in items) {
+            val exists = db.rawQuery(
+                "SELECT 1 FROM role_inventory WHERE role_id = ? AND item_sn = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemSn.toString())
+            ).use { it.moveToFirst() }
+            if (exists) continue
             db.insertOrThrow("role_inventory", null, ContentValues().apply {
                 put("item_id", nextGlobalItemId(db))
                 put("role_id", roleId)
@@ -893,10 +903,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
                 put("quality", 0)
                 put("updated_at", now)
             })
+            restored += itemSn
         }
         android.util.Log.i(
             "ZXEquipmentTestKit",
-            "Granted source-verified equipment restriction kit roleId=1 items=${items.joinToString(",")}"
+            "Verified roleId=1 priorGrant=$alreadyGranted restored=${restored.joinToString(",")} expected=${items.joinToString(",")}"
         )
     }
 
