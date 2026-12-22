@@ -5489,9 +5489,16 @@ class GameTcpProtocolServer(
     private fun equipmentBonuses(roleId: Long?): Map<Int, Float> {
         if (roleId == null || roleId <= 0L) return emptyMap()
         val equipped = database.listEquipment(roleId)
-        return EquipmentAttributeCatalog.bonus(
+        val ordinary = EquipmentAttributeCatalog.bonus(
             context, equipped, database.loadEquipmentRandomAttr(roleId)
         )
+        val magicTreasure = MagicWeaponAttributeCatalog.bonus(context, equipped) { itemId ->
+            database.magicWeaponEnergyState(roleId, itemId).level
+        }
+        return buildMap {
+            ordinary.forEach { (key, value) -> put(key, (get(key) ?: 0f) + value) }
+            magicTreasure.forEach { (key, value) -> put(key, (get(key) ?: 0f) + value) }
+        }
     }
 
     private fun wornTitleBonuses(roleId: Long?): TitleAttributeBonuses {
