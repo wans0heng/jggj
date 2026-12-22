@@ -3765,6 +3765,113 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
 
+    data class MagicWeaponEnchantResult(
+        val item: InventoryItem,
+        val qiGuangSn: Int,
+        val jobSkills: List<Pair<Int, Int>>
+    )
+
+    /**
+     * Atomically consumes the source enchant material and currency and stores the selected
+     * enchant marker for one owned magic treasure. Skill rolls are intentionally not fabricated.
+     */
+    fun consumeMagicWeaponEnchantCost(
+        roleId: Long,
+        itemId: Long,
+        bagType: Int,
+        rule: MagicWeaponEnchantCatalog.Rule
+    ): MagicWeaponEnchantResult? {
+        if (roleId <= 0L || itemId <= 0L || bagType !in 1..3) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val inventoryRow = if (bagType == 1) db.rawQuery(
+                """SELECT item_sn,item_count,bag_type,page_id,quality
+                   FROM role_inventory WHERE role_id=? AND item_id=? LIMIT 1""",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { c -> if (c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4)) else null } else null
+            val equippedSn = if (bagType == 3) db.rawQuery(
+                """SELECT item_sn FROM role_equipment
+                   WHERE role_id=? AND item_id=? AND slot_id=311 LIMIT 1""",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } else 0
+            val itemSn = inventoryRow?.get(0) ?: equippedSn
+            if (!MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) return null
+            if (bagType == 1 && (inventoryRow == null || inventoryRow[2] != 1 || inventoryRow[1] != 1)) return null
+            if (bagType == 3 && equippedSn != itemSn) return null
+
+            val materialRows = mutableListOf<InventoryItem>()
+            db.rawQuery(
+                """SELECT item_id,item_sn,item_count,bag_type,page_id,quality
+                   FROM role_inventory WHERE role_id=? AND item_sn=? AND bag_type=1 ORDER BY item_id""",
+                arrayOf(roleId.toString(), rule.itemSn.toString())
+            ).use { c -> while(c.moveToNext()) materialRows += InventoryItem(
+                c.getLong(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4),c.getInt(5)
+            ) }
+            if (materialRows.sumOf { it.count.toLong() } < rule.costNumber.toLong()) return null
+            val balance = db.rawQuery(
+                "SELECT amount FROM role_currency WHERE role_id=? AND currency_key=? LIMIT 1",
+                arrayOf(roleId.toString(), rule.currencySn.toString())
+            ).use { c -> if(c.moveToFirst()) c.getLong(0) else 0L }
+            if (balance < rule.currencyAmount) return null
+
+            val now = System.currentTimeMillis()
+            var remaining = rule.costNumber
+            for (material in materialRows) {
+                if (remaining <= 0) break
+                val used = minOf(remaining, material.count)
+                val left = material.count - used
+                if (left == 0) {
+                    if (db.delete("role_inventory","role_id=? AND item_id=?",arrayOf(roleId.toString(),material.itemId.toString())) != 1) return null
+                } else if (db.update("role_inventory",ContentValues().apply {
+                    put("item_count",left); put("updated_at",now)
+                },"role_id=? AND item_id=?",arrayOf(roleId.toString(),material.itemId.toString())) != 1) return null
+                remaining -= used
+            }
+            db.insertWithOnConflict("role_currency",null,ContentValues().apply {
+                put("role_id",roleId); put("currency_key",rule.currencySn)
+                put("amount",balance-rule.currencyAmount); put("updated_at",now)
+            },SQLiteDatabase.CONFLICT_REPLACE)
+
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id=? AND data_key='magic_weapon_enchant' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { c -> if(c.moveToFirst()) c.getString(0) else null }
+            val root = if(raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val itemState = items.optJSONObject(itemId.toString()) ?: JSONObject()
+            // Preserve any existing skill data verbatim; the source skill-roll algorithm is
+            // not yet established from client code and must not be guessed.
+            itemState.put("QiGuangSn", rule.itemSn)
+            items.put(itemId.toString(),itemState)
+            root.put("Items",items)
+            db.insertWithOnConflict("role_data",null,ContentValues().apply {
+                put("role_id",roleId); put("data_key","magic_weapon_enchant")
+                put("value",root.toString()); put("updated_at",now)
+            },SQLiteDatabase.CONFLICT_REPLACE)
+
+            val currentItem = if (bagType == 1) {
+                val row = inventoryRow ?: return null
+                InventoryItem(itemId,itemSn,row[1],row[2],row[3],row[4])
+            } else {
+                InventoryItem(itemId,itemSn,1,3,0,0)
+            }
+            val skillsJson = itemState.optJSONArray("JobSkillList") ?: JSONArray()
+            val skills = buildList {
+                for (i in 0 until skillsJson.length()) {
+                    val pair = skillsJson.optJSONObject(i) ?: continue
+                    add(pair.optInt("Key") to pair.optInt("Value"))
+                }
+            }
+            db.setTransactionSuccessful()
+            return MagicWeaponEnchantResult(currentItem,rule.itemSn,skills)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     data class EquippedItem(
         val itemId: Long,
         val roleId: Long,
