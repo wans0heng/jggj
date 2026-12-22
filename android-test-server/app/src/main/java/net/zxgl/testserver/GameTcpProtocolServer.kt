@@ -4999,12 +4999,19 @@ class GameTcpProtocolServer(
         roleAttributes(1, roleId).firstOrNull { it.first == 710 }?.second ?: 120f
 
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
-        // Keep base values unmodified here; merge() applies equipment bonuses exactly once.
-        val hp = 150f + maxOf(0, level - 1) * 30f
-        val mp = 120f
+        // conf_LevelAttribute is the source of level/archetype growth stats; the previous
+        // hardcoded attack=15 ignored the role's actual level-145 attack (671 for character 1).
+        val characterSn = roleId?.let { database.findRoleById(it)?.characterSn } ?: 1
+        val levelBase = LevelAttributeCatalog.attributes(context, level, characterSn)
+        val hp = levelBase[10] ?: (150f + maxOf(0, level - 1) * 30f)
+        val mp = levelBase[710] ?: 120f
+        val attack = levelBase[70] ?: 15f
+        val defense = levelBase[90] ?: 5f
+        val hit = levelBase[110] ?: 120f
+        val dodge = levelBase[120] ?: 75f
         val base = listOf(
-            10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to 15f, 90 to 5f,
-            110 to 120f, 120 to 75f, 130 to 0f, 140 to 0f,
+            10 to hp, 20 to 1f, 30 to 4f, 50 to hp, 70 to attack, 90 to defense,
+            110 to hit, 120 to dodge, 130 to 0f, 140 to 0f,
             150 to 100f, 160 to 0f, 170 to 15000f, 180 to 0f,
             270 to 5f, 280 to null, 510 to null, 650 to 1f,
             670 to 1f, 700 to 1f, 710 to mp, 720 to 4f, 730 to mp,
