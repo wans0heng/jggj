@@ -1610,8 +1610,8 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleLevel=${role.level} requiredLevel=${def.useLevel} reason=level_restriction")
                                     return@forEach
                                 }
-                                if (!ProfessionCatalog.canUseEquipment(context, role.profession, def.profession)) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleProfession=${role.profession} equipmentProfession=${def.profession} reason=profession_restriction")
+                                if (!ProfessionCatalog.canUseEquipment(context, role.characterSn, def.profession)) {
+                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} characterSn=${role.characterSn} equipmentProfession=${def.profession} reason=profession_restriction")
                                     return@forEach
                                 }
                                 if (!EquipmentCatalog.canUseSex(context, role.characterSn, def.sex)) {
