@@ -1657,38 +1657,52 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} bagType=${bagItem.bagType} count=${bagItem.count} reason=invalid_inventory_state")
                                     return@forEach
                                 }
-                                val def = EquipmentCatalog.get(context, bagItem.itemSn)
-                                if (def == null) {
+                                // Magic treasures use conf_MagicTreasure, not conf_Equipment.
+                                // They occupy the dedicated client slot 311 (equipType 31),
+                                // so do not reject them for missing ordinary equipment metadata.
+                                val isMagicWeapon = MagicWeaponEnergyCatalog.isMagicWeapon(bagItem.itemSn)
+                                val def = if (isMagicWeapon) null else EquipmentCatalog.get(context, bagItem.itemSn)
+                                if (!isMagicWeapon && def == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} reason=equipment_metadata_missing catalog=equipment.tsv")
                                     return@forEach
                                 }
-                                if (def.useLevel > role.level) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleLevel=${role.level} requiredLevel=${def.useLevel} reason=level_restriction")
+                                if (isMagicWeapon && entry.requestedSlot != null && entry.requestedSlot != 311) {
+                                    ServerLog.add(context, "法宝穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} requestedSlot=${entry.requestedSlot} requiredSlot=311 reason=magic_weapon_slot_mismatch")
                                     return@forEach
                                 }
-                                if (!ProfessionCatalog.canUseEquipment(context, role.characterSn, def.profession)) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} characterSn=${role.characterSn} equipmentProfession=${def.profession} reason=profession_restriction")
-                                    return@forEach
-                                }
-                                if (!EquipmentCatalog.canUseSex(context, role.characterSn, def.sex)) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} characterSn=${role.characterSn} equipmentSex=${def.sex} reason=sex_restriction")
-                                    return@forEach
-                                }
-                                // conf_Equipment.pos is the equipment TYPE (1..6), while
-                                // CS_PutOnEquipment field 2 carries the client slot ID (11..62).
-                                // Resolve through conf_EquipmentPos and persist the client slot ID.
-                                val requestedSlot = entry.requestedSlot ?: 0
-                                val slotId = if (requestedSlot > 0) {
-                                    val mappedType = EquipmentPositionCatalog.equipmentType(context, requestedSlot)
-                                    if (mappedType == null || mappedType != def.pos) {
-                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredType=${def.pos} requestedSlot=$requestedSlot mappedType=$mappedType reason=slot_type_mismatch")
+                                if (!isMagicWeapon) {
+                                    val equipmentDef = def ?: return@forEach
+                                    if (equipmentDef.useLevel > role.level) {
+                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} roleLevel=${role.level} requiredLevel=${equipmentDef.useLevel} reason=level_restriction")
                                         return@forEach
                                     }
-                                    requestedSlot
-                                } else {
-                                    EquipmentPositionCatalog.clientSlotForType(context, def.pos) ?: run {
-                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredType=${def.pos} reason=slot_required_or_mapping_missing")
+                                    if (!ProfessionCatalog.canUseEquipment(context, role.characterSn, equipmentDef.profession)) {
+                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} characterSn=${role.characterSn} equipmentProfession=${equipmentDef.profession} reason=profession_restriction")
                                         return@forEach
+                                    }
+                                    if (!EquipmentCatalog.canUseSex(context, role.characterSn, equipmentDef.sex)) {
+                                        ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} characterSn=${role.characterSn} equipmentSex=${equipmentDef.sex} reason=sex_restriction")
+                                        return@forEach
+                                    }
+                                }
+                                val requestedSlot = entry.requestedSlot ?: 0
+                                val slotId = if (isMagicWeapon) {
+                                    311
+                                } else {
+                                    val equipmentDef = def ?: return@forEach
+                                    // Ordinary equipment resolves its configured type through conf_EquipmentPos.
+                                    if (requestedSlot > 0) {
+                                        val mappedType = EquipmentPositionCatalog.equipmentType(context, requestedSlot)
+                                        if (mappedType == null || mappedType != equipmentDef.pos) {
+                                            ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredType=${equipmentDef.pos} requestedSlot=$requestedSlot mappedType=$mappedType reason=slot_type_mismatch")
+                                            return@forEach
+                                        }
+                                        requestedSlot
+                                    } else {
+                                        EquipmentPositionCatalog.clientSlotForType(context, equipmentDef.pos) ?: run {
+                                            ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} configuredType=${equipmentDef.pos} reason=slot_required_or_mapping_missing")
+                                            return@forEach
+                                        }
                                     }
                                 }
                                 val before = database.listEquipment(roleId).firstOrNull { it.slotId == slotId }
@@ -1724,8 +1738,8 @@ class GameTcpProtocolServer(
                                 changed++
                                 ServerLog.add(
                                     context,
-                                    "通用装备穿戴链路核验：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId " +
-                                        "configuredType=${def.pos} useLevel=${def.useLevel} profession=${def.profession} sex=${def.sex} " +
+                                    "${if (isMagicWeapon) "法宝" else "通用装备"}穿戴链路核验：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId " +
+                                        "configuredType=${def?.pos ?: 31} useLevel=${def?.useLevel ?: 0} profession=${def?.profession ?: 0} sex=${def?.sex ?: 0} " +
                                         "roleLevel=${role.level} characterSn=${role.characterSn} basicJob=${ProfessionCatalog.basicJob(context, role.characterSn) ?: -1} " +
                                         "itemChangeOut=1 itemChangeEquipBagIn=1 scItemChangeEquipComm=1 sc37401=1 sc37421=1 stateBits=2 slotSettingType=0"
                                 )
