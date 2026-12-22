@@ -4824,21 +4824,10 @@ class GameTcpProtocolServer(
         roleAttributes(level, roleId).forEach { (key, value) -> bytes(1, attributeEntry(key, value)) }
     }
 
-    /** Source-compatible DAura (fields 1-6 and 8) wrapped by SCAuraBegan.field1. */
-    private fun scAuraBegan(roleId: Long, snapshot: GameDatabase.AuraSnapshot, nowMs: Long): ByteArray {
-        val rule = snapshot.rule
-        val remainingMs = (snapshot.expiresAtMs - nowMs).coerceAtLeast(0L)
-        val aura = Proto.message {
-            int64(1, rule.auraSn.toLong())
-            int32(2, rule.auraSn)
-            int64(3, roleId)
-            int64(4, roleId)
-            int32(5, 1)
-            int64(6, remainingMs)
-            int32(8, 1)
-        }
-        return Proto.message { bytes(1, aura) }
-    }
+    private fun scAuraBegan(roleId: Long, snapshot: GameDatabase.AuraSnapshot, nowMs: Long): ByteArray =
+        AuraProtocolCodec.began(
+            roleId, snapshot.rule.auraSn, (snapshot.expiresAtMs - nowMs).coerceAtLeast(0L)
+        )
 
     private fun sendActiveAuraSnapshot(output: OutputStream, roleId: Long) {
         val nowMs = System.currentTimeMillis()
