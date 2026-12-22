@@ -358,6 +358,9 @@ class GameTcpProtocolServer(
     // Authoritative monster HP/death/respawn/AI state is shared by all sessions in a scene.
     private val sceneMonsterRuntime = SceneMonsterRuntime()
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
+    // Original conf_Item confirms item SNs 310746..310790 unlock title SNs 2000..2044.
+    // This test-only grant targets role 1 and deliberately leaves the current worn title unchanged.
+    private val roleOneTestTitleSns = (2000..2044).toList()
 
     @Synchronized
     fun start() {
@@ -367,6 +370,10 @@ class GameTcpProtocolServer(
         ExchangeMoneyCatalog.load(context)
         ItemRecoveryCatalog.load(context)
         ProtocolReplyMap.load(context)
+        val grantedTitles = database.grantUnlockedTitlesForTesting(1L, roleOneTestTitleSns)
+        if (grantedTitles > 0) {
+            ServerLog.add(context, "测试角色 roleId=1 已解锁原版称号 2000..2044，新增=$grantedTitles；未改变当前穿戴称号")
+        }
         val server = ServerSocket()
         server.reuseAddress = true
         server.bind(java.net.InetSocketAddress("0.0.0.0", port), MAX_CLIENTS)
