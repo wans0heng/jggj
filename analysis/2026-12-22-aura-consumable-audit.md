@@ -127,3 +127,16 @@
 - 当前Android实现按1002/1003结构计算随机攻击区间、固定伤害、固定减伤和万分比倍率。普攻识别依据conf_Magic 101–115。
 - 已在上一轮修正倍率调用方的重复1.0基准。
 - 在提供的源码包中，`Combat.cs`是简化版伤害实现，没有暴击概率判定、暴击伤害乘数执行细节；只看到EProp枚举和属性配置。因此暴击触发仍标记为未实现，不能根据属性名称擅自假设概率/倍率算法。
+
+
+## 装备属性同步链路与CI复核（本轮）
+
+- 已逐一检查 `GameTcpProtocolServer.kt` 的装备穿戴/卸下、装备随机属性初始化、重铸属性保存、登录初始化和主动属性查询路径。
+- 登录完成装备恢复后发送 `SC_QUERY_ATTRIBUTES(61351)` 与 `SC_UPDATE_SCENE_OBJECT_ATTR`；穿戴/卸下、随机属性初始化、重铸保存后也重新发送这两个同步包。
+- `roleAttributes()` 将角色基础属性与 `EquipmentAttributeCatalog.merge()` 合并，再叠加Aura属性；因此攻击下限130、攻击上限140、暴击150、暴击伤害170、固定伤害770等键进入同一属性快照。登录、穿脱、随机属性变更及客户端主动查询共用该快照。
+- `EquipmentAttributeCatalogTest.mergedAttributeSnapshotContainsEquipmentValuesForBothSyncPackets` 覆盖攻击区间、暴击、暴伤、固定伤害合并；原有测试还覆盖原版valueId映射、装备聚合、已确认随机属性和忽略未知键。
+- 旧版源代码包的 `Combat.cs` 只实现了简化攻击扣血，没有暴击触发/暴伤执行。虽然 `EProp.cs` 有 crit=150、critDef=160、critDegree=170、critDegreeDef=180，以及 addedCrit=610、addedCritDef=620、addedCritDegree=630、addedCritDegreeDef=640，但没有相应运行时判定函数或概率公式证据。故暴击仍保持属性映射和同步，不凭猜测加入概率计算。
+- 提交 `787316cde7221fa3340badc85eff97074379ad96` 的完整CI（run `50939509266`）通过：协议回归、web注册回归、完整单元测试、Debug APK构建、APK内完整装备数据检查、测试APK上传全部成功。
+- 同一提交的Android test server validation（run `50939509029`）也已通过：单元测试、Debug APK组装和APK上传均成功。
+- Build Android Test Server App（run `50939509063`）成功。
+- 这些是GitHub Actions自动化测试/构建结果，不代表真机连接游戏服验证。
