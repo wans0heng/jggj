@@ -3258,10 +3258,14 @@ class GameTcpProtocolServer(
                             // Blood-refine probability/count-band semantics and the authoritative
                             // result algorithm are not verified. Fail closed before inventory,
                             // currency, persisted BloodRefineList, or combat attributes are touched.
-                            send(output, SC_MAGIC_WEAPON_BLOOD_REFINE, Proto.message { int32(2, 1) })
+                            val currentItem = magicWeaponItemSnapshotForError(roleId, itemId, bagType)
+                            send(output, SC_MAGIC_WEAPON_BLOOD_REFINE, Proto.message {
+                                if (currentItem != null) bytes(1, currentItem)
+                                int32(2, 1)
+                            })
                             ServerLog.add(
                                 context,
-                                "法宝血炼拒绝且未扣费：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=roll_algorithm_not_verified"
+                                "法宝血炼拒绝且未扣费：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=roll_algorithm_not_verified itemSnapshotIncluded=${currentItem != null}"
                             )
                         }
                         CS_MAGIC_WEAPON_ENCHANT -> {
@@ -3275,8 +3279,12 @@ class GameTcpProtocolServer(
                             // weighting and persistence contract is not yet verified. Reject before
                             // touching inventory or currency; never charge for a marker-only result.
                             val reason = if (rule == null) "unknown_enchant_material" else "skill_roll_not_implemented"
-                            send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message { int32(2, 1) })
-                            ServerLog.add(context, "法宝灌魔拒绝且未扣费：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=$reason")
+                            val currentItem = magicWeaponItemSnapshotForError(roleId, itemId, bagType)
+                            send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message {
+                                if (currentItem != null) bytes(1, currentItem)
+                                int32(2, 1)
+                            })
+                            ServerLog.add(context, "法宝灌魔拒绝且未扣费：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=$reason itemSnapshotIncluded=${currentItem != null}")
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
@@ -5246,6 +5254,30 @@ class GameTcpProtocolServer(
         int32(10, item.pageId)
         int32(11, item.quality)
         if (magicWeaponInfo != null) bytes(19, magicWeaponInfo)
+    }
+
+    /** Return the unchanged current magic-treasure DItem on a rejected operation when
+     * the requested item instance can be located. This keeps the response's item
+     * snapshot populated without mutating inventory or magic-treasure state.
+     */
+    private fun magicWeaponItemSnapshotForError(
+        roleId: Long,
+        itemId: Long,
+        bagType: Int
+    ): ByteArray? = when (bagType) {
+        1 -> database.listInventory(roleId).firstOrNull {
+            it.itemId == itemId && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+        }?.let { item ->
+            val info = dMagicWeaponInfoBytes(roleId, item.itemId, item.itemSn)
+            dItemBytes(item, info)
+        }
+        3 -> database.listEquipment(roleId).firstOrNull {
+            it.itemId == itemId && it.slotId == 311 &&
+                MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+        }?.let { equipped ->
+            dEquipmentItemBytes(roleId, equipped)
+        }
+        else -> null
     }
 
     private fun dEquipmentItemBytes(
