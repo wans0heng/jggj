@@ -5555,7 +5555,7 @@ class GameTcpProtocolServer(
         val titleScaled = TitleAttributeMath.applyPercent(equipped, titleBonuses.percent)
         val titled = EquipmentAttributeCatalog.merge(titleScaled, titleBonuses.fixed)
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
-        return AuraAttributeMath.apply(titled, activeAuras)
+        return AuraAttributeMath.apply(titled, activeAuras, AuraAttributeMath.sourceMappings(context))
     }
 
     private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
