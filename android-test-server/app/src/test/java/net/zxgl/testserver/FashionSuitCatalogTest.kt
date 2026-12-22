@@ -27,6 +27,9 @@ class FashionSuitCatalogTest {
         assertEquals(listOf(11000021, 11000022), FashionSuitCatalog.suitParts(100056))
         assertEquals(listOf(1000361, 1000362), FashionSuitCatalog.suitParts(100060))
         assertEquals(listOf(15100311, 15100312), FashionSuitCatalog.suitParts(510055))
+        assertEquals(emptyList<Int>(), FashionSuitCatalog.suitParts(1100054))
+        assertEquals(emptyList<Int>(), FashionSuitCatalog.suitParts(1100055))
+        assertEquals(emptyList<Int>(), FashionSuitCatalog.suitParts(1100056))
         assertEquals(emptyList<Int>(), FashionSuitCatalog.suitParts(999999))
     }
 
