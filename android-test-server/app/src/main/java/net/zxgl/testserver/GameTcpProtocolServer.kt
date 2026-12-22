@@ -5503,7 +5503,7 @@ class GameTcpProtocolServer(
         if (roleId == null || roleId <= 0L) return emptyMap()
         val equipped = database.listEquipment(roleId)
         val ordinary = EquipmentAttributeCatalog.bonus(
-            context, equipped, database.loadEquipmentRandomAttr(roleId)
+            context, equipped.filterNot { it.slotId == 311 }, database.loadEquipmentRandomAttr(roleId)
         )
         val magicTreasure = MagicWeaponAttributeCatalog.bonus(context, equipped) { itemId ->
             database.magicWeaponEnergyState(roleId, itemId).level
