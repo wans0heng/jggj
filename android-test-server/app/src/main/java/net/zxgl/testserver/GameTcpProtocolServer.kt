@@ -1148,7 +1148,8 @@ class GameTcpProtocolServer(
                                     send(output, 30367, byteArrayOf())
                                     val reason = when {
                                         transferType != MapTransferPolicy.WORLD_MAP_TRANSFER &&
-                                                transferType != MapTransferPolicy.TELEPORTER_TRANSFER -> "不支持的传送类型"
+                                                transferType != MapTransferPolicy.TELEPORTER_TRANSFER &&
+                                                transferType != MapTransferPolicy.PAID_TRANSFER -> "不支持的传送类型"
                                         targetSceneSn == null -> "缺少有效目标场景SN"
                                         else -> "目标场景缺少已验证刷新表或入口配置"
                                     }
