@@ -19,6 +19,17 @@ class FashionSuitCatalogTest {
             FashionSuitCatalog.resolve(510020))
     }
 
+    @Test fun mapsSuitSNToConcreteOriginalExteriorParts() {
+        assertEquals(listOf(1000011, 1000012), FashionSuitCatalog.suitParts(100001))
+        assertEquals(listOf(1000031, 1000032, 1000035), FashionSuitCatalog.suitParts(100003))
+        assertEquals(listOf(1000141, 1000142), FashionSuitCatalog.suitParts(100006))
+        assertEquals(listOf(11000311, 11000312), FashionSuitCatalog.suitParts(100055))
+        assertEquals(listOf(11000021, 11000022), FashionSuitCatalog.suitParts(100056))
+        assertEquals(listOf(1000361, 1000362), FashionSuitCatalog.suitParts(100060))
+        assertEquals(listOf(15100311, 15100312), FashionSuitCatalog.suitParts(510055))
+        assertEquals(emptyList<Int>(), FashionSuitCatalog.suitParts(999999))
+    }
+
     @Test fun acceptsOnlyTheMaterialSelectedByClient() {
         assertEquals(FashionSuitCatalog.Cost(310302, 1), FashionSuitCatalog.selectedCost(100004, 310302))
         assertEquals(FashionSuitCatalog.Cost(203326, 20), FashionSuitCatalog.selectedCost(100004, 203326))
