@@ -9,6 +9,7 @@ package net.zxgl.testserver
 internal object MapTransferPolicy {
     const val WORLD_MAP_TRANSFER = 1
     const val TELEPORTER_TRANSFER = 2
+    const val PAID_TRANSFER = 11
 
     // Verified from the supplied original conf_Scene.tsv isTransfer column.
     // Only scenes whose flag has been checked are allowed; unknown scenes fail closed.
@@ -22,7 +23,7 @@ internal object MapTransferPolicy {
         transferAllowedByScene[currentSceneSn] == true
 
     fun targetSceneSn(transferType: Int, targets: List<Int>): Int? {
-        if (transferType != WORLD_MAP_TRANSFER && transferType != TELEPORTER_TRANSFER) return null
+        if (transferType != WORLD_MAP_TRANSFER && transferType != TELEPORTER_TRANSFER && transferType != PAID_TRANSFER) return null
         return targets.firstOrNull()?.takeIf { it > 0 }
     }
 
