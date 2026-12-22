@@ -370,10 +370,6 @@ class GameTcpProtocolServer(
         ExchangeMoneyCatalog.load(context)
         ItemRecoveryCatalog.load(context)
         ProtocolReplyMap.load(context)
-        val grantedTitles = database.grantUnlockedTitlesForTesting(1L, roleOneTestTitleSns)
-        if (grantedTitles > 0) {
-            ServerLog.add(context, "测试角色 roleId=1 已解锁原版称号 2000..2044，新增=$grantedTitles；未改变当前穿戴称号")
-        }
         val server = ServerSocket()
         server.reuseAddress = true
         server.bind(java.net.InetSocketAddress("0.0.0.0", port), MAX_CLIENTS)
@@ -1327,6 +1323,14 @@ class GameTcpProtocolServer(
                                 // This runs on the actual character-login path, before progress is loaded.
                                 if (role.id == 1L) database.updateRoleLevel(role.id, 145)
                                 activeRoleId = role.id
+                                if (role.id == 1L) {
+                                    val grantedTitles = database.grantUnlockedTitlesForTesting(role.id, roleOneTestTitleSns)
+                                    when {
+                                        grantedTitles > 0 -> ServerLog.add(context, "测试称号发放成功：roleId=1 新增=$grantedTitles titleSns=2000..2044")
+                                        grantedTitles == 0 -> ServerLog.add(context, "测试称号已存在：roleId=1 titleSns=2000..2044")
+                                        else -> ServerLog.add(context, "测试称号发放失败：roleId=1 titleSns=2000..2044，请检查 ZXTitleGrant 数据库异常")
+                                    }
+                                }
                                 bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds)
                                 boundRoleId = role.id
                                 questBootstrapSent = false
