@@ -869,7 +869,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val marker = "role-1-test-fixture-cleanup-v2"
+            val marker = "role-1-test-fixture-cleanup-v3"
             val alreadyCleaned = db.rawQuery(
                 "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
                 arrayOf(marker, roleId.toString())
@@ -915,8 +915,10 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             val removedEquipped = db.delete("role_equipment", "role_id = ?", arrayOf(roleId.toString()))
             db.delete("role_equipment_item_state", "role_id = ?", arrayOf(roleId.toString()))
 
+            // Restore the intended role-1 test level after the earlier cleanup reset it.
+            // This is guarded by the versioned one-time marker and will not overwrite later progression.
             db.update("roles", ContentValues().apply {
-                put("level", 1)
+                put("level", 145)
                 put("xp", 0f)
                 put("updated_at", System.currentTimeMillis())
             }, "role_id = ?", arrayOf(roleId.toString()))
