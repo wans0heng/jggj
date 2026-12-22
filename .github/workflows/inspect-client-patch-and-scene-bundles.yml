@@ -45,7 +45,7 @@ jobs:
           import UnityPy
           apk_path="work/client.apk"
           report=[]
-          needles=[b"ClientPatch",b"BlockSceneTransfer",b"PatchEntry",b"当前场景不可以传送".decode().encode(),b"副本内不能传送".decode().encode()]
+          needles=[b"ClientPatch",b"BlockSceneTransfer",b"PatchEntry","当前场景不可以传送".encode("utf8"),"副本内不能传送".encode("utf8")]
           with zipfile.ZipFile(apk_path) as apk:
               infos=apk.infolist()
               report.append(f"APK entries={len(infos)}")
