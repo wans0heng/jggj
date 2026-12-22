@@ -3,7 +3,7 @@ package net.zxgl.testserver
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * One authoritative monster state per (sceneSn, spawnSn).
+ * One authoritative monster state per (sceneSn, lineNum, spawnSn).
  * View subscriptions belong to TCP sessions; HP/death/respawn/AI do not.
  */
 internal class SceneMonsterRuntime {
@@ -14,7 +14,8 @@ internal class SceneMonsterRuntime {
         const val RESPAWN_AI_WARMUP_MIN_MS = 800L
         const val RESPAWN_AI_WARMUP_MAX_MS = 3_000L
     }
-    internal data class Key(val sceneSn: Int, val spawnSn: Long)
+    internal data class Key(val sceneSn: Int, val lineNum: Int, val spawnSn: Long)
+    private data class SceneLineKey(val sceneSn: Int, val lineNum: Int)
 
     internal data class Snapshot(
         val sceneSn: Int,
@@ -24,7 +25,8 @@ internal class SceneMonsterRuntime {
         val dead: Boolean,
         val respawnAtMs: Long,
         val x: Float,
-        val z: Float
+        val z: Float,
+        val lineNum: Int = 1
     )
 
     internal data class DamageResult(
@@ -41,7 +43,8 @@ internal class SceneMonsterRuntime {
         val homeZ: Float,
         // Production callers pass the original conf_CreatureCommonAttr value-id 11.
         // The default keeps isolated policy tests/source-compatible until they supply config.
-        val maxHp: Float = 60f + maxOf(0, level - 1) * 30f
+        val maxHp: Float = 60f + maxOf(0, level - 1) * 30f,
+        val lineNum: Int = 1
     )
 
     private class Entry(spawn: Spawn) {
@@ -55,19 +58,21 @@ internal class SceneMonsterRuntime {
 
     private val entries = ConcurrentHashMap<Key, Entry>()
     // Scene membership index keeps scene snapshots from scanning entities in other maps.
-    private val spawnIdsByScene = ConcurrentHashMap<Int, MutableSet<Long>>()
+    private val spawnIdsBySceneLine = ConcurrentHashMap<SceneLineKey, MutableSet<Long>>()
     // Index only dead spawn IDs per scene; respawn sweeps avoid scanning every live entity.
-    private val deadSpawnIdsByScene = ConcurrentHashMap<Int, MutableSet<Long>>()
-    private val lastRespawnSweepAtMs = ConcurrentHashMap<Int, Long>()
+    private val deadSpawnIdsBySceneLine = ConcurrentHashMap<SceneLineKey, MutableSet<Long>>()
+    private val lastRespawnSweepAtMs = ConcurrentHashMap<SceneLineKey, Long>()
     private val respawnSweepLock = Any()
 
     /** Only one session worker scans scene respawns during each shared 450ms window. */
-    fun claimRespawnSweep(sceneSn: Int, nowMs: Long, intervalMs: Long = RESPAWN_SWEEP_INTERVAL_MS): Boolean =
+    fun claimRespawnSweep(sceneSn: Int, nowMs: Long, intervalMs: Long = RESPAWN_SWEEP_INTERVAL_MS, lineNum: Int = 1): Boolean =
         synchronized(respawnSweepLock) {
-            val previous = lastRespawnSweepAtMs[sceneSn]
+            require(lineNum > 0) { "line number must be positive" }
+            val scope = SceneLineKey(sceneSn, lineNum)
+            val previous = lastRespawnSweepAtMs[scope]
             if (previous != null && nowMs - previous < intervalMs) false
             else {
-                lastRespawnSweepAtMs[sceneSn] = nowMs
+                lastRespawnSweepAtMs[scope] = nowMs
                 true
             }
         }
@@ -75,31 +80,32 @@ internal class SceneMonsterRuntime {
     fun ensure(spawn: Spawn, nowMs: Long): Snapshot {
         // Reject malformed source stats before creating shared state for every observer.
         require(spawn.maxHp.isFinite() && spawn.maxHp > 0f) { "monster max HP must be a positive finite value" }
-        val key = Key(spawn.sceneSn, spawn.spawnSn)
+        require(spawn.lineNum > 0) { "line number must be positive" }
+        val key = Key(spawn.sceneSn, spawn.lineNum, spawn.spawnSn)
         val entry = entries.computeIfAbsent(key) { Entry(spawn) }
-        spawnIdsByScene.computeIfAbsent(spawn.sceneSn) { ConcurrentHashMap.newKeySet<Long>() }.add(spawn.spawnSn)
+        spawnIdsBySceneLine.computeIfAbsent(SceneLineKey(spawn.sceneSn, spawn.lineNum)) { ConcurrentHashMap.newKeySet<Long>() }.add(spawn.spawnSn)
         return synchronized(entry) {
             check(kotlin.math.abs(entry.maxHp - spawn.maxHp) <= 0.001f) {
-                "conflicting max HP for shared monster ${spawn.sceneSn}/${spawn.spawnSn}"
+                "conflicting max HP for shared monster ${spawn.sceneSn}/${spawn.lineNum}/${spawn.spawnSn}"
             }
             entry.snapshot(spawn)
         }
     }
 
-    fun snapshot(sceneSn: Int, spawnSn: Long): Snapshot? {
-        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
-        return synchronized(entry) { entry.snapshot(sceneSn, spawnSn) }
+    fun snapshot(sceneSn: Int, spawnSn: Long, lineNum: Int = 1): Snapshot? {
+        val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return null
+        return synchronized(entry) { entry.snapshot(sceneSn, lineNum, spawnSn) }
     }
 
     /** Revalidates delayed AI impacts against the authoritative scene entity state. */
-    fun isAlive(sceneSn: Int, spawnSn: Long): Boolean {
-        val entry = entries[Key(sceneSn, spawnSn)] ?: return false
+    fun isAlive(sceneSn: Int, spawnSn: Long, lineNum: Int = 1): Boolean {
+        val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return false
         return synchronized(entry) { !entry.dead && entry.hp > 0f }
     }
 
-    fun damage(sceneSn: Int, spawnSn: Long, amount: Float, nowMs: Long, respawnDelayMs: Long = RESPAWN_DELAY_MS): DamageResult? {
+    fun damage(sceneSn: Int, spawnSn: Long, amount: Float, nowMs: Long, respawnDelayMs: Long = RESPAWN_DELAY_MS, lineNum: Int = 1): DamageResult? {
         if (!amount.isFinite() || amount <= 0f) return null
-        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return null
         return synchronized(entry) {
             if (entry.dead || entry.hp <= 0f) return@synchronized null
             val before = entry.hp
@@ -108,14 +114,14 @@ internal class SceneMonsterRuntime {
             if (killed) {
                 entry.dead = true
                 entry.respawnAtMs = nowMs + respawnDelayMs
-                deadSpawnIdsByScene.computeIfAbsent(sceneSn) { ConcurrentHashMap.newKeySet<Long>() }.add(spawnSn)
+                deadSpawnIdsBySceneLine.computeIfAbsent(SceneLineKey(sceneSn, lineNum)) { ConcurrentHashMap.newKeySet<Long>() }.add(spawnSn)
             }
             DamageResult(before, entry.hp, killed)
         }
     }
 
     /** Returns true exactly once when a dead monster becomes alive again. */
-    fun respawnIfDue(sceneSn: Int, spawnSn: Long, nowMs: Long, observerPresent: Boolean): Snapshot? {
+    fun respawnIfDue(sceneSn: Int, spawnSn: Long, nowMs: Long, observerPresent: Boolean, lineNum: Int = 1): Snapshot? {
         if (!observerPresent) return null
         val entry = entries[Key(sceneSn, spawnSn)] ?: return null
         return synchronized(entry) {
@@ -124,7 +130,7 @@ internal class SceneMonsterRuntime {
             }
             entry.dead = false
             entry.hp = entry.maxHp
-            deadSpawnIdsByScene[sceneSn]?.remove(spawnSn)
+            deadSpawnIdsBySceneLine[SceneLineKey(sceneSn, lineNum)]?.remove(spawnSn)
             entry.respawnAtMs = 0L
             entry.ai.x = entry.ai.homeX
             entry.ai.z = entry.ai.homeZ
@@ -134,7 +140,7 @@ internal class SceneMonsterRuntime {
             entry.ai.nextActionAtMs = nowMs + kotlin.random.Random.Default.nextLong(
                 RESPAWN_AI_WARMUP_MIN_MS, RESPAWN_AI_WARMUP_MAX_MS + 1L
             )
-            entry.snapshot(sceneSn, spawnSn)
+            entry.snapshot(sceneSn, lineNum, spawnSn)
         }
     }
 
@@ -155,9 +161,10 @@ internal class SceneMonsterRuntime {
         playerZ: Float,
         patrolX: Float,
         patrolZ: Float,
-        intervalMs: Long = 450L
+        intervalMs: Long = 450L,
+        lineNum: Int = 1
     ): AiTickResult? {
-        val entry = entries[Key(sceneSn, spawnSn)] ?: return null
+        val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return null
         return synchronized(entry) {
             if (entry.dead || nowMs - entry.lastAiTickAtMs < intervalMs) return@synchronized null
             entry.lastAiTickAtMs = nowMs
@@ -169,8 +176,8 @@ internal class SceneMonsterRuntime {
     }
 
     /** Multiple session workers may poll, but only one may advance a scene monster per interval. */
-    fun claimAiTick(sceneSn: Int, spawnSn: Long, nowMs: Long, intervalMs: Long = 450L): Boolean {
-        val entry = entries[Key(sceneSn, spawnSn)] ?: return false
+    fun claimAiTick(sceneSn: Int, spawnSn: Long, nowMs: Long, intervalMs: Long = 450L, lineNum: Int = 1): Boolean {
+        val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return false
         return synchronized(entry) {
             if (entry.dead || nowMs - entry.lastAiTickAtMs < intervalMs) false
             else { entry.lastAiTickAtMs = nowMs; true }
@@ -178,23 +185,23 @@ internal class SceneMonsterRuntime {
     }
 
     /** Snapshot only indexed dead entities; live scene spawns are never scanned by respawn workers. */
-    fun deadSnapshots(sceneSn: Int): List<Snapshot> =
-        deadSpawnIdsByScene[sceneSn].orEmpty().mapNotNull { spawnSn ->
-            val entry = entries[Key(sceneSn, spawnSn)] ?: return@mapNotNull null
+    fun deadSnapshots(sceneSn: Int, lineNum: Int = 1): List<Snapshot> =
+        deadSpawnIdsBySceneLine[SceneLineKey(sceneSn, lineNum)].orEmpty().mapNotNull { spawnSn ->
+            val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return@mapNotNull null
             synchronized(entry) {
-                if (entry.dead) entry.snapshot(sceneSn, spawnSn) else null
+                if (entry.dead) entry.snapshot(sceneSn, lineNum, spawnSn) else null
             }
         }
 
-    fun snapshots(sceneSn: Int): List<Snapshot> = spawnIdsByScene[sceneSn].orEmpty()
+    fun snapshots(sceneSn: Int, lineNum: Int = 1): List<Snapshot> = spawnIdsBySceneLine[SceneLineKey(sceneSn, lineNum)].orEmpty()
         .mapNotNull { spawnSn ->
-            val entry = entries[Key(sceneSn, spawnSn)] ?: return@mapNotNull null
-            synchronized(entry) { entry.snapshot(sceneSn, spawnSn) }
+            val entry = entries[Key(sceneSn, lineNum, spawnSn)] ?: return@mapNotNull null
+            synchronized(entry) { entry.snapshot(sceneSn, lineNum, spawnSn) }
         }
 
     private fun Entry.snapshot(spawn: Spawn) =
-        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z)
+        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z, spawn.lineNum)
 
-    private fun Entry.snapshot(sceneSn: Int, spawnSn: Long) =
-        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z)
+    private fun Entry.snapshot(sceneSn: Int, lineNum: Int, spawnSn: Long) =
+        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z, lineNum)
 }
