@@ -70,7 +70,6 @@ class ItemRecoveryCatalogTest {
         }
     }
 
-
     @Test fun validatesTheCompleteFunctionalItemCatalogSize() {
         val source = buildString {
             append(listOf("sn", "overlap", "recover_key", "recover_value", "quality", "hp_heal").joinToString("\t"))
@@ -95,7 +94,6 @@ class ItemRecoveryCatalogTest {
         } catch (_: IllegalArgumentException) {
         }
     }
-
 
     @Test fun rejectsIncompleteFullSourceItemCatalog() {
         val source = "# sn\\tname\\toverlap\\trecover_key\\trecover_value\\ttype\\tquality\\thp_heal\\tdirect_use\\n" +
@@ -126,7 +124,6 @@ class ItemRecoveryCatalogTest {
         )
         assertEquals(mapOf(203480 to 3, 203481 to 5), ItemRecoveryCatalog.qualityValues(rows))
     }
-
 
     @Test fun sourceFullRestoreItemsAreMappedToCorrectVitalType() {
         val context = RuntimeEnvironment.getApplication()
@@ -166,7 +163,7 @@ class ItemRecoveryCatalogTest {
         assertEquals(0, ItemEffectCatalog.unlockTitle(context, 310602))
     }
 
-    @Test fun sourceAuraRecoveryValuesCoverAllTwelveHpAndTwelveMpPotions() {
+    @Test fun sourceAuraRecoveryValuesUseExecutableEffectParameters() {
         val context = RuntimeEnvironment.getApplication()
         val hp = ItemEffectCatalog.timedRecovery(context, 203479)
         assertEquals("hp", hp?.resource)
@@ -174,6 +171,13 @@ class ItemRecoveryCatalogTest {
         assertEquals(20, hp?.tick)
         assertEquals(2_000L, hp?.intervalMs)
         assertEquals(6_000L, hp?.durationMs)
+
+        val hpMiddle1 = ItemEffectCatalog.timedRecovery(context, 203485)
+        assertEquals(800, hpMiddle1?.instant)
+        assertEquals(226, hpMiddle1?.tick)
+        val hpMiddle2 = ItemEffectCatalog.timedRecovery(context, 203486)
+        assertEquals(1_100, hpMiddle2?.instant)
+        assertEquals(336, hpMiddle2?.tick)
 
         val hpTop = ItemEffectCatalog.timedRecovery(context, 203490)
         assertEquals(2_100, hpTop?.instant)
