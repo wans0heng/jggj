@@ -154,6 +154,25 @@ The random-affix tier generation/commit lifecycle must additionally retain the
 client's position/quality/level selection and the pending-vs-confirmed distinction.
 CI/unit tests do not substitute for the client runtime comparison.
 
+
+Further client runtime evidence for percentage display:
+- `GOEGame.Item.AttrItem.SetSpecialAttr2Data` reads the live hero property using
+  `ConfAttribute.percentId` and displays `property * 100` with one decimal place.
+  Therefore the client-visible percent property is a ratio (e.g. 0.02 displays 2.0%),
+  not a flat EProp bonus.
+- Existing server title/Aura calculations use raw source percent values divided by
+  10,000. This is consistent with the client's display convention for a source
+  value of 200 (0.02 -> 2.0%).
+- Random-affix source values in `AttributeValue1..5` are tier amounts and the
+  random ledger stores the selected amount. The percent keys must be converted using
+  the same source scale and applied to their base property; they must not be added
+  directly to the percent property as whole integers or to the fixed property as
+  flat values.
+- Still to verify before enabling them: the original client/server's exact aggregation
+  order when multiple equipment, title, and Aura percentage modifiers coexist.
+  Keep random percent affixes excluded from effective combat stats until that order
+  is proven, then add tests for the combined calculation and live refresh.
+
 ### Blood refine source facts verified (original client SQLite / decompiled client)
 
 - Request CSBloodRefine is message 39205: field 1 itemId (int64), field 2 bagType enum, field 3 costItemSn (int32). The client selects BAG_TYPE or EQUIPMENT_TYPE based on whether the treasure is worn.
