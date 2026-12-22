@@ -80,6 +80,13 @@ jobs:
               sys.exit("Expected ARM64 IL2CPP library missing")
           digest=h.hexdigest()
           pathlib.Path("preflight/apk-sha256.txt").write_text(digest+"  client.apk\n")
+          pathlib.Path("preflight/source-asset.txt").write_text(
+              "asset=ZZ-Perf227-Dual-test-1.zip\n"
+              "asset_id=885431640\n"
+              "apk_entry="+chosen.filename+"\n"
+              "apk_size_bytes="+str(chosen.file_size)+"\n"
+              "apk_sha256="+digest+"\n"
+          )
           print("APK entry:",chosen.filename,"size:",chosen.file_size,"SHA256:",digest)
           with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("apk_sha256="+digest+"\n")
           PY
@@ -100,10 +107,16 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               f.write("resource_version="+str(d["version"])+"\n")
           PY
+      - name: Remove duplicated multi-gigabyte inputs before publishing snapshot
+        if: always()
+        run: |
+          rm -f preflight/source.zip preflight/client.apk
       - name: Publish preflight snapshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: client-analysis-preflight-snapshot
-          path: preflight/*
+          path: |
+            preflight/*.txt
+            preflight/live-version.json
           retention-days: 14
