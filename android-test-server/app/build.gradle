@@ -107,8 +107,8 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 110
-        versionName '0.5.58'
+        versionCode 111
+        versionName '0.5.59'
         // Includes persisted fashion snapshots, scene synchronization, and suit wear-toggle compatibility.
     }
 }
