@@ -3909,6 +3909,54 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         )
     }
 
+    /** Read the nine persisted blood-refine values in original conf_MagicTreasure.baseAttrId order. */
+    fun magicWeaponBloodRefine(roleId: Long, itemId: Long): List<Float> {
+        if (roleId <= 0L || itemId <= 0L) return List(9) { 0f }
+        val raw = loadRoleData(roleId, "magic_weapon_blood_refine")
+        val item = runCatching {
+            JSONObject(raw.orEmpty()).optJSONObject("Items")?.optJSONObject(itemId.toString())
+        }.getOrNull() ?: return List(9) { 0f }
+        val values = item.optJSONArray("BloodRefine") ?: return List(9) { 0f }
+        if (values.length() != 9) return List(9) { 0f }
+        return (0 until 9).map { index -> values.optDouble(index, Double.NaN).toFloat() }
+            .takeIf { it.all { value -> value.isFinite() && value >= 0f } } ?: List(9) { 0f }
+    }
+
+    /** Persist a source-ordered blood-refine snapshot only for an owned magic treasure item. */
+    internal fun saveMagicWeaponBloodRefine(roleId: Long, itemId: Long, itemSn: Int, values: List<Float>): Boolean {
+        if (roleId <= 0L || itemId <= 0L || !MagicWeaponEnergyCatalog.isMagicWeapon(itemSn) ||
+            values.size != 9 || values.any { !it.isFinite() || it < 0f }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val owned = db.rawQuery(
+                "SELECT item_sn FROM role_inventory WHERE role_id=? AND item_id=? AND bag_type=1 " +
+                    "UNION ALL SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? AND slot_id=311 LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
+            ).use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == itemSn }
+            if (!owned) return false
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id=? AND data_key='magic_weapon_blood_refine' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val item = items.optJSONObject(itemId.toString()) ?: JSONObject()
+            val array = JSONArray()
+            values.forEach { array.put(it.toDouble()) }
+            item.put("BloodRefine", array)
+            items.put(itemId.toString(), item)
+            root.put("Items", items)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "magic_weapon_blood_refine")
+                put("value", root.toString()); put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE).takeIf { it != -1L } ?: return false
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) { return false }
+        finally { db.endTransaction() }
+    }
+
     data class MagicWeaponExpUseResult(
         val weapon: InventoryItem, val consumed: List<InventoryChange>,
         val levelAfter: Int, val expAfter: Long
