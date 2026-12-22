@@ -85,13 +85,16 @@ class GameDatabaseInventoryGrantTest {
 
         database.ensureStarterInventory(role)
         assertEquals(1, itemCount(role, 70013111))
-        for (itemSn in 203826..203832) assertEquals("blood-refine material $itemSn", 10, itemCount(role, itemSn))
+        assertEquals("first attachment in equipment position 32", 1, itemCount(role, 20013211))
+        assertEquals("second attachment in equipment position 33", 1, itemCount(role, 20013311))
         for (itemSn in 203680..203685) assertEquals("enchant material $itemSn", 10, itemCount(role, itemSn))
+        for (itemSn in 203826..203832) assertEquals("blood-refine material is not an attachment", 0, itemCount(role, itemSn))
         assertTrue("the test treasure remains in the bag, not auto-equipped", database.listEquipment(role).isEmpty())
 
         database.ensureStarterInventory(role)
         assertEquals(1, itemCount(role, 70013111))
-        for (itemSn in 203826..203832) assertEquals(10, itemCount(role, itemSn))
+        assertEquals(1, itemCount(role, 20013211))
+        assertEquals(1, itemCount(role, 20013311))
         for (itemSn in 203680..203685) assertEquals(10, itemCount(role, itemSn))
     }
 
@@ -105,7 +108,7 @@ class GameDatabaseInventoryGrantTest {
         database.ensureStarterInventory(roleTwo)
         assertEquals(1, itemCount(roleOne, 70013111))
         assertEquals(0, itemCount(roleTwo, 70013111))
-        for (itemSn in (203826..203832) + (203680..203685)) {
+        for (itemSn in listOf(20013211, 20013311) + (203680..203685).toList()) {
             assertEquals("role two must not receive $itemSn", 0, itemCount(roleTwo, itemSn))
         }
     }
