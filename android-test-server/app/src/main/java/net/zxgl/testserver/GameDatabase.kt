@@ -3750,6 +3750,20 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             testCurrenciesByType.forEach { (currencyType, amount) ->
                 setCurrency(roleId, currencyType, amount)
             }
+
+            // One-time world-map pathfinding test grant. The original conf_Item
+            // defines item 203310 with overlapNum=999; the grant ledger prevents
+            // duplicate grants on subsequent logins.
+            addInventoryItems(
+                roleId = roleId,
+                itemSn = 203310,
+                count = 500,
+                quality = 0,
+                overlap = 999,
+                bagType = 1,
+                pageId = 0,
+                grantKey = "role-1-world-map-teleport-talisman-203310-v1"
+            )
         }
 
         val inventoryEmpty = listInventory(roleId).isEmpty()
