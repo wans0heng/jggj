@@ -339,7 +339,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
 
-    data class AuraItemUseResult(
+    internal data class AuraItemUseResult(
         val consumed: InventoryChange,
         val activated: AuraConsumableCatalog.Rule,
         val replacedAuraSns: List<Int>,
