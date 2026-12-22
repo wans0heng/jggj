@@ -262,3 +262,29 @@ magic treasure level growth as fully matched until the client formula is traced
 and tests compare multiple nontrivial levels against it. Blood-refine values also
 remain zero/fail-closed until a valid 39205 success algorithm and persisted DItem
 response are implemented.
+
+
+### Magic treasure EXP update lifecycle (2026-12-23)
+
+The current 39201 success path has the following verified server behavior:
+- It consumes all owned bag-type-1 stacks of 203659 / 203660 in the same
+  transaction that updates the target item's Level and Exp ledger.
+- The success response 39202 embeds the refreshed DItem with field19
+  DMagicWeaponInfo; that detail snapshot includes fields 1=Level, 2=Exp,
+  3=Energy, 6=base attributes, 7=level growth, 8=blood refine, 9=ExSkillList,
+  10=JobSkillList, 11=QiGuangSn, 12=owner role ID.
+- When the requested target is equipped (bagType=3), the handler additionally
+  sends 61351 and 60013 refreshed attributes and clamps current HP/MP to the
+  newly calculated maxima. When it is in the bag (bagType=1), combat attributes
+  are not refreshed, as expected for a non-equipped item.
+- The handler currently emits individual 30001 item-change deletion snapshots
+  for consumed materials before 39202.
+
+**Remaining protocol/lifecycle gap:** this handler's equipped-item branch sends
+the attribute refresh to the acting socket; this audit has not established that
+the changed attribute snapshot is broadcast to nearby peers. Also, level-growth
+values in DMagicWeaponInfo field7 still originate from the level=1 config row
+and are multiplied by the current level in the combat projection. The packet
+and server calculations are therefore internally aligned to the same current
+formula, but that formula is not yet proven equal to the original client's
+per-level formula. Neither issue should be marked client-parity complete.
