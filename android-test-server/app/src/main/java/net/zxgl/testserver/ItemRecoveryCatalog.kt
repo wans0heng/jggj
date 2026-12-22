@@ -10,6 +10,7 @@ internal data class ItemRecoveryConfig(
     val recoverValue: Long,
     val quality: Int,
     val hpHeal: Int = 0,
+    val mpHeal: Int = 0,
     val name: String = "",
     val itemType: Int = 0,
     val directUse: Int = 0
@@ -39,8 +40,14 @@ object ItemRecoveryCatalog {
                         val sn = cursor.getInt(snCol)
                         require(sn > 0 && !parsed.containsKey(sn)) { "Invalid or duplicate original item SN $sn" }
                         val effect = decodeStringArray(cursor.getBlob(effectCol))
-                        val hpHeal = effect.firstOrNull { it.startsWith("*do_hp_increase,") }
-                            ?.substringAfter(',')?.toIntOrNull() ?: 0
+                        // Original SQLite stores useEffect as separate array entries:
+                        // ["*do_hp_increase", "427"], not one comma-joined string.
+                        fun effectAmount(name: String): Int {
+                            val index = effect.indexOf(name)
+                            return effect.getOrNull(index + 1)?.toIntOrNull()?.takeIf { it > 0 } ?: 0
+                        }
+                        val hpHeal = effectAmount("*do_hp_increase")
+                        val mpHeal = effectAmount("*do_mp_increase")
                         val recover = decodeIntArray(cursor.getBlob(recoverCol))
                         val name = decodeStringArray(cursor.getBlob(nameCol)).firstOrNull().orEmpty()
                         parsed[sn] = ItemRecoveryConfig(
@@ -49,6 +56,7 @@ object ItemRecoveryCatalog {
                             recoverValue = recover.getOrNull(1)?.toLong() ?: 0L,
                             quality = cursor.getInt(qualityCol),
                             hpHeal = hpHeal,
+                            mpHeal = mpHeal,
                             name = name,
                             itemType = cursor.getInt(typeCol),
                             directUse = cursor.getInt(directCol)
@@ -73,6 +81,8 @@ object ItemRecoveryCatalog {
     }.toMap()
 
     fun hpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.hpHeal ?: 0
+
+    fun mpHeal(context: Context, itemSn: Int): Int = loadConfigs(context)[itemSn]?.mpHeal ?: 0
 
     fun qualityValues(context: Context): Map<Int, Int> =
         loadConfigs(context).mapNotNull { (sn, row) -> if (row.quality > 0) sn to row.quality else null }.toMap()
