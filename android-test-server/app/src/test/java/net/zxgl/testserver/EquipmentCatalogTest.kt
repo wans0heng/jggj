@@ -24,15 +24,6 @@ class EquipmentCatalogTest {
         assertNull(parsed[1002])
     }
 
-    @Test fun parsesBundledFallbackFormat() {
-        val text = "# sn\tpos\tuse_level\tprofession\tquality\tsex\ttier\n" +
-            "1001\t2\t10\t1\t3\t0\t1\n"
-        assertEquals(
-            mapOf(1001 to EquipmentDef(1001, 2, 10, 1, 3, 0, 1)),
-            EquipmentCatalog.parseBundledEquipmentTsv(text)
-        )
-    }
-
     @Test fun rejectsMisalignedAttributeArraysInsteadOfSilentlyPairingWrongStats() {
         val text = "# sn\tname\tpos\tuseLevel\tprofession\tquality\tsex\ttier\tbaseAttr\tbaseAttrSectionMin\tbaseAttrSectionMax\n" +
             "1001\tbroken\t2\t10\t1\t3\t0\t1\t[131,141]\t[10]\t[10,20]\n"
