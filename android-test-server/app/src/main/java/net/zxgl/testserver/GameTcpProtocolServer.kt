@@ -1676,7 +1676,7 @@ class GameTcpProtocolServer(
                                     equippedNow.firstOrNull { it.itemId == id }?.slotId
                                 }
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
-                                send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId))
+                                send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, touched))
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(currentLevel, roleId)
@@ -1724,7 +1724,7 @@ class GameTcpProtocolServer(
                                         }
                                     }
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
-                                    send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId))
+                                    send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
                                         maxMp = roleMaxMp(currentLevel, roleId)
@@ -4933,8 +4933,10 @@ class GameTcpProtocolServer(
     }
 
     /** SCEquipComm(37421) wraps the same DEquipCommon payload used by 37401. */
-    private fun scEquipmentLoginSnapshot(roleId: Long): ByteArray =
-        Proto.message { bytes(1, scEquipmentCommon(roleId, emptyList())) }
+    private fun scEquipmentLoginSnapshot(
+        roleId: Long,
+        touchedSlots: Collection<Int> = emptyList()
+    ): ByteArray = Proto.message { bytes(1, scEquipmentCommon(roleId, touchedSlots)) }
 
     /** SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT (37401). */
     private fun scEquipmentSnapshot(roleId: Long, touchedSlots: Collection<Int>): ByteArray =
