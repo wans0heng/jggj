@@ -30,6 +30,12 @@ class EquipmentPutOnRequestTest {
         assertNull(EquipmentPutOnRequest.parse(listOf(101L), listOf(3, 7)))
     }
 
+    @Test fun rejectsInvalidOrDuplicateRequestedSlots() {
+        assertNull(EquipmentPutOnRequest.parse(listOf(101L), listOf(0)))
+        assertNull(EquipmentPutOnRequest.parse(listOf(101L), listOf(-1)))
+        assertNull(EquipmentPutOnRequest.parse(listOf(101L, 202L), listOf(3, 3)))
+    }
+
     @Test fun rejectsInvalidDuplicateOrOversizedItemLists() {
         assertNull(EquipmentPutOnRequest.parse(emptyList(), emptyList()))
         assertNull(EquipmentPutOnRequest.parse(listOf(0L), emptyList()))
