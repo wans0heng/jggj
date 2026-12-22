@@ -43,8 +43,8 @@ class MagicWeaponEnergyCatalogTest {
             445, 470, 495, 520, 545, 570, 595, 620, 645, 670,
             700, 730, 760, 790, 820, 850, 880, 910, 940, 970, 970
         )
-        val text = "level\\tmaxEnergy\\n" + rows.mapIndexed { index, energy ->
-            "${index + 1}\\t$energy\\n"
+        val text = "level\tmaxEnergy\n" + rows.mapIndexed { index, energy ->
+            "${index + 1}\t$energy\n"
         }.joinToString("")
         val parsed = MagicWeaponEnergyCatalog.parseLevels(text)
         assertEquals(31, parsed.size)
@@ -53,7 +53,7 @@ class MagicWeaponEnergyCatalogTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun duplicateMagicWeaponLevelRowsAreRejected() {
-        MagicWeaponEnergyCatalog.parseLevels("level\\tmaxEnergy\\n1\\t240\\n1\\t240\\n")
+        MagicWeaponEnergyCatalog.parseLevels("level\tmaxEnergy\n1\t240\n1\t240\n")
     }
 
     @Test(expected = IllegalArgumentException::class)
