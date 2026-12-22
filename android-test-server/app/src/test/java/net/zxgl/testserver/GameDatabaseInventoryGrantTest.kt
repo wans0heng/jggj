@@ -112,7 +112,7 @@ class GameDatabaseInventoryGrantTest {
         val first = database.consumeInventoryItemAndActivateAura(role, lowItem.first().item.itemId, low, 2_000_000L)
         assertNotNull(first)
         assertEquals(1, itemCount(role, 203794))
-        assertNull(database.consumeInventoryItemAndActivateAura(role, highItem!!.item.itemId, high, 2_001_000L))
+        assertNull(database.consumeInventoryItemAndActivateAura(role, highItem!!.first().item.itemId, high, 2_001_000L))
         assertEquals(1, itemCount(role, 203794))
         assertEquals(0, itemCount(role, 203657))
         assertEquals(listOf(344), database.getActiveAuras(role, 2_003_000L).map { it.auraSn })
