@@ -45,6 +45,46 @@ class ItemRecoveryCatalogTest {
         assertEquals(15, mpAura?.tickAmount)
         assertEquals(0, ItemRecoveryCatalog.mpHeal(context, 203479))
     }
+    @Test fun allTwentyFourOriginalHpAndMpConsumablesResolveToAuraNotNumericIds() {
+        val context = RuntimeEnvironment.getApplication()
+        val hp = listOf(
+            60 to 20, 140 to 46, 240 to 80, 300 to 100,
+            380 to 126, 530 to 176, 800 to 226, 1100 to 336,
+            1350 to 450, 1750 to 583, 2100 to 700, 2100 to 700
+        )
+        val mp = listOf(
+            45 to 15, 80 to 27, 132 to 44, 159 to 53,
+            194 to 65, 260 to 87, 343 to 114, 423 to 141,
+            516 to 172, 607 to 202, 667 to 222, 667 to 222
+        )
+        hp.forEachIndexed { index, amounts ->
+            val itemSn = 203479 + index
+            val aura = ItemRecoveryCatalog.recoveryAura(context, itemSn)
+            assertNotNull("Missing HP recovery Aura for item $itemSn", aura)
+            assertEquals(427 + index, aura?.auraSn)
+            assertEquals(6_000L, aura?.durationMs)
+            assertEquals(amounts.first, aura?.immediateAmount)
+            assertEquals(amounts.second, aura?.tickAmount)
+            assertEquals(2_000, aura?.tickIntervalMs)
+            assertTrue(aura?.isHp == true)
+            assertEquals(amounts.first, ItemRecoveryCatalog.hpHeal(context, itemSn))
+            assertEquals(0, ItemRecoveryCatalog.mpHeal(context, itemSn))
+        }
+        mp.forEachIndexed { index, amounts ->
+            val itemSn = 203491 + index
+            val aura = ItemRecoveryCatalog.recoveryAura(context, itemSn)
+            assertNotNull("Missing MP recovery Aura for item $itemSn", aura)
+            assertEquals(439 + index, aura?.auraSn)
+            assertEquals(6_000L, aura?.durationMs)
+            assertEquals(amounts.first, aura?.immediateAmount)
+            assertEquals(amounts.second, aura?.tickAmount)
+            assertEquals(2_000, aura?.tickIntervalMs)
+            assertTrue(aura?.isHp == false)
+            assertEquals(amounts.first, ItemRecoveryCatalog.mpHeal(context, itemSn))
+            assertEquals(0, ItemRecoveryCatalog.hpHeal(context, itemSn))
+        }
+    }
+
     @Test fun originalItemDirectUseFlagIsPreserved() {
         val context = RuntimeEnvironment.getApplication()
         val item = OriginalClientConfigCatalog.item(context, 203310)
