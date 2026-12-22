@@ -1914,30 +1914,47 @@ class GameTcpProtocolServer(
                             val state=runCatching { JSONObject(database.loadRoleData(roleId,"fashion_state") ?: "{}") }.getOrDefault(JSONObject())
                             val active=state.optJSONArray("ActiveFashionSuit") ?: JSONArray()
                             val activeSns=(0 until active.length()).map { active.optInt(it) }.filter { it>0 }.distinct().sorted()
+                            val activeData=state.optJSONArray("ActiveFashionData") ?: JSONArray()
+                            val activeDataSns=(0 until activeData.length()).map { activeData.optInt(it) }.filter { it>0 }.distinct().sorted()
                             val info=Proto.message { activeSns.forEach { int32(5,it) } }
                             send(output,35502,Proto.message {
                                 bytes(1,info)
                                 activeSns.forEach { suitSn -> FashionSuitCatalog.suitParts(suitSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) } }
+                                activeDataSns.forEach { itemSn -> FashionDataCatalog.partSn(itemSn)?.let { partSn -> bytes(2,scActivatedFashion(partSn)) } }
                                 bool(4,true)
                             })
-                            ServerLog.add(context,"查询时装信息：roleId=$roleId active=${activeSns.size}")
+                            ServerLog.add(context,"查询时装信息：roleId=$roleId suits=${activeSns.size} single=${activeDataSns.size}")
                         }
                         35524 -> {
                             val roleId=activeRoleId ?: throw IllegalStateException("激活时装前尚未登录角色")
                             val fashionSn=(Proto.readVarintField(payload,1) ?: 0L).toInt()
                             val activeItemSn=(Proto.readVarintField(payload,3) ?: 0L).toInt()
-                            val cost=FashionSuitCatalog.selectedCost(fashionSn,activeItemSn)
-                            val result=if(cost!=null) database.activateFashion(roleId,fashionSn,cost) else null
-                            if(result!=null) {
-                                result.inventoryChanges.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
-                                val info=Proto.message { result.activeFashionSuits.forEach { int32(5,it) } }
+                            val singleEntry=FashionDataCatalog.entry(fashionSn)
+                            val singleCost=singleEntry?.cost?.takeIf { it.itemSn==activeItemSn }
+                            val singleResult=if(singleCost!=null) database.activateFashionData(roleId,fashionSn,singleCost) else null
+                            val suitCost=if(singleEntry==null) FashionSuitCatalog.selectedCost(fashionSn,activeItemSn) else null
+                            val suitResult=if(suitCost!=null) database.activateFashion(roleId,fashionSn,suitCost) else null
+                            val success=singleResult!=null || suitResult!=null
+                            if(singleResult!=null) {
+                                singleResult.inventoryChanges.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                                val state=runCatching { JSONObject(database.loadRoleData(roleId,"fashion_state") ?: "{}") }.getOrDefault(JSONObject())
+                                val suits=state.optJSONArray("ActiveFashionSuit") ?: JSONArray()
+                                val info=Proto.message { for(i in 0 until suits.length()) { val sn=suits.optInt(i); if(sn>0) int32(5,sn) } }
+                                send(output,35503,Proto.message {
+                                    bytes(1,info)
+                                    bytes(2,scActivatedFashion(singleEntry!!.partSn))
+                                    int32(4,1)
+                                })
+                            } else if(suitResult!=null) {
+                                suitResult.inventoryChanges.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                                val info=Proto.message { suitResult.activeFashionSuits.forEach { int32(5,it) } }
                                 send(output,35503,Proto.message {
                                     bytes(1,info)
                                     FashionSuitCatalog.suitParts(fashionSn).forEach { partSn -> bytes(2,scActivatedFashion(partSn)) }
                                     int32(4,1)
                                 })
                             }
-                            ServerLog.add(context,"激活时装：roleId=$roleId fashion=$fashionSn material=$activeItemSn success=${result!=null}")
+                            ServerLog.add(context,"激活时装：roleId=$roleId fashion=$fashionSn material=$activeItemSn kind=${if(singleEntry!=null) "single" else "suit"} success=$success")
                         }
                         35520 -> {
                             val roleId=activeRoleId ?: throw IllegalStateException("时装宝石镶嵌前尚未登录角色")
