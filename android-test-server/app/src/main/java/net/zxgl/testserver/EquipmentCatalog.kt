@@ -132,32 +132,5 @@ internal object EquipmentCatalog {
         return result
     }
 
-    internal fun parseBundledEquipmentTsv(text: String): Map<Int, EquipmentDef> {
-        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
-        if (lines.isEmpty()) return emptyMap()
-        val header = lines.first().removePrefix("#").split('\t').map { it.trim() }
-        fun column(name: String) = header.indexOf(name).also { require(it >= 0) { "Missing bundled equipment column: $name" } }
-        fun optionalColumn(name: String) = header.indexOf(name)
-        val indexes = listOf("sn", "pos", "use_level", "profession", "quality", "sex", "tier").map(::column)
-        val result = linkedMapOf<Int, EquipmentDef>()
-        lines.drop(1).forEachIndexed { index, line ->
-            val fields = line.split('\t')
-            val values = indexes.map { at ->
-                fields.getOrNull(at)?.trim()?.toIntOrNull()
-                    ?: error("Invalid bundled equipment value at row ${index + 2}")
-            }
-            if (values[0] > 0 && values[1] > 0) {
-                require(values[0] !in result) { "Duplicate bundled equipment SN ${values[0]} at row ${index + 2}" }
-                val (keys, mins, maxs) = parseAttributeArrays(
-                    fields, optionalColumn("base_attr"), optionalColumn("base_attr_min"),
-                    optionalColumn("base_attr_max"), "bundled row ${index + 2}"
-                )
-                result[values[0]] = EquipmentDef(
-                    values[0], values[1], values[2], values[3], values[4], values[5], values[6],
-                    keys, mins, maxs
-                )
-            }
-        }
-        return result
-    }
+
 }
