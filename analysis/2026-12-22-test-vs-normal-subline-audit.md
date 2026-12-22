@@ -91,3 +91,12 @@ Further inspection of the supplied original protocol/source archive identified t
 Kotlin now distinguishes `CSTransfer` type 4 from world-map type 1. It accepts a request for line 1 and responds with `SCRoleEnterScene` 60001 using `changeType=10` without resetting scene state. It explicitly rejects line numbers other than 1 because no additional line runtime is currently isolated. Unit coverage was added for parsing the type-4 target and enforcing the single actually-running line.
 
 This is a protocol-level single-line acknowledgement, **not multi-line isolation**. Multiple lines remain blocked on adding line identity to online peers, monster state, drops, broadcasts, and persistence. Dungeon instance IDs remain a separate pending implementation. No test line, task-system change, item-system change, or `main` branch change was made.
+
+
+## Correction: type-4 CSTransfer target layout is not established
+
+A second review of the supplied archive found that `TransferType.SWITCH_LINE_TRANSFER=4` and `EChangeSceneType.SWITCH_LINE=10` are valid enum values. However, `CSTransfer` only defines field 1 as the transfer type and field 2 as a repeated integer list; the archive does not include the Unity `TransferMod` caller that would establish the exact field-2 contents for a selected line. The supplied `ZxGame/Scene.cs` handler currently reads the first target integer as a scene SN and does not implement a distinct line-switch branch.
+
+`DSwitchSceneParam` has `sceneSn` field 1, `sceneId` field 2, `lineNum` field 3, and `switchType` field 4, but it is nested in `CSHostingServerTransfer` message 60058. This is not proof that ordinary client line selection sends 60058.
+
+Accordingly, the previous implementation that treated `CSTransfer` type 4 `TargetList[0]` as a line number and returned a synthetic successful 60001 has been removed. Type 4 is no longer acknowledged as a successful line switch until the actual client request layout is established. This correction avoids falsely claiming that line switching works. The 60043/60044 and 60099/60100 single-line listing/load response remains, while true multi-line runtime isolation is still pending.
