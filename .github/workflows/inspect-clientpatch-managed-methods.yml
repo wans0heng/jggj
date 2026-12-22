@@ -114,6 +114,7 @@ jobs:
                       report.append(f"USER_STRING {off:#x} {safe(item)}")
                   except Exception as e:
                       report.append(f"USER_STRING {off:#x} ERROR {type(e).__name__}: {e}")
+              wanted=("PatchEntry","DungeonTravelGuard","PatchExtension")
               methods=[]
               for td in pe.net.mdtables.TypeDef:
                   ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
