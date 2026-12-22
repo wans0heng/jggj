@@ -1,0 +1,115 @@
+name: Inspect Original ClientPatch Managed Methods
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-clientpatch-managed-methods.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download original APK and extract exact ClientPatch TextAsset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, UnityPy, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apkinfo=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apkinfo) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              raw=apk.read("assets/patch_lib.bundle")
+          open("work/patch_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/patch_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              asset=obj.read()
+              name=getattr(asset,"m_Name","") or ""
+              if name=="ClientPatch":
+                  blob=getattr(asset,"m_Script",b"")
+                  if isinstance(blob,str): blob=blob.encode()
+                  open("work/ClientPatch.dll","wb").write(blob)
+                  found.append((obj.path_id,len(blob),hashlib.sha256(blob).hexdigest()))
+          if not found: raise SystemExit("ClientPatch TextAsset not found in assets/patch_lib.bundle")
+          print("ClientPatch candidates:",found)
+          PY
+      - name: Parse managed metadata and dump relevant method IL
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check dnfile dncil
+          python3 - <<'PY'
+          import os,struct,traceback
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          src="work/ClientPatch.dll"
+          raw=bytearray(open(src,"rb").read())
+          report=[]
+          pe_offsets=[]
+          pos=0
+          while True:
+              i=raw.find(b"PE\\0\\0",pos)
+              if i<0: break
+              pe_offsets.append(i); pos=i+1
+          report.append(f"ASSEMBLY bytes={len(raw)} sha256={__import__('hashlib').sha256(raw).hexdigest()} PE_SIGNATURE_OFFSETS={pe_offsets}")
+          # The payload's DOS e_lfanew word is damaged by the bundle wrapper; preserve the original and patch only a temp analysis copy.
+          if pe_offsets and (len(raw)<64 or int.from_bytes(raw[60:64],"little") not in pe_offsets):
+              raw[60:64]=struct.pack("<I",pe_offsets[0])
+          temp="work/ClientPatch.analysis.dll"
+          open(temp,"wb").write(raw)
+          try:
+              pe=dnfile.dnPE(temp)
+              report.append(f"CLR_METADATA={bool(getattr(pe,'net',None))}")
+              if not pe.net or not pe.net.mdtables:
+                  raise RuntimeError("CLR metadata tables unavailable")
+              wanted=("PatchEntry","DungeonTravelGuard","PatchExtension")
+              methods=[]
+              for td in pe.net.mdtables.TypeDef:
+                  ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
+                  if any(w.lower() in full.lower() for w in wanted):
+                      report.append(f"TYPE {full}")
+                      for idx in td.MethodList:
+                          md=idx.row
+                          methods.append((full,str(md.Name),int(md.Rva)))
+                          report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x}")
+              for full,name,rva in methods:
+                  if not rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                      report.append(f"IL_BEGIN {full}::{name}")
+                      for ins in body.instructions:
+                          report.append(f"  {ins}")
+                      report.append("IL_END")
+                  except Exception as e:
+                      report.append(f"IL_DECODE_ERROR {full}::{name}: {type(e).__name__}: {e}")
+          except Exception as e:
+              report.append(f"METADATA_PARSE_ERROR {type(e).__name__}: {e}")
+              report.append(traceback.format_exc())
+          open("output/clientpatch-managed-methods.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:1200]))
+          PY
+      - name: Upload method evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-clientpatch-managed-methods
+          path: output/
+          retention-days: 7
