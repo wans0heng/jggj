@@ -48,7 +48,7 @@ internal object MagicWeaponEnergyCatalog {
 
     internal fun parseWeaponDefaults(text: String): Map<Int, WeaponDefaults> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
-        require(lines.firstOrNull() == "itemSn\\tbaseAttr\\tlevelAttr\\tbloodRefine\\tfirstExSkill\\tcreateSn") {
+        require(lines.firstOrNull() == "itemSn\tbaseAttr\tlevelAttr\tbloodRefine\tfirstExSkill\tcreateSn") {
             "Unexpected magic weapon defaults catalog header"
         }
         fun floats(value: String, row: Int): List<Float> = value.split(',').map {
@@ -59,7 +59,7 @@ internal object MagicWeaponEnergyCatalog {
         return buildMap {
             lines.drop(1).forEachIndexed { index, line ->
                 val row = index + 2
-                val columns = line.split('\\t')
+                val columns = line.split('\t')
                 require(columns.size == 6) { "Magic weapon defaults row $row must have 6 columns" }
                 val itemSn = columns[0].toIntOrNull() ?: error("Invalid magic weapon SN at row $row")
                 val defaults = WeaponDefaults(
