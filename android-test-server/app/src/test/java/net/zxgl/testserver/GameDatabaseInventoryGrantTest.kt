@@ -79,21 +79,46 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(500_000_000L, database.getCurrency(role, 1101))
     }
 
-    @Test fun roleOneEquipmentTestKitIsGrantedAndRepairedDuringLoginBootstrap() {
-        val role = createRole("role-one-equipment-kit")
+    @Test fun roleOneReceivesNoEquipmentTestKit() {
+        val role = createRole("role-one-no-equipment-kit")
         assertEquals(1L, role)
-        database.ensureEquipmentRestrictionTestKit(role)
-        val expected = listOf(10000001, 21030111, 22030111, 21030231, 21030251, 3000006, 3000000)
-        assertEquals(expected.toSet(), database.listInventory(role).map { it.itemSn }.toSet())
-        assertTrue(database.listInventory(role).all { it.bagType == 1 && it.pageId == 0 && it.count == 1 })
+        database.ensureStarterInventory(role)
+        assertTrue(database.listInventory(role).isEmpty())
+        assertTrue(database.listEquipment(role).isEmpty())
+    }
 
-        // Login repair is idempotent and restores only missing test fixtures.
-        database.ensureEquipmentRestrictionTestKit(role)
-        assertEquals(expected.size, database.listInventory(role).size)
-        database.writableDatabase.delete("role_inventory", "role_id = ? AND item_sn = ?",
-            arrayOf(role.toString(), "10000001"))
-        database.ensureEquipmentRestrictionTestKit(role)
-        assertEquals(1, database.listInventory(role).count { it.itemSn == 10000001 })
+    @Test fun roleOneLegacyEquipmentAndForcedLevelAreRemovedOnlyOnce() {
+        val role = createRole("role-one-fixture-cleanup")
+        assertEquals(1L, role)
+        val item = database.addInventoryItem(role, 10000001, 1, 0, 1)!!.item
+        database.writableDatabase.execSQL(
+            "INSERT INTO inventory_grants(grant_key, role_id, created_at) VALUES(?, ?, 1)",
+            arrayOf("equipment-restriction-test-kit-v1", role)
+        )
+        database.writableDatabase.execSQL(
+            "UPDATE roles SET level = 145, xp = 9876 WHERE role_id = ?",
+            arrayOf(role)
+        )
+        database.writableDatabase.execSQL(
+            """INSERT INTO role_equipment(item_id, role_id, slot_id, item_sn, quality, refine_level, bag_type, page_id, updated_at)
+               VALUES(?, ?, 1, ?, 0, 0, 1, 0, 1)""",
+            arrayOf(item.itemId, role, item.itemSn)
+        )
+
+        val result = database.removeRoleOneTestFixtures(role)
+        assertTrue(result.second)
+        assertEquals(0, database.listInventory(role).size)
+        assertTrue(database.listEquipment(role).isEmpty())
+        assertEquals(1, database.getRoleProgress(role)!!.level)
+        assertEquals(0f, database.getRoleProgress(role)!!.xp)
+
+        // A later legitimate item with the same SN and later level progress are preserved.
+        database.addInventoryItem(role, 10000001, 1, 0, 1)
+        database.saveRoleExperience(role, 2, 100f)
+        val second = database.removeRoleOneTestFixtures(role)
+        assertFalse(second.second)
+        assertEquals(1, database.listInventory(role).size)
+        assertEquals(2, database.getRoleProgress(role)!!.level)
     }
 
     @Test fun equipmentSnapshotRejectsDuplicateItemIdentityEvenAcrossDifferentSlots() {
