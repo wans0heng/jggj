@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// Regression coverage for the original client's StageInfo.Id / 1000 guard.
 class SceneStageIdentityTest {
     @Test
     fun normalSceneIdentityMatchesClientDecimalSceneCheck() {
