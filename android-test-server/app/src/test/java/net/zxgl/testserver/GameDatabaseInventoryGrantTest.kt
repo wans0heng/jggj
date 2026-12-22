@@ -79,12 +79,35 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(500_000_000L, database.getCurrency(role, 1101))
     }
 
-    @Test fun roleOneReceivesNoEquipmentTestKit() {
-        val role = createRole("role-one-no-equipment-kit")
+    @Test fun roleOneReceivesOneMagicTreasureAndAllBloodRefineAndEnchantMaterialsOnce() {
+        val role = createRole("role-one-magic-treasure-test-kit")
         assertEquals(1L, role)
+
         database.ensureStarterInventory(role)
-        assertTrue(database.listInventory(role).isEmpty())
-        assertTrue(database.listEquipment(role).isEmpty())
+        assertEquals(1, itemCount(role, 70013111))
+        for (itemSn in 203826..203832) assertEquals("blood-refine material $itemSn", 10, itemCount(role, itemSn))
+        for (itemSn in 203680..203685) assertEquals("enchant material $itemSn", 10, itemCount(role, itemSn))
+        assertTrue("the test treasure remains in the bag, not auto-equipped", database.listEquipment(role).isEmpty())
+
+        database.ensureStarterInventory(role)
+        assertEquals(1, itemCount(role, 70013111))
+        for (itemSn in 203826..203832) assertEquals(10, itemCount(role, itemSn))
+        for (itemSn in 203680..203685) assertEquals(10, itemCount(role, itemSn))
+    }
+
+    @Test fun magicTreasureTestKitIsRestrictedToRoleOne() {
+        val roleOne = createRole("role-one-magic-kit-owner")
+        val roleTwo = createRole("role-two-no-magic-kit")
+        assertEquals(1L, roleOne)
+        assertEquals(2L, roleTwo)
+
+        database.ensureStarterInventory(roleOne)
+        database.ensureStarterInventory(roleTwo)
+        assertEquals(1, itemCount(roleOne, 70013111))
+        assertEquals(0, itemCount(roleTwo, 70013111))
+        for (itemSn in (203826..203832) + (203680..203685)) {
+            assertEquals("role two must not receive $itemSn", 0, itemCount(roleTwo, itemSn))
+        }
     }
 
     @Test fun roleOneLegacyEquipmentAndForcedLevelAreRemovedOnlyOnce() {
