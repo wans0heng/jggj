@@ -3775,7 +3775,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * Atomically consumes the source enchant material and currency and stores the selected
      * enchant marker for one owned magic treasure. Skill rolls are intentionally not fabricated.
      */
-    fun consumeMagicWeaponEnchantCost(
+    internal fun consumeMagicWeaponEnchantCost(
         roleId: Long,
         itemId: Long,
         bagType: Int,
