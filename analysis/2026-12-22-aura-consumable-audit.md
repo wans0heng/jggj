@@ -86,3 +86,15 @@
 - 仅在 `grantKillRewards` 中读取当前有效Aura并修正怪物击杀经验；任务奖励、任务进度和任务提交路径均未修改。
 - 新增测试覆盖五档倍率、非经验Aura不生效、无Aura/非正经验、四舍五入。
 - 注意：源码包中的 `Combat.cs` 仅显示统一 `AddExp` 与击杀调用顺序，没有实现652的Aura运行时结算；10000=+100%由原版效果描述和配置参数共同支持，倍率计算是本项目按该配置实现的行为，不宣称复制了未提供的原版Aura运行时函数。
+
+
+## 法宝精力道具核验（本轮）
+
+- 原版 `conf_Item.tsv` 的203661–203666均为 `useEffect=["*do_nrg_full"]`，`potionNum`依次为100000、240000、5000、500、1000、10000；说明均指向法宝精力，不是角色MP。
+- 原版 `SCMagicWeaponEnergy` 消息号39209：field1=itemId(int64)、field2=energy(int64)、field3=bagType(enum)。
+- 原版 `DMagicWeaponEnergyInfo` 字段1=itemId、2=energy、3=maxEnergy。
+- 原版 `MagicTreasure.cs` 的39201/39205/39207/39211只允许bagType=1（背包）或3（装备栏）；这四个请求处理的是聚灵/血炼/归元/附魔，并没有提供精力栏位自动补充逻辑。
+- `EBagType.ARTIFACT_BAG=5` 是法宝背包枚举，但现有源码证据不足以证明它就是精力自动补充栏位。不能把5直接当作目标栏位。
+- 新增 `MagicWeaponEnergyCatalog.kt` 与 `item_magic_weapon_energy.tsv`，固化六种原版道具的精确恢复量，并增加解析测试。
+- CS_ITEM_USE 现在能识别这六种道具，但在没有法宝精力栏位身份/目标法宝itemId的情况下明确拒绝，且不扣除道具。尚未实现精力写入或39209同步；避免误加角色MP或误扣物品。
+- 后续必须找到客户端 `*do_nrg_full` 的目标法宝选择/自动补充语义，或原版对应请求协议，再实现数据库能量持久化与39209同步。
