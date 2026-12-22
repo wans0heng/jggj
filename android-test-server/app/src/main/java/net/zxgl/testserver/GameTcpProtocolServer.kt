@@ -1317,12 +1317,12 @@ class GameTcpProtocolServer(
                             pendingDrops.clear()
                             val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
                             val roleId = Proto.readVarintField(payload, 1) ?: 0L
-                            var role = database.findOwnedRole(accountId, roleId)
-                            ServerLog.add(context, "处理 CSCharacterLogin：accountId=$accountId roleId=$roleId owned=${role != null}")
-                            if (role == null) {
+                            val ownedRole = database.findOwnedRole(accountId, roleId)
+                            ServerLog.add(context, "处理 CSCharacterLogin：accountId=$accountId roleId=$roleId owned=${ownedRole != null}")
+                            if (ownedRole == null) {
                                 activeRoleId = null
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
-                            } else if (role.deleteOverTime > 0L) {
+                            } else if (ownedRole.deleteOverTime > 0L) {
                                 activeRoleId = null
                                 // Never leave the stock client waiting for a response when a
                                 // role is temporarily unavailable during its deletion window.
@@ -1331,8 +1331,8 @@ class GameTcpProtocolServer(
                             } else {
                                 // Remove the old role-1 equipment/level test fixtures exactly once.
                                 // Reload the role so the login snapshot uses the persisted level-1 state.
-                                database.removeRoleOneTestFixtures(role.id)
-                                role = database.findOwnedRole(accountId, roleId)
+                                database.removeRoleOneTestFixtures(ownedRole.id)
+                                val role = database.findOwnedRole(accountId, roleId)
                                     ?: throw IllegalStateException("角色清理后无法重新读取")
                                 activeRoleId = role.id
                                 if (role.id == 1L) {
