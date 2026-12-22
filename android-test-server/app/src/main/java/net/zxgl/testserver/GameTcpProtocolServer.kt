@@ -1998,6 +1998,10 @@ class GameTcpProtocolServer(
                                     valid.forEach { fashionSn -> bytes(2,scActivatedFashion(fashionSn,fashionSn in persistedWorn)) }
                                     int32(4,5)
                                 })
+                                // Update the local avatar immediately and broadcast its DHumanModel.ExteriorsList
+                                // to other players in the same scene, matching the original ActorMgr path.
+                                send(output, SC_SCENE_ROLE_UPDATE, scSceneRoleUpdate(roleId))
+                                broadcastEquipmentModel(roleId, currentSceneSn)
                             }
                             ServerLog.add(
                                 context,
@@ -5975,6 +5979,14 @@ class GameTcpProtocolServer(
     }
 
     private fun scHumanModel(roleId: Long): ByteArray {
+        // The original client builds the in-world avatar from DHumanModel.ExteriorsList (field 4),
+        // not from the fashion collection messages 35502/35503. Persisted worn IDs are exterior SNs.
+        val fashionState = runCatching {
+            JSONObject(database.loadRoleData(roleId, "fashion_state") ?: "{}")
+        }.getOrDefault(JSONObject())
+        val wornArray = fashionState.optJSONArray("WornFashion") ?: JSONArray()
+        val wornExteriorSns = (0 until wornArray.length())
+            .map { wornArray.optInt(it) }.filter { it > 0 }.distinct().sorted()
         // Equipment rows persist the client slot ID (11, 21, ...), as resolved by
         // EquipmentPositionCatalog during CS_PUT_ON_EQUIPMENT. Do not convert it again:
         // multiplying by 10 + 1 turns slot 11 into 111, which is absent from this model template.
@@ -5994,6 +6006,14 @@ class GameTcpProtocolServer(
                     int32(4, equipped?.itemSn ?: 0)
                     int32(5, equipped?.refineLevel ?: 0)
                     int32(6, 0) // slotSettingType; source template explicitly serializes zero
+                })
+            }
+            // DHumanModel field 4 is repeated DExterior; ActorMgr applies this list to the scene actor.
+            wornExteriorSns.forEach { exteriorSn ->
+                bytes(4, Proto.message {
+                    int32(1, exteriorSn)
+                    bool(2, true)
+                    int64(3, -1L)
                 })
             }
             // DHumanModel field 6 is DTitleAvatar (verified from the original managed client).
