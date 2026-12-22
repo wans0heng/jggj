@@ -5393,7 +5393,7 @@ class GameTcpProtocolServer(
      */
     private fun scQuerySceneSubLine(sceneSn: Int, page: Int, pageSize: Int): ByteArray = Proto.message {
         int32(1, sceneSn)
-        if (page == 0) bytes(2, sceneSummary())
+        if (page == 0 && pageSize > 0) bytes(2, sceneSummary())
         int32(3, 1)
         int32(4, page)
     }
