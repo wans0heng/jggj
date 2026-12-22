@@ -3611,7 +3611,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
 
     /** Atomically returns selected equipped instances to the bag; empty slots are ignored. */
     fun unequipSlots(roleId: Long, slotIds: Collection<Int>): List<EquippedItem>? {
-        if (roleId <= 0L || slotIds.size > 32 || slotIds.any { it <= 0 }) return null
+        if (roleId <= 0L || slotIds.isEmpty() || slotIds.size > 32 ||
+            slotIds.any { it <= 0 } || slotIds.distinct().size != slotIds.size) return null
         val db = writableDatabase
         db.beginTransaction()
         try {
