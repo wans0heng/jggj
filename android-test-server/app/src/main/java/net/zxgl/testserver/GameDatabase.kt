@@ -54,11 +54,15 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             items.map { it.itemId }.distinct().size == items.size
         internal fun hasUniqueEquipmentSlots(items: List<EquippedItem>): Boolean =
             items.map { it.slotId }.distinct().size == items.size
+        internal fun hasUniqueEquipmentItemIds(items: List<EquippedItem>): Boolean =
+            items.map { it.itemId }.distinct().size == items.size
         internal fun isValidShopLimitSnapshot(roleId: Long, bought: Map<Int, Int>): Boolean =
             roleId > 0L && bought.all { (goodsSn, count) -> goodsSn > 0 && count >= 0 }
         internal fun hasValidEquipmentSnapshot(roleId: Long, items: List<EquippedItem>): Boolean =
-            roleId > 0L && items.all { it.roleId == roleId && it.itemId > 0L && it.slotId > 0 && it.itemSn > 0 } &&
-                hasUniqueEquipmentSlots(items)
+            roleId > 0L && items.all {
+                it.roleId == roleId && it.itemId > 0L && it.slotId > 0 && it.itemSn > 0 &&
+                    it.quality >= 0 && it.refineLevel >= 0
+            } && hasUniqueEquipmentSlots(items) && hasUniqueEquipmentItemIds(items)
         private const val DEFAULT_ROLE_NAME = "测试角色"
         private const val DEFAULT_ROLE_SN = 1
         private const val DEFAULT_PROFESSION = 1001
@@ -3523,8 +3527,16 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             } ?: return null
             // Never trust a client-supplied item SN: bind it to the owned persistent inventory row.
             if (inventory[4] != itemSn) return null
+            // Only the main bag can equip. Warehouse/other pages must be moved first.
+            if (inventory[1] != 1 || inventory[2] != 0) return null
             // Equipment instances are unique; never split a stack or silently lose its identity.
             if (inventory[0] != 1) return null
+            // Repair-safe invariant: an item instance may occupy at most one equipment slot.
+            val alreadyEquipped = db.rawQuery(
+                "SELECT 1 FROM role_equipment WHERE role_id = ? AND item_id = ? LIMIT 1",
+                arrayOf(roleId.toString(), itemId.toString())
+            ).use { it.moveToFirst() }
+            if (alreadyEquipped) return null
 
             val old = db.rawQuery(
                 "SELECT item_id, item_sn, quality, bag_type, page_id FROM role_equipment WHERE role_id = ? AND slot_id = ? LIMIT 1",
