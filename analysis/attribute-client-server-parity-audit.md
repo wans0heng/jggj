@@ -39,7 +39,7 @@ comments or an audit note.
 | Titles | `conf_TitleContent`, `conf_Attribute` | `TitleAttributeCatalog`, `TitleAttributeMath` | Fixed and percent IDs resolved from original table; validate all title rows and stack semantics |
 | Aura consumables | `conf_Item`, `conf_Aura`, `conf_AuraEffect`, `conf_Attribute` | `AuraConsumableCatalog`, `AuraAttributeMath` | Effect attribute IDs now resolved through original `conf_Attribute`; validate every aura item and stacking/expiry |
 | Magic treasure base/level | `conf_MagicTreasure`, `conf_MagicTreasureLevel`, `conf_Attribute` | `MagicWeaponAttributeCatalog` | Level-growth array matched by attribute ID; base/level applied to role stats; validate full source rows |
-| Magic treasure blood refine | Original blood-refine config and enchant/refine protocol | Existing DMagicWeaponInfo field 8 placeholder | **Not complete**: generation, persistence, and packet/combat parity required |
+| Magic treasure blood refine | conf_MagicTreasureBloodRef, conf_MagicTreasure, CSBloodRefine 39205 / SCBloodRefine 39206 | MagicWeaponBloodRefineCatalog | Nine material-to-attribute mappings, costs, success rate, count bands, and min/max increments captured and tested from original client SQLite. **Not active yet**: server-side random-roll semantics, per-item persistence, complete DItem field 8 update, and combat refresh still required |
 | Other recovery/use-effect items | `conf_Item.useEffect`, referenced Aura/effect tables | `ItemRecoveryCatalog`, `ItemEffectCatalog` | Only source-confirmed recovery/award effects; each newly enabled effect needs the full contract above |
 
 ## Current known constraints
@@ -53,3 +53,13 @@ comments or an audit note.
 - Aura effect IDs are fixed/percent IDs from `conf_Attribute`, not direct EProp keys.
   Runtime Aura mapping must use the original table rather than hardcoded numeric guesses.
 - A successful compile or unit-test run does not establish real-client correctness.
+
+
+### Blood refine source facts verified (original client SQLite / decompiled client)
+
+- Request CSBloodRefine is message 39205: field 1 itemId (int64), field 2 bagType enum, field 3 costItemSn (int32). The client selects BAG_TYPE or EQUIPMENT_TYPE based on whether the treasure is worn.
+- Response SCBloodRefine is message 39206: field 1 is the updated complete DItem, field 2 is errorCode. The client replaces the item's Info and reads DMagicWeaponInfo.BloodRefineList to show the delta.
+- conf_MagicTreasureBloodRef has nine material rows 203826..203834 mapping to source attribute IDs 131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291. Every row costs one material and 10,000 of currency 1103; source successRate is 5000.
+- All nine rows share bloodRefCount [1,10,50,100,200] and bloodRefCountAddRate [5000,1000,500,100,0]. Their attributeRateAddMin/Max values are captured in MagicWeaponBloodRefineCatalog.
+- The client enforces per-attribute upper limits from conf_MagicTreasure.bloodRefAttrRateMax, indexed by the corresponding baseAttrId. The displayed value is DMagicWeaponInfo.BloodRefineList, not QiGuangSn.
+- Important: the source count-band arrays' precise runtime probability semantics are not inferred. Do not consume materials or roll a blood-refine result until that algorithm is verified. The catalog is source data only, not an enabled feature.
