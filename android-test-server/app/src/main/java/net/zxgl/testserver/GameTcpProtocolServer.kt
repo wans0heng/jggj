@@ -785,7 +785,10 @@ class GameTcpProtocolServer(
                 // conf_Formula 1002/1003: attack + random(attackMin, attackMax)
                 // - configured target defense + fixed damage addition - target fixed injury relief + skill attack.
                 // Target percentage mitigation is loaded from creature common attributes below.
-                val attack = 15f + (combatBonus[70] ?: 0f)
+                val activeAuras = database.getActiveAuras(roleId, System.currentTimeMillis())
+                val attack = AuraAttributeMath.applyToValue(
+                    15f + (combatBonus[70] ?: 0f), 70, activeAuras
+                )
                 // conf_Magic 101..115 are the source's basic-attack motions (skillType=2);
                 // formula 1003 omits skillAttackBuff, while formula 1002 includes it.
                 val isBasicAttack = magicSn in 101..115
@@ -4778,7 +4781,9 @@ class GameTcpProtocolServer(
             3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
-        return EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
+        val equipped = EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
+        val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
+        return AuraAttributeMath.apply(equipped, activeAuras)
     }
 
     private fun attributeEntry(key: Int, value: Float?): ByteArray = Proto.message {
