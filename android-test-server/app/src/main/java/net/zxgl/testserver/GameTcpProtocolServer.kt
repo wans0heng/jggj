@@ -3233,7 +3233,8 @@ class GameTcpProtocolServer(
                             val itemId = Proto.readVarintField(payload, 1) ?: 0L
                             val bagType = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val result = database.consumeMagicWeaponExpItems(
-                                roleId, itemId, bagType, mapOf(203659 to 500L, 203660 to 5_500L)
+                                roleId, itemId, bagType, mapOf(203659 to 500L, 203660 to 5_500L),
+                                MagicWeaponLevelCatalog.rules()
                             )
                             if (result == null) {
                                 send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message { int32(2, 1) })
@@ -3247,7 +3248,7 @@ class GameTcpProtocolServer(
                                     bytes(1, dItemBytes(result.weapon, info))
                                     int32(2, 0)
                                 })
-                                ServerLog.add(context, "法宝聚灵成功：roleId=$roleId itemId=$itemId itemSn=\${result.weapon.itemSn} consumed=\${result.consumed.size} expAfter=\${result.expAfter}")
+                                ServerLog.add(context, "法宝聚灵成功：roleId=$roleId itemId=$itemId itemSn=${result.weapon.itemSn} consumed=${result.consumed.size} levelAfter=${result.levelAfter} expAfter=${result.expAfter}")
                             }
                         }
                         CS_MAGIC_WEAPON_ENCHANT -> {
