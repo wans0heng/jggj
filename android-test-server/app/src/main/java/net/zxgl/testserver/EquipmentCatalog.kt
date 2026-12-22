@@ -39,7 +39,7 @@ internal object EquipmentCatalog {
                 "Original equipment config size mismatch: expected $EXPECTED_BYTES bytes, found ${bytes.size}"
             }
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-                .joinToString("") { byte -> "%02x".format(byte) }
+                .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
             require(digest == EXPECTED_SHA256) {
                 "Original equipment config SHA-256 mismatch: expected $EXPECTED_SHA256, found $digest"
             }
