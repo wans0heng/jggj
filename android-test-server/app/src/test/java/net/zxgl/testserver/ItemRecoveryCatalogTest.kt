@@ -79,4 +79,18 @@ class ItemRecoveryCatalogTest {
         assertEquals(438, ItemRecoveryCatalog.hpHeal(context, 203490))
         assertEquals(439, ItemRecoveryCatalog.mpHeal(context, 203491))
     }
-}}
+}
+    @Test fun fixedAwardUsesOriginalConfAwardAndRejectsRandomOrSpecialRewards() {
+        val context = RuntimeEnvironment.getApplication()
+        val beginner = ItemEffectCatalog.fixedAward(context, 203393)
+        assertEquals(3, beginner.size)
+        assertEquals(listOf(3010000, 3010001, 3010002), beginner.map { it.itemSn })
+        assertTrue(beginner.all { it.count == 1 && it.quality == 0 && it.overlap == 1 })
+
+        val bundle = ItemEffectCatalog.fixedAward(context, 203396)
+        assertEquals(listOf(203562, 203551), bundle.map { it.itemSn })
+        assertEquals(listOf(30, 1), bundle.map { it.count })
+        assertTrue(ItemEffectCatalog.fixedAward(context, 203917).isEmpty())
+        assertTrue(ItemEffectCatalog.fixedAward(context, 203388).isEmpty())
+    }
+}
