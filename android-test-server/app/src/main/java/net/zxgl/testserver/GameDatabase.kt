@@ -117,6 +117,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     data class InventoryChange(val item: InventoryItem, val isNew: Boolean, val isDeleted: Boolean = false)
 
     data class ItemRecoveryUseResult(val change: InventoryChange, val hpAfter: Float, val mpAfter: Float?)
+    data class MagicWeaponEnergyState(val level: Int, val energy: Long)
+    data class MagicWeaponEnergyUseResult(
+        val consumed: InventoryChange, val weaponItemId: Long, val level: Int,
+        val energyAfter: Long, val maxEnergy: Long
+    )
 
     data class ItemAwardUseResult(val consumed: InventoryChange, val rewards: List<InventoryChange>)
 
@@ -3762,6 +3767,119 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 cursor.getLong(0), cursor.getLong(1), cursor.getInt(2),
                 cursor.getInt(3), cursor.getInt(4), cursor.getInt(5)
             ))
+        }
+    }
+
+    /** Read the persisted energy state for a magic weapon item instance. */
+    fun magicWeaponEnergyState(roleId: Long, itemId: Long): MagicWeaponEnergyState {
+        val raw = readableDatabase.rawQuery(
+            "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'magic_weapon_energy' LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        val root = runCatching { if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw) }
+            .getOrDefault(JSONObject())
+        val item = root.optJSONObject("Items")?.optJSONObject(itemId.toString()) ?: JSONObject()
+        return MagicWeaponEnergyState(
+            item.optInt("Level", 1).coerceIn(1, 31),
+            item.optLong("Energy", 0L).coerceAtLeast(0L)
+        )
+    }
+
+    /**
+     * Consume a recovery item and persist energy on the currently equipped magic weapon
+     * (slot 311) in the same SQLite transaction. The client sends no target ID; the
+     * original client resolves its current active slot 311 weapon locally.
+     */
+    fun consumeInventoryItemAndRestoreMagicWeaponEnergy(
+        roleId: Long,
+        consumableItemId: Long,
+        count: Int,
+        weaponItemId: Long,
+        weaponItemSn: Int,
+        restorePerItem: Long,
+        maxEnergyByLevel: Map<Int, Long>
+    ): MagicWeaponEnergyUseResult? {
+        if (roleId <= 0L || consumableItemId <= 0L || count <= 0 ||
+            weaponItemId <= 0L || !MagicWeaponEnergyCatalog.isMagicWeapon(weaponItemSn) ||
+            restorePerItem <= 0L || maxEnergyByLevel.isEmpty()) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val inventory = db.rawQuery(
+                """SELECT item_sn, item_count, bag_type, page_id, quality
+                   FROM role_inventory WHERE role_id = ? AND item_id = ? LIMIT 1""",
+                arrayOf(roleId.toString(), consumableItemId.toString())
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else intArrayOf(
+                    cursor.getInt(0), cursor.getInt(1), cursor.getInt(2),
+                    cursor.getInt(3), cursor.getInt(4)
+                )
+            } ?: return null
+            val itemSn = inventory[0]
+            val ownedCount = inventory[1]
+            if (itemSn !in 203661..203666 || count > ownedCount || inventory[2] != 1) return null
+
+            val equippedSn = db.rawQuery(
+                """SELECT item_sn FROM role_equipment
+                   WHERE role_id = ? AND slot_id = 311 AND item_id = ? LIMIT 1""",
+                arrayOf(roleId.toString(), weaponItemId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+            if (equippedSn != weaponItemSn) return null
+
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'magic_weapon_energy' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val weaponKey = weaponItemId.toString()
+            val weaponState = items.optJSONObject(weaponKey) ?: JSONObject()
+            val level = weaponState.optInt("Level", 1).coerceIn(1, 31)
+            val maxEnergy = maxEnergyByLevel[level] ?: return null
+            val currentEnergy = weaponState.optLong("Energy", 0L).coerceIn(0L, maxEnergy)
+            if (currentEnergy >= maxEnergy) return null
+
+            val requestedRestore = runCatching { Math.multiplyExact(restorePerItem, count.toLong()) }
+                .getOrDefault(Long.MAX_VALUE)
+            val energyAfter = currentEnergy + minOf(requestedRestore, maxEnergy - currentEnergy)
+            val newCount = ownedCount - count
+            val now = System.currentTimeMillis()
+            if (newCount == 0) {
+                if (db.delete(
+                    "role_inventory", "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), consumableItemId.toString())
+                ) != 1) return null
+            } else {
+                if (db.update(
+                    "role_inventory", ContentValues().apply {
+                        put("item_count", newCount); put("updated_at", now)
+                    }, "role_id = ? AND item_id = ?",
+                    arrayOf(roleId.toString(), consumableItemId.toString())
+                ) != 1) return null
+            }
+
+            weaponState.put("Level", level)
+            weaponState.put("Energy", energyAfter)
+            items.put(weaponKey, weaponState)
+            root.put("Items", items)
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "magic_weapon_energy")
+                put("value", root.toString())
+                put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            val consumedItem = InventoryItem(
+                consumableItemId, itemSn, newCount, inventory[2], inventory[3], inventory[4]
+            )
+            return MagicWeaponEnergyUseResult(
+                InventoryChange(consumedItem, isNew = false, isDeleted = newCount == 0),
+                weaponItemId, level, energyAfter, maxEnergy
+            )
+        } catch (_: Exception) {
+            return null
+        } finally {
+            db.endTransaction()
         }
     }
 
