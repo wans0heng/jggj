@@ -10,7 +10,7 @@ class SubLineRequestPolicyTest {
     fun sceneMatchDoesNotAllowLongToIntWraparound() {
         assertTrue(SubLineRequestPolicy.matchesActiveScene(301L, 301))
         assertFalse(SubLineRequestPolicy.matchesActiveScene(4_294_967_597L, 301))
-        assertFalse(SubLineRequestPolicy.matchesActiveScene(-4_294_967_995L, 301))
+        assertFalse(SubLineRequestPolicy.matchesActiveScene(-4_294_966_995L, 301))
     }
 
     @Test
