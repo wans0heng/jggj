@@ -1593,9 +1593,10 @@ class GameTcpProtocolServer(
                         }
                         CS_TAKE_OFF_EQUIPMENT -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("脱下装备前尚未登录角色")
-                            val slots = Proto.readRepeatedInt32Field(payload, 1).filter { it > 0 }.distinct().take(32)
-                            if (slots.isEmpty()) {
-                                ServerLog.add(context, "CSTakeOffEquipment：没有有效槽位")
+                            val rawSlots = Proto.readRepeatedInt32Field(payload, 1)
+                            val slots = EquipmentTakeOffRequest.parse(rawSlots)
+                            if (slots == null) {
+                                ServerLog.add(context, "CSTakeOffEquipment：拒绝非法槽位列表 count=${rawSlots.size} reason=malformed_slot_list")
                             } else {
                                 val before = database.listEquipment(roleId).filter { it.slotId in slots }
                                 val equipment = database.unequipSlots(roleId, slots)
