@@ -127,7 +127,8 @@ jobs:
           import zipfile, pathlib, hashlib, re, struct, collections
           apk=zipfile.ZipFile("work/client.apk")
           candidates=[n for n in apk.namelist() if n.startswith("assets/") and n.lower().endswith(".bundle")]
-          candidates=sorted(candidates, key=lambda n: (-apk.getinfo(n).file_size,n))
+          priority=("patch","hotupdate","hot_update","config","localiz","language","lang","text","script","code","data")
+          candidates=sorted(candidates, key=lambda n: (0 if any(k in n.lower() for k in priority) else 1, -apk.getinfo(n).file_size,n))
           lines=["# Static inspection of all Unity runtime bundles","","- Scope: every assets/*.bundle entry in the original APK, capped at 250 largest entries.",
                  "- Method: UnityPy serialized-object metadata and raw TextAsset bytes only; no embedded code is executed.",
                  f"- Bundle entries found: {len(candidates)}",""]
@@ -160,6 +161,9 @@ jobs:
                   if not isinstance(blob,(bytes,bytearray)): blob=bytes(blob)
                   blob=bytes(blob)
                   hits=sorted(set(x.decode("ascii","ignore") for x in marker.findall(blob)))
+                  for phrase in ("ClientPatch","副本内不能传送","传送符不足"):
+                    if phrase.encode("utf-8") in blob:
+                      hits.append("UTF8:"+phrase)
                   details.append(f"TextAsset[{oi}] name={objname!r} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()} head={blob[:24].hex()} markers={','.join(hits) if hits else '-'}")
                   if blob:
                     out=pathlib.Path("work")/f"allbundle-{idx}-textasset-{oi}-{hashlib.sha256(blob).hexdigest()[:12]}.bin"
