@@ -424,10 +424,11 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             ).use { if (it.moveToFirst()) it.getString(0) else null }
             val active = parseAuraRules(raw, nowMs).toMutableList()
             val sameGroup = active.filter { it.conflictGroup == rule.conflictGroup }
-            // Original group priority is ascending: a weaker/equal effect cannot displace a stronger one.
-            if (sameGroup.any { it.groupPriority >= rule.groupPriority }) return null
-            val replaced = sameGroup.map { it.auraSn }
-            active.removeAll { it.conflictGroup == rule.conflictGroup }
+            // The supplied source confirms group IDs and priority values, but does not include
+            // the runtime conflict-resolution comparator. Never guess which effect wins:
+            // reject a same-group activation without consuming the item until that rule is ported.
+            if (sameGroup.isNotEmpty()) return null
+            val replaced = emptyList<Int>()
             active += rule
 
             val remaining = item.count - 1
