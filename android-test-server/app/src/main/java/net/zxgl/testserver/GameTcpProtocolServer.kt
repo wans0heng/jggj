@@ -798,14 +798,10 @@ class GameTcpProtocolServer(
 
                 val skillAttack = magicConf?.skillAttack ?: 0f
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
-                val combatBonus = equipmentBonuses(roleId)
-                // conf_Formula 1002/1003: attack + random(attackMin, attackMax)
-                // - configured target defense + fixed damage addition - target fixed injury relief + skill attack.
-                // Target percentage mitigation is loaded from creature common attributes below.
-                val activeAuras = database.getActiveAuras(roleId, System.currentTimeMillis())
-                val attack = AuraAttributeMath.applyToValue(
-                    15f + (combatBonus[70] ?: 0f), 70, activeAuras
-                )
+                // Reuse the exact role snapshot sent to the client: equipment, worn title
+                // fixed/percentage attributes, and active auras are applied exactly once.
+                val attackerAttributes = roleAttributes(currentLevel, roleId)
+                    .mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
                 // conf_Magic 101..115 are the source's basic-attack motions (skillType=2);
                 // formula 1003 omits skillAttackBuff, while formula 1002 includes it.
                 val isBasicAttack = magicSn in 101..115
@@ -816,24 +812,32 @@ class GameTcpProtocolServer(
                 val damageMultiplier = CombatDamageFormula.damageMultiplier(
                     // Formula 1002/1003 values are already basis-point deltas;
                     // the helper adds the single leading 1.0 multiplier.
-                    attackerDamageBonus = combatBonus[1180] ?: 0f,
-                    skillDamageBonus = combatBonus[1200] ?: 0f,
+                    attackerDamageBonus = attackerAttributes[1180] ?: 0f,
+                    skillDamageBonus = attackerAttributes[1200] ?: 0f,
                     targetDamageReduction = targetStats?.attribute(1190) ?: 0f,
                     targetSufferMoreDamage = targetStats?.attribute(3110) ?: 0f,
                     isBasicAttack = isBasicAttack
                 )
                 val damage = CombatDamageFormula.calculate(
-                    attack = attack,
-                    attackMin = combatBonus[130] ?: 0f,
-                    attackMax = combatBonus[140] ?: 0f,
+                    attack = attackerAttributes[70] ?: 15f,
+                    attackMin = attackerAttributes[130] ?: 0f,
+                    attackMax = attackerAttributes[140] ?: 0f,
                     defense = targetDefense,
-                    damageAddition = combatBonus[770] ?: 0f,
+                    damageAddition = attackerAttributes[770] ?: 0f,
                     injuryRelief = targetInjuryRelief,
                     skillAttack = skillAttack,
                     damageMultiplier = damageMultiplier,
                     minDamage = minDamage,
                     randomUnit = kotlin.random.Random.nextFloat()
                 )
+                if (damage <= 1) {
+                    ServerLog.add(context, "伤害诊断：roleId=" + roleId + " magic=" + magicSn + " target=" + targetId +
+                        " attack=" + (attackerAttributes[70] ?: 15f) + " attackMin=" + (attackerAttributes[130] ?: 0f) +
+                        " attackMax=" + (attackerAttributes[140] ?: 0f) + " defense=" + targetDefense +
+                        " damageAddition=" + (attackerAttributes[770] ?: 0f) + " injuryRelief=" + targetInjuryRelief +
+                        " skillAttack=" + skillAttack + " multiplier=" + damageMultiplier +
+                        " minDamage=" + minDamage + " result=" + damage)
+                }
                 // All clients damage the same scene-owned monster entity.
                 val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now, lineNum = currentLineId) ?: return
                 val newHp = transition.hp
@@ -4973,21 +4977,26 @@ class GameTcpProtocolServer(
         )
     }
 
+    private fun wornTitleBonuses(roleId: Long?): TitleAttributeBonuses {
+        if (roleId == null || roleId <= 0L) return TitleAttributeBonuses(emptyMap(), emptyMap())
+        val wornTitleSn = database.getWornTitle(roleId, System.currentTimeMillis() / 1000L)
+        return TitleAttributeCatalog.bonuses(context, wornTitleSn)
+    }
+
     private fun roleAttributeBonuses(roleId: Long?): Map<Int, Float> {
         if (roleId == null || roleId <= 0L) return emptyMap()
         val merged = equipmentBonuses(roleId).toMutableMap()
-        val wornTitleSn = database.getWornTitle(roleId, System.currentTimeMillis() / 1000L)
-        TitleAttributeCatalog.bonus(context, wornTitleSn).forEach { (key, value) ->
+        wornTitleBonuses(roleId).fixed.forEach { (key, value) ->
             merged[key] = (merged[key] ?: 0f) + value
         }
         return merged
     }
 
     private fun roleMaxHp(level: Int, roleId: Long?): Float =
-        150f + maxOf(0, level - 1) * 30f + (roleAttributeBonuses(roleId)[10] ?: 0f)
+        roleAttributes(level, roleId).firstOrNull { it.first == 10 }?.second ?: 150f
 
     private fun roleMaxMp(roleId: Long?): Float =
-        120f + (roleAttributeBonuses(roleId)[710] ?: 0f)
+        roleAttributes(1, roleId).firstOrNull { it.first == 710 }?.second ?: 120f
 
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
         // Keep base values unmodified here; merge() applies equipment bonuses exactly once.
@@ -5005,7 +5014,10 @@ class GameTcpProtocolServer(
             3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
-        val equipped = EquipmentAttributeCatalog.merge(base, roleAttributeBonuses(roleId))
+        val titleBonuses = wornTitleBonuses(roleId)
+        val equipped = TitleAttributeMath.apply(
+            base, roleAttributeBonuses(roleId), titleBonuses.percent
+        )
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
         return AuraAttributeMath.apply(equipped, activeAuras)
     }
