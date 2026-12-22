@@ -1389,6 +1389,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
+                                database.ensureEquipmentRestrictionTestKit(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
                                 // Log the exact persisted title state used to build field 22 of 30210.
                                 val loginTitleState = runCatching {
