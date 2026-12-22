@@ -3254,18 +3254,13 @@ class GameTcpProtocolServer(
                             val bagType = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val costItemSn = (Proto.readVarintField(payload, 3) ?: 0L).toInt()
                             val rule = MagicWeaponEnchantCatalog.get(costItemSn)
-                            val result = if (rule == null) null else database.consumeMagicWeaponEnchantCost(roleId, itemId, bagType, rule)
-                            if (result == null) {
-                                send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message { int32(2, 1) })
-                                ServerLog.add(context, "法宝灌魔拒绝：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=invalid_target_or_insufficient_cost")
-                            } else {
-                                val info = dMagicWeaponInfoBytes(roleId, itemId, result.item.itemSn)
-                                send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message {
-                                    bytes(1, dItemBytes(result.item, info))
-                                    int32(2, 0)
-                                })
-                                ServerLog.add(context, "法宝灌魔已扣费并同步标记：roleId=$roleId itemId=$itemId itemSn=${result.item.itemSn} costItemSn=$costItemSn skillsPreserved=${result.jobSkills.size} skillRoll=not_generated")
-                            }
+                            // The original client expects actual ExSkillList/JobSkillList rolls in
+                            // DMagicWeaponInfo. The authoritative server-side skill selection,
+                            // weighting and persistence contract is not yet verified. Reject before
+                            // touching inventory or currency; never charge for a marker-only result.
+                            val reason = if (rule == null) "unknown_enchant_material" else "skill_roll_not_implemented"
+                            send(output, SC_MAGIC_WEAPON_ENCHANT, Proto.message { int32(2, 1) })
+                            ServerLog.add(context, "法宝灌魔拒绝且未扣费：roleId=$roleId itemId=$itemId bagType=$bagType costItemSn=$costItemSn reason=$reason")
                         }
                         CS_ITEM_USE -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("使用物品前尚未登录角色")
