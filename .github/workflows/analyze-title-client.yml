@@ -1,0 +1,101 @@
+name: Analyze original client title protocol
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/analyze-title-client.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  decompile-title-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install .NET SDK and ILSpy
+        run: |
+          set -euo pipefail
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --channel 8.0 --install-dir "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/dotnet/dotnet" tool install ilspycmd --tool-path "$RUNNER_TEMP/ilspy"
+          echo "$RUNNER_TEMP/ilspy" >> "$GITHUB_PATH"
+
+      - name: Download previously extracted original managed client assembly
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work analysis-output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -o work/original-client-patch-and-scene-scan.zip \
+            "https://api.github.com/repos/wans0heng/jggj/actions/artifacts/17523140307/zip"
+          python3 - <<'PY'
+          import zipfile, pathlib, sys
+          z=zipfile.ZipFile("work/original-client-patch-and-scene-scan.zip")
+          matches=[n for n in z.namelist() if n.endswith("matches/15-8659006731736491942.bin")]
+          if len(matches)!=1:
+              print("Expected exactly one managed assembly; matches:",matches)
+              sys.exit(2)
+          p=pathlib.Path("work/GOEGame.dll")
+          with z.open(matches[0]) as src, p.open("wb") as dst:
+              while True:
+                  b=src.read(4*1024*1024)
+                  if not b: break
+                  dst.write(b)
+          print("Extracted",matches[0],"bytes",p.stat().st_size)
+          PY
+          file work/GOEGame.dll | tee analysis-output/assembly-file.txt
+          sha256sum work/GOEGame.dll | tee analysis-output/assembly-sha256.txt
+
+      - name: Verify managed assembly and decompile
+        run: |
+          set -euo pipefail
+          ilspycmd --version | tee analysis-output/ilspy-version.txt
+          mkdir -p analysis-output/decompiled
+          ilspycmd -p -o analysis-output/decompiled work/GOEGame.dll
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path("analysis-output/decompiled")
+          terms=re.compile(r"DHumanModel|DTitleAvatar|TitleAvatar|UpdateTitleAvatar|OnSCMagicTitle|OnCSMagicTitle|MagicTitleSn|SCMagicTitle|DCharacter",re.I)
+          out=[]
+          files=list(root.rglob("*.cs"))
+          out += ["Managed client decompilation index", "C# files: "+str(len(files))]
+          hits=[]
+          for p in files:
+              try: lines=p.read_text(errors="ignore").splitlines()
+              except Exception: continue
+              indexes=[i for i,x in enumerate(lines) if terms.search(x)]
+              if indexes:
+                  hits.append(p)
+                  out += ["", "===== "+str(p)+" ====="]
+                  selected=set()
+                  for i in indexes:
+                      selected.update(range(max(0,i-12),min(len(lines),i+35)))
+                  last=-2
+                  for i in sorted(selected):
+                      if i>last+1: out.append("...")
+                      out.append(f"{i+1}: {lines[i][:1000]}")
+                      last=i
+          pathlib.Path("analysis-output/title-protocol-extract.txt").write_text("\n".join(out)+"\n")
+          print("Scanned",len(files),"C# files; matching files",len(hits))
+          print("\n".join(out[:1600]))
+          PY
+
+      - name: Upload title protocol decompilation
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-title-protocol-decompile
+          path: |
+            analysis-output/assembly-file.txt
+            analysis-output/assembly-sha256.txt
+            analysis-output/ilspy-version.txt
+            analysis-output/title-protocol-extract.txt
+            analysis-output/decompiled/
+          retention-days: 14
