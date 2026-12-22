@@ -132,6 +132,20 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(0, itemCount(role, 203535))
     }
 
+    @Test fun activeAuraSnapshotsExposePersistedAbsoluteExpiry() {
+        val role = createRole("aura-snapshot-expiry")
+        val rule = AuraConsumableCatalog.get(context, 203534)!!
+        val item = database.addInventoryItems(role, rule.itemSn, 1, 0, 99)!!
+        val now = 5_000_000L
+        assertNotNull(database.consumeInventoryItemAndActivateAura(role, item.item.itemId, rule, now))
+
+        val snapshots = database.getActiveAuraSnapshots(role, now + 1_000L)
+        assertEquals(1, snapshots.size)
+        assertEquals(423, snapshots.single().rule.auraSn)
+        assertEquals(now + rule.durationMs, snapshots.single().expiresAtMs)
+        assertTrue(database.getActiveAuraSnapshots(role, now + rule.durationMs).isEmpty())
+    }
+
     @Test fun auraExpiryIsRemovedOnReadAndMissingItemNeverCreatesAura() {
         val role = createRole("aura-expiry")
         val rule = AuraConsumableCatalog.get(context, 203535)!!
