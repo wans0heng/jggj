@@ -29,8 +29,10 @@ internal object MagicWeaponEnergyCatalog {
     fun isMagicWeapon(itemSn: Int): Boolean = itemSn in weaponSns
 
     fun maxEnergy(context: Context, level: Int): Long =
-        loadLevels(context)[level.coerceIn(1, 31)]
+        maxEnergyByLevel(context)[level.coerceIn(1, 31)]
             ?: error("Missing source-verified magic weapon energy capacity for level $level")
+
+    fun maxEnergyByLevel(context: Context): Map<Int, Long> = loadLevels(context)
 
     internal fun parseLevels(text: String): Map<Int, Long> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
