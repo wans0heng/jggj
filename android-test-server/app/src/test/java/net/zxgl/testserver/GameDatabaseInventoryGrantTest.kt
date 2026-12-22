@@ -101,6 +101,26 @@ class GameDatabaseInventoryGrantTest {
         for (itemSn in 203826..203834) assertEquals(10, itemCount(role, itemSn))
     }
 
+    @Test fun roleOneBloodRefineMaterialsAreToppedUpForPreviouslyInitializedAccounts() {
+        val role = createRole("role-one-blood-refine-topup")
+        assertEquals(1L, role)
+
+        // Simulate an older server that already recorded the v1 grant but left
+        // only two pieces of this material in the role's inventory.
+        database.addInventoryItems(
+            role, 203826, 2, 0, 999,
+            grantKey = "role-1-magic-treasure-blood-refine-material-203826-v1"
+        )
+        assertEquals(2, itemCount(role, 203826))
+
+        database.ensureStarterInventory(role)
+
+        assertEquals("existing role is topped up to ten, not granted another ten", 10, itemCount(role, 203826))
+        for (itemSn in 203827..203834) assertEquals(10, itemCount(role, itemSn))
+        database.ensureStarterInventory(role)
+        for (itemSn in 203826..203834) assertEquals(10, itemCount(role, itemSn))
+    }
+
     @Test fun magicTreasureTestKitIsRestrictedToRoleOne() {
         val roleOne = createRole("role-one-magic-kit-owner")
         val roleTwo = createRole("role-two-no-magic-kit")
