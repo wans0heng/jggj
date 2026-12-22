@@ -1317,7 +1317,7 @@ class GameTcpProtocolServer(
                             pendingDrops.clear()
                             val accountId = activeAccountId ?: throw IllegalStateException("角色登录前尚未完成账号登录")
                             val roleId = Proto.readVarintField(payload, 1) ?: 0L
-                            val role = database.findOwnedRole(accountId, roleId)
+                            var role = database.findOwnedRole(accountId, roleId)
                             ServerLog.add(context, "处理 CSCharacterLogin：accountId=$accountId roleId=$roleId owned=${role != null}")
                             if (role == null) {
                                 activeRoleId = null
@@ -1329,9 +1329,11 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId result=1")
                             } else {
-                                // Keep the dedicated test character at level 145 in persistent storage.
-                                // This runs on the actual character-login path, before progress is loaded.
-                                if (role.id == 1L) database.updateRoleLevel(role.id, 145)
+                                // Remove the old role-1 equipment/level test fixtures exactly once.
+                                // Reload the role so the login snapshot uses the persisted level-1 state.
+                                database.removeRoleOneTestFixtures(role.id)
+                                role = database.findOwnedRole(accountId, roleId)
+                                    ?: throw IllegalStateException("角色清理后无法重新读取")
                                 activeRoleId = role.id
                                 if (role.id == 1L) {
                                     val grantedTitles = database.grantUnlockedTitlesForTesting(role.id, roleOneTestTitleSns)
@@ -1390,7 +1392,6 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
-                                database.ensureEquipmentRestrictionTestKit(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
                                 // Restore the persisted fashion collection and worn flags as part of login.
                                 // The client only rebuilds its activated-fashion list from the full 35502 snapshot.
