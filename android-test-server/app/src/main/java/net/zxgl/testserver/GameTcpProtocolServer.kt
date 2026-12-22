@@ -1353,6 +1353,9 @@ class GameTcpProtocolServer(
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(role.id, currentLevel))
                                 sendActiveAuraSnapshot(output, role.id)
+                                database.getActiveAuraSnapshots(role.id, System.currentTimeMillis()).forEach { snapshot ->
+                                    scheduleAuraExpiry(output, role.id, snapshot) { !client.isClosed && activeRoleId == role.id }
+                                }
                                 send(output, SC_UPDATE_HP, Proto.message {
                                     int64(1, role.id)
                                     int32(2, 2)
@@ -2951,6 +2954,7 @@ class GameTcpProtocolServer(
                                     .firstOrNull { it.rule.auraSn == auraRule?.auraSn }
                                 if (auraSnapshot != null) {
                                     send(output, SC_AURA_BEGAN, scAuraBegan(roleId, auraSnapshot, System.currentTimeMillis()))
+                                    scheduleAuraExpiry(output, roleId, auraSnapshot) { !client.isClosed && activeRoleId == roleId }
                                 }
                                 ServerLog.add(
                                     context,
@@ -4835,6 +4839,30 @@ class GameTcpProtocolServer(
             val remainingMs = snapshot.expiresAtMs - nowMs
             if (remainingMs > 0L) send(output, SC_AURA_BEGAN, scAuraBegan(roleId, snapshot, nowMs))
         }
+    }
+
+    private fun scheduleAuraExpiry(
+        output: OutputStream,
+        roleId: Long,
+        snapshot: GameDatabase.AuraSnapshot,
+        isSessionActive: () -> Boolean
+    ) {
+        val delay = (snapshot.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
+        Thread({
+            try {
+                Thread.sleep(delay)
+                if (!isSessionActive()) return@Thread
+                val stillActive = database.getActiveAuras(roleId, System.currentTimeMillis())
+                    .any { it.auraSn == snapshot.rule.auraSn }
+                if (stillActive) return@Thread
+                send(output, SC_AURA_ENDED, AuraProtocolCodec.ended(roleId, snapshot.rule.auraSn.toLong()))
+                ServerLog.add(context, "Aura到期同步：roleId=$roleId auraSn=${snapshot.rule.auraSn}")
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (e: Exception) {
+                ServerLog.add(context, "Aura到期同步结束：roleId=$roleId auraSn=${snapshot.rule.auraSn} reason=${e.message}")
+            }
+        }, "aura-expiry-$roleId-${snapshot.rule.auraSn}").apply { isDaemon = true }.start()
     }
 
 
