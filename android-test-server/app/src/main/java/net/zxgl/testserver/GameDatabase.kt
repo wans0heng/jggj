@@ -1010,23 +1010,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 23 && newVersion >= 23) {
-            db.execSQL(
-                """CREATE TABLE role_equipment_item_state (
-                    role_id INTEGER NOT NULL,
-                    item_id INTEGER NOT NULL,
-                    refine_level INTEGER NOT NULL DEFAULT 0,
-                    updated_at INTEGER NOT NULL,
-                    PRIMARY KEY(role_id, item_id),
-                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
-                )"""
-            )
-            db.execSQL(
-                """INSERT INTO role_equipment_item_state(role_id, item_id, refine_level, updated_at)
-                   SELECT role_id, item_id, refine_level, updated_at FROM role_equipment"""
-            )
-        }
-
         if (oldVersion < 22 && newVersion >= 22) {
         db.execSQL("""CREATE TABLE shared_drop_records (
             drop_id INTEGER PRIMARY KEY, payload TEXT NOT NULL
@@ -1324,7 +1307,24 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             }
         }
 
-    }
+            if (oldVersion < 23 && newVersion >= 23) {
+            db.execSQL(
+                """CREATE TABLE role_equipment_item_state (
+                    role_id INTEGER NOT NULL,
+                    item_id INTEGER NOT NULL,
+                    refine_level INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, item_id),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
+            )
+            db.execSQL(
+                """INSERT INTO role_equipment_item_state(role_id, item_id, refine_level, updated_at)
+                   SELECT role_id, item_id, refine_level, updated_at FROM role_equipment"""
+            )
+        }
+
+}
 
     /** Creates a web account and assigns a unique six-digit numeric client UID. */
     fun registerWebAccount(username: String, password: CharArray): Boolean =
