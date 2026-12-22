@@ -55,6 +55,25 @@ class GameDatabaseMagicWeaponEnergyTest {
         return weapon.itemId to consumable.itemId
     }
 
+    @Test fun magicWeaponEquipInSlot311PersistsAndCanBeTakenOff() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+
+        val equipped = database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311)
+        assertNotNull(equipped)
+        assertEquals(weapon.itemId, equipped!!.single { it.slotId == 311 }.itemId)
+        assertTrue(database.listInventory(roleId).none { it.itemId == weapon.itemId })
+
+        database.close()
+        database = GameDatabase(context)
+        assertEquals(weapon.itemId, database.listEquipment(roleId).single { it.slotId == 311 }.itemId)
+
+        val afterTakeOff = database.unequipSlots(roleId, listOf(311))
+        assertNotNull(afterTakeOff)
+        assertTrue(afterTakeOff!!.none { it.slotId == 311 })
+        assertEquals(weapon.itemSn, database.listInventory(roleId).single { it.itemId == weapon.itemId }.itemSn)
+    }
+
     @Test fun consumesItemPersistsEnergyAndCapsAtCurrentLevelMaximum() {
         val roleId = createRole()
         val (weaponId, consumableId) = prepare(roleId)
