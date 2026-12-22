@@ -18,6 +18,15 @@ internal object AuraProtocolCodec {
         return ByteArrayOutputStream().apply { bytes(1, aura) }.toByteArray()
     }
 
+    /** SCAuraEnded fields: ownerId=1, Aura id=2; endReason defaults to protocol zero. */
+    fun ended(roleId: Long, auraId: Long): ByteArray {
+        require(roleId > 0L && auraId > 0L)
+        return ByteArrayOutputStream().apply {
+            int64(1, roleId)
+            int64(2, auraId)
+        }.toByteArray()
+    }
+
     private fun ByteArrayOutputStream.int32(field: Int, value: Int) = varintField(field, value.toLong())
     private fun ByteArrayOutputStream.int64(field: Int, value: Long) = varintField(field, value)
     private fun ByteArrayOutputStream.bytes(field: Int, value: ByteArray) {
