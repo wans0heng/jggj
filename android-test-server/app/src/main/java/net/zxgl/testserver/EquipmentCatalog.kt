@@ -60,13 +60,30 @@ internal object EquipmentCatalog {
         return bySn[sn]
     }
 
-    private fun parseIntArray(raw: String?): List<Int> =
-        raw.orEmpty().trim().removePrefix("[").removeSuffix("]")
-            .split(',').mapNotNull { it.trim().toIntOrNull() }
+    private fun parseIntArray(raw: String?): List<Int> {
+        val value = raw.orEmpty().trim()
+        if (value.isEmpty() || value == "[]") return emptyList()
+        require(value.startsWith("[") && value.endsWith("]")) { "Invalid equipment integer array: $value" }
+        val body = value.substring(1, value.length - 1).trim()
+        if (body.isEmpty()) return emptyList()
+        return body.split(',').map { token ->
+            token.trim().toIntOrNull() ?: error("Invalid equipment integer array value: $token")
+        }
+    }
 
-    private fun parseFloatArray(raw: String?): List<Float> =
-        raw.orEmpty().trim().removePrefix("[").removeSuffix("]")
-            .split(',').mapNotNull { it.trim().toFloatOrNull() }
+    private fun parseFloatArray(raw: String?): List<Float> {
+        val value = raw.orEmpty().trim()
+        if (value.isEmpty() || value == "[]") return emptyList()
+        require(value.startsWith("[") && value.endsWith("]")) { "Invalid equipment float array: $value" }
+        val body = value.substring(1, value.length - 1).trim()
+        if (body.isEmpty()) return emptyList()
+        return body.split(',').map { token ->
+            val parsed = token.trim().toFloatOrNull()
+                ?: error("Invalid equipment float array value: $token")
+            require(parsed.isFinite()) { "Non-finite equipment attribute value: $token" }
+            parsed
+        }
+    }
 
     private fun parseAttributeArrays(
         fields: List<String>,
@@ -111,6 +128,7 @@ internal object EquipmentCatalog {
             val sn = value(snIndex, "sn")
             val pos = value(posIndex, "pos")
             if (sn <= 0 || pos <= 0) return@forEachIndexed
+            require(sn !in result) { "Duplicate conf_Equipment SN $sn at row ${index + 2}" }
             val (keys, mins, maxs) = parseAttributeArrays(fields, keysIndex, minIndex, maxIndex, "row ${index + 2}")
             result[sn] = EquipmentDef(
                 sn, pos, value(levelIndex, "useLevel"),
@@ -136,6 +154,7 @@ internal object EquipmentCatalog {
                     ?: error("Invalid bundled equipment value at row ${index + 2}")
             }
             if (values[0] > 0 && values[1] > 0) {
+                require(values[0] !in result) { "Duplicate bundled equipment SN ${values[0]} at row ${index + 2}" }
                 val (keys, mins, maxs) = parseAttributeArrays(
                     fields, optionalColumn("base_attr"), optionalColumn("base_attr_min"),
                     optionalColumn("base_attr_max"), "bundled row ${index + 2}"
