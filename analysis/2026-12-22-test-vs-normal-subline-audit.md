@@ -107,3 +107,31 @@ Accordingly, the previous implementation that treated `CSTransfer` type 4 `Targe
 The Kotlin `SceneMonsterRuntime` key and indexes are now partitioned by `(sceneSn, lineNum, spawnSn)`. HP, death, respawn deadlines, AI state, scene snapshots, dead-spawn indexes, and respawn-sweep claims therefore have separate storage scopes for different ordinary lines, even when scene and spawn identifiers are identical. Existing call sites still use the default `lineNum=1`; no second ordinary line is advertised or activated yet. The new unit tests exercise independent HP/state and respawn-sweep windows for line 1 versus line 2. This is a runtime foundation only: online peer visibility, per-line spawn subscriptions, drop ownership/storage, and a verified client line-switch request remain to be wired before multiple lines can safely run.
 
 Validation note: workflow run `50964624997` was built from earlier commit `0c9eccddf47c0606e9efc6a51c752e1a2a81d43b`, before the correction that removed the unsupported type-4 payload assumption and before the line-scoped runtime commits. It failed during `compileDebugKotlin`; its result does not validate the current branch head. The current line-scope changes have not yet received a successful CI result.
+
+
+## Final verification update (2026-12-22, commit 939312a)
+
+This section supersedes the earlier pending-CI validation note above.
+
+- Branch head under validation: `939312aaff8a8e56594b214dcdd4b03ffdde8767`.
+- Android test server validation workflow run `50968841228`: completed successfully. Unit tests and debug APK assembly passed.
+- Android Test Server CI run `50968841233`: completed successfully. Protocol contract regression, web registration regression, full unit test suite, debug APK build, equipment attribute projection and functional-item subset verification, and APK/checksum preparation passed.
+- Signed APK workflow run `50968841276`: completed successfully in the prior verification. However, the repository's latest published Release listing still showed `testserver-v0.5.48`; do not infer a new version or claim that its Release assets were refreshed from the listing alone.
+- The currently published v0.5.48 APK asset is 9,949,810 bytes, SHA-256 `6273a4c62d9931eb727428aa05ab30d88b1a24b5e09d1a4f96036eeccdee4aeb`. This asset metadata alone does not prove it contains commit 939312a. Treat it as the published v0.5.48 asset, not as a verified new release for this commit.
+
+### Current protocol behavior confirmed in source
+
+- 60043 validates that the requested scene matches the active scene, bounds page/pageSize, and returns one ordinary-line summary only on page 0. The summary is lineNum=1 and LIGHT_LOAD=1.
+- 60099 returns 60100 with the same summary nested in field 1.
+- The code does not advertise additional lines. It does not treat dungeon instances as ordinary lines.
+- The exact Unity caller-side selected-line payload for CSTransfer type 4 remains unproven. The server does not synthesize a successful switch acknowledgement for an unverified payload.
+- Existing client logs previously reviewed did not include a complete 60043/60044 and 60099/60100 exchange with raw payload bytes. Therefore the server-side CI pass is not proof that the client displays the line list or completes a user-selected line switch.
+
+### Remaining work / acceptance evidence
+
+1. Obtain a fresh client log with message IDs and preferably raw hex for 60043, 60044, 60099, and 60100, plus scene-entry messages.
+2. Verify the client parses the 60044 repeated DSceneSummary and 60100 field-1 summary, and whether pagination is requested beyond page 0.
+3. Keep ordinary line 2 disabled until line identity is carried end-to-end through online peer visibility, movement/broadcasts, monster subscriptions/state, drops, and persistence, and until the actual client switch request payload is proven.
+4. Keep dungeon instance identity separate from ordinary line identity.
+
+No task, item, or equipment business logic was changed by this line-protocol verification. The `main` branch was not modified.
