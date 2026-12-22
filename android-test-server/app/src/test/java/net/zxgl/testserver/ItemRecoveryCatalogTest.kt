@@ -25,7 +25,7 @@ class ItemRecoveryCatalogTest {
         val item = OriginalClientConfigCatalog.item(context, 203644)
         assertNotNull(item)
         val effect = ItemRecoveryCatalog.decodeStringArray(item!!["useEffect"] as? ByteArray)
-        assertTrue(effect.contains("*gotomap,301"))
+        assertEquals(listOf("*gotomap", "301"), effect)
     }
 
     @Test fun hpAndMpConsumableAmountsDecodeFromSeparateOriginalEffectEntries() {
