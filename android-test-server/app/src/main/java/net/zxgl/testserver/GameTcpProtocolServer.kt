@@ -3582,7 +3582,7 @@ class GameTcpProtocolServer(
     }
 
     private fun broadcastPeerLeave(left: OnlinePeerState) {
-        val peers = peersInScene(left.sceneSn, left.roleId)
+        val peers = peersInScene(left.sceneSn, left.roleId, left.lineId)
         if (peers.isEmpty()) return
         val body = ScenePeerProtocol.leaveView(listOf(left.roleId))
         peers.forEach { peer ->
