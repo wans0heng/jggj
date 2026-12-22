@@ -941,8 +941,9 @@ class GameDatabaseInventoryGrantTest {
         ).use { assertTrue(it.moveToFirst()); it.getString(0) }
         val state = org.json.JSONObject(raw)
         assertEquals(1001, state.getJSONArray("Unlocked").getInt(0))
-        assertEquals(1001, state.getJSONArray("RedPoint").getInt(0))
-        assertEquals(0, state.getInt("Wearing"))
+        assertEquals(0, state.getJSONArray("RedPoint").length())
+        assertEquals(1001, state.getInt("Wearing"))
+        assertTrue(state.getBoolean("Magic"))
 
         // Duplicate unlock must not consume the remaining title item.
         assertNull(database.consumeInventoryItemAndUnlockTitle(role, item!!.item.itemId, 1001))
