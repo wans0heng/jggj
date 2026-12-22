@@ -2995,10 +2995,24 @@ class GameTcpProtocolServer(
                                     bool(3, true)
                                 }
                                 send(output, SC_UNLOCK_TITLE, Proto.message { bytes(1, titleBody) })
+                                // The item-use transaction has already persisted both Wearing and
+                                // Magic. Replay the live wear/display notifications so the client
+                                // equips and renders the title immediately without reopening the UI.
+                                send(output, SC_WEAR_TITLE, Proto.message {
+                                    int32(1, titleResult.titleSn)
+                                    bool(2, true)
+                                })
+                                send(output, SC_MAGIC_TITLE, Proto.message {
+                                    int32(1, titleResult.titleSn)
+                                    bool(2, true)
+                                })
+                                val refreshedAttributes = scQueryAttributes(currentLevel, roleId)
+                                send(output, SC_QUERY_ATTRIBUTES, refreshedAttributes)
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
                                 ServerLog.add(
                                     context,
-                                    "称号道具使用成功：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
-                                        "consumed=1 persisted=true"
+                                    "称号道具使用成功并自动穿戴：roleId=$roleId itemSn=$itemSn titleSn=$titleSn " +
+                                        "consumed=1 persisted=true wearing=true magic=true"
                                 )
                             } else if (auraResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1))
