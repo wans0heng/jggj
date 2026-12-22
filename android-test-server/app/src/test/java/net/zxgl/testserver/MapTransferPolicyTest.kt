@@ -7,6 +7,16 @@ import org.junit.Test
 
 class MapTransferPolicyTest {
     @Test
+    fun switchLineTransferReadsLineNumberAndOnlyAcceptsRunningLine() {
+        assertEquals(1, MapTransferPolicy.targetLineNum(4, listOf(1)))
+        assertEquals(2, MapTransferPolicy.targetLineNum(4, listOf(2)))
+        assertEquals(null, MapTransferPolicy.targetLineNum(1, listOf(301)))
+        assertEquals(null, MapTransferPolicy.targetLineNum(4, emptyList()))
+        assertTrue(MapTransferPolicy.isRunningLine(1))
+        assertFalse(MapTransferPolicy.isRunningLine(2))
+    }
+
+    @Test
     fun onlyWorldMapTransferReadsTargetAsSceneSn() {
         assertEquals(301, MapTransferPolicy.targetSceneSn(1, listOf(301)))
         assertEquals(null, MapTransferPolicy.targetSceneSn(2, listOf(301)))
