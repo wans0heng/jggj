@@ -34,6 +34,10 @@ internal object FashionSuitCatalog {
 
     /** Resolve FashionSuit.suit exterior IDs from the original 320-row client table. */
     fun suitParts(fashionSn: Int): List<Int> {
+        // conf_FashionData single-piece SNs can numerically collide with the
+        // conf_FashionSuit family/suffix formula. They must never be expanded
+        // into suit exterior parts (e.g. 1100055 -> 21000311/21000312).
+        if (FashionDataCatalog.entry(fashionSn) != null) return emptyList()
         if (resolve(fashionSn) == null) return emptyList()
         val familyKey = fashionSn / 1_000
         val suffix = fashionSn % 1_000
