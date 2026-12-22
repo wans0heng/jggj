@@ -194,6 +194,9 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             val current = state.optInt("Wearing", 0)
             if (wear) {
                 state.put("Wearing", titleSn)
+                // A successful wear action must activate the visible title layer too.
+                // Otherwise Magic remains false until a title consumable is used once.
+                state.put("Magic", true)
                 val redPoint = state.optJSONArray("RedPoint") ?: JSONArray()
                 val retained = JSONArray()
                 for (i in 0 until redPoint.length()) {
