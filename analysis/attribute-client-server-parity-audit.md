@@ -199,23 +199,34 @@ Additional decompiled client evidence from `GOEGame/ItemMod.cs`:
   the exact selected `conf_EquipmentAttribute` row, so reroll costs must be row-
   specific, not taken from the first global attribute row.
 
-Current server implementation is not compliant:
-- It selects the first set row matching position only, ignores equipment quality,
-  ignores levelDn/levelUp, and chooses the first attribute row in the group.
-- It passes the chosen AttributeID values as wire Keys and numeric
-  AttributeValueN values as wire Values, whereas the client requires array indices
-  and tier indices.
-- It rotates a tier column based on reroll count; the client uses the tier index
-  as a quality grade, not a reroll counter.
-- It derives reset cost from the first global attribute row instead of the exact
-  equipment's selected attribute row.
+**Current-branch implementation status (rechecked 2026-12-23):**
+- The server does not currently expose the legacy ledger as client wire data:
+  37427 query replies with the requested current item ID and zero repeated
+  attributes (legacyWireDisabled=true).
+- 37428 initialization is explicitly disabled (ok=false).
+- 37429 reroll is explicitly fail-closed (success=false); it sends errorCode=1
+  and does not deduct material or currency.
+- 37431 confirm-save is explicitly rejected; discard is delegated to the database
+  pending-state cleanup. The combat projection bonusFromLedger returns an empty
+  map, so legacy source-ID/value entries do not affect stats.
+- Consequently, the earlier incorrect generation/serialization behavior described
+  below is not currently active as a successful feature. The underlying generation
+  and client wire contract remain unimplemented; the feature must stay disabled.
+- Before enabling it, implement exact position + quality set selection, levelDn /
+  levelUp row selection, authoritative weighted generation, Key=array index and
+  Value=tier index, row-specific reset costs, and confirmed-vs-pending lifecycle.
+  Do not infer generation from config names or reuse legacy ledger values as
+  client wire entries or combat bonuses.
 
-**Safety decision:** random-affix initialization and reroll must not be considered
-usable or chargeable until the server implements the original set/level selection,
-the actual weighted selection rules from the authoritative server implementation,
-and the exact wire representation. Do not infer random generation from the
-configuration field names alone. Existing ledger values produced by the incorrect
-implementation must not be treated as valid client wire entries or combat bonuses.
+The old implementation's known defects are retained here as a historical
+hazard checklist, not a description of currently successful runtime behavior:
+- Position-only set selection ignores quality and levelDn/levelUp.
+- It used AttributeID values as wire Keys and numeric AttributeValueN values as
+  wire Values, whereas the client requires array indices and tier indices.
+- It rotated a tier column by reroll count, although the client uses tier index
+  as a quality grade.
+- It derived reset cost from a global first row instead of the selected equipment
+  row.
 
 ### Blood refine source facts verified (original client SQLite / decompiled client)
 
