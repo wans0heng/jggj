@@ -1159,19 +1159,24 @@ class GameTcpProtocolServer(
                                     val acceptedTargetSceneSn = requireNotNull(targetSceneSn)
                                     val role = database.findRoleById(roleId)
                                     val entry = SCENE_ENTRY_POINTS[acceptedTargetSceneSn]
-                                    if (role == null || entry == null) {
+                                    val paidPosition = MapTransferPolicy.paidTargetPosition(transferType, targetList)
+                                    val destination = when (transferType) {
+                                        MapTransferPolicy.PAID_TRANSFER -> paidPosition
+                                        else -> entry?.let { MapTransferPolicy.TargetPosition(it.x, it.y, it.z) }
+                                    }
+                                    if (role == null || destination == null) {
                                         send(output, 30367, byteArrayOf())
                                         ServerLog.add(
                                             context,
-                                            "CSTransfer 失败：前置数据缺失 roleId=$roleId target=$acceptedTargetSceneSn roleExists=${role != null} entryExists=${entry != null}，会话场景未变更"
+                                            "CSTransfer 失败：前置数据缺失 roleId=$roleId target=$acceptedTargetSceneSn type=$transferType roleExists=${role != null} entryExists=${entry != null} paidPositionValid=${paidPosition != null} targets=$targetList，会话场景未变更"
                                         )
                                     } else {
                                         val previous = onlinePeers[roleId]
                                         if (previous != null) broadcastPeerLeave(previous)
                                         currentSceneSn = acceptedTargetSceneSn
-                                        currentX = entry.x
-                                        currentY = entry.y
-                                        currentZ = entry.z
+                                        currentX = destination.x
+                                        currentY = destination.y
+                                        currentZ = destination.z
                                         sentMonsterIds.clear()
                                         sentDropIds.clear()
                                         // A scene transfer does not change role ownership. Keep pending
@@ -1185,7 +1190,7 @@ class GameTcpProtocolServer(
                                         ))
                                         refreshSceneMonsters()
                                         publishPeerState(roleId)?.let { broadcastPeerEnter(it) }
-                                        ServerLog.add(context, "CSTransfer 成功：type=$transferType scene=$currentSceneSn enter=($currentX,$currentY,$currentZ) changeType=WORLD_MAP")
+                                        ServerLog.add(context, "CSTransfer 成功：type=$transferType targets=$targetList scene=$currentSceneSn destination=($currentX,$currentY,$currentZ) positionSource=${if (transferType == MapTransferPolicy.PAID_TRANSFER) "CLIENT_TARGET" else "SCENE_ENTRY"} changeType=WORLD_MAP")
                                     }
                                 }
                             }
