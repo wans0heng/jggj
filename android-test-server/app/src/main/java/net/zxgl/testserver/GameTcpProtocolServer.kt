@@ -1930,7 +1930,7 @@ class GameTcpProtocolServer(
                             val fashionSn=(Proto.readVarintField(payload,1) ?: 0L).toInt()
                             val activeItemSn=(Proto.readVarintField(payload,3) ?: 0L).toInt()
                             val singleEntry=FashionDataCatalog.entry(fashionSn)
-                            val singleCost=singleEntry?.cost?.takeIf { it.itemSn==activeItemSn }
+                            val singleCost=singleEntry?.selectedCost(activeItemSn)
                             val singleResult=if(singleCost!=null) database.activateFashionData(roleId,fashionSn,singleCost) else null
                             val suitCost=if(singleEntry==null) FashionSuitCatalog.selectedCost(fashionSn,activeItemSn) else null
                             val suitResult=if(suitCost!=null) database.activateFashion(roleId,fashionSn,suitCost) else null
@@ -1942,7 +1942,7 @@ class GameTcpProtocolServer(
                                 val info=Proto.message { for(i in 0 until suits.length()) { val sn=suits.optInt(i); if(sn>0) int32(5,sn) } }
                                 send(output,35503,Proto.message {
                                     bytes(1,info)
-                                    bytes(2,scActivatedFashion(singleEntry!!.partSn))
+                                    bytes(2,scActivatedFashion(singleEntry!!.exteriorSn))
                                     int32(4,1)
                                 })
                             } else if(suitResult!=null) {
