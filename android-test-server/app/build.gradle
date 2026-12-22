@@ -107,9 +107,9 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 107
-        versionName '0.5.55'
-        // Includes persisted CSWearFashion (35504) state and login Wear restoration.
+        versionCode 108
+        versionName '0.5.56'
+        // Includes persisted CSWearFashion state and proactive 35502 login snapshot.
     }
 }
 
