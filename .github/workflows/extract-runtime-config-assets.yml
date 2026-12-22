@@ -116,3 +116,4 @@ jobs:
             output/scene-database-report.txt
             output/textassets/
           retention-days: 7
+
