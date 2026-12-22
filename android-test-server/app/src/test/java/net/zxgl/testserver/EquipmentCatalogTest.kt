@@ -63,7 +63,7 @@ class EquipmentCatalogTest {
             try {
                 EquipmentCatalog.parseSourceEquipmentConfig(text)
                 throw AssertionError("Expected malformed attribute values to be rejected")
-            } catch (expected: IllegalStateException) {
+            } catch (expected: RuntimeException) {
                 assertEquals(true, expected.message?.contains("Invalid equipment") == true ||
                     expected.message?.contains("Non-finite") == true)
             }
