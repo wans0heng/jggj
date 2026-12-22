@@ -67,6 +67,30 @@ class SharedDropLedgerTest {
         assertNull(ledger.remove(91))
     }
 
+    @Test fun dropVisibilityAndPersistenceAreIsolatedByOrdinaryLine() {
+        val ledger = SharedDropLedger.decode(null)
+        val lineOne = ledger.create(
+            requestedId = 801L, sceneSn = 301, spawnSn = 30102018L,
+            itemSn = 203479, itemCount = 1, killerRoleId = 10L,
+            teamId = 0L, pickFlag = 0, eligibleRoleIds = listOf(10L),
+            createdAtMs = 100L, lineId = 1
+        )!!
+        val lineTwo = ledger.create(
+            requestedId = 802L, sceneSn = 301, spawnSn = 30102018L,
+            itemSn = 203479, itemCount = 1, killerRoleId = 11L,
+            teamId = 0L, pickFlag = 0, eligibleRoleIds = listOf(11L),
+            createdAtMs = 101L, lineId = 2
+        )!!
+        assertEquals(1, lineOne.lineId)
+        assertEquals(2, lineTwo.lineId)
+        assertEquals(listOf(801L), ledger.visibleForRole(301, 10L, 1).map { it.dropId })
+        assertEquals(listOf(802L), ledger.visibleForRole(301, 11L, 2).map { it.dropId })
+        assertTrue(ledger.visibleForRole(301, 10L, 2).isEmpty())
+        val restored = SharedDropLedger.decode(ledger.encode())
+        assertEquals(1, restored.get(801L)!!.lineId)
+        assertEquals(2, restored.get(802L)!!.lineId)
+    }
+
     @Test fun nonRoundRobinTeamDropIsVisibleToKillTimeMembersButClaimStaysAssigned() {
         val ledger = SharedDropLedger.decode(null)
         val membersAtKill = listOf(10L, 11L, 12L)
