@@ -84,6 +84,59 @@ class GameDatabaseInventoryGrantTest {
         assertTrue("item IDs must be globally increasing", next!!.item.itemId > created.item.itemId)
     }
 
+    @Test fun auraActivationConsumesAndPersistsStateAtomically() {
+        val role = createRole("aura-activate")
+        val item = database.addInventoryItems(role, 203534, 1, 0, 99)!!
+        val rule = AuraConsumableCatalog.get(context, 203534)!!
+        val now = 1_800_000_000_000L
+        val result = database.consumeInventoryItemAndActivateAura(role, item.item.itemId, rule, now)
+        assertNotNull(result)
+        assertEquals(0, itemCount(role, 203534))
+        assertEquals(listOf(423), result!!.active.map { it.auraSn })
+        assertEquals(emptyList<Int>(), result.replacedAuraSns)
+
+        database.close()
+        database = GameDatabase(context)
+        val restored = database.getActiveAuras(role, now + 1_000L)
+        assertEquals(listOf(423), restored.map { it.auraSn })
+        assertEquals(1, restored.size)
+    }
+
+    @Test fun auraConflictGroupReplacesOnlyWithHigherPriorityAndDoesNotConsumeRejectedItem() {
+        val role = createRole("aura-priority")
+        val low = AuraConsumableCatalog.get(context, 203657)!!
+        val high = AuraConsumableCatalog.get(context, 203794)!!
+        val lowItem = database.addInventoryItems(role, low.itemSn, 1, 0, 99)!!
+        val highItem = database.addInventoryItems(role, high.itemSn, 1, 0, 99)!!
+        val weakerItem = database.addInventoryItems(role, 203657, 1, 0, 99)!!
+
+        val first = database.consumeInventoryItemAndActivateAura(role, lowItem.item.itemId, low, 2_000_000L)
+        assertNotNull(first)
+        val upgraded = database.consumeInventoryItemAndActivateAura(role, highItem.item.itemId, high, 2_001_000L)
+        assertNotNull(upgraded)
+        assertEquals(listOf(344), upgraded!!.replacedAuraSns)
+        assertEquals(listOf(348), upgraded.active.map { it.auraSn })
+
+        val rejected = database.consumeInventoryItemAndActivateAura(role, weakerItem.item.itemId, low, 2_002_000L)
+        assertNull(rejected)
+        assertEquals(1, itemCount(role, 203657))
+        assertEquals(listOf(348), database.getActiveAuras(role, 2_003_000L).map { it.auraSn })
+    }
+
+    @Test fun auraExpiryIsRemovedOnReadAndMissingItemNeverCreatesAura() {
+        val role = createRole("aura-expiry")
+        val rule = AuraConsumableCatalog.get(context, 203535)!!
+        assertNull(database.consumeInventoryItemAndActivateAura(role, 203535L, rule, 3_000_000L))
+        assertTrue(database.getActiveAuras(role, 3_000_000L).isEmpty())
+
+        val item = database.addInventoryItems(role, 203535, 1, 0, 99)!!
+        val activated = database.consumeInventoryItemAndActivateAura(role, item.item.itemId, rule, 3_000_000L)
+        assertNotNull(activated)
+        assertEquals(listOf(424), database.getActiveAuras(role, 3_000_001L).map { it.auraSn })
+        assertTrue(database.getActiveAuras(role, 3_000_000L + rule.durationMs).isEmpty())
+        assertTrue(database.loadRoleData(role, "aura")!!.contains("[]"))
+    }
+
     @Test fun globalItemIdSequenceSurvivesDatabaseReopen() {
         val firstRole = createRole("global-id-before-restart")
         val first = database.addInventoryItem(firstRole, 203482, 1, 0, 999)
