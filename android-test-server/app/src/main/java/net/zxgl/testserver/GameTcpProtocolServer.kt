@@ -206,6 +206,7 @@ class GameTcpProtocolServer(
 
         private const val SC_LOGIN = 30102
         private const val SC_ITEM_CHANGE = 30001
+        private const val SC_MAGIC_WEAPON_ENERGY = 39209
         private const val SC_REFRESH_CURRENCY = 30344
         private const val SC_ITEM_EXCHANGE_QUERY = 40302
         private const val SC_ITEM_EXCHANGE_DO = 40304
@@ -1482,12 +1483,10 @@ class GameTcpProtocolServer(
                                             "levelAllowed=$levelAllowed professionAllowed=$professionAllowed sexAllowed=$sexAllowed " +
                                             "result=${levelAllowed && professionAllowed && sexAllowed}"
                                     )
-                                    val item = GameDatabase.InventoryItem(
-                                        equipped.itemId, equipped.itemSn, 1, 3, 0,
+                                    send(output, SC_ITEM_CHANGE, scEquipmentItemChange(
+                                        role.id, equipped,
                                         sourceItemQualities[equipped.itemSn] ?: equipped.quality
-                                    )
-                                    send(output, SC_ITEM_CHANGE,
-                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
+                                    ))
                                 }
                                 if (equippedItems.isNotEmpty()) {
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
@@ -3233,12 +3232,21 @@ class GameTcpProtocolServer(
                             val titleSn = if (itemSn > 0) ItemEffectCatalog.unlockTitle(context, itemSn) else 0
                             val auraRule = if (itemSn > 0) AuraConsumableCatalog.get(context, itemSn) else null
                             val magicWeaponEnergyRule = if (itemSn > 0) MagicWeaponEnergyCatalog.get(context, itemSn) else null
+                            val equippedMagicWeapon = database.listEquipment(roleId).firstOrNull {
+                                it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                            }
+                            val magicWeaponState = equippedMagicWeapon?.let {
+                                database.magicWeaponEnergyState(roleId, it.itemId)
+                            }
+                            val magicWeaponMaxEnergy = magicWeaponState?.let {
+                                MagicWeaponEnergyCatalog.maxEnergy(context, it.level)
+                            } ?: 0L
                             val recoverySupported = hpHealPerItem > 0 || mpHealPerItem > 0 || restoresFullHp || restoresFullMp
                             val awardSupported = fixedAward.isNotEmpty()
                             val titleSupported = titleSn > 0
                             val auraSupported = auraRule != null
                             val enoughItems = ownedItem != null && count > 0 && count <= ownedItem.count
-                            val recoveryResult = if (enoughItems && recoverySupported) {
+                            val recoveryResult = if (enoughItems && recoverySupported && magicWeaponEnergyRule == null) {
                                 database.consumeInventoryItemAndRecoverHp(
                                     roleId, inventoryItemId, count, hpHealPerItem, maxHp,
                                     restoreHpFully = restoresFullHp,
@@ -3248,18 +3256,32 @@ class GameTcpProtocolServer(
                                 )
                             } else null
                             val titleResult = if (enoughItems && !recoverySupported && !awardSupported &&
-                                titleSupported && count == 1) {
+                                titleSupported && magicWeaponEnergyRule == null && count == 1) {
                                 database.consumeInventoryItemAndUnlockTitle(roleId, inventoryItemId, titleSn)
                             } else null
                             val awardResult = if (enoughItems && !recoverySupported && !titleSupported &&
-                                !auraSupported && awardSupported && count == 1) {
+                                !auraSupported && magicWeaponEnergyRule == null && awardSupported && count == 1) {
                                 database.consumeInventoryItemAndGrantFixedAward(roleId, inventoryItemId, count, fixedAward)
                             } else null
                             val auraResult = if (enoughItems && !recoverySupported && !titleSupported &&
-                                !awardSupported && auraRule != null && count == 1) {
+                                !awardSupported && magicWeaponEnergyRule == null && auraRule != null && count == 1) {
                                 database.consumeInventoryItemAndActivateAura(roleId, inventoryItemId, auraRule, System.currentTimeMillis())
                             } else null
-                            val ok = recoveryResult != null || awardResult != null || titleResult != null || auraResult != null
+                            val magicWeaponEnergyResult = if (
+                                enoughItems && magicWeaponEnergyRule != null &&
+                                !recoverySupported && !awardSupported && !titleSupported && !auraSupported &&
+                                equippedMagicWeapon != null && magicWeaponState != null &&
+                                magicWeaponState.energy < magicWeaponMaxEnergy
+                            ) {
+                                database.consumeInventoryItemAndRestoreMagicWeaponEnergy(
+                                    roleId, inventoryItemId, count,
+                                    equippedMagicWeapon.itemId, equippedMagicWeapon.itemSn,
+                                    magicWeaponEnergyRule.energy,
+                                    MagicWeaponEnergyCatalog.maxEnergyByLevel(context)
+                                )
+                            } else null
+                            val ok = recoveryResult != null || awardResult != null || titleResult != null ||
+                                auraResult != null || magicWeaponEnergyResult != null
                             if (recoveryResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1))
                                 val recoveryAura = ItemRecoveryCatalog.recoveryAura(context, itemSn)
@@ -3370,6 +3392,21 @@ class GameTcpProtocolServer(
                                         "expiresInMs=${auraRule?.durationMs} replaced=${auraResult.replacedAuraSns} " +
                                         "attributesRefreshed=true persisted=true"
                                 )
+                            } else if (magicWeaponEnergyResult != null) {
+                                send(output, SC_ITEM_CHANGE, scItemChange(magicWeaponEnergyResult.consumed, from = 1))
+                                send(output, SC_MAGIC_WEAPON_ENERGY, Proto.message {
+                                    int64(1, magicWeaponEnergyResult.weaponItemId)
+                                    int64(2, magicWeaponEnergyResult.energyAfter)
+                                    int32(3, 3) // EBagType.EQUIPMENT_TYPE
+                                })
+                                ServerLog.add(
+                                    context,
+                                    "法宝精力恢复成功：roleId=$roleId consumableSn=$itemSn consumed=$count " +
+                                        "weaponItemId=${magicWeaponEnergyResult.weaponItemId} " +
+                                        "weaponLevel=${magicWeaponEnergyResult.level} " +
+                                        "energy=${magicWeaponEnergyResult.energyAfter}/${magicWeaponEnergyResult.maxEnergy} " +
+                                        "persisted=true msgId=39209"
+                                )
                             } else if (awardResult != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(awardResult.consumed, from = 1))
                                 awardResult.rewards.forEach { change ->
@@ -3385,7 +3422,10 @@ class GameTcpProtocolServer(
                                 val reason = when {
                                     ownedItem == null -> "背包不存在"
                                     count > ownedItem.count -> "数量不足"
-                                    magicWeaponEnergyRule != null -> "法宝精力道具已识别（恢复" + magicWeaponEnergyRule.energy + "点），但当前客户端请求未提供法宝精力栏目标识；为避免误扣物品，暂不消费"
+                                    magicWeaponEnergyRule != null && equippedMagicWeapon == null -> "未装备法宝（需要装备槽311），道具未消费"
+                                    magicWeaponEnergyRule != null && magicWeaponState != null &&
+                                        magicWeaponState.energy >= magicWeaponMaxEnergy -> "法宝精力已满，道具未消费"
+                                    magicWeaponEnergyRule != null -> "法宝精力恢复事务失败，道具未消费"
                                     recoverySupported -> "生命/法力恢复持久化失败"
                                     titleSupported && count != 1 -> "称号道具暂不支持批量使用"
                                     titleSupported -> "称号已经解锁或称号数据保存失败"
