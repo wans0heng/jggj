@@ -36,6 +36,8 @@ internal object EquipmentAttributeCatalog {
         1301 to 1300, 1311 to 1310, 1321 to 1320, 1671 to 1670, 3111 to 3110
     )
 
+    internal fun attributeKey(sourceKey: Int): Int? = SOURCE_TO_ATTRIBUTE[sourceKey]
+
     /**
      * Aggregates base config attributes plus only the confirmed random attributes
      * stored for currently equipped item IDs. Pending rerolls never affect stats.
