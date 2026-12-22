@@ -62,6 +62,16 @@ class ItemRecoveryCatalogTest {
         assertEquals(0, ItemEffectCatalog.unlockTitle(context, 310602))
     }
 
+    @Test fun fullRestoreEffectsComeFromOriginalSqliteUseEffect() {
+        val context = RuntimeEnvironment.getApplication()
+        assertTrue(ItemEffectCatalog.restoresFullHp(context, 203463))
+        assertTrue(ItemEffectCatalog.restoresFullHp(context, 203466))
+        assertTrue(ItemEffectCatalog.restoresFullMp(context, 203467))
+        assertTrue(ItemEffectCatalog.restoresFullMp(context, 203468))
+        assertTrue(!ItemEffectCatalog.restoresFullHp(context, 203467))
+        assertTrue(!ItemEffectCatalog.restoresFullMp(context, 203463))
+    }
+
     @Test fun sourceAuraRecoveryValuesUseExecutableEffectParameters() {
         val context = RuntimeEnvironment.getApplication()
         val hp = ItemEffectCatalog.timedRecovery(context, 203479)
