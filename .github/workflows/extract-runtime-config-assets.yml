@@ -49,6 +49,48 @@ jobs:
                   report.append(f"{name}: {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()}")
               open("output/asset-report.txt","w").write("\\n".join(report)+"\\n")
           PY
+      - name: Extract and inspect SQLite scene configuration
+        run: |
+          set -e
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import UnityPy, sqlite3, os
+          os.makedirs("output/sqlite", exist_ok=True)
+          env=UnityPy.load("output/config.bundle")
+          extracted=[]
+          for obj in env.objects:
+              if obj.type.name != "TextAsset":
+                  continue
+              data=obj.read()
+              blob=getattr(data,"m_Script",None)
+              if blob is None or len(blob)==0:
+                  blob=getattr(data,"script",b"")
+              if isinstance(blob,str): blob=blob.encode()
+              if blob:
+                  path=f"output/sqlite/textasset-{obj.path_id}.bin"
+                  open(path,"wb").write(blob)
+                  extracted.append(path)
+          report=[]
+          for path in extracted:
+              if open(path,"rb").read(16).startswith(b"SQLite format 3"):
+                  report.append(f"DATABASE {path}")
+                  db=sqlite3.connect(f"file:{path}?mode=ro",uri=True)
+                  for typ,name,sql in db.execute("select type,name,sql from sqlite_master order by type,name"):
+                      report.append(f"OBJECT {typ} {name}: {sql}")
+                      if typ=="table" and ("scene" in name.lower() or "transfer" in (sql or "").lower()):
+                          try:
+                              cols=[x[1] for x in db.execute(f'pragma table_info("{name}")')]
+                              report.append(f"COLUMNS {name}: {cols}")
+                              for row in db.execute(f'select * from "{name}" limit 1000'):
+                                  report.append(f"ROW {name}: {row}")
+                          except Exception as e: report.append(f"TABLE_ERROR {name}: {e}")
+                  db.close()
+          report.insert(0,f"TextAssets extracted: {len(extracted)}")
+          open("output/scene-database-report.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:300]))
+          if not any(x.startswith("DATABASE ") for x in report):
+              raise SystemExit("No SQLite TextAsset found in config.bundle")
+          PY
       - name: Upload private runtime config assets
         uses: actions/upload-artifact@v4
         with:
