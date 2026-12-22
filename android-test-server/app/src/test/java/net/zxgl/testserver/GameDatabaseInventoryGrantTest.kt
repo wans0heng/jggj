@@ -102,25 +102,20 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(1, restored.size)
     }
 
-    @Test fun auraConflictGroupReplacesOnlyWithHigherPriorityAndDoesNotConsumeRejectedItem() {
+    @Test fun auraConflictGroupRejectsSecondEffectWithoutConsumingEitherPriorityItem() {
         val role = createRole("aura-priority")
         val low = AuraConsumableCatalog.get(context, 203657)!!
         val high = AuraConsumableCatalog.get(context, 203794)!!
         val lowItem = database.addInventoryItems(role, low.itemSn, 1, 0, 99)!!
-        val highItem = database.addInventoryItems(role, high.itemSn, 1, 0, 99)!!
-        val weakerItem = database.addInventoryItems(role, 203657, 1, 0, 99)!!
+        val highItem = database.addInventoryItems(role, high.itemSn, 1, 0, 99)
 
         val first = database.consumeInventoryItemAndActivateAura(role, lowItem.item.itemId, low, 2_000_000L)
         assertNotNull(first)
-        val upgraded = database.consumeInventoryItemAndActivateAura(role, highItem.item.itemId, high, 2_001_000L)
-        assertNotNull(upgraded)
-        assertEquals(listOf(344), upgraded!!.replacedAuraSns)
-        assertEquals(listOf(348), upgraded.active.map { it.auraSn })
-
-        val rejected = database.consumeInventoryItemAndActivateAura(role, weakerItem.item.itemId, low, 2_002_000L)
-        assertNull(rejected)
-        assertEquals(1, itemCount(role, 203657))
-        assertEquals(listOf(348), database.getActiveAuras(role, 2_003_000L).map { it.auraSn })
+        assertEquals(1, itemCount(role, 203794))
+        assertNull(database.consumeInventoryItemAndActivateAura(role, highItem!!.item.itemId, high, 2_001_000L))
+        assertEquals(1, itemCount(role, 203794))
+        assertEquals(0, itemCount(role, 203657))
+        assertEquals(listOf(344), database.getActiveAuras(role, 2_003_000L).map { it.auraSn })
     }
 
     @Test fun auraExpiryIsRemovedOnReadAndMissingItemNeverCreatesAura() {
