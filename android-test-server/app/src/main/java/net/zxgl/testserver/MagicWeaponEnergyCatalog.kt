@@ -17,7 +17,9 @@ internal object MagicWeaponEnergyCatalog {
         203666 to 10_000L
     )
 
-    fun get(itemSn: Int): Rule? = sourceValues[itemSn]?.let { Rule(itemSn, it) }
+    @Volatile private var cached: Map<Int, Rule>? = null
+
+    fun get(context: Context, itemSn: Int): Rule? = load(context)[itemSn]
 
     internal fun parse(text: String): Map<Int, Rule> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
@@ -37,7 +39,12 @@ internal object MagicWeaponEnergyCatalog {
         } }
     }
 
-    fun load(context: Context): Map<Int, Rule> =
-        context.applicationContext.assets.open("data/item_magic_weapon_energy.tsv")
-            .bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+    private fun load(context: Context): Map<Int, Rule> {
+        cached?.let { return it }
+        return synchronized(this) {
+            cached ?: context.applicationContext.assets.open("data/item_magic_weapon_energy.tsv")
+                .bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+                .also { cached = it }
+        }
+    }
 }
