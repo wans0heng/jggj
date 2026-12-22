@@ -68,6 +68,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: testserver-v${{ steps.apk.outputs.version }}
+          target_commitish: ${{ github.sha }}
           name: ZX Test Server App v${{ steps.apk.outputs.version }} (code ${{ steps.apk.outputs.code }})
           body: |
             Automated private test build.
