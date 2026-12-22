@@ -5439,14 +5439,15 @@ class GameTcpProtocolServer(
     }
 
     private fun scHumanModel(roleId: Long): ByteArray {
-        // Match the supplied C# Build60001.HumanModelBytes implementation:
-        // conf_Equipment.pos is converted to model slot id (pos * 10 + 1).
+        // Equipment rows persist the client slot ID (11, 21, ...), as resolved by
+        // EquipmentPositionCatalog during CS_PUT_ON_EQUIPMENT. Do not convert it again:
+        // multiplying by 10 + 1 turns slot 11 into 111, which is absent from this model template.
         // The client model template contains all 22 slots, including explicit zero-valued empty slots.
         val modelSlotIds = intArrayOf(
             11, 21, 31, 41, 51, 61, 62, 211, 221, 231, 241,
             251, 311, 321, 331, 411, 421, 431, 441, 451, 461, 511
         )
-        val equippedByModelSlot = database.listEquipment(roleId).associateBy { it.slotId * 10 + 1 }
+        val equippedByModelSlot = database.listEquipment(roleId).associateBy { it.slotId }
         return Proto.message {
             modelSlotIds.forEach { modelSlotId ->
                 val equipped = equippedByModelSlot[modelSlotId]
