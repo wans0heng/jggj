@@ -22,7 +22,10 @@ internal data class EquipmentDef(
 internal object EquipmentCatalog {
     // One authoritative source only. No filename/path probing and no APK fallback.
     private const val SOURCE_PATH = "all_conf/conf_Equipment.tsv"
-    private const val MIN_COMPLETE_ROWS = 6_000
+    // Pinned to the exact original TSV extracted from 源码/ZxGame/data/all_conf/conf_Equipment.tsv.
+    private const val EXPECTED_BYTES = 7_923_313L
+    private const val EXPECTED_ROWS = 20_068
+    private const val EXPECTED_SHA256 = "7906c156acb90848dc50388571ef35235a37837d89a7d98cab7eecb81121ac6e"
     @Volatile private var loadedKey: String? = null
     private val bySn = mutableMapOf<Int, EquipmentDef>()
 
@@ -31,13 +34,21 @@ internal object EquipmentCatalog {
         val key = source?.let { "${it.canonicalPath}:${it.length()}:${it.lastModified()}" } ?: "missing:$SOURCE_PATH"
         if (loadedKey == key) return
         val parsed = if (source != null) {
-            source.bufferedReader(Charsets.UTF_8).use { parseSourceEquipmentConfig(it.readText()) }
-                .also {
-                    require(it.size >= MIN_COMPLETE_ROWS) {
-                        "Original equipment config is incomplete: expected at least $MIN_COMPLETE_ROWS rows, found ${it.size}"
-                    }
-                    ServerLog.add(context, "完整装备配置已加载：${source.canonicalPath}，装备记录 ${it.size} 条")
+            val bytes = source.readBytes()
+            require(bytes.size.toLong() == EXPECTED_BYTES) {
+                "Original equipment config size mismatch: expected $EXPECTED_BYTES bytes, found ${bytes.size}"
+            }
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { byte -> "%02x".format(byte) }
+            require(digest == EXPECTED_SHA256) {
+                "Original equipment config SHA-256 mismatch: expected $EXPECTED_SHA256, found $digest"
+            }
+            parseSourceEquipmentConfig(bytes.toString(Charsets.UTF_8)).also {
+                require(it.size == EXPECTED_ROWS) {
+                    "Original equipment config row count mismatch: expected $EXPECTED_ROWS, found ${it.size}"
                 }
+                ServerLog.add(context, "完整装备配置校验通过：${source.canonicalPath}，${bytes.size} bytes，SHA-256=$digest，装备记录 ${it.size} 条")
+            }
         } else {
             val root = ResourceCatalog.rootPath(context)?.canonicalPath ?: "未设置资源目录"
             ServerLog.add(context, "装备配置错误：唯一权威资源 $SOURCE_PATH 不存在；资源根目录=$root。已禁用精简表回退，装备读取不可用")
