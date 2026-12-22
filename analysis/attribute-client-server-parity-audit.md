@@ -55,6 +55,42 @@ comments or an audit note.
 - A successful compile or unit-test run does not establish real-client correctness.
 
 
+
+### Ordinary equipment source-key cross-check (original client SQLite)
+
+A direct scan of every `conf_Equipment.baseAttr` row against `conf_Attribute` confirms
+24 distinct source keys are used by ordinary equipment. Eighteen resolve to fixed
+`valueId` entries and six are percentage-only/unknown-to-fixed entries and must not
+be treated as fixed bonuses:
+
+| Equipment source key | conf_Attribute fixed valueId target | Result |
+|---:|---:|---|
+| 11 | 10 | HP limit |
+| 71 | 70 | Attack |
+| 91 | 90 | Defense |
+| 111 | 110 | Hit |
+| 121 | 120 | Dodge |
+| 131 | 130 | Attack minimum |
+| 141 | 140 | Attack maximum |
+| 151 | 150 | Critical |
+| 711 | 710 | MP limit |
+| 761 | 760 | Injury relief |
+| 1161 | 1160 | Wuxia hit |
+| 1171 | 1170 | Wuxia dodge |
+| 1261 | 1260 | Stun resistance |
+| 1271 | 1270 | Charm resistance |
+| 1281 | 1280 | Weaken resistance |
+| 1291 | 1290 | Sleep resistance |
+| 1301 | 1300 | Immobilize resistance |
+| 1321 | 1320 | Attack range |
+
+The six remaining keys observed in equipment rows are `12, 72, 130, 140, 152, 712`;
+none resolves as a `conf_Attribute.valueId` fixed-value key. They are intentionally
+not projected by the ordinary equipment base-attribute path. This is an exhaustive
+cross-check of keys present in `conf_Equipment.baseAttr`, not proof that every
+random-affix key in `conf_EquipmentAttribute` has equivalent semantics; random affixes
+remain subject to their own source-ID audit.
+
 ### Blood refine source facts verified (original client SQLite / decompiled client)
 
 - Request CSBloodRefine is message 39205: field 1 itemId (int64), field 2 bagType enum, field 3 costItemSn (int32). The client selects BAG_TYPE or EQUIPMENT_TYPE based on whether the treasure is worn.
