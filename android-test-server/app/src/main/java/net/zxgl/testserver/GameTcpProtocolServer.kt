@@ -5210,6 +5210,7 @@ class GameTcpProtocolServer(
         val state = database.magicWeaponEnergyState(roleId, itemId)
         val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn)
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
+        val bloodRefine = database.magicWeaponBloodRefine(roleId, itemId)
         val ownerName = database.findRoleById(roleId)?.name.orEmpty()
         val enchantRoot = runCatching {
             JSONObject(database.loadRoleData(roleId, "magic_weapon_enchant").orEmpty())
@@ -5225,7 +5226,7 @@ class GameTcpProtocolServer(
             int32(5, defaults.createSn)
             defaults.baseAttributes.forEach { float32(6, it) }
             levelGrowth.forEach { float32(7, it) }
-            defaults.bloodRefine.forEach { float32(8, it) }
+            bloodRefine.forEach { float32(8, it) }
             // The original client iterates ExSkillList without a null check.
             // Keep one valid source skill at level 0 until the skill-roll protocol is implemented.
             bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, 0) })
@@ -5534,9 +5535,11 @@ class GameTcpProtocolServer(
         val ordinary = EquipmentAttributeCatalog.bonus(
             context, equipped.filterNot { it.slotId == 311 }, database.loadEquipmentRandomAttr(roleId)
         )
-        val magicTreasure = MagicWeaponAttributeCatalog.bonus(context, equipped) { itemId ->
-            database.magicWeaponEnergyState(roleId, itemId).level
-        }
+        val magicTreasure = MagicWeaponAttributeCatalog.bonus(
+            context, equipped,
+            levelForItem = { itemId -> database.magicWeaponEnergyState(roleId, itemId).level },
+            bloodRefineForItem = { itemId -> database.magicWeaponBloodRefine(roleId, itemId) }
+        )
         return buildMap {
             ordinary.forEach { (key, value) -> put(key, (get(key) ?: 0f) + value) }
             magicTreasure.forEach { (key, value) -> put(key, (get(key) ?: 0f) + value) }
