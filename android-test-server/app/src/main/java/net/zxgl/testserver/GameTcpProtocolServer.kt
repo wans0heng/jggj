@@ -607,8 +607,8 @@ class GameTcpProtocolServer(
 
             fun grantKillRewards(roleId: Long, spawn: SceneMonsterSpawn) {
                 val baseExp = if (spawn.exp > 0) spawn.exp else 5
-                // Aura type 652 is applied exclusively to monster-kill EXP. Quest reward
-                // paths remain independent and are intentionally not modified.
+                // Title experience percentage applies to both kill and quest EXP.
+                // Consumable Aura type 652 remains scoped to monster-kill EXP only.
                 val activeAuras = database.getActiveAuras(roleId, System.currentTimeMillis())
                 val titleExpBonus = wornTitleBonuses(roleId).percent[ExperienceBonusMath.EXPERIENCE_ATTRIBUTE_KEY] ?: 0f
                 val auraExp = activeAuras.asSequence()
