@@ -3285,6 +3285,27 @@ class GameTcpProtocolServer(
                                 val counts = refreshSceneMonsters()
                                 publishPeerState(loggedInRoleId)
                                 sendScenePeers(output, currentSceneSn, loggedInRoleId)
+                                // 30210 restores the persisted title selection before scene loading, but
+                                // the title renderer is refreshed by 31436. Send that display-only
+                                // notification after the client confirms its scene objects are ready.
+                                // Unlike 31425, 31436 does not replay the wear action/toast.
+                                val readyTitleState = runCatching {
+                                    JSONObject(database.loadRoleData(loggedInRoleId, "title") ?: "{}")
+                                }.getOrDefault(JSONObject())
+                                val readyWearTitleSn = readyTitleState.optInt("Wearing", 0)
+                                val readyMagicTitleSn = readyWearTitleSn.takeIf {
+                                    it > 0 && readyTitleState.optBoolean("Magic", false)
+                                } ?: 0
+                                if (readyMagicTitleSn > 0) {
+                                    send(output, SC_MAGIC_TITLE, Proto.message {
+                                        int32(1, readyMagicTitleSn)
+                                        bool(2, true)
+                                    })
+                                    ServerLog.add(
+                                        context,
+                                        "场景加载后刷新称号显示：roleId=$loggedInRoleId titleSn=$readyMagicTitleSn msgId=31436"
+                                    )
+                                }
                                 ServerLog.add(context, "处理 CSSceneObjectsInView：roleId=$requestedRoleId scene=$currentSceneSn pos=($currentX,$currentZ)；新增 ${counts.first} 个怪物，移除 ${counts.second} 个")
                                 if (!questBootstrapSent) {
                                     val questState = database.ensureQuestState(requestedRoleId)
