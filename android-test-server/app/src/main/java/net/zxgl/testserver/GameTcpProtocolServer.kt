@@ -2925,6 +2925,14 @@ class GameTcpProtocolServer(
                                 int32(1, titleSn)
                                 bool(2, result.accepted && wear)
                             })
+                            if (result.accepted && wear) {
+                                // Keep the client's visible-title state in sync with the persisted
+                                // Wearing/Magic pair; do not require a title item to initialize it.
+                                send(output, SC_MAGIC_TITLE, Proto.message {
+                                    int32(1, titleSn)
+                                    bool(2, true)
+                                })
+                            }
                             if (result.accepted) {
                                 val resources = synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
