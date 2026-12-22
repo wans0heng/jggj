@@ -613,7 +613,7 @@ class GameTcpProtocolServer(
                 val titleExpBonus = wornTitleBonuses(roleId).percent[ExperienceBonusMath.EXPERIENCE_ATTRIBUTE_KEY] ?: 0f
                 val auraExp = activeAuras.asSequence()
                     .filter { it.effectAttribute1 == 652 }
-                    .sumOf { it.effectValue1.toFloat() }
+                    .fold(0f) { total, aura -> total + aura.effectValue1.toFloat() }
                 val exp = ExperienceBonusMath.apply(baseExp, titleExpBonus, auraExp)
                 val updated = grantExperience(output, roleId, currentLevel, currentXp, exp) { _, newMaxHp ->
                     synchronized(stateLock) {
@@ -718,19 +718,18 @@ class GameTcpProtocolServer(
                 val cx = casterPosition?.let { Proto.readFloatField(it, 1) } ?: currentX
                 val cy = casterPosition?.let { Proto.readFloatField(it, 2) } ?: currentY
                 val cz = casterPosition?.let { Proto.readFloatField(it, 3) } ?: currentZ
-                // Client contract: 61001 field 3=direction, field 4=actualMagicSn, field 6=position.
-                // 61011 field 3=position and field 4=direction. 61012 has no verified direction field.
-                val casterDirection = Proto.readBytesField(body, if (isFire) 4 else 3)
-                val actualMagicSn = if (isFire) null else Proto.readVarintField(body, 4)?.toInt()
+                // Verified original CSMagicCast(61001): field 1=magicSn, field 2=target, field 6=position.
+                // No actualMagicSn field is defined for 61001. CSCastFire(61011) uses field 3=position, field 4=direction.
+                val casterDirection = if (isFire) Proto.readBytesField(body, 4) else null
                 val dirX = casterDirection?.let { Proto.readFloatField(it, 1) }
                 val dirY = casterDirection?.let { Proto.readFloatField(it, 2) }
                 val dirZ = casterDirection?.let { Proto.readFloatField(it, 3) }
                 val facingSnapshot = "角色朝向=($currentDirX,$currentDirY,$currentDirZ)"
-                val castDirectionSnapshot = if (casterDirection == null) "${if (isFire) "61011" else "61001"}方向=未提供" else "${if (isFire) "61011" else "61001"}方向=($dirX,$dirY,$dirZ)"
+                val castDirectionSnapshot = if (casterDirection == null) "61011方向=未提供" else "61011方向=($dirX,$dirY,$dirZ)"
                 ServerLog.add(
                     context,
                     "施法方向采样：roleId=$roleId msgId=${if (isFire) CS_CAST_FIRE else CS_MAGIC_CAST} magic=$magicSn " +
-                        "actualMagic=${actualMagicSn ?: "未提供"} target=$targetId casterPos=($cx,$cy,$cz) $facingSnapshot $castDirectionSnapshot"
+                        "actualMagic=61001协议无此字段 target=$targetId casterPos=($cx,$cy,$cz) $facingSnapshot $castDirectionSnapshot"
                 )
                 val now = System.currentTimeMillis()
                 val duplicate = lastCastIsFire != isFire && now - lastCastTick < 400L &&
