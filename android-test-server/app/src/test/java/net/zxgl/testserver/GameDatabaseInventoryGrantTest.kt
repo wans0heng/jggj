@@ -507,6 +507,8 @@ class GameDatabaseInventoryGrantTest {
         val legacy = SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("zx_test_server.db"), null)
         legacy.execSQL("CREATE TABLE migration_sentinel(value TEXT NOT NULL)")
         legacy.execSQL("CREATE TABLE roles(role_id INTEGER PRIMARY KEY)")
+        legacy.execSQL("""CREATE TABLE role_equipment(item_id INTEGER NOT NULL, role_id INTEGER NOT NULL, slot_id INTEGER NOT NULL, item_sn INTEGER NOT NULL, quality INTEGER NOT NULL DEFAULT 0, refine_level INTEGER NOT NULL DEFAULT 0, bag_type INTEGER NOT NULL DEFAULT 1, page_id INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(role_id, slot_id))""")
+        legacy.execSQL("INSERT INTO role_equipment(item_id, role_id, slot_id, item_sn, quality, refine_level, bag_type, page_id, updated_at) VALUES(9001, 7, 11, 10000001, 4, 3, 1, 0, 2000)")
         legacy.execSQL("INSERT INTO roles(role_id) VALUES(7)")
         legacy.execSQL("""CREATE TABLE role_quest(role_id INTEGER PRIMARY KEY, quest_sn INTEGER NOT NULL, quest_state INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0, accept_time INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE)""")
         legacy.execSQL("INSERT INTO role_quest VALUES(7,10001,2,9,1000,2000)")
@@ -523,6 +525,11 @@ class GameDatabaseInventoryGrantTest {
         upgraded.rawQuery("SELECT value FROM migration_sentinel", null).use {
             assertTrue(it.moveToFirst())
             assertEquals("preserve-me", it.getString(0))
+        }
+        upgraded.rawQuery("SELECT item_id, refine_level FROM role_equipment_item_state WHERE role_id=7", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(9001L, it.getLong(0))
+            assertEquals(3, it.getInt(1))
         }
         upgraded.rawQuery("SELECT quest_sn, progress FROM role_quest WHERE role_id=7", null).use {
             assertTrue(it.moveToFirst())
