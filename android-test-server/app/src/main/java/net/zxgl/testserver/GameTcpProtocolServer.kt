@@ -4180,14 +4180,15 @@ class GameTcpProtocolServer(
         payload: ByteArray,
         radius: Float = 130f,
         visibilityMonsterId: Long? = null,
-        visibilityAdded: Boolean = true
+        visibilityAdded: Boolean = true,
+        lineId: Int = 1
     ) {
         val radius2 = radius * radius
-        val currentPosition = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong())
+        val currentPosition = sceneMonsterRuntime.snapshot(sceneSn, spawn.spawnSn.toLong(), lineId)
         val monsterX = currentPosition?.x ?: spawn.x
         val monsterZ = currentPosition?.z ?: spawn.z
         onlinePeers.values.toList().forEach { peer ->
-            if (peer.sceneSn != sceneSn || peer.roleId == exceptRoleId || peer.socket.isClosed) return@forEach
+            if (peer.sceneSn != sceneSn || peer.lineId != lineId || peer.roleId == exceptRoleId || peer.socket.isClosed) return@forEach
             val dx = peer.x - monsterX
             val dz = peer.z - monsterZ
             if (dx * dx + dz * dz > radius2) return@forEach
@@ -4970,7 +4971,7 @@ class GameTcpProtocolServer(
             val visible = onlineDropViews[roleId] ?: return@forEach
             if (!visible.remove(record.dropId)) return@forEach
             val peer = onlinePeers[roleId] ?: return@forEach
-            if (!peer.socket.isClosed) try { send(peer.output, SC_SCENE_OBJECT_LEAVE_VIEW, body) } catch (_: Exception) { }
+            if (peer.sceneSn == record.sceneSn && peer.lineId == record.lineId && !peer.socket.isClosed) try { send(peer.output, SC_SCENE_OBJECT_LEAVE_VIEW, body) } catch (_: Exception) { }
         }
     }
 
