@@ -109,6 +109,7 @@ android {
         targetSdk 30
         versionCode 106
         versionName '0.5.54'
+        // Includes the original ConfFashionData.sn mapping in DExterior.Sn.
     }
 }
 
