@@ -4952,7 +4952,7 @@ class GameTcpProtocolServer(
         val body = scSceneDropEnterView(listOf(record to spawn))
         val radius2 = 130f * 130f
         onlinePeers.values.toList().forEach { peer ->
-            if (peer.sceneSn != record.sceneSn || peer.lineId != currentLineIdForDrop(record) || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
+            if (peer.sceneSn != record.sceneSn || peer.roleId !in record.eligibleRoleIds || peer.socket.isClosed) return@forEach
             val dx = peer.x - (record.dropX ?: spawn.x)
             val dz = peer.z - (record.dropZ ?: spawn.z)
             if (dx * dx + dz * dz > radius2) return@forEach
