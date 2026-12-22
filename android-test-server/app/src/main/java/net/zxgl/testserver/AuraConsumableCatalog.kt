@@ -40,7 +40,7 @@ internal object AuraConsumableCatalog {
                 fun flag(column: Int): Boolean = when (p[column]) {
                     "0" -> false
                     "1" -> true
-                    else -> error("Invalid boolean flag at row ${index + 2}")
+                    else -> throw IllegalArgumentException("Invalid boolean flag at row ${index + 2}")
                 }
                 val attr1 = p[8].toIntOrNull() ?: error("Invalid effect attribute at row ${index + 2}")
                 val value1 = p[9].toIntOrNull() ?: error("Invalid effect value at row ${index + 2}")
