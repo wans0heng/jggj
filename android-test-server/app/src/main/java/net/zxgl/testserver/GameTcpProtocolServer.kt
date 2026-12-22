@@ -610,7 +610,11 @@ class GameTcpProtocolServer(
                 // Aura type 652 is applied exclusively to monster-kill EXP. Quest reward
                 // paths remain independent and are intentionally not modified.
                 val activeAuras = database.getActiveAuras(roleId, System.currentTimeMillis())
-                val exp = AuraExperienceMath.applyToMonsterKill(baseExp, activeAuras)
+                val titleExpBonus = wornTitleBonuses(roleId).percent[ExperienceBonusMath.EXPERIENCE_ATTRIBUTE_KEY] ?: 0f
+                val auraExp = activeAuras.asSequence()
+                    .filter { it.effectAttribute1 == 652 }
+                    .sumOf { it.effectValue1.toFloat() }
+                val exp = ExperienceBonusMath.apply(baseExp, titleExpBonus, auraExp)
                 val updated = grantExperience(output, roleId, currentLevel, currentXp, exp) { _, newMaxHp ->
                     synchronized(stateLock) {
                         maxHp = newMaxHp
@@ -698,7 +702,7 @@ class GameTcpProtocolServer(
                     }
                     ServerLog.add(context, "怪物掉落：killer=$roleId recipient=${ownership.assignedRoleId} dropId=$dropId itemSn=$itemSn count=$itemCount granted=$granted teamId=${ownership.teamId} eligible=${ownership.eligibleRoleIds} pickFlag=${ownership.pickFlag} rate=$dropRate")
                 }
-                ServerLog.add(context, "击杀奖励：roleId=$roleId baseExp=$baseExp exp=$exp aura=${activeAuras.filter { it.effectAttribute1 == 652 }.map { it.auraSn }} drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
+                ServerLog.add(context, "击杀奖励：roleId=$roleId baseExp=$baseExp exp=$exp titleExpBonus=$titleExpBonus aura=${activeAuras.filter { it.effectAttribute1 == 652 }.map { it.auraSn }} drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
             }
 
             fun handleCast(body: ByteArray, isFire: Boolean) {
@@ -5337,7 +5341,12 @@ class GameTcpProtocolServer(
             )
         }
         // Source Quest.cs: Exp <= 0 (including an explicit zero) uses the level-based fallback.
-        val expDelta = questExperienceReward(quest.rewardExp, currentLevel)
+        // Title experience percent applies to quest rewards as well as monster-kill rewards.
+        val baseExpDelta = questExperienceReward(quest.rewardExp, currentLevel)
+        val titleExpBonus = wornTitleBonuses(roleId).percent[ExperienceBonusMath.EXPERIENCE_ATTRIBUTE_KEY] ?: 0f
+        val expDelta = ExperienceBonusMath.apply(baseExpDelta, titleExpBonus)
+        ServerLog.add(context, "任务经验奖励：roleId=" + roleId + " quest=" + quest.sn +
+            " baseExp=" + baseExpDelta + " exp=" + expDelta + " titleExpBonus=" + titleExpBonus)
         val updated = grantExperience(output, roleId, currentLevel, currentXp, expDelta, onLevelUp)
         if (quest.rewardCopper > 0) {
             val total = database.addCurrency(roleId, 1103, quest.rewardCopper.toLong())
