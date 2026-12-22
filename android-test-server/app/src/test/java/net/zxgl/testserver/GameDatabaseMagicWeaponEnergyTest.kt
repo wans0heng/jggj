@@ -84,6 +84,22 @@ class GameDatabaseMagicWeaponEnergyTest {
         ))
     }
 
+    @Test fun fullMagicWeaponDoesNotConsumeAnotherRecoveryItem() {
+        val roleId = createRole()
+        val (weaponId, consumableId) = prepare(roleId)
+        val capacities = mapOf(1 to 240L)
+        val fill = database.consumeInventoryItemAndRestoreMagicWeaponEnergy(
+            roleId, consumableId, 1, weaponId, 70013111, 5_000L, capacities
+        )!!
+        assertEquals(240L, fill.energyAfter)
+        assertEquals(1, database.listInventory(roleId).single { it.itemId == consumableId }.count)
+
+        assertNull(database.consumeInventoryItemAndRestoreMagicWeaponEnergy(
+            roleId, consumableId, 1, weaponId, 70013111, 5_000L, capacities
+        ))
+        assertEquals(1, database.listInventory(roleId).single { it.itemId == consumableId }.count)
+    }
+
     @Test fun refusesToConsumeWhenMagicWeaponIsNotInActiveSlot311() {
         val roleId = createRole()
         val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
