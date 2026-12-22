@@ -117,7 +117,7 @@ jobs:
           "$aapt_path" dump badging work/client.apk | head -n 12 > analysis-output/package-version.txt
 
       - name: Inspect all Unity runtime bundles statically
-        if: ${{ false }} # Disabled: prior scan found no useful TextAsset payloads.
+        if: ${{ true }} # Re-enabled: inspect original APK Unity bundles for ClientPatch.bytes and transfer popup strings.
         continue-on-error: true
         timeout-minutes: 25
         run: |
@@ -131,7 +131,7 @@ jobs:
           lines=["# Static inspection of all Unity runtime bundles","","- Scope: every assets/*.bundle entry in the original APK, capped at 250 largest entries.",
                  "- Method: UnityPy serialized-object metadata and raw TextAsset bytes only; no embedded code is executed.",
                  f"- Bundle entries found: {len(candidates)}",""]
-          marker=re.compile(rb"CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID",re.I)
+          marker=re.compile(rb"ClientPatch|副本内不能传送|传送符不足|CSCharacterQuery|SCCharacterQuery|CSCharacterLogin|SCCharacterLogin|CSCharacterCreate|SCCharacterCreate|ILProject|GOEGame|LoginMod|RoleMod|MsgParser|MessageID",re.I)
           totals=collections.Counter()
           saved=[]
           for idx,name in enumerate(candidates[:250]):
@@ -174,7 +174,7 @@ jobs:
               if not details: lines.append("- No TextAsset/MonoScript/MonoBehaviour detail objects.")
             except Exception as e:
               lines += [f"## {name}",f"- bytes={info.file_size} - UnityPy error: {type(e).__name__}: {str(e)[:300]}"]
-          lines += ["","## Aggregate object types",str(dict(totals)),"","## Non-empty TextAssets saved for in-run static follow-up"]
+          lines += ["","## Aggregate object types",str(dict(totals)),"","## Non-empty TextAssets saved for in-run static follow-up (including ClientPatch candidates)"]
           lines += [f"- {n} -> {p} ({size} bytes, sha256={sha})" for n,p,size,sha in saved] or ["- None"]
           report="\n".join(lines)+"\n"
           pathlib.Path("analysis-output/runtime-payload-inspection.md").write_text(report)
