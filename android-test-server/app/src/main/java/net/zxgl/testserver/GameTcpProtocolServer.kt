@@ -1181,7 +1181,7 @@ class GameTcpProtocolServer(
                                         send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(
                                             role, currentSceneSn, currentX, currentY, currentZ,
                                             currentHp, maxHp, currentMp, maxMp, currentXp,
-                                            expForLevel(currentLevel).toFloat(), changeType = 9, teamId = partyLedger.teamFor(roleId)?.id ?: 0L
+                                            expForLevel(currentLevel).toFloat(), changeType = 9, lineId = currentLineId, teamId = partyLedger.teamFor(roleId)?.id ?: 0L
                                         ))
                                         refreshSceneMonsters()
                                         publishPeerState(roleId)?.let { broadcastPeerEnter(it) }
@@ -1416,7 +1416,7 @@ class GameTcpProtocolServer(
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
-                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), lineId = currentLineId, teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
                                 val wornTitleSn = database.getWornTitle(role.id, System.currentTimeMillis() / 1000L)
                                 if (wornTitleSn > 0) {
                                     send(output, SC_WEAR_TITLE, Proto.message {
@@ -5524,6 +5524,7 @@ class GameTcpProtocolServer(
         xp: Float,
         maxXp: Float,
         changeType: Int = 1,
+        lineId: Int = 1,
         teamId: Long = 0L
     ): ByteArray {
         // Field layout follows the supplied C# Build60001.BuildEnterScene implementation.
@@ -5592,11 +5593,12 @@ class GameTcpProtocolServer(
             bytes(12, direction)
         }
         val stage = Proto.message {
-            int64(1, (1L shl 32) or (sceneSn.toLong() and 0xffffffffL))
+            // ClientPatch.DungeonTravelGuard requires floor(DStage.Id / 1000) == DStage.Sn.
+            int64(1, SceneStageIdentity.encode(sceneSn, lineId))
             int32(2, sceneSn)
             bytes(3, spawn)
             bytes(4, direction)
-            int32(5, 1)
+            int32(5, lineId)
         }
         return Proto.message {
             bytes(1, stage)
