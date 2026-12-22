@@ -5,6 +5,13 @@ import android.content.Context
 /** Source-verified recovery item values, magic-weapon IDs, and level energy capacities. */
 internal object MagicWeaponEnergyCatalog {
     data class Rule(val itemSn: Int, val energy: Long)
+    data class WeaponDefaults(
+        val baseAttributes: List<Float>,
+        val levelAttributes: List<Float>,
+        val bloodRefine: List<Float>,
+        val firstExSkill: Int,
+        val createSn: Int
+    )
 
     private val sourceValues = mapOf(
         203661 to 100_000L,
@@ -23,6 +30,7 @@ internal object MagicWeaponEnergyCatalog {
 
     @Volatile private var cached: Map<Int, Rule>? = null
     @Volatile private var cachedLevels: Map<Int, Long>? = null
+    @Volatile private var cachedWeaponDefaults: Map<Int, WeaponDefaults>? = null
 
     fun get(context: Context, itemSn: Int): Rule? = load(context)[itemSn]
 
@@ -33,6 +41,51 @@ internal object MagicWeaponEnergyCatalog {
             ?: error("Missing source-verified magic weapon energy capacity for level $level")
 
     fun maxEnergyByLevel(context: Context): Map<Int, Long> = loadLevels(context)
+
+    fun weaponDefaults(context: Context, itemSn: Int): WeaponDefaults =
+        loadWeaponDefaults(context)[itemSn]
+            ?: error("Missing source-verified magic weapon defaults for item SN $itemSn")
+
+    internal fun parseWeaponDefaults(text: String): Map<Int, WeaponDefaults> {
+        val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
+        require(lines.firstOrNull() == "itemSn\\tbaseAttr\\tlevelAttr\\tbloodRefine\\tfirstExSkill\\tcreateSn") {
+            "Unexpected magic weapon defaults catalog header"
+        }
+        fun floats(value: String, row: Int): List<Float> = value.split(',').map {
+            it.toFloatOrNull() ?: error("Invalid magic weapon attribute at row $row")
+        }.also { require(it.size == 9 && it.all { number -> number.isFinite() }) {
+            "Magic weapon attribute arrays at row $row must contain 9 finite values"
+        } }
+        return buildMap {
+            lines.drop(1).forEachIndexed { index, line ->
+                val row = index + 2
+                val columns = line.split('\\t')
+                require(columns.size == 6) { "Magic weapon defaults row $row must have 6 columns" }
+                val itemSn = columns[0].toIntOrNull() ?: error("Invalid magic weapon SN at row $row")
+                val defaults = WeaponDefaults(
+                    floats(columns[1], row),
+                    floats(columns[2], row),
+                    floats(columns[3], row),
+                    columns[4].toIntOrNull()?.takeIf { it > 0 } ?: error("Invalid first skill at row $row"),
+                    columns[5].toIntOrNull()?.takeIf { it > 0 } ?: error("Invalid create SN at row $row")
+                )
+                require(itemSn in weaponSns) { "Unknown magic weapon SN $itemSn at row $row" }
+                require(!containsKey(itemSn)) { "Duplicate magic weapon defaults for SN $itemSn" }
+                put(itemSn, defaults)
+            }
+        }.also { require(it.keys == weaponSns) {
+            "Magic weapon defaults must cover all 18 original magic weapon SNs"
+        } }
+    }
+
+    private fun loadWeaponDefaults(context: Context): Map<Int, WeaponDefaults> {
+        cachedWeaponDefaults?.let { return it }
+        return synchronized(this) {
+            cachedWeaponDefaults ?: context.applicationContext.assets.open("data/magic_weapon_defaults.tsv")
+                .bufferedReader(Charsets.UTF_8).use { parseWeaponDefaults(it.readText()) }
+                .also { cachedWeaponDefaults = it }
+        }
+    }
 
     internal fun parseLevels(text: String): Map<Int, Long> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
