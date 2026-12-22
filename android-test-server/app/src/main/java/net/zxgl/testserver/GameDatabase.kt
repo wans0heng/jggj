@@ -121,6 +121,54 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     data class TitleWearResult(val accepted: Boolean, val wearing: Boolean, val reason: String)
 
+    /** Idempotently unlock source-verified test titles without consuming inventory or changing the worn title. */
+    internal fun grantUnlockedTitlesForTesting(roleId: Long, titleSns: Collection<Int>): Int {
+        if (roleId <= 0L || titleSns.isEmpty() || titleSns.any { it <= 0 }) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'title' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            val state = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val unlocked = state.optJSONArray("Unlocked") ?: JSONArray()
+            val existing = (0 until unlocked.length()).map { unlocked.optInt(it) }.toMutableSet()
+            val redPoint = state.optJSONArray("RedPoint") ?: JSONArray()
+            val redExisting = (0 until redPoint.length()).map { redPoint.optInt(it) }.toMutableSet()
+            var added = 0
+            titleSns.distinct().sorted().forEach { sn ->
+                if (existing.add(sn)) {
+                    unlocked.put(sn)
+                    redPoint.put(sn)
+                    redExisting.add(sn)
+                    added++
+                }
+            }
+            if (added == 0) {
+                db.setTransactionSuccessful()
+                return 0
+            }
+            state.put("Unlocked", unlocked)
+            state.put("RedPoint", redPoint)
+            if (!state.has("ExpireAt")) state.put("ExpireAt", JSONObject())
+            if (!state.has("Granted")) state.put("Granted", JSONArray())
+            if (!state.has("ClaimedLimited")) state.put("ClaimedLimited", JSONArray())
+            db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "title")
+                put("value", state.toString())
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+            return added
+        } catch (_: Exception) {
+            return 0
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Persist wear state for any unlocked, unexpired title SN present in the title ledger. */
     internal fun setTitleWearing(roleId: Long, titleSn: Int, wear: Boolean, nowSec: Long): TitleWearResult {
         if (roleId <= 0L) return TitleWearResult(false, false, "invalid_role")
