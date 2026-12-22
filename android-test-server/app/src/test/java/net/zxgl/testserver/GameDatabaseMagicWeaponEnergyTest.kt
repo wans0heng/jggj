@@ -58,6 +58,7 @@ class GameDatabaseMagicWeaponEnergyTest {
 
     @Test fun magicWeaponEquipInSlot311PersistsAndCanBeTakenOff() {
         val roleId = createRole()
+        database.updateRoleLevel(roleId, 145)
         val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
 
         val equipped = database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311)
@@ -129,19 +130,23 @@ class GameDatabaseMagicWeaponEnergyTest {
         val large = database.addInventoryItem(roleId, 203660, 3, 0, 99)!!.item
 
         val result = database.consumeMagicWeaponExpItems(
-            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L)
+            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L),
+            MagicWeaponLevelCatalog.rules()
         )
         assertNotNull(result)
-        assertEquals(17_500L, result!!.expAfter)
+        assertEquals(11, result!!.levelAfter)
+        assertEquals(1_320L, result.expAfter)
         assertTrue(result.consumed.size == 2)
         assertTrue(database.listInventory(roleId).none { it.itemId == small.itemId || it.itemId == large.itemId })
-        assertEquals(17_500L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+        assertEquals(11, database.magicWeaponEnergyState(roleId, weapon.itemId).level)
+        assertEquals(1_320L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
 
         database.close()
         database = GameDatabase(context)
-        assertEquals(17_500L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+        assertEquals(1_320L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
         assertNull(database.consumeMagicWeaponExpItems(
-            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L)
+            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L),
+            MagicWeaponLevelCatalog.rules()
         ))
     }
 
@@ -149,7 +154,8 @@ class GameDatabaseMagicWeaponEnergyTest {
         val roleId = createRole()
         val small = database.addInventoryItem(roleId, 203659, 2, 0, 99)!!.item
         assertNull(database.consumeMagicWeaponExpItems(
-            roleId, 999999L, 1, mapOf(203659 to 500L, 203660 to 5_500L)
+            roleId, 999999L, 1, mapOf(203659 to 500L, 203660 to 5_500L),
+            MagicWeaponLevelCatalog.rules()
         ))
         assertEquals(2, database.listInventory(roleId).single { it.itemId == small.itemId }.count)
     }
