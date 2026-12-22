@@ -107,9 +107,9 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 112
-        versionName '0.5.60'
-        // Includes live fashion snapshot diagnostics and character-selection worn-fashion preview.
+        versionCode 113
+        versionName '0.5.61'
+        // Removes the former role-1 equipment and forced-level test fixtures.
     }
 }
 
