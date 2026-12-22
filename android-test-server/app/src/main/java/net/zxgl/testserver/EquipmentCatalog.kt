@@ -20,20 +20,15 @@ internal data class EquipmentDef(
  * The small APK asset remains a safe fallback for offline starter testing only.
  */
 internal object EquipmentCatalog {
-    private val SOURCE_PATHS = listOf(
-        "all_conf/conf_Equipment.tsv",
-        "data/all_conf/conf_Equipment.tsv",
-        "ZxGame/data/all_conf/conf_Equipment.tsv",
-        "conf_Equipment.tsv",
-        "data/conf_Equipment.tsv"
-    )
+    // One authoritative source only. No filename/path probing and no APK fallback.
+    private const val SOURCE_PATH = "all_conf/conf_Equipment.tsv"
     private const val MIN_COMPLETE_ROWS = 6_000
     @Volatile private var loadedKey: String? = null
     private val bySn = mutableMapOf<Int, EquipmentDef>()
 
     @Synchronized private fun load(context: Context) {
-        val source = SOURCE_PATHS.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) }
-        val key = source?.let { "${it.canonicalPath}:${it.length()}:${it.lastModified()}" } ?: "apk:data/equipment.tsv"
+        val source = ResourceCatalog.findFile(context, SOURCE_PATH)
+        val key = source?.let { "${it.canonicalPath}:${it.length()}:${it.lastModified()}" } ?: "missing:$SOURCE_PATH"
         if (loadedKey == key) return
         val parsed = if (source != null) {
             source.bufferedReader(Charsets.UTF_8).use { parseSourceEquipmentConfig(it.readText()) }
@@ -45,12 +40,8 @@ internal object EquipmentCatalog {
                 }
         } else {
             val root = ResourceCatalog.rootPath(context)?.canonicalPath ?: "未设置资源目录"
-            ServerLog.add(context, "装备配置错误：未找到完整 conf_Equipment.tsv；资源根目录=$root；已检查路径=${SOURCE_PATHS.joinToString()}。当前仅有APK精简表，不能提供完整装备属性")
-            context.applicationContext.assets.open("data/equipment.tsv")
-                .bufferedReader(Charsets.UTF_8).use { reader ->
-                    val lines = reader.readLines()
-                    if (lines.isEmpty()) emptyMap() else parseBundledEquipmentTsv(lines.joinToString("\n"))
-                }
+            ServerLog.add(context, "装备配置错误：唯一权威资源 $SOURCE_PATH 不存在；资源根目录=$root。已禁用精简表回退，装备读取不可用")
+            emptyMap()
         }
         bySn.clear()
         bySn.putAll(parsed)
