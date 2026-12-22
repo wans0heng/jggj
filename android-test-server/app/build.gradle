@@ -107,9 +107,9 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 114
-        versionName '0.5.62'
-        // Adds transactional magic weapon energy recovery and client energy synchronization.
+        versionCode 115
+        versionName '0.5.63'
+        // Restores role 1 to level 145 and keeps test equipment removed.
     }
 }
 
