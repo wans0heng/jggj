@@ -82,6 +82,24 @@ class GameDatabaseInventoryGrantTest {
         assertFalse(GameDatabase.hasValidEquipmentSnapshot(role, listOf(item.copy(quality = -1))))
     }
 
+    @Test fun equipmentCannotBeEquippedDirectlyFromWarehouse() {
+        val role = createRole("equipment-from-warehouse")
+        val granted = database.addInventoryItems(role, 302001, 1, 4, 1, bagType = 2)!!
+        val item = granted.single().item
+        assertNull(database.equipInventoryItem(role, item.itemId, item.itemSn, slotId = 1))
+        assertEquals(1, database.listInventory(role).single().count)
+        assertTrue(database.listEquipment(role).isEmpty())
+    }
+
+    @Test fun equipmentCannotBeEquippedFromNonMainInventoryPage() {
+        val role = createRole("equipment-from-page")
+        val granted = database.addInventoryItems(role, 302001, 1, 4, 1, bagType = 1, pageId = 2)!!
+        val item = granted.single().item
+        assertNull(database.equipInventoryItem(role, item.itemId, item.itemSn, slotId = 1))
+        assertEquals(1, database.listInventory(role).single().count)
+        assertTrue(database.listEquipment(role).isEmpty())
+    }
+
     @Test fun newInventoryItemIdsAreGlobalAcrossRolesAndExistingSnapshots() {
         val firstRole = createRole("global-id-first")
         val secondRole = createRole("global-id-second")
