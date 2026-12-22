@@ -4578,6 +4578,24 @@ class GameTcpProtocolServer(
                 })
             }
         val dressSelect = byteArrayOf(0x08, 0x03, 0x10, 0x00, 0x18, 0x02)
+        val nowSec = System.currentTimeMillis() / 1000L
+        val titleState = runCatching {
+            JSONObject(database.loadRoleData(roleId, "title") ?: "{}")
+        }.getOrDefault(JSONObject())
+        val unlockedTitles = titleState.optJSONArray("Unlocked") ?: JSONArray()
+        val expiryByTitle = titleState.optJSONObject("ExpireAt") ?: JSONObject()
+        val redPointTitles = titleState.optJSONArray("RedPoint") ?: JSONArray()
+        val validTitles = (0 until unlockedTitles.length()).mapNotNull { index ->
+            val sn = unlockedTitles.optInt(index, 0)
+            if (sn <= 0) return@mapNotNull null
+            val expiry = expiryByTitle.optLong(sn.toString(), 0L)
+            if (expiry > 0L && expiry <= nowSec) return@mapNotNull null
+            sn to (expiry.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        }
+        val wornTitleSn = titleState.optInt("Wearing", 0).takeIf { worn ->
+            validTitles.any { it.first == worn }
+        } ?: 0
+        val magicTitleSn = if (titleState.optBoolean("Magic", false)) wornTitleSn else 0
         return Proto.message {
             bytes(1, bag(1, 48, 0))
             bytes(1, bag(2, 30, 0))
@@ -4628,6 +4646,20 @@ class GameTcpProtocolServer(
             bytes(24, Proto.message {
                 int32(1, 0)
                 int32(4, 0)
+            })
+            bytes(22, Proto.message {
+                validTitles.forEach { (sn, expiry) ->
+                    bytes(1, Proto.message {
+                        int32(1, sn)
+                        int32(2, expiry)
+                        bool(3, (0 until redPointTitles.length()).any { redPointTitles.optInt(it) == sn })
+                    })
+                }
+                int32(2, 0)
+                int32(3, 0)
+                bool(4, false)
+                int32(5, wornTitleSn)
+                int32(6, magicTitleSn)
             })
             bytes(36, dressSelect)
             int32(37, 1)
