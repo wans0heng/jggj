@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 
 internal data class EquipmentDef(
     val sn: Int, val pos: Int, val useLevel: Int, val profession: Int,
-    val quality: Int, val sex: Int, val tier: Int,
+    val quality: Int, val sex: Int, val tier: Int, val xiuzhen: Int,
     val baseAttr: List<Int> = emptyList(),
     val baseAttrSectionMin: List<Float> = emptyList(),
     val baseAttrSectionMax: List<Float> = emptyList()
@@ -28,7 +28,7 @@ internal object EquipmentCatalog {
             val professionCol = cursor.getColumnIndexOrThrow("profession")
             val qualityCol = cursor.getColumnIndexOrThrow("quality")
             val sexCol = cursor.getColumnIndexOrThrow("sex")
-            val tierCol = cursor.getColumnIndexOrThrow("tier")
+            val tierCol = cursor.getColumnIndexOrThrow("tier")\n            val xiuzhenCol = cursor.getColumnIndexOrThrow("xiuzhen")
             val keysCol = cursor.getColumnIndexOrThrow("baseAttr")
             val minCol = cursor.getColumnIndexOrThrow("baseAttrSectionMin")
             val maxCol = cursor.getColumnIndexOrThrow("baseAttrSectionMax")
@@ -45,7 +45,7 @@ internal object EquipmentCatalog {
                 }
                 parsed[sn] = EquipmentDef(sn, pos, cursor.getInt(levelCol),
                     cursor.getInt(professionCol), cursor.getInt(qualityCol),
-                    cursor.getInt(sexCol), cursor.getInt(tierCol), keys, mins, maxs)
+                    cursor.getInt(sexCol), cursor.getInt(tierCol), cursor.getInt(xiuzhenCol), keys, mins, maxs)
             }
         }
         require(parsed.size == 7147) {
