@@ -1,5 +1,6 @@
 name: Inspect Original Client Script Library Equipment Callbacks
 # Re-run extraction after the callback investigation was prioritized.
+# 2026-12-23: refresh exact managed callback IL for magic-treasure equip gating.
 
 on:
   workflow_dispatch:
