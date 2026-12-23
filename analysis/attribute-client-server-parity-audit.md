@@ -455,3 +455,16 @@ config's `successRate`, `bloodRefCount`, `bloodRefCountAddRate`,
 client does not execute a blood-refine roll in the inspected code. Keep the
 server fail-closed until the server-side roll semantics are recovered or
 validated from authoritative server behavior.
+
+
+### Correction: exact SCQueryHumanDetail nested field path and server coverage
+
+The decompiled wire nesting is:
+- `SCQueryHumanDetail` 30371 field 4 = `DRoleEquipInfo`.
+- `DRoleEquipInfo` field 1 = repeated `DItem`.
+- `DItem` field 19 = `DMagicWeaponInfo`.
+- `DMagicWeaponInfo` fields 6/7/8 = base/level-growth/blood-refine float arrays.
+
+The client registers 30371 in `InventoryTagMod`; the other-role inventory UI consumes this response. The UI's model appearance path separately uses `EquipComm.SlotInfosList`, while the detailed equipment payload is carried by `DRoleEquipInfo.ItemsList`. Therefore the 30371 response must include both coherent equipment slot metadata and the permitted equipped-item DItem records; sending only DHumanModel or only role attributes is insufficient.
+
+A targeted scan of the current server branch found no 30370/30371 constants or handler in `GameTcpProtocolServer.kt`, and repository code search found no implementation. The original client contract is now known, but server-side peer-detail handling remains absent. Implementing it requires a role-owned equipped-item query that returns only equipped items (including slot 311), with each item's stored MagicWeaponInfo vectors and no bag leakage. Do not fabricate values from the viewer's role or reuse the owner's bag payload.
