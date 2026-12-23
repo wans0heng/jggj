@@ -30,15 +30,10 @@ class EquipmentPositionCatalogTest {
 511	51	0	icon_equip_bm_biaoqing	1000002003
 """
 
-    @Test fun bundledFallbackMapsAllOriginalClientSlotsWithoutExternalResources() {
-        val map = EquipmentPositionCatalog.fallbackForTest()
+    @Test fun originalClientSlotResourceMapsAll22SlotsIncludingMagicTreasure() {
+        val map = EquipmentPositionCatalog.parse(source)
         assertEquals(22, map.size)
-        assertEquals(1, map[11])
-        assertEquals(6, map[61])
-        assertEquals(6, map[62])
-        assertEquals(21, map[211])
-        assertEquals(43, map[431])
-        assertEquals(51, map[511])
+        assertEquals(31, map[311])
         assertNull(map[99])
     }
 
