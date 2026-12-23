@@ -87,7 +87,7 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           report=[f"ASSEMBLY bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} PE_OFFSETS={pe_offsets}"]
           needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag",
-                   "checkcanuse","ismatchtype","isbinding","targetpos","onclickbtn_equipbtn",
+                   "checkcanuse","get_info","ismatchtype","isbinding","targetpos","onclickbtn_equipbtn",
                    "hasowner","ownerid","hasownerid","islevelmatch","isjoblevelmatch","equipcamp","equipprofession",
                    "showequip","onitemchange","refreshbag")
           selected=[]
@@ -97,7 +97,7 @@ jobs:
               for idx in td.MethodList:
                   md=idx.row
                   mn=str(md.Name)
-                  if any(k in mn.lower() for k in needles) or (full == "GOEGame.Message.DMagicWeaponInfo" and mn in {"WriteTo","MergeFrom","CalcSerializedSize"}):
+                  if any(k in mn.lower() for k in needles) or (full in {"GOEGame.Message.DMagicWeaponInfo","GOEGame.Message.DItem"} and mn in {"WriteTo","MergeFrom","CalcSerializedSize"}):
                       methods.append(md)
               if any(k in full.lower() for k in needles) or full == "GOEGame.Message.DMagicWeaponInfo" or methods:
                   report.append(f"TYPE {full}")
