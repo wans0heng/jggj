@@ -1124,7 +1124,7 @@ class GameTcpProtocolServer(
                                 } else {
                                     send(output, HumanDetailProtocol.SC_QUERY_HUMAN_DETAIL, scQueryHumanDetail(targetRole))
                                     val magicCount = database.listEquipment(targetRole.id).count {
-                                        it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                                        it.slotId == 311 && isClientMagicTreasure(it.itemSn)
                                     }
                                     ServerLog.add(context, "CSQueryHumanDetail 成功：viewer=" + viewerRoleId + " target=" + targetRole.id + " magic311=" + magicCount)
                                 }
@@ -1547,7 +1547,7 @@ class GameTcpProtocolServer(
                                 // (notably magic-weapon slot 311) from emitting CS_PUT_ON_EQUIPMENT.
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
                                 val magicBagItems = database.listInventory(role.id).filter {
-                                    MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                                    isClientMagicTreasure(it.itemSn)
                                 }
                                 val advertisedSlots = EquipmentPositionCatalog.allClientSlotIds(context)
                                 fun compactOriginalRow(row: Map<String, Any?>?): String =
@@ -1770,7 +1770,7 @@ class GameTcpProtocolServer(
                                 // that are absent from conf_Equipment.
                                 val clientEquipmentDef = EquipmentCatalog.get(context, bagItem.itemSn)
                                 val isMagicWeapon = clientEquipmentDef?.pos == 31 ||
-                                    (clientEquipmentDef == null && MagicWeaponEnergyCatalog.isMagicWeapon(bagItem.itemSn))
+                                    (clientEquipmentDef == null && isClientMagicTreasure(bagItem.itemSn))
                                 val def = if (isMagicWeapon) null else clientEquipmentDef
                                 if (!isMagicWeapon && def == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} reason=equipment_metadata_missing catalog=equipment.tsv")
@@ -3244,7 +3244,7 @@ class GameTcpProtocolServer(
                                                 // DAward.field 1 repeats DItem; the persisted itemId is reused.
                                                 val producedMagicInfo = if (
                                                     produced.item.bagType == 1 &&
-                                                    MagicWeaponEnergyCatalog.isMagicWeapon(produced.item.itemSn)
+                                                    isClientMagicTreasure(produced.item.itemSn)
                                                 ) dMagicWeaponInfoBytes(roleId, produced.item.itemId, produced.item.itemSn) else null
                                                 val award = Proto.message {
                                                     bytes(1, dItemBytes(produced.item, producedMagicInfo))
@@ -3417,7 +3417,7 @@ class GameTcpProtocolServer(
                             val auraRule = if (itemSn > 0) AuraConsumableCatalog.get(context, itemSn) else null
                             val magicWeaponEnergyRule = if (itemSn > 0) MagicWeaponEnergyCatalog.get(context, itemSn) else null
                             val equippedMagicWeapon = database.listEquipment(roleId).firstOrNull {
-                                it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                                it.slotId == 311 && isClientMagicTreasure(it.itemSn)
                             }
                             val magicWeaponState = equippedMagicWeapon?.let {
                                 database.magicWeaponEnergyState(roleId, it.itemId)
@@ -5378,6 +5378,10 @@ class GameTcpProtocolServer(
         }
     }
 
+    /** Client-authoritative identity: conf_Equipment.pos=31 is the magic-treasure type. */
+    private fun isClientMagicTreasure(itemSn: Int): Boolean =
+        EquipmentCatalog.get(context, itemSn)?.pos == 31
+
     private fun dItemBytes(
         item: GameDatabase.InventoryItem,
         magicWeaponInfo: ByteArray? = null
@@ -5402,14 +5406,14 @@ class GameTcpProtocolServer(
     ): ByteArray? = when (bagType) {
         1 -> database.listInventory(roleId).firstOrNull {
             it.itemId == itemId && it.bagType == 1 &&
-                MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                isClientMagicTreasure(it.itemSn)
         }?.let { item ->
             val info = dMagicWeaponInfoBytes(roleId, item.itemId, item.itemSn)
             dItemBytes(item, info)
         }
         3 -> database.listEquipment(roleId).firstOrNull {
             it.itemId == itemId && it.slotId == 311 &&
-                MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                isClientMagicTreasure(it.itemSn)
         }?.let { equipped ->
             dEquipmentItemBytes(roleId, equipped)
         }
@@ -5425,7 +5429,7 @@ class GameTcpProtocolServer(
             equipped.itemId, equipped.itemSn, 1, 3, 0, quality
         )
         val magicInfo = if (equipped.slotId == 311 &&
-            MagicWeaponEnergyCatalog.isMagicWeapon(equipped.itemSn)
+            isClientMagicTreasure(equipped.itemSn)
         ) dMagicWeaponInfoBytes(roleId, equipped.itemId, equipped.itemSn) else null
         return dItemBytes(item, magicInfo)
     }
@@ -5564,7 +5568,7 @@ class GameTcpProtocolServer(
         // supplied by dEquipmentItemBytes together with the slot binding.
         val magicInfo = roleId?.takeIf {
             !change.isDeleted && change.item.bagType == 1 &&
-                MagicWeaponEnergyCatalog.isMagicWeapon(change.item.itemSn)
+                isClientMagicTreasure(change.item.itemSn)
         }?.let { dMagicWeaponInfoBytes(it, change.item.itemId, change.item.itemSn) }
         val itemBytes = dItemBytes(change.item, magicInfo)
         return Proto.message {
