@@ -5351,7 +5351,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString())
             ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
             if (copper < cost) return null
-            val existing = db.rawQuery(
+            if (MagicWeaponEnergyCatalog.isMagicWeapon(row.itemSn) && count != 1) return null
+            val existing = if (MagicWeaponEnergyCatalog.isMagicWeapon(row.itemSn)) null else db.rawQuery(
                 "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), row.itemSn.toString())
             ).use { if (it.moveToFirst()) it.getLong(0) to it.getInt(1) else null }
@@ -5361,7 +5362,9 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             ).use { it.moveToFirst(); it.getLong(0) }
             if (ownedCount + count.toLong() > overlap.toLong()) return null
             val now = System.currentTimeMillis()
-            val change = if (existing != null) {
+            val change = if (MagicWeaponEnergyCatalog.isMagicWeapon(row.itemSn)) {
+                insertUniqueMagicWeaponItems(db, roleId, row.itemSn, 1, row.quality, 1, 0, now).single()
+            } else if (existing != null) {
                 val nextCount = existing.second + count
                 db.update("role_inventory", ContentValues().apply {
                     put("item_count", nextCount); put("quality", row.quality); put("updated_at", now)
