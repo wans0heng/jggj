@@ -75,17 +75,17 @@ jobs:
           with open("/tmp/magic-treasure-audit.txt","w",encoding="utf-8") as report:
               for table in ("conf_Item","conf_Equipment"):
                   cols=[x[1] for x in db.execute(f"PRAGMA table_info({table})")]
-                  report.write(f"TABLE {table} COLUMNS {cols}\\n")
+                  report.write(f"TABLE {table} COLUMNS {cols}\n")
                   for sn in sns:
                       row=db.execute(f"SELECT * FROM {table} WHERE sn=?",(sn,)).fetchone()
                       if row is not None:
-                          report.write(f"SN {sn} {table} "+json.dumps({k:decode_blob(v) for k,v in zip(cols,row)},ensure_ascii=False,default=str)+"\\n")
-                      else: report.write(f"SN {sn} {table} MISSING\\n")
+                          report.write(f"SN {sn} {table} "+json.dumps({k:decode_blob(v) for k,v in zip(cols,row)},ensure_ascii=False,default=str)+"\n")
+                      else: report.write(f"SN {sn} {table} MISSING\n")
           print(open("/tmp/magic-treasure-audit.txt",encoding="utf-8").read())
           with open("/tmp/magic-treasure-audit.txt",encoding="utf-8") as src, open("/tmp/audit-summary.md","w",encoding="utf-8") as dst:
-              dst.write("### Original client magic treasure config audit\\n\\n\u0060\u0060\u0060text\\n")
+              dst.write("### Original client magic treasure config audit\n\n\u0060\u0060\u0060text\n")
               dst.write(src.read())
-              dst.write("\\n\u0060\u0060\u0060\\n")
+              dst.write("\n\u0060\u0060\u0060\n")
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as summary, open("/tmp/audit-summary.md",encoding="utf-8") as src:
               summary.write(src.read())
           PY
