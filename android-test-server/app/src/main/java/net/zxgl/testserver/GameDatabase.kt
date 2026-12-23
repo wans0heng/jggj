@@ -1655,7 +1655,14 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * The account has no guest hash or credentials and is disabled for authentication.
      * All rows and item IDs are created in one SQLite transaction.
      */
-    fun ensureSceneDummyFixtures(): List<Role> {
+    fun ensureSceneDummyFixtures(context: Context): List<Role> {
+        // Resolve assumed fixture equipment against the hash-verified original client SQLite before writing rows.
+        val ordinaryEquipment = EquipmentCatalog.get(context, 10000001)
+            ?: error("Scene fixture equipment SN 10000001 is absent from original conf_Equipment")
+        check(ordinaryEquipment.pos == 11) { "Scene fixture equipment SN 10000001 has original slot ${ordinaryEquipment.pos}, expected 11" }
+        check(OriginalClientConfigCatalog.row(context, "conf_Character", "sn=?", arrayOf("1001")) != null) {
+            "Scene fixture character template 1001 is absent from original conf_Character"
+        }
         data class Fixture(val name: String, val itemSn: Int, val slot: Int, val x: Float, val blood: List<Float>)
         val fixtures = listOf(
             Fixture("ZX场景展示-普通装备", 10000001, 11, 1185.5f, emptyList()),
