@@ -252,16 +252,16 @@ added once by MagicWeaponAttributeCatalog.bonus. Its nine source IDs are project
 to the same EProp keys used by the role attribute snapshot. This establishes
 server-side aggregation-path convergence and prevents slot-311 double counting.
 
-**Still not proven:** MagicWeaponAttributeCatalog currently reads only the
-conf_MagicTreasureLevel row where level=1 and multiplies attrAddmin by the current
-treasure level. The source config contains per-level rows, but this pass has not
-yet compared every row against the original client runtime formula. Therefore
-the attribute-ID mapping and shared server aggregation path are verified, while
-the per-level growth formula is not yet client-parity verified. Do not describe
-magic treasure level growth as fully matched until the client formula is traced
-and tests compare multiple nontrivial levels against it. Blood-refine values also
-remain zero/fail-closed until a valid 39205 success algorithm and persisted DItem
-response are implemented.
+**Still not proven:** MagicWeaponAttributeCatalog now reads and validates all
+31 conf_MagicTreasureLevel rows, verifies stable attrId/attrAddmin/attrAddmax
+vectors, and projects attrAddmin by source attribute ID. Its combat formula
+currently applies baseAttrMin + attrAddmin * current level + persisted
+BloodRefineList. Unit tests exercise multiple levels and the complete source
+row shape, but they verify the server's projection—not the original client's
+runtime interpretation of those fields. The client-side formula and whether
+level growth uses minimum, maximum, or a per-instance roll still need runtime
+evidence. Blood-refine values remain fail-closed until the 39205 success
+algorithm and persisted DItem response are implemented.
 
 
 ### Magic treasure EXP update lifecycle (2026-12-23)
@@ -283,11 +283,12 @@ The current 39201 success path has the following verified server behavior:
 **Remaining protocol/lifecycle gap:** this handler's equipped-item branch sends
 the attribute refresh to the acting socket; this audit has not established that
 the changed attribute snapshot is broadcast to nearby peers. Also, level-growth
-values in DMagicWeaponInfo field7 still originate from the level=1 config row
-and are multiplied by the current level in the combat projection. The packet
-and server calculations are therefore internally aligned to the same current
-formula, but that formula is not yet proven equal to the original client's
-per-level formula. Neither issue should be marked client-parity complete.
+values in DMagicWeaponInfo field7 are now projected from all 31 validated
+source rows (the minimum growth vector is stable across those rows) and are
+multiplied by the current level in the combat projection. The packet and server
+calculations are internally aligned to this current formula, but the client's
+runtime interpretation of field7 and the use of minimum versus maximum growth
+are not yet proven. Neither issue should be marked client-parity complete.
 
 
 ### Magic treasure 31-level row verification (2026-12-23)
