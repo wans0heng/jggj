@@ -108,7 +108,7 @@ jobs:
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
           # Resolve metadata tokens used by the equipment and magic-treasure paths.
-          wanted_fields={0x040047F8,0x0400278C,0x0400278B,0x04002BDC}
+          wanted_fields={0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D}
           report.append("RESOLVED_FIELD_REFERENCES_BEGIN")
           for i,field in enumerate(pe.net.mdtables.Field, start=1):
               token=0x04000000 | i
@@ -128,6 +128,15 @@ jobs:
           for i,td in enumerate(pe.net.mdtables.TypeDef, start=1):
               report.append(f"0x{0x02000000|i:08X} TypeDef::{td.TypeNamespace}.{td.TypeName}")
           report.append("RESOLVED_TYPE_REFERENCES_END")
+          report.append("METHOD_OWNER_REFERENCES_BEGIN")
+          wanted_methods={0x0600354C,0x06006A37,0x060068E4,0x06006A53}
+          for td in pe.net.mdtables.TypeDef:
+              for idx in td.MethodList:
+                  md=idx.row
+                  token=0x06000000 | md.row_index
+                  if token in wanted_methods:
+                      report.append(f"0x{token:08X} OWNER::{td.TypeNamespace}.{td.TypeName}::{md.Name}")
+          report.append("METHOD_OWNER_REFERENCES_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
           PY
