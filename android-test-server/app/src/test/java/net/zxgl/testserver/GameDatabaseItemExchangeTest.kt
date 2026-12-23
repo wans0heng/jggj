@@ -151,4 +151,22 @@ class GameDatabaseItemExchangeTest {
         val state = org.json.JSONObject(database.loadRoleData(role, "item_exchange"))
         assertEquals(1, state.getJSONObject("Buys").getInt("10000:1"))
     }
+
+    @Test fun exchangeGrantsEachMagicTreasureAsASeparateInstance() {
+        val role = createRole("magic-instance-exchange")
+        val result = database.transactItemExchange(
+            role, "times", "magic-1", 2, 5, emptyMap(),
+            listOf(GameDatabase.ItemExchangeGrant(70013111, 1, 0, 99))
+        )
+        assertNotNull(result)
+        val rows = database.readableDatabase.rawQuery(
+            "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND item_sn = 70013111 ORDER BY item_id",
+            arrayOf(role.toString())
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1)) }
+        }
+        assertEquals(2, rows.size)
+        assertEquals(2, rows.map { it.first }.toSet().size)
+        assertTrue(rows.all { it.second == 1 })
+    }
 }
