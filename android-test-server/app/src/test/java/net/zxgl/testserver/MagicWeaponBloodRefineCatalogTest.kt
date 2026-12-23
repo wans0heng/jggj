@@ -7,6 +7,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MagicWeaponBloodRefineCatalogTest {
+    @Test fun everyBloodRefineRuleMatchesPinnedOriginalClientSqliteRows() {
+        assertTrue(MagicWeaponBloodRefineCatalog.matchesOriginalClientSource(
+            org.robolectric.RuntimeEnvironment.getApplication()
+        ))
+    }
+
     @Test fun containsAllNineOriginalBloodRefineMaterialsAndAttributeIds() {
         val expected = mapOf(
             203826 to 131, 203827 to 141, 203828 to 11,
