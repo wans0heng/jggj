@@ -1550,10 +1550,27 @@ class GameTcpProtocolServer(
                                     MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
                                 }
                                 val advertisedSlots = EquipmentPositionCatalog.allClientSlotIds(context)
+                                fun compactOriginalRow(row: Map<String, Any?>?): String =
+                                    row?.entries?.sortedBy { it.key }?.joinToString(prefix = "{", postfix = "}") { entry ->
+                                        val value = when (val raw = entry.value) {
+                                            null -> "null"
+                                            is ByteArray -> "blob:${raw.size}"
+                                            else -> raw.toString().take(80)
+                                        }
+                                        "${entry.key}=$value"
+                                    } ?: "MISSING"
                                 val magicConfigDetails = magicBagItems.map { item ->
                                     val def = EquipmentCatalog.get(context, item.itemSn)
-                                    "${item.itemId}:${item.itemSn}(pos=${def?.pos ?: -1},level=${def?.useLevel ?: -1}," +
-                                        "profession=${def?.profession ?: -1},sex=${def?.sex ?: -1})"
+                                    val originalItem = runCatching {
+                                        OriginalClientConfigCatalog.item(context, item.itemSn)
+                                    }.getOrNull()
+                                    val originalEquipment = runCatching {
+                                        OriginalClientConfigCatalog.equipment(context, item.itemSn)
+                                    }.getOrNull()
+                                    "${item.itemId}:${item.itemSn}(catalogPos=${def?.pos ?: -1}," +
+                                        "catalogLevel=${def?.useLevel ?: -1},catalogProfession=${def?.profession ?: -1}," +
+                                        "catalogSex=${def?.sex ?: -1},conf_Item=${compactOriginalRow(originalItem)}," +
+                                        "conf_Equipment=${compactOriginalRow(originalEquipment)})"
                                 }
                                 ServerLog.add(
                                     context,
