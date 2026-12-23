@@ -129,15 +129,27 @@ jobs:
               report.append(f"0x{0x02000000|i:08X} TypeDef::{td.TypeNamespace}.{td.TypeName}")
           report.append("RESOLVED_TYPE_REFERENCES_END")
           report.append("METHOD_OWNER_REFERENCES_BEGIN")
-          wanted_methods={0x0600354C,0x06006A37,0x060068E4,0x06006A53}
+          wanted_methods={0x0600354C,0x06006A37,0x060068E4,0x06006A53,0x0600698B,0x06003502,0x06006912}
           method_tokens={id(md):0x06000000|i for i,md in enumerate(pe.net.mdtables.MethodDef,start=1)}
+          extra=[]
           for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
               for idx in td.MethodList:
                   md=idx.row
                   token=method_tokens.get(id(md),0)
-                  if token in wanted_methods:
-                      report.append(f"0x{token:08X} OWNER::{td.TypeNamespace}.{td.TypeName}::{md.Name}")
+                  if token in wanted_methods or (full=="GOEGame.ItemInfo" and str(md.Name)==".ctor"):
+                      report.append(f"0x{token:08X} OWNER::{full}::{md.Name}")
+                      if token in wanted_methods or str(md.Name)==".ctor":
+                          extra.append((full,str(md.Name),int(md.Rva)))
           report.append("METHOD_OWNER_REFERENCES_END")
+          for full,name,rva in extra:
+              if not rva: continue
+              try:
+                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                  report.append(f"IL_EXTRA_BEGIN {full}::{name}")
+                  for ins in body.instructions: report.append("  "+str(ins))
+                  report.append("IL_EXTRA_END")
+              except Exception as e: report.append(f"IL_EXTRA_ERROR {full}::{name} {type(e).__name__}:{e}")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
           PY
