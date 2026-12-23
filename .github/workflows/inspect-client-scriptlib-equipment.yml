@@ -172,6 +172,24 @@ jobs:
                   except Exception as e:
                       report.append(f"CONFITEM_SCAN_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
           report.append("GLOBAL_CONFITEM_ASSIGNMENTS_END")
+          # Resolve the config lookup invoked by ItemInfo.UpdateData:
+          # UpdateData passes ref ItemInfo.confItem to MethodDef token 0x06003985.
+          report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_BEGIN")
+          wanted={0x06003985,0x0600698A,0x0600698B}
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  md=idx.row
+                  token=0x06000000 | (pe.net.mdtables.MethodDef.rows.index(md)+1)
+                  if token not in wanted: continue
+                  report.append(f"CONFIG_LOOKUP_OWNER token=0x{token:08X} {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                  if int(md.Rva):
+                      try:
+                          body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                          report.extend("  "+str(ins) for ins in body.instructions)
+                      except Exception as e:
+                          report.append(f"CONFIG_LOOKUP_IL_ERROR {type(e).__name__}:{e}")
+          report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_END")
           wanted_members={0x0A002CA8,0x0A003242,0x0A003243,0x0A003244,
                           0x0A0001F9,0x0A00022A,0x0A00022B,0x0A0001D5}
           report.append("RESOLVED_MEMBER_REFERENCES_BEGIN")
