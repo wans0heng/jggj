@@ -5538,15 +5538,16 @@ class GameTcpProtocolServer(
             int32(2, 0)
             slotIds.forEach { slotId ->
                 val equipped = slots[slotId]
-                // DEquipSlotInfo.ItemId is the persistent item instance ID. The client resolves
-                // it through BagInfo.GetItem in the equipment bag (bagType=3). Empty slots carry
-                // no ItemId, but are still represented exactly once.
+                // Client ItemMod.GetEquipSlotPos(TargetPos) searches DEquipSlotInfo.ItemId,
+                // not the persistent item instance ID. For example, magic TargetPos=31 must
+                // be present here even when empty; its physical client slot is SlotId=311.
+                // The equipped instance itself is resolved from the separate bagType=3 list.
                 bytes(1, Proto.message {
                     int32(1, slotId)
                     // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1).
                     int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
+                    int32(3, EquipmentPositionCatalog.equipmentType(context, slotId) ?: 0)
                     if (equipped != null) {
-                        int64(3, equipped.itemId)
                         int32(4, equipped.itemSn)
                         int32(5, equipped.refineLevel)
                     }
