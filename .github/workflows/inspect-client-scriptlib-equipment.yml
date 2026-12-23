@@ -122,7 +122,7 @@ jobs:
               token=0x0A000000 | i
               if token in wanted_members:
                   parent=str(member.Class)
-                  report.append(f"0x{token:08X} MemberRef::{parent}::{member.Name} signature={bytes(member.Signature).hex()}")
+                  report.append(f"0x{token:08X} MemberRef::{parent}::{member.Name} signature={member.Signature}")
           report.append("RESOLVED_MEMBER_REFERENCES_END")
           report.append("RESOLVED_TYPE_REFERENCES_BEGIN")
           for i,td in enumerate(pe.net.mdtables.TypeDef, start=1):
