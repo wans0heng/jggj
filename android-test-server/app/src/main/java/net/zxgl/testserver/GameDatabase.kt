@@ -1660,8 +1660,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val ordinaryEquipment = EquipmentCatalog.get(context, 10000001)
             ?: error("Scene fixture equipment SN 10000001 is absent from original conf_Equipment")
         check(EquipmentPositionCatalog.equipmentType(context, 11) == ordinaryEquipment.pos) { "Scene fixture equipment SN 10000001 has original conf_Equipment.pos=${ordinaryEquipment.pos}, but client slot 11 maps to type ${EquipmentPositionCatalog.equipmentType(context, 11)}" }
-        check(OriginalClientConfigCatalog.row(context, "conf_Character", "sn=?", arrayOf("1001")) != null) {
-            "Scene fixture character template 1001 is absent from original conf_Character"
+        check(OriginalClientConfigCatalog.row(context, "conf_Character", "sn=?", arrayOf("1")) != null) {
+            "Scene fixture character template 1 is absent from original conf_Character"
         }
         data class Fixture(val roleId: Long, val name: String, val itemSn: Int, val slot: Int, val x: Float, val blood: List<Float>)
         val fixtures = listOf(
