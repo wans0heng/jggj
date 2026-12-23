@@ -3652,6 +3652,13 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     val quality = item.optInt("Quality", 0)
                     val overlap = itemOverlaps[sn] ?: 999
                     check(sn > 0 && remaining > 0 && overlap > 0) { "invalid mail attachment" }
+                    if (MagicWeaponEnergyCatalog.isMagicWeapon(sn)) {
+                        changes += insertUniqueMagicWeaponItems(
+                            db, roleId, sn, remaining, quality, 1, 0, System.currentTimeMillis()
+                        )
+                        remaining = 0
+                        continue
+                    }
                     while (remaining > 0) {
                         val existing = db.rawQuery(
                             "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? AND item_count < ? ORDER BY item_id LIMIT 1",
@@ -4610,6 +4617,30 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /** Magic treasures are per-instance objects: each copy needs its own persistent itemId. */
+    private fun insertUniqueMagicWeaponItems(
+        db: SQLiteDatabase, roleId: Long, itemSn: Int, count: Int,
+        quality: Int, bagType: Int, pageId: Int, now: Long
+    ): List<InventoryChange> {
+        require(MagicWeaponEnergyCatalog.isMagicWeapon(itemSn) && count > 0)
+        return buildList {
+            repeat(count) {
+                val itemId = nextGlobalItemId(db)
+                db.insertOrThrow("role_inventory", null, ContentValues().apply {
+                    put("item_id", itemId)
+                    put("role_id", roleId)
+                    put("bag_type", bagType)
+                    put("page_id", pageId)
+                    put("item_sn", itemSn)
+                    put("item_count", 1)
+                    put("quality", quality)
+                    put("updated_at", now)
+                })
+                add(InventoryChange(InventoryItem(itemId, itemSn, 1, bagType, pageId, quality), true))
+            }
+        }
+    }
+
     fun addInventoryItem(
         roleId: Long, itemSn: Int, count: Int, quality: Int, overlap: Int,
         bagType: Int = 1, pageId: Int = 0
@@ -4682,6 +4713,12 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     put("created_at", System.currentTimeMillis())
                 })
             }
+            val now = System.currentTimeMillis()
+            if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+                val uniqueItems = insertUniqueMagicWeaponItems(db, roleId, itemSn, count, quality, bagType, pageId, now)
+                db.setTransactionSuccessful()
+                return uniqueItems
+            }
             var remaining = count
             val changes = mutableListOf<InventoryChange>()
             val existing = db.rawQuery(
@@ -4692,7 +4729,6 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1))
                 }
             }
-            val now = System.currentTimeMillis()
             for ((itemId, currentCount) in existing) {
                 if (remaining <= 0) break
                 val added = minOf(remaining, (overlap - currentCount).coerceAtLeast(0))
@@ -4894,6 +4930,10 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 check(remaining == 0) { "Production material changed during transaction" }
             }
 
+            if (MagicWeaponEnergyCatalog.isMagicWeapon(productSn)) {
+                changes += insertUniqueMagicWeaponItems(db, roleId, productSn, productCount, quality, 1, 0, now)
+                // Do not merge instance-based magic treasures into a stack.
+            } else {
             // The original server indexes its bag by item SN only (Session.Items[sn]),
             // not by (SN, quality). Reuse that one slot even if imported data carries
             // a stale quality value; the current conf_Item quality is authoritative.
@@ -4930,6 +4970,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 changes += InventoryChange(
                     InventoryItem(itemId, productSn, productCount, 1, 0, quality), true, false
                 )
+            }
             }
             // Persist the source C# produce_log fields in the same transaction as material
             // consumption and product delivery, so a crash cannot split the inventory and ledger.
@@ -5085,6 +5126,10 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                             put("amount", nextBalance); put("updated_at", now)
                         }, SQLiteDatabase.CONFLICT_REPLACE)
                         currencyBalances[itemSn] = nextBalance
+                    } else if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+                        changes += insertUniqueMagicWeaponItems(
+                            db, roleId, itemSn, grant.count, quality, 1, 0, now
+                        )
                     } else {
                         val existing = db.rawQuery(
                             """SELECT item_id, item_count FROM role_inventory
