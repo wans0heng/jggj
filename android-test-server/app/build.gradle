@@ -87,7 +87,7 @@ def materializeOriginalEquipmentConfig = tasks.register("materializeOriginalEqui
             if (positionLines.size() != 23 ||
                 !positionLines.first().contains("sn") ||
                 !positionLines.first().contains("equipType") ||
-                !positionText.contains("311\\t31")) {
+                !positionText.contains("311\t31")) {
                 throw new GradleException("Original equipment position config mismatch: lines=" + positionLines.size())
             }
             def positionOutput = generatedOriginalEquipmentAssets.get().file("all_conf/conf_EquipmentPos.tsv").asFile
