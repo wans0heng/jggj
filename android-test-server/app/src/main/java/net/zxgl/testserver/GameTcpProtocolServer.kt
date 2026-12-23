@@ -1069,6 +1069,17 @@ class GameTcpProtocolServer(
                     if (PROTOCOL_PACKET_TRACE) {
                         ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     }
+                    // Broaden diagnostics beyond the legacy 30000..40000 range.
+                    // Some current-client UI actions may use another message family; log those
+                    // frames too, excluding only the two known high-frequency movement uplinks.
+                    if (messageId !in 30000..40000 && messageId != 65010 && messageId != 65090) {
+                        val frameHex = payload.take(48).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                        val frameTruncated = if (payload.size > 48) "..." else ""
+                        ServerLog.add(
+                            context,
+                            "客户端协议帧入站：msgId=$messageId payloadBytes=${payload.size} hex=$frameHex$frameTruncated"
+                        )
+                    }
                     // Temporary diagnostic: identify the actual request emitted by inventory/equipment UI.
                     // 37402/37403 retain their richer field-level trace below.
                     if (messageId in 30000..40000 && messageId != CS_PUT_ON_EQUIPMENT &&
