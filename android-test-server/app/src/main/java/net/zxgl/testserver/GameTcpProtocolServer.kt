@@ -1075,6 +1075,24 @@ class GameTcpProtocolServer(
                         continue
                     }
                     when (messageId) {
+                        HumanDetailProtocol.CS_QUERY_HUMAN_DETAIL -> {
+                            val viewerRoleId = activeRoleId
+                            if (viewerRoleId == null) {
+                                ServerLog.add(context, "拒绝 CSQueryHumanDetail：当前 TCP 会话尚未登录角色")
+                            } else {
+                                val targetRoleId = Proto.readVarintField(payload, 1) ?: 0L
+                                val targetRole = if (targetRoleId > 0L) database.findRoleById(targetRoleId) else null
+                                if (targetRole == null || targetRole.deleteOverTime > 0L) {
+                                    ServerLog.add(context, "CSQueryHumanDetail 未找到可查看角色：viewer=" + viewerRoleId + " target=" + targetRoleId)
+                                } else {
+                                    send(output, HumanDetailProtocol.SC_QUERY_HUMAN_DETAIL, scQueryHumanDetail(targetRole))
+                                    val magicCount = database.listEquipment(targetRole.id).count {
+                                        it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                                    }
+                                    ServerLog.add(context, "CSQueryHumanDetail 成功：viewer=" + viewerRoleId + " target=" + targetRole.id + " magic311=" + magicCount)
+                                }
+                            }
+                        }
                         30700 -> {
                             // Source TeamRecommend.cs: only recommend teams whose goal exists in conf_TeamTask.
                             val recommendRoleId = activeRoleId ?: throw IllegalStateException("查询推荐队伍前尚未登录角色")
@@ -6247,6 +6265,49 @@ class GameTcpProtocolServer(
             int32(3, 0)
             validTitles.forEach { int32(4, it) }
             int32(5, magicTitleSn)
+        }
+    }
+
+    /**
+     * SCQueryHumanDetail(30371), matching the original generated client schema:
+     * 1=summary, 2=repeated attributes, 4=DRoleEquipInfo (items field 1,
+     * EquipComm field 2), 16=EXP, 19=DMagicInfo.
+     * Only public summary/attributes/equipped items are exposed; bag inventory
+     * and account/session data are never included.
+     */
+    private fun scQueryHumanDetail(role: GameDatabase.Role): ByteArray {
+        val roleId = role.id
+        val equipped = database.listEquipment(roleId).sortedBy { it.slotId }
+        val wornTitle = database.getWornTitle(roleId, System.currentTimeMillis() / 1000L)
+        return Proto.message {
+            bytes(1, Proto.message {
+                int32(1, role.serverId)
+                int64(2, role.id)
+                int32(3, role.level)
+                string(4, role.name)
+                int32(8, role.characterSn)
+                int32(9, role.profession)
+                int32(10, wornTitle)
+                int64(15, synchronized(partyLedgerLock) { partyLedger.teamFor(roleId)?.id ?: 0L })
+                int32(18, role.serverId)
+                int32(19, 1)
+                int32(21, wornTitle)
+            })
+            roleAttributes(role.level, roleId).forEach { (key, value) ->
+                if (value != null && value.isFinite()) {
+                    bytes(2, Proto.message {
+                        int32(1, key)
+                        float32(2, value)
+                    })
+                }
+            }
+            bytes(4, Proto.message {
+                equipped.forEach { item -> bytes(1, dEquipmentItemBytes(roleId, item)) }
+                // InventoryTagMod.GetEquipSlot requires both ItemsList and EquipComm.
+                bytes(2, scEquipmentCommon(roleId, emptyList()))
+            })
+            int64(16, database.getCurrency(roleId, 1104))
+            bytes(19, scGetMagicInfo(roleId))
         }
     }
 
