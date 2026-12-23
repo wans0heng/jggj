@@ -21,7 +21,7 @@ internal object EquipmentCatalog {
         val parsed = linkedMapOf<Int, EquipmentDef>()
         OriginalClientConfigCatalog.query(context, "conf_Equipment",
             arrayOf("sn", "pos", "useLevel", "profession", "quality", "sex", "tier",
-                "baseAttr", "baseAttrSectionMin", "baseAttrSectionMax")).use { cursor ->
+                "baseAttr", "baseAttrSectionMin", "baseAttrSectionMax", "xiuzhen")).use { cursor ->
             val snCol = cursor.getColumnIndexOrThrow("sn")
             val posCol = cursor.getColumnIndexOrThrow("pos")
             val levelCol = cursor.getColumnIndexOrThrow("useLevel")
