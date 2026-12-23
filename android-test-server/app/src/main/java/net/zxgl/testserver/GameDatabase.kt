@@ -3881,6 +3881,41 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val refineLevel: Int
     )
 
+    data class EquippedMagicWeaponSnapshot(
+        val item: EquippedItem,
+        val level: Int,
+        val exp: Long,
+        val energy: Long,
+        val baseAttributes: List<Float>,
+        val levelAttributes: List<Float>,
+        val bloodRefine: List<Float>,
+        val createSn: Int
+    )
+
+    /**
+     * Build a remote-view snapshot from the target owner's equipped slot 311 only.
+     * This intentionally never reads role_inventory, so peer detail cannot leak bag items.
+     */
+    fun listEquippedMagicWeaponSnapshots(roleId: Long, context: Context): List<EquippedMagicWeaponSnapshot> {
+        if (roleId <= 0L) return emptyList()
+        return listEquipment(roleId).asSequence()
+            .filter { it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) }
+            .map { equipped ->
+                val state = magicWeaponEnergyState(roleId, equipped.itemId)
+                val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn)
+                EquippedMagicWeaponSnapshot(
+                    item = equipped,
+                    level = state.level.coerceIn(1, 31),
+                    exp = state.exp.coerceAtLeast(0L),
+                    energy = state.energy.coerceAtLeast(0L),
+                    baseAttributes = defaults.baseAttributes,
+                    levelAttributes = defaults.levelAttributes,
+                    bloodRefine = magicWeaponBloodRefine(roleId, equipped.itemId),
+                    createSn = defaults.createSn
+                )
+            }.toList()
+    }
+
     fun listEquipment(roleId: Long): List<EquippedItem> = readableDatabase.rawQuery(
         "SELECT item_id, role_id, slot_id, item_sn, quality, refine_level FROM role_equipment WHERE role_id = ? ORDER BY slot_id",
         arrayOf(roleId.toString())
