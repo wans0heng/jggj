@@ -3244,7 +3244,8 @@ class GameTcpProtocolServer(
                                                 // DAward.field 1 repeats DItem; the persisted itemId is reused.
                                                 val producedMagicInfo = if (
                                                     produced.item.bagType == 1 &&
-                                                    isClientMagicTreasure(produced.item.itemSn)
+                                                    isClientMagicTreasure(produced.item.itemSn) &&
+                                                        MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, produced.item.itemSn)
                                                 ) dMagicWeaponInfoBytes(roleId, produced.item.itemId, produced.item.itemSn) else null
                                                 val award = Proto.message {
                                                     bytes(1, dItemBytes(produced.item, producedMagicInfo))
@@ -5406,7 +5407,8 @@ class GameTcpProtocolServer(
     ): ByteArray? = when (bagType) {
         1 -> database.listInventory(roleId).firstOrNull {
             it.itemId == itemId && it.bagType == 1 &&
-                isClientMagicTreasure(it.itemSn)
+                isClientMagicTreasure(it.itemSn) &&
+                MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, it.itemSn)
         }?.let { item ->
             val info = dMagicWeaponInfoBytes(roleId, item.itemId, item.itemSn)
             dItemBytes(item, info)
@@ -5429,7 +5431,8 @@ class GameTcpProtocolServer(
             equipped.itemId, equipped.itemSn, 1, 3, 0, quality
         )
         val magicInfo = if (equipped.slotId == 311 &&
-            isClientMagicTreasure(equipped.itemSn)
+            isClientMagicTreasure(equipped.itemSn) &&
+                MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, equipped.itemSn)
         ) dMagicWeaponInfoBytes(roleId, equipped.itemId, equipped.itemSn) else null
         return dItemBytes(item, magicInfo)
     }
@@ -5568,7 +5571,8 @@ class GameTcpProtocolServer(
         // supplied by dEquipmentItemBytes together with the slot binding.
         val magicInfo = roleId?.takeIf {
             !change.isDeleted && change.item.bagType == 1 &&
-                isClientMagicTreasure(change.item.itemSn)
+                isClientMagicTreasure(change.item.itemSn) &&
+                MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, change.item.itemSn)
         }?.let { dMagicWeaponInfoBytes(it, change.item.itemId, change.item.itemSn) }
         val itemBytes = dItemBytes(change.item, magicInfo)
         return Proto.message {
