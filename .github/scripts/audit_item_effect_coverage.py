@@ -28,7 +28,7 @@ STATUS = {
     "do_award": ("partial", "Only deterministic fixed-item awards are accepted"),
     "addTitle": ("partial", "Only source-verified title mappings are accepted"),
     "*addAura": ("partial", "Only mapped Aura rows and supported conflict rules"),
-    "*do_nrg_full": ("recognized_blocked", "Magic-weapon target/slot semantics unresolved"),
+    "*do_nrg_full": ("implemented", "Equipped slot-311 magic weapon; source-verified energy and level cap; transactional consume/update"),
 }
 db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
 db.row_factory = sqlite3.Row
