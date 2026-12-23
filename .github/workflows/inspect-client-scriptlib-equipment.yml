@@ -172,6 +172,26 @@ jobs:
                   except Exception as e:
                       report.append(f"CONFITEM_SCAN_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
           report.append("GLOBAL_CONFITEM_ASSIGNMENTS_END")
+          # Trace the separate ConfEquipment reference used by TargetPos.
+          report.append("GLOBAL_CONFEQUIP_ASSIGNMENTS_BEGIN")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  md=idx.row
+                  if not int(md.Rva): continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      lines=[str(ins) for ins in body.instructions]
+                      hits=[(n,line) for n,line in enumerate(lines) if "0x04004792" in line]
+                      if any("stfld" in line and "0x04004792" in line for _,line in hits):
+                          report.append(f"CONFEQUIP_WRITE_OWNER {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                          report.extend("  "+line for line in lines)
+                      elif hits and (full.startswith("GOEGame.Item") or "Bag" in full or "Inventory" in full):
+                          report.append(f"CONFEQUIP_REFERENCE_OWNER {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                          report.extend("  "+lines[n] for n,_ in hits)
+                  except Exception as e:
+                      report.append(f"CONFEQUIP_SCAN_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
+          report.append("GLOBAL_CONFEQUIP_ASSIGNMENTS_END")
           # Resolve the config lookup invoked by ItemInfo.UpdateData:
           # UpdateData passes ref ItemInfo.confItem to MethodDef token 0x06003985.
           report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_BEGIN")
