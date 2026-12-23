@@ -3338,7 +3338,9 @@ class GameTcpProtocolServer(
                                 result.consumed.forEach { change ->
                                     send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                 }
-                                val info = dMagicWeaponInfoBytes(roleId, itemId, result.weapon.itemSn)
+                                val info = if (MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, result.weapon.itemSn)) {
+                                    dMagicWeaponInfoBytes(roleId, itemId, result.weapon.itemSn)
+                                } else null
                                 send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message {
                                     bytes(1, dItemBytes(result.weapon, info))
                                     int32(2, 0)
