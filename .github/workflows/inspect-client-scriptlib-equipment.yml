@@ -58,10 +58,13 @@ jobs:
           import sqlite3
           p="work/textasset-318294304277049147-1.bin.sqlite"
           db=sqlite3.connect("file:"+p+"?mode=ro",uri=True)
-          for table in ("conf_Item","conf_Equipment"):
-              cur=db.execute('SELECT * FROM "'+table+'" WHERE sn=?',(70013111,))
-              row=cur.fetchone()
-              print("ORIGINAL_CONFIG_ROW",table,"columns="+repr([x[0] for x in cur.description]),"row="+repr(row))
+          with open("output/magic-treasure-70013111-config.txt","w") as out:
+              for table in ("conf_Item","conf_Equipment"):
+                  cur=db.execute('SELECT * FROM "'+table+'" WHERE sn=?',(70013111,))
+                  row=cur.fetchone()
+                  line="ORIGINAL_CONFIG_ROW "+table+" columns="+repr([x[0] for x in cur.description])+" row="+repr(row)
+                  print(line)
+                  out.write(line+"\\n")
           PY
       - name: Enumerate equipment callbacks and their gating helpers
         run: |
