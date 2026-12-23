@@ -1663,11 +1663,11 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         check(OriginalClientConfigCatalog.row(context, "conf_Character", "sn=?", arrayOf("1001")) != null) {
             "Scene fixture character template 1001 is absent from original conf_Character"
         }
-        data class Fixture(val name: String, val itemSn: Int, val slot: Int, val x: Float, val blood: List<Float>)
+        data class Fixture(val roleId: Long, val name: String, val itemSn: Int, val slot: Int, val x: Float, val blood: List<Float>)
         val fixtures = listOf(
-            Fixture("ZX场景展示-普通装备", 10000001, 11, 1185.5f, emptyList()),
-            Fixture("ZX场景展示-成长法宝", 70013111, 311, 1188.5f, emptyList()),
-            Fixture("ZX场景展示-血炼法宝", 70093111, 311, 1191.5f, listOf(0.25f,0.5f,0.75f,1.0f,1.25f,1.5f,1.75f,2.0f,2.25f))
+            Fixture(900000001L, "ZX场景展示-普通装备", 10000001, 11, 1185.5f, emptyList()),
+            Fixture(900000002L, "ZX场景展示-成长法宝", 70013111, 311, 1188.5f, emptyList()),
+            Fixture(900000003L, "ZX场景展示-血炼法宝", 70093111, 311, 1191.5f, listOf(0.25f,0.5f,0.75f,1.0f,1.25f,1.5f,1.75f,2.0f,2.25f))
         )
         val db = writableDatabase
         db.beginTransaction()
@@ -1694,6 +1694,39 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 ).use { c -> c.moveToFirst() && c.getInt(0) == 0 && c.isNull(1) && c.isNull(2) && c.isNull(3) }
                 check(disabled) { "场景展示账号安全状态异常，拒绝修改" }
             }
+            // Reserve explicit, stable IDs for fixtures. Never take an ID belonging to a real player.
+            fixtures.forEach { fixture ->
+                val occupied = db.rawQuery(
+                    "SELECT account_id, role_name FROM roles WHERE role_id=? LIMIT 1",
+                    arrayOf(fixture.roleId.toString())
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getString(1) else null }
+                check(occupied == null || (occupied.first == accountId && occupied.second == fixture.name)) {
+                    "固定场景假人 ID ${fixture.roleId} 已被真实角色占用，拒绝覆盖"
+                }
+                val oldId = db.rawQuery(
+                    "SELECT role_id FROM roles WHERE account_id=? AND server_id=? AND role_name=? LIMIT 1",
+                    arrayOf(accountId.toString(), DEFAULT_SERVER_ID.toString(), fixture.name)
+                ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                if (oldId > 0L && oldId != fixture.roleId) {
+                    // Upgrade installations created before fixture IDs were fixed.
+                    val tables = mutableListOf<String>()
+                    db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'", null).use { cur ->
+                        while (cur.moveToNext()) {
+                            val table = cur.getString(0)
+                            val hasRoleId = db.rawQuery("PRAGMA table_info(`$table`)", null).use { cols ->
+                                var found = false
+                                while (cols.moveToNext()) if (cols.getString(1) == "role_id") found = true
+                                found
+                            }
+                            if (hasRoleId && table != "roles") tables += table
+                        }
+                    }
+                    tables.forEach { table ->
+                        db.execSQL("UPDATE OR ABORT `$table` SET role_id=? WHERE role_id=?", arrayOf(fixture.roleId, oldId))
+                    }
+                    db.execSQL("UPDATE roles SET role_id=? WHERE role_id=? AND account_id=?", arrayOf(fixture.roleId, oldId, accountId))
+                }
+            }
             val now = System.currentTimeMillis()
             fixtures.forEach { fixture ->
                 var roleId = db.rawQuery(
@@ -1702,6 +1735,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
                 if (roleId == 0L) {
                     roleId = db.insertOrThrow("roles", null, ContentValues().apply {
+                        put("role_id", fixture.roleId)
                         put("account_id", accountId); put("server_id", DEFAULT_SERVER_ID)
                         put("role_name", fixture.name); put("character_sn", 1001); put("profession", 1001)
                         put("level", 145); put("face_id", 0); put("hair_id", 0); put("character_diy", "")
