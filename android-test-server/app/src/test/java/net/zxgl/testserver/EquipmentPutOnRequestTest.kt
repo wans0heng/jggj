@@ -33,13 +33,27 @@ class EquipmentPutOnRequestTest {
         )
     }
 
+    @Test fun zeroClientSlotMeansResolveFromItemMetadata() {
+        assertEquals(
+            listOf(EquipmentPutOnRequestEntry(101L, null)),
+            EquipmentPutOnRequest.parse(listOf(101L), listOf(0))
+        )
+        assertEquals(
+            listOf(
+                EquipmentPutOnRequestEntry(101L, null),
+                EquipmentPutOnRequestEntry(202L, 311),
+                EquipmentPutOnRequestEntry(303L, null)
+            ),
+            EquipmentPutOnRequest.parse(listOf(101L, 202L, 303L), listOf(0, 311, 0))
+        )
+    }
+
     @Test fun rejectsMismatchedParallelFieldLengths() {
         assertNull(EquipmentPutOnRequest.parse(listOf(101L, 202L), listOf(3)))
         assertNull(EquipmentPutOnRequest.parse(listOf(101L), listOf(3, 7)))
     }
 
     @Test fun rejectsInvalidOrDuplicateRequestedSlots() {
-        assertNull(EquipmentPutOnRequest.parse(listOf(101L), listOf(0)))
         assertNull(EquipmentPutOnRequest.parse(listOf(101L), listOf(-1)))
         assertNull(EquipmentPutOnRequest.parse(listOf(101L, 202L), listOf(3, 3)))
     }
