@@ -1659,7 +1659,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         // Resolve assumed fixture equipment against the hash-verified original client SQLite before writing rows.
         val ordinaryEquipment = EquipmentCatalog.get(context, 10000001)
             ?: error("Scene fixture equipment SN 10000001 is absent from original conf_Equipment")
-        check(ordinaryEquipment.pos == 11) { "Scene fixture equipment SN 10000001 has original slot ${ordinaryEquipment.pos}, expected 11" }
+        check(EquipmentPositionCatalog.equipmentType(context, 11) == ordinaryEquipment.pos) { "Scene fixture equipment SN 10000001 has original conf_Equipment.pos=${ordinaryEquipment.pos}, but client slot 11 maps to type ${EquipmentPositionCatalog.equipmentType(context, 11)}" }
         check(OriginalClientConfigCatalog.row(context, "conf_Character", "sn=?", arrayOf("1001")) != null) {
             "Scene fixture character template 1001 is absent from original conf_Character"
         }
