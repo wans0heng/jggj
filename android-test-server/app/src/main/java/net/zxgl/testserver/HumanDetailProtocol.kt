@@ -19,6 +19,8 @@ internal object HumanDetailProtocol {
         val energy: Long,
         val ownerName: String,
         val createSn: Int,
+        val ownerRoleId: Long,
+        val firstExSkill: Int,
         val baseAttributes: List<Float>,
         val levelAttributes: List<Float>,
         val bloodRefine: List<Float>
@@ -32,7 +34,7 @@ internal object HumanDetailProtocol {
     /** Encode DItem field 19 -> DMagicWeaponInfo fields 1..8, inside response field 4. */
     fun encodeEquipmentDetail(items: List<MagicTreasureView>): ByteArray {
         require(items.all {
-            it.itemId > 0L && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) &&
+            it.itemId > 0L && it.ownerRoleId > 0L && it.firstExSkill > 0 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) &&
                 it.level in 1..31 && it.exp >= 0L && it.energy >= 0L &&
                 it.baseAttributes.size == 9 && it.levelAttributes.size == 9 &&
                 it.bloodRefine.size == 9 &&
@@ -50,13 +52,19 @@ internal object HumanDetailProtocol {
                 floatArray(6, item.baseAttributes)
                 floatArray(7, item.levelAttributes)
                 floatArray(8, item.bloodRefine)
+                // The original client iterates ExSkillList without a null check.
+                bytes(9, ProtoWireRuntime.Writer().apply {
+                    int32(1, item.firstExSkill)
+                    int32(2, 0)
+                }.toByteArray())
+                int32(11, 0) // QiGuangSn; no fabricated enchant marker
+                int64(12, item.ownerRoleId)
             }.toByteArray()
             val dItem = ProtoWireRuntime.Writer().apply {
                 int64(1, item.itemId)
                 int32(2, item.itemSn)
                 int32(3, 1)
                 enum(7, 3) // EBagType.Equipment, source value 3
-                int32(13, item.level)
                 bytes(19, magic)
             }.toByteArray()
             roleEquipInfo.bytes(1, dItem)
