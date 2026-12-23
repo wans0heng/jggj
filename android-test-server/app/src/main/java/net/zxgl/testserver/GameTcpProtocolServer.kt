@@ -4118,11 +4118,36 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "同伴入场广播：roleId=\${joined.roleId} scene=\${joined.sceneSn} recipients=\${peers.size}")
     }
 
+    private fun sceneDummyRole(role: GameDatabase.Role): ScenePeerProtocol.Role {
+        val position = database.getPosition(role.id)
+            ?: error("场景展示角色缺少位置：roleId=${role.id}")
+        val attributes = roleAttributes(role.level, role.id).toMap()
+        val maxHp = attributes[10] ?: 150f
+        val maxMp = attributes[710] ?: 120f
+        val progress = database.getRoleProgress(role.id)
+        return ScenePeerProtocol.Role(
+            role.id, role.name, role.profession, role.level,
+            maxHp, maxHp, maxMp, maxMp, progress?.xp ?: 0f,
+            position.x, position.y, position.z, 0f, 0f, 1f,
+            scHumanModel(role.id)
+        )
+    }
+
     private fun sendScenePeers(output: OutputStream, sceneSn: Int, exceptRoleId: Long) {
-        val peers = peersInScene(sceneSn, exceptRoleId)
+        val livePeers = peersInScene(sceneSn, exceptRoleId).map(::peerRole)
+        val fixturePeers = if (sceneSn == 301) runCatching {
+            database.ensureSceneDummyFixtures()
+            database.listSceneDummyRoles(sceneSn).filter { it.id != exceptRoleId }.map(::sceneDummyRole)
+        }.onFailure {
+            ServerLog.add(context, "场景展示角色初始化失败：scene=${sceneSn} ${it.message}")
+        }.getOrDefault(emptyList()) else emptyList()
+        val peers = ScenePeerProtocol.mergeRoles(livePeers, fixturePeers)
         if (peers.isEmpty()) return
-        send(output, SC_SCENE_OBJECT_ENTER_VIEW, ScenePeerProtocol.enterView(peers.map(::peerRole)))
-        ServerLog.add(context, "场景同伴快照：scene=\${sceneSn} self=\${exceptRoleId} peers=\${peers.size}")
+        send(output, SC_SCENE_OBJECT_ENTER_VIEW, ScenePeerProtocol.enterView(peers))
+        ServerLog.add(
+            context,
+            "场景同伴快照：scene=${sceneSn} self=${exceptRoleId} live=${livePeers.size} fixtures=${fixturePeers.size} total=${peers.size}"
+        )
     }
 
     private fun broadcastMoveSync(moverRoleId: Long, sceneSn: Int, payload: ByteArray) {
