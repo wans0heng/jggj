@@ -1397,14 +1397,6 @@ class GameTcpProtocolServer(
                                 val role = database.findOwnedRole(accountId, roleId)
                                     ?: throw IllegalStateException("角色清理后无法重新读取")
                                 activeRoleId = role.id
-                                if (role.id == 1L) {
-                                    val grantedTitles = database.grantUnlockedTitlesForTesting(role.id, roleOneTestTitleSns)
-                                    when {
-                                        grantedTitles > 0 -> ServerLog.add(context, "测试称号发放成功：roleId=1 新增=$grantedTitles titleSns=2000..2044")
-                                        grantedTitles == 0 -> ServerLog.add(context, "测试称号已存在：roleId=1 titleSns=2000..2044")
-                                        else -> ServerLog.add(context, "测试称号发放失败：roleId=1 titleSns=2000..2044，请检查 ZXTitleGrant 数据库异常")
-                                    }
-                                }
                                 bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds)
                                 boundRoleId = role.id
                                 questBootstrapSent = false
@@ -1554,6 +1546,15 @@ class GameTcpProtocolServer(
                                 // from this list; omitting the empty list prevents first-time equips
                                 // (notably magic-weapon slot 311) from emitting CS_PUT_ON_EQUIPMENT.
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
+                                val magicBagItems = database.listInventory(role.id).filter {
+                                    MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
+                                }
+                                val advertisedSlots = EquipmentPositionCatalog.allClientSlotIds(context)
+                                ServerLog.add(
+                                    context,
+                                    "登录装备快照核验：roleId=${role.id} slot311Included=${311 in advertisedSlots} " +
+                                        "slotCount=${advertisedSlots.size} magicBagItems=${magicBagItems.map { "${it.itemId}:${it.itemSn}" }}"
+                                )
                                 // Send the fully restored equipment-aware attributes and HP after
                                 // inventory/equipment initialization, so the client UI starts in sync.
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
