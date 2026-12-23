@@ -22,6 +22,15 @@ class EquipmentCatalogTest {
         assertEquals(equipment.baseAttr.size, equipment.baseAttrSectionMax.size)
     }
 
+    @Test fun fixtureEquipmentUsesClientSlotMappingNotRawConfEquipmentPos() {
+        val context = RuntimeEnvironment.getApplication()
+        val ordinary = EquipmentCatalog.get(context, 10000001)
+        assertNotNull(ordinary)
+        assertEquals(1, ordinary!!.pos)
+        assertEquals(1, EquipmentPositionCatalog.equipmentType(context, 11))
+        assertEquals(31, EquipmentPositionCatalog.equipmentType(context, 311))
+    }
+
     @Test fun missingEquipmentDoesNotInventADefinition() {
         val context = RuntimeEnvironment.getApplication()
         assertNull(EquipmentCatalog.get(context, -1))
