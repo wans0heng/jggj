@@ -5546,8 +5546,10 @@ class GameTcpProtocolServer(
                     int32(1, slotId)
                     // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1).
                     int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
-                    int32(3, EquipmentPositionCatalog.equipmentType(context, slotId) ?: 0)
+                    // DEquipSlotInfo field 3 is ItemId (int64), not equipment type.
+                    // The client checks HasItemId and resolves the equipped instance from bagType=3.
                     if (equipped != null) {
+                        int64(3, equipped.itemId)
                         int32(4, equipped.itemSn)
                         int32(5, equipped.refineLevel)
                     }
