@@ -1391,9 +1391,9 @@ class GameTcpProtocolServer(
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin(1))
                                 ServerLog.add(context, "拒绝 CSCharacterLogin：角色处于删除保护期 roleId=$roleId result=1")
                             } else {
-                                // Remove the old role-1 equipment/level test fixtures exactly once.
-                                // Reload the role so the login snapshot uses the persisted level-1 state.
-                                database.removeRoleOneTestFixtures(ownedRole.id)
+                                // Preserve role inventory and equipment on login. The former role-1
+                                // fixture cleanup could delete legitimate equipped items, including
+                                // magic treasure 70013111; cleanup must never run implicitly here.
                                 val role = database.findOwnedRole(accountId, roleId)
                                     ?: throw IllegalStateException("角色清理后无法重新读取")
                                 activeRoleId = role.id
