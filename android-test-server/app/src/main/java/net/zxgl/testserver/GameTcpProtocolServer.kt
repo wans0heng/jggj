@@ -1578,6 +1578,11 @@ class GameTcpProtocolServer(
                                         "slot311Type=${EquipmentPositionCatalog.equipmentType(context, 311) ?: -1} " +
                                         "slotCount=${advertisedSlots.size} magicBagItems=$magicConfigDetails"
                                 )
+                                // Keep each original row on its own log record so Android log truncation
+                                // cannot hide the quality or equip-requirement fields being audited.
+                                magicConfigDetails.forEach { detail ->
+                                    ServerLog.add(context, "法宝原始配置逐件核验：roleId=${role.id} $detail")
+                                }
                                 // Send the fully restored equipment-aware attributes and HP after
                                 // inventory/equipment initialization, so the client UI starts in sync.
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
