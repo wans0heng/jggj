@@ -157,9 +157,9 @@ jobs:
               for idx in td.MethodList:
                   md=idx.row
                   token=method_tokens_by_rva.get(int(md.Rva),0)
-                  if token in wanted_methods or (full=="GOEGame.ItemInfo" and str(md.Name)==".ctor"):
-                      report.append(f"0x{token:08X} OWNER::{full}::{md.Name}")
-                      if token in wanted_methods or str(md.Name)==".ctor":
+                  if token in wanted_methods or (full in {"GOEGame.ItemMod","GOEGame.ItemInfo","GOEGame.Item.ItemTipButtonFrame"} and str(md.Name) in {"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip","get_TargetPos"}):
+                      report.append(f"0x{token:08X} OWNER::{full}::{md.Name} RVA=0x{int(md.Rva):X} SIGNATURE={md.Signature}")
+                      if token in wanted_methods or str(md.Name) in {"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip","get_TargetPos"}:
                           extra.append((full,str(md.Name),int(md.Rva)))
           report.append("METHOD_OWNER_REFERENCES_END")
           report.append("OWNER_TYPE_FIELDS_BEGIN")
