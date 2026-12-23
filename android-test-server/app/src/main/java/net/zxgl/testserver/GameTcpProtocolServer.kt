@@ -1479,7 +1479,7 @@ class GameTcpProtocolServer(
                                         quality = sourceItemQualities[storedItem.itemSn] ?: storedItem.quality
                                     )
                                     send(output, SC_ITEM_CHANGE,
-                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0))
+                                        scItemChange(GameDatabase.InventoryChange(item, isNew = true), from = 0, roleId = role.id))
                                 }
                                 ServerLog.add(
                                     context,
@@ -1738,7 +1738,7 @@ class GameTcpProtocolServer(
                                 }
                                 val consumed = bagItem.copy(count = 0)
                                 send(output, SC_ITEM_CHANGE, scItemChange(
-                                    GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1
+                                    GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1, roleId = roleId
                                 ))
                                 // The original client keeps equipped instances in its dedicated
                                 // equipment bag (bagType=3); SCEquipComm resolves slot item IDs there.
@@ -1746,7 +1746,7 @@ class GameTcpProtocolServer(
                                     bagItem.itemId, bagItem.itemSn, 1, 3, 0, bagItem.quality
                                 )
                                 send(output, SC_ITEM_CHANGE, scItemChange(
-                                    GameDatabase.InventoryChange(equippedBagItem, isNew = true), from = 0
+                                    GameDatabase.InventoryChange(equippedBagItem, isNew = true), from = 0, roleId = roleId
                                 ))
                                 if (before != null) {
                                     val oldEquippedBagItem = GameDatabase.InventoryItem(
@@ -5454,15 +5454,22 @@ class GameTcpProtocolServer(
     private fun scEquipmentSnapshot(roleId: Long, touchedSlots: Collection<Int>): ByteArray =
         Proto.message { bytes(1, scEquipmentCommon(roleId, touchedSlots)) }
 
-    private fun scItemChange(change: GameDatabase.InventoryChange, from: Int = 1): ByteArray = Proto.message {
-        when {
-            // DItem requires Sn(field 2) and Num(field 3), even in SCItemChange.delList.
-            // Reuse the complete DItem encoder; sending only itemId makes the client parser throw.
-            change.isDeleted -> bytes(3, dItemBytes(change.item))
-            change.isNew -> bytes(1, dItemBytes(change.item))
-            else -> bytes(2, dItemBytes(change.item))
+    private fun scItemChange(
+        change: GameDatabase.InventoryChange,
+        from: Int = 1,
+        roleId: Long? = null
+    ): ByteArray {
+        val magicInfo = roleId?.takeIf { MagicWeaponEnergyCatalog.isMagicWeapon(change.item.itemSn) }
+            ?.let { dMagicWeaponInfoBytes(it, change.item.itemId, change.item.itemSn) }
+        val itemBytes = dItemBytes(change.item, magicInfo)
+        return Proto.message {
+            when {
+                change.isDeleted -> bytes(3, itemBytes)
+                change.isNew -> bytes(1, itemBytes)
+                else -> bytes(2, itemBytes)
+            }
+            int32(4, from)
         }
-        int32(4, from)
     }
 
     /** SCSyncShopLimit (30363): repeated DGoodsBuyRecord fields goodsSn=1, times=2. */
@@ -5987,7 +5994,7 @@ class GameTcpProtocolServer(
                 throw IllegalStateException("任务物品奖励入库失败：quest=${quest.sn} itemSn=${reward.sn}")
             }
             changes.forEach { change ->
-                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
             }
             val persistedCount = database.listInventory(roleId)
                 .filter { it.itemSn == reward.sn }.sumOf { it.count }
