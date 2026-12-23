@@ -88,7 +88,7 @@ jobs:
           report=[f"ASSEMBLY bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} PE_OFFSETS={pe_offsets}"]
           needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag",
                    "checkcanuse","ismatchtype","isbinding","targetpos","onclickbtn_equipbtn",
-                   "hasowner","islevelmatch","isjoblevelmatch","equipcamp","equipprofession",
+                   "hasowner","ownerid","hasownerid","islevelmatch","isjoblevelmatch","equipcamp","equipprofession",
                    "showequip","onitemchange","refreshbag")
           selected=[]
           for td in pe.net.mdtables.TypeDef:
@@ -99,7 +99,7 @@ jobs:
                   mn=str(md.Name)
                   if any(k in mn.lower() for k in needles):
                       methods.append(md)
-              if any(k in full.lower() for k in needles) or methods:
+              if any(k in full.lower() for k in needles) or full == "GOEGame.DMagicWeaponInfo" or methods:
                   report.append(f"TYPE {full}")
                   for md in methods:
                       report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x}")
@@ -179,7 +179,7 @@ jobs:
           report.append("OWNER_TYPE_FIELDS_BEGIN")
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
-              if ("EquipSlot" in full) or ("EquipmentPos" in full) or ("EquipCommon" in full):
+              if ("EquipSlot" in full) or ("EquipmentPos" in full) or ("EquipCommon" in full) or full == "GOEGame.DMagicWeaponInfo":
                   report.append(f"TYPE_FIELDS {full}")
                   for idx in td.FieldList:
                       report.append(f"  FIELD {idx.row.Name}")
