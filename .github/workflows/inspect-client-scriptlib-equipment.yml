@@ -1,0 +1,108 @@
+name: Inspect Original Client Script Library Equipment Callbacks
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-client-scriptlib-equipment.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download original client archive and extract script_lib
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \\
+            -H "Authorization: Bearer $GITHUB_TOKEN" \\
+            -H "Accept: application/octet-stream" \\
+            -o work/source.zip \\
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, UnityPy, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apkinfo=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apkinfo) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              raw=apk.read("assets/script_lib.bundle")
+          open("work/script_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              asset=obj.read()
+              blob=getattr(asset,"m_Script",b"")
+              if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+              if blob and blob[:2]==b"MZ":
+                  open("work/script_lib.dll","wb").write(blob)
+                  found.append((obj.path_id,len(blob),hashlib.sha256(blob).hexdigest()))
+          if not found: raise SystemExit("No managed PE TextAsset found in script_lib.bundle")
+          print("SCRIPT_LIB_ASSEMBLIES:",found)
+          PY
+      - name: Enumerate equipment-related managed types and method IL
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile, struct, hashlib, traceback
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          raw=bytearray(open("work/script_lib.dll","rb").read())
+          pe_offsets=[]; pos=0
+          while True:
+              i=raw.find(b"PE\\0\\0",pos)
+              if i<0: break
+              pe_offsets.append(i); pos=i+1
+          if not pe_offsets: raise SystemExit("PE signature not found")
+          if len(raw)<64 or int.from_bytes(raw[60:64],"little") not in pe_offsets:
+              raw[60:64]=struct.pack("<I",pe_offsets[0])
+          open("work/script_lib.analysis.dll","wb").write(raw)
+          pe=dnfile.dnPE("work/script_lib.analysis.dll")
+          if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
+          report=[f"ASSEMBLY bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} PE_OFFSETS={pe_offsets}"]
+          needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag")
+          selected=[]
+          for td in pe.net.mdtables.TypeDef:
+              ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
+              methods=[]
+              for idx in td.MethodList:
+                  md=idx.row
+                  mn=str(md.Name)
+                  if any(k in mn.lower() for k in needles):
+                      methods.append(md)
+              if any(k in full.lower() for k in needles) or methods:
+                  report.append(f"TYPE {full}")
+                  for md in methods:
+                      report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x} TOKEN=0x{int(md.row_index)+0x06000000:08x}")
+                      selected.append((full,str(md.Name),int(md.Rva)))
+          for full,name,rva in selected:
+              if not rva: continue
+              try:
+                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                  report.append(f"IL_BEGIN {full}::{name}")
+                  for ins in body.instructions: report.append("  "+str(ins))
+                  report.append("IL_END")
+              except Exception as e: report.append(f"IL_ERROR {full}::{name} {type(e).__name__}:{e}")
+          open("output/scriptlib-equipment-methods.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:2200]))
+          PY
+      - name: Upload extracted assembly and method report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-scriptlib-equipment-methods
+          path: |
+            output/
+            work/script_lib.dll
+          retention-days: 7
