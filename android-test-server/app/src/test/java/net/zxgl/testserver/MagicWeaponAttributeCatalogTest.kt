@@ -31,6 +31,18 @@ class MagicWeaponAttributeCatalogTest {
         assertEquals(bounds.minimum, bounds.maximum)
     }
 
+    @Test fun baseAttributeMinimumAndMaximumRemainDistinct() {
+        val bounds = MagicWeaponAttributeCatalog.projectBaseAttributeBounds(
+            intArrayOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291),
+            intArrayOf(3, 11, 10, 9, 2, 2, 2, 2, 2),
+            intArrayOf(4, 13, 13, 13, 5, 5, 5, 5, 5)
+        )
+        assertEquals(3, bounds.minimum[0])
+        assertEquals(4, bounds.maximum[0])
+        assertEquals(11, bounds.minimum[1])
+        assertEquals(13, bounds.maximum[1])
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun baseAttributeOrderMismatchIsRejected() {
         MagicWeaponAttributeCatalog.projectBaseAttributeBounds(
