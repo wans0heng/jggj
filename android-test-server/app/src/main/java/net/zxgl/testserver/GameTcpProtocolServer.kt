@@ -5475,20 +5475,23 @@ class GameTcpProtocolServer(
             // DEquipCommon.curEquipSlot: EEquipSlot.Main = 0.
             int32(2, 0)
             slotIds.forEach { slotId ->
-                val equipped = slots[slotId]
-                bytes(1, Proto.message {
-                    int32(1, slotId)
-                    // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1)
-                    // when slotSettingType=0. Missing value 2 tints the equipped icon red.
-                    int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
-                    if (equipped != null) {
-                        int64(3, equipped.itemId)
-                        int32(4, equipped.itemSn)
-                        int32(5, equipped.refineLevel)
-                    }
-                    // DEquipSlotInfo.slotSettingType is zero for default equipment slots.
-                    int32(6, 0)
-                })
+                // Match the two scheme records sent in SCInitRoleDetailData. The
+                // equipment refresh must not collapse the client's slot list to scheme 0.
+                for (slotSettingType in 0..1) {
+                    val equipped = slots[slotId].takeIf { slotSettingType == 0 }
+                    bytes(1, Proto.message {
+                        int32(1, slotId)
+                        // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1)
+                        // when slotSettingType=0. Missing value 2 tints the equipped icon red.
+                        int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
+                        if (equipped != null) {
+                            int64(3, equipped.itemId)
+                            int32(4, equipped.itemSn)
+                            int32(5, equipped.refineLevel)
+                        }
+                        int32(6, slotSettingType)
+                    })
+                }
             }
         }
     }
