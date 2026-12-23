@@ -195,7 +195,7 @@ jobs:
           # Resolve the config lookup invoked by ItemInfo.UpdateData:
           # UpdateData passes ref ItemInfo.confItem to MethodDef token 0x06003985.
           report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_BEGIN")
-          wanted={0x06003985,0x0600398C,0x0600698A,0x0600698B}
+          wanted={0x06003502,0x06003985,0x0600398C,0x0600698A,0x0600698B}
           method_index=0
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
