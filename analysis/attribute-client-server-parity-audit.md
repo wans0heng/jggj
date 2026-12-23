@@ -362,3 +362,20 @@ This is source-table parity and server hardening, not proof of the client runtim
 random-selection rule. Until the original runtime's selection and per-instance
 persistence are established, the current conservative minimum projection remains
 explicitly provisional.
+
+
+### Remote magic-treasure detail and BloodRefineList parity (2026-12-23)
+
+Cross-reference: `analysis/2026-12-23-magic-treasure-remote-view-audit.md`.
+
+The current peer-view path has been traced separately from the owner's inventory path:
+
+- `scHumanModel` includes slot 311 appearance/identity fields, but is a model-slot snapshot, not a `DItem` payload.
+- `scRoleEnterScene`, peer `60003` enter-view, and `60025` model refresh all use that appearance snapshot. None appends `dItemBytes` or `dMagicWeaponInfoBytes`.
+- Therefore another player can receive the equipped magic-treasure appearance, but this path does not deliver its numerical base/level/blood-refine details.
+- No verified current-APK inspect request/response schema or separate detail consumer has been found in the checked extraction. This is an evidence gap, not proof that no inspect feature exists.
+- Do not append legacy `DMagicWeaponInfo` to `DHumanModel`, invent a message ID, or use the viewer's role ID to read another owner's per-item BloodRefineList.
+
+Before remote numerical details can be implemented, capture the actual inspect action's outbound and inbound message IDs/bytes or recover its exact runtime message class. Then resolve the item to its owning role and read the stored BloodRefineList under that owner. Appearance refresh and item-detail delivery must remain separate.
+
+**Status:** owner-side magic-treasure attributes are included in server role stats; peer-side numerical item details remain unimplemented and unverified. Blood-refine config rows and persistence primitives are source-checked, but successful roll semantics, DItem field-8 update, combat refresh, and remote inspection delivery are not complete.
