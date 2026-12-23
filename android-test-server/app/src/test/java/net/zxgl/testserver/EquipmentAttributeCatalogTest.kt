@@ -8,6 +8,7 @@ class EquipmentAttributeCatalogTest {
     @Test fun mapsAttackRangeCriticalAndFixedDamageFromOriginalValueIds() {
         val weapon = EquipmentDef(
             sn = 302, pos = 1, useLevel = 105, profession = 1, quality = 4, sex = 0, tier = 2,
+            xiuzhen = 0,
             baseAttr = listOf(1321, 131, 141, 151, 161, 171, 181, 771, 761, 1671, 3111, 72),
             baseAttrSectionMin = listOf(4f, 798f, 865f, 600f, 10f, 1500f, 20f, 25f, 3f, 6f, 8f, 999f),
             baseAttrSectionMax = listOf(4f, 798f, 865f, 600f, 10f, 1500f, 20f, 25f, 3f, 6f, 8f, 999f)
@@ -28,8 +29,8 @@ class EquipmentAttributeCatalogTest {
     }
 
     @Test fun aggregatesBonusesAcrossAllEquippedItems() {
-        val first = EquipmentDef(1001, 1, 1, 0, 1, 0, 1, listOf(131, 141), listOf(10f, 20f), listOf(10f, 20f))
-        val second = EquipmentDef(1002, 2, 1, 0, 1, 0, 1, listOf(131, 151, 771), listOf(5f, 30f, 7f), listOf(5f, 30f, 7f))
+        val first = EquipmentDef(1001, 1, 1, 0, 1, 0, 1, 0, listOf(131, 141), listOf(10f, 20f), listOf(10f, 20f))
+        val second = EquipmentDef(1002, 2, 1, 0, 1, 0, 1, 0, listOf(131, 151, 771), listOf(5f, 30f, 7f), listOf(5f, 30f, 7f))
         val bonus = EquipmentAttributeCatalog.bonusFor(listOf(first, second))
         assertEquals(15f, bonus[130]!!)
         assertEquals(20f, bonus[140]!!)
@@ -61,7 +62,7 @@ class EquipmentAttributeCatalogTest {
     }
 
     @Test fun unknownKeysAreIgnoredRatherThanMappedByGuess() {
-        val item = EquipmentDef(1003, 1, 1, 0, 1, 0, 1, listOf(72, 12, 712, 152, 9999), listOf(1f, 2f, 3f, 4f, 5f), listOf(1f, 2f, 3f, 4f, 5f))
+        val item = EquipmentDef(1003, 1, 1, 0, 1, 0, 1, 0, listOf(72, 12, 712, 152, 9999), listOf(1f, 2f, 3f, 4f, 5f), listOf(1f, 2f, 3f, 4f, 5f))
         assertEquals(emptyMap<Int, Float>(), EquipmentAttributeCatalog.bonusFor(listOf(item)))
     }
 }
