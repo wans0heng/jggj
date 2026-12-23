@@ -211,9 +211,13 @@ jobs:
                   md=idx.row
                   if not int(md.Rva): continue
                   try:
+                      target_values=[tok for tok in target_tokens.values() if tok]
+                      raw_body=pe.get_data(int(md.Rva), 4096)
+                      if not any(struct.pack("<I",tok) in raw_body for tok in target_values):
+                          continue
                       body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
                       lines=[str(ins) for ins in body.instructions]
-                      hits=[line for line in lines if any(f"token(0x{tok:08X})" in line for tok in target_tokens.values() if tok)]
+                      hits=[line for line in lines if any(f"token(0x{tok:08X})" in line for tok in target_values)]
                       if hits:
                           report.append(f"ITEMINFO_UPDATE_CALLER {full}::{md.Name} RVA=0x{int(md.Rva):X}")
                           report.extend("  "+line for line in lines)
