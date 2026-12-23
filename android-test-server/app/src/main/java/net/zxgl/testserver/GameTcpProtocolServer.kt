@@ -1069,22 +1069,11 @@ class GameTcpProtocolServer(
                     if (PROTOCOL_PACKET_TRACE) {
                         ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     }
-                    // Broaden diagnostics beyond the legacy 30000..40000 range.
-                    // Some current-client UI actions may use another message family; log those
-                    // frames too, excluding only the two known high-frequency movement uplinks.
-                    if (messageId !in 30000..40000 && messageId != 65010 && messageId != 65090) {
-                        val frameHex = payload.take(48).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
-                        val frameTruncated = if (payload.size > 48) "..." else ""
-                        ServerLog.add(
-                            context,
-                            "客户端协议帧入站：msgId=$messageId payloadBytes=${payload.size} hex=$frameHex$frameTruncated"
-                        )
-                    }
-                    // Temporary diagnostic: identify the actual request emitted by inventory/equipment UI.
-                    // 37402/37403 retain their richer field-level trace below.
-                    if (messageId in 30000..40000 && messageId != CS_PUT_ON_EQUIPMENT &&
-                        messageId != CS_TAKE_OFF_EQUIPMENT) {
-                        ServerLog.add(context, "物品/装备相关协议入站：msgId=$messageId payloadBytes=${payload.size}")
+                    // Keep operation-level diagnostics concise. The broad frame dump obscured
+                    // the two interactions under investigation and generated excessive log noise.
+                    if (messageId == HumanDetailProtocol.CS_QUERY_HUMAN_DETAIL) {
+                        val targetRoleId = HumanDetailProtocol.decodeRequest(payload) ?: 0L
+                        ServerLog.add(context, "角色详情请求入站：msgId=$messageId targetRoleId=$targetRoleId payloadBytes=${payload.size}")
                     }
                     // Keep equipment request diagnostics enabled in normal test builds.
                     // This distinguishes a client that never emitted 37402 from a request
