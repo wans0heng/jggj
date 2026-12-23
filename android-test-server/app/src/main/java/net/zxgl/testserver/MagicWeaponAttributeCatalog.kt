@@ -21,23 +21,65 @@ internal object MagicWeaponAttributeCatalog {
         }
     }
 
-    /** Resolve level growth by attribute ID, skipping level-config-only defense=91. */
+    internal fun projectLevelGrowthRows(
+        levels: IntArray,
+        attributeIdsByLevel: List<IntArray>,
+        additionsByLevel: List<IntArray>,
+        maximaByLevel: List<IntArray>
+    ): List<Float> {
+        require(levels.contentEquals(IntArray(31) { it + 1 })) {
+            "Magic treasure level rows must cover levels 1..31 exactly"
+        }
+        require(attributeIdsByLevel.size == 31 && additionsByLevel.size == 31 && maximaByLevel.size == 31) {
+            "Magic treasure level attribute rows must contain exactly 31 levels"
+        }
+        val sourceIds = attributeIdsByLevel.first()
+        val sourceMin = additionsByLevel.first()
+        val sourceMax = maximaByLevel.first()
+        require(attributeIdsByLevel.all { it.contentEquals(sourceIds) }) {
+            "Magic treasure attribute IDs change between levels"
+        }
+        require(additionsByLevel.all { it.contentEquals(sourceMin) }) {
+            "Magic treasure minimum level growth changes between levels"
+        }
+        require(maximaByLevel.all { it.contentEquals(sourceMax) }) {
+            "Magic treasure maximum level growth changes between levels"
+        }
+        require(sourceMin.size == sourceMax.size && sourceMin.indices.all {
+            sourceMin[it] >= 0 && sourceMax[it] >= sourceMin[it]
+        }) { "Invalid magic treasure level growth bounds" }
+        return projectLevelGrowth(sourceIds, sourceMin)
+    }
+
+    /** Resolve and cross-check all 31 original level rows, skipping defense-only ID 91. */
     fun levelGrowth(context: Context, itemSn: Int): List<Float> {
         require(MagicWeaponEnergyCatalog.isMagicWeapon(itemSn))
+        val rows = mutableListOf<Triple<Int, IntArray, Pair<IntArray, IntArray>>>()
         OriginalClientConfigCatalog.query(
             context,
             "conf_MagicTreasureLevel",
-            arrayOf("attrId", "attrAddmin"),
-            "magicTreasureId=? AND level=1",
+            arrayOf("level", "attrId", "attrAddmin", "attrAddmax"),
+            "magicTreasureId=?",
             arrayOf(itemSn.toString())
         ).use { cursor ->
-            check(cursor.moveToFirst()) { "Missing original magic treasure level attributes for $itemSn" }
-            val ids = decodeIntArray(cursor.getBlob(0))
-                ?: error("Invalid magic treasure attribute IDs for $itemSn")
-            val values = decodeIntArray(cursor.getBlob(1))
-                ?: error("Invalid magic treasure level attributes for $itemSn")
-            return projectLevelGrowth(ids, values)
+            while (cursor.moveToNext()) {
+                val ids = decodeIntArray(cursor.getBlob(1))
+                    ?: error("Invalid magic treasure attribute IDs for $itemSn")
+                val minimum = decodeIntArray(cursor.getBlob(2))
+                    ?: error("Invalid magic treasure minimum level attributes for $itemSn")
+                val maximum = decodeIntArray(cursor.getBlob(3))
+                    ?: error("Invalid magic treasure maximum level attributes for $itemSn")
+                rows += Triple(cursor.getInt(0), ids, minimum to maximum)
+            }
         }
+        val sorted = rows.sortedBy { it.first }
+        check(sorted.size == 31) { "Expected 31 original magic treasure levels for $itemSn, got ${sorted.size}" }
+        return projectLevelGrowthRows(
+            sorted.map { it.first }.toIntArray(),
+            sorted.map { it.second },
+            sorted.map { it.third.first },
+            sorted.map { it.third.second }
+        )
     }
 
     internal fun bonusFor(
