@@ -3993,7 +3993,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString(), itemId.toString())
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } else 0
             val itemSn = inventoryRow?.get(0) ?: equippedSn
-            if (!isClientMagicTreasure(itemSn)) return null
+            if (!isClientMagicTreasure(itemSn) ||
+                !MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(appContext, itemSn)) return null
             if (bagType == 1 && (inventoryRow == null || inventoryRow[2] != 1 || inventoryRow[1] != 1)) return null
             if (bagType == 3 && equippedSn != itemSn) return null
 
@@ -4166,6 +4167,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     /** Persist a source-ordered blood-refine snapshot only for an owned magic treasure item. */
     internal fun saveMagicWeaponBloodRefine(roleId: Long, itemId: Long, itemSn: Int, values: List<Float>): Boolean {
         if (roleId <= 0L || itemId <= 0L || !isClientMagicTreasure(itemSn) ||
+            !MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(appContext, itemSn) ||
             values.size != 9 || values.any { !it.isFinite() || it < 0f }) return false
         val db = writableDatabase
         db.beginTransaction()
@@ -4222,7 +4224,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString(), weaponItemId.toString())
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } else 0
             val weaponSn = inv?.get(0) ?: eqSn
-            if (!isClientMagicTreasure(weaponSn)) return null
+            if (!isClientMagicTreasure(weaponSn) ||
+                !MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(appContext, weaponSn)) return null
             if (bagType == 1 && (inv == null || inv[2] != 1 || inv[1] != 1)) return null
             if (bagType == 3 && eqSn != weaponSn) return null
 
@@ -4291,6 +4294,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     ): MagicWeaponEnergyUseResult? {
         if (roleId <= 0L || consumableItemId <= 0L || count <= 0 ||
             weaponItemId <= 0L || !isClientMagicTreasure(weaponItemSn) ||
+            !MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(appContext, weaponItemSn) ||
             restorePerItem <= 0L || maxEnergyByLevel.isEmpty()) return null
         val db = writableDatabase
         db.beginTransaction()
