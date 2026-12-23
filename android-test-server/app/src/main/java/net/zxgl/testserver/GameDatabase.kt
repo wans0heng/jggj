@@ -1672,6 +1672,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val db = writableDatabase
         db.beginTransaction()
         try {
+            // Legacy fixture IDs may be referenced by rows with foreign keys; defer checks until migration commits.
+            db.execSQL("PRAGMA defer_foreign_keys=ON")
             val accountUid = "zx-scene-dummy-fixtures-v1"
             var accountId = db.rawQuery(
                 "SELECT account_id FROM accounts WHERE client_uid=? LIMIT 1", arrayOf(accountUid)
@@ -1721,10 +1723,10 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                             if (hasRoleId && table != "roles") tables += table
                         }
                     }
+                    db.execSQL("UPDATE roles SET role_id=? WHERE role_id=? AND account_id=?", arrayOf(fixture.roleId, oldId, accountId))
                     tables.forEach { table ->
                         db.execSQL("UPDATE OR ABORT `$table` SET role_id=? WHERE role_id=?", arrayOf(fixture.roleId, oldId))
                     }
-                    db.execSQL("UPDATE roles SET role_id=? WHERE role_id=? AND account_id=?", arrayOf(fixture.roleId, oldId, accountId))
                 }
             }
             val now = System.currentTimeMillis()
