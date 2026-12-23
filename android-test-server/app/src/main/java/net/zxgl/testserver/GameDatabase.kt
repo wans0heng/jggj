@@ -4096,7 +4096,10 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     fun listEquippedMagicWeaponSnapshots(roleId: Long, context: Context): List<EquippedMagicWeaponSnapshot> {
         if (roleId <= 0L) return emptyList()
         return listEquipment(roleId).asSequence()
-            .filter { it.slotId == 311 && isClientMagicTreasure(it.itemSn) }
+            .filter {
+                it.slotId == 311 && isClientMagicTreasure(it.itemSn) &&
+                    MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, it.itemSn)
+            }
             .map { equipped ->
                 val state = magicWeaponEnergyState(roleId, equipped.itemId)
                 val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn)
