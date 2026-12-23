@@ -4136,7 +4136,7 @@ class GameTcpProtocolServer(
     private fun sendScenePeers(output: OutputStream, sceneSn: Int, exceptRoleId: Long) {
         val livePeers = peersInScene(sceneSn, exceptRoleId).map(::peerRole)
         val fixturePeers = if (sceneSn == 301) runCatching {
-            database.ensureSceneDummyFixtures()
+            database.ensureSceneDummyFixtures(context)
             database.listSceneDummyRoles(sceneSn).filter { it.id != exceptRoleId }.map(::sceneDummyRole)
         }.onFailure {
             ServerLog.add(context, "场景展示角色初始化失败：scene=${sceneSn} ${it.message}")
