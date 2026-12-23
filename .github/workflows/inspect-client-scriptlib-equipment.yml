@@ -97,11 +97,14 @@ jobs:
           # Resolve MethodDef tokens referenced by the inspected callbacks.
           import re
           token_names={}
+          for row_index,md in enumerate(pe.net.mdtables.MethodDef, start=1):
+              token=0x06000000 | row_index
+              token_names[token]=f"MethodDef::{md.Name}"
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
               for idx in td.MethodList:
                   md=idx.row
-                  token=0x06000000 | int(md.row_index)
+                  token=0x06000000 | int(idx.row_index)
                   token_names[token]=f"{full}::{md.Name}"
           referenced=set()
           for line in report:
