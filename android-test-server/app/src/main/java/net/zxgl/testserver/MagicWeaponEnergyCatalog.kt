@@ -42,6 +42,9 @@ internal object MagicWeaponEnergyCatalog {
 
     fun maxEnergyByLevel(context: Context): Map<Int, Long> = loadLevels(context)
 
+    fun hasVerifiedWeaponDefaults(context: Context, itemSn: Int): Boolean =
+        loadWeaponDefaults(context).containsKey(itemSn)
+
     fun weaponDefaults(context: Context, itemSn: Int): WeaponDefaults =
         loadWeaponDefaults(context)[itemSn]
             ?: error("Missing source-verified magic weapon defaults for item SN $itemSn")
