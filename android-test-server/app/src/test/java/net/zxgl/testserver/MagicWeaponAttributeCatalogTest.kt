@@ -28,6 +28,63 @@ class MagicWeaponAttributeCatalogTest {
         assertEquals(9, projected.size)
     }
 
+    @Test fun allThirtyOneLevelRowsMustAgreeOnAttributeIdsAndGrowthBounds() {
+        val levels = IntArray(31) { it + 1 }
+        val ids = originalLevelAttributeIds
+        val minimum = originalLevelAttributeAdds
+        val maximum = intArrayOf(3, 6, 13, 10, 4, 3, 3, 3, 3, 3)
+        val projected = MagicWeaponAttributeCatalog.projectLevelGrowthRows(
+            levels,
+            List(31) { ids.copyOf() },
+            List(31) { minimum.copyOf() },
+            List(31) { maximum.copyOf() }
+        )
+        assertEquals(listOf(2f, 5f, 10f, 8f, 2f, 2f, 2f, 2f, 2f), projected)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun missingMagicTreasureLevelRowIsRejected() {
+        MagicWeaponAttributeCatalog.projectLevelGrowthRows(
+            IntArray(30) { it + 1 },
+            List(30) { originalLevelAttributeIds.copyOf() },
+            List(30) { originalLevelAttributeAdds.copyOf() },
+            List(30) { intArrayOf(3, 6, 13, 10, 4, 3, 3, 3, 3, 3) }
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun changingAttributeIdsAcrossMagicTreasureLevelsIsRejected() {
+        val ids = List(31) { originalLevelAttributeIds.copyOf() }.toMutableList()
+        ids[30] = ids[30].also { it[0] = 132 }
+        MagicWeaponAttributeCatalog.projectLevelGrowthRows(
+            IntArray(31) { it + 1 }, ids,
+            List(31) { originalLevelAttributeAdds.copyOf() },
+            List(31) { intArrayOf(3, 6, 13, 10, 4, 3, 3, 3, 3, 3) }
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun changingGrowthBoundsAcrossMagicTreasureLevelsIsRejected() {
+        val minimum = List(31) { originalLevelAttributeAdds.copyOf() }.toMutableList()
+        minimum[30] = minimum[30].also { it[0]++ }
+        MagicWeaponAttributeCatalog.projectLevelGrowthRows(
+            IntArray(31) { it + 1 },
+            List(31) { originalLevelAttributeIds.copyOf() },
+            minimum,
+            List(31) { intArrayOf(3, 6, 13, 10, 4, 3, 3, 3, 3, 3) }
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invertedGrowthBoundsAreRejected() {
+        MagicWeaponAttributeCatalog.projectLevelGrowthRows(
+            IntArray(31) { it + 1 },
+            List(31) { originalLevelAttributeIds.copyOf() },
+            List(31) { originalLevelAttributeAdds.copyOf() },
+            List(31) { intArrayOf(1, 6, 13, 10, 4, 3, 3, 3, 3, 3) }
+        )
+    }
+
     @Test fun levelOneMagicTreasureAttributesUseOriginalClientEPropKeys() {
         val growth = MagicWeaponAttributeCatalog.projectLevelGrowth(
             originalLevelAttributeIds, originalLevelAttributeAdds
