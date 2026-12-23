@@ -4516,7 +4516,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * preserving each item instance ID. Repeated item SNs are valid separate rows.
      */
     fun replaceInventory(roleId: Long, items: List<InventoryItem>): Boolean {
-        if (!hasUniqueInventoryItemIds(items)) return false
+        if (!hasUniqueInventoryItemIds(items) ||
+            items.any { MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) && it.count != 1 }) return false
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -4922,7 +4923,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ?",
                 arrayOf(roleId.toString(), productSn.toString())
             ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
-            if (existingOutputCount + productCount.toLong() > overlap.toLong()) return null
+            if (!MagicWeaponEnergyCatalog.isMagicWeapon(productSn) &&
+                existingOutputCount + productCount.toLong() > overlap.toLong()) return null
 
             val now = System.currentTimeMillis()
             val changes = mutableListOf<InventoryChange>()
