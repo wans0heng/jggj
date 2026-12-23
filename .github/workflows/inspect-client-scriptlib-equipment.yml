@@ -1,4 +1,5 @@
 name: Inspect Original Client Script Library Equipment Callbacks
+# Re-run extraction after the callback investigation was prioritized.
 
 on:
   workflow_dispatch:
