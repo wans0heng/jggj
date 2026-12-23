@@ -150,6 +150,28 @@ jobs:
                   except Exception as e:
                       report.append(f"ITEMINFO_FLOW_ERROR {md.Name} {type(e).__name__}:{e}")
           report.append("ITEMINFO_CONFIG_FLOW_END")
+          # The confItem field may be assigned by ItemMod or a bag factory,
+          # not by ItemInfo itself. Scan every managed method for writes/reads.
+          report.append("GLOBAL_CONFITEM_ASSIGNMENTS_BEGIN")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  md=idx.row
+                  if not int(md.Rva): continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      lines=[str(ins) for ins in body.instructions]
+                      hits=[(n,line) for n,line in enumerate(lines) if
+                            "0x040047B1" in line or "0x04002BDD" in line]
+                      if any("stfld" in line and "0x040047B1" in line for _,line in hits):
+                          report.append(f"CONFITEM_WRITE_OWNER {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                          report.extend("  "+line for line in lines)
+                      elif hits and (full.startswith("GOEGame.Item") or "Bag" in full or "Inventory" in full):
+                          report.append(f"CONFITEM_REFERENCE_OWNER {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                          report.extend("  "+lines[n] for n,_ in hits)
+                  except Exception as e:
+                      report.append(f"CONFITEM_SCAN_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
+          report.append("GLOBAL_CONFITEM_ASSIGNMENTS_END")
           wanted_members={0x0A002CA8,0x0A003242,0x0A003243,0x0A003244,
                           0x0A0001F9,0x0A00022A,0x0A00022B,0x0A0001D5}
           report.append("RESOLVED_MEMBER_REFERENCES_BEGIN")
