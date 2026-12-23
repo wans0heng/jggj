@@ -1650,6 +1650,136 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * Creates or reuses one passwordless test account per server-app installation.
      * Only a SHA-256 digest of the Android installation identity is persisted.
      */
+    /**
+     * Creates isolated, non-login scene preview roles for equipment inspection.
+     * The account has no guest hash or credentials and is disabled for authentication.
+     * All rows and item IDs are created in one SQLite transaction.
+     */
+    fun ensureSceneDummyFixtures(): List<Role> {
+        data class Fixture(val name: String, val itemSn: Int, val slot: Int, val x: Float, val blood: List<Float>)
+        val fixtures = listOf(
+            Fixture("ZX场景展示-普通装备", 10000001, 11, 1185.5f, emptyList()),
+            Fixture("ZX场景展示-成长法宝", 70013111, 311, 1188.5f, emptyList()),
+            Fixture("ZX场景展示-血炼法宝", 70093111, 311, 1191.5f, listOf(0.25f,0.5f,0.75f,1.0f,1.25f,1.5f,1.75f,2.0f,2.25f))
+        )
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val accountUid = "zx-scene-dummy-fixtures-v1"
+            var accountId = db.rawQuery(
+                "SELECT account_id FROM accounts WHERE client_uid=? LIMIT 1", arrayOf(accountUid)
+            ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (accountId == 0L) {
+                accountId = db.insertOrThrow("accounts", null, ContentValues().apply {
+                    put("client_uid", accountUid)
+                    putNull("guest_device_hash")
+                    putNull("web_username")
+                    putNull("password_salt")
+                    putNull("password_hash")
+                    put("created_at", System.currentTimeMillis())
+                    put("last_login_at", 0L)
+                    put("status", 0)
+                })
+            } else {
+                val disabled = db.rawQuery(
+                    "SELECT status, guest_device_hash, web_username, password_hash FROM accounts WHERE account_id=?",
+                    arrayOf(accountId.toString())
+                ).use { c -> c.moveToFirst() && c.getInt(0) == 0 && c.isNull(1) && c.isNull(2) && c.isNull(3) }
+                check(disabled) { "场景展示账号安全状态异常，拒绝修改" }
+            }
+            val now = System.currentTimeMillis()
+            fixtures.forEach { fixture ->
+                var roleId = db.rawQuery(
+                    "SELECT role_id FROM roles WHERE account_id=? AND server_id=? AND role_name=? LIMIT 1",
+                    arrayOf(accountId.toString(), DEFAULT_SERVER_ID.toString(), fixture.name)
+                ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                if (roleId == 0L) {
+                    roleId = db.insertOrThrow("roles", null, ContentValues().apply {
+                        put("account_id", accountId); put("server_id", DEFAULT_SERVER_ID)
+                        put("role_name", fixture.name); put("character_sn", 1001); put("profession", 1001)
+                        put("level", 145); put("face_id", 0); put("hair_id", 0); put("character_diy", "")
+                        put("created_at", now); put("updated_at", now); put("last_login_at", 0L)
+                    })
+                    db.insertOrThrow("role_state", null, ContentValues().apply {
+                        put("role_id", roleId); put("schema_version", 1); put("updated_at", now)
+                    })
+                } else {
+                    val ownerOk = db.rawQuery(
+                        "SELECT account_id, delete_over_time FROM roles WHERE role_id=?",
+                        arrayOf(roleId.toString())
+                    ).use { c -> c.moveToFirst() && c.getLong(0) == accountId && c.getLong(1) == 0L }
+                    check(ownerOk) { "场景展示角色归属或状态异常" }
+                    db.update("roles", ContentValues().apply { put("level", 145); put("updated_at", now) }, "role_id=?", arrayOf(roleId.toString()))
+                }
+                val existing = db.rawQuery(
+                    "SELECT item_id,item_sn FROM role_equipment WHERE role_id=? AND slot_id=? LIMIT 1",
+                    arrayOf(roleId.toString(), fixture.slot.toString())
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getInt(1) else null }
+                val itemId = if (existing != null) {
+                    check(existing.second == fixture.itemSn) { "场景展示装备槽位与预期不一致：${fixture.name}" }
+                    existing.first
+                } else {
+                    val bagItem = db.rawQuery(
+                        "SELECT item_id FROM role_inventory WHERE role_id=? AND item_sn=? AND bag_type=1 AND page_id=0 AND item_count=1 LIMIT 1",
+                        arrayOf(roleId.toString(), fixture.itemSn.toString())
+                    ).use { if (it.moveToFirst()) it.getLong(0) else null }
+                    val id = bagItem ?: nextGlobalItemId(db)
+                    if (bagItem != null) db.delete("role_inventory", "role_id=? AND item_id=?", arrayOf(roleId.toString(), id.toString()))
+                    db.insertOrThrow("role_equipment", null, ContentValues().apply {
+                        put("item_id", id); put("role_id", roleId); put("slot_id", fixture.slot)
+                        put("item_sn", fixture.itemSn); put("quality", 0); put("refine_level", 0)
+                        put("bag_type", 1); put("page_id", 0); put("updated_at", now)
+                    })
+                    id
+                }
+                val position = db.rawQuery("SELECT 1 FROM role_position WHERE role_id=? LIMIT 1", arrayOf(roleId.toString())).use { it.moveToFirst() }
+                val posValues = ContentValues().apply {
+                    put("scene_sn", 301); put("x", fixture.x); put("y", 51.3000488f); put("z", 1155.0f); put("updated_at", now)
+                }
+                if (position) db.update("role_position", posValues, "role_id=?", arrayOf(roleId.toString()))
+                else { posValues.put("role_id", roleId); db.insertOrThrow("role_position", null, posValues) }
+
+                if (fixture.blood.isNotEmpty()) {
+                    val root = JSONObject()
+                    val items = JSONObject()
+                    val item = JSONObject()
+                    val values = JSONArray()
+                    fixture.blood.forEach { values.put(it.toDouble()) }
+                    item.put("BloodRefine", values); items.put(itemId.toString(), item); root.put("Items", items)
+                    db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                        put("role_id", roleId); put("data_key", "magic_weapon_blood_refine")
+                        put("value", root.toString()); put("updated_at", now)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+            }
+            db.setTransactionSuccessful()
+            return fixtures.mapNotNull { fixture ->
+                db.rawQuery(
+                    "SELECT role_id FROM roles WHERE account_id=? AND server_id=? AND role_name=? LIMIT 1",
+                    arrayOf(accountId.toString(), DEFAULT_SERVER_ID.toString(), fixture.name)
+                ).use { if (it.moveToFirst()) findRoleById(db, it.getLong(0)) else null }
+            }
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Returns only the disabled internal fixture roles placed in the requested scene. */
+    fun listSceneDummyRoles(sceneSn: Int): List<Role> {
+        if (sceneSn <= 0) return emptyList()
+        val ids = readableDatabase.rawQuery(
+            """SELECT r.role_id FROM roles r
+               JOIN accounts a ON a.account_id=r.account_id
+               JOIN role_position p ON p.role_id=r.role_id
+               WHERE a.client_uid='zx-scene-dummy-fixtures-v1' AND a.status=0
+                 AND a.guest_device_hash IS NULL AND a.web_username IS NULL
+                 AND r.delete_over_time=0 AND p.scene_sn=?
+               ORDER BY r.role_id""",
+            arrayOf(sceneSn.toString())
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        return ids.mapNotNull(::findRoleById)
+    }
+
     fun findOrCreateGuestAccount(deviceIdentity: String): Account {
         require(deviceIdentity.isNotBlank() && deviceIdentity.length <= 256) { "设备身份无效" }
         val digest = java.security.MessageDigest.getInstance("SHA-256")
