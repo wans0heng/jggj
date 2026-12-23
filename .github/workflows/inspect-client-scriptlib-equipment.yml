@@ -61,7 +61,7 @@ jobs:
           raw=bytearray(open("work/script_lib.dll","rb").read())
           pe_offsets=[]; pos=0
           while True:
-              i=raw.find(b"PE\\0\\0",pos)
+              i=raw.find(b"PE\0\0",pos)
               if i<0: break
               pe_offsets.append(i); pos=i+1
           if not pe_offsets: raise SystemExit("PE signature not found")
@@ -99,15 +99,15 @@ jobs:
           token_names={0x06000000 | i: f"MethodDef::{md.Name}" for i,md in enumerate(pe.net.mdtables.MethodDef, start=1)}
           referenced=set()
           for line in report:
-              for value in re.findall(r"token\\(0x([0-9A-Fa-f]{8})\\)",line):
+              for value in re.findall(r"token\(0x([0-9A-Fa-f]{8})\)",line):
                   token=int(value,16)
                   if token in token_names: referenced.add(token)
           report.append("RESOLVED_METHOD_REFERENCES_BEGIN")
           for token in sorted(referenced):
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
-          open("output/scriptlib-equipment-methods.txt","w").write("\\n".join(report)+"\\n")
-          print("\\n".join(report[:3200]))
+          open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
+          print("\n".join(report[:3200]))
           PY
       - name: Upload extracted assembly and method report
         if: always()
