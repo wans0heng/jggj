@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Download original client archive and extract script_lib
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p work output
