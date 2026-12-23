@@ -21,6 +21,17 @@ internal object ScenePeerProtocol {
         val humanModel: ByteArray
     )
 
+    /**
+     * Merge live peers with static scene fixtures. A live session wins if an ID
+     * appears in both sources; preserve source order for deterministic snapshots.
+     */
+    fun mergeRoles(liveRoles: List<Role>, fixtureRoles: List<Role>): List<Role> {
+        val seen = HashSet<Long>()
+        return (liveRoles.asSequence() + fixtureRoles.asSequence())
+            .filter { it.roleId > 0L && seen.add(it.roleId) }
+            .toList()
+    }
+
     fun enterView(roles: List<Role>): ByteArray {
         val out = ProtoWireRuntime.Writer()
         roles.forEach { out.bytes(1, encodeRole(it)) }
