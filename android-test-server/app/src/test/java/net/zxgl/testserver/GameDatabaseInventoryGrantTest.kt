@@ -1215,4 +1215,28 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(3, rows.map { it.first }.toSet().size)
         assertTrue(rows.all { it.second == 1 })
     }
+
+    @Test fun inventorySnapshotRejectsStackedMagicTreasureWithoutDeletingExistingItems() {
+        val role = createRole("magic-snapshot-guard")
+        val existing = database.addInventoryItem(role, 501, 1, 0, 99)!!
+        val accepted = database.replaceInventory(
+            role,
+            listOf(GameDatabase.InventoryItem(900001L, 70013111, 2, 1, 0, 0))
+        )
+        assertFalse(accepted)
+        assertEquals(1, itemCount(role, 501))
+        assertEquals(existing.item.itemId, database.listInventory(role).single().itemId)
+    }
+
+    @Test fun ordinaryStackableItemsStillMergeAfterMagicInstanceFix() {
+        val role = createRole("ordinary-stack-after-magic-fix")
+        database.addInventoryItems(role, 501, 2, 0, 99)
+        database.addInventoryItems(role, 501, 3, 0, 99)
+        assertEquals(5, itemCount(role, 501))
+        val rows = database.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM role_inventory WHERE role_id = ? AND item_sn = 501",
+            arrayOf(role.toString())
+        ).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(1, rows)
+    }
 }
