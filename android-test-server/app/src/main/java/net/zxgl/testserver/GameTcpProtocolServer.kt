@@ -1069,6 +1069,22 @@ class GameTcpProtocolServer(
                     if (PROTOCOL_PACKET_TRACE) {
                         ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     }
+                    // Keep equipment request diagnostics enabled in normal test builds.
+                    // This distinguishes a client that never emitted 37402 from a request
+                    // rejected later by inventory/slot validation; field 3 is diagnostic only.
+                    if (messageId == CS_PUT_ON_EQUIPMENT || messageId == CS_TAKE_OFF_EQUIPMENT) {
+                        val requestHex = payload.take(96).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                        val requestTruncated = if (payload.size > 96) "..." else ""
+                        val field3 = if (messageId == CS_PUT_ON_EQUIPMENT) Proto.readVarintField(payload, 3) else null
+                        ServerLog.add(
+                            context,
+                            "装备协议入站：msgId=$messageId payloadBytes=${payload.size} " +
+                                "itemIds=${if (messageId == CS_PUT_ON_EQUIPMENT) Proto.readRepeatedInt64Field(payload, 1) else emptyList<Long>()} " +
+                                "putOnSlots=${if (messageId == CS_PUT_ON_EQUIPMENT) Proto.readRepeatedInt32Field(payload, 2) else emptyList<Int>()} " +
+                                "takeOffSlots=${if (messageId == CS_TAKE_OFF_EQUIPMENT) Proto.readRepeatedInt32Field(payload, 1) else emptyList<Int>()} " +
+                                "curEquipSlot=$field3 hex=$requestHex$requestTruncated"
+                        )
+                    }
                     val partyRoleId = activeRoleId
                     if (partyRoleId != null && isPartyMessage(messageId)) {
                         handlePartyMessage(messageId, payload, partyRoleId, output)
