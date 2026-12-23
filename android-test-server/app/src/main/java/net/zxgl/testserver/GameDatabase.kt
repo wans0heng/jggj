@@ -1739,7 +1739,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     roleId = db.insertOrThrow("roles", null, ContentValues().apply {
                         put("role_id", fixture.roleId)
                         put("account_id", accountId); put("server_id", DEFAULT_SERVER_ID)
-                        put("role_name", fixture.name); put("character_sn", 1001); put("profession", 1001)
+                        put("role_name", fixture.name); put("character_sn", 1); put("profession", 1001)
                         put("level", 145); put("face_id", 0); put("hair_id", 0); put("character_diy", "")
                         put("created_at", now); put("updated_at", now); put("last_login_at", 0L)
                     })
