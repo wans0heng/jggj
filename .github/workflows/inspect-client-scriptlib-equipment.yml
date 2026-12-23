@@ -51,17 +51,17 @@ jobs:
           if not found: raise SystemExit("No managed PE TextAsset found in script_lib.bundle")
           print("SCRIPT_LIB_ASSEMBLIES:",found)
           PY
-      - name: Enumerate equipment-related managed types and method IL
+      - name: Enumerate equipment callbacks and their gating helpers
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import dnfile, struct, hashlib
+          import dnfile, struct, hashlib, re
           from dncil.cil.body import CilMethodBody
           from dncil.cil.body.reader import CilMethodBodyReaderBytes
           raw=bytearray(open("work/script_lib.dll","rb").read())
           pe_offsets=[]; pos=0
           while True:
-              i=raw.find(b"PE\0\0",pos)
+              i=raw.find(b"PE\\0\\0",pos)
               if i<0: break
               pe_offsets.append(i); pos=i+1
           if not pe_offsets: raise SystemExit("PE signature not found")
@@ -71,7 +71,9 @@ jobs:
           pe=dnfile.dnPE("work/script_lib.analysis.dll")
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           report=[f"ASSEMBLY bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} PE_OFFSETS={pe_offsets}"]
-          needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag")
+          needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag",
+                   "checkcanuse","ismatchtype","isbinding","targetpos","onclickbtn_equipbtn",
+                   "showequip","onitemchange","refreshbag")
           selected=[]
           for td in pe.net.mdtables.TypeDef:
               ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
@@ -94,20 +96,18 @@ jobs:
                   for ins in body.instructions: report.append("  "+str(ins))
                   report.append("IL_END")
               except Exception as e: report.append(f"IL_ERROR {full}::{name} {type(e).__name__}:{e}")
-          # Resolve MethodDef tokens referenced by the inspected callbacks.
-          import re
           token_names={0x06000000 | i: f"MethodDef::{md.Name}" for i,md in enumerate(pe.net.mdtables.MethodDef, start=1)}
           referenced=set()
           for line in report:
-              for value in re.findall(r"token\(0x([0-9A-Fa-f]{8})\)",line):
+              for value in re.findall(r"token\\(0x([0-9A-Fa-f]{8})\\)",line):
                   token=int(value,16)
                   if token in token_names: referenced.add(token)
           report.append("RESOLVED_METHOD_REFERENCES_BEGIN")
           for token in sorted(referenced):
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
-          open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
-          print("\n".join(report[:2400]))
+          open("output/scriptlib-equipment-methods.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:3200]))
           PY
       - name: Upload extracted assembly and method report
         if: always()
