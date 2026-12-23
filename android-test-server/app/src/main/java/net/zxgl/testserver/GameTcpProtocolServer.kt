@@ -5524,37 +5524,32 @@ class GameTcpProtocolServer(
     private fun scEquipmentCommon(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
         val slots = sortedMapOf<Int, GameDatabase.EquippedItem>()
         database.listEquipment(roleId).forEach { slots[it.slotId] = it }
-        // Send the complete client slot map, not only occupied/touched slots. The client
-        // enumerates DEquipCommon slots when choosing a destination in OnWearEquip; if the
-        // empty magic-weapon slot 311 is omitted, the click can stop locally without 37402.
+        // The original client InitEquipData processes SlotInfosList sequentially and calls
+        // EquipSlot.Clear() for every record before applying its ItemId. Sending two records
+        // for one slot (scheme 0 with the item, then scheme 1 without ItemId) therefore clears
+        // the just-applied equipment locally. Send exactly one record per slot for the active
+        // scheme (0), including empty slots so GetEquipSlotPos can resolve first-time equips.
         val slotIds = (EquipmentPositionCatalog.allClientSlotIds(context) + slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
         if (slotIds.isEmpty()) slotIds.add(0)
         return Proto.message {
             // DEquipCommon.curEquipSlot: EEquipSlot.Main = 0.
             int32(2, 0)
             slotIds.forEach { slotId ->
-                // Match the two scheme records sent in SCInitRoleDetailData. The
-                // equipment refresh must not collapse the client's slot list to scheme 0.
-                for (slotSettingType in 0..1) {
-                    val equipped = slots[slotId].takeIf { slotSettingType == 0 }
-                    // DEquipSlotInfo.ItemId is the persistent item instance ID.
-                    // Client ItemMod.InitEquipData resolves it through BagInfo.GetItem
-                    // in the equipment bag (bagType=3); sending the position type (31)
-                    // here makes that lookup fail and leaves the slot uninitialized.
-                    // Empty slots must carry zero so the client can create an available slot.
-                    bytes(1, Proto.message {
-                        int32(1, slotId)
-                        // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1)
-                        // when slotSettingType=0. Missing value 2 tints the equipped icon red.
-                        int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
-                        int64(3, equipped?.itemId ?: 0L)
-                        if (equipped != null) {
-                            int32(4, equipped.itemSn)
-                            int32(5, equipped.refineLevel)
-                        }
-                        int32(6, slotSettingType)
-                    })
-                }
+                val equipped = slots[slotId]
+                // DEquipSlotInfo.ItemId is the persistent item instance ID. The client resolves
+                // it through BagInfo.GetItem in the equipment bag (bagType=3). Empty slots carry
+                // no ItemId, but are still represented exactly once.
+                bytes(1, Proto.message {
+                    int32(1, slotId)
+                    // Original client ItemInfo.IsEquipLoseEfficacy checks bit (1 << 1).
+                    int32(2, if (equipped != null) EQUIP_STATE_EFFICACY_VALID else 0)
+                    if (equipped != null) {
+                        int64(3, equipped.itemId)
+                        int32(4, equipped.itemSn)
+                        int32(5, equipped.refineLevel)
+                    }
+                    int32(6, 0)
+                })
             }
         }
     }
