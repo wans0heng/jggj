@@ -328,3 +328,36 @@ treasure and rejects missing levels, changing attribute IDs, changing min/max
 growth bounds, malformed arrays, or inverted bounds. Regression tests cover
 these rejection cases. This validates source-table consistency; it does not
 resolve the client runtime formula or authorize random rolls.
+
+
+
+### Magic treasure base-range parity and runtime cache (2026-12-23)
+
+A second direct scan of the same pinned original-client SQLite compared all 18
+`conf_MagicTreasure` rows with `data/magic_weapon_defaults.tsv`:
+
+- Every row uses the same nine `baseAttrId` keys in the client DMagicWeaponInfo order:
+  `[131,141,11,711,1261,1281,1301,1271,1291]`.
+- All 18 server `baseAttr` vectors match the corresponding client
+  `baseAttrMin` vector exactly.
+- The client `baseAttrMax` vector is not generally equal to the minimum. For
+  example, SN 70093111 has min `[3,11,10,9,2,2,2,2,2]` and max
+  `[4,13,13,13,5,5,5,5,5]`; SN 70273111 has min
+  `[7,21,35,35,2,2,2,2,2]` and max
+  `[10,30,50,50,10,10,10,10,10]`.
+- The server now reads and validates the exact original row, verifies attribute
+  order and valid min/max bounds, and rejects a defaults vector that differs
+  from the client minimum. It does not pretend the minimum is a client random
+  roll, and does not silently collapse or discard the maximum bounds.
+- Base bounds and the verified 31-row level-growth projection are cached per
+  treasure SN after first validation to avoid repeated SQLite reads on frequent
+  role-stat/combat calculations.
+
+Regression coverage now includes non-identical base min/max bounds, wrong
+attribute ordering, inverted ranges, all 31 level rows, and malformed/inconsistent
+growth rows.
+
+This is source-table parity and server hardening, not proof of the client runtime
+random-selection rule. Until the original runtime's selection and per-instance
+persistence are established, the current conservative minimum projection remains
+explicitly provisional.
