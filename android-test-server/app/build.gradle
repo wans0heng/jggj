@@ -50,7 +50,10 @@ def generatedOriginalEquipmentAssets = layout.buildDirectory.dir("generated/orig
 def originalEquipmentArchive = file("../../original-equipment-resources.zip")
 def materializeOriginalEquipmentConfig = tasks.register("materializeOriginalEquipmentConfig") {
     inputs.file(originalEquipmentArchive)
-    outputs.file(generatedOriginalEquipmentAssets.map { it.file("all_conf/conf_Equipment.tsv") })
+    outputs.files(
+        generatedOriginalEquipmentAssets.map { it.file("all_conf/conf_Equipment.tsv") },
+        generatedOriginalEquipmentAssets.map { it.file("all_conf/conf_EquipmentPos.tsv") }
+    )
     doLast {
         if (!originalEquipmentArchive.isFile()) {
             throw new GradleException("Missing single authoritative resource archive: " + originalEquipmentArchive)
@@ -73,7 +76,24 @@ def materializeOriginalEquipmentConfig = tasks.register("materializeOriginalEqui
             def output = generatedOriginalEquipmentAssets.get().file("all_conf/conf_Equipment.tsv").asFile
             output.parentFile.mkdirs()
             output.bytes = bytes
-            logger.lifecycle("Verified original equipment archive entry: 20068 rows, 7923313 bytes, SHA-256 " + sha256)
+
+            // Package the exact client slot map beside the full equipment table.
+            // Do not keep a second hand-maintained 311 -> 31 mapping in server code.
+            def positionEntry = archive.getEntry("all_conf/conf_EquipmentPos.tsv")
+            if (positionEntry == null) throw new GradleException("Archive is missing all_conf/conf_EquipmentPos.tsv")
+            def positionBytes = archive.getInputStream(positionEntry).bytes
+            def positionText = new String(positionBytes, "UTF-8")
+            def positionLines = positionText.readLines()
+            if (positionLines.size() != 23 ||
+                !positionLines.first().contains("sn") ||
+                !positionLines.first().contains("equipType") ||
+                !positionText.contains("311\\t31")) {
+                throw new GradleException("Original equipment position config mismatch: lines=" + positionLines.size())
+            }
+            def positionOutput = generatedOriginalEquipmentAssets.get().file("all_conf/conf_EquipmentPos.tsv").asFile
+            positionOutput.parentFile.mkdirs()
+            positionOutput.bytes = positionBytes
+            logger.lifecycle("Verified original equipment archive entries: conf_Equipment 20068 rows; conf_EquipmentPos 22 rows including 311 -> 31")
         } finally {
             archive.close()
         }
