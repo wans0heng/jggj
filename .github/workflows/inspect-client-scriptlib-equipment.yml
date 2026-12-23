@@ -75,6 +75,7 @@ jobs:
           report=[f"ASSEMBLY bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} PE_OFFSETS={pe_offsets}"]
           needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag",
                    "checkcanuse","ismatchtype","isbinding","targetpos","onclickbtn_equipbtn",
+                   "hasowner","islevelmatch","isjoblevelmatch","equipcamp","equipprofession",
                    "showequip","onitemchange","refreshbag")
           selected=[]
           for td in pe.net.mdtables.TypeDef:
@@ -109,7 +110,7 @@ jobs:
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
           # Resolve metadata tokens used by the equipment and magic-treasure paths.
-          wanted_fields={0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D}
+          wanted_fields={0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D,0x04002710,0x04004794,0x04004795,0x04004796}
           report.append("RESOLVED_FIELD_REFERENCES_BEGIN")
           for i,field in enumerate(pe.net.mdtables.Field, start=1):
               token=0x04000000 | i
@@ -149,7 +150,7 @@ jobs:
               report.append(f"0x{0x02000000|i:08X} TypeDef::{td.TypeNamespace}.{td.TypeName}")
           report.append("RESOLVED_TYPE_REFERENCES_END")
           report.append("METHOD_OWNER_REFERENCES_BEGIN")
-          wanted_methods={0x0600354C,0x06006A36,0x06006A37,0x060068E4,0x06006A53,0x0600698B,0x06003502,0x06003509,0x06003503,0x06006912,0x0600E314,0x0600E327,0x0600E30E,0x0600E311,0x0600E317,0x0600E31D}
+          wanted_methods={0x06006975,0x060069C0,0x060069C1,0x060069C2,0x060069C3,0x0600354C,0x06006A36,0x06006A37,0x060068E4,0x06006A53,0x0600698B,0x06003502,0x06003509,0x06003503,0x06006912,0x0600E314,0x0600E327,0x0600E30E,0x0600E311,0x0600E317,0x0600E31D}
           method_tokens_by_rva={int(md.Rva):0x06000000|i for i,md in enumerate(pe.net.mdtables.MethodDef,start=1) if int(md.Rva)}
           extra=[]
           for td in pe.net.mdtables.TypeDef:
@@ -157,9 +158,9 @@ jobs:
               for idx in td.MethodList:
                   md=idx.row
                   token=method_tokens_by_rva.get(int(md.Rva),0)
-                  if token in wanted_methods or (full in {"GOEGame.ItemMod","GOEGame.ItemInfo","GOEGame.Item.ItemTipButtonFrame"} and str(md.Name) in {"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip","get_TargetPos"}):
+                  if token in wanted_methods or (full in {"GOEGame.ItemMod","GOEGame.ItemInfo","GOEGame.Item.ItemTipButtonFrame"} and str(md.Name) in {"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip","get_TargetPos","get_IsHasOwner","get_IsLevelMatch","get_IsJobLevelMatch","get_EquipProfession","get_EquipCamp"}):
                       report.append(f"0x{token:08X} OWNER::{full}::{md.Name} RVA=0x{int(md.Rva):X} SIGNATURE={md.Signature}")
-                      if token in wanted_methods or str(md.Name) in {"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip","get_TargetPos"}:
+                      if token in wanted_methods or str(md.Name) in {"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip","get_TargetPos","get_IsHasOwner","get_IsLevelMatch","get_IsJobLevelMatch","get_EquipProfession","get_EquipCamp"}:
                           extra.append((full,str(md.Name),int(md.Rva)))
           report.append("METHOD_OWNER_REFERENCES_END")
           report.append("OWNER_TYPE_FIELDS_BEGIN")
