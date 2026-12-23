@@ -107,6 +107,27 @@ jobs:
           for token in sorted(referenced):
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
+          # Resolve metadata tokens used by the equipment and magic-treasure paths.
+          wanted_fields={0x040047F8,0x0400278C,0x0400278B,0x04002BDC}
+          report.append("RESOLVED_FIELD_REFERENCES_BEGIN")
+          for i,field in enumerate(pe.net.mdtables.Field, start=1):
+              token=0x04000000 | i
+              if token in wanted_fields:
+                  report.append(f"0x{token:08X} Field::{field.Name}")
+          report.append("RESOLVED_FIELD_REFERENCES_END")
+          wanted_members={0x0A002CA8,0x0A003242,0x0A003243,0x0A003244,
+                          0x0A0001F9,0x0A00022A,0x0A00022B,0x0A0001D5}
+          report.append("RESOLVED_MEMBER_REFERENCES_BEGIN")
+          for i,member in enumerate(pe.net.mdtables.MemberRef, start=1):
+              token=0x0A000000 | i
+              if token in wanted_members:
+                  parent=str(member.Class)
+                  report.append(f"0x{token:08X} MemberRef::{parent}::{member.Name} signature={bytes(member.Signature).hex()}")
+          report.append("RESOLVED_MEMBER_REFERENCES_END")
+          report.append("RESOLVED_TYPE_REFERENCES_BEGIN")
+          for i,td in enumerate(pe.net.mdtables.TypeDef, start=1):
+              report.append(f"0x{0x02000000|i:08X} TypeDef::{td.TypeNamespace}.{td.TypeName}")
+          report.append("RESOLVED_TYPE_REFERENCES_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
           PY
