@@ -47,6 +47,24 @@ class ScenePeerProtocolTest {
     }
 
     @Test
+    fun mergesLivePeersAndFixturesWithoutDuplicateRoleIds() {
+        fun role(id: Long, name: String) = ScenePeerProtocol.Role(
+            roleId = id, name = name, professionSn = 1, level = 1,
+            hp = 100f, maxHp = 100f, mp = 50f, maxMp = 50f, xp = 0f,
+            x = 0f, y = 0f, z = 0f, dirX = 0f, dirY = 0f, dirZ = 1f,
+            humanModel = byteArrayOf()
+        )
+
+        val merged = ScenePeerProtocol.mergeRoles(
+            liveRoles = listOf(role(10L, "在线玩家"), role(11L, "另一玩家")),
+            fixtureRoles = listOf(role(10L, "重复假人ID"), role(20L, "出生点假人A"), role(21L, "出生点假人B"))
+        )
+
+        assertEquals(listOf(10L, 11L, 20L, 21L), merged.map { it.roleId })
+        assertEquals("在线玩家", merged.first().name)
+    }
+
+    @Test
     fun leaveViewUsesRoleIdsInFieldOneNotMonsterUnitIds() {
         val fields = ProtoWireRuntime.decode(ScenePeerProtocol.leaveView(listOf(7L, 99L)))
         assertEquals(listOf(7L, 99L), ProtoWireRuntime.repeatedInt64(fields, 1))
