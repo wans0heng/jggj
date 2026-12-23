@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Download original client archive and extract script_lib
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p work output
@@ -84,7 +84,7 @@ jobs:
               if any(k in full.lower() for k in needles) or methods:
                   report.append(f"TYPE {full}")
                   for md in methods:
-                      report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x} TOKEN=0x{int(md.row_index)+0x06000000:08x}")
+                      report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x}")
                       selected.append((full,str(md.Name),int(md.Rva)))
           for full,name,rva in selected:
               if not rva: continue
