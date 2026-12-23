@@ -5529,7 +5529,9 @@ class GameTcpProtocolServer(
         // for one slot (scheme 0 with the item, then scheme 1 without ItemId) therefore clears
         // the just-applied equipment locally. Send exactly one record per slot for the active
         // scheme (0), including empty slots so GetEquipSlotPos can resolve first-time equips.
-        val slotIds = (EquipmentPositionCatalog.allClientSlotIds(context) + slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
+        // Always advertise the canonical magic-treasure slot even if a stale/custom conf_EquipmentPos
+        // resource omits it. The client resolves first-time wear targets from empty SlotInfos too.
+        val slotIds = (EquipmentPositionCatalog.allClientSlotIds(context) + setOf(311) + slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
         if (slotIds.isEmpty()) slotIds.add(0)
         return Proto.message {
             // DEquipCommon.curEquipSlot: EEquipSlot.Main = 0.
