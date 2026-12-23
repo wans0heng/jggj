@@ -46,64 +46,11 @@ def materializeEquipmentAttributes = tasks.register("materializeEquipmentAttribu
     }
 }
 
-def generatedOriginalEquipmentAssets = layout.buildDirectory.dir("generated/original-equipment/assets")
-def originalEquipmentArchive = file("../../original-equipment-resources.zip")
-def materializeOriginalEquipmentConfig = tasks.register("materializeOriginalEquipmentConfig") {
-    inputs.file(originalEquipmentArchive)
-    outputs.files(
-        generatedOriginalEquipmentAssets.map { it.file("all_conf/conf_Equipment.tsv") },
-        generatedOriginalEquipmentAssets.map { it.file("all_conf/conf_EquipmentPos.tsv") }
-    )
-    doLast {
-        if (!originalEquipmentArchive.isFile()) {
-            throw new GradleException("Missing single authoritative resource archive: " + originalEquipmentArchive)
-        }
-        def archive = new java.util.zip.ZipFile(originalEquipmentArchive)
-        try {
-            def entry = archive.getEntry("all_conf/conf_Equipment.tsv")
-            if (entry == null) throw new GradleException("Archive is missing all_conf/conf_Equipment.tsv")
-            def bytes = archive.getInputStream(entry).bytes
-            def sha256 = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).encodeHex().toString()
-            if (bytes.length != 7923313 ||
-                sha256 != "7906c156acb90848dc50388571ef35235a37837d89a7d98cab7eecb81121ac6e") {
-                throw new GradleException("Original equipment config integrity mismatch: bytes=" + bytes.length + ", sha256=" + sha256)
-            }
-            def lines = new String(bytes, "UTF-8").readLines()
-            if (lines.size() != 20069 || !lines.first().startsWith("#") ||
-                !lines.first().contains("baseAttrSectionMin") || !lines.first().contains("baseAttrSectionMax")) {
-                throw new GradleException("Original equipment config header/row count mismatch: lines=" + lines.size())
-            }
-            def output = generatedOriginalEquipmentAssets.get().file("all_conf/conf_Equipment.tsv").asFile
-            output.parentFile.mkdirs()
-            output.bytes = bytes
-
-            // Package the exact client slot map beside the full equipment table.
-            // Do not keep a second hand-maintained 311 -> 31 mapping in server code.
-            def positionEntry = archive.getEntry("all_conf/conf_EquipmentPos.tsv")
-            if (positionEntry == null) throw new GradleException("Archive is missing all_conf/conf_EquipmentPos.tsv")
-            def positionBytes = archive.getInputStream(positionEntry).bytes
-            def positionText = new String(positionBytes, "UTF-8")
-            def positionLines = positionText.readLines()
-            if (positionLines.size() != 23 ||
-                !positionLines.first().contains("sn") ||
-                !positionLines.first().contains("equipType") ||
-                !positionText.contains("311\t31")) {
-                throw new GradleException("Original equipment position config mismatch: lines=" + positionLines.size())
-            }
-            def positionOutput = generatedOriginalEquipmentAssets.get().file("all_conf/conf_EquipmentPos.tsv").asFile
-            positionOutput.parentFile.mkdirs()
-            positionOutput.bytes = positionBytes
-            logger.lifecycle("Verified original equipment archive entries: conf_Equipment 20068 rows; conf_EquipmentPos 22 rows including 311 -> 31")
-        } finally {
-            archive.close()
-        }
-    }
-}
 
 android {
     // Keep packaged TSV data assets uncompressed for direct AssetManager reads.
     androidResources { noCompress 'tsv' }
-    sourceSets { main { assets.srcDir(generatedEquipmentAssets); assets.srcDir(generatedOriginalEquipmentAssets) } }
+    sourceSets { main { assets.srcDir(generatedEquipmentAssets) } }
     buildFeatures { buildConfig true }
     namespace 'net.zxgl.testserver'
     compileSdk 35
@@ -134,7 +81,7 @@ android {
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(materializeEquipmentAttributes, materializeOriginalEquipmentConfig)
+    dependsOn(materializeEquipmentAttributes)
 }
 
 // Unit tests also read the generated TSV directly from the build directory.
