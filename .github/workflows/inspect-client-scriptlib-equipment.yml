@@ -254,8 +254,9 @@ jobs:
                   report.append(f"0x{token:08X} {pe.net.user_strings.get(token & 0x00FFFFFF)!r}")
               except Exception as e: report.append(f"0x{token:08X} ERROR {e}")
           report.append("GETCONFIG_STRING_HEAP_END")
-          us=pe.net.user_strings.get(0x22385)
-          report.append(f"CONFITEM_TABLE_STRING_VALUE::{getattr(us,'value',None)!r} OBJECT::{vars(us) if hasattr(us,'__dict__') else repr(us)}")
+          for token in (0x213FB,0x22385):
+              us=pe.net.user_strings.get(token)
+              report.append(f"CONFIG_TABLE_STRING token=0x{0x70000000|token:08X} value={getattr(us,'value',None)!r} OBJECT::{vars(us) if hasattr(us,'__dict__') else repr(us)}")
           for token in (0x0A001695,0x0A001697,0x0A001698,0x0A000770,0x0A000780):
               member=pe.net.mdtables.MemberRef.rows[(token & 0x00FFFFFF)-1]
               cls=member.Class
