@@ -84,6 +84,32 @@ internal object MagicWeaponBloodRefineCatalog {
         return FloatArray(count) { buffer.float }
     }
 
+    /** Verify every hardcoded rule against the pinned original-client SQLite source. */
+    fun matchesOriginalClientSource(context: Context): Boolean {
+        if (OriginalClientConfigCatalog.count(context, "conf_MagicTreasureBloodRef") != rules.size.toLong()) return false
+        return rules.all { rule ->
+            val row = OriginalClientConfigCatalog.row(
+                context, "conf_MagicTreasureBloodRef", "sn=?", arrayOf(rule.sn.toString())
+            ) ?: return@all false
+            val costMoney = decodeIntArray(row["costMoney"] as? ByteArray)?.toList() ?: return@all false
+            val bloodRefCount = decodeIntArray(row["bloodRefCount"] as? ByteArray)?.toList() ?: return@all false
+            val countRates = decodeIntArray(row["bloodRefCountAddRate"] as? ByteArray)?.toList() ?: return@all false
+            val attributeIds = decodeIntArray(row["attrId"] as? ByteArray)?.toList() ?: return@all false
+            val minRates = decodeFloatArray(row["attrRateAddMin"] as? ByteArray)?.toList() ?: return@all false
+            val maxRates = decodeFloatArray(row["attrRateAddMax"] as? ByteArray)?.toList() ?: return@all false
+            row["costItem"] == rule.costItemSn.toLong() &&
+                row["costNumber"] == rule.costItemCount.toLong() &&
+                costMoney == listOf(rule.currencySn, rule.currencyAmount) &&
+                row["successRate"] == rule.successRate.toLong() &&
+                bloodRefCount == rule.bloodRefCount &&
+                countRates == rule.bloodRefCountAddRate &&
+                attributeIds == listOf(rule.attributeId) &&
+                minRates.size == 1 && maxRates.size == 1 &&
+                kotlin.math.abs(minRates.single() - rule.attributeRateAddMin) < 0.00001f &&
+                kotlin.math.abs(maxRates.single() - rule.attributeRateAddMax) < 0.00001f
+        }
+    }
+
     fun isValidRuleSet(): Boolean {
         if (rules.size != 9 || rules.map { it.costItemSn }.distinct().size != rules.size) return false
         return rules.all { rule ->
