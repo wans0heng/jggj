@@ -193,7 +193,7 @@ jobs:
                           report.append(f"CONFIG_LOOKUP_IL_ERROR {type(e).__name__}:{e}")
           report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_END")
           wanted_members={0x0A002CA8,0x0A003242,0x0A003243,0x0A003244,
-                          0x0A0001F9,0x0A00022A,0x0A00022B,0x0A0001D5}
+                          0x0A0001F9,0x0A00022A,0x0A00022B,0x0A0001D5,0x0A001A48}
           report.append("RESOLVED_MEMBER_REFERENCES_BEGIN")
           for i,member in enumerate(pe.net.mdtables.MemberRef, start=1):
               token=0x0A000000 | i
@@ -202,13 +202,13 @@ jobs:
                   report.append(f"0x{token:08X} MemberRef::{parent}::{member.Name} signature={member.Signature}")
           report.append("RESOLVED_MEMBER_REFERENCES_END")
           report.append("GETCONFIG_STRING_HEAP_BEGIN")
-          for token in (0x700213FB,):
+          for token in (0x700213FB,0x70022385):
               try:
                   report.append(f"0x{token:08X} {pe.net.user_strings.get(token & 0x00FFFFFF)!r}")
               except Exception as e: report.append(f"0x{token:08X} ERROR {e}")
           report.append("GETCONFIG_STRING_HEAP_END")
-          us=pe.net.user_strings.get(0x213FB)
-          report.append(f"GETCONFIG_STRING_VALUE::{getattr(us,'value',None)!r} OBJECT::{vars(us) if hasattr(us,'__dict__') else repr(us)}")
+          us=pe.net.user_strings.get(0x22385)
+          report.append(f"CONFITEM_TABLE_STRING_VALUE::{getattr(us,'value',None)!r} OBJECT::{vars(us) if hasattr(us,'__dict__') else repr(us)}")
           for token in (0x0A001695,0x0A001697,0x0A001698,0x0A000770,0x0A000780):
               member=pe.net.mdtables.MemberRef.rows[(token & 0x00FFFFFF)-1]
               cls=member.Class
