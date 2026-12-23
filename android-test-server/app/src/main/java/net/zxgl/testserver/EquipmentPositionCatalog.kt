@@ -2,14 +2,14 @@ package net.zxgl.testserver
 
 import android.content.Context
 
-/** Maps client equipment slot IDs (11/21/...) to conf_Equipment.pos types (1..6). */
+/** Maps client equipment slot IDs to conf_Equipment.pos types using the original client TSV. */
 internal object EquipmentPositionCatalog {
     @Volatile private var cacheKey: String? = null
     @Volatile private var cache: Map<Int, Int> = emptyMap()
 
     private fun load(context: Context): Map<Int, Int> {
-        // This asset is extracted at build time from original-equipment-resources.zip.
-        // It is the exact client table, not a manually duplicated server fallback.
+        // Prefer the user's matching client resource when present; otherwise use the
+        // exact original TSV extracted from original-equipment-resources.zip at build time.
         val file = ResourceCatalog.findFile(context, "all_conf/conf_EquipmentPos.tsv")
         if (file != null) {
             val key = "${file.canonicalPath}:${file.length()}:${file.lastModified()}"
@@ -32,24 +32,7 @@ internal object EquipmentPositionCatalog {
         return cache
     }
 
-    @Volatile private var cacheKey: String? = null
-    @Volatile private var cache: Map<Int, Int> = emptyMap()
-
-    private fun load(context: Context): Map<Int, Int> {
-        val file = paths.firstNotNullOfOrNull { ResourceCatalog.findFile(context, it) }
-            ?: return bundledFallback
-        val key = "${file.canonicalPath}:${file.length()}:${file.lastModified()}"
-        if (cacheKey != key) synchronized(this) {
-            if (cacheKey != key) {
-                cache = file.bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
-                cacheKey = key
-            }
-        }
-        return cache
-    }
-
-    fun equipmentType(context: Context, clientSlot: Int): Int? =
-        load(context)[clientSlot]
+    fun equipmentType(context: Context, clientSlot: Int): Int? = load(context)[clientSlot]
 
     /** All client slot SNs, including currently empty slots required by equip-slot selection. */
     fun allClientSlotIds(context: Context): Set<Int> = load(context).keys
@@ -83,4 +66,4 @@ internal object EquipmentPositionCatalog {
         require(result.isNotEmpty()) { "conf_EquipmentPos has no valid rows" }
         return result
     }
-\n}
+}
