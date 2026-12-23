@@ -145,7 +145,7 @@ if len(position_rows) != EXPECTED_POSITION_ROWS:
     )
 position_slots = {}
 for line_no, line in enumerate(position_rows, start=2):
-    fields = line.split("\\t")
+    fields = line.split("\t")
     if len(fields) != 5:
         raise SystemExit(f"FAIL: malformed equipment-position TSV line {line_no}")
     sn, equip_type, profession, pic, name_text = fields
