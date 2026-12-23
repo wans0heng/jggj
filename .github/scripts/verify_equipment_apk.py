@@ -106,3 +106,65 @@ if len(item_sns) != 2991:
     raise SystemExit(f"FAIL: functional item unique SN count {len(item_sns)}, expected 2991")
 print(f"PASS: {ITEM_ASSET}: 2,991 rows, 2,991 unique SNs")
 print(f"PASS: functional item TSV SHA-256 {item_digest}")
+
+
+# The equipment-position table is a separate, required runtime asset. The old
+# 20k-row equipment resource archive is intentionally no longer packaged.
+POSITION_ASSET = "assets/all_conf/conf_EquipmentPos.tsv"
+EXPECTED_POSITION_HEADER = "# sn\tequipType\tprofession\tpic\tnameText"
+EXPECTED_POSITION_ROWS = 22
+EXPECTED_POSITION_SLOTS = {
+    "11": "1", "21": "2", "31": "3", "41": "4", "51": "5",
+    "61": "6", "62": "6", "211": "21", "221": "22",
+    "231": "23", "241": "24", "251": "25", "311": "31",
+    "321": "32", "331": "33", "411": "41", "421": "42",
+    "431": "43", "441": "44", "451": "45", "461": "46", "511": "51",
+}
+with zipfile.ZipFile(APK) as archive:
+    try:
+        position_info = archive.getinfo(POSITION_ASSET)
+    except KeyError:
+        raise SystemExit(f"FAIL: missing APK asset {POSITION_ASSET}")
+    if position_info.compress_type != zipfile.ZIP_STORED:
+        raise SystemExit(
+            f"FAIL: equipment-position TSV is compressed (ZIP method "
+            f"{position_info.compress_type}), expected STORED"
+        )
+    position_payload = archive.read(position_info)
+try:
+    position_lines = position_payload.decode("utf-8").splitlines()
+except UnicodeDecodeError as exc:
+    raise SystemExit(f"FAIL: equipment-position TSV is not UTF-8: {exc}")
+if not position_lines or position_lines[0] != EXPECTED_POSITION_HEADER:
+    raise SystemExit("FAIL: equipment-position TSV header mismatch")
+position_rows = position_lines[1:]
+if len(position_rows) != EXPECTED_POSITION_ROWS:
+    raise SystemExit(
+        f"FAIL: equipment-position row count {len(position_rows)}, "
+        f"expected {EXPECTED_POSITION_ROWS}"
+    )
+position_slots = {}
+for line_no, line in enumerate(position_rows, start=2):
+    fields = line.split("\\t")
+    if len(fields) != 5:
+        raise SystemExit(f"FAIL: malformed equipment-position TSV line {line_no}")
+    sn, equip_type, profession, pic, name_text = fields
+    if sn in position_slots:
+        raise SystemExit(f"FAIL: duplicate equipment-position SN {sn}")
+    if not sn.isdigit() or not equip_type.isdigit() or not profession.isdigit() or not name_text.isdigit() or not pic:
+        raise SystemExit(f"FAIL: invalid equipment-position data at line {line_no}")
+    position_slots[sn] = equip_type
+if position_slots != EXPECTED_POSITION_SLOTS:
+    missing = sorted(set(EXPECTED_POSITION_SLOTS) - set(position_slots))
+    extra = sorted(set(position_slots) - set(EXPECTED_POSITION_SLOTS))
+    wrong = {sn: (position_slots.get(sn), expected)
+             for sn, expected in EXPECTED_POSITION_SLOTS.items()
+             if position_slots.get(sn) != expected}
+    raise SystemExit(
+        f"FAIL: equipment-position mapping mismatch; missing={missing}, "
+        f"extra={extra}, wrong={wrong}"
+    )
+print(
+    f"PASS: {POSITION_ASSET}: {EXPECTED_POSITION_ROWS} unique slots; "
+    "SN 311 maps to equipType 31; ZIP method STORED"
+)
