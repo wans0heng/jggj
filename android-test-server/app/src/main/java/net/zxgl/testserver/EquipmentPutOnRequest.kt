@@ -2,8 +2,9 @@ package net.zxgl.testserver
 
 /**
  * Validates the parallel repeated fields of CSPutOnEquipment (37402).
- * A null slot list means the client omitted field 2; otherwise it must align
- * one-to-one with field 1. Entries are never compacted independently.
+ * A null or zero slot means the client could not resolve a slot locally;
+ * the server resolves it from the item's authoritative equipment metadata.
+ * Entries are never compacted independently.
  */
 internal data class EquipmentPutOnRequestEntry(
     val itemId: Long,
@@ -19,9 +20,10 @@ internal object EquipmentPutOnRequest {
         if (itemIds.isEmpty() || itemIds.size > 32) return null
         if (itemIds.any { it <= 0L } || itemIds.distinct().size != itemIds.size) return null
         if (requestedSlots.isNotEmpty() && requestedSlots.size != itemIds.size) return null
-        if (requestedSlots.any { it <= 0 } || requestedSlots.distinct().size != requestedSlots.size) return null
+        if (requestedSlots.any { it < 0 } || requestedSlots.filter { it > 0 }.distinct().size != requestedSlots.count { it > 0 }) return null
         return itemIds.mapIndexed { index, itemId ->
-            EquipmentPutOnRequestEntry(itemId, requestedSlots.getOrNull(index))
+            val slot = requestedSlots.getOrNull(index)
+            EquipmentPutOnRequestEntry(itemId, slot?.takeIf { it > 0 })
         }
     }
 }
