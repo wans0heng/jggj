@@ -27,6 +27,49 @@ class GameDatabaseSceneDummyTest {
         if (::context.isInitialized) context.deleteDatabase("zx_test_server.db")
     }
 
+
+    @Test fun migratesLegacyFixtureRoleIdAndAllRoleReferencesToStableId() {
+        val seeded = database.ensureSceneDummyFixtures(context)
+        val legacyId = 7654321L
+        val stableId = 900000002L
+        val db = database.writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("PRAGMA defer_foreign_keys=ON")
+            db.execSQL("UPDATE roles SET role_id=? WHERE role_id=?", arrayOf(legacyId, stableId))
+            val tables = mutableListOf<String>()
+            db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'", null).use { c ->
+                while (c.moveToNext()) {
+                    val table = c.getString(0)
+                    val hasRoleId = db.rawQuery("PRAGMA table_info(`$table`)", null).use { cols ->
+                        var found = false
+                        while (cols.moveToNext()) if (cols.getString(1) == "role_id") found = true
+                        found
+                    }
+                    if (hasRoleId && table != "roles") tables += table
+                }
+            }
+            tables.forEach { table ->
+                db.execSQL("UPDATE OR ABORT `$table` SET role_id=? WHERE role_id=?", arrayOf(legacyId, stableId))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        val migrated = database.ensureSceneDummyFixtures(context)
+        assertEquals(listOf(900000001L, 900000002L, 900000003L), migrated.map { it.id }.sorted())
+        assertNull(database.findRoleById(legacyId))
+        val growth = migrated.single { it.id == stableId }
+        val weapon = database.listEquipment(stableId).single()
+        assertEquals(311, weapon.slotId)
+        assertEquals(70013111, weapon.itemSn)
+        assertEquals(List(9) { 0f }, database.magicWeaponBloodRefine(stableId, weapon.itemId))
+        assertNotNull(database.getPosition(stableId))
+        assertEquals(301, database.getSceneSn(stableId))
+        assertEquals(1, seeded.count { it.id == stableId })
+    }
+
     @Test fun seedsThreeIsolatedScenePreviewRolesIdempotently() {
         val playerAccount = database.findOrCreateGuestAccount("scene-dummy-isolation-test")
         val protectedPlayer = database.createRole(playerAccount.id, "场景假人隔离测试玩家", 1001, 1001, 0, 0, "")
