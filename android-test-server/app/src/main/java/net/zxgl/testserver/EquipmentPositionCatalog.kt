@@ -40,6 +40,9 @@ internal object EquipmentPositionCatalog {
     fun equipmentType(context: Context, clientSlot: Int): Int? =
         load(context)[clientSlot]
 
+    /** All client slot SNs, including currently empty slots required by equip-slot selection. */
+    fun allClientSlotIds(context: Context): Set<Int> = load(context).keys
+
     fun clientSlotForType(context: Context, equipmentType: Int): Int? =
         uniqueClientSlotForType(load(context), equipmentType)
 
