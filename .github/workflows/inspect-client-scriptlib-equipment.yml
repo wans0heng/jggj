@@ -124,6 +124,18 @@ jobs:
                   parent=str(member.Class)
                   report.append(f"0x{token:08X} MemberRef::{parent}::{member.Name} signature={member.Signature}")
           report.append("RESOLVED_MEMBER_REFERENCES_END")
+          report.append("GETCONFIG_STRING_HEAP_BEGIN")
+          for token in (0x700213FB,):
+              try:
+                  report.append(f"0x{token:08X} {pe.net.user_strings.get(token & 0x00FFFFFF)!r}")
+              except Exception as e: report.append(f"0x{token:08X} ERROR {e}")
+          report.append("GETCONFIG_STRING_HEAP_END")
+          report.append("GETCONFIG_MEMBER_REFERENCES_BEGIN")
+          for i,member in enumerate(pe.net.mdtables.MemberRef, start=1):
+              token=0x0A000000 | i
+              if token in {0x0A001695,0x0A001697,0x0A001698,0x0A000770,0x0A000780}:
+                  report.append(f"0x{token:08X} MemberRef::{member.Class}::{member.Name} signature={member.Signature}")
+          report.append("GETCONFIG_MEMBER_REFERENCES_END")
           report.append("RESOLVED_TYPE_REFERENCES_BEGIN")
           for i,td in enumerate(pe.net.mdtables.TypeDef, start=1):
               report.append(f"0x{0x02000000|i:08X} TypeDef::{td.TypeNamespace}.{td.TypeName}")
