@@ -3173,8 +3173,12 @@ class GameTcpProtocolServer(
                                             if (produced != null) {
                                                 // SCProduceItem(30041): field 1=DAward, field 2=result.
                                                 // DAward.field 1 repeats DItem; the persisted itemId is reused.
+                                                val producedMagicInfo = if (
+                                                    produced.item.bagType == 1 &&
+                                                    MagicWeaponEnergyCatalog.isMagicWeapon(produced.item.itemSn)
+                                                ) dMagicWeaponInfoBytes(roleId, produced.item.itemId, produced.item.itemSn) else null
                                                 val award = Proto.message {
-                                                    bytes(1, dItemBytes(produced.item))
+                                                    bytes(1, dItemBytes(produced.item, producedMagicInfo))
                                                 }
                                                 send(output, SC_PRODUCE_ITEM, Proto.message {
                                                     bytes(1, award)
