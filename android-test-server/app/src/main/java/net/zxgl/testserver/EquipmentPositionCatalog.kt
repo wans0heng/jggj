@@ -4,22 +4,33 @@ import android.content.Context
 
 /** Maps client equipment slot IDs (11/21/...) to conf_Equipment.pos types (1..6). */
 internal object EquipmentPositionCatalog {
-    private val paths = listOf(
-        "all_conf/conf_EquipmentPos.tsv",
-        "data/all_conf/conf_EquipmentPos.tsv",
-        "ZxGame/data/all_conf/conf_EquipmentPos.tsv",
-        "conf_EquipmentPos.tsv"
-    )
+    @Volatile private var cacheKey: String? = null
+    @Volatile private var cache: Map<Int, Int> = emptyMap()
 
-    // Verified against 源码/ZxGame/data/all_conf/conf_EquipmentPos.tsv.
-    // The slot map is tiny and stable, so keep the canonical mapping available
-    // when the optional external resource directory has not been configured.
-    private val bundledFallback = linkedMapOf(
-        11 to 1, 21 to 2, 31 to 3, 41 to 4, 51 to 5, 61 to 6, 62 to 6,
-        211 to 21, 221 to 22, 231 to 23, 241 to 24, 251 to 25,
-        311 to 31, 321 to 32, 331 to 33, 411 to 41, 421 to 42,
-        431 to 43, 441 to 44, 451 to 45, 461 to 46, 511 to 51
-    )
+    private fun load(context: Context): Map<Int, Int> {
+        // This asset is extracted at build time from original-equipment-resources.zip.
+        // It is the exact client table, not a manually duplicated server fallback.
+        val file = ResourceCatalog.findFile(context, "all_conf/conf_EquipmentPos.tsv")
+        if (file != null) {
+            val key = "${file.canonicalPath}:${file.length()}:${file.lastModified()}"
+            if (cacheKey != key) synchronized(this) {
+                if (cacheKey != key) {
+                    cache = file.bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+                    cacheKey = key
+                }
+            }
+            return cache
+        }
+        val key = "bundled-original-client-conf_EquipmentPos"
+        if (cacheKey != key) synchronized(this) {
+            if (cacheKey != key) {
+                cache = context.applicationContext.assets.open("all_conf/conf_EquipmentPos.tsv")
+                    .bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+                cacheKey = key
+            }
+        }
+        return cache
+    }
 
     @Volatile private var cacheKey: String? = null
     @Volatile private var cache: Map<Int, Int> = emptyMap()
@@ -72,6 +83,4 @@ internal object EquipmentPositionCatalog {
         require(result.isNotEmpty()) { "conf_EquipmentPos has no valid rows" }
         return result
     }
-
-    internal fun fallbackForTest(): Map<Int, Int> = bundledFallback.toMap()
-}
+\n}
