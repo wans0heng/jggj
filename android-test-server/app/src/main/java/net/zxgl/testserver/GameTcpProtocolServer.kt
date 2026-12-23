@@ -5463,7 +5463,10 @@ class GameTcpProtocolServer(
     private fun scEquipmentCommon(roleId: Long, touchedSlots: Collection<Int>): ByteArray {
         val slots = sortedMapOf<Int, GameDatabase.EquippedItem>()
         database.listEquipment(roleId).forEach { slots[it.slotId] = it }
-        val slotIds = (slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
+        // Send the complete client slot map, not only occupied/touched slots. The client
+        // enumerates DEquipCommon slots when choosing a destination in OnWearEquip; if the
+        // empty magic-weapon slot 311 is omitted, the click can stop locally without 37402.
+        val slotIds = (EquipmentPositionCatalog.allClientSlotIds(context) + slots.keys + touchedSlots.filter { it >= 0 }).toSortedSet()
         if (slotIds.isEmpty()) slotIds.add(0)
         return Proto.message {
             // DEquipCommon.curEquipSlot: EEquipSlot.Main = 0.
