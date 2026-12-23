@@ -20,6 +20,35 @@ class MagicWeaponAttributeCatalogTest {
         createSn = 1
     )
 
+    @Test fun baseAttributeBoundsAreMatchedByClientAttributeIdOrder() {
+        val bounds = MagicWeaponAttributeCatalog.projectBaseAttributeBounds(
+            intArrayOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291),
+            intArrayOf(1, 3, 3, 3, 1, 1, 1, 1, 1),
+            intArrayOf(1, 3, 3, 3, 1, 1, 1, 1, 1)
+        )
+        assertEquals(listOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291), bounds.attributeIds)
+        assertEquals(listOf(1, 3, 3, 3, 1, 1, 1, 1, 1), bounds.minimum)
+        assertEquals(bounds.minimum, bounds.maximum)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun baseAttributeOrderMismatchIsRejected() {
+        MagicWeaponAttributeCatalog.projectBaseAttributeBounds(
+            intArrayOf(141, 131, 11, 711, 1261, 1281, 1301, 1271, 1291),
+            intArrayOf(1, 3, 3, 3, 1, 1, 1, 1, 1),
+            intArrayOf(1, 3, 3, 3, 1, 1, 1, 1, 1)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invertedBaseAttributeRangeIsRejected() {
+        MagicWeaponAttributeCatalog.projectBaseAttributeBounds(
+            intArrayOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291),
+            intArrayOf(1, 3, 3, 3, 1, 1, 1, 1, 1),
+            intArrayOf(1, 2, 3, 3, 1, 1, 1, 1, 1)
+        )
+    }
+
     @Test fun levelGrowthIsMatchedByAttributeIdAndSkipsDefenseOnlyEntry() {
         val projected = MagicWeaponAttributeCatalog.projectLevelGrowth(
             originalLevelAttributeIds, originalLevelAttributeAdds
