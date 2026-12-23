@@ -36,6 +36,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     null,
     DATABASE_VERSION
 ) {
+    private val appContext: Context = context.applicationContext
+
+    /** Client-authoritative item identity; defaults remain separately validated by MagicWeaponEnergyCatalog. */
+    private fun isClientMagicTreasure(itemSn: Int): Boolean =
+        EquipmentCatalog.get(appContext, itemSn)?.pos == 31
+
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
         private const val DATABASE_VERSION = 23
@@ -657,7 +663,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             val granted = mutableListOf<InventoryChange>()
             val now = System.currentTimeMillis()
             for (reward in rewards) {
-                if (MagicWeaponEnergyCatalog.isMagicWeapon(reward.itemSn)) {
+                if (isClientMagicTreasure(reward.itemSn)) {
                     granted += insertUniqueMagicWeaponItems(
                         db, roleId, reward.itemSn, reward.count, reward.quality, 1, 0, now
                     )
@@ -2150,7 +2156,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             unitPrice < 0 || itemSn <= 0 || itemCount <= 0 || overlap <= 0 || biggestNumber < 0) {
             return ShopPurchaseResult(1)
         }
-        if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn) && (count != 1 || itemCount != 1)) {
+        if (isClientMagicTreasure(itemSn) && (count != 1 || itemCount != 1)) {
             return ShopPurchaseResult(1)
         }
         val cost = runCatching { Math.multiplyExact(unitPrice.toLong(), count.toLong()) }.getOrNull()
@@ -2170,7 +2176,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 (biggestNumber > 0 && bought.toLong() + count.toLong() > biggestNumber.toLong())) {
                 return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
             }
-            val existing = if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) null else db.rawQuery(
+            val existing = if (isClientMagicTreasure(itemSn)) null else db.rawQuery(
                 "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), itemSn.toString())
             ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
@@ -2188,7 +2194,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             }, SQLiteDatabase.CONFLICT_REPLACE)
 
-            val inventoryChange = if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+            val inventoryChange = if (isClientMagicTreasure(itemSn)) {
                 insertUniqueMagicWeaponItems(db, roleId, itemSn, 1, itemQuality, 1, 0, now).single()
             } else if (existing != null) {
                 val nextCount = have + itemCount
@@ -3663,7 +3669,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                     val quality = item.optInt("Quality", 0)
                     val overlap = itemOverlaps[sn] ?: 999
                     check(sn > 0 && remaining > 0 && overlap > 0) { "invalid mail attachment" }
-                    if (MagicWeaponEnergyCatalog.isMagicWeapon(sn)) {
+                    if (isClientMagicTreasure(sn)) {
                         changes += insertUniqueMagicWeaponItems(
                             db, roleId, sn, remaining, quality, 1, 0, System.currentTimeMillis()
                         )
@@ -3987,7 +3993,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString(), itemId.toString())
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } else 0
             val itemSn = inventoryRow?.get(0) ?: equippedSn
-            if (!MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) return null
+            if (!isClientMagicTreasure(itemSn)) return null
             if (bagType == 1 && (inventoryRow == null || inventoryRow[2] != 1 || inventoryRow[1] != 1)) return null
             if (bagType == 3 && equippedSn != itemSn) return null
 
@@ -4090,7 +4096,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     fun listEquippedMagicWeaponSnapshots(roleId: Long, context: Context): List<EquippedMagicWeaponSnapshot> {
         if (roleId <= 0L) return emptyList()
         return listEquipment(roleId).asSequence()
-            .filter { it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) }
+            .filter { it.slotId == 311 && isClientMagicTreasure(it.itemSn) }
             .map { equipped ->
                 val state = magicWeaponEnergyState(roleId, equipped.itemId)
                 val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn)
@@ -4156,7 +4162,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
 
     /** Persist a source-ordered blood-refine snapshot only for an owned magic treasure item. */
     internal fun saveMagicWeaponBloodRefine(roleId: Long, itemId: Long, itemSn: Int, values: List<Float>): Boolean {
-        if (roleId <= 0L || itemId <= 0L || !MagicWeaponEnergyCatalog.isMagicWeapon(itemSn) ||
+        if (roleId <= 0L || itemId <= 0L || !isClientMagicTreasure(itemSn) ||
             values.size != 9 || values.any { !it.isFinite() || it < 0f }) return false
         val db = writableDatabase
         db.beginTransaction()
@@ -4213,7 +4219,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString(), weaponItemId.toString())
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } else 0
             val weaponSn = inv?.get(0) ?: eqSn
-            if (!MagicWeaponEnergyCatalog.isMagicWeapon(weaponSn)) return null
+            if (!isClientMagicTreasure(weaponSn)) return null
             if (bagType == 1 && (inv == null || inv[2] != 1 || inv[1] != 1)) return null
             if (bagType == 3 && eqSn != weaponSn) return null
 
@@ -4281,7 +4287,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         maxEnergyByLevel: Map<Int, Long>
     ): MagicWeaponEnergyUseResult? {
         if (roleId <= 0L || consumableItemId <= 0L || count <= 0 ||
-            weaponItemId <= 0L || !MagicWeaponEnergyCatalog.isMagicWeapon(weaponItemSn) ||
+            weaponItemId <= 0L || !isClientMagicTreasure(weaponItemSn) ||
             restorePerItem <= 0L || maxEnergyByLevel.isEmpty()) return null
         val db = writableDatabase
         db.beginTransaction()
@@ -4517,7 +4523,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      */
     fun replaceInventory(roleId: Long, items: List<InventoryItem>): Boolean {
         if (!hasUniqueInventoryItemIds(items) ||
-            items.any { MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) && it.count != 1 }) return false
+            items.any { isClientMagicTreasure(it.itemSn) && it.count != 1 }) return false
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -4634,7 +4640,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         db: SQLiteDatabase, roleId: Long, itemSn: Int, count: Int,
         quality: Int, bagType: Int, pageId: Int, now: Long
     ): List<InventoryChange> {
-        require(MagicWeaponEnergyCatalog.isMagicWeapon(itemSn) && count > 0)
+        require(isClientMagicTreasure(itemSn) && count > 0)
         return buildList {
             repeat(count) {
                 val itemId = nextGlobalItemId(db)
@@ -4661,7 +4667,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val db = writableDatabase
         db.beginTransaction()
         try {
-            if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+            if (isClientMagicTreasure(itemSn)) {
                 if (count != 1) return null
                 val unique = insertUniqueMagicWeaponItems(
                     db, roleId, itemSn, 1, quality, bagType, pageId, System.currentTimeMillis()
@@ -4734,7 +4740,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 })
             }
             val now = System.currentTimeMillis()
-            if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+            if (isClientMagicTreasure(itemSn)) {
                 val uniqueItems = insertUniqueMagicWeaponItems(db, roleId, itemSn, count, quality, bagType, pageId, now)
                 db.setTransactionSuccessful()
                 return uniqueItems
@@ -4923,7 +4929,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 "SELECT COALESCE(SUM(item_count), 0) FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ?",
                 arrayOf(roleId.toString(), productSn.toString())
             ).use { cursor -> cursor.moveToFirst(); cursor.getLong(0) }
-            if (!MagicWeaponEnergyCatalog.isMagicWeapon(productSn) &&
+            if (!isClientMagicTreasure(productSn) &&
                 existingOutputCount + productCount.toLong() > overlap.toLong()) return null
 
             val now = System.currentTimeMillis()
@@ -4951,7 +4957,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 check(remaining == 0) { "Production material changed during transaction" }
             }
 
-            if (MagicWeaponEnergyCatalog.isMagicWeapon(productSn)) {
+            if (isClientMagicTreasure(productSn)) {
                 changes += insertUniqueMagicWeaponItems(db, roleId, productSn, productCount, quality, 1, 0, now)
                 // Do not merge instance-based magic treasures into a stack.
             } else {
@@ -5147,7 +5153,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                             put("amount", nextBalance); put("updated_at", now)
                         }, SQLiteDatabase.CONFLICT_REPLACE)
                         currencyBalances[itemSn] = nextBalance
-                    } else if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+                    } else if (isClientMagicTreasure(itemSn)) {
                         changes += insertUniqueMagicWeaponItems(
                             db, roleId, itemSn, grant.count, quality, 1, 0, now
                         )
@@ -5353,8 +5359,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 arrayOf(roleId.toString())
             ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
             if (copper < cost) return null
-            if (MagicWeaponEnergyCatalog.isMagicWeapon(row.itemSn) && count != 1) return null
-            val existing = if (MagicWeaponEnergyCatalog.isMagicWeapon(row.itemSn)) null else db.rawQuery(
+            if (isClientMagicTreasure(row.itemSn) && count != 1) return null
+            val existing = if (isClientMagicTreasure(row.itemSn)) null else db.rawQuery(
                 "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), row.itemSn.toString())
             ).use { if (it.moveToFirst()) it.getLong(0) to it.getInt(1) else null }
@@ -5364,7 +5370,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             ).use { it.moveToFirst(); it.getLong(0) }
             if (ownedCount + count.toLong() > overlap.toLong()) return null
             val now = System.currentTimeMillis()
-            val change = if (MagicWeaponEnergyCatalog.isMagicWeapon(row.itemSn)) {
+            val change = if (isClientMagicTreasure(row.itemSn)) {
                 insertUniqueMagicWeaponItems(db, roleId, row.itemSn, 1, row.quality, 1, 0, now).single()
             } else if (existing != null) {
                 val nextCount = existing.second + count
