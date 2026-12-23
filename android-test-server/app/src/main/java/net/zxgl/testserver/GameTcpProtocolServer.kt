@@ -5209,6 +5209,7 @@ class GameTcpProtocolServer(
     private fun dMagicWeaponInfoBytes(roleId: Long, itemId: Long, itemSn: Int): ByteArray {
         val state = database.magicWeaponEnergyState(roleId, itemId)
         val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn)
+        MagicWeaponAttributeCatalog.validateBaseAttributes(context, itemSn, defaults)
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
         val bloodRefine = database.magicWeaponBloodRefine(roleId, itemId)
         val ownerName = database.findRoleById(roleId)?.name.orEmpty()
