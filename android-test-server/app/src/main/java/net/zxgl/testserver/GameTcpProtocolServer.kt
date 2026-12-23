@@ -1550,10 +1550,16 @@ class GameTcpProtocolServer(
                                     MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn)
                                 }
                                 val advertisedSlots = EquipmentPositionCatalog.allClientSlotIds(context)
+                                val magicConfigDetails = magicBagItems.map { item ->
+                                    val def = EquipmentCatalog.get(context, item.itemSn)
+                                    "${item.itemId}:${item.itemSn}(pos=${def?.pos ?: -1},level=${def?.useLevel ?: -1}," +
+                                        "profession=${def?.profession ?: -1},sex=${def?.sex ?: -1})"
+                                }
                                 ServerLog.add(
                                     context,
                                     "登录装备快照核验：roleId=${role.id} slot311Included=${311 in advertisedSlots} " +
-                                        "slotCount=${advertisedSlots.size} magicBagItems=${magicBagItems.map { "${it.itemId}:${it.itemSn}" }}"
+                                        "slot311Type=${EquipmentPositionCatalog.equipmentType(context, 311) ?: -1} " +
+                                        "slotCount=${advertisedSlots.size} magicBagItems=$magicConfigDetails"
                                 )
                                 // Send the fully restored equipment-aware attributes and HP after
                                 // inventory/equipment initialization, so the client UI starts in sync.
