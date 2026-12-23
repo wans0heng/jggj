@@ -5349,6 +5349,14 @@ class GameTcpProtocolServer(
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
         val bloodRefine = database.magicWeaponBloodRefine(roleId, itemId)
         val ownerName = database.findRoleById(roleId)?.name.orEmpty()
+        // The original client ItemInfo.IsHasOwner requires both HasOwnerId and OwnerId.
+        // Keep an explicit trace so a missing owner field can be distinguished from a
+        // client-side config/eligibility gate when the wear button emits no request.
+        ServerLog.add(
+            context,
+            "法宝归属字段发送：roleId=$roleId itemId=$itemId itemSn=$itemSn " +
+                "ownerNamePresent=${ownerName.isNotBlank()} ownerIdField12=$roleId"
+        )
         val enchantRoot = runCatching {
             JSONObject(database.loadRoleData(roleId, "magic_weapon_enchant").orEmpty())
         }.getOrDefault(JSONObject())
@@ -5389,6 +5397,13 @@ class GameTcpProtocolServer(
         item: GameDatabase.InventoryItem,
         magicWeaponInfo: ByteArray? = null
     ): ByteArray = Proto.message {
+        if (isClientMagicTreasure(item.itemSn)) {
+            ServerLog.add(
+                context,
+                "法宝物品快照发送：itemId=${item.itemId} itemSn=${item.itemSn} " +
+                    "bagType=${item.bagType} magicInfoField19=${magicWeaponInfo != null}"
+            )
+        }
         int64(1, item.itemId)
         int32(2, item.itemSn)
         int32(3, item.count)
