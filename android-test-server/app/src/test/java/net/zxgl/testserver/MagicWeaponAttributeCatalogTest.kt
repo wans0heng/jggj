@@ -23,13 +23,13 @@ class MagicWeaponAttributeCatalogTest {
     @Test fun levelAttributeDefaultsMustMatchClientGrowthMinimums() {
         val defaults = MagicWeaponEnergyCatalog.WeaponDefaults(
             baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
-            levelAttributes = listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f),
+            levelAttributes = listOf(2f, 5f, 10f, 8f, 2f, 2f, 2f, 2f, 2f),
             bloodRefine = List(9) { 0f },
             firstExSkill = 10012,
             createSn = 1
         )
         MagicWeaponAttributeCatalog.validateLevelAttributeDefaults(
-            defaults, listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f), 70013111
+            defaults, listOf(2f, 5f, 10f, 8f, 2f, 2f, 2f, 2f, 2f), 70013111
         )
     }
 
@@ -43,7 +43,7 @@ class MagicWeaponAttributeCatalogTest {
             createSn = 1
         )
         MagicWeaponAttributeCatalog.validateLevelAttributeDefaults(
-            defaults, listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f), 70013111
+            defaults, listOf(2f, 5f, 10f, 8f, 2f, 2f, 2f, 2f, 2f), 70013111
         )
     }
 
