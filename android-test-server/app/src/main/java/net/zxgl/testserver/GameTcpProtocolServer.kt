@@ -1069,6 +1069,12 @@ class GameTcpProtocolServer(
                     if (PROTOCOL_PACKET_TRACE) {
                         ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     }
+                    // Temporary diagnostic: identify the actual request emitted by inventory/equipment UI.
+                    // 37402/37403 retain their richer field-level trace below.
+                    if (messageId in 30000..40000 && messageId != CS_PUT_ON_EQUIPMENT &&
+                        messageId != CS_TAKE_OFF_EQUIPMENT) {
+                        ServerLog.add(context, "物品/装备相关协议入站：msgId=$messageId payloadBytes=${payload.size}")
+                    }
                     // Keep equipment request diagnostics enabled in normal test builds.
                     // This distinguishes a client that never emitted 37402 from a request
                     // rejected later by inventory/slot validation; field 3 is diagnostic only.
