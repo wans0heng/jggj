@@ -379,3 +379,14 @@ The current peer-view path has been traced separately from the owner's inventory
 Before remote numerical details can be implemented, capture the actual inspect action's outbound and inbound message IDs/bytes or recover its exact runtime message class. Then resolve the item to its owning role and read the stored BloodRefineList under that owner. Appearance refresh and item-detail delivery must remain separate.
 
 **Status:** owner-side magic-treasure attributes are included in server role stats; peer-side numerical item details remain unimplemented and unverified. Blood-refine config rows and persistence primitives are source-checked, but successful roll semantics, DItem field-8 update, combat refresh, and remote inspection delivery are not complete.
+
+
+### Client-runtime artifact coverage check (2026-12-23)
+
+An additional GitHub Actions artifact was inspected without using the uploaded source archive:
+- Workflow run `50563765003`, artifact `17339903003` (`apk-deep-analysis`).
+- Its package report identifies Android package `com.pwrd.zxback.laohu`, versionName `0.1.40`.
+- The artifact contains DEX files and native relevant-string reports, but not a recoverable managed game assembly or a focused method-body dump for magic treasure.
+- Searches of the included native relevant-string reports did not expose `MagicWeapon`, `MagicTreasure`, `BloodRefine`, or `DMagicWeaponInfo` runtime symbols. This is only a limit of this artifact's extracted string/report coverage; it does not prove those systems are absent from the client.
+
+Consequently, this artifact cannot establish whether DMagicWeaponInfo.field7 is a per-level additive value, a final level total, or a random min/max selection. It also cannot establish the 39205 success-roll algorithm. Keep the server's minimum-bound projection and blood-refine fail-closed behavior until a matching runtime method body or actual client request/response trace is available.
