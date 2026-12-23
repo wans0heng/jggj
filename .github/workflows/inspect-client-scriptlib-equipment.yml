@@ -176,11 +176,13 @@ jobs:
           # UpdateData passes ref ItemInfo.confItem to MethodDef token 0x06003985.
           report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_BEGIN")
           wanted={0x06003985,0x0600698A,0x0600698B}
+          method_index=0
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
               for idx in td.MethodList:
+                  method_index += 1
                   md=idx.row
-                  token=0x06000000 | (pe.net.mdtables.MethodDef.rows.index(md)+1)
+                  token=0x06000000 | method_index
                   if token not in wanted: continue
                   report.append(f"CONFIG_LOOKUP_OWNER token=0x{token:08X} {full}::{md.Name} RVA=0x{int(md.Rva):X}")
                   if int(md.Rva):
