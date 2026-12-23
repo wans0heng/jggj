@@ -1549,9 +1549,11 @@ class GameTcpProtocolServer(
                                         sourceItemQualities[equipped.itemSn] ?: equipped.quality
                                     ))
                                 }
-                                if (equippedItems.isNotEmpty()) {
-                                    send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
-                                }
+                                // Always initialize the complete equipment-slot list, even when
+                                // the role has no equipped items. The client resolves wear targets
+                                // from this list; omitting the empty list prevents first-time equips
+                                // (notably magic-weapon slot 311) from emitting CS_PUT_ON_EQUIPMENT.
+                                send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
                                 // Send the fully restored equipment-aware attributes and HP after
                                 // inventory/equipment initialization, so the client UI starts in sync.
                                 send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, role.id))
