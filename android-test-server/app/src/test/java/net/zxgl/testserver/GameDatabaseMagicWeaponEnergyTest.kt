@@ -76,6 +76,28 @@ class GameDatabaseMagicWeaponEnergyTest {
         assertEquals(weapon.itemSn, database.listInventory(roleId).single { it.itemId == weapon.itemId }.itemSn)
     }
 
+    @Test fun remoteMagicWeaponSnapshotContainsOnlyTargetOwnersEquippedSlot311Item() {
+        val ownerRoleId = createRole("remote-detail-owner", "法宝详情持有人")
+        val viewerRoleId = createRole("remote-detail-viewer", "法宝详情查看者")
+        val weapon = database.addInventoryItem(ownerRoleId, 70013111, 1, 0, 1)!!.item
+        val bagWeapon = database.addInventoryItem(ownerRoleId, 20013211, 1, 0, 1)!!.item
+        val refine = List(9) { (it + 1) * 0.25f }
+        assertTrue(database.saveMagicWeaponBloodRefine(ownerRoleId, weapon.itemId, weapon.itemSn, refine))
+        assertNotNull(database.equipInventoryItem(ownerRoleId, weapon.itemId, weapon.itemSn, 311))
+
+        val ownerSnapshot = database.listEquippedMagicWeaponSnapshots(ownerRoleId, context)
+        assertEquals(1, ownerSnapshot.size)
+        assertEquals(weapon.itemId, ownerSnapshot.single().item.itemId)
+        assertEquals(311, ownerSnapshot.single().item.slotId)
+        assertEquals(refine, ownerSnapshot.single().bloodRefine)
+        assertEquals(weapon.itemSn, ownerSnapshot.single().createSn)
+
+        // Viewer role cannot obtain owner's equipment snapshot by supplying owner's item ID.
+        assertTrue(database.listEquippedMagicWeaponSnapshots(viewerRoleId, context).isEmpty())
+        // A bag-only treasure never enters the remote equipped snapshot.
+        assertFalse(ownerSnapshot.any { it.item.itemId == bagWeapon.itemId })
+    }
+
     @Test fun magicWeaponBloodRefinePersistsByItemAndSurvivesReconnect() {
         val roleId = createRole()
         val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
