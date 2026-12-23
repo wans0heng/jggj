@@ -12,6 +12,52 @@ import java.nio.ByteOrder
 internal object MagicWeaponAttributeCatalog {
     private val sourceAttributeIds = listOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291)
 
+    internal data class BaseAttributeBounds(
+        val attributeIds: List<Int>,
+        val minimum: List<Int>,
+        val maximum: List<Int>
+    )
+
+    internal fun projectBaseAttributeBounds(
+        attributeIds: IntArray,
+        minimum: IntArray,
+        maximum: IntArray
+    ): BaseAttributeBounds {
+        require(attributeIds.contentEquals(sourceAttributeIds.toIntArray())) {
+            "Magic treasure base attribute IDs do not match the client DMagicWeaponInfo order"
+        }
+        require(minimum.size == sourceAttributeIds.size && maximum.size == sourceAttributeIds.size) {
+            "Magic treasure base attribute bounds must contain nine values"
+        }
+        require(minimum.indices.all { minimum[it] >= 0 && maximum[it] >= minimum[it] }) {
+            "Invalid magic treasure base attribute range"
+        }
+        return BaseAttributeBounds(attributeIds.toList(), minimum.toList(), maximum.toList())
+    }
+
+    /** Verify server defaults against original conf_MagicTreasure baseAttrMin/baseAttrMax. */
+    fun validateBaseAttributes(
+        context: Context,
+        itemSn: Int,
+        defaults: MagicWeaponEnergyCatalog.WeaponDefaults
+    ): BaseAttributeBounds {
+        require(MagicWeaponEnergyCatalog.isMagicWeapon(itemSn))
+        val row = OriginalClientConfigCatalog.row(
+            context, "conf_MagicTreasure", "sn=?", arrayOf(itemSn.toString())
+        ) ?: error("Missing original conf_MagicTreasure row for $itemSn")
+        val ids = decodeIntArray(row["baseAttrId"] as? ByteArray)
+            ?: error("Invalid original magic treasure baseAttrId for $itemSn")
+        val minimum = decodeIntArray(row["baseAttrMin"] as? ByteArray)
+            ?: error("Invalid original magic treasure baseAttrMin for $itemSn")
+        val maximum = decodeIntArray(row["baseAttrMax"] as? ByteArray)
+            ?: error("Invalid original magic treasure baseAttrMax for $itemSn")
+        val bounds = projectBaseAttributeBounds(ids, minimum, maximum)
+        check(defaults.baseAttributes == bounds.minimum.map(Int::toFloat)) {
+            "Server magic treasure base attributes differ from original client baseAttrMin for $itemSn"
+        }
+        return bounds
+    }
+
     internal fun projectLevelGrowth(attributeIds: IntArray, additions: IntArray): List<Float> {
         require(attributeIds.isNotEmpty() && attributeIds.size == additions.size)
         val byAttribute = attributeIds.indices.associate { attributeIds[it] to additions[it].toFloat() }
@@ -121,6 +167,7 @@ internal object MagicWeaponAttributeCatalog {
             .filter { it.slotId == 311 && MagicWeaponEnergyCatalog.isMagicWeapon(it.itemSn) }
             .forEach { item ->
                 val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, item.itemSn)
+                validateBaseAttributes(context, item.itemSn, defaults)
                 val growth = levelGrowth(context, item.itemSn)
                 val itemBonus = bonusFor(defaults, levelForItem(item.itemId), growth, bloodRefineForItem(item.itemId))
                 itemBonus.forEach { (key, value) -> result[key] = (result[key] ?: 0f) + value }
@@ -135,4 +182,5 @@ internal object MagicWeaponAttributeCatalog {
         if (count <= 0 || count > 64 || raw.size != 4 + count * 4) return null
         return IntArray(count) { buffer.int }
     }
+
 }
