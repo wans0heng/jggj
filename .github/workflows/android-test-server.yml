@@ -55,7 +55,7 @@ jobs:
       - name: Audit original magic treasure item and equipment fields
         run: |
           python3 - <<'PY'
-          import sqlite3, json, struct
+          import sqlite3, json, struct, os
           db=sqlite3.connect("file:android-test-server/app/src/main/assets/data/original-client-config.sqlite?mode=ro",uri=True)
           sns=[70013111,70093111,70153111,70153112,70153113,70153114,70273111,70273112,70273113,70273114,71033111,71153111,72033111,72153111,73033111,73153111,74033111,74153111]
           def decode_blob(v):
@@ -72,14 +72,22 @@ jobs:
               except Exception: pass
               if len(v)==4+n*4: return list(struct.unpack("<"+"i"*n,v[4:]))
               return {"blob_bytes":len(v),"hex":v[:48].hex()}
-          for table in ("conf_Item","conf_Equipment"):
-              cols=[x[1] for x in db.execute(f"PRAGMA table_info({table})")]
-              print(f"TABLE {table} COLUMNS {cols}")
-              for sn in sns:
-                  row=db.execute(f"SELECT * FROM {table} WHERE sn=?",(sn,)).fetchone()
-                  if row is not None:
-                      print(f"SN {sn} {table} "+json.dumps({k:decode_blob(v) for k,v in zip(cols,row)},ensure_ascii=False,default=str))
-                  else: print(f"SN {sn} {table} MISSING")
+          with open("/tmp/magic-treasure-audit.txt","w",encoding="utf-8") as report:
+              for table in ("conf_Item","conf_Equipment"):
+                  cols=[x[1] for x in db.execute(f"PRAGMA table_info({table})")]
+                  report.write(f"TABLE {table} COLUMNS {cols}\\n")
+                  for sn in sns:
+                      row=db.execute(f"SELECT * FROM {table} WHERE sn=?",(sn,)).fetchone()
+                      if row is not None:
+                          report.write(f"SN {sn} {table} "+json.dumps({k:decode_blob(v) for k,v in zip(cols,row)},ensure_ascii=False,default=str)+"\\n")
+                      else: report.write(f"SN {sn} {table} MISSING\\n")
+          print(open("/tmp/magic-treasure-audit.txt",encoding="utf-8").read())
+          with open("/tmp/magic-treasure-audit.txt",encoding="utf-8") as src, open("/tmp/audit-summary.md","w",encoding="utf-8") as dst:
+              dst.write("### Original client magic treasure config audit\\n\\n\u0060\u0060\u0060text\\n")
+              dst.write(src.read())
+              dst.write("\\n\u0060\u0060\u0060\\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as summary, open("/tmp/audit-summary.md",encoding="utf-8") as src:
+              summary.write(src.read())
           PY
       - name: Run unit tests and assemble debug APK
         run: gradle -p android-test-server testDebugUnitTest assembleDebug --no-daemon
