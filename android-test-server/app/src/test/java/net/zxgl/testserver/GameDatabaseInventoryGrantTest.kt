@@ -1198,4 +1198,21 @@ class GameDatabaseInventoryGrantTest {
         assertEquals(100f, tick!!.first, 0.01f)
         assertEquals(100f, tick.second, 0.01f)
     }
+
+    @Test fun magicTreasureCopiesAreAlwaysSeparateSingleInstanceRows() {
+        val role = createRole("magic-unique-instances")
+        val granted = database.addInventoryItems(role, 70013111, 3, 0, 99)!!
+        assertEquals(3, granted.size)
+        assertEquals(3, granted.map { it.item.itemId }.toSet().size)
+        assertTrue(granted.all { it.item.count == 1 && it.created })
+        val rows = database.readableDatabase.rawQuery(
+            "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND item_sn = 70013111 ORDER BY item_id",
+            arrayOf(role.toString())
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getInt(1)) }
+        }
+        assertEquals(3, rows.size)
+        assertEquals(3, rows.map { it.first }.toSet().size)
+        assertTrue(rows.all { it.second == 1 })
+    }
 }
