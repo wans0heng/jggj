@@ -99,7 +99,7 @@ jobs:
           token_names={0x06000000 | i: f"MethodDef::{md.Name}" for i,md in enumerate(pe.net.mdtables.MethodDef, start=1)}
           referenced=set()
           for line in report:
-              for value in re.findall(r"token\\(0x([0-9A-Fa-f]{8})\\)",line):
+              for value in re.findall(r"token\(0x([0-9A-Fa-f]{8})\)",line):
                   token=int(value,16)
                   if token in token_names: referenced.add(token)
           report.append("RESOLVED_METHOD_REFERENCES_BEGIN")
