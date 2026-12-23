@@ -66,6 +66,17 @@ internal object MagicWeaponAttributeCatalog {
         return bounds
     }
 
+    internal fun validateLevelAttributeDefaults(
+        defaults: MagicWeaponEnergyCatalog.WeaponDefaults,
+        sourceMinimumGrowth: List<Float>,
+        itemSn: Int
+    ) {
+        require(sourceMinimumGrowth.size == sourceAttributeIds.size)
+        check(defaults.levelAttributes == sourceMinimumGrowth) {
+            "Server magic treasure level attributes differ from original client attrAddmin for $itemSn"
+        }
+    }
+
     internal fun projectLevelGrowth(attributeIds: IntArray, additions: IntArray): List<Float> {
         require(attributeIds.isNotEmpty() && attributeIds.size == additions.size)
         val byAttribute = attributeIds.indices.associate { attributeIds[it] to additions[it].toFloat() }
@@ -183,6 +194,7 @@ internal object MagicWeaponAttributeCatalog {
                 val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, item.itemSn)
                 validateBaseAttributes(context, item.itemSn, defaults)
                 val growth = levelGrowth(context, item.itemSn)
+                validateLevelAttributeDefaults(defaults, growth, item.itemSn)
                 val itemBonus = bonusFor(defaults, levelForItem(item.itemId), growth, bloodRefineForItem(item.itemId))
                 itemBonus.forEach { (key, value) -> result[key] = (result[key] ?: 0f) + value }
             }
