@@ -701,7 +701,7 @@ class GameTcpProtocolServer(
                         val recipientOutput = onlinePeers[ownership.assignedRoleId]?.output
                             ?: if (ownership.assignedRoleId == roleId) output else null
                         recipientOutput?.let { target ->
-                            changes.forEach { change -> send(target, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }
+                            changes.forEach { change -> send(target, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = ownership.assignedRoleId)) }
                         }
                         synchronized(sharedDropLedgerLock) {
                             sharedDropLedger.markGranted(dropId)
@@ -1754,11 +1754,11 @@ class GameTcpProtocolServer(
                                     )
                                     send(output, SC_ITEM_CHANGE, scItemChange(
                                         GameDatabase.InventoryChange(oldEquippedBagItem, isNew = false, isDeleted = true), from = 1
-                                    ))
+                                    , roleId = roleId))
                                     val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
                                     if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
                                         GameDatabase.InventoryChange(returned, isNew = true), from = 0
-                                    ))
+                                    , roleId = roleId))
                                 }
                                 changed++
                                 ServerLog.add(
@@ -1817,14 +1817,14 @@ class GameTcpProtocolServer(
                                         )
                                         send(output, SC_ITEM_CHANGE, scItemChange(
                                             GameDatabase.InventoryChange(equippedBagItem, isNew = false, isDeleted = true), from = 1
-                                        ))
+                                        , roleId = roleId))
                                     }
                                     val inventory = database.listInventory(roleId).associateBy { it.itemId }
                                     before.forEach { oldItem ->
                                         val returned = inventory[oldItem.itemId]
                                         if (returned != null) {
                                             val change = GameDatabase.InventoryChange(returned, isNew = true)
-                                            send(output, SC_ITEM_CHANGE, scItemChange(change, from = 0))
+                                            send(output, SC_ITEM_CHANGE, scItemChange(change, from = 0, roleId = roleId))
                                         }
                                     }
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
@@ -1937,7 +1937,7 @@ class GameTcpProtocolServer(
                                         val updated = after ?: old.copy(count = 0)
                                         send(output, SC_ITEM_CHANGE, scItemChange(
                                             GameDatabase.InventoryChange(updated, isNew = false, isDeleted = after == null), from = 1
-                                        ))
+                                        , roleId = roleId))
                                     }
                                 }
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, database.getCurrency(roleId, 1103)))
@@ -2070,8 +2070,8 @@ class GameTcpProtocolServer(
                             val suitResult=if(suitCost!=null) database.activateFashion(roleId,fashionSn,suitCost) else null
                             val success=singleResult!=null || suitResult!=null
                             if(success) {
-                                singleResult?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
-                                suitResult?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                                singleResult?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1, roleId = roleId)) }
+                                suitResult?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1, roleId = roleId)) }
 
                                 // Activation changes the fashion collection, not just a wear slot.
                                 // The client refreshes its fashion list from 35502; 35503 only
@@ -2130,7 +2130,7 @@ class GameTcpProtocolServer(
                             val material=FashionEnhanceCatalog.resolve(context,fashionSn)
                             val validGem=EquipmentElementCatalog.resolve(gemSn)!=null
                             val result=if(material!=null && validGem) database.inlayFashionGem(roleId,fashionSn,gemSn,material.itemSn,material.count) else null
-                            result?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                            result?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1, roleId = roleId)) }
                             val state=result ?: fashionGemSnapshot(roleId,fashionSn)
                             send(output,35521,Proto.message { bool(1,result!=null); bytes(2,scSingleFashion(fashionSn,state.gems,state.enhanceLevel)) })
                             ServerLog.add(context,"时装宝石镶嵌：roleId=$roleId fashion=$fashionSn gem=$gemSn success="+(result!=null))
@@ -2141,7 +2141,7 @@ class GameTcpProtocolServer(
                             val slotIndex=(Proto.readVarintField(payload,2) ?: -1L).toInt()
                             val useItemSn=(Proto.readVarintField(payload,3) ?: 0L).toInt()
                             val result=database.dumpFashionGem(roleId,fashionSn,slotIndex,useItemSn)
-                            result?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1)) }
+                            result?.inventoryChanges?.forEach { send(output,SC_ITEM_CHANGE,scItemChange(it,from=1, roleId = roleId)) }
                             val state=result ?: fashionGemSnapshot(roleId,fashionSn)
                             send(output,35523,Proto.message { bytes(1,scSingleFashion(fashionSn,state.gems,state.enhanceLevel)) })
                             ServerLog.add(context,"时装宝石拆卸：roleId=$roleId fashion=$fashionSn slot=$slotIndex success="+(result!=null))
@@ -2167,7 +2167,7 @@ class GameTcpProtocolServer(
                                 kotlin.random.Random.Default.nextInt(10000) < maxOf(1, config.successRate)
                             ) else null
                             result?.inventoryChanges?.forEach { change ->
-                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                             }
                             if (result != null) send(output, SC_REFRESH_CURRENCY,
                                 scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
@@ -2194,7 +2194,7 @@ class GameTcpProtocolServer(
                                     removalItemSn, removalCount, overlap, quality)
                             } else null
                             result?.inventoryChanges?.forEach { change ->
-                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                             }
                             send(output, 37414, ByteArray(0))
                             ServerLog.add(context, "装备宝石拆卸：roleId=$roleId itemId=$itemId slot=$gemIndex tool=$removalItemSn success=" + (result != null))
@@ -2210,7 +2210,7 @@ class GameTcpProtocolServer(
                                 cost.successRate <= 0 || kotlin.random.Random.Default.nextInt(10000) < cost.successRate
                             ) else null
                             result?.inventoryChanges?.forEach { change ->
-                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                             }
                             if (result != null) send(output, SC_REFRESH_CURRENCY,
                                 scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
@@ -2264,7 +2264,7 @@ class GameTcpProtocolServer(
                                         val updated = after ?: old.copy(count = 0)
                                         send(output, SC_ITEM_CHANGE, scItemChange(
                                             GameDatabase.InventoryChange(updated, isNew = false, isDeleted = after == null), from = 1
-                                        ))
+                                        , roleId = roleId))
                                     }
                                 }
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, result.copperBalance))
@@ -2305,7 +2305,7 @@ class GameTcpProtocolServer(
                             val attempted = result?.attempted == true
                             if (attempted) {
                                 result!!.inventoryChanges.forEach { change ->
-                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                 }
                                 send(output, SC_REFRESH_CURRENCY,
                                     scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
@@ -2339,7 +2339,7 @@ class GameTcpProtocolServer(
                                     removalItemSn, costCount, overlap, quality)
                             } else null
                             result?.inventoryChanges.orEmpty().forEach { change ->
-                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                             }
                             send(output, SC_EQUIPMENT_GEM_REMOVE, ByteArray(0))
                             ServerLog.add(context,
@@ -2372,7 +2372,7 @@ class GameTcpProtocolServer(
                             val applied = result != null && result.materialChanges.isNotEmpty()
                             if (applied) {
                                 result!!.materialChanges.forEach { change ->
-                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                 }
                                 send(output, SC_REFRESH_CURRENCY,
                                     scRefreshCurrencyUpdate(result.currencyKey, result.currencyBalance))
@@ -2404,7 +2404,7 @@ class GameTcpProtocolServer(
                             }.toMap()
                             val result = database.decomposeEquipment(roleId, itemIds, recoveryValues)
                             result?.changes.orEmpty().forEach { change ->
-                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                             }
                             if (result != null && result.totalCurrency > 0L) {
                                 send(output, SC_REFRESH_CURRENCY,
@@ -2443,7 +2443,7 @@ class GameTcpProtocolServer(
                                             grantKey = SharedDropLedger.inventoryGrantKey(dropId)
                                         )
                                         if (changes == null) false else {
-                                            changes.forEach { change -> send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1)) }
+                                            changes.forEach { change -> send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId)) }
                                             sharedDropLedger.markGranted(dropId)
                                             persistSharedDropLedger()
                                             true
@@ -2473,7 +2473,7 @@ class GameTcpProtocolServer(
                                     roleId, requests, ItemRecoveryCatalog.load(context), System.currentTimeMillis() / 1000L,
                                     ItemRecoveryCatalog.qualityValues(context)
                                 )
-                                result?.changes?.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
+                                result?.changes?.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1, roleId = roleId)) }
                                 if (result != null && result.totalCopper > 0L) {
                                     send(output, SC_REFRESH_CURRENCY,
                                         scRefreshCurrencyUpdate(1103, result.currencyBalance))
@@ -2513,7 +2513,7 @@ class GameTcpProtocolServer(
                                     roleId, itemId, count, overlap, System.currentTimeMillis() / 1000L
                                 )
                                 if (result != null) {
-                                    send(output, SC_ITEM_CHANGE, scItemChange(result.change, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(result.change, from = 1, roleId = roleId))
                                     send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, result.currencyBalance))
                                     send(output, SC_NPC_SHOP_RESTORE, ByteArray(0))
                                     ServerLog.add(context, "NPC赎回：roleId=$roleId itemId=$itemId count=$count cost=${result.cost}")
@@ -2569,7 +2569,7 @@ class GameTcpProtocolServer(
                             if (result.success) {
                                 result.items.forEach { change ->
                                     val inv = change.item
-                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                 }
                                 if (result.copper > 0L) send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(1103, database.getCurrency(roleId, 1103)))
                             }
@@ -2978,7 +2978,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "兑换执行拒绝：roleId=$roleId activity=$activitySn sn=$exchangeSn error=" + error.javaClass.simpleName)
                             }
                             if (result != null) {
-                                result!!.inventoryChanges.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
+                                result!!.inventoryChanges.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1, roleId = roleId)) }
                                 result!!.currencyBalances.forEach { (key, balance) ->
                                     send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, balance))
                                 }
@@ -3035,7 +3035,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "个人直购领取拒绝：roleId=$roleId actSn=$actSn index=$index error=" + error.javaClass.simpleName)
                             }
                             if (result != null) {
-                                result!!.inventoryChanges.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1)) }
+                                result!!.inventoryChanges.forEach { send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1, roleId = roleId)) }
                                 result!!.currencyBalances.forEach { (key, balance) ->
                                     send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyUpdate(key, balance))
                                 }
@@ -3082,7 +3082,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_REFRESH_CURRENCY,
                                     scRefreshCurrencyUpdate(purchase.currencyKey, purchase.currencyBalance))
                                 purchase.inventoryChange?.let {
-                                    send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(it, from = 1, roleId = roleId))
                                 }
                                 send(output, SC_SYNC_SHOP_LIMIT, scShopLimitSnapshot(roleId))
                                 ServerLog.add(context, "商店购买成功：roleId=" + roleId + " goods=" + goodsSn +
@@ -3149,7 +3149,7 @@ class GameTcpProtocolServer(
                                         )
                                         if (changes != null) {
                                             changes.forEach { change ->
-                                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                                send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                             }
                                             val produced = changes.lastOrNull {
                                                 !it.isDeleted && it.item.itemSn == product.sn
@@ -3246,7 +3246,7 @@ class GameTcpProtocolServer(
                                 ServerLog.add(context, "法宝聚灵拒绝：roleId=$roleId itemId=$itemId bagType=$bagType reason=no_valid_exp_items_or_invalid_weapon")
                             } else {
                                 result.consumed.forEach { change ->
-                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                 }
                                 val info = dMagicWeaponInfoBytes(roleId, itemId, result.weapon.itemSn)
                                 send(output, SC_GATHER_MAGIC_WEAPON_EXP, Proto.message {
@@ -3378,7 +3378,7 @@ class GameTcpProtocolServer(
                             val ok = recoveryResult != null || awardResult != null || titleResult != null ||
                                 auraResult != null || magicWeaponEnergyResult != null
                             if (recoveryResult != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(recoveryResult.change, from = 1, roleId = roleId))
                                 val recoveryAura = ItemRecoveryCatalog.recoveryAura(context, itemSn)
                                 if (recoveryAura != null) {
                                     send(output, SC_AURA_BEGAN, AuraProtocolCodec.began(
@@ -3425,7 +3425,7 @@ class GameTcpProtocolServer(
                                         "mpAfter=${recoveryResult.mpAfter} persisted=true"
                                 )
                             } else if (titleResult != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(titleResult.consumed, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(titleResult.consumed, from = 1, roleId = roleId))
                                 val titleBody = Proto.message {
                                     int32(1, titleResult.titleSn)
                                     int32(2, 0)
@@ -3471,7 +3471,7 @@ class GameTcpProtocolServer(
                                         "consumed=1 persisted=true wearing=true magic=true currentHp=${titleResources.first} maxHp=$maxHp hpPreserved=true"
                                 )
                             } else if (auraResult != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(auraResult.consumed, from = 1, roleId = roleId))
                                 val refreshedAttributes = scQueryAttributes(currentLevel, roleId)
                                 send(output, SC_QUERY_ATTRIBUTES, refreshedAttributes)
                                 send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
@@ -3488,7 +3488,7 @@ class GameTcpProtocolServer(
                                         "attributesRefreshed=true persisted=true"
                                 )
                             } else if (magicWeaponEnergyResult != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(magicWeaponEnergyResult.consumed, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(magicWeaponEnergyResult.consumed, from = 1, roleId = roleId))
                                 send(output, SC_MAGIC_WEAPON_ENERGY, Proto.message {
                                     int64(1, magicWeaponEnergyResult.weaponItemId)
                                     int64(2, magicWeaponEnergyResult.energyAfter)
@@ -3503,9 +3503,9 @@ class GameTcpProtocolServer(
                                         "persisted=true msgId=39209"
                                 )
                             } else if (awardResult != null) {
-                                send(output, SC_ITEM_CHANGE, scItemChange(awardResult.consumed, from = 1))
+                                send(output, SC_ITEM_CHANGE, scItemChange(awardResult.consumed, from = 1, roleId = roleId))
                                 awardResult.rewards.forEach { change ->
-                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
+                                    send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1, roleId = roleId))
                                 }
                                 ServerLog.add(
                                     context,
