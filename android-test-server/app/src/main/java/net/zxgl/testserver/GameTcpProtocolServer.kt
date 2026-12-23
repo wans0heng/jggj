@@ -5583,11 +5583,24 @@ class GameTcpProtocolServer(
         // Only live inventory entries carry the nested magic-weapon detail.
         // Delete records must not expose a stale snapshot; equipment-bag details are
         // supplied by dEquipmentItemBytes together with the slot binding.
-        val magicInfo = roleId?.takeIf {
-            !change.isDeleted && change.item.bagType == 1 &&
-                isClientMagicTreasure(change.item.itemSn) &&
-                MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, change.item.itemSn)
-        }?.let { dMagicWeaponInfoBytes(it, change.item.itemId, change.item.itemSn) }
+        val isMagicTreasure = isClientMagicTreasure(change.item.itemSn)
+        val hasVerifiedDefaults = isMagicTreasure &&
+            MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, change.item.itemSn)
+        val shouldAttachMagicInfo = roleId != null && !change.isDeleted &&
+            change.item.bagType == 1 && isMagicTreasure && hasVerifiedDefaults
+        if (isMagicTreasure) {
+            ServerLog.add(
+                context,
+                "法宝背包穿戴前置核验：roleId=${roleId ?: -1} itemId=${change.item.itemId} " +
+                    "itemSn=${change.item.itemSn} deleted=${change.isDeleted} isNew=${change.isNew} " +
+                    "bagType=${change.item.bagType} count=${change.item.count} " +
+                    "clientMagicTreasure=$isMagicTreasure verifiedDefaults=$hasVerifiedDefaults " +
+                    "magicInfoField19=$shouldAttachMagicInfo"
+            )
+        }
+        val magicInfo = if (shouldAttachMagicInfo) {
+            dMagicWeaponInfoBytes(roleId!!, change.item.itemId, change.item.itemSn)
+        } else null
         val itemBytes = dItemBytes(change.item, magicInfo)
         return Proto.message {
             when {
