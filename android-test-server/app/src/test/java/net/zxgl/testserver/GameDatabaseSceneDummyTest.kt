@@ -28,12 +28,15 @@ class GameDatabaseSceneDummyTest {
     }
 
     @Test fun seedsThreeIsolatedScenePreviewRolesIdempotently() {
-        val first = database.ensureSceneDummyFixtures()
+        val playerAccount = database.findOrCreateGuestAccount("scene-dummy-isolation-test")
+        val protectedPlayer = database.createRole(playerAccount.id, "场景假人隔离测试玩家", 1001, 1001, 0, 0, "")
+            ?: error("无法创建隔离测试玩家")
+        val first = database.ensureSceneDummyFixtures(context)
         assertEquals(3, first.size)
         assertEquals(3, first.map { it.id }.distinct().size)
         assertTrue(first.all { it.level == 145 && it.deleteOverTime == 0L })
 
-        val again = database.ensureSceneDummyFixtures()
+        val again = database.ensureSceneDummyFixtures(context)
         assertEquals(first.map { it.id }, again.map { it.id })
         assertEquals(3, database.listSceneDummyRoles(301).size)
         assertTrue(database.listSceneDummyRoles(999).isEmpty())
@@ -71,6 +74,6 @@ class GameDatabaseSceneDummyTest {
             arrayOf(first.first().id.toString())
         ).use { c -> assertTrue(c.moveToFirst()); listOf(c.getInt(0), if(c.isNull(1)) 1 else 0, if(c.isNull(2)) 1 else 0, if(c.isNull(3)) 1 else 0) }
         assertEquals(listOf(0,1,1,1), fixtureAccount)
-        assertNull(database.findRoleById(1L)?.takeIf { first.any { fixture -> fixture.id == it.id } })
+        assertEquals(protectedPlayer, database.findRoleById(protectedPlayer.id))
     }
 }
