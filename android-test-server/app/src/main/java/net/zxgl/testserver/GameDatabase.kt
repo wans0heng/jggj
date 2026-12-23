@@ -657,6 +657,12 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             val granted = mutableListOf<InventoryChange>()
             val now = System.currentTimeMillis()
             for (reward in rewards) {
+                if (MagicWeaponEnergyCatalog.isMagicWeapon(reward.itemSn)) {
+                    granted += insertUniqueMagicWeaponItems(
+                        db, roleId, reward.itemSn, reward.count, reward.quality, 1, 0, now
+                    )
+                    continue
+                }
                 var left = reward.count
                 val existing = db.rawQuery(
                     """SELECT item_id, item_count FROM role_inventory
@@ -2144,6 +2150,9 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             unitPrice < 0 || itemSn <= 0 || itemCount <= 0 || overlap <= 0 || biggestNumber < 0) {
             return ShopPurchaseResult(1)
         }
+        if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn) && (count != 1 || itemCount != 1)) {
+            return ShopPurchaseResult(1)
+        }
         val cost = runCatching { Math.multiplyExact(unitPrice.toLong(), count.toLong()) }.getOrNull()
             ?: return ShopPurchaseResult(1)
         val db = writableDatabase
@@ -2161,7 +2170,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 (biggestNumber > 0 && bought.toLong() + count.toLong() > biggestNumber.toLong())) {
                 return ShopPurchaseResult(3, currencyKey, balance, boughtCount = bought)
             }
-            val existing = db.rawQuery(
+            val existing = if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) null else db.rawQuery(
                 "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = 1 AND page_id = 0 AND item_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), itemSn.toString())
             ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getInt(1) else null }
@@ -2179,7 +2188,9 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 put("updated_at", now)
             }, SQLiteDatabase.CONFLICT_REPLACE)
 
-            val inventoryChange = if (existing != null) {
+            val inventoryChange = if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+                insertUniqueMagicWeaponItems(db, roleId, itemSn, 1, itemQuality, 1, 0, now).single()
+            } else if (existing != null) {
                 val nextCount = have + itemCount
                 db.update("role_inventory", ContentValues().apply {
                     put("item_count", nextCount)
