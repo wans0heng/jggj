@@ -1204,7 +1204,7 @@ class GameDatabaseInventoryGrantTest {
         val granted = database.addInventoryItems(role, 70013111, 3, 0, 99)!!
         assertEquals(3, granted.size)
         assertEquals(3, granted.map { it.item.itemId }.toSet().size)
-        assertTrue(granted.all { it.item.count == 1 && it.created })
+        assertTrue(granted.all { it.item.count == 1 && it.isNew })
         val rows = database.readableDatabase.rawQuery(
             "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND item_sn = 70013111 ORDER BY item_id",
             arrayOf(role.toString())
