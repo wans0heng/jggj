@@ -99,7 +99,7 @@ jobs:
                   mn=str(md.Name)
                   if any(k in mn.lower() for k in needles):
                       methods.append(md)
-              if any(k in full.lower() for k in needles) or full == "GOEGame.DMagicWeaponInfo" or methods:
+              if any(k in full.lower() for k in needles) or full == "GOEGame.Message.DMagicWeaponInfo" or methods:
                   report.append(f"TYPE {full}")
                   for md in methods:
                       report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x}")
@@ -179,14 +179,21 @@ jobs:
           report.append("OWNER_TYPE_FIELDS_BEGIN")
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
-              if ("EquipSlot" in full) or ("EquipmentPos" in full) or ("EquipCommon" in full) or full == "GOEGame.DMagicWeaponInfo":
+              if ("EquipSlot" in full) or ("EquipmentPos" in full) or ("EquipCommon" in full) or full == "GOEGame.Message.DMagicWeaponInfo":
                   report.append(f"TYPE_FIELDS {full}")
                   for idx in td.FieldList:
                       report.append(f"  FIELD {idx.row.Name} SIGNATURE={idx.row.Signature}")
-                  if full == "GOEGame.DMagicWeaponInfo":
+                  if full == "GOEGame.Message.DMagicWeaponInfo":
                       for idx in td.MethodList:
                           md=idx.row
                           report.append(f"  METHOD {md.Name} RVA=0x{int(md.Rva):X} SIGNATURE={md.Signature}")
+                      report.append("DMAGICWEAPONINFO_FIELD_METADATA_BEGIN")
+                      for ca in pe.net.mdtables.CustomAttribute:
+                          parent=getattr(ca,"Parent",None)
+                          prow=getattr(parent,"row",None)
+                          if prow is not None and str(getattr(prow,"Name","")) in {"hasOwnerId","ownerId_","hasOwnerName","ownerName_"}:
+                              report.append(f"  CUSTOM_ATTRIBUTE parent={prow.Name} type={ca.Type} value={bytes(ca.Value)!r}")
+                      report.append("DMAGICWEAPONINFO_FIELD_METADATA_END")
           report.append("OWNER_TYPE_FIELDS_END")
           for full,name,rva in extra:
               if not rva: continue
