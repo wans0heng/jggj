@@ -5459,8 +5459,13 @@ class GameTcpProtocolServer(
         from: Int = 1,
         roleId: Long? = null
     ): ByteArray {
-        val magicInfo = roleId?.takeIf { MagicWeaponEnergyCatalog.isMagicWeapon(change.item.itemSn) }
-            ?.let { dMagicWeaponInfoBytes(it, change.item.itemId, change.item.itemSn) }
+        // Only live inventory entries carry the nested magic-weapon detail.
+        // Delete records must not expose a stale snapshot; equipment-bag details are
+        // supplied by dEquipmentItemBytes together with the slot binding.
+        val magicInfo = roleId?.takeIf {
+            !change.isDeleted && change.item.bagType == 1 &&
+                MagicWeaponEnergyCatalog.isMagicWeapon(change.item.itemSn)
+        }?.let { dMagicWeaponInfoBytes(it, change.item.itemId, change.item.itemSn) }
         val itemBytes = dItemBytes(change.item, magicInfo)
         return Proto.message {
             when {
