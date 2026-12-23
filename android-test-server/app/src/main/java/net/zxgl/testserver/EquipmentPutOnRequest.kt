@@ -11,9 +11,9 @@ internal data class EquipmentPutOnRequestEntry(
 )
 
 internal object EquipmentPutOnRequest {
-    /** The client may send either the dedicated slot ID (311) or its equipType (31). */
+    /** Field 2 is the client slot SN from conf_EquipmentPos; 31 is equipType, not slot SN. */
     fun isMagicWeaponSlotCompatible(requestedSlot: Int?): Boolean =
-        requestedSlot == null || requestedSlot == 311 || requestedSlot == 31
+        requestedSlot == null || requestedSlot == 311
 
     fun parse(itemIds: List<Long>, requestedSlots: List<Int>): List<EquipmentPutOnRequestEntry>? {
         if (itemIds.isEmpty() || itemIds.size > 32) return null
