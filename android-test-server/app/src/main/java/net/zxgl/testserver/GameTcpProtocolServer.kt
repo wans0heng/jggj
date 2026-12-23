@@ -478,6 +478,9 @@ class GameTcpProtocolServer(
             var currentLevel = 1
             var currentXp = 0f
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
+            // Rate-limited inbound sampling is always enabled in test builds so clicks that use
+            // an unexpected client message ID are visible even when ZX_PACKET_TRACE is disabled.
+            val lastInboundSampleAt = mutableMapOf<Int, Long>()
             val sentMonsterIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             val sentDropIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
             // Legacy per-session mirrors support packet/session bookkeeping only; SceneMonsterRuntime owns authoritative state.
@@ -1066,6 +1069,18 @@ class GameTcpProtocolServer(
                     val header = readExact(input, 4)
                     val messageId = uint32(header, 0).toInt()
                     val payload = readExact(input, (frameLength - HEADER_SIZE).toInt())
+                    val sampleNow = System.currentTimeMillis()
+                    val lastSample = lastInboundSampleAt[messageId] ?: 0L
+                    if (sampleNow - lastSample >= 1500L) {
+                        lastInboundSampleAt[messageId] = sampleNow
+                        val sampleHex = payload.take(48).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                        val sampleTruncated = if (payload.size > 48) "..." else ""
+                        ServerLog.add(
+                            context,
+                            "TCP 入站采样：roleId=${activeRoleId ?: 0L} msgId=$messageId payloadBytes=${payload.size} " +
+                                "hex=$sampleHex$sampleTruncated"
+                        )
+                    }
                     if (PROTOCOL_PACKET_TRACE) {
                         ServerLog.add(context, "TCP 收到 msgId=$messageId，payload=${payload.size} bytes")
                     }
