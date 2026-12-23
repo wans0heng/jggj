@@ -16,15 +16,15 @@ jobs:
     steps:
       - name: Download original client archive and extract script_lib
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p work output
           python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
-          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \\
-            -H "Authorization: Bearer $GITHUB_TOKEN" \\
-            -H "Accept: application/octet-stream" \\
-            -o work/source.zip \\
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
             "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           python3 - <<'PY'
           import zipfile, UnityPy, hashlib
@@ -55,13 +55,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import dnfile, struct, hashlib, traceback
+          import dnfile, struct, hashlib
           from dncil.cil.body import CilMethodBody
           from dncil.cil.body.reader import CilMethodBodyReaderBytes
           raw=bytearray(open("work/script_lib.dll","rb").read())
           pe_offsets=[]; pos=0
           while True:
-              i=raw.find(b"PE\\0\\0",pos)
+              i=raw.find(b"PE\0\0",pos)
               if i<0: break
               pe_offsets.append(i); pos=i+1
           if not pe_offsets: raise SystemExit("PE signature not found")
@@ -94,8 +94,8 @@ jobs:
                   for ins in body.instructions: report.append("  "+str(ins))
                   report.append("IL_END")
               except Exception as e: report.append(f"IL_ERROR {full}::{name} {type(e).__name__}:{e}")
-          open("output/scriptlib-equipment-methods.txt","w").write("\\n".join(report)+"\\n")
-          print("\\n".join(report[:2200]))
+          open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
+          print("\n".join(report[:2200]))
           PY
       - name: Upload extracted assembly and method report
         if: always()
