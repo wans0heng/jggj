@@ -288,3 +288,43 @@ and are multiplied by the current level in the combat projection. The packet
 and server calculations are therefore internally aligned to the same current
 formula, but that formula is not yet proven equal to the original client's
 per-level formula. Neither issue should be marked client-parity complete.
+
+
+### Magic treasure 31-level row verification (2026-12-23)
+
+Source: GitHub Actions artifact `original-client-runtime-config-evidence` (run
+`51012150243`, artifact `17527032003`), containing the original client APK's
+SQLite TextAsset. This is not the user-uploaded `源码.zip`. The extracted SQLite
+matches the pinned SHA-256
+`beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092`; SQLite
+integrity_check is `ok`.
+
+Direct query of `conf_MagicTreasureLevel` confirms 558 rows: all 18 configured
+magic-treasure SNs have exactly levels 1..31. For every SN, the following arrays
+remain identical across all 31 level rows:
+- `attrId` (10 IDs; includes defense 91, which is not in the nine-element
+  `conf_MagicTreasure.baseAttrId` vector).
+- `attrAddmin` (per-level minimum growth bounds).
+- `attrAddmax` (per-level maximum growth bounds).
+
+For sample SN 70013111, `attrAddmin` is
+`[2,5,10,8,3,2,2,2,2,2]`, while `attrAddmax` is
+`[3,6,13,10,4,3,3,3,3,3]`. They are not interchangeable. The current server
+uses the minimum array in combat growth; this is a conservative lower-bound
+projection, **not proof that the original client always uses the minimum or that
+random level-growth rolls are absent**.
+
+The same table's `bloodRefAttr` is level-dependent and rises with level (for
+70013111, the first values are 6 at level 1, 12 at level 2, 60 at level 10,
+and 180 at level 31). It must not be confused with `attrAddmin`/`attrAddmax`
+or the per-item persisted BloodRefineList. The separate `conf_MagicTreasure`
+table contains `baseAttrMin`/`baseAttrMax` ranges; these also differ for most
+treasure types. Current server defaults use the minimum base vector and minimum
+level-growth vector. Actual client-side random selection/persistence and the
+meaning/consumer of `bloodRefAttr` still require runtime evidence.
+
+Server hardening in commit `558f69e` now reads all 31 rows for a requested
+treasure and rejects missing levels, changing attribute IDs, changing min/max
+growth bounds, malformed arrays, or inverted bounds. Regression tests cover
+these rejection cases. This validates source-table consistency; it does not
+resolve the client runtime formula or authorize random rolls.
