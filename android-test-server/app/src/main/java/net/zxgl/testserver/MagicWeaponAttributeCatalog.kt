@@ -11,6 +11,8 @@ import java.nio.ByteOrder
  */
 internal object MagicWeaponAttributeCatalog {
     private val sourceAttributeIds = listOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291)
+    @Volatile private var cachedBaseBounds: Map<Int, BaseAttributeBounds>? = null
+    @Volatile private var cachedLevelGrowth: Map<Int, List<Float>>? = null
 
     internal data class BaseAttributeBounds(
         val attributeIds: List<Int>,
@@ -42,16 +44,22 @@ internal object MagicWeaponAttributeCatalog {
         defaults: MagicWeaponEnergyCatalog.WeaponDefaults
     ): BaseAttributeBounds {
         require(MagicWeaponEnergyCatalog.isMagicWeapon(itemSn))
-        val row = OriginalClientConfigCatalog.row(
-            context, "conf_MagicTreasure", "sn=?", arrayOf(itemSn.toString())
-        ) ?: error("Missing original conf_MagicTreasure row for $itemSn")
-        val ids = decodeIntArray(row["baseAttrId"] as? ByteArray)
-            ?: error("Invalid original magic treasure baseAttrId for $itemSn")
-        val minimum = decodeIntArray(row["baseAttrMin"] as? ByteArray)
-            ?: error("Invalid original magic treasure baseAttrMin for $itemSn")
-        val maximum = decodeIntArray(row["baseAttrMax"] as? ByteArray)
-            ?: error("Invalid original magic treasure baseAttrMax for $itemSn")
-        val bounds = projectBaseAttributeBounds(ids, minimum, maximum)
+        val bounds = cachedBaseBounds?.get(itemSn) ?: synchronized(this) {
+            cachedBaseBounds?.get(itemSn) ?: run {
+                val row = OriginalClientConfigCatalog.row(
+                    context, "conf_MagicTreasure", "sn=?", arrayOf(itemSn.toString())
+                ) ?: error("Missing original conf_MagicTreasure row for $itemSn")
+                val ids = decodeIntArray(row["baseAttrId"] as? ByteArray)
+                    ?: error("Invalid original magic treasure baseAttrId for $itemSn")
+                val minimum = decodeIntArray(row["baseAttrMin"] as? ByteArray)
+                    ?: error("Invalid original magic treasure baseAttrMin for $itemSn")
+                val maximum = decodeIntArray(row["baseAttrMax"] as? ByteArray)
+                    ?: error("Invalid original magic treasure baseAttrMax for $itemSn")
+                val loaded = projectBaseAttributeBounds(ids, minimum, maximum)
+                cachedBaseBounds = (cachedBaseBounds ?: emptyMap()) + (itemSn to loaded)
+                loaded
+            }
+        }
         check(defaults.baseAttributes == bounds.minimum.map(Int::toFloat)) {
             "Server magic treasure base attributes differ from original client baseAttrMin for $itemSn"
         }
@@ -100,7 +108,10 @@ internal object MagicWeaponAttributeCatalog {
     /** Resolve and cross-check all 31 original level rows, skipping defense-only ID 91. */
     fun levelGrowth(context: Context, itemSn: Int): List<Float> {
         require(MagicWeaponEnergyCatalog.isMagicWeapon(itemSn))
-        val rows = mutableListOf<Triple<Int, IntArray, Pair<IntArray, IntArray>>>()
+        cachedLevelGrowth?.get(itemSn)?.let { return it }
+        synchronized(this) {
+            cachedLevelGrowth?.get(itemSn)?.let { return it }
+            val rows = mutableListOf<Triple<Int, IntArray, Pair<IntArray, IntArray>>>()
         OriginalClientConfigCatalog.query(
             context,
             "conf_MagicTreasureLevel",
@@ -120,12 +131,15 @@ internal object MagicWeaponAttributeCatalog {
         }
         val sorted = rows.sortedBy { it.first }
         check(sorted.size == 31) { "Expected 31 original magic treasure levels for $itemSn, got ${sorted.size}" }
-        return projectLevelGrowthRows(
-            sorted.map { it.first }.toIntArray(),
-            sorted.map { it.second },
-            sorted.map { it.third.first },
-            sorted.map { it.third.second }
-        )
+            val projected = projectLevelGrowthRows(
+                sorted.map { it.first }.toIntArray(),
+                sorted.map { it.second },
+                sorted.map { it.third.first },
+                sorted.map { it.third.second }
+            )
+            cachedLevelGrowth = (cachedLevelGrowth ?: emptyMap()) + (itemSn to projected)
+            return projected
+        }
     }
 
     internal fun bonusFor(
