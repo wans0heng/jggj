@@ -1665,6 +1665,7 @@ class GameTcpProtocolServer(
                             val rawItemIds = Proto.readRepeatedInt64Field(payload, 1)
                             val rawSlots = Proto.readRepeatedInt32Field(payload, 2)
                             val requestEntries = EquipmentPutOnRequest.parse(rawItemIds, rawSlots)
+                            ServerLog.add(context, "装备穿戴请求：roleId=$roleId rawItemIds=$rawItemIds rawSlots=$rawSlots parsed=${requestEntries?.joinToString { "${it.itemId}:${it.requestedSlot ?: "omitted"}" } ?: "invalid"}")
                             if (requestEntries == null) {
                                 ServerLog.add(context, "装备穿戴拒绝：roleId=${roleId} itemIds=${rawItemIds.size} slots=${rawSlots.size} reason=malformed_parallel_fields")
                             }
@@ -1690,8 +1691,8 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} reason=equipment_metadata_missing catalog=equipment.tsv")
                                     return@forEach
                                 }
-                                if (isMagicWeapon && entry.requestedSlot != null && entry.requestedSlot != 311) {
-                                    ServerLog.add(context, "法宝穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} requestedSlot=${entry.requestedSlot} requiredSlot=311 reason=magic_weapon_slot_mismatch")
+                                if (isMagicWeapon && !EquipmentPutOnRequest.isMagicWeaponSlotCompatible(entry.requestedSlot)) {
+                                    ServerLog.add(context, "法宝穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} requestedSlot=${entry.requestedSlot} acceptedSlotIds=31,311 canonicalSlot=311 reason=magic_weapon_slot_mismatch")
                                     return@forEach
                                 }
                                 if (!isMagicWeapon) {
