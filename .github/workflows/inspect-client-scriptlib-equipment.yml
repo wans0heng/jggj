@@ -192,6 +192,33 @@ jobs:
                   except Exception as e:
                       report.append(f"CONFEQUIP_SCAN_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
           report.append("GLOBAL_CONFEQUIP_ASSIGNMENTS_END")
+          # Find every managed caller of ItemInfo.UpdateEquip and UpdateData.
+          report.append("ITEMINFO_UPDATE_CALLERS_BEGIN")
+          target_rvas={}
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if full != "GOEGame.ItemInfo": continue
+              for idx in td.MethodList:
+                  md=idx.row
+                  if str(md.Name) in {"UpdateEquip","UpdateData"}:
+                      target_rvas[str(md.Name)]=int(md.Rva)
+          method_tokens_by_rva={int(md.Rva):0x06000000|i for i,md in enumerate(pe.net.mdtables.MethodDef,start=1) if int(md.Rva)}
+          target_tokens={name:method_tokens_by_rva.get(rva,0) for name,rva in target_rvas.items()}
+          report.append(f"UPDATE_METHOD_TOKENS {target_tokens}")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  md=idx.row
+                  if not int(md.Rva): continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      lines=[str(ins) for ins in body.instructions]
+                      hits=[line for line in lines if any(f"token(0x{tok:08X})" in line for tok in target_tokens.values() if tok)]
+                      if hits:
+                          report.append(f"ITEMINFO_UPDATE_CALLER {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                          report.extend("  "+line for line in lines)
+                  except Exception as e: report.append(f"UPDATE_CALLER_SCAN_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
+          report.append("ITEMINFO_UPDATE_CALLERS_END")
           # Resolve the config lookup invoked by ItemInfo.UpdateData:
           # UpdateData passes ref ItemInfo.confItem to MethodDef token 0x06003985.
           report.append("ITEMINFO_UPDATE_CONFIG_LOOKUP_BEGIN")
