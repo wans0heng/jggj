@@ -94,8 +94,26 @@ jobs:
                   for ins in body.instructions: report.append("  "+str(ins))
                   report.append("IL_END")
               except Exception as e: report.append(f"IL_ERROR {full}::{name} {type(e).__name__}:{e}")
+          # Resolve MethodDef tokens referenced by the inspected callbacks.
+          import re
+          token_names={}
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  md=idx.row
+                  token=0x06000000 | int(md.row_index)
+                  token_names[token]=f"{full}::{md.Name}"
+          referenced=set()
+          for line in report:
+              for value in re.findall(r"token\\(0x([0-9A-Fa-f]{8})\\)",line):
+                  token=int(value,16)
+                  if token in token_names: referenced.add(token)
+          report.append("RESOLVED_METHOD_REFERENCES_BEGIN")
+          for token in sorted(referenced):
+              report.append(f"0x{token:08X} {token_names[token]}")
+          report.append("RESOLVED_METHOD_REFERENCES_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
-          print("\n".join(report[:2200]))
+          print("\n".join(report[:2400]))
           PY
       - name: Upload extracted assembly and method report
         if: always()
