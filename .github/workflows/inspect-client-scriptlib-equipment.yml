@@ -97,7 +97,7 @@ jobs:
               for idx in td.MethodList:
                   md=idx.row
                   mn=str(md.Name)
-                  if any(k in mn.lower() for k in needles):
+                  if any(k in mn.lower() for k in needles) or (full == "GOEGame.Message.DMagicWeaponInfo" and mn in {"WriteTo","MergeFrom","CalcSerializedSize"}):
                       methods.append(md)
               if any(k in full.lower() for k in needles) or full == "GOEGame.Message.DMagicWeaponInfo" or methods:
                   report.append(f"TYPE {full}")
