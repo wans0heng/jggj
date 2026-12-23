@@ -33,6 +33,7 @@ class GameDatabaseSceneDummyTest {
             ?: error("无法创建隔离测试玩家")
         val first = database.ensureSceneDummyFixtures(context)
         assertEquals(3, first.size)
+        assertEquals(listOf(900000001L, 900000002L, 900000003L), first.map { it.id }.sorted())
         assertEquals(3, first.map { it.id }.distinct().size)
         assertTrue(first.all { it.level == 145 && it.deleteOverTime == 0L })
 
