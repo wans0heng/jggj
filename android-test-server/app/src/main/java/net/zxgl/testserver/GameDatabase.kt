@@ -4649,6 +4649,14 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)) {
+                if (count != 1) return null
+                val unique = insertUniqueMagicWeaponItems(
+                    db, roleId, itemSn, 1, quality, bagType, pageId, System.currentTimeMillis()
+                ).single()
+                db.setTransactionSuccessful()
+                return unique
+            }
             val existing = db.rawQuery(
                 "SELECT item_id, item_count FROM role_inventory WHERE role_id = ? AND bag_type = ? AND page_id = ? AND item_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), bagType.toString(), pageId.toString(), itemSn.toString())
