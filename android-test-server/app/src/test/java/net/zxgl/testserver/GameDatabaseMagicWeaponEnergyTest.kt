@@ -199,6 +199,31 @@ class GameDatabaseMagicWeaponEnergyTest {
         ))
     }
 
+    @Test fun magicWeaponGatherExpRollsBackMaterialDeletionWhenLedgerWriteFails() {
+        val roleId = createRole()
+        database.updateRoleLevel(roleId, 145)
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+        val small = database.addInventoryItem(roleId, 203659, 2, 0, 99)!!.item
+        val large = database.addInventoryItem(roleId, 203660, 3, 0, 99)!!.item
+
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER fail_magic_weapon_exp_ledger
+               BEFORE INSERT ON role_data
+               WHEN NEW.data_key = 'magic_weapon_energy'
+               BEGIN SELECT RAISE(ABORT, 'injected ledger write failure'); END"""
+        )
+
+        assertNull(database.consumeMagicWeaponExpItems(
+            roleId, weapon.itemId, 3, mapOf(203659 to 500L, 203660 to 5_500L),
+            MagicWeaponLevelCatalog.rules()
+        ))
+        assertEquals(2, database.listInventory(roleId).single { it.itemId == small.itemId }.count)
+        assertEquals(3, database.listInventory(roleId).single { it.itemId == large.itemId }.count)
+        assertEquals(GameDatabase.MagicWeaponEnergyState(1, 0L, 0L),
+            database.magicWeaponEnergyState(roleId, weapon.itemId))
+    }
+
     @Test fun magicWeaponGatherExpRejectsUnownedTargetAndKeepsMaterials() {
         val roleId = createRole()
         val small = database.addInventoryItem(roleId, 203659, 2, 0, 99)!!.item
