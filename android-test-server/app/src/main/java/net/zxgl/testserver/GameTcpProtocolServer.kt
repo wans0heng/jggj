@@ -1697,7 +1697,18 @@ class GameTcpProtocolServer(
                                 val itemId = entry.itemId
                                 val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
                                 if (bagItem == null) {
-                                    ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId reason=inventory_item_not_found")
+                                    // Diagnose item-instance-ID vs item-SN mix-ups without changing equip semantics.
+                                    val snCandidates = if (itemId in 1L..Int.MAX_VALUE.toLong()) {
+                                        database.listInventory(roleId).filter { it.itemSn == itemId.toInt() }
+                                    } else emptyList()
+                                    val candidateSummary = snCandidates.joinToString { candidate ->
+                                        "${candidate.itemSn}@ ${candidate.itemId}"
+                                    }.ifEmpty { "none" }
+                                    ServerLog.add(
+                                        context,
+                                        "装备穿戴拒绝：roleId=$roleId itemId=$itemId reason=inventory_item_not_found " +
+                                            "sameValueAsItemSn=${snCandidates.isNotEmpty()} itemSnCandidates=$candidateSummary"
+                                    )
                                     return@forEach
                                 }
                                 if (bagItem.bagType != 1 || bagItem.pageId != 0 || bagItem.count != 1) {
