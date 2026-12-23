@@ -1692,7 +1692,7 @@ class GameTcpProtocolServer(
                                     return@forEach
                                 }
                                 if (isMagicWeapon && !EquipmentPutOnRequest.isMagicWeaponSlotCompatible(entry.requestedSlot)) {
-                                    ServerLog.add(context, "法宝穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} requestedSlot=${entry.requestedSlot} acceptedSlotIds=31,311 canonicalSlot=311 reason=magic_weapon_slot_mismatch")
+                                    ServerLog.add(context, "法宝穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} requestedSlot=${entry.requestedSlot} acceptedSlotIds=311 canonicalSlot=311 reason=magic_weapon_slot_mismatch")
                                     return@forEach
                                 }
                                 if (!isMagicWeapon) {
