@@ -20,6 +20,33 @@ class MagicWeaponAttributeCatalogTest {
         createSn = 1
     )
 
+    @Test fun levelAttributeDefaultsMustMatchClientGrowthMinimums() {
+        val defaults = MagicWeaponEnergyCatalog.WeaponDefaults(
+            baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
+            levelAttributes = listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f),
+            bloodRefine = List(9) { 0f },
+            firstExSkill = 10012,
+            createSn = 1
+        )
+        MagicWeaponAttributeCatalog.validateLevelAttributeDefaults(
+            defaults, listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f), 70013111
+        )
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun mismatchedLevelAttributeDefaultsAreRejected() {
+        val defaults = MagicWeaponEnergyCatalog.WeaponDefaults(
+            baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
+            levelAttributes = listOf(9f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f),
+            bloodRefine = List(9) { 0f },
+            firstExSkill = 10012,
+            createSn = 1
+        )
+        MagicWeaponAttributeCatalog.validateLevelAttributeDefaults(
+            defaults, listOf(2f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f), 70013111
+        )
+    }
+
     @Test fun baseAttributeBoundsAreMatchedByClientAttributeIdOrder() {
         val bounds = MagicWeaponAttributeCatalog.projectBaseAttributeBounds(
             intArrayOf(131, 141, 11, 711, 1261, 1281, 1301, 1271, 1291),
