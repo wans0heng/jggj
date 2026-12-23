@@ -390,3 +390,68 @@ An additional GitHub Actions artifact was inspected without using the uploaded s
 - Searches of the included native relevant-string reports did not expose `MagicWeapon`, `MagicTreasure`, `BloodRefine`, or `DMagicWeaponInfo` runtime symbols. This is only a limit of this artifact's extracted string/report coverage; it does not prove those systems are absent from the client.
 
 Consequently, this artifact cannot establish whether DMagicWeaponInfo.field7 is a per-level additive value, a final level total, or a random min/max selection. It also cannot establish the 39205 success-roll algorithm. Keep the server's minimum-bound projection and blood-refine fail-closed behavior until a matching runtime method body or actual client request/response trace is available.
+
+
+### Original-client runtime decompile: confirmed formula and inspect protocol (2026-12-23)
+
+Source artifact: GitHub Actions artifact `original-client-title-protocol-decompile` (artifact
+`17540940931`, workflow run `51043518475`). It contains a decompile of
+`work/GOEGame.dll`, SHA-256
+`3047b30c0db72757d769e3ff533fc3a53d16a90aaec032da3e959d2da5bebbd9`.
+This is an Actions artifact, not the user-uploaded `源码.zip`.
+
+**Client attribute formula is now confirmed.** In
+`GOEGame/ItemInfo.cs:SetMagicTreasureBaseAttrShows()`, for each of the nine
+`ConfMagicTreasure.baseAttrId` positions the client calculates:
+
+`BaseAttrList[i] + LvlAttrList[i] * CurLevel + BloodRefineList[i]`.
+
+Attribute IDs 131 and 141 populate the paired min/max display fields; other
+attribute IDs populate equal min/max display values. This proves the server's
+additive projection structure and the meaning of the three DMagicWeaponInfo
+vectors. It does not prove how the per-instance `LvlAttrList` values are
+selected from `attrAddmin`/`attrAddmax`; the server's minimum-bound default
+remains provisional until an item-creation/roll path is recovered.
+
+**The original client has a real other-player detail protocol.** The previous
+statement that no inspect request/response schema had been found is corrected:
+- `CSQueryHumanDetail` is message 30370; its field 1 is `humanId`.
+- `SCQueryHumanDetail` is message 30371.
+- `SCQueryHumanDetail.equipInfo` is `DRoleEquipInfo`; its field 1 is a repeated
+  `DItem` list (`ItemsList`).
+- `DItem` field 19 is `DMagicWeaponInfo`, whose fields 6, 7, and 8 are
+  `BaseAttrList`, `LvlAttrList`, and `BloodRefineList`.
+- The client `InventoryTagMod` sends 30370 when opening another role's detail
+  and consumes 30371. Thus the correct implementation target for peer item
+  numerical detail is the existing 30370/30371 route, not a fabricated message
+  and not `DHumanModel`/scene appearance messages.
+
+This establishes the client wire schema, but not the current server handler or
+its authorization/ownership lookup. The server still needs to build the
+requester's authorized view of the target's equipped `DItem` records, including
+the actual DMagicWeaponInfo vectors, without leaking the target's bag items or
+private inventory. The role's `SCQueryHumanDetail.attrs` is a separate
+role-attribute list and should agree with the same authoritative stat pipeline.
+
+**Blood-refine client behavior is now better bounded.** In
+`UI_MagicTreasureBloodRefine.OnClickBtnBloodRefineBtn()`, the client:
+- requires a selected material, enough jade/material, and enough configured
+  currency;
+- resolves the selected material's `attrId` list and rejects the operation if
+  any corresponding persisted `BloodRefineList` value is already at or above
+  `ConfMagicTreasure.bloodRefAttrRateMax`;
+- sends only `CSBloodRefine` 39205 fields 1 itemId, 2 bagType, 3 costItemSn.
+It does not send a client-computed success roll or proposed attribute result.
+
+The response `SCBloodRefine` 39206 contains field 1 the complete updated
+`DItem` and field 2 `ErrorCode`. Client `ItemMod.OnSCBloodRefine` compares
+the returned `BloodRefineList` with the prior list, displays each positive
+per-attribute delta, displays a failure message if there is no positive delta,
+then replaces the local item with the returned DItem. This confirms the
+authoritative server must return the complete persisted result. The decompiled
+client does not contain the server's success-roll/count-band algorithm; the
+config's `successRate`, `bloodRefCount`, `bloodRefCountAddRate`,
+`attrRateAddMin`, and `attrRateAddMax` are parsed for UI/module use, but the
+client does not execute a blood-refine roll in the inspected code. Keep the
+server fail-closed until the server-side roll semantics are recovered or
+validated from authoritative server behavior.
