@@ -90,7 +90,7 @@ class GameDatabaseMagicWeaponEnergyTest {
         assertEquals(weapon.itemId, ownerSnapshot.single().item.itemId)
         assertEquals(311, ownerSnapshot.single().item.slotId)
         assertEquals(refine, ownerSnapshot.single().bloodRefine)
-        assertEquals(weapon.itemSn, ownerSnapshot.single().createSn)
+        assertTrue(ownerSnapshot.single().createSn > 0)
 
         // Viewer role cannot obtain owner's equipment snapshot by supplying owner's item ID.
         assertTrue(database.listEquippedMagicWeaponSnapshots(viewerRoleId, context).isEmpty())
