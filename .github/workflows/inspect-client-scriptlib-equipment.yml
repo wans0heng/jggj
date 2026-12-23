@@ -53,6 +53,16 @@ jobs:
           if not found: raise SystemExit("No managed PE TextAsset found in script_lib.bundle")
           print("SCRIPT_LIB_ASSEMBLIES:",found)
           PY
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir work --clobber
+          python3 - <<'PY'
+          import sqlite3
+          p="work/textasset-318294304277049147-1.bin.sqlite"
+          db=sqlite3.connect("file:"+p+"?mode=ro",uri=True)
+          for table in ("conf_Item","conf_Equipment"):
+              cur=db.execute('SELECT * FROM "'+table+'" WHERE sn=?',(70013111,))
+              row=cur.fetchone()
+              print("ORIGINAL_CONFIG_ROW",table,"columns="+repr([x[0] for x in cur.description]),"row="+repr(row))
+          PY
       - name: Enumerate equipment callbacks and their gating helpers
         run: |
           set -euo pipefail
@@ -150,7 +160,7 @@ jobs:
               report.append(f"0x{0x02000000|i:08X} TypeDef::{td.TypeNamespace}.{td.TypeName}")
           report.append("RESOLVED_TYPE_REFERENCES_END")
           report.append("METHOD_OWNER_REFERENCES_BEGIN")
-          wanted_methods={0x06006975,0x060069C0,0x060069C1,0x060069C2,0x060069C3,0x0600354C,0x06006A36,0x06006A37,0x060068E4,0x06006A53,0x0600698B,0x06003502,0x06003509,0x06003503,0x06006912,0x0600E314,0x0600E327,0x0600E30E,0x0600E311,0x0600E317,0x0600E31D}
+          wanted_methods={0x06006975,0x060069A7,0x060069C0,0x060069C1,0x060069C2,0x060069C3,0x0600354C,0x06006A36,0x06006A37,0x060068E4,0x06006A53,0x0600698B,0x06003502,0x06003509,0x06003503,0x06006912,0x0600E220,0x0600E314,0x0600E327,0x0600E30E,0x0600E311,0x0600E317,0x0600E31D}
           method_tokens_by_rva={int(md.Rva):0x06000000|i for i,md in enumerate(pe.net.mdtables.MethodDef,start=1) if int(md.Rva)}
           extra=[]
           for td in pe.net.mdtables.TypeDef:
