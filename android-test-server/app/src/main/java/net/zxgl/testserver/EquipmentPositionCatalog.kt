@@ -9,7 +9,7 @@ internal object EquipmentPositionCatalog {
 
     private fun load(context: Context): Map<Int, Int> {
         // Prefer the user's matching client resource when present; otherwise use the
-        // exact original TSV extracted from original-equipment-resources.zip at build time.
+        // standalone client slot TSV packaged directly in app assets.
         val file = ResourceCatalog.findFile(context, "all_conf/conf_EquipmentPos.tsv")
         if (file != null) {
             val key = "${file.canonicalPath}:${file.length()}:${file.lastModified()}"
