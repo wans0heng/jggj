@@ -159,6 +159,9 @@ jobs:
                   md=idx.row
                   if not int(md.Rva): continue
                   try:
+                      raw_body=pe.get_data(int(md.Rva),4096)
+                      if struct.pack("<I",0x040047B1) not in raw_body and struct.pack("<I",0x04002BDD) not in raw_body:
+                          continue
                       body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
                       lines=[str(ins) for ins in body.instructions]
                       hits=[(n,line) for n,line in enumerate(lines) if
@@ -180,6 +183,9 @@ jobs:
                   md=idx.row
                   if not int(md.Rva): continue
                   try:
+                      raw_body=pe.get_data(int(md.Rva),4096)
+                      if struct.pack("<I",0x04004792) not in raw_body:
+                          continue
                       body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
                       lines=[str(ins) for ins in body.instructions]
                       hits=[(n,line) for n,line in enumerate(lines) if "0x04004792" in line]
