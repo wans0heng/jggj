@@ -123,13 +123,33 @@ jobs:
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
           # Resolve metadata tokens used by the equipment and magic-treasure paths.
-          wanted_fields={0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D,0x04002710,0x04004794,0x04004795,0x04004796}
+          wanted_fields={0x040047B1,0x04002BDD,0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D,0x04002710,0x04004794,0x04004795,0x04004796}
           report.append("RESOLVED_FIELD_REFERENCES_BEGIN")
           for i,field in enumerate(pe.net.mdtables.Field, start=1):
               token=0x04000000 | i
               if token in wanted_fields:
                   report.append(f"0x{token:08X} Field::{field.Name}")
           report.append("RESOLVED_FIELD_REFERENCES_END")
+          # Trace where ItemInfo.ItemConfig (0x040047B1) is assigned and
+          # where the conf_Item.type field (0x04002BDD) is consumed.
+          report.append("ITEMINFO_CONFIG_FLOW_BEGIN")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if full != "GOEGame.ItemInfo": continue
+              for idx in td.MethodList:
+                  md=idx.row
+                  if not int(md.Rva): continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      lines=[str(ins) for ins in body.instructions]
+                      if str(md.Name) in {".ctor", ".cctor"} or any(
+                          "0x040047B1" in line or "0x04002BDD" in line for line in lines
+                      ):
+                          report.append(f"ITEMINFO_FLOW_METHOD {md.Name} RVA=0x{int(md.Rva):X}")
+                          report.extend("  "+line for line in lines)
+                  except Exception as e:
+                      report.append(f"ITEMINFO_FLOW_ERROR {md.Name} {type(e).__name__}:{e}")
+          report.append("ITEMINFO_CONFIG_FLOW_END")
           wanted_members={0x0A002CA8,0x0A003242,0x0A003243,0x0A003244,
                           0x0A0001F9,0x0A00022A,0x0A00022B,0x0A0001D5}
           report.append("RESOLVED_MEMBER_REFERENCES_BEGIN")
