@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EquipmentPutOnRequestTest {
+    @Test fun acceptsBothMagicWeaponSlotIdAndEquipType() {
+        assertTrue(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(null))
+        assertTrue(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(31))
+        assertTrue(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(311))
+        assertFalse(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(11))
+        assertFalse(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(321))
+    }
+
     @Test fun keepsItemIdsPairedWithTheirOriginalRequestedSlots() {
         val parsed = EquipmentPutOnRequest.parse(
             itemIds = listOf(101L, 202L),
