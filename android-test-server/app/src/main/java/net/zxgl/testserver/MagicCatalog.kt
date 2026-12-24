@@ -1,9 +1,6 @@
 package net.zxgl.testserver
 
 import android.content.Context
-import android.util.Base64
-import java.io.ByteArrayInputStream
-import java.util.zip.GZIPInputStream
 
 internal data class MagicDefinition(
     val sn: Int,
@@ -15,47 +12,55 @@ internal data class MagicDefinition(
     val skillType: Int
 )
 
-/** Full magic.tsv source catalog. Parsing is strict so a truncated or mismatched asset fails closed. */
+/**
+ * Authoritative skill-wrapper catalog read directly from the original client's
+ * conf_MagicWrapper SQLite table. No generated TSV or guessed defaults are used.
+ */
 internal object MagicCatalog {
-    private const val EXPECTED_ROWS = 1815
+    private const val SOURCE_TABLE = "conf_MagicWrapper"
+    private const val EXPECTED_ROWS = 2554
+
     @Volatile private var loaded = false
     private val bySn = mutableMapOf<Int, MagicDefinition>()
 
     @Synchronized private fun load(context: Context) {
         if (loaded) return
-        val encoded = context.applicationContext.assets.open("data/magic.tsv.gz.b64")
-            .bufferedReader(Charsets.US_ASCII).use { it.readText().trim() }
-        val compressed = Base64.decode(encoded, Base64.DEFAULT)
-        val text = GZIPInputStream(ByteArrayInputStream(compressed))
-            .bufferedReader(Charsets.UTF_8).use { it.readText() }
         val parsed = mutableMapOf<Int, MagicDefinition>()
-        text.lineSequence().drop(1).filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
-            val f = line.split('\t')
-            require(f.size >= 8) { "magic.tsv malformed row" }
-            val sn = f[0].toInt()
-            val definition = MagicDefinition(
-                sn = sn,
-                skillId = f[1].toInt(),
-                level = f[2].toInt(),
-                maxLevel = f[3].toInt(),
-                requireLevel = f[4].toInt(),
-                initUnlock = f[6] == "1",
-                skillType = f[7].toInt()
-            )
-            // max_level is retained as source metadata, but is not consumed by the
-            // login/slot snapshot path. Avoid using an unverified max_level/level
-            // relationship as a fatal login invariant; report all parsed values if
-            // one of the fields actually used by the client is invalid.
-            require(sn > 0 && definition.skillId > 0 && definition.level > 0 &&
-                definition.requireLevel >= 0) {
-                "magic.tsv invalid definition sn=$sn skillId=${definition.skillId} " +
-                    "level=${definition.level} maxLevel=${definition.maxLevel} " +
-                    "requireLevel=${definition.requireLevel}"
+        OriginalClientConfigCatalog.query(
+            context,
+            SOURCE_TABLE,
+            arrayOf("sn", "skillId", "level", "maxLevel", "requireLevel", "isInitUnlock", "skillType")
+        ).use { cursor ->
+            val snColumn = cursor.getColumnIndexOrThrow("sn")
+            val skillIdColumn = cursor.getColumnIndexOrThrow("skillId")
+            val levelColumn = cursor.getColumnIndexOrThrow("level")
+            val maxLevelColumn = cursor.getColumnIndexOrThrow("maxLevel")
+            val requireLevelColumn = cursor.getColumnIndexOrThrow("requireLevel")
+            val initUnlockColumn = cursor.getColumnIndexOrThrow("isInitUnlock")
+            val skillTypeColumn = cursor.getColumnIndexOrThrow("skillType")
+            while (cursor.moveToNext()) {
+                val sn = cursor.getInt(snColumn)
+                val definition = MagicDefinition(
+                    sn = sn,
+                    skillId = cursor.getInt(skillIdColumn),
+                    level = cursor.getInt(levelColumn),
+                    maxLevel = cursor.getInt(maxLevelColumn),
+                    requireLevel = cursor.getInt(requireLevelColumn),
+                    initUnlock = cursor.getInt(initUnlockColumn) != 0,
+                    skillType = cursor.getInt(skillTypeColumn)
+                )
+                require(sn > 0 && definition.skillId > 0 && definition.level > 0 &&
+                    definition.requireLevel >= 0) {
+                    "Original $SOURCE_TABLE invalid row: sn=$sn skillId=${definition.skillId} " +
+                        "level=${definition.level} requireLevel=${definition.requireLevel}"
+                }
+                require(parsed.put(sn, definition) == null) {
+                    "Original $SOURCE_TABLE contains duplicate wrapper SN=$sn"
+                }
             }
-            require(parsed.put(sn, definition) == null) { "magic.tsv duplicate sn=$sn" }
         }
         require(parsed.size == EXPECTED_ROWS) {
-            "magic.tsv row count mismatch: expected=$EXPECTED_ROWS actual=${parsed.size}"
+            "Original $SOURCE_TABLE row count mismatch: expected=$EXPECTED_ROWS actual=${parsed.size}"
         }
         bySn.putAll(parsed)
         loaded = true
@@ -69,5 +74,10 @@ internal object MagicCatalog {
     fun size(context: Context): Int {
         load(context)
         return bySn.size
+    }
+
+    fun initiallyUnlocked(context: Context): List<MagicDefinition> {
+        load(context)
+        return bySn.values.filter { it.initUnlock }.sortedBy { it.sn }
     }
 }
