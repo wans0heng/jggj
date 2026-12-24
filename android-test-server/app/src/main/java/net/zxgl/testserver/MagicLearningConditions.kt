@@ -23,8 +23,7 @@ internal object MagicLearningConditions {
         transJobNum: Int,
         learned: Collection<MagicDefinition>,
         definitionsBySn: Map<Int, MagicDefinition>,
-        additionLevelsBySkillId: Map<Int, Int>,
-        basePointsBySkillType: Map<Int, Int>
+        additionLevelsBySkillId: Map<Int, Int>
     ): Result {
         if (requestedLevel <= 0 || target.level <= 0) return Result.TARGET_LEVEL_UNAVAILABLE
         // HeroMod.IsLevelCond: target.requireLevel <= HeroMod.Level.
