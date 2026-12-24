@@ -42,6 +42,43 @@ class MagicProtocolCodecTest {
     }
 
     @Test
+    fun wrapperLearnCarriesOneDmagicSlotInFieldOne() {
+        val magic = ProtoWireRuntime.Writer().apply {
+            int32(1, 88001)
+            int32(2, 2)
+            bool(3, true)
+            int32(4, 880102)
+            bool(5, false)
+        }.toByteArray()
+        val slot = ProtoWireRuntime.Writer().apply {
+            int32(1, 0)
+            bytes(2, magic)
+        }.toByteArray()
+        val response = encodeScMagicWrapperLearn(slot, emptyList(), emptyMap())
+        val fields = ProtoWireRuntime.decode(response)
+        val decodedSlot = ProtoWireRuntime.bytes(fields, 1)
+        assertNotNull(decodedSlot)
+        val slotFields = ProtoWireRuntime.decode(decodedSlot!!)
+        assertEquals(0L, ProtoWireRuntime.varint(slotFields, 1))
+        val decodedMagic = ProtoWireRuntime.bytes(slotFields, 2)
+        assertNotNull(decodedMagic)
+        val magicFields = ProtoWireRuntime.decode(decodedMagic!!)
+        assertEquals(88001L, ProtoWireRuntime.varint(magicFields, 1))
+        assertEquals(2L, ProtoWireRuntime.varint(magicFields, 2))
+        assertEquals(880102L, ProtoWireRuntime.varint(magicFields, 4))
+    }
+
+    @Test
+    fun wrapperLearnRequestReadsSkillIdAndNextLevel() {
+        val request = ProtoWireRuntime.Writer().apply {
+            int32(1, 88001)
+            int32(2, 2)
+        }.toByteArray()
+        assertEquals(MagicWrapperLearnRequest(88001, 2), decodeMagicWrapperLearnRequest(request))
+        assertEquals(null, decodeMagicWrapperLearnRequest(byteArrayOf()))
+    }
+
+    @Test
     fun wrapperLearnAdditionLevelsAreRepeatedMapEntries() {
         val slot = byteArrayOf(0x08, 0x01)
         val response = encodeScMagicWrapperLearn(slot, listOf(2, 5), mapOf(1001 to 2, 1002 to 3))
