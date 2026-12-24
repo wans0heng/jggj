@@ -176,6 +176,27 @@ jobs:
           dotnet --info
           dotnet tool install --global ilspycmd
           export PATH="$PATH:$HOME/.dotnet/tools"
+          if [ -f work/script-payload/script_lib_ILProject.bin ]; then
+            cp work/script-payload/script_lib_ILProject.bin work/ILProject.dll
+            echo '=== ILProject assembly identity ==='
+            file work/ILProject.dll || true
+            ilspycmd -l c work/ILProject.dll > out/ilproject-types.txt
+            grep -Ei 'GameCheckBox|UI_MagicTreasureSetting|UI_ProAttackSetting|UI_PickSetting|UI_SkillSetting|UIBridge|LazyLoadToggle|UI_SkillSettingItem|UI_GoodsSettingItem' out/ilproject-types.txt > out/ilproject-target-types.txt || true
+            mkdir -p out/ilproject-decompiled
+            while IFS= read -r type; do
+              name="${type#* }"
+              [ -z "$name" ] && continue
+              safe=$(printf "%s" "$name" | tr '.+' '__')
+              ilspycmd -t "$name" work/ILProject.dll > "out/ilproject-decompiled/$safe.cs" || true
+            done < out/ilproject-target-types.txt
+            grep -R -n -E 'AddChangeCallBack|LazyLoadToggle|OnClick|OnChange|AddClickCallBack|class GameCheckBox|class UI_MagicTreasureSetting|class UI_ProAttackSetting|class UI_PickSetting|class UI_SkillSetting' out/ilproject-decompiled > out/ilproject-bindings.txt || true
+            echo '=== ILProject target types ==='
+            cat out/ilproject-target-types.txt
+            echo '=== ILProject binding matches ==='
+            cat out/ilproject-bindings.txt
+          else
+            echo 'ILProject payload missing; cannot decompile hot-update logic.' | tee out/ilproject-decompile-status.txt
+          fi
           python - <<'PY'
           import zipfile,pathlib
           outer=zipfile.ZipFile("work/source.zip")
