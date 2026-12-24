@@ -355,6 +355,24 @@ jobs:
                           focused.extend("  "+line for line in ins)
                   except Exception as e:
                       focused.append(f"FOCUSED_CALLER_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
+          # Resolve metadata tokens appearing in the focused equip callbacks.
+          focused_text="\n".join(focused)
+          tokens={int(x,16) for x in re.findall(r"token\(0x([0-9A-Fa-f]{8})\)",focused_text)}
+          focused.append("FOCUSED_METADATA_RESOLUTION_BEGIN")
+          for table_name,table,prefix in (("Field",pe.net.mdtables.Field,0x04000000),("MemberRef",pe.net.mdtables.MemberRef,0x0A000000)):
+              for i,row in enumerate(table,start=1):
+                  token=prefix|i
+                  if token not in tokens: continue
+                  if table_name=="Field": focused.append(f"0x{token:08X} Field::{row.Name} signature={row.Signature}")
+                  else: focused.append(f"0x{token:08X} MemberRef::{row.Class}::{row.Name} signature={row.Signature}")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if full not in {"GOEGame.ItemMod","GOEGame.ItemInfo","GOEGame.Item.ItemTipButtonFrame","GOEGame.Item.EquipInfoTipUILogic","GOEGame.Message.DEquipSlotInfo"}: continue
+              focused.append(f"FOCUSED_TYPE_FIELDS {full}")
+              for idx in td.FieldList:
+                  field=idx.row
+                  focused.append(f"  {field.Name} signature={field.Signature}")
+          focused.append("FOCUSED_METADATA_RESOLUTION_END")
           report.extend(focused)
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
