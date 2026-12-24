@@ -158,4 +158,23 @@ internal object MagicMartialCatalog {
         load(context)
         return unlocks.values.toList()
     }
+
+    /**
+     * A martial unlock SN is not automatically a wrapper SN. This returns only
+     * exact-SN joins against the client's wrapper catalog, never guessed mappings.
+     */
+    fun directlyMappedWrappers(context: Context): List<Pair<MagicUnlockDefinition, MagicDefinition>> {
+        load(context)
+        return unlocks.values.mapNotNull { row ->
+            MagicCatalog.get(context, row.sn)?.let { row to it }
+        }
+    }
+
+    /** Exact-SN joins that also have an executable combat definition. */
+    fun directlyMappedCombatSkills(
+        context: Context
+    ): List<Triple<MagicUnlockDefinition, MagicDefinition, MagicCombatDefinition>> =
+        directlyMappedWrappers(context).mapNotNull { (unlock, wrapper) ->
+            MagicCombatCatalog.get(context, unlock.sn)?.let { Triple(unlock, wrapper, it) }
+        }
 }
