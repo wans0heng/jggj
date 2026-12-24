@@ -1121,31 +1121,45 @@ class GameTcpProtocolServer(
                         CS_QUERY_AUTO_BATTLE_SET -> {
                             val roleId = activeRoleId
                                 ?: throw IllegalStateException("查询自动战斗设置前尚未登录角色")
-                            // The client DTO is decoded, but its internal-setting-to-item-ID
-                            // association is not yet proven. Return an empty, successful snapshot
-                            // rather than attaching settings to the wrong treasure instance.
+                            val stored = database.loadAutoBattleSettings(roleId)
+                            val settings = stored?.let {
+                                runCatching { Proto.readRepeatedBytesField(it, 1) }.getOrNull()
+                            }.orEmpty()
+                            val useIndex = database.loadAutoBattleUseIndex(roleId)
                             send(output, SC_QUERY_AUTO_BATTLE_SET, Proto.message {
-                                int32(2, 0) // UseIndex
-                                int32(3, 0) // ErrorCode
+                                settings.forEach { bytes(1, it) }
+                                int32(2, useIndex)
+                                int32(3, 0)
                             })
                             ServerLog.add(context,
-                                "自动战斗设置查询：roleId=$roleId settings=0 useIndex=0 reason=item_association_unverified")
+                                "自动战斗设置查询成功：roleId=$roleId settings=${settings.size} useIndex=$useIndex")
                         }
                         CS_AUTO_BATTLE_SET -> {
                             val roleId = activeRoleId
                                 ?: throw IllegalStateException("保存自动战斗设置前尚未登录角色")
-                            // Do not persist an unbound SettingsList. In particular, ItemSetList
-                            // is a list of int64 values, not a verified treasure item identifier.
-                            send(output, SC_AUTO_BATTLE_SET, Proto.message { int32(1, 1) })
+                            val settings = runCatching { Proto.readRepeatedBytesField(payload, 1) }
+                                .getOrNull()
+                            val valid = settings != null && settings.size <= 32 &&
+                                settings.all { runCatching { MagicTreasureAfkSettingCodec.decode(it) }.isSuccess }
+                            val saved = valid && database.saveAutoBattleSettings(roleId, payload)
+                            send(output, SC_AUTO_BATTLE_SET, Proto.message {
+                                int32(1, if (saved) 0 else 1)
+                            })
                             ServerLog.add(context,
-                                "自动战斗设置保存拒绝且未写库：roleId=$roleId reason=item_association_unverified")
+                                "自动战斗设置保存${if (saved) "成功" else "拒绝"}：roleId=$roleId settingCount=${settings?.size ?: -1} reason=${if (saved) "ok" else "invalid_or_storage_failure"}")
                         }
                         CS_AUTO_BATTLE_USE_INDEX -> {
                             val roleId = activeRoleId
                                 ?: throw IllegalStateException("切换自动战斗方案前尚未登录角色")
-                            send(output, SC_AUTO_BATTLE_USE_INDEX, Proto.message { int32(1, 1) })
+                            val requestedIndex = Proto.readVarintField(payload, 1)
+                                ?.takeIf { it in 0L..255L }?.toInt()
+                            val saved = requestedIndex != null &&
+                                database.saveAutoBattleUseIndex(roleId, requestedIndex)
+                            send(output, SC_AUTO_BATTLE_USE_INDEX, Proto.message {
+                                int32(1, if (saved) 0 else 1)
+                            })
                             ServerLog.add(context,
-                                "自动战斗方案切换拒绝且未写库：roleId=$roleId reason=setting_mapping_unverified")
+                                "自动战斗方案切换${if (saved) "成功" else "拒绝"}：roleId=$roleId index=${requestedIndex ?: -1}")
                         }
                         HumanDetailProtocol.CS_QUERY_HUMAN_DETAIL -> {
                             val viewerRoleId = activeRoleId
