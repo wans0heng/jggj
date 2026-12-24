@@ -44,7 +44,7 @@ internal object ProfessionCatalog {
             arrayOf(professionSn.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) clientTransJobNum(null)
-            else clientTransJobNum(cursor.getInt(cursor.getColumnIndexOrThrow("transNum")) as Int?)
+            else clientTransJobNum(cursor.getInt(cursor.getColumnIndexOrThrow("transNum")))
         }
     }
 
