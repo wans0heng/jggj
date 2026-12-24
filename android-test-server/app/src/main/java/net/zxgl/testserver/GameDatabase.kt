@@ -4647,6 +4647,24 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                 roleId, 70013111, 1, 0, 1,
                 grantKey = "role-1-magic-treasure-main-70013111-v1"
             )
+            // Repair the role-1 main treasure if an older build left the grant ledger
+            // behind after deleting the actual item instance. Check both inventory and
+            // equipment so a legitimately equipped instance is never duplicated/replaced.
+            val hasMainTreasureInstance = readableDatabase.rawQuery(
+                "SELECT 1 FROM role_inventory WHERE role_id=? AND item_sn=70013111 " +
+                    "UNION ALL SELECT 1 FROM role_equipment WHERE role_id=? AND item_sn=70013111 LIMIT 1",
+                arrayOf(roleId.toString(), roleId.toString())
+            ).use { it.moveToFirst() }
+            val mainTreasureRepair = if (hasMainTreasureInstance) {
+                "present"
+            } else {
+                val restored = addInventoryItem(roleId, 70013111, 1, 0, 1)
+                if (restored != null) "restored:itemId=${restored.item.itemId}" else "restore_failed"
+            }
+            android.util.Log.i(
+                "ZXMagicTreasureAudit",
+                "roleId=1 mainTreasureConsistency=$mainTreasureRepair"
+            )
             // The magic-treasure system occupies three real equipment positions:
             // 31 = main treasure, 32 = first attachment, 33 = second attachment.
             // Use the universal level-1 items from the original equipment config.
