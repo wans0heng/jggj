@@ -30,7 +30,7 @@ class MagicLearningConditionsTest {
         assertEquals(
             MagicLearningConditions.Result.TRANSFER_JOB_TOO_LOW,
             MagicLearningConditions.evaluate(
-                target, 1, 30, 1, emptyList(), emptyMap(), emptyMap(), mapOf(1 to 0, 2 to 0)
+                target, 1, 30, 1, emptyList(), emptyMap(), emptyMap()
             )
         )
     }
@@ -69,14 +69,14 @@ class MagicLearningConditionsTest {
         assertEquals(
             MagicLearningConditions.Result.ALLOWED,
             MagicLearningConditions.evaluate(
-                target, 1, 50, 2, learned, emptyMap(), emptyMap(), mapOf(1 to 0, 2 to 0)
+                target, 1, 50, 2, learned, emptyMap(), emptyMap()
             )
         )
         val insufficient = target.copy(needLastJobLevelTotalPoint = 6)
         assertEquals(
             MagicLearningConditions.Result.STAGE_POINTS_INSUFFICIENT,
             MagicLearningConditions.evaluate(
-                insufficient, 1, 50, 2, learned, emptyMap(), emptyMap(), mapOf(1 to 0, 2 to 0)
+                insufficient, 1, 50, 2, learned, emptyMap(), emptyMap()
             )
         )
     }
