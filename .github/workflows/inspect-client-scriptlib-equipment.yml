@@ -458,6 +458,27 @@ jobs:
                       md=mi.row
                       if str(md.Name) in {"SaveMagicTreasureSettingData","get_MessageID","WriteTo","CalcSerializedSize"}:
                           report.append(f"  METHOD_SIG {md.Name} {sighex(md.Signature)}")
+          # Resolve TypeSpec generic arguments (Dictionary/List/DTO) and helper MethodDef tokens.
+          report.append("MAGIC_TREASURE_TYPESPEC_BEGIN")
+          for i,ts in enumerate(pe.net.mdtables.TypeSpec,start=1):
+              raw=sighex(ts.Signature)
+              if any(x in raw for x in ["be58","be4c","be60","be64","be68","be6c","be70","be74","be78","be7c"]):
+                  report.append(f" TYPESPEC rid={i} token=0x{0x1B000000|i:08X} SIGHEX={raw}")
+          report.append("MAGIC_TREASURE_TYPESPEC_END")
+          report.append("MAGIC_TREASURE_HELPER_METHODS_BEGIN")
+          wanted={0x06006DBF,0x06006DE3,0x06006DD4,0x06006DDB,0x0600F03E,0x0600F03F,0x0600F040,0x0600F043,0x0600F045,0x0600F04D}
+          for i,md in enumerate(pe.net.mdtables.MethodDef,start=1):
+              token=0x06000000|i
+              if token in wanted:
+                  owner="?"
+                  for td in pe.net.mdtables.TypeDef:
+                      try:
+                          if any(x.row is md for x in td.MethodList):
+                              owner=f"{td.TypeNamespace}.{td.TypeName}"
+                              break
+                      except Exception: pass
+                  report.append(f" HELPER token=0x{token:08X} owner={owner} name={md.Name} sig={sighex(md.Signature)}")
+          report.append("MAGIC_TREASURE_HELPER_METHODS_END")
           report.append("MAGIC_TREASURE_SIGNATURES_END")
           report.append("MAGIC_TREASURE_PROTOCOL_IL_END")
           report.append("MAGIC_TREASURE_METADATA_DEEP_END")
