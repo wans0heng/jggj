@@ -1,0 +1,113 @@
+name: Extract auto battle UI prefabs
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/extract-auto-battle-ui.yml"
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3
+          python -m pip install --disable-pip-version-check UnityPy
+      - name: Download original client archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work out/bundles out/prefabs
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python - <<'PY'
+          import zipfile,pathlib
+          z=zipfile.ZipFile("work/source.zip")
+          xs=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+          if not xs: raise SystemExit("APK missing from source archive")
+          for x in xs:
+              p=pathlib.Path("work")/pathlib.Path(x.filename).name
+              with z.open(x) as a,p.open("wb") as b:
+                  while True:
+                      d=a.read(8*1024*1024)
+                      if not d: break
+                      b.write(d)
+              print("APK",p,p.stat().st_size)
+          PY
+      - name: Inventory Unity bundle candidates and extract UI assets
+        run: |
+          set -e
+          python - <<'PY'
+          import zipfile,pathlib,re,json,hashlib
+          apk=next(pathlib.Path("work").glob("*.apk"))
+          terms=("ui_m","ui_n","ui_s","magic","treasure","attacksetting","picksetting","skillsetting","goodssetting","prefab")
+          rows=[]
+          with zipfile.ZipFile(apk) as z:
+              for i in z.infolist():
+                  if i.is_dir(): continue
+                  n=i.filename
+                  lo=n.lower()
+                  if any(t in lo for t in terms) or lo.endswith((".bundle",".ab")):
+                      rows.append({"path":n,"size":i.file_size})
+          pathlib.Path("out/apk-bundle-candidates.json").write_text(json.dumps(rows,indent=2))
+          print("candidate entries",len(rows))
+          for row in rows:
+              n=row["path"]; lo=n.lower()
+              if lo.endswith((".bundle",".ab")) or any(t in lo for t in terms):
+                  try:
+                      with zipfile.ZipFile(apk) as z, z.open(n) as src:
+                          safe=re.sub(r"[^A-Za-z0-9_.-]","_",pathlib.Path(n).name)[:160]
+                          dst=pathlib.Path("out/bundles")/(safe+"_"+hashlib.sha1(n.encode()).hexdigest()[:8])
+                          with dst.open("wb") as f:
+                              while True:
+                                  b=src.read(8*1024*1024)
+                                  if not b: break
+                                  f.write(b)
+                          row["extracted"]=str(dst)
+                  except Exception as e: row["extract_error"]=repr(e)
+          pathlib.Path("out/apk-bundle-candidates.json").write_text(json.dumps(rows,indent=2))
+          PY
+      - name: Parse extracted bundles for target prefab hierarchy
+        run: |
+          python - <<'PY'
+          import UnityPy,pathlib,json,collections,re,traceback
+          targets=("magic","treasure","attacksetting","picksetting","skillsetting","goodssetting","proattack")
+          report=[]
+          for p in pathlib.Path("out/bundles").iterdir():
+              try:
+                  env=UnityPy.load(str(p))
+                  counts=collections.Counter(o.type.name for o in env.objects)
+                  rows=[]
+                  for o in env.objects:
+                      try:
+                          d=o.read(); name=str(getattr(d,"m_Name","") or "")
+                          path=str(getattr(d,"m_PathName","") or "")
+                          text=(name+" "+path).lower()
+                          if o.type.name in ("GameObject","MonoBehaviour","Prefab","TextAsset") or any(t in text for t in targets):
+                              row={"type":o.type.name,"path_id":o.path_id,"name":name,"path":path}
+                              if o.type.name=="MonoBehaviour":
+                                  try:
+                                      tree=d.read_typetree()
+                                      row["fields"]=tree
+                                  except Exception as e: row["tree_error"]=str(e)[:300]
+                              rows.append(row)
+                      except Exception as e: rows.append({"type":o.type.name,"path_id":o.path_id,"error":str(e)[:200]})
+                  hit=any(any(t in (r.get("name","")+" "+r.get("path","")).lower() for t in targets) for r in rows)
+                  report.append({"bundle":p.name,"objects":len(env.objects),"counts":dict(counts),"target_hit":hit,"objects_detail":rows if hit else [r for r in rows if r.get("type")=="TextAsset"]})
+              except Exception as e:
+                  report.append({"bundle":p.name,"parse_error":str(e)[:500]})
+          pathlib.Path("out/prefab-component-report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False,default=str))
+          for x in report:
+              print(x["bundle"],"objects",x.get("objects"),"target",x.get("target_hit"),"error",x.get("parse_error",""))
+          PY
+      - name: Upload targeted UI extraction
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-battle-ui-prefab-extraction
+          path: out/**
+          compression-level: 1
+          retention-days: 7
