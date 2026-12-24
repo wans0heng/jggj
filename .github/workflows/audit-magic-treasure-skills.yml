@@ -1,0 +1,63 @@
+name: Audit Original Magic Treasure Skill Config
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/audit-magic-treasure-skills.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download original client SQLite release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          curl -fL --retry 3 --connect-timeout 20 --max-time 600 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o output/client.sqlite \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/920493362"
+          python3 -c 'import sys; assert open("output/client.sqlite","rb").read(16)==b"SQLite format 3"'
+      - name: Extract magic and skill tables and search 八卦掌
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sqlite3, json, csv, os, re
+          db=sqlite3.connect("file:output/client.sqlite?mode=ro",uri=True)
+          db.row_factory=sqlite3.Row
+          tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
+          selected=[t for t in tables if re.search(r"magic|skill|weapon|treasure|enchant|blood",t["name"],re.I)]
+          report=[]; hits=[]
+          needles=["八卦掌","10012","10001","10101","10201","10301","10401"]
+          for t in selected:
+              name=t["name"]
+              cols=[r["name"] for r in db.execute('PRAGMA table_info('+json.dumps(name)+')')]
+              rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
+              for row in rows:
+                  joined=" | ".join(str(v) for v in row if v is not None)
+                  if any(x in joined for x in needles): hits.append({"table":name,"row":joined[:3000]})
+              report.append({"table":name,"rows":len(rows),"columns":cols,"create_sql":t["sql"]})
+          db.close()
+          with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
+              json.dump({"selected_tables":report,"keyword_hits":hits},f,ensure_ascii=False,indent=2)
+          print("Selected tables:",len(report))
+          for x in report: print(x["table"],"rows=",x["rows"],"columns=",x["columns"])
+          print("Keyword hits:",len(hits))
+          for h in hits[:200]: print(h["table"],h["row"])
+          if not report: raise SystemExit("No magic/skill related tables found")
+          PY
+      - name: Upload focused audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-magic-treasure-skill-audit
+          path: output/magic-skill-audit.json
+          if-no-files-found: error
+          retention-days: 14
