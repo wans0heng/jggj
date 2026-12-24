@@ -323,8 +323,42 @@ jobs:
                   for ins in body.instructions: report.append("  "+str(ins))
                   report.append("IL_EXTRA_END")
               except Exception as e: report.append(f"IL_EXTRA_ERROR {full}::{name} {type(e).__name__}:{e}")
-          open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
-          print("\n".join(report[:3200]))
+          # Print the exact equip-slot resolver, request sender, and their managed callers
+          # separately; the full report can exceed the Actions log's useful excerpt.
+          focused_names={"GetEquipSlotPos","InitEquipWithPos","OnCSPutOnEquipment","OnWearEquip"}
+          focused=[]
+          for full,name,rva in extra:
+              if name not in focused_names or not rva: continue
+              try:
+                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                  focused.append(f"FOCUSED_IL_BEGIN {full}::{name} RVA=0x{rva:X}")
+                  focused.extend("  "+str(ins) for ins in body.instructions)
+                  focused.append("FOCUSED_IL_END")
+              except Exception as e:
+                  focused.append(f"FOCUSED_IL_ERROR {full}::{name} {type(e).__name__}:{e}")
+          target_tokens={name:method_tokens_by_rva.get(rva,0) for full,name,rva in extra if name in focused_names and rva}
+          focused.append(f"FOCUSED_TARGET_TOKENS {target_tokens}")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  md=idx.row
+                  if not int(md.Rva): continue
+                  try:
+                      raw_body=pe.get_data(int(md.Rva),4096)
+                      hits=[(name,tok) for name,tok in target_tokens.items() if tok and struct.pack("<I",tok) in raw_body]
+                      if not hits: continue
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      ins=[str(x) for x in body.instructions]
+                      actual=[(name,tok) for name,tok in hits if any(f"token(0x{tok:08X})" in line for line in ins)]
+                      if actual:
+                          focused.append(f"FOCUSED_CALLER {full}::{md.Name} calls={[name for name,_ in actual]} RVA=0x{int(md.Rva):X}")
+                          focused.extend("  "+line for line in ins)
+                  except Exception as e:
+                      focused.append(f"FOCUSED_CALLER_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
+          report.extend(focused)
+          open("output/scriptlib-equipment-methods.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:3200]))
+          print("\\n".join(focused))
           PY
       - name: Upload extracted assembly and method report
         if: always()
