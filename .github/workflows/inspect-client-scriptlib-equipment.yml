@@ -482,6 +482,32 @@ jobs:
           report.append("MAGIC_TREASURE_HELPER_METHODS_END")
           report.append("MAGIC_TREASURE_SIGNATURES_END")
           report.append("MAGIC_TREASURE_PROTOCOL_IL_END")
+          # Inventory generated auto-battle/settings DTOs, including nested list element types.
+          report.append("AUTO_BATTLE_DTO_INVENTORY_BEGIN")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              fields=list(td.FieldList)
+              methods=list(td.MethodList)
+              names=[str(x.row.Name) for x in methods]
+              field_names=[str(x.row.Name) for x in fields]
+              hay=(full+" "+" ".join(names)+" "+" ".join(field_names)).lower()
+              if not any(k in hay for k in ("autobattle","magic treasuresetting","magictreasure","settingslist","useskilltime","skillindex","useitemlist")):
+                  continue
+              report.append(f"AUTO_DTO_TYPE {full}")
+              for fi in fields:
+                  f=fi.row
+                  report.append(f"  FIELD {f.Name} SIGHEX={sighex(f.Signature)}")
+              for mi in methods:
+                  md=mi.row
+                  if str(md.Name).startswith(("get_","set_")) or str(md.Name) in {"WriteTo","MergeFrom","CalcSerializedSize","get_MessageID"}:
+                      report.append(f"  METHOD {md.Name} SIGHEX={sighex(md.Signature)} RVA=0x{int(md.Rva):X}")
+                      if str(md.Name) in {"WriteTo","MergeFrom","CalcSerializedSize"} and int(md.Rva):
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                              report.extend("    "+str(ins) for ins in body.instructions)
+                          except Exception as e:
+                              report.append(f"    IL_ERROR {type(e).__name__}:{e}")
+          report.append("AUTO_BATTLE_DTO_INVENTORY_END")
           report.append("MAGIC_TREASURE_METADATA_DEEP_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
