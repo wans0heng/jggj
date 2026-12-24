@@ -17,7 +17,8 @@ internal object MagicLearningConditions {
         PREREQUISITE_MISSING,
         STAGE_POINTS_INSUFFICIENT,
         TRANSFER_JOB_TOO_LOW,
-        INVALID_SKILL_TYPE
+        INVALID_SKILL_TYPE,
+        NO_AVAILABLE_POINTS
     }
 
     fun evaluate(
