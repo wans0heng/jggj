@@ -1538,7 +1538,6 @@ class GameTcpProtocolServer(
                 check(cursor.moveToFirst())
                 cursor.getLong(0)
             }
-            check(rowCount("conf_Equipment") == 7147L) { "Original conf_Equipment row count mismatch" }
             check(rowCount("conf_MagicTreasure") == 18L) { "Original conf_MagicTreasure row count mismatch" }
             val result = LinkedHashMap<Int, List<Pair<Int, Int>>>()
             db.rawQuery(
@@ -1559,6 +1558,7 @@ class GameTcpProtocolServer(
                     }
                 }
             }
+            check(result.size == 18) { "Original treasure equipment skill rows mismatch: expected=18 actual=${result.size}" }
             return result
         } finally {
             db.close()
