@@ -81,3 +81,37 @@ internal object MagicCatalog {
         return bySn.values.filter { it.initUnlock }.sortedBy { it.sn }
     }
 }
+
+
+internal data class InitialMagicSeedResult(
+    val insertedCount: Int,
+    val failedSns: List<Int>
+)
+
+/**
+ * Idempotently seeds only client-marked initial wrappers.
+ * Existing learned levels are never reset or overwritten.
+ */
+internal fun seedInitialMagicSkills(
+    database: GameDatabase,
+    roleId: Long,
+    definitions: List<MagicDefinition>
+): InitialMagicSeedResult {
+    if (roleId <= 0L) return InitialMagicSeedResult(0, definitions.map { it.sn })
+    var inserted = 0
+    val failed = mutableListOf<Int>()
+    definitions.asSequence()
+        .filter { it.initUnlock }
+        .distinctBy { it.sn }
+        .sortedBy { it.sn }
+        .forEach { definition ->
+            if (!database.hasMagicLevel(roleId, definition.sn)) {
+                if (database.setMagicLevel(roleId, definition.sn, definition.level)) {
+                    inserted++
+                } else {
+                    failed += definition.sn
+                }
+            }
+        }
+    return InitialMagicSeedResult(inserted, failed)
+}
