@@ -30,6 +30,8 @@ internal object MagicLearningConditions {
         additionLevelsBySkillId: Map<Int, Int>
     ): Result {
         if (requestedLevel <= 0 || target.level <= 0) return Result.TARGET_LEVEL_UNAVAILABLE
+        // This endpoint handles ordinary skill/book learning only; treasure, init, equip and union wrappers are separate systems.
+        if (target.skillType != 1 && target.skillType != 2) return Result.INVALID_SKILL_TYPE
         // HeroMod.IsLevelCond: target.requireLevel <= HeroMod.Level.
         if (target.requireLevel > roleLevel) return Result.ROLE_LEVEL_TOO_LOW
 
