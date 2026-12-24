@@ -57,6 +57,18 @@ class MagicLearningStateDatabaseTest {
         assertTrue(database.listMagicLevels(roleId).isEmpty())
     }
 
+    @Test fun explicitZeroLevelIsNeverCoercedIntoLearnedLevelOne() {
+        val roleId = createRole()
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_magic(role_id, magic_sn, level, updated_at) VALUES(?, 101, 0, 1)",
+            arrayOf(roleId)
+        )
+
+        assertTrue(database.hasMagicLevel(roleId, 101))
+        assertEquals(0, database.getMagicLevel(roleId, 101))
+        assertEquals(0, database.listMagicLevels(roleId)[101])
+    }
+
     @Test fun explicitLearnedSkillCanBeUpgradedAndRemainsLearned() {
         val roleId = createRole()
         assertTrue(database.setMagicLevel(roleId, 101, 1))
