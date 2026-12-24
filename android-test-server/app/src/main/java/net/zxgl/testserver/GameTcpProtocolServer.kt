@@ -7,6 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
@@ -1490,9 +1491,25 @@ class GameTcpProtocolServer(
     /** Load conf_Equipment.exSkill/exSkillLevel from the byte-for-byte original client SQLite. */
     private fun loadMagicTreasureSkillRows(): Map<Int, List<Pair<Int, Int>>> {
         val sqliteFile = context.cacheDir.resolve("original-client-config.sqlite")
-        context.assets.open("data/client_config.sqlite.gz").use { compressed ->
-            GZIPInputStream(compressed).use { input ->
-                FileOutputStream(sqliteFile, false).use { output -> input.copyTo(output) }
+        if (!sqliteFile.isFile || sqliteFile.length() < 1_000_000L) {
+            val temporary = context.cacheDir.resolve("original-client-config.sqlite.part")
+            val url = URL("https://github.com/wans0heng/jggj/releases/download/v1/textasset-318294304277049147-1.bin.sqlite")
+            val connection = url.openConnection().apply {
+                connectTimeout = 20_000
+                readTimeout = 120_000
+                useCaches = false
+            }
+            connection.getInputStream().use { input ->
+                FileOutputStream(temporary, false).use { output -> input.copyTo(output) }
+            }
+            val header = temporary.inputStream().use { input -> ByteArray(16).also { input.read(it) } }
+            if (!String(header, Charsets.US_ASCII).startsWith("SQLite format 3")) {
+                temporary.delete()
+                throw IllegalStateException("Downloaded original client config is not a SQLite database")
+            }
+            if (!temporary.renameTo(sqliteFile)) {
+                temporary.delete()
+                throw IllegalStateException("Cannot cache original client SQLite config")
             }
         }
         val db = SQLiteDatabase.openDatabase(sqliteFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
