@@ -66,7 +66,7 @@ internal object MagicCatalog {
                     initUnlock = cursor.getInt(initUnlockColumn) != 0,
                     skillType = cursor.getInt(skillTypeColumn)
                 )
-                require(sn > 0 && definition.skillId > 0 && definition.level > 0 &&
+                require(sn > 0 && definition.skillId > 0 && definition.level >= 0 &&
                     definition.requireLevel >= 0 && definition.requireSkill >= 0 &&
                     definition.needLastJobLevelTotalPoint >= 0 && definition.job >= 0 &&
                     definition.jobLevel >= 0) {
@@ -138,7 +138,7 @@ internal fun seedInitialMagicSkills(
     var inserted = 0
     val failed = mutableListOf<Int>()
     definitions.asSequence()
-        .filter { it.initUnlock }
+        .filter { it.initUnlock && it.level >= 1 && it.skillType in setOf(1, 2) }
         .distinctBy { it.sn }
         .sortedBy { it.sn }
         .forEach { definition ->
