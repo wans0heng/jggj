@@ -5947,7 +5947,7 @@ class GameTcpProtocolServer(
         if (sns.any { sn ->
                 !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
             }) return 1
-        if (sns.any { sn -> magicDef(sn)?.let { it.skillType in setOf(1, 2) && it.requireLevel <= roleLevel } != true }) return 1
+        if (sns.any { sn -> MagicCatalog.get(context, sn)?.let { it.skillType in setOf(1, 2) && it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
