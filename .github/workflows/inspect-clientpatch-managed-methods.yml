@@ -228,6 +228,48 @@ jobs:
           open("output/magicweapon-skill-callers.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:1000]))
           PY
+
+      - name: Trace magic treasure detail UI bindings
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE("work/ClientPatch.dll")
+          targets=("MagicTreasureTipUILogic","UI_MagicTreasureSetting","UI_GoodsSettingItem_Base","MagicTreasureSetting_Base","UI_GoodsSetting")
+          out=[]
+          wanted=set()
+          for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              parent=getattr(mr,"Class",None); prow=getattr(parent,"row",None)
+              if prow is None: continue
+              typ=(str(getattr(prow,"TypeNamespace",""))+"."+str(getattr(prow,"TypeName",""))).strip(".")
+              if any(x in typ for x in targets):
+                  tok=0x0a000000+i; wanted.add(tok)
+                  sig=bytes(mr.Signature.value).hex() if hasattr(mr.Signature,"value") else str(mr.Signature)
+                  out.append(f"UI_MEMBER {tok:#010x} {typ}::{mr.Name} SIG={sig}")
+          for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              if str(mr.Name) in ("get_MagicWeaponInfo","get_ExSkillList","get_IsMagicTreasure"):
+                  wanted.add(0x0a000000+i)
+          mdrows=pe.net.mdtables.MethodDef.rows
+          tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
+          out.append("=== CALLERS ===")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for ix in td.MethodList:
+                  md=ix.row
+                  if not md.Rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      il=bytes(body.code)
+                      hits=[t for t in wanted if t.to_bytes(4,"little") in il]
+                      if hits:
+                          out.append(f"CALLER {full}::{md.Name} token={tokens[id(md)]:#010x} refs="+",".join(hex(x) for x in hits))
+                          for ins in body.instructions: out.append("  "+str(ins))
+                  except Exception as e: out.append(f"ERROR {full}::{md.Name} {e}")
+          open("output/magic-treasure-ui-bindings.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1200]))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
