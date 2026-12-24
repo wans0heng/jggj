@@ -759,6 +759,10 @@ class GameTcpProtocolServer(
                 lastCastIsFire = isFire
                 if (duplicate) return
                 val magicConf = magicCombatConfigs[magicSn]
+                if (magicSn != 0 && magicConf == null) {
+                    ServerLog.add(context, "技能释放拒绝：原始客户端 conf_Magic 无对应配置 magic=$magicSn")
+                    return
+                }
                 if (magicConf != null) {
                     val cooldownUntil = castCooldowns[magicSn] ?: 0L
                     if (magicConf.cdTimeMs > 0L && now < cooldownUntil) {
