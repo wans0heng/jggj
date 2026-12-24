@@ -43,10 +43,10 @@ internal object MagicLearningConditions {
             val prerequisite = learned.firstOrNull { it.skillId == prerequisiteConfig.skillId }
                 ?: return Result.PREREQUISITE_MISSING
             val addition = additionLevelsBySkillId[prerequisiteConfig.skillId] ?: 0
-            // Client IL: prerequisite.Level - prerequisiteConfig.requireLevel
-            // - AdditionLevel + requestedTargetLevel >= target.requireLevel.
-            // The request's target level is part of the prerequisite calculation.
-            if (prerequisite.level - prerequisiteConfig.requireLevel - addition + requestedTargetLevel < target.requireLevel) {
+            // Client IL: prerequisite.Level - AdditionLevel + requestedTargetLevel
+            // >= prerequisiteConfig.requireLevel. The prerequisite config's
+            // requireLevel is the threshold; target.requireLevel is not used here.
+            if (prerequisite.level - addition + requestedTargetLevel < prerequisiteConfig.requireLevel) {
                 return Result.PREREQUISITE_MISSING
             }
         }
