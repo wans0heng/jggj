@@ -194,7 +194,7 @@ jobs:
             while IFS= read -r type; do
               name="${type#* }"
               [ -z "$name" ] && continue
-              safe=$(printf "%s" "$name" | tr '.+' '__')
+              safe=$(printf "%s" "$name" | sed 's/[^A-Za-z0-9_-]/_/g')
               ilspycmd -t "$name" work/ILProject.dll > "out/ilproject-decompiled/$safe.cs" || true
             done < out/ilproject-target-types.txt
             grep -R -n -E 'AddChangeCallBack|LazyLoadToggle|OnClick|OnChange|AddClickCallBack|class GameCheckBox|class UI_MagicTreasureSetting|class UI_ProAttackSetting|class UI_PickSetting|class UI_SkillSetting|class MagicTreasureMod|class DMagicInfo|class CSGetMagicInfo|class SCGetMagicInfo|class UI_MagicTreasure' out/ilproject-decompiled > out/ilproject-bindings.txt || true
@@ -254,7 +254,7 @@ jobs:
           while IFS= read -r type; do
             name="${type#* }"
             [ -z "$name" ] && continue
-            safe=$(printf "%s" "$name" | tr '.+' '__')
+            safe=$(printf "%s" "$name" | sed 's/[^A-Za-z0-9_-]/_/g')
             ilspycmd -t "$name" work/Assembly-CSharp.dll > "out/decompiled/$safe.cs" || true
           done < out/runtime-target-types.txt
           grep -R -n -E "class GameCheckBox|AddChangeCallBack|class UIBridge|class UI_ProAttackSetting|class UI_PickSetting" out/decompiled > out/runtime-bindings.txt || true
