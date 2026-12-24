@@ -8,6 +8,13 @@ import org.junit.Test
 
 class ProfessionCatalogTest {
     @Test
+    fun missingTransferJobConfigUsesClientDefaultStageZero() {
+        assertEquals(0, ProfessionCatalog.clientTransJobNum(null))
+        assertEquals(0, ProfessionCatalog.clientTransJobNum(0))
+        assertEquals(3, ProfessionCatalog.clientTransJobNum(3))
+    }
+
+    @Test
     fun decodesOriginalCharacterTransferJobArray() {
         val blob = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(3).putInt(1001).putInt(1102).putInt(1103).array()
