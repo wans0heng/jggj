@@ -66,6 +66,26 @@ jobs:
                   q='SELECT * FROM "'+name.replace('"','""')+'" WHERE CAST("'+col.replace('"','""')+'" AS TEXT) LIKE ? LIMIT 100'
                   for row in db.execute(q,("%八卦掌%",)).fetchall():
                       localized.append({"table":name,"column":col,"row":dict(row)})
+          # Resolve pool skill IDs through conf_MagicWrapper.nameId -> conf_Localize.str.
+          pool_rows=full.get("conf_MagicTreasureSkillPool",[])
+          skill_ids=set()
+          for pool in pool_rows:
+              raw=pool.get("skillID")
+              if isinstance(raw,str):
+                  try:
+                      blob=bytes.fromhex(raw)
+                      count=int.from_bytes(blob[:4],"little")
+                      skill_ids.update(int.from_bytes(blob[4+i*4:8+i*4],"little",signed=True) for i in range(count))
+                  except Exception: pass
+          wrappers=db.execute("SELECT * FROM conf_MagicWrapper").fetchall()
+          relevant=[dict(row) for row in wrappers if row["skillId"] in skill_ids]
+          name_ids={row["nameId"] for row in relevant if row["nameId"]}
+          localized_rows=[]
+          if name_ids:
+              marks=",".join("?" for _ in name_ids)
+              localized_rows=[dict(row) for row in db.execute("SELECT * FROM conf_Localize WHERE sn IN ("+marks+")",tuple(name_ids)).fetchall()]
+          full["pool_skill_wrappers"]=relevant
+          full["pool_skill_localizations"]=localized_rows
           db.close()
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
               json.dump({"selected_tables":report,"keyword_hits":hits,"full_tables":full,"localized_name_hits":localized},f,ensure_ascii=False,indent=2,default=lambda x: x.hex() if isinstance(x,bytes) else str(x))
