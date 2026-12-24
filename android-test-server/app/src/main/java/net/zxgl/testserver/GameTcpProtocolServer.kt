@@ -56,7 +56,7 @@ private val LEVEL_EXP_THRESHOLDS = longArrayOf(
 )
 private fun expForLevel(level: Int): Long = if (level in LEVEL_EXP_THRESHOLDS.indices && LEVEL_EXP_THRESHOLDS[level] > 0L) LEVEL_EXP_THRESHOLDS[level] else 1_000_000L
 
-private data class MagicCombatConfig(val sn: Int, val cdTimeMs: Long, val costMp: Float, val skillAttack: Float, val minDamage: Float)
+private typealias MagicCombatConfig = MagicCombatDefinition
 private data class DropOwnership(val teamId: Long, val pickFlag: Int, val assignedRoleId: Long, val eligibleRoleIds: List<Long>)
 
 private data class OnlinePeerState(
@@ -6312,26 +6312,11 @@ class GameTcpProtocolServer(
 
     private fun loadMagicCombatConfigs(): Map<Int, MagicCombatConfig> {
         return try {
-            val compressed = ByteArrayOutputStream()
-            for (part in 0..4) {
-                context.assets.open("magic_combat.tsv.gz.part$part").use { it.copyTo(compressed) }
+            MagicCombatCatalog.all(context).also { loaded ->
+                ServerLog.add(context, "已从原始客户端 SQLite conf_Magic 加载战斗参数：${loaded.size} 个技能")
             }
-            val loaded = GZIPInputStream(ByteArrayInputStream(compressed.toByteArray()))
-                .bufferedReader(Charsets.UTF_8).useLines { lines ->
-                    lines.filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { line ->
-                        val p = line.split('\t')
-                        if (p.size < 5) return@mapNotNull null
-                        val sn = p[0].toIntOrNull() ?: return@mapNotNull null
-                        MagicCombatConfig(
-                            sn, p[1].toLongOrNull() ?: 0L, p[2].toFloatOrNull() ?: 0f,
-                            p[3].toFloatOrNull() ?: 0f, p[4].toFloatOrNull() ?: 1f
-                        )
-                    }.toList()
-                }
-            ServerLog.add(context, "已加载 conf_Magic 战斗参数：${loaded.size} 个技能")
-            loaded.associateBy { it.sn }
         } catch (ex: Exception) {
-            ServerLog.add(context, "读取 magic_combat 数据失败，技能伤害回退基础值：${ex.message}")
+            ServerLog.add(context, "原始 conf_Magic 加载失败，拒绝使用无配置技能：${ex.message}")
             emptyMap()
         }
     }
