@@ -1461,6 +1461,22 @@ class GameTcpProtocolServer(
                                 boundRoleId = role.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
+                                // Grant only client-configured isInitUnlock wrappers, and only when absent.
+                                // This repairs legacy role snapshots without overwriting learned levels.
+                                val initialMagicSeeds = MagicCatalog.initiallyUnlocked(context)
+                                var seededMagicCount = 0
+                                initialMagicSeeds.forEach { definition ->
+                                    if (!database.hasMagicLevel(role.id, definition.sn)) {
+                                        if (database.setMagicLevel(role.id, definition.sn, definition.level)) {
+                                            seededMagicCount++
+                                        } else {
+                                            ServerLog.add(context, "初始武学写入失败：roleId=${role.id} magicSn=${definition.sn}")
+                                        }
+                                    }
+                                }
+                                if (seededMagicCount > 0) {
+                                    ServerLog.add(context, "按客户端初始解锁配置补齐武学：roleId=${role.id} count=$seededMagicCount sns=${initialMagicSeeds.map { it.sn }}")
+                                }
                                 database.ensureQuestState(role.id)
                                 val savedSceneSn = database.getSceneSn(role.id)
                                 val sceneDecision = RoleSceneRestorePolicy.resolve(
@@ -5809,9 +5825,13 @@ class GameTcpProtocolServer(
      * loc1 -> skill 12/wrapper 1201. Do not wrap slots in an extra DMagicInfo.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
-        val sns = magicEquipList(roleId)
+        // Never advertise a slot as learned merely because getMagicLevel() has a display default.
+        val sns = magicEquipList(roleId).filter { database.hasMagicLevel(roleId, it) }
         if (sns.isNotEmpty()) return magicSlotsBytes(roleId, sns, 1)
-        return magicSlotsBytes(roleId, listOf(101, 1201), 1)
+        val initiallyLearned = MagicCatalog.initiallyUnlocked(context)
+            .filter { database.hasMagicLevel(roleId, it.sn) }
+            .map { it.sn }
+        return magicSlotsBytes(roleId, initiallyLearned, 1)
     }
 
     /**
