@@ -1,45 +1,84 @@
 package net.zxgl.testserver
 
 import android.content.Context
-import android.util.Base64
-import java.io.ByteArrayInputStream
-import java.util.zip.GZIPInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 internal data class MagicCostRow(
     val sn: Int, val groupId: Int, val level: Int,
     val magicId: Int, val costKey: Int, val costValue: Long
 )
 
-/** Loads the source-exported magic_cost.tsv table (gzip + Base64 asset). */
+/** Reads level-up costs from the original client's conf_MagicUpgradeGroup.lvCost BLOB. */
 internal object MagicCostCatalog {
+    private const val SOURCE_TABLE = "conf_MagicUpgradeGroup"
+    private const val EXPECTED_CONFIG_ROWS = 440
+    private const val EXPECTED_COST_ROWS = 878
+
     @Volatile private var loaded = false
     private val byGroup = mutableMapOf<Int, List<MagicCostRow>>()
     private val keyToGroup = mutableMapOf<Int, Int>()
 
+    internal fun decodeLvCost(value: ByteArray, rowSn: Int): List<Pair<Int, Long>> {
+        require(value.size >= 4 && value.size % 4 == 0) {
+            "Original $SOURCE_TABLE.lvCost is truncated for SN=$rowSn"
+        }
+        val buffer = ByteBuffer.wrap(value).order(ByteOrder.LITTLE_ENDIAN)
+        val count = buffer.int
+        require(count >= 0 && count % 2 == 0 && value.size == 4 + count * 4) {
+            "Original $SOURCE_TABLE.lvCost has invalid int-array count=$count for SN=$rowSn"
+        }
+        val result = ArrayList<Pair<Int, Long>>(count / 2)
+        repeat(count / 2) {
+            val itemSn = buffer.int
+            val amount = buffer.int
+            require(itemSn > 0 && amount >= 0) {
+                "Original $SOURCE_TABLE.lvCost has invalid cost pair ($itemSn,$amount) for SN=$rowSn"
+            }
+            result += itemSn to amount.toLong()
+        }
+        return result
+    }
+
     @Synchronized private fun load(context: Context) {
         if (loaded) return
-        val encoded = context.applicationContext.assets.open("data/magic_cost.tsv.gz.b64")
-            .bufferedReader(Charsets.US_ASCII).use { it.readText().trim() }
-        val decoded = Base64.decode(encoded, Base64.DEFAULT)
-        val text = GZIPInputStream(ByteArrayInputStream(decoded)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val rows = mutableListOf<MagicCostRow>()
-        text.lineSequence().drop(1).filter { it.isNotBlank() }.forEach { line ->
-            val f = line.split('\t')
-            if (f.size >= 7) {
-                val sn = f[0].toIntOrNull() ?: return@forEach
-                val group = f[1].toIntOrNull() ?: return@forEach
-                val level = f[2].toIntOrNull() ?: return@forEach
-                val magicId = f[3].toIntOrNull() ?: return@forEach
-                val key = f[5].toIntOrNull() ?: return@forEach
-                val value = f[6].toLongOrNull() ?: return@forEach
-                if (sn <= 0 || group <= 0 || level <= 0 || key <= 0 || value < 0L) return@forEach
-                rows += MagicCostRow(sn, group, level, magicId, key, value)
+        var configCount = 0
+        OriginalClientConfigCatalog.query(
+            context, SOURCE_TABLE, arrayOf("sn", "level", "group", "magicId", "lvCost")
+        ).use { cursor ->
+            val snIndex = cursor.getColumnIndexOrThrow("sn")
+            val levelIndex = cursor.getColumnIndexOrThrow("level")
+            val groupIndex = cursor.getColumnIndexOrThrow("group")
+            val magicIndex = cursor.getColumnIndexOrThrow("magicId")
+            val costIndex = cursor.getColumnIndexOrThrow("lvCost")
+            while (cursor.moveToNext()) {
+                configCount++
+                val sn = cursor.getInt(snIndex)
+                val level = cursor.getInt(levelIndex)
+                val group = cursor.getInt(groupIndex)
+                val magicId = cursor.getInt(magicIndex)
+                require(sn > 0 && level > 0 && group > 0 && magicId > 0) {
+                    "Invalid original $SOURCE_TABLE identity at row SN=$sn"
+                }
+                require(!cursor.isNull(costIndex)) {
+                    "Original $SOURCE_TABLE.lvCost is NULL for SN=$sn"
+                }
+                val blob = cursor.getBlob(costIndex)
+                decodeLvCost(blob, sn).forEach { (costKey, amount) ->
+                    rows += MagicCostRow(sn, group, level, magicId, costKey, amount)
+                }
                 keyToGroup[sn] = group
                 keyToGroup[group] = group
                 keyToGroup[magicId] = group
             }
         }
-        require(rows.size == 878) { "magic_cost.tsv row count mismatch: ${rows.size}" }
+        require(configCount == EXPECTED_CONFIG_ROWS) {
+            "Original $SOURCE_TABLE row count mismatch: expected=$EXPECTED_CONFIG_ROWS actual=$configCount"
+        }
+        require(rows.size == EXPECTED_COST_ROWS) {
+            "Original $SOURCE_TABLE decoded cost-row count mismatch: expected=$EXPECTED_COST_ROWS actual=${rows.size}"
+        }
         rows.groupBy { it.groupId }.forEach { (group, values) -> byGroup[group] = values }
         loaded = true
     }
@@ -54,18 +93,9 @@ internal object MagicCostCatalog {
         return byGroup[group].orEmpty()
     }
 
-    /**
-     * Mirrors ZxGame/Magic.cs::HandleMagicLevelup exactly:
-     * configured positive rows are charged by currency key; explicit zero-cost
-     * rows are free; only a completely absent level falls back to 100 * level copper.
-     */
-    fun costsForLevel(rows: List<MagicCostRow>, level: Int): Map<Int, Long> {
-        val levelRows = rows.filter { it.level == level }
-        if (levelRows.isEmpty()) {
-            return if (rows.none { it.level == level }) mapOf(1103 to 100L * level) else emptyMap()
-        }
-        return levelRows.filter { it.costValue > 0L }
+    /** Only explicit source rows define a cost; no guessed copper fallback is applied. */
+    fun costsForLevel(rows: List<MagicCostRow>, level: Int): Map<Int, Long> =
+        rows.asSequence().filter { it.level == level && it.costValue > 0L }
             .groupBy { it.costKey }
             .mapValues { (_, entries) -> entries.sumOf { it.costValue } }
-    }
 }
