@@ -4572,14 +4572,22 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             }
         }
         val equipped = db.rawQuery(
-            "SELECT item_id, item_sn, slot_id, item_sn, quality, refine_level FROM role_equipment WHERE role_id=? AND item_sn=70013111 ORDER BY slot_id",
+            "SELECT item_id, item_sn, slot_id, quality, refine_level FROM role_equipment WHERE role_id=? AND item_sn=70013111 ORDER BY slot_id",
             arrayOf(roleId.toString())
         ).use { c ->
             buildList {
                 while (c.moveToNext()) add(
-                    "id=${c.getLong(0)},sn=${c.getInt(1)},slot=${c.getInt(2)},quality=${c.getInt(4)},refine=${c.getInt(5)}"
+                    "id=${c.getLong(0)},sn=${c.getInt(1)},slot=${c.getInt(2)},quality=${c.getInt(3)},refine=${c.getInt(4)}"
                 )
             }
+        }
+        val equipmentItemStates = db.rawQuery(
+            "SELECT s.item_id, s.refine_level FROM role_equipment_item_state s " +
+                "INNER JOIN role_equipment e ON e.role_id=s.role_id AND e.item_id=s.item_id " +
+                "WHERE s.role_id=? AND e.item_sn=70013111 ORDER BY s.item_id",
+            arrayOf(roleId.toString())
+        ).use { c ->
+            buildList { while (c.moveToNext()) add("id=${c.getLong(0)},refine=${c.getInt(1)}") }
         }
         val grantExists = db.rawQuery(
             "SELECT 1 FROM inventory_grants WHERE role_id=? AND grant_key='role-1-magic-treasure-main-70013111-v1' LIMIT 1",
@@ -4606,8 +4614,8 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         android.util.Log.i(
             "ZXMagicTreasureAudit",
             "roleId=1 itemSn=70013111 grantLedger=$grantExists inventory=${inventory.joinToString(";")} " +
-                "equipment=${equipped.joinToString(";")} energyItemKeys=${energyItems.joinToString(",")} " +
-                "bloodRefineItemKeys=${bloodItems.joinToString(",")}"
+                "equipment=${equipped.joinToString(";")} equipmentItemStates=${equipmentItemStates.joinToString(";")} " +
+                "energyItemKeys=${energyItems.joinToString(",")} bloodRefineItemKeys=${bloodItems.joinToString(",")}"
         )
     }
 
