@@ -40,7 +40,8 @@ jobs:
           for t in selected:
               name=t["name"]
               rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
-              report.append({"table":name,"rows":len(rows),"columns":[r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")']})
+              cols = [r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")')]
+          report.append({"table":name,"rows":len(rows),"columns":cols})
               if name in ("conf_MagicTreasureSkillPool","conf_MagicUpgradeGroup","conf_Magic"):
                   full[name]=[dict(row) for row in rows]
               for row in rows:
