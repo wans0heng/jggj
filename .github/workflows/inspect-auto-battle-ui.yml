@@ -85,6 +85,14 @@ jobs:
                   if row.get("type")=="TextAsset": print("TEXT",row.get("name"),row.get("payload_size"),row.get("hits"),row.get("export"))
           (out/"inventory.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
           PY
+          # UnityPy exports TextAsset payloads under out/script-library; copy the ILProject payload
+          # into the path consumed by the decompilation step below.
+          if [ -s out/script-library/script_lib_ILProject.bin ]; then
+            cp out/script-library/script_lib_ILProject.bin work/script-payload/script_lib_ILProject.bin
+            echo "STAGED ILProject payload $(stat -c%s work/script-payload/script_lib_ILProject.bin) bytes"
+          else
+            echo "ILProject TextAsset export missing from out/script-library"
+          fi
       - name: Inspect target controls, graphics and ancestor raycast blockers
         run: |
           python - <<'PY'
