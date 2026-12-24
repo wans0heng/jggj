@@ -4130,6 +4130,43 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /**
+     * Read one AFK setting blob scoped to an owned magic-treasure instance.
+     * The caller must still validate the enclosing network message and item association.
+     */
+    fun magicTreasureAfkSetting(roleId: Long, itemId: Long): ByteArray? {
+        if (roleId <= 0L || itemId <= 0L) return null
+        val owned = readableDatabase.rawQuery(
+            """SELECT item_sn FROM role_inventory WHERE role_id=? AND item_id=?
+               UNION ALL
+               SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? LIMIT 1""",
+            arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
+        ).use { cursor -> cursor.moveToFirst() && isClientMagicTreasure(cursor.getInt(0)) }
+        if (!owned) return null
+        val encoded = loadRoleData(roleId, "magic_treasure_afk_$itemId") ?: return null
+        return runCatching {
+            android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
+        }.getOrNull()
+    }
+
+    /**
+     * Persist AFK settings only for an item currently owned by this role.
+     * Invalid protobuf is rejected before role_data is touched.
+     */
+    fun saveMagicTreasureAfkSetting(roleId: Long, itemId: Long, payload: ByteArray): Boolean {
+        if (roleId <= 0L || itemId <= 0L || payload.isEmpty() || payload.size > 64_000) return false
+        if (runCatching { MagicTreasureAfkSettingCodec.decode(payload) }.isFailure) return false
+        val owned = readableDatabase.rawQuery(
+            """SELECT item_sn FROM role_inventory WHERE role_id=? AND item_id=?
+               UNION ALL
+               SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? LIMIT 1""",
+            arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
+        ).use { cursor -> cursor.moveToFirst() && isClientMagicTreasure(cursor.getInt(0)) }
+        if (!owned) return false
+        val encoded = android.util.Base64.encodeToString(payload, android.util.Base64.NO_WRAP)
+        return saveRoleData(roleId, "magic_treasure_afk_$itemId", encoded)
+    }
+
     /** Read the persisted energy state for a magic weapon item instance. */
     fun magicWeaponEnergyState(roleId: Long, itemId: Long): MagicWeaponEnergyState {
         val raw = readableDatabase.rawQuery(
