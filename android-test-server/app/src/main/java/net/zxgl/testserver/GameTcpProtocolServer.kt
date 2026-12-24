@@ -5459,21 +5459,40 @@ class GameTcpProtocolServer(
     private fun dItemBytes(
         item: GameDatabase.InventoryItem,
         magicWeaponInfo: ByteArray? = null
-    ): ByteArray = Proto.message {
+    ): ByteArray {
+        val encoded = Proto.message {
+            int64(1, item.itemId)
+            int32(2, item.itemSn)
+            int32(3, item.count)
+            int32(7, item.bagType)
+            int32(10, item.pageId)
+            int32(11, item.quality)
+            if (magicWeaponInfo != null) bytes(19, magicWeaponInfo)
+        }
         if (isClientMagicTreasure(item.itemSn)) {
+            val itemFields = runCatching { ProtoWireRuntime.decode(encoded) }.getOrDefault(emptyList())
+            val finalMagicInfo = ProtoWireRuntime.bytes(itemFields, 19)
+            val magicFields = finalMagicInfo?.let {
+                runCatching { ProtoWireRuntime.decode(it) }.getOrDefault(emptyList())
+            }.orEmpty()
+            val skillPairs = magicFields.filter {
+                it.number == 9 && it.value is ProtoWireRuntime.Value.Bytes
+            }.mapNotNull { field ->
+                val pairBytes = (field.value as ProtoWireRuntime.Value.Bytes).value
+                val pairFields = runCatching { ProtoWireRuntime.decode(pairBytes) }.getOrNull() ?: return@mapNotNull null
+                val skillId = ProtoWireRuntime.varint(pairFields, 1)?.toInt() ?: return@mapNotNull null
+                val skillLevel = ProtoWireRuntime.varint(pairFields, 2)?.toInt() ?: return@mapNotNull null
+                "$skillId:$skillLevel"
+            }
             ServerLog.add(
                 context,
-                "法宝物品快照发送：itemId=${item.itemId} itemSn=${item.itemSn} " +
-                    "bagType=${item.bagType} magicInfoField19=${magicWeaponInfo != null}"
+                "法宝最终DItem协议字节核验：itemId=${item.itemId} itemSn=${item.itemSn} " +
+                    "bagType=${item.bagType} itemBytes=${encoded.size} " +
+                    "field19Present=${finalMagicInfo != null} exSkillCount=${skillPairs.size} " +
+                    "skills=${skillPairs.joinToString(",")}"
             )
         }
-        int64(1, item.itemId)
-        int32(2, item.itemSn)
-        int32(3, item.count)
-        int32(7, item.bagType)
-        int32(10, item.pageId)
-        int32(11, item.quality)
-        if (magicWeaponInfo != null) bytes(19, magicWeaponInfo)
+        return encoded
     }
 
     /** Return the unchanged current magic-treasure DItem on a rejected operation when
