@@ -5825,7 +5825,7 @@ class GameTcpProtocolServer(
             .filter { database.hasMagicLevel(roleId, it.sn) }
             .map { it.sn }
         val slotList = magicSlotsBytes(roleId, selected, 1)
-        return if (selected.isEmpty()) ByteArray(0) else Proto.message { bytes(1, slotList) }
+        return if (selected.isEmpty()) ByteArray(0) else encodeScGetMagicInfo(slotList)
     }
 
     /**
