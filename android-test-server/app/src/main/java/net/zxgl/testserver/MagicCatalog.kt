@@ -108,6 +108,11 @@ internal object MagicCatalog {
         return bySn.size
     }
 
+    fun all(context: Context): List<MagicDefinition> {
+        load(context)
+        return bySn.values.sortedBy { it.sn }
+    }
+
     fun initiallyUnlocked(context: Context): List<MagicDefinition> {
         load(context)
         return bySn.values.filter { it.initUnlock }.sortedBy { it.sn }
