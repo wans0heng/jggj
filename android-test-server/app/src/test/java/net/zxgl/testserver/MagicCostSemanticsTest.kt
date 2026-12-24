@@ -2,6 +2,8 @@ package net.zxgl.testserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 class MagicCostSemanticsTest {
     @Test fun configuredPositiveCostsAreSummedByCurrencyKey() {
@@ -23,8 +25,19 @@ class MagicCostSemanticsTest {
         assertEquals(emptyMap<Int, Long>(), MagicCostCatalog.costsForLevel(rows, 2))
     }
 
-    @Test fun onlyMissingLevelUsesCopperFallback() {
+    @Test fun absentLevelDoesNotInventCopperCost() {
         val rows = listOf(MagicCostRow(1, 10, 1, 101, 1103, 100))
-        assertEquals(mapOf(1103 to 300L), MagicCostCatalog.costsForLevel(rows, 3))
+        assertEquals(emptyMap<Int, Long>(), MagicCostCatalog.costsForLevel(rows, 3))
+    }
+
+    @Test fun decodesOriginalCountPrefixedCostPairs() {
+        val blob = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(4).putInt(1103).putInt(1000).putInt(1146).putInt(1000).array()
+        assertEquals(listOf(1103 to 1000L, 1146 to 1000L), MagicCostCatalog.decodeLvCost(blob, 10001001))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsMalformedOriginalCostBlob() {
+        MagicCostCatalog.decodeLvCost(byteArrayOf(4, 0, 0, 0, 1, 0, 0, 0), 1)
     }
 }
