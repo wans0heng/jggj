@@ -45,7 +45,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
-        private const val DATABASE_VERSION = 23
+        private const val DATABASE_VERSION = 24
         private const val DEFAULT_SERVER_ID = 1
         private const val DEFAULT_SCENE_SN = 301
 
@@ -1091,6 +1091,16 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL(
+            """CREATE TABLE role_magic_addition (
+                role_id INTEGER NOT NULL,
+                skill_id INTEGER NOT NULL,
+                addition_level INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(role_id, skill_id),
+                FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE role_data (
                 role_id INTEGER NOT NULL,
                 data_key TEXT NOT NULL,
@@ -1480,6 +1490,19 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             db.execSQL(
                 """INSERT INTO role_equipment_item_state(role_id, item_id, refine_level, updated_at)
                    SELECT role_id, item_id, refine_level, updated_at FROM role_equipment"""
+            )
+        }
+
+        if (oldVersion < 24 && newVersion >= 24) {
+            db.execSQL(
+                """CREATE TABLE role_magic_addition (
+                    role_id INTEGER NOT NULL,
+                    skill_id INTEGER NOT NULL,
+                    addition_level INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(role_id, skill_id),
+                    FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+                )"""
             )
         }
 
@@ -2261,6 +2284,49 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
         arrayOf(roleId.toString(), magicSn.toString())
     ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
+
+    /** Client learned-wrapper AdditionLevels, keyed by the original skillId. */
+    fun listMagicAdditionLevels(roleId: Long): Map<Int, Int> =
+        readableDatabase.rawQuery(
+            "SELECT skill_id, addition_level FROM role_magic_addition WHERE role_id = ?",
+            arrayOf(roleId.toString())
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getInt(1))
+            }
+        }
+
+    fun getMagicAdditionLevel(roleId: Long, skillId: Int): Int? {
+        if (roleId <= 0L || skillId <= 0) return null
+        return readableDatabase.rawQuery(
+            "SELECT addition_level FROM role_magic_addition WHERE role_id = ? AND skill_id = ? LIMIT 1",
+            arrayOf(roleId.toString(), skillId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else null }
+    }
+
+    fun replaceMagicAdditionLevels(roleId: Long, values: Map<Int, Int>): Boolean {
+        if (roleId <= 0L || values.any { (skillId, level) -> skillId <= 0 || level < 0 }) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("role_magic_addition", "role_id = ?", arrayOf(roleId.toString()))
+            val now = System.currentTimeMillis()
+            values.forEach { (skillId, level) ->
+                db.insertOrThrow("role_magic_addition", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("skill_id", skillId)
+                    put("addition_level", level)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     fun setMagicLevel(roleId: Long, magicSn: Int, level: Int): Boolean {
         if (roleId <= 0L || magicSn <= 0 || level <= 0) return false
