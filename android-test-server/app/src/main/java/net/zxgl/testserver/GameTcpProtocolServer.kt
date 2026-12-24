@@ -5814,19 +5814,18 @@ class GameTcpProtocolServer(
     }
 
     /**
-     * SCGetMagicInfo(32902): field 1 is repeated DMagicSlot directly.
-     * Only explicit learned wrapper SNs are serialized; initial learning is seeded
-     * from the original client's isInitUnlock configuration during role login.
-     * Do not wrap slots in an extra DMagicInfo or synthesize a default loadout.
+     * SCGetMagicInfo(32902): field 1 is repeated DMagicInfo.
+     * DMagicInfo.field 1 is the repeated DMagicSlot list. Keep the slot encoding
+     * shared with SCMagicEquip(32908), but wrap it in its required DMagicInfo.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
         // Never advertise a slot as learned merely because getMagicLevel() has a display default.
         val sns = magicEquipList(roleId).filter { database.hasMagicLevel(roleId, it) }
-        if (sns.isNotEmpty()) return magicSlotsBytes(roleId, sns, 1)
-        val initiallyLearned = MagicCatalog.initiallyUnlocked(context)
+        val selected = if (sns.isNotEmpty()) sns else MagicCatalog.initiallyUnlocked(context)
             .filter { database.hasMagicLevel(roleId, it.sn) }
             .map { it.sn }
-        return magicSlotsBytes(roleId, initiallyLearned, 1)
+        val slotList = magicSlotsBytes(roleId, selected, 1)
+        return if (selected.isEmpty()) ByteArray(0) else Proto.message { bytes(1, slotList) }
     }
 
     /**
