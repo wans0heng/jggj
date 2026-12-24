@@ -155,12 +155,13 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           out=[]
           targets={0x060000ec}
+          method_tokens={id(row):0x06000000+i for i,row in enumerate(pe.net.mdtables.MethodDef.rows,1)}
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
               rows=[]
               for idx in td.MethodList:
                   md=idx.row
-                  token=0x06000000+md.row_index
+                  token=method_tokens[id(md)]
                   name=str(md.Name)
                   if token in targets or "SkillCultivate" in full or "Treasure" in full or name=="OnSCGetMagicInfo":
                       rows.append((token,name,int(md.Rva)))
