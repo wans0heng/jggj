@@ -4,7 +4,11 @@ package net.zxgl.testserver
  * Client ScriptLib wire contract:
  * CSMagicWrapperLearn(32942): field 1 skillID, field 2 nextLevel.
  * SCMagicWrapperLearn(32943): field 1 DMagicSlot, field 2 repeated slotIndexList,
- * field 3 repeated additionLevelList.
+ * field 3 repeated length-delimited addition-level entry messages.
+ *
+ * The field-3 entry schema is intentionally opaque until its generated client
+ * message type is fully identified. Callers must supply complete encoded entry
+ * bodies; scalar integers are not a valid substitute.
  */
 internal data class MagicWrapperLearnRequest(val skillId: Int, val nextLevel: Int)
 
@@ -19,11 +23,11 @@ internal fun decodeMagicWrapperLearnRequest(body: ByteArray): MagicWrapperLearnR
 internal fun encodeScMagicWrapperLearn(
     magicSlotPayload: ByteArray,
     slotIndexes: List<Int>,
-    additionLevels: List<Int>
+    additionLevelEntries: List<ByteArray>
 ): ByteArray = ProtoWireRuntime.Writer().apply {
     bytes(1, magicSlotPayload)
     slotIndexes.forEach { int32(2, it) }
-    additionLevels.forEach { int32(3, it) }
+    bytesArray(3, additionLevelEntries)
 }.toByteArray()
 
 /**
