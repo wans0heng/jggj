@@ -4193,6 +4193,35 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /** Role-scoped auto-battle presets; the client sends a repeated SettingsList, not item IDs. */
+    fun loadAutoBattleSettings(roleId: Long): ByteArray? {
+        if (roleId <= 0L) return null
+        val encoded = loadRoleData(roleId, "auto_battle_settings") ?: return null
+        return runCatching {
+            android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
+        }.getOrNull()
+    }
+
+    /** Persist the complete client SettingsList wrapper after validating every nested DAfkSetting. */
+    fun saveAutoBattleSettings(roleId: Long, payload: ByteArray): Boolean {
+        if (roleId <= 0L || payload.size > 64_000) return false
+        val settings = runCatching { GameTcpProtocolServer.Proto.readRepeatedBytesField(payload, 1) }
+            .getOrNull() ?: return false
+        if (settings.size > 32 || settings.any {
+                runCatching { MagicTreasureAfkSettingCodec.decode(it) }.isFailure
+            }) return false
+        val encoded = android.util.Base64.encodeToString(payload, android.util.Base64.NO_WRAP)
+        return saveRoleData(roleId, "auto_battle_settings", encoded)
+    }
+
+    fun loadAutoBattleUseIndex(roleId: Long): Int =
+        loadRoleData(roleId, "auto_battle_use_index")?.toIntOrNull()?.takeIf { it in 0..255 } ?: 0
+
+    fun saveAutoBattleUseIndex(roleId: Long, index: Int): Boolean {
+        if (roleId <= 0L || index !in 0..255) return false
+        return saveRoleData(roleId, "auto_battle_use_index", index.toString())
+    }
+
     /** Read the persisted energy state for a magic weapon item instance. */
     fun magicWeaponEnergyState(roleId: Long, itemId: Long): MagicWeaponEnergyState {
         val raw = readableDatabase.rawQuery(
