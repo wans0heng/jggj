@@ -25,7 +25,7 @@ The profession stage is obtained by the client through `ConfTransJob.Get(Profess
 
 It then iterates the character's learned magic-wrapper collection. For each learned wrapper it resolves the client wrapper configuration using the learned skill ID and level (`GetWrapperConfBySkillIdAndLevel`, 0x06007F21). Only wrappers whose configured `skillType` equals the requested skill type contribute.
 
-For each matching learned wrapper, the IL subtracts the not-yet-accounted cost delta from available points and adds that same delta to total invested points. If that wrapper's configured `job` equals the requested job-stage argument, that delta is also added to the stage-specific invested-point output.
+For each matching learned wrapper, the IL subtracts the not-yet-accounted cost delta from available points and adds that same delta to total invested points. If that wrapper's configured `jobLevel` equals the requested job-stage argument, that delta is also added to the stage-specific invested-point output.
 
 Consequently, reading `conf_Levelup.skillPoint/bookPoint` alone is insufficient: the server must replay the learned-wrapper investment accounting using the original wrapper and cost data. The three outputs are available points, total invested points, and invested points for the requested job stage.
 
@@ -38,7 +38,7 @@ Consequently, reading `conf_Levelup.skillPoint/bookPoint` alone is insufficient:
 - otherwise calls `GetMagicUpPoint(target.skillType, target.jobLevel - 1, ...)`;
 - accepts only when the target `needLastJobLevelTotalPoint` is less than or equal to the returned stage-specific invested-point total.
 
-The client SQLite schema confirms these names and columns in `conf_MagicWrapper`: `skillType`, `job`, `jobLevel`, `requireLevel`, `requireSkill`, and `needLastJobLevelTotalPoint`. The IL field access order maps the relevant tokens as follows: 0x04002DE5 = `skillType`; 0x04002DED = `jobLevel` in the target-condition path / configured job-stage field in the point accumulator; 0x04002DF4 = `requireSkill`; 0x04002DF5 = `needLastJobLevelTotalPoint`; 0x04002DDE = `requireLevel`. Confirm the `job` versus `jobLevel` field token mapping against the generated model metadata before implementing any code that depends on that distinction.
+The client SQLite schema confirms these columns in `conf_MagicWrapper`: `skillType`, `job`, `jobLevel`, `requireLevel`, `requireSkill`, and `needLastJobLevelTotalPoint`. Cross-checking the IL call sites against the actual SQLite schema establishes: 0x04002DE5 = `skillType`; 0x04002DED = `jobLevel`; 0x04002DEC = `job`; 0x04002DF4 = `requireSkill`; 0x04002DF5 = `needLastJobLevelTotalPoint`; 0x04002DDE = `requireLevel`. In particular, `IsPointCond` passes `target.jobLevel - 1` as the requested stage to `GetMagicUpPoint`, while `GetMagicUpPoint` compares each learned wrapper's `jobLevel` against that stage argument. `IsMeetUpGradeCondition` independently requires target `jobLevel <= TransJobNum`.
 
 ## Prerequisite skill gate: IsMagicCond
 
@@ -50,7 +50,7 @@ The client SQLite schema confirms these names and columns in `conf_MagicWrapper`
 - computes `prerequisite learned level - prerequisite required level + requested target level`;
 - requires that value to be greater than or equal to the target config's `requireLevel`.
 
-This is not equivalent to a simple “prerequisite skill is learned” boolean. The server must resolve the prerequisite and its level from the same original client wrapper configuration and learned-state representation. The exact lookup key/field mapping must be validated against the client metadata before coding the handler.
+This is not equivalent to a simple “prerequisite skill is learned” boolean. The server must resolve the prerequisite and its level from the same original client wrapper configuration and learned-state representation. The IL resolves the prerequisite learned entry by the prerequisite wrapper's `skillId` (the dictionary lookup key), then reads its learned level. The target wrapper's `requireLevel` is the comparison threshold. The wrapper's `requireSkill` identifies the prerequisite skill. The lookup must still preserve the client's missing-entry behavior rather than treating an absent record as a learned level.
 
 ## Remaining implementation and validation
 
@@ -61,3 +61,12 @@ This is not equivalent to a simple “prerequisite skill is learned” boolean. 
 - Do not claim functional repair until protocol tests, unit tests, APK build, and in-game verification pass.
 
 The latest CI run at commit `5dc835ebe2006958d8751753a5b07f2ea506aa87` failed in the web-registration regression step before the full unit suite or test APK build ran. A separate validation workflow also failed during its combined unit-test/build step. The APK-only workflow succeeded, but it does not prove the latest server-side skill flow works.
+
+
+## Additional IL details confirmed in the follow-up pass
+
+- `GetWrapperConfBySkillIdAndLevel` (0x06007F21) formats a lookup using the pair `(skillId, level)`; this confirms the 32942 request's skill ID is not the persisted wrapper SN.
+- `GetZhuXianMagicByMagicId` (0x06007F20) queries the learned-wrapper collection using the magic/skill ID and returns the learned wrapper record.
+- The learned wrapper record exposes an `AdditionLevels` collection. The client reads the stored addition level for the wrapper SN, then resolves the original wrapper config for the learned skill ID and learned level. The investment delta is the wrapper's configured cost value minus its stored addition-level value; that delta is what gets subtracted from available points and added to invested totals.
+- The IL path for the point gate passes `target.jobLevel - 1` to the third output accumulator, and compares that output against `target.needLastJobLevelTotalPoint`.
+- The exact internals of the wrapper cost accessors (0x0600E0C8, 0x0600E076, 0x0600E079, 0x0600E07A) still need metadata/type resolution before implementing cost arithmetic. Do not substitute an assumed linear cost formula.
