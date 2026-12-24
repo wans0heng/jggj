@@ -415,6 +415,88 @@ jobs:
           open("output/treasure-skill-init-reachability.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out))
           PY
+      - name: Inspect original game managed assemblies for treasure UI and message handlers
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,os,hashlib
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          os.makedirs("work/game-managed",exist_ok=True)
+          out=[]
+          with zipfile.ZipFile("work/client.apk") as z:
+              dlls=[x for x in z.infolist() if x.filename.lower().endswith(".dll")]
+              out.append("APK_DLL_COUNT="+str(len(dlls)))
+              for x in dlls:
+                  base=os.path.basename(x.filename)
+                  if not base: continue
+                  path=os.path.join("work/game-managed",base)
+                  try:
+                      with z.open(x) as src,open(path,"wb") as dst:
+                          while True:
+                              b=src.read(4*1024*1024)
+                              if not b: break
+                              dst.write(b)
+                      out.append(f"APK_DLL {x.filename} bytes={x.file_size} sha256={hashlib.sha256(open(path,'rb').read()).hexdigest()}")
+                  except Exception as e: out.append(f"EXTRACT_ERROR {x.filename} {e}")
+          keywords=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo")
+          for fn in sorted(os.listdir("work/game-managed")):
+              path=os.path.join("work/game-managed",fn)
+              try:
+                  pe=dnfile.dnPE(path)
+                  if not pe.net or not pe.net.mdtables: continue
+                  mdrows=pe.net.mdtables.MethodDef.rows
+                  method_tokens={id(row):0x06000000+i for i,row in enumerate(mdrows,1)}
+                  refs=[]
+                  for i,row in enumerate(pe.net.mdtables.TypeRef.rows,1):
+                      full=(str(row.TypeNamespace)+"."+str(row.TypeName)).strip(".")
+                      if any(k in full.lower() for k in keywords):
+                          refs.append((0x01000000+i,full))
+                  relevant=[]
+                  for td in pe.net.mdtables.TypeDef:
+                      full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                      if any(k in full.lower() for k in keywords):
+                          relevant.append((td,full))
+                  if not refs and not relevant: continue
+                  out.append(f"\\n=== ASSEMBLY {fn} ===")
+                  for tok,name in refs: out.append(f"TYPEREF {tok:#010x} {name}")
+                  for td,full in relevant:
+                      out.append(f"TYPE {full}")
+                      for ix in td.MethodList:
+                          md=ix.row; rva=int(md.Rva)
+                          out.append(f"METHOD {method_tokens[id(md)]:#010x} {md.Name} RVA={rva:#x}")
+                          if rva:
+                              try:
+                                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                                  for ins in body.instructions: out.append("  "+str(ins))
+                              except Exception as e: out.append(f"  IL_ERROR {type(e).__name__}: {e}")
+                  # Find all methods that call members named MagicWeaponInfo, ExSkillList or MagicTreasure UI members.
+                  targets=set()
+                  for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
+                      name=str(mr.Name)
+                      parent=getattr(mr,"Class",None); row=getattr(parent,"row",None)
+                      owner=((str(getattr(row,"TypeNamespace",""))+"."+str(getattr(row,"TypeName",""))).strip(".") if row else "")
+                      if any(k in (owner+"."+name).lower() for k in keywords):
+                          targets.add(0x0a000000+i)
+                  for td in pe.net.mdtables.TypeDef:
+                      full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                      for ix in td.MethodList:
+                          md=ix.row; rva=int(md.Rva)
+                          if not rva: continue
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                              ins=list(body.instructions); rendered="\\n".join(str(x) for x in ins)
+                              hits=[t for t in targets if f"token(0x{t:08X})" in rendered or f"token(0x{t:08x})" in rendered]
+                              if hits:
+                                  out.append(f"CALLER {full}::{md.Name} token={method_tokens[id(md)]:#010x} refs="+",".join(hex(x) for x in hits))
+                                  out.extend("  "+str(x) for x in ins)
+                          except Exception: pass
+              except Exception as e:
+                  out.append(f"ASSEMBLY_PARSE_ERROR {fn}: {type(e).__name__}: {e}")
+          open("output/original-game-treasure-managed.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:2200]))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
