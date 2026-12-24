@@ -186,6 +186,25 @@ class GameTcpProtocolServer(
     private val database = GameDatabase(context)
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
+    // Original client conf_Equipment rows: exSkill is the intrinsic treasure skill list,
+    // and exSkillLevel carries the matching skill levels. Never use skillPool candidates here.
+    private val magicTreasureSkillRows: Map<Int, List<Pair<Int, Int>>> by lazy {
+        val root = context.assets.open("data/magic_treasure_catalog.json")
+            .bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        val rows = root.optJSONArray("treasureEquipment") ?: JSONArray()
+        buildMap {
+            for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val sn = row.optInt("sn", 0)
+                if (sn <= 0) continue
+                val skills = decodeConfigIntArray(row.optString("exSkill"))
+                val levels = decodeConfigIntArray(row.optString("exSkillLevel"))
+                if (skills.isNotEmpty()) put(sn, skills.mapIndexed { index, skillId ->
+                    skillId to (levels.getOrNull(index) ?: 1).coerceAtLeast(1)
+                })
+            }
+        }
+    }
     private val dropIdSequence = AtomicLong(1_000_000L)
 
     @Synchronized
@@ -1474,6 +1493,32 @@ class GameTcpProtocolServer(
         }
     }
 
+    private fun decodeConfigIntArray(hex: String): List<Int> {
+        if (hex.isBlank() || hex.length % 2 != 0) return emptyList()
+        val raw = try { hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }
+        catch (_: Exception) { return emptyList() }
+        if (raw.size < 4) return emptyList()
+        val count = ByteBuffer.wrap(raw, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int
+        if (count <= 0 || count > 256 || raw.size < 4 + count * 4) return emptyList()
+        val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.position(4)
+        return List(count) { buffer.int }
+    }
+
+    private fun magicWeaponInfoBytes(itemSn: Int): ByteArray? {
+        val skills = magicTreasureSkillRows[itemSn] ?: return null
+        if (skills.isEmpty()) return null
+        return Proto.message {
+            int32(1, 1) // DMagicWeaponInfo.Level; intrinsic skills below retain their configured levels.
+            skills.forEach { (skillId, level) ->
+                bytes(9, Proto.message {
+                    int32(1, skillId) // DIntKeyIntValue.Key = skill ID
+                    int32(2, level)   // DIntKeyIntValue.Value = skill level
+                })
+            }
+        }
+    }
+
     private fun dItemBytes(item: GameDatabase.InventoryItem): ByteArray = Proto.message {
         int64(1, item.itemId)
         int32(2, item.itemSn)
@@ -1481,6 +1526,7 @@ class GameTcpProtocolServer(
         int32(7, item.bagType)
         int32(10, item.pageId)
         int32(11, item.quality)
+        magicWeaponInfoBytes(item.itemSn)?.let { bytes(19, it) }
     }
 
     /**
