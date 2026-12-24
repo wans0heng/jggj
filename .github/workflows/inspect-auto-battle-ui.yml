@@ -122,7 +122,9 @@ jobs:
       - name: Install .NET SDK for runtime decompilation
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            6.0.x
+            8.0.x
       - name: Decompile runtime checkbox and UI bridge classes
         run: |
           set -euxo pipefail
