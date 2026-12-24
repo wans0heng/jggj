@@ -233,13 +233,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import dnfile
+          import dnfile,re
           from dncil.cil.body import CilMethodBody
           from dncil.cil.body.reader import CilMethodBodyReaderBytes
           pe=dnfile.dnPE("work/ClientPatch.dll")
           targets=("MagicTreasureTipUILogic","UI_MagicTreasureSetting","UI_GoodsSettingItem_Base","MagicTreasureSetting_Base","UI_GoodsSetting")
-          out=[]
-          wanted=set()
+          out=[]; wanted=set()
           for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
               parent=getattr(mr,"Class",None); prow=getattr(parent,"row",None)
               if prow is None: continue
@@ -261,14 +260,15 @@ jobs:
                   if not md.Rva: continue
                   try:
                       body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
-                      il=bytes(body.code)
-                      hits=[t for t in wanted if t.to_bytes(4,"little") in il]
+                      ins=list(body.instructions)
+                      rendered="\\n".join(str(x) for x in ins)
+                      hits=[t for t in wanted if f"token(0x{t:08X})" in rendered or f"token(0x{t:08x})" in rendered]
                       if hits:
                           out.append(f"CALLER {full}::{md.Name} token={tokens[id(md)]:#010x} refs="+",".join(hex(x) for x in hits))
-                          for ins in body.instructions: out.append("  "+str(ins))
+                          out.extend("  "+str(x) for x in ins)
                   except Exception as e: out.append(f"ERROR {full}::{md.Name} {e}")
           open("output/magic-treasure-ui-bindings.txt","w").write("\\n".join(out)+"\\n")
-          print("\\n".join(out[:1200]))
+          print("\\n".join(out[:1500]))
           PY
       - name: Upload method evidence
         if: always()
