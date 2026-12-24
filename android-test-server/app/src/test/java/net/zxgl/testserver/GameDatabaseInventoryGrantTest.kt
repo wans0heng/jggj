@@ -652,7 +652,7 @@ class GameDatabaseInventoryGrantTest {
             assertEquals(9, it.getInt(1))
         }
 
-        assertEquals(23, upgraded.version)
+        assertEquals(24, upgraded.version)
     }
 
 
