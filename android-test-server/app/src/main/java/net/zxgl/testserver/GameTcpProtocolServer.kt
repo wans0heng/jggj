@@ -5421,9 +5421,11 @@ class GameTcpProtocolServer(
             defaults.baseAttributes.forEach { float32(6, it) }
             levelGrowth.forEach { float32(7, it) }
             bloodRefine.forEach { float32(8, it) }
-            // The original client iterates ExSkillList without a null check.
-            // Send the exact source-configured special skill ID and level for this treasure.
-            bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, defaults.firstExSkillLevel) })
+            // DMagicWeaponInfo.field9 is repeated DIntKeyIntValue. Preserve every
+            // intrinsic skill and level directly decoded from original conf_Equipment.
+            defaults.exSkillList.forEach { (skillId, skillLevel) ->
+                bytes(9, Proto.message { int32(1, skillId); int32(2, skillLevel) })
+            }
             // JobSkillList is DMagicWeaponInfo.field10 (DIntKeyIntValue).
             for (index in 0 until jobSkills.length()) {
                 val skill = jobSkills.optJSONObject(index) ?: continue
