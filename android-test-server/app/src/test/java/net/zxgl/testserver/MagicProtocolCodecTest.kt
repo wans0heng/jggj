@@ -42,19 +42,20 @@ class MagicProtocolCodecTest {
     }
 
     @Test
-    fun wrapperLearnAdditionEntriesAreEncodedAsRepeatedNestedMessages() {
+    fun wrapperLearnAdditionLevelsAreRepeatedMapEntries() {
         val slot = byteArrayOf(0x08, 0x01)
-        val entryA = byteArrayOf(0x08, 0x0a, 0x10, 0x02)
-        val entryB = byteArrayOf(0x08, 0x14, 0x10, 0x03)
-
-        val response = encodeScMagicWrapperLearn(slot, listOf(2, 5), listOf(entryA, entryB))
+        val response = encodeScMagicWrapperLearn(slot, listOf(2, 5), mapOf(1001 to 2, 1002 to 3))
         val fields = ProtoWireRuntime.decode(response)
         val additionFields = fields.filter { it.number == 3 }
 
         assertEquals(2, additionFields.size)
         assertTrue(additionFields.all { it.wireType == 2 && it.value is ProtoWireRuntime.Value.Bytes })
-        assertTrue(additionFields[0].value.let { (it as ProtoWireRuntime.Value.Bytes).value.contentEquals(entryA) })
-        assertTrue(additionFields[1].value.let { (it as ProtoWireRuntime.Value.Bytes).value.contentEquals(entryB) })
+        val first = ProtoWireRuntime.decode((additionFields[0].value as ProtoWireRuntime.Value.Bytes).value)
+        val second = ProtoWireRuntime.decode((additionFields[1].value as ProtoWireRuntime.Value.Bytes).value)
+        assertEquals(1001L, ProtoWireRuntime.varint(first, 1))
+        assertEquals(2L, ProtoWireRuntime.varint(first, 2))
+        assertEquals(1002L, ProtoWireRuntime.varint(second, 1))
+        assertEquals(3L, ProtoWireRuntime.varint(second, 2))
         assertEquals(listOf(2, 5), ProtoWireRuntime.repeatedInt32(fields, 2))
     }
 }
