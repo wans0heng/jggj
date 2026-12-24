@@ -154,7 +154,7 @@ object QuestCatalog {
 
     fun size(): Int = allRows.size
 
-    fun rewardCount(): Int = allRows.count { it.sn in bySn && (it.rewardExp != null || it.rewardCopper > 0 || it.rewardItems.isNotEmpty()) }
+    fun rewardCount(): Int = allRows.count { bySnIndex.containsKey(it.sn) && (it.rewardExp != null || it.rewardCopper > 0 || it.rewardItems.isNotEmpty()) }
 }
 
 /** C# Quest.cs fallback: a missing or non-positive configured EXP grants 30 + level * 20. */
