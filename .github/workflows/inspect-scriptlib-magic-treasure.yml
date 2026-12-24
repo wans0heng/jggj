@@ -58,7 +58,7 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           mdrows=pe.net.mdtables.MethodDef.rows
           tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
-          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo")
+          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","patchhost","consuitattritem")
           relevant=[]
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
@@ -93,6 +93,17 @@ jobs:
                   out.append(f"TARGET_METHOD {tok:#010x} {method_owner[tok][0]}::{method_owner[tok][1]}")
               if tok in field_owner:
                   out.append(f"TARGET_FIELD {tok:#010x} {field_owner[tok][0]}::{field_owner[tok][1]}")
+          out.append("=== TARGET METHOD BODIES ===")
+          for tok in (0x06006983,0x06006984,0x06006985,0x0601751D,0x06014B7F,0x06014B7E,0x0600E34B):
+              if tok in method_owner:
+                  owner,name=method_owner[tok]
+                  md=mdrows[tok & 0x00ffffff - 1] if False else mdrows[(tok & 0x00ffffff)-1]
+                  out.append(f"TARGET_BODY {tok:#010x} {owner}::{name} RVA={int(md.Rva):#x}")
+                  if md.Rva:
+                      try:
+                          body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                          out.extend("  "+str(x) for x in body.instructions)
+                      except Exception as e: out.append(f"  TARGET_IL_ERROR {e}")
           out.append("=== SELECTED TYPE FIELDS ===")
           for td,full in relevant:
               for ix in td.FieldList:
