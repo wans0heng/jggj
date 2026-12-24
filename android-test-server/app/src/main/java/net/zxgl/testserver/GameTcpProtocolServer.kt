@@ -5989,9 +5989,8 @@ class GameTcpProtocolServer(
     }
 
     /**
-     * SCGetMagicInfo(32902): field 1 is repeated DMagicInfo.
-     * DMagicInfo.field 1 is the repeated DMagicSlot list. Keep the slot encoding
-     * shared with SCMagicEquip(32908), but wrap it in its required DMagicInfo.
+     * SCGetMagicInfo(32902): field 1 is repeated DMagicSlot and field 2
+     * is repeated DIntKeyIntValue (skillId -> addition level), per original client.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
         // SCGetMagicInfo is the learned-wrapper snapshot, not only the active combat bar.
@@ -6024,7 +6023,9 @@ class GameTcpProtocolServer(
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
         val slotList = magicSlotsBytes(roleId, selected, 1, allowedSkillTypes = setOf(1, 2, 3))
-        return if (selected.isEmpty()) ByteArray(0) else encodeScGetMagicInfo(slotList)
+        val additionLevels = database.listMagicAdditionLevels(roleId)
+        ServerLog.add(context, "武学附加等级同步：roleId=$roleId count=${additionLevels.size} values=${additionLevels.toSortedMap()}")
+        return encodeScGetMagicInfo(slotList, additionLevels)
     }
 
     /**
