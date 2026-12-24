@@ -73,35 +73,45 @@ jobs:
       - name: Parse extracted bundles for target prefab hierarchy
         run: |
           python - <<'PY'
-          import UnityPy,pathlib,json,collections,re,traceback
+          import UnityPy,pathlib,json,collections,re
           targets=("magic","treasure","attacksetting","picksetting","skillsetting","goodssetting","proattack")
           report=[]
           for p in pathlib.Path("out/bundles").iterdir():
               try:
                   env=UnityPy.load(str(p))
                   counts=collections.Counter(o.type.name for o in env.objects)
-                  rows=[]
+                  rows=[]; matched=False
                   for o in env.objects:
                       try:
-                          d=o.read(); name=str(getattr(d,"m_Name","") or "")
+                          d=o.read()
+                          name=str(getattr(d,"m_Name","") or "")
                           path=str(getattr(d,"m_PathName","") or "")
                           text=(name+" "+path).lower()
-                          if o.type.name in ("GameObject","MonoBehaviour","Prefab","TextAsset") or any(t in text for t in targets):
+                          is_target=any(t in text for t in targets)
+                          matched=matched or is_target
+                          # Keep scene graph identifiers, but only decode MonoBehaviour trees for target-named scripts.
+                          if o.type.name in ("GameObject","Transform","RectTransform","Prefab") and (is_target or o.type.name in ("GameObject","Transform","RectTransform")):
                               row={"type":o.type.name,"path_id":o.path_id,"name":name,"path":path}
-                              if o.type.name=="MonoBehaviour":
-                                  try:
-                                      tree=d.read_typetree()
-                                      row["fields"]=tree
-                                  except Exception as e: row["tree_error"]=str(e)[:300]
+                              if o.type.name in ("GameObject","Transform","RectTransform"):
+                                  for attr in ("m_Component","m_Father","m_Children","m_GameObject"):
+                                      v=getattr(d,attr,None)
+                                      if v is not None: row[attr]=str(v)[:2000]
                               rows.append(row)
-                      except Exception as e: rows.append({"type":o.type.name,"path_id":o.path_id,"error":str(e)[:200]})
-                  hit=any(any(t in (r.get("name","")+" "+r.get("path","")).lower() for t in targets) for r in rows)
-                  report.append({"bundle":p.name,"objects":len(env.objects),"counts":dict(counts),"target_hit":hit,"objects_detail":rows if hit else [r for r in rows if r.get("type")=="TextAsset"]})
-              except Exception as e:
-                  report.append({"bundle":p.name,"parse_error":str(e)[:500]})
-          pathlib.Path("out/prefab-component-report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False,default=str))
-          for x in report:
-              print(x["bundle"],"objects",x.get("objects"),"target",x.get("target_hit"),"error",x.get("parse_error",""))
+                          elif o.type.name=="MonoBehaviour" and is_target:
+                              row={"type":o.type.name,"path_id":o.path_id,"name":name,"path":path}
+                              try: row["fields"]=d.read_typetree()
+                              except Exception as e: row["tree_error"]=str(e)[:300]
+                              rows.append(row)
+                          elif o.type.name=="TextAsset" and is_target:
+                              rows.append({"type":o.type.name,"path_id":o.path_id,"name":name,"path":path})
+                      except Exception as e:
+                          rows.append({"type":o.type.name,"path_id":o.path_id,"error":str(e)[:160]})
+                  report.append({"bundle":p.name,"objects":len(env.objects),"counts":dict(counts),"target_hit":matched,"objects_detail":rows if matched else []})
+                  print("parsed",p.name,"objects",len(env.objects),"target",matched,"rows",len(rows),flush=True)
+              except Exception as e: report.append({"bundle":p.name,"parse_error":str(e)[:300]})
+          out=pathlib.Path("out/prefab-component-report.json")
+          out.write_text(json.dumps(report,indent=2,ensure_ascii=False,default=str))
+          print("report bytes",out.stat().st_size,flush=True)
           PY
       - name: Upload targeted UI extraction
         if: always()
