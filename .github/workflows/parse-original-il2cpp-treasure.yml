@@ -64,6 +64,10 @@ jobs:
           echo "Detected dump file: $DUMP_FILE"
           find "$DUMP_ROOT" -maxdepth 3 -type f -printf '%p %s bytes\\n' | tee output/generated-files.txt
           cp "$DUMP_FILE" output/dump.cs
+          cp work/lib/arm64-v8a/libil2cpp.so output/libil2cpp.so
+          META=$(cat work/metadata-path.txt)
+          cp "$META" output/global-metadata.dat
+          cp "$DUMP_ROOT/../il2cpp.h" output/il2cpp.h 2>/dev/null || cp dumper/il2cpp.h output/il2cpp.h
           mkdir -p output/DummyDll
           for assembly in Assembly-CSharp.dll SRJ.Game.dll SRJ.GOEngine.dll; do
             if [ -f "$DUMP_ROOT/DummyDll/$assembly" ]; then cp "$DUMP_ROOT/DummyDll/$assembly" output/DummyDll/; fi
