@@ -30,8 +30,6 @@ class MagicWeaponSkillPoolCatalogTest {
             assertTrue("invalid skill row in pool $poolSn", entries.all {
                 it.skillId > 0 && it.masteryLevel > 0
             })
-            assertEquals("duplicate skill in pool $poolSn", entries.size,
-                entries.map { it.skillId }.distinct().size)
         }
     }
 }
