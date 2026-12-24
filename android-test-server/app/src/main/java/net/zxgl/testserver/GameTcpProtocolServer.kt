@@ -1464,18 +1464,12 @@ class GameTcpProtocolServer(
                                 // Grant only client-configured isInitUnlock wrappers, and only when absent.
                                 // This repairs legacy role snapshots without overwriting learned levels.
                                 val initialMagicSeeds = MagicCatalog.initiallyUnlocked(context)
-                                var seededMagicCount = 0
-                                initialMagicSeeds.forEach { definition ->
-                                    if (!database.hasMagicLevel(role.id, definition.sn)) {
-                                        if (database.setMagicLevel(role.id, definition.sn, definition.level)) {
-                                            seededMagicCount++
-                                        } else {
-                                            ServerLog.add(context, "初始武学写入失败：roleId=${role.id} magicSn=${definition.sn}")
-                                        }
-                                    }
+                                val seedResult = seedInitialMagicSkills(database, role.id, initialMagicSeeds)
+                                seedResult.failedSns.forEach { sn ->
+                                    ServerLog.add(context, "初始武学写入失败：roleId=${role.id} magicSn=$sn")
                                 }
-                                if (seededMagicCount > 0) {
-                                    ServerLog.add(context, "按客户端初始解锁配置补齐武学：roleId=${role.id} count=$seededMagicCount sns=${initialMagicSeeds.map { it.sn }}")
+                                if (seedResult.insertedCount > 0) {
+                                    ServerLog.add(context, "按客户端初始解锁配置补齐武学：roleId=${role.id} count=${seedResult.insertedCount} sns=${initialMagicSeeds.map { it.sn }}")
                                 }
                                 database.ensureQuestState(role.id)
                                 val savedSceneSn = database.getSceneSn(role.id)
