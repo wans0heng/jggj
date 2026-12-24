@@ -360,6 +360,61 @@ jobs:
           open("output/magic-hook-registration.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out))
           PY
+      - name: Resolve treasure skill message types and initialization reachability
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE("work/ClientPatch.dll")
+          out=[]
+          def sval(x):
+              try: return str(getattr(x,"value",x))
+              except Exception: return repr(x)
+          out.append("=== TYPE REFS 0x01000064-0x0100006B ===")
+          for rid in range(0x64,0x6c):
+              row=pe.net.mdtables.TypeRef.rows[rid-1]
+              scope=getattr(row,"ResolutionScope",None)
+              sr=getattr(scope,"row",None)
+              out.append(f"0x{0x01000000+rid:08X} {row.TypeNamespace}.{row.TypeName} scope={sval(sr or scope)}")
+          out.append("=== USER STRINGS ===")
+          for off in [0x3610,0x363c,0x3664,0x162a,0x1648,0x15fa]:
+              try: out.append(f"{off:#x} {sval(pe.net.user_strings.get(off))}")
+              except Exception as e: out.append(f"{off:#x} ERROR {e}")
+          out.append("=== ALL CLIENTPATCH CALLERS TO TREASURE PREPARE / INIT ===")
+          wanted={0x06000004,0x06000010,0x060000ec,0x060000ed,0x060000ee,0x060000ef,0x060000f0}
+          mdrows=pe.net.mdtables.MethodDef.rows
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for ix in td.MethodList:
+                  md=ix.row
+                  if not md.Rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      ins=list(body.instructions)
+                      hits=[t for t in wanted if any(f"token(0x{t:08X})" in str(x) or f"token(0x{t:08x})" in str(x) for x in ins)]
+                      if hits:
+                          rid=mdrows.index(md)+1
+                          out.append(f"CALLER {full}::{md.Name} token={0x06000000+rid:#010x} hits="+",".join(hex(x) for x in hits))
+                          out.extend("  "+str(x) for x in ins)
+                  except Exception as e: out.append(f"ERROR {full}::{md.Name}: {e}")
+          out.append("=== DIAGNOSTIC PATCH TYPE ===")
+          for i,td in enumerate(pe.net.mdtables.TypeDef,1):
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if full=="ClientPatch.DiagnosticPatch":
+                  out.append(f"TYPEDEF 0x020000{i:06X} {full}")
+                  for ix in td.MethodList:
+                      md=ix.row; rva=int(md.Rva)
+                      out.append(f"METHOD {md.Name} RVA={rva:#x}")
+                      if rva:
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                              out.extend("  "+str(x) for x in body.instructions)
+                          except Exception as e: out.append(f"  IL_ERROR {e}")
+          open("output/treasure-skill-init-reachability.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
