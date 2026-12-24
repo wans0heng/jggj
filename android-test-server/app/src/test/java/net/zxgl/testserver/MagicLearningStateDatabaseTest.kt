@@ -69,8 +69,16 @@ class MagicLearningStateDatabaseTest {
     @Test fun initialSkillSeedingIsIdempotentAndPreservesExistingLevel() {
         val roleId = createRole()
         val definitions = listOf(
-            MagicDefinition(101, 1, 1, 1, 0, true, 3),
-            MagicDefinition(1201, 12, 1, 6, 1, false, 1)
+            MagicDefinition(
+                sn = 101, skillId = 1, level = 1, maxLevel = 1,
+                requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
+                job = 0, jobLevel = 0, initUnlock = true, skillType = 1
+            ),
+            MagicDefinition(
+                sn = 1201, skillId = 12, level = 1, maxLevel = 6,
+                requireLevel = 1, requireSkill = 0, needLastJobLevelTotalPoint = 0,
+                job = 0, jobLevel = 1, initUnlock = false, skillType = 1
+            )
         )
 
         val first = seedInitialMagicSkills(database, roleId, definitions)
