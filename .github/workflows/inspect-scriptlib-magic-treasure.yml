@@ -73,6 +73,25 @@ jobs:
                               body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
                               out.extend("  "+str(x) for x in body.instructions)
                           except Exception as e: out.append(f"  IL_ERROR {type(e).__name__}:{e}")
+          method_owner={}
+          for td in pe.net.mdtables.TypeDef:
+              owner=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for ix in td.MethodList:
+                  md=ix.row
+                  method_owner[tokens[id(md)]]=(owner,str(md.Name))
+          field_owner={}
+          field_token=0x04000000
+          for td in pe.net.mdtables.TypeDef:
+              owner=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for ix in td.FieldList:
+                  field_token+=1
+                  fr=ix.row
+                  field_owner[field_token]=(owner,str(fr.Name),str(fr.Signature))
+          out.append("=== SELECTED TYPE FIELDS ===")
+          for td,full in relevant:
+              for ix in td.FieldList:
+                  fr=ix.row
+                  out.append(f"FIELD {full}::{fr.Name} sig={fr.Signature}")
           refs={}
           out.append("=== RELEVANT MEMBERREFS ===")
           for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
@@ -97,7 +116,13 @@ jobs:
                       hits=[(tok,val) for tok,val in refs.items() if f"token(0x{tok:08X})" in rendered or f"token(0x{tok:08x})" in rendered]
                       if hits:
                           out.append(f"CALLER {full}::{md.Name} token={tokens[id(md)]:#010x} refs="+",".join(f"{t:#010x}:{v[0]}::{v[1]}" for t,v in hits))
-                          out.extend("  "+str(x) for x in ins)
+                          for x in ins:
+                              out.append("  "+str(x))
+                              op=getattr(x,"operand",None)
+                              if isinstance(op,int) and op in method_owner:
+                                  out.append(f"      RESOLVED_METHOD {op:#010x} {method_owner[op][0]}::{method_owner[op][1]}")
+                              if isinstance(op,int) and op in field_owner:
+                                  out.append(f"      RESOLVED_FIELD {op:#010x} {field_owner[op][0]}::{field_owner[op][1]} sig={field_owner[op][2]}")
                   except Exception as e: out.append(f"CALLER_ERROR {full}::{md.Name} {e}")
           out.append("=== RELEVANT TYPE REFS ===")
           for i,row in enumerate(pe.net.mdtables.TypeRef.rows,1):
