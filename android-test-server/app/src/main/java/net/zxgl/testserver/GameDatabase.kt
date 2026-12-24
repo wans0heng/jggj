@@ -2328,6 +2328,70 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /**
+     * Compare-and-swap both client learned-wrapper maps in one SQLite transaction.
+     * This is the persistence boundary required by the 32942/32943 learning flow:
+     * a stale request cannot partially update skill levels or AdditionLevels.
+     */
+    fun tryReplaceMagicLearningState(
+        roleId: Long,
+        expectedMagicLevels: Map<Int, Int>,
+        nextMagicLevels: Map<Int, Int>,
+        expectedAdditionLevels: Map<Int, Int>,
+        nextAdditionLevels: Map<Int, Int>
+    ): Boolean {
+        if (roleId <= 0L ||
+            expectedMagicLevels.any { (sn, level) -> sn <= 0 || level <= 0 } ||
+            nextMagicLevels.any { (sn, level) -> sn <= 0 || level <= 0 } ||
+            expectedAdditionLevels.any { (skillId, level) -> skillId <= 0 || level < 0 } ||
+            nextAdditionLevels.any { (skillId, level) -> skillId <= 0 || level < 0 }) return false
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            fun readMap(table: String, keyColumn: String, valueColumn: String): Map<Int, Int> =
+                db.rawQuery(
+                    "SELECT $keyColumn, $valueColumn FROM $table WHERE role_id = ?",
+                    arrayOf(roleId.toString())
+                ).use { cursor ->
+                    buildMap {
+                        while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getInt(1))
+                    }
+                }
+
+            if (readMap("role_magic", "magic_sn", "level") != expectedMagicLevels ||
+                readMap("role_magic_addition", "skill_id", "addition_level") != expectedAdditionLevels) {
+                return false
+            }
+
+            val now = System.currentTimeMillis()
+            db.delete("role_magic", "role_id = ?", arrayOf(roleId.toString()))
+            nextMagicLevels.forEach { (sn, level) ->
+                db.insertOrThrow("role_magic", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("magic_sn", sn)
+                    put("level", level)
+                    put("updated_at", now)
+                })
+            }
+            db.delete("role_magic_addition", "role_id = ?", arrayOf(roleId.toString()))
+            nextAdditionLevels.forEach { (skillId, level) ->
+                db.insertOrThrow("role_magic_addition", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("skill_id", skillId)
+                    put("addition_level", level)
+                    put("updated_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun setMagicLevel(roleId: Long, magicSn: Int, level: Int): Boolean {
         if (roleId <= 0L || magicSn <= 0 || level <= 0) return false
         return writableDatabase.insertWithOnConflict(
