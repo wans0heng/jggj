@@ -26,32 +26,53 @@ jobs:
             -o output/client.sqlite \
             "https://api.github.com/repos/wans0heng/jggj/releases/assets/920493362"
           python3 -c 'import sys; assert open("output/client.sqlite","rb").read(16).startswith(b"SQLite format 3")'
-      - name: Extract magic and skill tables and search 八卦掌
+      - name: Export complete treasure skill pools and locate localized names
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import sqlite3, json, csv, os, re
+          import sqlite3, json, re
           db=sqlite3.connect("file:output/client.sqlite?mode=ro",uri=True)
           db.row_factory=sqlite3.Row
           tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
           selected=[t for t in tables if re.search(r"magic|skill|weapon|treasure|enchant|blood",t["name"],re.I)]
-          report=[]; hits=[]
-          needles=["八卦掌","10012","10001","10101","10201","10301","10401"]
+          report=[]; hits=[]; full={}
+          needles=["八卦掌","10012","10001","10101","10201","10301","10401","70013111"]
           for t in selected:
               name=t["name"]
-              cols=[r["name"] for r in db.execute('PRAGMA table_info('+json.dumps(name)+')')]
               rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
+              report.append({"table":name,"rows":len(rows),"columns":[r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")']})
+              if name in ("conf_MagicTreasureSkillPool","conf_MagicUpgradeGroup","conf_Magic"):
+                  full[name]=[dict(row) for row in rows]
               for row in rows:
-                  joined=" | ".join(str(v) for v in row if v is not None)
-                  if any(x in joined for x in needles): hits.append({"table":name,"row":joined[:3000]})
-              report.append({"table":name,"rows":len(rows),"columns":cols,"create_sql":t["sql"]})
+                  vals=[]
+                  for v in row:
+                      if isinstance(v,bytes):
+                          try: vals.append(v.decode("utf-8"))
+                          except Exception: vals.append(v.hex())
+                      else: vals.append(str(v) if v is not None else "")
+                  joined=" | ".join(vals)
+                  if any(x in joined for x in needles):
+                      hits.append({"table":name,"row":joined[:6000]})
+          # Search all remaining tables for the localized Chinese skill name.
+          localized=[]
+          for t in tables:
+              name=t["name"]
+              if name in [x["table"] for x in report]: continue
+              cols=db.execute('PRAGMA table_info("'+name.replace('"','""')+'")').fetchall()
+              textcols=[c["name"] for c in cols if c["type"] and ("TEXT" in c["type"].upper() or "CHAR" in c["type"].upper())]
+              if not textcols: continue
+              for col in textcols:
+                  q='SELECT * FROM "'+name.replace('"','""')+'" WHERE "'+col.replace('"','""')+'" LIKE ? LIMIT 100'
+                  for row in db.execute(q,("%八卦掌%",)).fetchall():
+                      localized.append({"table":name,"column":col,"row":dict(row)})
           db.close()
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
-              json.dump({"selected_tables":report,"keyword_hits":hits},f,ensure_ascii=False,indent=2)
-          print("Selected tables:",len(report))
-          for x in report: print(x["table"],"rows=",x["rows"],"columns=",x["columns"])
-          print("Keyword hits:",len(hits))
-          for h in hits[:200]: print(h["table"],h["row"])
+              json.dump({"selected_tables":report,"keyword_hits":hits,"full_tables":full,"localized_name_hits":localized},f,ensure_ascii=False,indent=2,default=lambda x: x.hex() if isinstance(x,bytes) else str(x))
+          print("Selected tables:",len(report),"keyword hits:",len(hits),"localized hits:",len(localized))
+          for name,rows in full.items(): print("FULL",name,"rows=",len(rows),json.dumps(rows,ensure_ascii=False,default=str)[:12000])
+          for h in localized: print("LOCALIZED",h)
+          for h in hits:
+              if h["table"] != "conf_Magic": print("HIT",h["table"],h["row"])
           if not report: raise SystemExit("No magic/skill related tables found")
           PY
       - name: Upload focused audit
