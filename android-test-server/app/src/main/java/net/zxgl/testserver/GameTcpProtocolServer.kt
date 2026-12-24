@@ -5953,7 +5953,7 @@ class GameTcpProtocolServer(
         if (sns.any { sn ->
                 !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
             }) return 1
-        if (sns.any { sn -> MagicCatalog.get(context, sn)?.let { it.skillType in setOf(1, 2) && it.requireLevel <= roleLevel } != true }) return 1
+        if (sns.any { sn -> MagicCatalog.get(context, sn)?.let { isMagicEquipSkillTypeAllowed(it.skillType) && it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
@@ -5964,7 +5964,7 @@ class GameTcpProtocolServer(
         roleId: Long,
         sns: List<Int>,
         outerField: Int,
-        allowedSkillTypes: Set<Int> = setOf(1, 2)
+        allowedSkillTypes: Set<Int> = setOf(1, 2, 3)
     ): ByteArray {
         // Never serialize locked/zero-level wrappers into a combat skill slot.
         // Also keep treasure skillType=5 on its separate magic-weapon protocol.
