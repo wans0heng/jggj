@@ -83,3 +83,16 @@ A missing prerequisite config fails the condition; a missing learned record does
 The point accumulator starts from the current character level's `conf_Levelup.skillPoint` (type 1) or `bookPoint` (type 2). It enumerates the learned-wrapper map, resolves each entry's config by its skill ID and learned level, filters by matching `skillType`, and applies the configured wrapper cost minus the stored addition level. The same delta is subtracted from available points and added to total invested points; it is also added to the stage-specific total when the learned wrapper's `jobLevel` matches the requested stage. The exact cost accessor implementation remains dependent on resolving the generated metadata behind 0x0600E0C8 and 0x0600E079; do not replace it with a guessed formula.
 
 Correction to the earlier note: the prerequisite configuration lookup is by the configured `requireSkill` value; the learned record lookup then uses the resolved prerequisite config's `skillId`. The stored addition-level map is keyed by skill ID. This sequence is directly visible in the `IsMagicCond` IL and should be preserved by the server implementation.
+
+
+## 32943 client state application (additional IL confirmation)
+
+`OnSCMagicWrapperLearn` (0x06007F14) applies the response in this order:
+
+1. It enumerates `SlotIndexList` and passes each entry to `HeroMod.SetAdditionLevel` (0x06007F1F). The companion overload at 0x06007F1E locates an existing learned-wrapper entry by its skill ID and increments its stored addition level by the supplied delta. This confirms that the response list represents updates to existing learned skills, not new slot indices to append blindly.
+2. It passes `MagicSlot` to `HeroMod.AddZhuXianMagic` (0x06007F1D). That method resolves the slot's skill ID and configured level, finds the matching original wrapper config by `(skillId, level)`, then adds the learned-wrapper entry to the character's learned collection.
+3. It refreshes character-derived state and UI notifications after both operations.
+
+The response's `MagicSlot` is consumed as one slot object, whereas `SlotIndexList` and `AdditionLevelList` are repeated parallel updates. Do not reuse the entire 32908 equipped-slot list as field 1 of 32943. The server must construct one DMagicSlot payload for field 1 and preserve the two repeated lists as aligned pairs.
+
+The server persistence model now stores `AdditionLevels` separately by `skillId`; the 32942 handler is still not wired. The exact generated protobuf field layout for the single `MagicSlot` and the exact metadata-backed cost accessor remain gates before enabling successful learning responses.
