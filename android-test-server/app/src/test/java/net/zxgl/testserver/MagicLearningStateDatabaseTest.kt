@@ -142,6 +142,34 @@ class MagicLearningStateDatabaseTest {
         assertEquals(mapOf(12 to 1), database.listMagicAdditionLevels(roleId))
     }
 
+    @Test fun learningUpdateLeavesUnrelatedTreasureSkillRowUntouched() {
+        val roleId = createRole()
+        // skillType=5 wrapper SN from the original client config (treasure skill).
+        assertTrue(database.setMagicLevel(roleId, 10000101, 1))
+        assertTrue(database.setMagicLevel(roleId, 1201, 1))
+        val db = database.readableDatabase
+        val beforeTimestamp = db.rawQuery(
+            "SELECT updated_at FROM role_magic WHERE role_id = ? AND magic_sn = 10000101",
+            arrayOf(roleId.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getLong(0) }
+        val before = database.listMagicLevels(roleId)
+        assertTrue(database.tryReplaceMagicLearningState(
+            roleId,
+            expectedMagicLevels = before,
+            nextMagicLevels = mapOf(10000101 to 1, 1301 to 1),
+            expectedAdditionLevels = emptyMap(),
+            nextAdditionLevels = emptyMap()
+        ))
+        val afterTimestamp = db.rawQuery(
+            "SELECT updated_at FROM role_magic WHERE role_id = ? AND magic_sn = 10000101",
+            arrayOf(roleId.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getLong(0) }
+        assertEquals(beforeTimestamp, afterTimestamp)
+        assertEquals(1, database.getMagicLevel(roleId, 10000101))
+        assertFalse(database.hasMagicLevel(roleId, 1201))
+        assertTrue(database.hasMagicLevel(roleId, 1301))
+    }
+
     @Test fun staleLearningSnapshotCannotPartiallyChangeEitherMap() {
         val roleId = createRole()
         assertTrue(database.setMagicLevel(roleId, 1201, 1))
