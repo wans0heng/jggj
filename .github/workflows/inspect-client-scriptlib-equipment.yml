@@ -64,7 +64,7 @@ jobs:
                   row=cur.fetchone()
                   line="ORIGINAL_CONFIG_ROW "+table+" columns="+repr([x[0] for x in cur.description])+" row="+repr(row)
                   print(line)
-                  out.write(line+"\\n")
+                  out.write(line+"\n")
           PY
       - name: Enumerate equipment callbacks and their gating helpers
         run: |
@@ -356,9 +356,9 @@ jobs:
                   except Exception as e:
                       focused.append(f"FOCUSED_CALLER_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
           report.extend(focused)
-          open("output/scriptlib-equipment-methods.txt","w").write("\\n".join(report)+"\\n")
-          print("\\n".join(report[:3200]))
-          print("\\n".join(focused))
+          open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
+          print("\n".join(report[:3200]))
+          print("\n".join(focused))
           PY
       - name: Upload extracted assembly and method report
         if: always()
