@@ -4164,7 +4164,11 @@ class GameTcpProtocolServer(
                                             currentLevel > 0 && request.nextLevel != currentLevel + 1 ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             currentConfig != null &&
-                                                currentLevel - (currentAddition[request.skillId] ?: 0) >= currentConfig.maxLevel ->
+                                                !MagicLearningConditions.canAdvance(
+                                                    currentLevel,
+                                                    currentAddition[request.skillId] ?: 0,
+                                                    currentConfig.maxLevel
+                                                ) ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             else -> MagicLearningConditions.evaluate(
                                                 target = target,
