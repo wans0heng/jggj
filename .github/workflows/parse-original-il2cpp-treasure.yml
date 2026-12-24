@@ -13,6 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Install .NET runtime
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
       - name: Download original APK and extract IL2CPP inputs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -33,22 +37,21 @@ jobs:
               meta=[n for n in z.namelist() if n.endswith("/global-metadata.dat")][0]
               z.extract(meta,"work")
               open("work/metadata-path.txt","w").write("work/"+meta)
-              for abi in ("arm64-v8a","armeabi-v7a"):
-                  n=f"lib/{abi}/libil2cpp.so"
-                  z.extract(n,"work")
+              n="lib/arm64-v8a/libil2cpp.so"
+              z.extract(n,"work")
           PY
-      - name: Download Il2CppDumper
+      - name: Download official Il2CppDumper release
         run: |
           set -euo pipefail
-          curl -fL --retry 4 --max-time 300 -o dumper.zip https://github.com/Perfare/Il2CppDumper/releases/latest/download/Il2CppDumper-linux-x64.zip
+          curl -fL --retry 4 --max-time 300 -o dumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
           unzip -o dumper.zip -d dumper
-          chmod +x dumper/Il2CppDumper || true
           find dumper -maxdepth 2 -type f -printf '%p %s bytes\\n'
+          test -f dumper/Il2CppDumper.dll
       - name: Parse ARM64 IL2CPP metadata
         run: |
           set -euo pipefail
           META=$(cat work/metadata-path.txt)
-          ./dumper/Il2CppDumper work/lib/arm64-v8a/libil2cpp.so "$META" output/dump
+          dotnet dumper/Il2CppDumper.dll work/lib/arm64-v8a/libil2cpp.so "$META" output/dump
           find output/dump -maxdepth 2 -type f -printf '%p %s bytes\\n'
           grep -RniE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' output/dump > output/treasure-il2cpp-hits.txt || true
           sed -n '1,1200p' output/treasure-il2cpp-hits.txt
