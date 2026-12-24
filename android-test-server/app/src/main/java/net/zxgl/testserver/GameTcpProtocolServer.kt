@@ -4171,7 +4171,7 @@ class GameTcpProtocolServer(
                                         val roleTransJobNum = ProfessionCatalog.transJobNum(context, role.profession)
                                         val condition = when {
                                             sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
-                                            currentConfig == null || expectedNextLevel == null || expectedNextLevel <= 0 ||
+                                            currentConfig == null || expectedNextLevel <= 0 ||
                                                 request.nextLevel != expectedNextLevel ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             !MagicLearningConditions.canAdvance(
