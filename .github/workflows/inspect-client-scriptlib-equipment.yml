@@ -491,7 +491,7 @@ jobs:
               names=[str(x.row.Name) for x in methods]
               field_names=[str(x.row.Name) for x in fields]
               hay=(full+" "+" ".join(names)+" "+" ".join(field_names)).lower()
-              if not any(k in hay for k in ("autobattle","magic treasuresetting","magictreasure","settingslist","useskilltime","skillindex","useitemlist")):
+              if not any(k in hay for k in ("autobattle","dafksetting","magic treasuresetting","magictreasure","settingslist","useskilltime","skillindex","useitemlist")):
                   continue
               report.append(f"AUTO_DTO_TYPE {full}")
               for fi in fields:
