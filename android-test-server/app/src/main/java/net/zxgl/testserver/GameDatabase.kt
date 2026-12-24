@@ -2365,23 +2365,63 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             }
 
             val now = System.currentTimeMillis()
-            db.delete("role_magic", "role_id = ?", arrayOf(roleId.toString()))
-            nextMagicLevels.forEach { (sn, level) ->
-                db.insertOrThrow("role_magic", null, ContentValues().apply {
-                    put("role_id", roleId)
-                    put("magic_sn", sn)
-                    put("level", level)
-                    put("updated_at", now)
-                })
+            // Apply only the changed keys. In particular, untouched treasure-skill rows
+            // must not be deleted/reinserted or have their timestamps rewritten.
+            (expectedMagicLevels.keys - nextMagicLevels.keys).forEach { sn ->
+                db.delete(
+                    "role_magic",
+                    "role_id = ? AND magic_sn = ?",
+                    arrayOf(roleId.toString(), sn.toString())
+                )
             }
-            db.delete("role_magic_addition", "role_id = ?", arrayOf(roleId.toString()))
+            nextMagicLevels.forEach { (sn, level) ->
+                if (expectedMagicLevels[sn] == level) return@forEach
+                if (expectedMagicLevels.containsKey(sn)) {
+                    db.update(
+                        "role_magic",
+                        ContentValues().apply {
+                            put("level", level)
+                            put("updated_at", now)
+                        },
+                        "role_id = ? AND magic_sn = ?",
+                        arrayOf(roleId.toString(), sn.toString())
+                    )
+                } else {
+                    db.insertOrThrow("role_magic", null, ContentValues().apply {
+                        put("role_id", roleId)
+                        put("magic_sn", sn)
+                        put("level", level)
+                        put("updated_at", now)
+                    })
+                }
+            }
+            (expectedAdditionLevels.keys - nextAdditionLevels.keys).forEach { skillId ->
+                db.delete(
+                    "role_magic_addition",
+                    "role_id = ? AND skill_id = ?",
+                    arrayOf(roleId.toString(), skillId.toString())
+                )
+            }
             nextAdditionLevels.forEach { (skillId, level) ->
-                db.insertOrThrow("role_magic_addition", null, ContentValues().apply {
-                    put("role_id", roleId)
-                    put("skill_id", skillId)
-                    put("addition_level", level)
-                    put("updated_at", now)
-                })
+                if (expectedAdditionLevels[skillId] == level) return@forEach
+                if (expectedAdditionLevels.containsKey(skillId)) {
+                    db.update(
+                        "role_magic_addition",
+                        ContentValues().apply {
+                            put("addition_level", level)
+                            put("updated_at", now)
+                        },
+                        "role_id = ? AND skill_id = ?",
+                        arrayOf(roleId.toString(), skillId.toString())
+                    )
+                } else {
+                    db.insertOrThrow("role_magic_addition", null, ContentValues().apply {
+                        put("role_id", roleId)
+                        put("skill_id", skillId)
+                        put("addition_level", level)
+                        put("updated_at", now)
+                    })
+                }
             }
             db.setTransactionSuccessful()
             return true
