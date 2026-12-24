@@ -410,10 +410,11 @@ jobs:
           # This exposes MessageID constants, protobuf field tags, and DTO construction without
           # relying on opaque dnfile object reprs.
           report.append("MAGIC_TREASURE_PROTOCOL_IL_BEGIN")
-          target_type_names={"GOEGame.Message.CSBloodRefine","GOEGame.Message.CSMagicWeaponEnchant","GOEGame.MagicTreasureMod","GOEGame.SkillCultivate.UIInfo_SkillMagicTreasure"}
+          target_type_names={"GOEGame.Message.CSBloodRefine","GOEGame.Message.CSMagicWeaponEnchant","GOEGame.Message.CSAutoBattleSet","GOEGame.Message.SCAutoBattleSet","GOEGame.Message.CSQueryAutoBattleSet","GOEGame.Message.SCQueryAutoBattleSet","GOEGame.Message.CSAutoBattleUseIndex","GOEGame.Message.SCAutoBattleUseIndex","GOEGame.MagicTreasureMod","GOEGame.SkillCultivate.UIInfo_SkillMagicTreasure"}
+          target_method_names={"OnCSQueryAutoBattleSet","OnSCQueryAutoBattleSet","OnCSAutoBattleSet","OnSCAutoBattleSet","OnSCAutoBattleUseIndex"}
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
-              if full not in target_type_names: continue
+              if full not in target_type_names and not any(str(mi.row.Name) in target_method_names for mi in td.MethodList): continue
               report.append(f"TYPE_IL_BEGIN {full}")
               for idx in td.MethodList:
                   md=idx.row
