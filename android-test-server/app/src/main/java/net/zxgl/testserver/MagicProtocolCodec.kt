@@ -4,11 +4,11 @@ package net.zxgl.testserver
  * Client ScriptLib wire contract:
  * CSMagicWrapperLearn(32942): field 1 skillID, field 2 nextLevel.
  * SCMagicWrapperLearn(32943): field 1 DMagicSlot, field 2 repeated slotIndexList,
- * field 3 repeated length-delimited addition-level entry messages.
+ * field 3 repeated map-entry messages for addition levels.
  *
- * The field-3 entry schema is intentionally opaque until its generated client
- * message type is fully identified. Callers must supply complete encoded entry
- * bodies; scalar integers are not a valid substitute.
+ * Client IL confirms SetAdditionLevel reads each field-3 entry's Key and Value
+ * and assigns them into the role's addition-level dictionary. The generated
+ * protobuf map-entry shape is key=int32 field 1, value=int32 field 2.
  */
 internal data class MagicWrapperLearnRequest(val skillId: Int, val nextLevel: Int)
 
@@ -23,11 +23,17 @@ internal fun decodeMagicWrapperLearnRequest(body: ByteArray): MagicWrapperLearnR
 internal fun encodeScMagicWrapperLearn(
     magicSlotPayload: ByteArray,
     slotIndexes: List<Int>,
-    additionLevelEntries: List<ByteArray>
+    additionLevelsBySkillId: Map<Int, Int>
 ): ByteArray = ProtoWireRuntime.Writer().apply {
     bytes(1, magicSlotPayload)
     slotIndexes.forEach { int32(2, it) }
-    bytesArray(3, additionLevelEntries)
+    additionLevelsBySkillId.forEach { (skillId, level) ->
+        val entry = ProtoWireRuntime.Writer().apply {
+            int32(1, skillId) // map entry key
+            int32(2, level)   // map entry value
+        }.toByteArray()
+        bytes(3, entry)
+    }
 }.toByteArray()
 
 /**
