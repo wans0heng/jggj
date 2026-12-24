@@ -131,8 +131,8 @@ jobs:
                       ins=list(body.instructions)
                       rendered="\n".join(str(x) for x in ins)
                       hits=[(tok,val) for tok,val in refs.items() if f"token(0x{tok:08X})" in rendered or f"token(0x{tok:08x})" in rendered]
-              direct_tokens=(0x0600698A,0x0600E23F,0x0600E23E,0x06006989)
-              hits.extend((tok,method_owner.get(tok,("GOEGame.ItemInfo" if tok==0x0600698A else "GOEGame.Message.DItem","set_Info" if tok==0x0600698A else "MagicWeaponInfo accessor"))) for tok in direct_tokens if f"token(0x{tok:08X})" in rendered or f"token(0x{tok:08x})" in rendered)
+                      direct_tokens=(0x0600698A,0x0600E23F,0x0600E23E,0x06006989)
+                      hits.extend((tok,method_owner.get(tok,("GOEGame.ItemInfo" if tok==0x0600698A else "GOEGame.Message.DItem","set_Info" if tok==0x0600698A else "MagicWeaponInfo accessor"))) for tok in direct_tokens if f"token(0x{tok:08X})" in rendered or f"token(0x{tok:08x})" in rendered)
                       if hits:
                           out.append(f"CALLER {full}::{md.Name} token={tokens[id(md)]:#010x} refs="+",".join(f"{t:#010x}:{v[0]}::{v[1]}" for t,v in hits))
                           for x in ins:
