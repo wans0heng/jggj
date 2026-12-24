@@ -36,6 +36,13 @@ class MagicCostSemanticsTest {
         assertEquals(listOf(1103 to 1000L, 1146 to 1000L), MagicCostCatalog.decodeLvCost(blob, 10001001))
     }
 
+
+    @Test fun upgradeGroupAcceptsClientConfiguredEmptyInitialCostVector() {
+        assertEquals(emptyList<Int>(), MagicUpgradeGroupCatalog.decodeCostArray(
+            byteArrayOf(0, 0, 0, 0), "conf_MagicUpgradeGroup.lvCost SN=15001001"
+        ))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsMalformedOriginalCostBlob() {
         MagicCostCatalog.decodeLvCost(byteArrayOf(4, 0, 0, 0, 1, 0, 0, 0), 1)
