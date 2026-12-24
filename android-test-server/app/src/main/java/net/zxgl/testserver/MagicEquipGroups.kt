@@ -23,5 +23,5 @@ internal fun selectMagicEquipSnapshot(
     initialSkillLevel: Int
 ): List<Int> {
     if (!hasPersistedState) return if (initialSkillLevel >= 1) listOf(101) else emptyList()
-    return selectMagicEquipGroup(groups, 0)
+    return selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false)
 }
