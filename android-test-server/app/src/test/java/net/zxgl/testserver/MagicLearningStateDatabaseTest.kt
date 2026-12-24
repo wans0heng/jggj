@@ -109,7 +109,10 @@ class MagicLearningStateDatabaseTest {
 
     @Test fun staleExplicitZeroInitialSkillIsRestoredFromClientConfig() {
         val roleId = createRole()
-        assertTrue(database.setMagicLevel(roleId, 101, 0))
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_magic(role_id, magic_sn, level, updated_at) VALUES(?, 101, 0, 1)",
+            arrayOf(roleId)
+        )
         val definition = MagicDefinition(
             sn = 101, skillId = 1, level = 1, maxLevel = 1,
             requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
