@@ -142,7 +142,12 @@ internal fun seedInitialMagicSkills(
         .distinctBy { it.sn }
         .sortedBy { it.sn }
         .forEach { definition ->
-            if (!database.hasMagicLevel(roleId, definition.sn)) {
+            val exists = database.hasMagicLevel(roleId, definition.sn)
+            val savedLevel = if (exists) database.getMagicLevel(roleId, definition.sn) else null
+            // The original client explicitly marks this wrapper as initially unlocked.
+            // A stale explicit zero row must not permanently suppress that birth skill.
+            // Preserve every positive learned level; only repair the contradictory zero.
+            if (!exists || savedLevel == 0) {
                 if (database.setMagicLevel(roleId, definition.sn, definition.level)) {
                     inserted++
                 } else {
