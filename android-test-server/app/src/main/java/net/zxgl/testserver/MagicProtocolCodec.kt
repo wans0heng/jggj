@@ -6,4 +6,4 @@ package net.zxgl.testserver
  * in its field 2 response list, so its slot-list payload can be nested here.
  */
 internal fun encodeScGetMagicInfo(slotListPayload: ByteArray): ByteArray =
-    Proto.message { bytes(1, slotListPayload) }
+    ProtoWireRuntime.Writer().apply { bytes(1, slotListPayload) }.toByteArray()
