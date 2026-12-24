@@ -67,7 +67,7 @@ internal object MagicUpgradeGroupCatalog {
                     magicPassiveSn = cursor.getInt(columns.getValue("magicPassiveSn"))
                 )
                 require(row.level > 0 && row.group > 0 && row.magicId > 0 &&
-                    row.upgradeLimit >= 0 && row.lvCost.isNotEmpty()) {
+                    row.upgradeLimit >= 0) {
                     "Invalid original $TABLE values SN=$sn"
                 }
                 require(parsed.put(sn, row) == null) { "Duplicate original $TABLE SN=$sn" }
