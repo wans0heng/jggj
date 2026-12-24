@@ -118,11 +118,13 @@ jobs:
                           out.append(f"CALLER {full}::{md.Name} token={tokens[id(md)]:#010x} refs="+",".join(f"{t:#010x}:{v[0]}::{v[1]}" for t,v in hits))
                           for x in ins:
                               out.append("  "+str(x))
-                              op=getattr(x,"operand",None)
-                              if isinstance(op,int) and op in method_owner:
-                                  out.append(f"      RESOLVED_METHOD {op:#010x} {method_owner[op][0]}::{method_owner[op][1]}")
-                              if isinstance(op,int) and op in field_owner:
-                                  out.append(f"      RESOLVED_FIELD {op:#010x} {field_owner[op][0]}::{field_owner[op][1]} sig={field_owner[op][2]}")
+                              import re
+                              for match in re.finditer(r"token\(0x([0-9A-Fa-f]{8})\)",str(x)):
+                                  ov=int(match.group(1),16)
+                                  if ov in method_owner:
+                                      out.append(f"      RESOLVED_METHOD {ov:#010x} {method_owner[ov][0]}::{method_owner[ov][1]}")
+                                  if ov in field_owner:
+                                      out.append(f"      RESOLVED_FIELD {ov:#010x} {field_owner[ov][0]}::{field_owner[ov][1]} sig={field_owner[ov][2]}")
                   except Exception as e: out.append(f"CALLER_ERROR {full}::{md.Name} {e}")
           out.append("=== RELEVANT TYPE REFS ===")
           for i,row in enumerate(pe.net.mdtables.TypeRef.rows,1):
