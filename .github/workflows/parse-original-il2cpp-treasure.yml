@@ -76,6 +76,10 @@ jobs:
           if [ -f "$DUMP_ROOT/script.json" ]; then cp "$DUMP_ROOT/script.json" output/; fi
           grep -niE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' output/dump.cs > output/treasure-il2cpp-hits.txt || true
           sed -n '1,2000p' output/treasure-il2cpp-hits.txt
+          # Search the same original client binary for ordinary martial/active skill
+          # ownership, learning, upgrade, arrangement, equip, cast and cooldown paths.
+          grep -niE 'Martial|MagicGroup|MagicUnlock|MagicArrange|MagicLevel|SkillCultivate|SkillArrange|SkillEquip|SkillLearn|SkillUnlock|SkillUpgrade|SkillSlot|SkillCast|SkillCD|SkillCool|MagicInfo|MagicList|MagicSlot|MagicLevels|AdditionLevel|CSMagic|SCMagic|CSGetMagicInfo|SCGetMagicInfo|32901|32902|32903|32907|61001|61009|61011' output/dump.cs > output/martial-skill-il2cpp-hits.txt || true
+          sed -n '1,5000p' output/martial-skill-il2cpp-hits.txt
       - name: Upload parsed IL2CPP evidence
         if: always()
         uses: actions/upload-artifact@v4
