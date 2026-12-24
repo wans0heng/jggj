@@ -147,7 +147,11 @@ class MagicLearningStateDatabaseTest {
         // skillType=5 wrapper SN from the original client config (treasure skill).
         assertTrue(database.setMagicLevel(roleId, 10000101, 1))
         assertTrue(database.setMagicLevel(roleId, 1201, 1))
-        val db = database.readableDatabase
+        val db = database.writableDatabase
+        db.execSQL(
+            "UPDATE role_magic SET updated_at = 12345 WHERE role_id = ? AND magic_sn = 10000101",
+            arrayOf(roleId)
+        )
         val beforeTimestamp = db.rawQuery(
             "SELECT updated_at FROM role_magic WHERE role_id = ? AND magic_sn = 10000101",
             arrayOf(roleId.toString())
