@@ -168,6 +168,12 @@ class GameTcpProtocolServer(
         private const val CS_GATHER_MAGIC_WEAPON_EXP = 39201
         private const val CS_MAGIC_WEAPON_ENCHANT = 39211
         private const val CS_MAGIC_WEAPON_BLOOD_REFINE = 39205
+        private const val CS_AUTO_BATTLE_SET = 39213
+        private const val SC_AUTO_BATTLE_SET = 39214
+        private const val CS_QUERY_AUTO_BATTLE_SET = 39215
+        private const val SC_QUERY_AUTO_BATTLE_SET = 39216
+        private const val CS_AUTO_BATTLE_USE_INDEX = 39217
+        private const val SC_AUTO_BATTLE_USE_INDEX = 39218
         private const val CS_ITEM_USE = 30002
         private const val CS_PRODUCE_ITEM = 30040
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
@@ -1112,6 +1118,35 @@ class GameTcpProtocolServer(
                         continue
                     }
                     when (messageId) {
+                        CS_QUERY_AUTO_BATTLE_SET -> {
+                            val roleId = activeRoleId
+                                ?: throw IllegalStateException("查询自动战斗设置前尚未登录角色")
+                            // The client DTO is decoded, but its internal-setting-to-item-ID
+                            // association is not yet proven. Return an empty, successful snapshot
+                            // rather than attaching settings to the wrong treasure instance.
+                            send(output, SC_QUERY_AUTO_BATTLE_SET, Proto.message {
+                                int32(2, 0) // UseIndex
+                                int32(3, 0) // ErrorCode
+                            })
+                            ServerLog.add(context,
+                                "自动战斗设置查询：roleId=$roleId settings=0 useIndex=0 reason=item_association_unverified")
+                        }
+                        CS_AUTO_BATTLE_SET -> {
+                            val roleId = activeRoleId
+                                ?: throw IllegalStateException("保存自动战斗设置前尚未登录角色")
+                            // Do not persist an unbound SettingsList. In particular, ItemSetList
+                            // is a list of int64 values, not a verified treasure item identifier.
+                            send(output, SC_AUTO_BATTLE_SET, Proto.message { int32(1, 1) })
+                            ServerLog.add(context,
+                                "自动战斗设置保存拒绝且未写库：roleId=$roleId reason=item_association_unverified")
+                        }
+                        CS_AUTO_BATTLE_USE_INDEX -> {
+                            val roleId = activeRoleId
+                                ?: throw IllegalStateException("切换自动战斗方案前尚未登录角色")
+                            send(output, SC_AUTO_BATTLE_USE_INDEX, Proto.message { int32(1, 1) })
+                            ServerLog.add(context,
+                                "自动战斗方案切换拒绝且未写库：roleId=$roleId reason=setting_mapping_unverified")
+                        }
                         HumanDetailProtocol.CS_QUERY_HUMAN_DETAIL -> {
                             val viewerRoleId = activeRoleId
                             if (viewerRoleId == null) {
