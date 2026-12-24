@@ -5389,9 +5389,15 @@ class GameTcpProtocolServer(
         }
     }
 
-    /** Client-authoritative identity: conf_Equipment.pos=31 is the magic-treasure type. */
+    /**
+     * Magic treasures are defined by conf_MagicTreasure, not guaranteed to have a
+     * conf_Equipment row in every client resource build. Prefer the ordinary equipment
+     * position when present, but retain the source-verified magic-treasure SN catalog
+     * as the fallback used by the dedicated magic-weapon protocol.
+     */
     private fun isClientMagicTreasure(itemSn: Int): Boolean =
-        EquipmentCatalog.get(context, itemSn)?.pos == 31
+        EquipmentCatalog.get(context, itemSn)?.pos == 31 ||
+            MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)
 
     private fun dItemBytes(
         item: GameDatabase.InventoryItem,
