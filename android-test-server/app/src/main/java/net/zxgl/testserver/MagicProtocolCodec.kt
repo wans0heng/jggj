@@ -1,6 +1,31 @@
 package net.zxgl.testserver
 
 /**
+ * Client ScriptLib wire contract:
+ * CSMagicWrapperLearn(32942): field 1 skillID, field 2 nextLevel.
+ * SCMagicWrapperLearn(32943): field 1 DMagicSlot, field 2 repeated slotIndexList,
+ * field 3 repeated additionLevelList.
+ */
+internal data class MagicWrapperLearnRequest(val skillId: Int, val nextLevel: Int)
+
+internal fun decodeMagicWrapperLearnRequest(body: ByteArray): MagicWrapperLearnRequest? {
+    val skillId = Proto.readVarintField(body, 1)?.toInt() ?: return null
+    val nextLevel = Proto.readVarintField(body, 2)?.toInt() ?: return null
+    if (skillId <= 0 || nextLevel <= 0) return null
+    return MagicWrapperLearnRequest(skillId, nextLevel)
+}
+
+internal fun encodeScMagicWrapperLearn(
+    magicSlotPayload: ByteArray,
+    slotIndexes: List<Int>,
+    additionLevels: List<Int>
+): ByteArray = ProtoWireRuntime.Writer().apply {
+    bytes(1, magicSlotPayload)
+    slotIndexes.forEach { int32(2, it) }
+    additionLevels.forEach { int32(3, it) }
+}.toByteArray()
+
+/**
  * SCGetMagicInfo(32902).field 1 is repeated DMagicInfo; each DMagicInfo.field 1
  * contains repeated DMagicSlot. SCMagicEquip(32908) uses DMagicSlot directly
  * in its field 2 response list, so its slot-list payload can be nested here.
