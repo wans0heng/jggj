@@ -66,6 +66,27 @@ class MagicLearningStateDatabaseTest {
         assertTrue(database.hasMagicLevel(roleId, 101))
     }
 
+    @Test fun initialSkillSeedingIsIdempotentAndPreservesExistingLevel() {
+        val roleId = createRole()
+        val definitions = listOf(
+            MagicDefinition(101, 1, 1, 1, 0, true, 3),
+            MagicDefinition(1201, 12, 1, 6, 1, false, 1)
+        )
+
+        val first = seedInitialMagicSkills(database, roleId, definitions)
+        assertEquals(1, first.insertedCount)
+        assertTrue(first.failedSns.isEmpty())
+        assertEquals(1, database.getMagicLevel(roleId, 101))
+        assertFalse(database.hasMagicLevel(roleId, 1201))
+
+        assertTrue(database.setMagicLevel(roleId, 101, 3))
+        val second = seedInitialMagicSkills(database, roleId, definitions)
+        assertEquals(0, second.insertedCount)
+        assertTrue(second.failedSns.isEmpty())
+        assertEquals(3, database.getMagicLevel(roleId, 101))
+        assertFalse(database.hasMagicLevel(roleId, 1201))
+    }
+
     @Test fun learnedSkillSnapshotPreservesAbsentKeys() {
         val roleId = createRole()
         assertTrue(database.replaceMagic(roleId, mapOf(101 to 1, 1201 to 2)))
