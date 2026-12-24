@@ -83,3 +83,13 @@ GitHub Actions run `51576043392` 成功提取原始 APK 内 `ILProject`，artifa
 `ConfLevelup` 的客户端字段已确定为 `skillPoint`、`bookPoint`，按角色等级 `sn` 查询。当前原始客户端 SQLite 资产 `original-client-config.sqlite` 已有完整哈希校验，但现有启动检查和表清单没有 `conf_Levelup` 表；因此不能直接假定通过现有 `OriginalClientConfigCatalog.query` 读取它。
 
 仓库历史审计确认，原始源码包曾提供 `conf_Levelup.tsv`（SN 1..149 的角色等级经验阈值），但目前该 TSV 的现存审计摘录只记录 EXP 数据，没有记录 `skillPoint/bookPoint` 两列。不能拿 EXP 阈值文件或其他货币列替代武学点数。必须从原始客户端配置资源/源表中取得这两个字段的完整值，才能实现点数条件。
+
+
+## 8. 服务端已落地的职业阶段读取
+
+提交 `5b5554f` / `0016daa`：
+- `ProfessionCatalog.transJobNum(context, professionSn)` 直接从原始客户端 SQLite 的 `conf_TransJob` 表按 `sn` 查询 `transNum`。
+- 缺失配置行时返回客户端 setter 对应的默认值 0。
+- 增加 `clientTransJobNum` 纯函数和单元测试覆盖缺失行默认值。
+- 这一步只提供权威阶段读取函数，尚未把它接入 32942 学习 handler；也没有更改现有角色数据或技能等级。
+- 对应 CI / APK 构建与独立 validation 正在执行，待结果确认。
