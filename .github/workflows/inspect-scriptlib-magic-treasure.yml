@@ -58,7 +58,7 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           mdrows=pe.net.mdtables.MethodDef.rows
           tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
-          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel","magiccast","magicequip","magiclevelup","magicunlock","magicactive","magicmotion","magicwrapper","skillcultivate","conflevelup","heromod")
+          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel","magiccast","magicequip","magiclevelup","magicunlock","magicactive","magicmotion","magicwrapper","skillcultivate","conflevelup","conftransjob","heromod")
           relevant=[]
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
@@ -88,13 +88,13 @@ jobs:
                   fr=ix.row
                   field_owner[field_token]=(owner,str(fr.Name),str(fr.Signature))
           out.append("=== TARGET TOKEN RESOLUTION ===")
-          for tok in (0x060066FA,0x06006704,0x06003A4C,0x04002CAB,0x04002CAC,0x06006983,0x06006984,0x06006985,0x0600698E,0x0601751D,0x06014B7F,0x06014B7E,0x0400D6A2,0x0400D388,0x0400D389,0x0400D38A,0x0400D38B,0x040046BC,0x040046C9,0x04003603,0x060042B8,0x0600670F):
+          for tok in (0x060066FA,0x06006704,0x06003A4C,0x04002CAB,0x04002CAC,0x06006983,0x06006984,0x06006985,0x0600698E,0x0601751D,0x06014B7F,0x06014B7E,0x0400D6A2,0x0400D388,0x0400D389,0x0400D38A,0x0400D38B,0x040046BC,0x040046C9,0x04003603,0x060042B8,0x060042BE,0x0600670F):
               if tok in method_owner:
                   out.append(f"TARGET_METHOD {tok:#010x} {method_owner[tok][0]}::{method_owner[tok][1]}")
               if tok in field_owner:
                   out.append(f"TARGET_FIELD {tok:#010x} {field_owner[tok][0]}::{field_owner[tok][1]}")
           out.append("=== TARGET METHOD BODIES ===")
-          for tok in (0x060066FA,0x06006704,0x06003A4C,0x06006983,0x06006984,0x06006985,0x0601751D,0x06014B7F,0x06014B7E,0x0600E34B,0x060042B8,0x0600670F):
+          for tok in (0x060066FA,0x06006704,0x06003A4C,0x06006983,0x06006984,0x06006985,0x0601751D,0x06014B7F,0x06014B7E,0x0600E34B,0x060042B8,0x060042BE,0x0600670F):
               if tok in method_owner:
                   owner,name=method_owner[tok]
                   md=mdrows[tok & 0x00ffffff - 1] if False else mdrows[(tok & 0x00ffffff)-1]
