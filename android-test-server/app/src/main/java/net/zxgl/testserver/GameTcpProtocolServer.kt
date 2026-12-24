@@ -6016,16 +6016,19 @@ class GameTcpProtocolServer(
             .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
             .map { it.key }
             .sorted()
+        // The original client source (MagicEquip.cs / Magic.cs) defines 32902.field1
+        // as MagicListList: the equipped slot snapshot, not the complete learned-skill tree.
+        // Sending every learned wrapper here resurrects icons after a slot reset.
         val equippedSns = magicEquipList(roleId).filter { sn ->
             sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
         }
-        val selected = (equippedSns + learnedSns.filterNot { it in equippedSns }).distinct()
+        val selected = equippedSns.distinct()
         val levels = selected.joinToString(",") { sn ->
             "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn"
         }
         ServerLog.add(
             context,
-            "武学完整状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
+            "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
         val slotList = magicSlotsBytes(roleId, selected, 1, allowedSkillTypes = setOf(1, 2, 3))
