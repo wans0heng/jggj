@@ -63,8 +63,15 @@ jobs:
           DUMP_ROOT=$(dirname "$DUMP_FILE")
           echo "Detected dump file: $DUMP_FILE"
           find "$DUMP_ROOT" -maxdepth 3 -type f -printf '%p %s bytes\\n' | tee output/generated-files.txt
-          grep -RniE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' "$DUMP_ROOT" > output/treasure-il2cpp-hits.txt || true
-          sed -n '1,1600p' output/treasure-il2cpp-hits.txt
+          cp "$DUMP_FILE" output/dump.cs
+          mkdir -p output/DummyDll
+          for assembly in Assembly-CSharp.dll SRJ.Game.dll SRJ.GOEngine.dll; do
+            if [ -f "$DUMP_ROOT/DummyDll/$assembly" ]; then cp "$DUMP_ROOT/DummyDll/$assembly" output/DummyDll/; fi
+          done
+          if [ -f "$DUMP_ROOT/stringliteral.json" ]; then cp "$DUMP_ROOT/stringliteral.json" output/; fi
+          if [ -f "$DUMP_ROOT/script.json" ]; then cp "$DUMP_ROOT/script.json" output/; fi
+          grep -niE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' output/dump.cs > output/treasure-il2cpp-hits.txt || true
+          sed -n '1,2000p' output/treasure-il2cpp-hits.txt
       - name: Upload parsed IL2CPP evidence
         if: always()
         uses: actions/upload-artifact@v4
