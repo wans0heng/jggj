@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
@@ -17,6 +18,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.FileOutputStream
 import java.util.zip.GZIPInputStream
 
 // Exact scene_301.tsv monster spawn rows from the supplied C# source archive,
@@ -186,25 +188,8 @@ class GameTcpProtocolServer(
     private val database = GameDatabase(context)
     private val sceneMonsterSpawns: List<SceneMonsterSpawn> by lazy { loadSceneMonsterSpawns() }
     private val magicCombatConfigs: Map<Int, MagicCombatConfig> by lazy { loadMagicCombatConfigs() }
-    // Original client conf_Equipment rows: exSkill is the intrinsic treasure skill list,
-    // and exSkillLevel carries the matching skill levels. Never use skillPool candidates here.
-    private val magicTreasureSkillRows: Map<Int, List<Pair<Int, Int>>> by lazy {
-        val root = context.assets.open("data/magic_treasure_catalog.json")
-            .bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-        val rows = root.optJSONArray("treasureEquipment") ?: JSONArray()
-        buildMap {
-            for (i in 0 until rows.length()) {
-                val row = rows.optJSONObject(i) ?: continue
-                val sn = row.optInt("sn", 0)
-                if (sn <= 0) continue
-                val skills = decodeConfigIntArray(row.optString("exSkill"))
-                val levels = decodeConfigIntArray(row.optString("exSkillLevel"))
-                if (skills.isNotEmpty()) put(sn, skills.mapIndexed { index, skillId ->
-                    skillId to (levels.getOrNull(index) ?: 1).coerceAtLeast(1)
-                })
-            }
-        }
-    }
+    // Read the original client SQLite database directly; no derived server catalog.
+    private val magicTreasureSkillRows: Map<Int, List<Pair<Int, Int>>> by lazy { loadMagicTreasureSkillRows() }
     private val dropIdSequence = AtomicLong(1_000_000L)
 
     @Synchronized
@@ -1493,16 +1478,48 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun decodeConfigIntArray(hex: String): List<Int> {
-        if (hex.isBlank() || hex.length % 2 != 0) return emptyList()
-        val raw = try { hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }
-        catch (_: Exception) { return emptyList() }
-        if (raw.size < 4) return emptyList()
+    private fun decodeConfigIntArray(raw: ByteArray?): List<Int> {
+        if (raw == null || raw.size < 4) return emptyList()
         val count = ByteBuffer.wrap(raw, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int
         if (count <= 0 || count > 256 || raw.size < 4 + count * 4) return emptyList()
         val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
         buffer.position(4)
         return List(count) { buffer.int }
+    }
+
+    /** Load conf_Equipment.exSkill/exSkillLevel from the byte-for-byte original client SQLite. */
+    private fun loadMagicTreasureSkillRows(): Map<Int, List<Pair<Int, Int>>> {
+        val sqliteFile = context.cacheDir.resolve("original-client-config.sqlite")
+        context.assets.open("data/client_config.sqlite.gz").use { compressed ->
+            GZIPInputStream(compressed).use { input ->
+                FileOutputStream(sqliteFile, false).use { output -> input.copyTo(output) }
+            }
+        }
+        val db = SQLiteDatabase.openDatabase(sqliteFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+        try {
+            val result = LinkedHashMap<Int, List<Pair<Int, Int>>>()
+            db.rawQuery(
+                "SELECT e.sn, e.exSkill, e.exSkillLevel FROM conf_Equipment e " +
+                    "INNER JOIN conf_MagicTreasure m ON m.sn = e.sn", null
+            ).use { cursor ->
+                val snColumn = cursor.getColumnIndexOrThrow("sn")
+                val skillColumn = cursor.getColumnIndexOrThrow("exSkill")
+                val levelColumn = cursor.getColumnIndexOrThrow("exSkillLevel")
+                while (cursor.moveToNext()) {
+                    val sn = cursor.getInt(snColumn)
+                    val skills = decodeConfigIntArray(if (cursor.isNull(skillColumn)) null else cursor.getBlob(skillColumn))
+                    val levels = decodeConfigIntArray(if (cursor.isNull(levelColumn)) null else cursor.getBlob(levelColumn))
+                    if (sn > 0 && skills.isNotEmpty()) {
+                        result[sn] = skills.mapIndexed { index, skillId ->
+                            skillId to (levels.getOrNull(index) ?: 1).coerceAtLeast(1)
+                        }
+                    }
+                }
+            }
+            return result
+        } finally {
+            db.close()
+        }
     }
 
     private fun magicWeaponInfoBytes(itemSn: Int): ByteArray? {
