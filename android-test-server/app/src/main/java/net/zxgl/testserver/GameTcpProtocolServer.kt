@@ -5999,7 +5999,7 @@ class GameTcpProtocolServer(
      * is repeated DIntKeyIntValue (skillId -> addition level), per original client.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
-        // SCGetMagicInfo is the learned-wrapper snapshot, not only the active combat bar.
+        // SCGetMagicInfo carries the equipped slot snapshot; learned state remains in role_magic.
         // Previously, once any combat-bar slots existed, the response omitted every other
         // learned wrapper; when the bar was empty it returned only isInitUnlock wrappers.
         // The client therefore reopened the martial-arts page with non-equipped learned
@@ -6019,7 +6019,26 @@ class GameTcpProtocolServer(
         // The original client source (MagicEquip.cs / Magic.cs) defines 32902.field1
         // as MagicListList: the equipped slot snapshot, not the complete learned-skill tree.
         // Sending every learned wrapper here resurrects icons after a slot reset.
-        val equippedSns = magicEquipList(roleId).filter { sn ->
+        // A role with no magic_equip record has never edited its slots: show only
+        // the birth skill (SN=101) when the authoritative learned level is >= 1.
+        // Once any slot state is persisted, an explicit empty list stays empty.
+        val hasPersistedEquipState = database.loadRoleData(roleId, "magic_equip") != null
+        val equippedSns = selectMagicEquipSnapshot(
+            hasPersistedState = hasPersistedEquipState,
+            groups = run {
+                val slots = loadMagicEquipGroups(roleId)
+                buildMap {
+                    val keys = slots.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val groupKey = key.toIntOrNull() ?: continue
+                        val list = slots.optJSONArray(key) ?: continue
+                        put(groupKey, (0 until list.length()).map { list.optInt(it) })
+                    }
+                }
+            },
+            initialSkillLevel = learnedLevels[101] ?: 0
+        ).filter { sn ->
             sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
         }
         val selected = equippedSns.distinct()
