@@ -1,0 +1,124 @@
+name: Inspect All Original Client Managed Bundles
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-all-managed-bundles.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download original client archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy dnfile
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("No APK found in source archive")
+              item=max(apks,key=lambda x:x.file_size)
+              with z.open(item) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK",item.filename,item.file_size)
+          PY
+      - name: Inventory every managed PE embedded in Unity assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, io, os, hashlib, re, struct
+          import UnityPy, dnfile
+          apk=zipfile.ZipFile("work/client.apk")
+          candidates=[]
+          for info in apk.infolist():
+              n=info.filename.lower()
+              if info.is_dir(): continue
+              if any(x in n for x in ("assets/","assets\\\\","assetbundle","script_lib")) and (
+                  n.endswith((".bundle",".assetbundle",".ab",".bytes",".dll",".dat")) or
+                  "bundle" in n or "script" in n
+              ):
+                  candidates.append(info)
+          print("CANDIDATE_COUNT",len(candidates))
+          index=[]
+          hits=[]
+          seen=set()
+          for info in candidates:
+              try:
+                  raw=apk.read(info)
+                  if raw[:2]==b"MZ":
+                      blobs=[("raw-file",raw)]
+                  else:
+                      env=UnityPy.load(raw)
+                      blobs=[]
+                      for obj in env.objects:
+                          if obj.type.name!="TextAsset": continue
+                          a=obj.read()
+                          blob=getattr(a,"m_Script",b"")
+                          if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+                          if blob[:2]==b"MZ":
+                              blobs.append((f"TextAsset:{getattr(a,'m_Name','')}:{obj.path_id}",blob))
+                  for label,blob in blobs:
+                      digest=hashlib.sha256(blob).hexdigest()
+                      if digest in seen: continue
+                      seen.add(digest)
+                      name=f"work/managed-{len(seen):03d}.dll"
+                      open(name,"wb").write(blob)
+                      pebytes=bytearray(blob)
+                      peoffs=[]
+                      p=0
+                      while True:
+                          i=pebytes.find(b"PE\\0\\0",p)
+                          if i<0: break
+                          peoffs.append(i); p=i+1
+                      if len(pebytes)>=64 and int.from_bytes(pebytes[60:64],"little") not in peoffs and peoffs:
+                          pebytes[60:64]=struct.pack("<I",peoffs[0])
+                          open(name+".analysis","wb").write(pebytes)
+                          parse_name=name+".analysis"
+                      else:
+                          parse_name=name
+                      try:
+                          pe=dnfile.dnPE(parse_name)
+                          if not pe.net or not pe.net.mdtables: continue
+                          asm=str(getattr(getattr(pe.net.mdtables,"Assembly",None),"rows",[None])[0].Name) if getattr(pe.net.mdtables,"Assembly",None) and pe.net.mdtables.Assembly.rows else "unknown"
+                          index.append(f"ASSEMBLY {asm} bytes={len(blob)} sha256={digest} source={info.filename} asset={label} types={len(pe.net.mdtables.TypeDef)}")
+                          for td in pe.net.mdtables.TypeDef:
+                              ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
+                              low=full.lower()
+                              if any(k in low for k in ("magic","skill","martial","cultivate","zhuxian")) or ("message" in low and "magic" in low):
+                                  hits.append(f"{asm} | {full}")
+                      except Exception as e:
+                          index.append(f"PE_UNPARSED bytes={len(blob)} sha256={digest} source={info.filename} asset={label} error={type(e).__name__}:{e}")
+              except Exception as e:
+                  index.append(f"BUNDLE_ERROR source={info.filename} error={type(e).__name__}:{e}")
+          open("output/managed-assembly-index.txt","w").write("\\n".join(index)+"\\n")
+          open("output/managed-type-hits.txt","w").write("\\n".join(sorted(set(hits)))+"\\n")
+          print("MANAGED_ASSEMBLIES",len(seen),"PARSED",sum(x.startswith("ASSEMBLY ") for x in index),"TYPE_HITS",len(set(hits)))
+          print("\\n".join(index[:80]))
+          print("TYPE_HITS_SAMPLE")
+          print("\\n".join(sorted(set(hits))[:200]))
+          PY
+      - name: Upload managed assembly inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-all-managed-assemblies
+          path: |
+            output/managed-assembly-index.txt
+            output/managed-type-hits.txt
+          retention-days: 14
