@@ -1456,8 +1456,13 @@ class GameTcpProtocolServer(
                                 // Preserve role inventory and equipment on login. The former role-1
                                 // fixture cleanup could delete legitimate equipped items, including
                                 // magic treasure 70013111; cleanup must never run implicitly here.
+                                // Restore only ID1's intended level once. This migration never touches
+                                // inventory, equipment, magic skills, or any other role fields.
+                                if (database.ensureRoleOneLevel145(roleId)) {
+                                    ServerLog.add(context, "ID1等级迁移完成：roleId=1 level=145 xp=0 inventoryPreserved=true")
+                                }
                                 val role = database.findOwnedRole(accountId, roleId)
-                                    ?: throw IllegalStateException("角色清理后无法重新读取")
+                                    ?: throw IllegalStateException("角色登录后无法重新读取")
                                 activeRoleId = role.id
                                 bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds)
                                 boundRoleId = role.id
