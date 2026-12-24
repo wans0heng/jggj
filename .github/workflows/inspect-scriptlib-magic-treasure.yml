@@ -58,7 +58,7 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           mdrows=pe.net.mdtables.MethodDef.rows
           tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
-          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel")
+          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel","magiccast","magicequip","magiclevelup","magicunlock","magicactive","magicmotion","magicwrapper","skillcultivate")
           relevant=[]
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
