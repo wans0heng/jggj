@@ -61,4 +61,9 @@ internal object MagicCombatCatalog {
         load(context)
         return bySn.size
     }
+
+    fun all(context: Context): Map<Int, MagicCombatDefinition> {
+        load(context)
+        return bySn.toMap()
+    }
 }
