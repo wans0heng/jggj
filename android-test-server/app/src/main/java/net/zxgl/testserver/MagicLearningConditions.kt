@@ -22,14 +22,14 @@ internal object MagicLearningConditions {
 
     fun evaluate(
         target: MagicDefinition,
-        requestedLevel: Int,
+        prerequisiteLevelOffset: Int,
         roleLevel: Int,
         transJobNum: Int,
         learned: Collection<MagicDefinition>,
         definitionsBySn: Map<Int, MagicDefinition>,
         additionLevelsBySkillId: Map<Int, Int>
     ): Result {
-        if (requestedLevel <= 0 || target.level <= 0) return Result.TARGET_LEVEL_UNAVAILABLE
+        if (target.level <= 0) return Result.TARGET_LEVEL_UNAVAILABLE
         // This endpoint handles ordinary skill/book learning only; treasure, init, equip and union wrappers are separate systems.
         if (target.skillType != 1 && target.skillType != 2) return Result.INVALID_SKILL_TYPE
         // HeroMod.IsLevelCond: target.requireLevel <= HeroMod.Level.
@@ -43,8 +43,8 @@ internal object MagicLearningConditions {
                 ?: return Result.PREREQUISITE_MISSING
             val addition = additionLevelsBySkillId[prerequisiteConfig.skillId] ?: 0
             // Client expression: prerequisite.Level - AdditionLevel + requestedLevel
-            // must be >= target.requireLevel.
-            if (prerequisite.level - addition + requestedLevel < target.requireLevel) {
+            // must be >= target.requireLevel. OnUpMagic invokes IsMagicCond(0).
+            if (prerequisite.level - addition + prerequisiteLevelOffset < target.requireLevel) {
                 return Result.PREREQUISITE_MISSING
             }
         }
