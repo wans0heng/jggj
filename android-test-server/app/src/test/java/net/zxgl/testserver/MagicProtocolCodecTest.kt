@@ -7,7 +7,7 @@ import org.junit.Test
 
 class MagicProtocolCodecTest {
     @Test
-    fun getMagicInfoWrapsSlotListInsideMagicInfo() {
+    fun getMagicInfoUsesDirectMagicSlotsAndFieldTwoAdditionLevels() {
         val magic = ProtoWireRuntime.Writer().apply {
             int32(1, 12) // DMagic.skillId
             int32(2, 3)  // DMagic.level
@@ -20,17 +20,13 @@ class MagicProtocolCodecTest {
             bytes(2, magic)
         }.toByteArray()
         val slotList = ProtoWireRuntime.Writer().apply {
-            bytes(1, slot) // DMagicInfo.MagicSlotList
+            bytes(1, slot) // SCGetMagicInfo.field1 = repeated DMagicSlot
         }.toByteArray()
 
-        val response = encodeScGetMagicInfo(slotList)
-        val outer = ProtoWireRuntime.decode(response)
-        val magicInfo = ProtoWireRuntime.bytes(outer, 1)
-        assertNotNull("SCGetMagicInfo.field1 must be DMagicInfo", magicInfo)
-
-        val infoFields = ProtoWireRuntime.decode(magicInfo!!)
-        val decodedSlot = ProtoWireRuntime.bytes(infoFields, 1)
-        assertNotNull("DMagicInfo.field1 must contain DMagicSlot", decodedSlot)
+        val response = encodeScGetMagicInfo(slotList, mapOf(12 to 2, 15 to 1))
+        val fields = ProtoWireRuntime.decode(response)
+        val decodedSlot = ProtoWireRuntime.bytes(fields, 1)
+        assertNotNull("SCGetMagicInfo.field1 must be DMagicSlot", decodedSlot)
         val slotFields = ProtoWireRuntime.decode(decodedSlot!!)
         assertEquals(0L, ProtoWireRuntime.varint(slotFields, 1))
         val decodedMagic = ProtoWireRuntime.bytes(slotFields, 2)
@@ -39,6 +35,15 @@ class MagicProtocolCodecTest {
         assertEquals(12L, ProtoWireRuntime.varint(magicFields, 1))
         assertEquals(3L, ProtoWireRuntime.varint(magicFields, 2))
         assertEquals(1203L, ProtoWireRuntime.varint(magicFields, 4))
+
+        val additions = fields.filter { it.number == 2 }
+        assertEquals(2, additions.size)
+        val first = ProtoWireRuntime.decode((additions[0].value as ProtoWireRuntime.Value.Bytes).value)
+        val second = ProtoWireRuntime.decode((additions[1].value as ProtoWireRuntime.Value.Bytes).value)
+        assertEquals(12L, ProtoWireRuntime.varint(first, 1))
+        assertEquals(2L, ProtoWireRuntime.varint(first, 2))
+        assertEquals(15L, ProtoWireRuntime.varint(second, 1))
+        assertEquals(1L, ProtoWireRuntime.varint(second, 2))
     }
 
     @Test
