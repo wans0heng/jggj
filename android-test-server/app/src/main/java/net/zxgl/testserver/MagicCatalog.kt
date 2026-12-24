@@ -22,10 +22,12 @@ internal object MagicCatalog {
 
     @Volatile private var loaded = false
     private val bySn = mutableMapOf<Int, MagicDefinition>()
+    private val bySkillIdAndLevel = mutableMapOf<Pair<Int, Int>, MagicDefinition>()
 
     @Synchronized private fun load(context: Context) {
         if (loaded) return
         val parsed = mutableMapOf<Int, MagicDefinition>()
+        val parsedBySkillIdAndLevel = mutableMapOf<Pair<Int, Int>, MagicDefinition>()
         OriginalClientConfigCatalog.query(
             context,
             SOURCE_TABLE,
@@ -57,18 +59,31 @@ internal object MagicCatalog {
                 require(parsed.put(sn, definition) == null) {
                     "Original $SOURCE_TABLE contains duplicate wrapper SN=$sn"
                 }
+                val skillLevelKey = definition.skillId to definition.level
+                require(parsedBySkillIdAndLevel.put(skillLevelKey, definition) == null) {
+                    "Original $SOURCE_TABLE contains duplicate skillId/level=$skillLevelKey"
+                }
             }
         }
         require(parsed.size == EXPECTED_ROWS) {
             "Original $SOURCE_TABLE row count mismatch: expected=$EXPECTED_ROWS actual=${parsed.size}"
         }
+        require(parsedBySkillIdAndLevel.size == EXPECTED_ROWS) {
+            "Original $SOURCE_TABLE skillId/level index mismatch: expected=$EXPECTED_ROWS actual=${parsedBySkillIdAndLevel.size}"
+        }
         bySn.putAll(parsed)
+        bySkillIdAndLevel.putAll(parsedBySkillIdAndLevel)
         loaded = true
     }
 
     fun get(context: Context, sn: Int): MagicDefinition? {
         load(context)
         return bySn[sn]
+    }
+
+    fun getBySkillIdAndLevel(context: Context, skillId: Int, level: Int): MagicDefinition? {
+        load(context)
+        return bySkillIdAndLevel[skillId to level]
     }
 
     fun size(context: Context): Int {
