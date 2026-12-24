@@ -55,7 +55,7 @@ class MagicLearningConditionsTest {
     @Test
     fun prerequisiteUsesItsConfiguredSkillIdAndAdditionLevel() {
         val target = definition(20, 200, requireLevel = 4, requireSkill = 10)
-        val prerequisiteConfig = definition(10, 100)
+        val prerequisiteConfig = definition(10, 100, requireLevel = 5)
         val learnedPrerequisite = definition(11, 100, level = 5)
         assertEquals(
             MagicLearningConditions.Result.ALLOWED,
