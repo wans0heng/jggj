@@ -2506,7 +2506,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             val currentLevel = db.rawQuery(
                 "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), magicSn.toString())
-            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else null }
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else null }
             // Never create a learned skill as a side effect of a level-up request.
             if (currentLevel == null || currentLevel != expectedLevel) return false
 
