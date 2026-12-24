@@ -87,6 +87,12 @@ jobs:
                   field_token+=1
                   fr=ix.row
                   field_owner[field_token]=(owner,str(fr.Name),str(fr.Signature))
+          out.append("=== TARGET TOKEN RESOLUTION ===")
+          for tok in (0x06006983,0x06006984,0x06006985,0x0600698E,0x0601751D,0x06014B7F,0x06014B7E,0x0400D6A2,0x0400D388,0x0400D389,0x0400D38A,0x0400D38B):
+              if tok in method_owner:
+                  out.append(f"TARGET_METHOD {tok:#010x} {method_owner[tok][0]}::{method_owner[tok][1]}")
+              if tok in field_owner:
+                  out.append(f"TARGET_FIELD {tok:#010x} {field_owner[tok][0]}::{field_owner[tok][1]}")
           out.append("=== SELECTED TYPE FIELDS ===")
           for td,full in relevant:
               for ix in td.FieldList:
