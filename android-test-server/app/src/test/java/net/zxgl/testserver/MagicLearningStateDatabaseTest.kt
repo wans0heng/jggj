@@ -72,7 +72,7 @@ class MagicLearningStateDatabaseTest {
             MagicDefinition(
                 sn = 101, skillId = 1, level = 1, maxLevel = 1,
                 requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
-                job = 0, jobLevel = 0, initUnlock = true, skillType = 1
+                job = 0, jobLevel = 0, initUnlock = true, skillType = 3
             ),
             MagicDefinition(
                 sn = 1201, skillId = 12, level = 1, maxLevel = 6,
@@ -101,7 +101,7 @@ class MagicLearningStateDatabaseTest {
             MagicDefinition(
                 sn = 101, skillId = 1, level = 0, maxLevel = 1,
                 requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
-                job = 0, jobLevel = 0, initUnlock = true, skillType = 1
+                job = 0, jobLevel = 0, initUnlock = true, skillType = 3
             ),
             MagicDefinition(
                 sn = 10000101, skillId = 100001, level = 1, maxLevel = 1,
