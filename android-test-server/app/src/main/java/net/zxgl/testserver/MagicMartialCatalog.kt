@@ -125,9 +125,11 @@ internal object MagicMartialCatalog {
             "Original $UNLOCK_TABLE row count mismatch: expected=$EXPECTED_UNLOCK_ROWS actual=${parsedUnlocks.size}"
         }
         parsedGroups.values.forEach { group ->
-            // Only conf_MagicGroup.magics has been cross-verified against conf_MagicUnlock.
-            // Preserve the other client lists without assuming their identifier domains.
-            require(group.magicIds.all { it in parsedUnlocks }) {
+            // Every ID in all five original client arrays was decoded and verified
+            // against the 264 source unlock rows; keep this as a startup invariant.
+            val referenced = group.allMagicIds + group.arrangeIds + group.magicIds +
+                group.justArrangeIds + group.evilArrangeIds
+            require(referenced.all { it in parsedUnlocks }) {
                 "Original $GROUP_TABLE SN=${group.sn} references an absent $UNLOCK_TABLE entry"
             }
         }
