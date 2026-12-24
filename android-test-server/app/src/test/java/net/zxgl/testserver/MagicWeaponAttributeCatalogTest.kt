@@ -16,7 +16,8 @@ class MagicWeaponAttributeCatalogTest {
         // This legacy vector is deliberately not used for runtime alignment.
         levelAttributes = List(9) { 0f },
         bloodRefine = List(9) { 0f },
-        firstExSkill = 10012,
+        firstExSkill = 100001,
+        firstExSkillLevel = 1,
         createSn = 1
     )
 
@@ -25,7 +26,8 @@ class MagicWeaponAttributeCatalogTest {
             baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
             levelAttributes = listOf(2f, 5f, 10f, 8f, 2f, 2f, 2f, 2f, 2f),
             bloodRefine = List(9) { 0f },
-            firstExSkill = 10012,
+            firstExSkill = 100001,
+            firstExSkillLevel = 1,
             createSn = 1
         )
         MagicWeaponAttributeCatalog.validateLevelAttributeDefaults(
@@ -39,7 +41,8 @@ class MagicWeaponAttributeCatalogTest {
             baseAttributes = listOf(1f, 3f, 3f, 3f, 1f, 1f, 1f, 1f, 1f),
             levelAttributes = listOf(9f, 5f, 10f, 8f, 3f, 2f, 2f, 2f, 2f),
             bloodRefine = List(9) { 0f },
-            firstExSkill = 10012,
+            firstExSkill = 100001,
+            firstExSkillLevel = 1,
             createSn = 1
         )
         MagicWeaponAttributeCatalog.validateLevelAttributeDefaults(
