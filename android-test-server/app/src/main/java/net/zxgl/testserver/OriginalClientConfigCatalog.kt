@@ -44,6 +44,7 @@ internal object OriginalClientConfigCatalog {
             check(count(db, "conf_Item") == 4562L) { "Original conf_Item row count mismatch" }
             check(count(db, "conf_Equipment") == 7147L) { "Original conf_Equipment row count mismatch" }
             // Skill-system tables are checked against the extracted original-client audit.
+            check(count(db, "conf_Param") == 2567L) { "Original conf_Param row count mismatch" }
             check(count(db, "conf_MagicWrapper") == 2554L) { "Original conf_MagicWrapper row count mismatch" }
             check(count(db, "conf_Magic") == 2305L) { "Original conf_Magic row count mismatch" }
             check(count(db, "conf_MagicGroup") == 5L) { "Original conf_MagicGroup row count mismatch" }
