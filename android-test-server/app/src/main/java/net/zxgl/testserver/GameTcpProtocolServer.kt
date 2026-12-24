@@ -5973,11 +5973,26 @@ class GameTcpProtocolServer(
      * shared with SCMagicEquip(32908), but wrap it in its required DMagicInfo.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
-        // Never advertise a slot as learned merely because getMagicLevel() has a display default.
-        val sns = magicEquipList(roleId).filter { database.hasMagicLevel(roleId, it) }
-        val selected = if (sns.isNotEmpty()) sns else MagicCatalog.initiallyUnlocked(context)
-            .filter { database.hasMagicLevel(roleId, it.sn) }
-            .map { it.sn }
+        // SCGetMagicInfo is the learned-wrapper snapshot, not only the active combat bar.
+        // Previously, once any combat-bar slots existed, the response omitted every other
+        // learned wrapper; when the bar was empty it returned only isInitUnlock wrappers.
+        // The client therefore reopened the martial-arts page with non-equipped learned
+        // skills (including skillId=12 / wrapperSN=1201) displayed as level 0.
+        // Keep ordinary martial arts (skillType 1/2) here and leave treasure skillType 5
+        // on its independent magic-weapon protocol path.
+        val learnedSns = database.listMagicLevels(roleId).keys
+            .filter { sn -> magicDef(sn)?.skillType in setOf(1, 2) }
+            .sorted()
+        val equippedSns = magicEquipList(roleId).filter { it in learnedSns }
+        val selected = (equippedSns + learnedSns.filterNot { it in equippedSns }).distinct()
+        val levels = selected.joinToString(",") { sn ->
+            "${magicDef(sn)?.skillId ?: 0}:${database.listMagicLevels(roleId)[sn] ?: 0}@$sn"
+        }
+        ServerLog.add(
+            context,
+            "武学完整状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
+                "equippedCount=${equippedSns.size} wrappers=[$levels]"
+        )
         val slotList = magicSlotsBytes(roleId, selected, 1)
         return if (selected.isEmpty()) ByteArray(0) else encodeScGetMagicInfo(slotList)
     }
