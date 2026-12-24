@@ -37,9 +37,19 @@ internal fun encodeScMagicWrapperLearn(
 }.toByteArray()
 
 /**
- * SCGetMagicInfo(32902).field 1 is repeated DMagicInfo; each DMagicInfo.field 1
- * contains repeated DMagicSlot. SCMagicEquip(32908) uses DMagicSlot directly
- * in its field 2 response list, so its slot-list payload can be nested here.
+ * SCGetMagicInfo(32902), verified against the original client's SCGetMagicInfo.cs:
+ * field 1 is repeated DMagicSlot; field 2 is repeated DIntKeyIntValue
+ * (key=skillId, value=addition level).
  */
-internal fun encodeScGetMagicInfo(slotListPayload: ByteArray): ByteArray =
-    ProtoWireRuntime.Writer().apply { bytes(1, slotListPayload) }.toByteArray()
+internal fun encodeScGetMagicInfo(
+    slotListPayload: ByteArray,
+    additionLevelsBySkillId: Map<Int, Int>
+): ByteArray = slotListPayload + ProtoWireRuntime.Writer().apply {
+    additionLevelsBySkillId.toSortedMap().forEach { (skillId, level) ->
+        val entry = ProtoWireRuntime.Writer().apply {
+            int32(1, skillId)
+            int32(2, level)
+        }.toByteArray()
+        bytes(2, entry)
+    }
+}.toByteArray()
