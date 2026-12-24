@@ -120,9 +120,36 @@ jobs:
                       for item in fields.get("WidgetEditors",[]) or []:
                           ref=(item.get("UIGO") or {}) if isinstance(item,dict) else {}
                           if "m_PathID" in ref: referenced_go_ids.add(ref["m_PathID"])
+                  # Resolve every UIGO reference against ALL serialized object types,
+                  # not only GameObjects; UI bridge refs may target Components/Transforms.
+                  object_by_id={o.path_id:o for o in env.objects}
+                  referenced_objects=[]
+                  for rid in sorted(referenced_go_ids):
+                      obj=object_by_id.get(rid)
+                      if obj is None:
+                          referenced_objects.append({"path_id":rid,"resolved":False})
+                          continue
+                      item={"path_id":rid,"resolved":True,"type":obj.type.name}
+                      try:
+                          d=obj.read()
+                          if obj.type.name in ("GameObject","Transform","RectTransform"):
+                              go=d if obj.type.name=="GameObject" else getattr(d,"m_GameObject",None)
+                              if go is not None and obj.type.name!="GameObject":
+                                  go=go.read() if hasattr(go,"read") else go
+                              item["gameobject_name"]=str(getattr(go,"m_Name","") or "")
+                              item["components"]=[getattr(getattr(c,"component",None),"path_id",None) for c in (getattr(go,"m_Component",[]) or [])] if go is not None else []
+                          elif obj.type.name=="MonoBehaviour":
+                              sp=getattr(d,"m_Script",None); sid=getattr(sp,"path_id",None)
+                              item["script"]=scripts.get(sid,{})
+                              gp=getattr(d,"m_GameObject",None); item["gameobject_path_id"]=getattr(gp,"path_id",None)
+                          else:
+                              item["readable_fields"]=list(d.keys())[:30] if isinstance(d,dict) else []
+                      except Exception as e:
+                          item["read_error"]=str(e)[:180]
+                      referenced_objects.append(item)
                   relevant_gos=[{"path_id":k,**v} for k,v in gos.items() if any(t in v["name"].lower() for t in targets) or k in referenced_go_ids]
-                  if monos or relevant_gos:
-                      report.append({"bundle":p.name,"objects":len(env.objects),"monoscript_count":len(scripts),"monobehaviour_count":sum(1 for o in env.objects if o.type.name=="MonoBehaviour"),"monoscripts":scripts,"gameobjects":relevant_gos,"monobehaviours":monos,"errors":errors[:100]})
+                  if monos or relevant_gos or referenced_objects:
+                      report.append({"bundle":p.name,"objects":len(env.objects),"monoscript_count":len(scripts),"monobehaviour_count":sum(1 for o in env.objects if o.type.name=="MonoBehaviour"),"monoscripts":scripts,"gameobjects":relevant_gos,"referenced_objects":referenced_objects,"monobehaviours":monos,"errors":errors[:100]})
                   print("parsed",p.name,"scripts",len(scripts),"mono",len(monos),"named_go",len(relevant_gos),flush=True)
               except Exception as e: report.append({"bundle":p.name,"parse_error":str(e)[:300]})
           out=pathlib.Path("out/prefab-component-report.json")
