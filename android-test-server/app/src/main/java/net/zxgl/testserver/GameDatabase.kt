@@ -4134,37 +4134,63 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      * Read one AFK setting blob scoped to an owned magic-treasure instance.
      * The caller must still validate the enclosing network message and item association.
      */
-    fun magicTreasureAfkSetting(roleId: Long, itemId: Long): ByteArray? {
-        if (roleId <= 0L || itemId <= 0L) return null
-        val owned = readableDatabase.rawQuery(
+    private fun isOwnedMagicTreasure(db: SQLiteDatabase, roleId: Long, itemId: Long): Boolean {
+        if (roleId <= 0L || itemId <= 0L) return false
+        return db.rawQuery(
             """SELECT item_sn FROM role_inventory WHERE role_id=? AND item_id=?
                UNION ALL
                SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? LIMIT 1""",
             arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
         ).use { cursor -> cursor.moveToFirst() && isClientMagicTreasure(cursor.getInt(0)) }
-        if (!owned) return null
-        val encoded = loadRoleData(roleId, "magic_treasure_afk_$itemId") ?: return null
-        return runCatching {
-            android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
-        }.getOrNull()
+    }
+
+    /** Read persisted AFK protobuf only while the referenced treasure remains owned. */
+    fun magicTreasureAfkSetting(roleId: Long, itemId: Long): ByteArray? {
+        if (roleId <= 0L || itemId <= 0L) return null
+        val db = readableDatabase
+        db.beginTransaction()
+        try {
+            if (!isOwnedMagicTreasure(db, roleId, itemId)) return null
+            val encoded = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id=? AND data_key=? LIMIT 1",
+                arrayOf(roleId.toString(), "magic_treasure_afk_$itemId")
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ?: return null
+            val decoded = runCatching {
+                android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
+            }.getOrNull() ?: return null
+            if (runCatching { MagicTreasureAfkSettingCodec.decode(decoded) }.isFailure) return null
+            db.setTransactionSuccessful()
+            return decoded
+        } finally {
+            db.endTransaction()
+        }
     }
 
     /**
-     * Persist AFK settings only for an item currently owned by this role.
-     * Invalid protobuf is rejected before role_data is touched.
+     * Atomically validate ownership and persist AFK protobuf. Invalid data or stale ownership
+     * cannot create/update a role_data row.
      */
     fun saveMagicTreasureAfkSetting(roleId: Long, itemId: Long, payload: ByteArray): Boolean {
         if (roleId <= 0L || itemId <= 0L || payload.isEmpty() || payload.size > 64_000) return false
         if (runCatching { MagicTreasureAfkSettingCodec.decode(payload) }.isFailure) return false
-        val owned = readableDatabase.rawQuery(
-            """SELECT item_sn FROM role_inventory WHERE role_id=? AND item_id=?
-               UNION ALL
-               SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? LIMIT 1""",
-            arrayOf(roleId.toString(), itemId.toString(), roleId.toString(), itemId.toString())
-        ).use { cursor -> cursor.moveToFirst() && isClientMagicTreasure(cursor.getInt(0)) }
-        if (!owned) return false
         val encoded = android.util.Base64.encodeToString(payload, android.util.Base64.NO_WRAP)
-        return saveRoleData(roleId, "magic_treasure_afk_$itemId", encoded)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (!isOwnedMagicTreasure(db, roleId, itemId)) return false
+            val rowId = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId)
+                put("data_key", "magic_treasure_afk_$itemId")
+                put("value", encoded)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            if (rowId == -1L) return false
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
     }
 
     /** Read the persisted energy state for a magic weapon item instance. */
