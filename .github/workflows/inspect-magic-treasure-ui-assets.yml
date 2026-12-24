@@ -101,9 +101,10 @@ jobs:
                               if name.endswith("ui_m.bundle") and typ=="GameObject" and str(objname) in {"UI-MagicTreasure","UI-MagicTreasureTip","UI-MagicTreasureTip2","UI-MagicTreasureSetting","MagicTreasure","MagicTreasureTip","TreasureList"}:
                                   report.append(f"\n===== PREFAB_ROOT {objname} path_id={obj.path_id} =====")
                                   try:
+                                      # Traverse GameObject -> Transform -> child Transform -> GameObject.
                                       todo=[(obj,0)]
                                       seen=set()
-                                      while todo and len(seen)<2500:
+                                      while todo and len(seen)<4000:
                                           cur,depth=todo.pop()
                                           if cur.path_id in seen: continue
                                           seen.add(cur.path_id)
@@ -119,15 +120,20 @@ jobs:
                                                       if ct=="MonoBehaviour":
                                                           try:
                                                               tree=co.read_typetree()
-                                                              script=tree.get("m_Script",{})
-                                                              summary={k:str(v)[:180] for k,v in tree.items() if k not in ("m_GameObject","m_Script")}
-                                                              report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour script={script} fields={summary}")
+                                                              sp=tree.get("m_Script",{})
+                                                              summary={k:str(v)[:240] for k,v in tree.items() if k not in ("m_GameObject","m_Script")}
+                                                              report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour script_ptr={sp} fields={summary}")
                                                           except Exception as e: report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour parse_error={e}")
                                                       else:
                                                           report.append("  "*(min(depth,24)+1)+f"COMP {ct}")
                                                       if ct in ("Transform","RectTransform"):
                                                           for child in getattr(cobj,"m_Children",[]) or []:
-                                                              todo.append((child,depth+1))
+                                                              try:
+                                                                  child_obj=child.read()
+                                                                  game_ptr=getattr(child_obj,"m_GameObject",None)
+                                                                  if game_ptr is not None:
+                                                                      todo.append((game_ptr,depth+1))
+                                                              except Exception as e: report.append(f"CHILD_ERROR {e}")
                                                   except Exception as e: report.append(f"COMP_ERROR {e}")
                                       report.append(f"PREFAB_NODES={len(seen)}")
                                   except Exception as e: report.append(f"PREFAB_ERROR {type(e).__name__}:{e}")
