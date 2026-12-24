@@ -2248,6 +2248,15 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             }
         }
 
+    /** True only when the role has an explicit learned-skill row; getMagicLevel's default is presentation-only. */
+    fun hasMagicLevel(roleId: Long, magicSn: Int): Boolean {
+        if (roleId <= 0L || magicSn <= 0) return false
+        return readableDatabase.rawQuery(
+            "SELECT 1 FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
+            arrayOf(roleId.toString(), magicSn.toString())
+        ).use { it.moveToFirst() }
+    }
+
     fun getMagicLevel(roleId: Long, magicSn: Int): Int = readableDatabase.rawQuery(
         "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
         arrayOf(roleId.toString(), magicSn.toString())
@@ -2284,8 +2293,9 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             val currentLevel = db.rawQuery(
                 "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
                 arrayOf(roleId.toString(), magicSn.toString())
-            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
-            if (currentLevel != expectedLevel) return false
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else null }
+            // Never create a learned skill as a side effect of a level-up request.
+            if (currentLevel == null || currentLevel != expectedLevel) return false
 
             for ((currencyKey, amount) in costs) {
                 val balance = db.rawQuery(
