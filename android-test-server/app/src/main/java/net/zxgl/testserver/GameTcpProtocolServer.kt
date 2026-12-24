@@ -5933,21 +5933,16 @@ class GameTcpProtocolServer(
         fallbackToOtherGroups: Boolean = true
     ): List<Int> {
         val slots = loadMagicEquipGroups(roleId)
-        val primary = slots.optJSONArray(group.toString())
-        // An explicitly stored empty group is meaningful: it represents a user reset.
-        // Never resurrect another group's skills when constructing that group's ACK.
-        if (primary != null) {
-            if (primary.length() > 0) return (0 until primary.length()).map { primary.optInt(it) }
-            if (!fallbackToOtherGroups) return emptyList()
-        } else if (!fallbackToOtherGroups) {
-            return emptyList()
+        val groups = buildMap {
+            val keys = slots.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val groupKey = key.toIntOrNull() ?: continue
+                val list = slots.optJSONArray(key) ?: continue
+                put(groupKey, (0 until list.length()).map { list.optInt(it) })
+            }
         }
-        val keys = slots.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
-        for (key in keys) {
-            val list = slots.optJSONArray(key) ?: continue
-            if (list.length() > 0) return (0 until list.length()).map { list.optInt(it) }
-        }
-        return emptyList()
+        return selectMagicEquipGroup(groups, group, fallbackToOtherGroups)
     }
 
     private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
