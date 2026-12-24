@@ -119,12 +119,15 @@ jobs:
           pathlib.Path("out/raycast-hierarchy.json").write_text(json.dumps(output,indent=2,ensure_ascii=False,default=str))
           print("target objects",len(output),"bytes",pathlib.Path("out/raycast-hierarchy.json").stat().st_size)
           PY
+      - name: Install .NET SDK for runtime decompilation
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
       - name: Decompile runtime checkbox and UI bridge classes
-        continue-on-error: true
         run: |
-          set -x
-          dotnet --info || true
-          dotnet tool install --global ilspycmd || dotnet tool update --global ilspycmd
+          set -euxo pipefail
+          dotnet --info
+          dotnet tool install --global ilspycmd
           export PATH="$PATH:$HOME/.dotnet/tools"
           python - <<'PY'
           import zipfile,pathlib
@@ -149,6 +152,10 @@ jobs:
           grep -R -n -E "class GameCheckBox|AddChangeCallBack|class UIBridge|class UI_ProAttackSetting|class UI_PickSetting" out/decompiled > out/runtime-bindings.txt || true
           cat out/runtime-target-types.txt
           cat out/runtime-bindings.txt
+          test -s out/runtime-types.txt
+          test -s out/runtime-target-types.txt
+          test -s out/runtime-bindings.txt
+          find out -maxdepth 2 -type f -printf '%p %s bytes\\n'
       - name: Upload inspection
         if: always()
         uses: actions/upload-artifact@v4
