@@ -90,7 +90,13 @@ jobs:
                       trans=next((q for q in comp if q["type"] in ("Transform","RectTransform")),None)
                       chain=[]; parent=trans.get("parent") if trans else None; seen=set()
                       while parent and parent not in seen and len(chain)<12:
-                          seen.add(parent); pd=describe(parent); chain.append(pd)
+                          seen.add(parent); pd=describe(parent)
+                          parent_obj=objs.get(parent); parent_data=parent_obj.read() if parent_obj else None
+                          parent_gid=getattr(getattr(parent_data,"m_GameObject",None),"path_id",None) if parent_data else None
+                          parent_go=gos.get(parent_gid,{})
+                          pd["activeSelf"]=parent_go.get("activeSelf")
+                          pd["components"]=[describe(cid) for cid in parent_go.get("components",[])]
+                          chain.append(pd)
                           parent=pd.get("parent")
                       descendants=[]
                       queue=list(trans.get("children",[]) if trans else []); visited=set()
