@@ -25,3 +25,6 @@ internal fun selectMagicEquipSnapshot(
     if (!hasPersistedState) return if (initialSkillLevel >= 1) listOf(101) else emptyList()
     return selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false)
 }
+
+/** Skill types included by the client-facing ordinary martial-skill slot protocol. */
+internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
