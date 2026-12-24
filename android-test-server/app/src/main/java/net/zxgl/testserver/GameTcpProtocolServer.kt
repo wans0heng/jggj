@@ -6702,7 +6702,7 @@ class GameTcpProtocolServer(
         ((bytes[offset + 2].toLong() and 0xffL) shl 8) or
         (bytes[offset + 3].toLong() and 0xffL)
 
-    private object Proto {
+    internal object Proto {
         class Writer {
             private val out = java.io.ByteArrayOutputStream()
             fun int32(field: Int, value: Int) = varintField(field, value.toLong())
