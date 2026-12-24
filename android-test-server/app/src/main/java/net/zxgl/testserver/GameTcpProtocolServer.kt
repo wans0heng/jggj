@@ -4146,8 +4146,8 @@ class GameTcpProtocolServer(
                                         val definitionsBySn = allDefinitions.associateBy { it.sn }
                                         val learned = currentMagic.mapNotNull { (sn, level) ->
                                             val base = definitionsBySn[sn] ?: return@mapNotNull null
-                                            val row = MagicCatalog.getBySkillIdAndLevel(context, base.skillId, level)
-                                            (row ?: base.copy(level = level))
+                                            // GetMagicUpPoint skips a learned entry when its exact skillId/level config is absent.
+                                            MagicCatalog.getBySkillIdAndLevel(context, base.skillId, level)
                                         }
                                         val sameSkillRows = currentMagic.filter { (sn, _) ->
                                             definitionsBySn[sn]?.skillId == request.skillId
