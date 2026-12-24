@@ -198,11 +198,19 @@ jobs:
           mdrows=pe.net.mdtables.MethodDef.rows
           method_tokens={id(row):0x06000000+i for i,row in enumerate(mdrows,1)}
           out=[]
-          wanted={0x0a0001e3,0x0a0001e6,0x0a0001ea,0x0a0001eb,0x0a0001ed,0x0a0001ee,0x0a0001f0,0x0a0001f1,0x0a0001f3,0x0a0001f4,0x0a0001f6,0x0a0001f7,0x0a0001dd,0x0a0001d4,0x0a0001d5,0x0a0001d0,0x0a0001cf}
-          names={}
+          wanted={0x0a0001e3,0x0a0001e6,0x0a0001ea,0x0a0001eb,0x0a0001ed,0x0a0001ee,0x0a0001f0,0x0a0001f1,0x0a0001f3,0x0a0001f4,0x0a0001f6,0x0a0001f7,0x0a0001dd,0x0a0001d4,0x0a0001d5,0x0a0001d0,0x0a0001cf,0x060000f0}
+          names={0x060000f0:"TreasureSkillLevels.ItemBonus"}
           for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
               tok=0x0a000000+i
               if tok in wanted: names[tok]=str(mr.Name)
+          out.append("=== MEMBERREF OWNERS ===")
+          for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              tok=0x0a000000+i
+              if tok in wanted:
+                  parent=getattr(mr,"Class",None)
+                  prow=getattr(parent,"row",None)
+                  owner=(str(getattr(prow,"TypeNamespace",""))+"."+str(getattr(prow,"TypeName",""))).strip(".") if prow else str(parent)
+                  out.append(f"MEMBER {tok:#010x} OWNER={owner} NAME={mr.Name} SIG={bytes(mr.Signature.value).hex() if hasattr(mr.Signature,'value') else mr.Signature}")
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
               for ix in td.MethodList:
