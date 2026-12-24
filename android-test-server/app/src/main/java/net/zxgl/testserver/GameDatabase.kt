@@ -4557,6 +4557,60 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /** Read-only audit of role 1's original magic-treasure instance; never repairs or mutates it. */
+    private fun logRoleOneMagicTreasureState(roleId: Long) {
+        if (roleId != 1L) return
+        val db = readableDatabase
+        val inventory = db.rawQuery(
+            "SELECT item_id, item_sn, item_count, bag_type, page_id, quality FROM role_inventory WHERE role_id=? AND item_sn=70013111 ORDER BY item_id",
+            arrayOf(roleId.toString())
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    "id=${c.getLong(0)},sn=${c.getInt(1)},count=${c.getInt(2)},bag=${c.getInt(3)},page=${c.getInt(4)},quality=${c.getInt(5)}"
+                )
+            }
+        }
+        val equipped = db.rawQuery(
+            "SELECT item_id, item_sn, slot_id, item_sn, quality, refine_level FROM role_equipment WHERE role_id=? AND item_sn=70013111 ORDER BY slot_id",
+            arrayOf(roleId.toString())
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    "id=${c.getLong(0)},sn=${c.getInt(1)},slot=${c.getInt(2)},quality=${c.getInt(4)},refine=${c.getInt(5)}"
+                )
+            }
+        }
+        val grantExists = db.rawQuery(
+            "SELECT 1 FROM inventory_grants WHERE role_id=? AND grant_key='role-1-magic-treasure-main-70013111-v1' LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { it.moveToFirst() }
+        val energyRaw = db.rawQuery(
+            "SELECT value FROM role_data WHERE role_id=? AND data_key='magic_weapon_energy' LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        val bloodRaw = db.rawQuery(
+            "SELECT value FROM role_data WHERE role_id=? AND data_key='magic_weapon_blood_refine' LIMIT 1",
+            arrayOf(roleId.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        val energyItems = runCatching {
+            JSONObject(energyRaw.orEmpty()).optJSONObject("Items")?.let { obj ->
+                buildList { val keys=obj.keys(); while(keys.hasNext()) add(keys.next()) }
+            }.orEmpty()
+        }.getOrDefault(emptyList())
+        val bloodItems = runCatching {
+            JSONObject(bloodRaw.orEmpty()).optJSONObject("Items")?.let { obj ->
+                buildList { val keys=obj.keys(); while(keys.hasNext()) add(keys.next()) }
+            }.orEmpty()
+        }.getOrDefault(emptyList())
+        android.util.Log.i(
+            "ZXMagicTreasureAudit",
+            "roleId=1 itemSn=70013111 grantLedger=$grantExists inventory=${inventory.joinToString(";")} " +
+                "equipment=${equipped.joinToString(";")} energyItemKeys=${energyItems.joinToString(",")} " +
+                "bloodRefineItemKeys=${bloodItems.joinToString(",")}"
+        )
+    }
+
     /**
      * C# State.cs -> LoadPlayerState parity: seed missing copper/silver balances,
      * but grant the five-item starter medicine only to a genuinely fresh role.
@@ -4634,6 +4688,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
             }
         }
 
+        logRoleOneMagicTreasureState(roleId)
         val inventoryEmpty = listInventory(roleId).isEmpty()
         // Role 1 is a currency-only protocol test character: do not issue equipment,
         // starter medicine, or any other inventory item to it.
