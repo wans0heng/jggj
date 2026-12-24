@@ -12,9 +12,13 @@ internal data class EquipmentPutOnRequestEntry(
 )
 
 internal object EquipmentPutOnRequest {
-    /** Field 2 is the client slot SN from conf_EquipmentPos; 31 is equipType, not slot SN. */
+    /**
+     * The original client sends equipType 31 from ItemInfo.TargetPos for magic treasures,
+     * while the persistent equipment slot is 311. Some client paths may send canonical 311.
+     * The server always stores the item in canonical slot 311.
+     */
     fun isMagicWeaponSlotCompatible(requestedSlot: Int?): Boolean =
-        requestedSlot == null || requestedSlot == 311
+        requestedSlot == null || requestedSlot == 31 || requestedSlot == 311
 
     fun parse(itemIds: List<Long>, requestedSlots: List<Int>): List<EquipmentPutOnRequestEntry>? {
         if (itemIds.isEmpty() || itemIds.size > 32) return null
