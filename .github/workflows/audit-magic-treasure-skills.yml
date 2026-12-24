@@ -7,7 +7,7 @@ on:
       - ".github/workflows/audit-magic-treasure-skills.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit:
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import sqlite3, json, csv, os, re
+          import sqlite3, json, csv, os, re, struct
           db=sqlite3.connect("file:output/client.sqlite?mode=ro",uri=True)
           db.row_factory=sqlite3.Row
           tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
@@ -56,6 +56,27 @@ jobs:
                   treasure_sns
               ).fetchall()
           ] if treasure_sns else []
+          treasure_rows=[dict(row) for row in db.execute("SELECT * FROM conf_MagicTreasure").fetchall()]
+          level_rows=[dict(row) for row in db.execute("SELECT * FROM conf_MagicTreasureLevel").fetchall()]
+          def unpack_ints(value):
+              if value is None: return []
+              raw=bytes(value)
+              if len(raw)<4: return []
+              count=int.from_bytes(raw[:4],"little")
+              return list(struct.unpack("<"+"i"*count,raw[4:4+4*count])) if count else []
+          skill_ids=sorted({skill for row in treasure_equipment_rows for skill in unpack_ints(row.get("exSkill"))})
+          wrapper_rows=[]
+          if skill_ids:
+              placeholders=",".join("?" for _ in skill_ids)
+              wrapper_rows=[dict(row) for row in db.execute("SELECT * FROM conf_MagicWrapper WHERE skillId IN ("+placeholders+")",skill_ids).fetchall()]
+          catalog={"source":"original client SQLite release asset 920493362",
+                   "treasureEquipment":treasure_equipment_rows,
+                   "treasure":treasure_rows,
+                   "levels":level_rows,
+                   "skillWrappers":wrapper_rows}
+          with open("output/magic_treasure_catalog.json","w",encoding="utf-8") as f:
+              json.dump(catalog,f,ensure_ascii=False,separators=(",",":"),
+                        default=lambda o: o.hex() if isinstance(o,bytes) else str(o))
           db.close()
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
               json.dump({"selected_tables":report,"keyword_hits":hits,
@@ -67,6 +88,20 @@ jobs:
           for h in hits[:200]: print(h["table"],h["row"])
           if not report: raise SystemExit("No magic/skill related tables found")
           PY
+      - name: Publish generated original treasure catalog asset
+        run: |
+          set -euo pipefail
+          mkdir -p android-test-server/app/src/main/assets/data
+          cp output/magic_treasure_catalog.json android-test-server/app/src/main/assets/data/magic_treasure_catalog.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-test-server/app/src/main/assets/data/magic_treasure_catalog.json
+          if git diff --cached --quiet; then
+            echo "Original treasure catalog unchanged"
+          else
+            git commit -m "Sync original client magic treasure catalog"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Upload focused audit
         uses: actions/upload-artifact@v4
         with:
