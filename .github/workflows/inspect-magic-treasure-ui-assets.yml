@@ -121,8 +121,10 @@ jobs:
                                                           try:
                                                               tree=co.read_typetree()
                                                               sp=tree.get("m_Script",{})
-                                                              summary={k:str(v)[:240] for k,v in tree.items() if k not in ("m_GameObject","m_Script")}
+                                                              summary={k:(str(v) if k in ("ClassName","WidgetEditors","UIGOList","ExportToMain") else str(v)[:240]) for k,v in tree.items() if k not in ("m_GameObject","m_Script")}
                                                               report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour script_ptr={sp} fields={summary}")
+                                                              if "ClassName" in tree and any(x in str(tree.get("ClassName","")) for x in ("MagicTreasure","Skill","MagicTreasureTip")):
+                                                                  report.append("  "*(min(depth,24)+2)+f"FULL_UI_BINDING ClassName={tree.get('ClassName')} UIGOList={tree.get('UIGOList')} WidgetEditors={tree.get('WidgetEditors')}")
                                                           except Exception as e: report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour parse_error={e}")
                                                       else:
                                                           report.append("  "*(min(depth,24)+1)+f"COMP {ct}")
