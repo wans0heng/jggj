@@ -93,3 +93,29 @@ GitHub Actions run `51576043392` 成功提取原始 APK 内 `ILProject`，artifa
 - 增加 `clientTransJobNum` 纯函数和单元测试覆盖缺失行默认值。
 - 这一步只提供权威阶段读取函数，尚未把它接入 32942 学习 handler；也没有更改现有角色数据或技能等级。
 - 对应 CI / APK 构建与独立 validation 正在执行，待结果确认。
+
+
+## 9. 点数配置已从原始 SQLite 资源恢复（2026-12-24 更新）
+
+更正第 7 节的早期判断：之前列举的 SQLite 表清单不完整。直接从 CI 构建的 APK 解出 assets/data/original-client-config.sqlite 后，确认数据库共有 527 张表，包含 conf_Levelup：
+
+- 列：sn, exp, vigorExp, OfflineExp, CreatureSpawnMethodZp, CreatureSpawnMethodXp, KilledExpLimit, skillPoint, bookPoint。
+- 行数：200，等级键连续覆盖 1..200。
+- skillPoint 范围 1..200；bookPoint 范围 0..48。
+- 等级 1 为 1/0；等级 15 为 15/1；等级 200 为 200/48。
+- OriginalClientConfigCatalog 启动校验已加入 conf_Levelup == 200，新目录 MagicProgressionCatalog 从原始 SQLite 读取两列并拒绝缺失等级、重复等级和负数点数。
+
+客户端 IL GetMagicUpPoint（0x06007F24）确认：skillType=1 加 ConfLevelup.skillPoint，skillType=2 加 ConfLevelup.bookPoint。此表仅给出角色等级对应的基础点数池；客户端随后还遍历已学习 wrapper，调整剩余点数及当前/前阶段累计点数，不能把基础点数直接当作可用余额。
+
+## 10. 完整学习条件字段纳入服务端目录
+
+提交 3dd316b 扩展 MagicDefinition，从客户端 conf_MagicWrapper 同时加载：
+
+- requireSkill：前置 wrapper SN。
+- needLastJobLevelTotalPoint：前阶段累计点数门槛。
+- job、jobLevel：职业/转职阶段字段。
+- 原有 requireLevel、maxLevel、skillType。
+
+原始 SQLite 实际 skillType 有 1..7 多种类型，不能把所有 wrapper 都按普通武学点数处理。客户端 IsMeetUpGradeCondition（0x06007F9A）按顺序检查升级上限、角色等级、前置武学、点数、jobLevel <= HeroMod.TransJobNum。get_TransJobNum（0x06006710）直接返回字段 m_TransJobNum，与 set_ProfessionSn 写入的 ConfTransJob.transNum 一致。
+
+以上只是把原始条件数据和阶段字段接入目录；完整 GetMagicUpPoint 累计逻辑、IsMagicCond 前置等级算法、32942 单条/32946 批量 handler 仍待完成，不代表学习功能已可实机使用。
