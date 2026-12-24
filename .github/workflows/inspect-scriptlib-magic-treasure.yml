@@ -1,0 +1,116 @@
+name: Inspect Original ScriptLib Magic Treasure Logic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-scriptlib-magic-treasure.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download original APK and extract script_lib ILProject
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, UnityPy, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src,open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              raw=z.read("assets/script_lib.bundle")
+          open("work/script_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              a=obj.read()
+              if getattr(a,"m_Name","")=="ILProject":
+                  b=getattr(a,"m_Script",b"")
+                  if isinstance(b,str): b=b.encode("utf8","surrogateescape")
+                  open("work/ILProject.dll","wb").write(b)
+                  found.append((len(b),hashlib.sha256(b).hexdigest(),b[:2]))
+          if not found: raise SystemExit("ILProject TextAsset missing")
+          print("ILPROJECT",found)
+          PY
+      - name: Inspect ILProject metadata and relevant method bodies
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check dnfile dncil
+          python3 - <<'PY'
+          import dnfile,hashlib,traceback
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          path="work/ILProject.dll"
+          pe=dnfile.dnPE(path)
+          out=[f"ASSEMBLY bytes={len(open(path,'rb').read())} sha256={hashlib.sha256(open(path,'rb').read()).hexdigest()}"]
+          if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
+          mdrows=pe.net.mdtables.MethodDef.rows
+          tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
+          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo")
+          relevant=[]
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if any(k in full.lower() for k in keys):
+                  relevant.append((td,full))
+                  out.append(f"TYPE {full}")
+                  for ix in td.MethodList:
+                      md=ix.row
+                      out.append(f"METHOD {tokens[id(md)]:#010x} {md.Name} RVA={int(md.Rva):#x}")
+                      if md.Rva:
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                              out.extend("  "+str(x) for x in body.instructions)
+                          except Exception as e: out.append(f"  IL_ERROR {type(e).__name__}:{e}")
+          refs={}
+          out.append("=== RELEVANT MEMBERREFS ===")
+          for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              tok=0x0a000000+i
+              parent=getattr(mr,"Class",None); row=getattr(parent,"row",None)
+              owner=((str(getattr(row,"TypeNamespace",""))+"."+str(getattr(row,"TypeName",""))).strip(".") if row else str(parent))
+              name=str(mr.Name)
+              if any(k in (owner+"."+name).lower() for k in keys) or name in ("get_MagicWeaponInfo","get_ExSkillList","get_AddSkillFrame","get_con_AddSkillAttr"):
+                  refs[tok]=(owner,name)
+                  sig=bytes(mr.Signature.value).hex() if hasattr(mr.Signature,"value") else str(mr.Signature)
+                  out.append(f"MEMBERREF {tok:#010x} {owner}::{name} SIG={sig}")
+          out.append("=== CALLERS OF MAGICWEAPONINFO / EXSKILLLIST / UI TYPES ===")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for ix in td.MethodList:
+                  md=ix.row
+                  if not md.Rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      ins=list(body.instructions)
+                      rendered="\n".join(str(x) for x in ins)
+                      hits=[(tok,val) for tok,val in refs.items() if f"token(0x{tok:08X})" in rendered or f"token(0x{tok:08x})" in rendered]
+                      if hits:
+                          out.append(f"CALLER {full}::{md.Name} token={tokens[id(md)]:#010x} refs="+",".join(f"{t:#010x}:{v[0]}::{v[1]}" for t,v in hits))
+                          out.extend("  "+str(x) for x in ins)
+                  except Exception as e: out.append(f"CALLER_ERROR {full}::{md.Name} {e}")
+          out.append("=== RELEVANT TYPE REFS ===")
+          for i,row in enumerate(pe.net.mdtables.TypeRef.rows,1):
+              full=(str(row.TypeNamespace)+"."+str(row.TypeName)).strip(".")
+              if any(k in full.lower() for k in keys):
+                  out.append(f"TYPEREF {0x01000000+i:#010x} {full}")
+          open("output/scriptlib-magic-treasure-il.txt","w").write("\n".join(out)+"\n")
+          print("\n".join(out[:3000]))
+          PY
+      - name: Upload script library IL evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-scriptlib-magic-treasure-il
+          path: output/
+          retention-days: 7
