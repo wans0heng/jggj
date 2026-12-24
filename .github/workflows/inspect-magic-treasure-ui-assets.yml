@@ -53,7 +53,7 @@ jobs:
               for n in names:
                   if not n.startswith("assets/") or not n.lower().endswith(".bundle"): continue
                   base=n.rsplit("/",1)[-1].lower()
-                  if base in {"patch_lib.bundle","ui_m.bundle","ui_n.bundle","ui_o.bundle","ui_p.bundle","ui_mainmagictreasure.bundle","ui_largetexture_mainmagictreasure.bundle"} or wanted.search(base):
+                  if base in {"patch_lib.bundle","script_lib.bundle","ui_m.bundle","ui_n.bundle","ui_o.bundle","ui_p.bundle","ui_mainmagictreasure.bundle","ui_largetexture_mainmagictreasure.bundle"} or wanted.search(base):
                       selected.append(n)
               report.append(f"SELECTED_BUNDLES={len(selected)}")
               report.extend(f"BUNDLE {n} bytes={apk.getinfo(n).file_size}" for n in selected)
@@ -139,6 +139,25 @@ jobs:
                                                   except Exception as e: report.append(f"COMP_ERROR {e}")
                                       report.append(f"PREFAB_NODES={len(seen)}")
                                   except Exception as e: report.append(f"PREFAB_ERROR {type(e).__name__}:{e}")
+                              if name.endswith("script_lib.bundle"):
+                                  if typ in ("MonoScript","TextAsset","MonoBehaviour"):
+                                      report.append(f"SCRIPT_LIB_OBJECT type={typ} name={objname!r} path_id={obj.path_id}")
+                                  if typ=="MonoScript":
+                                      report.append(f"SCRIPT_LIB_CLASS namespace={getattr(asset,'m_Namespace','')} class={getattr(asset,'m_ClassName','')} assembly={getattr(asset,'m_AssemblyName','')}")
+                                  if typ=="TextAsset":
+                                      raw=getattr(asset,"m_Script",b"")
+                                      if isinstance(raw,str): raw=raw.encode("utf8","surrogateescape")
+                                      if raw:
+                                          out=pathlib.Path("output/script_lib")/(str(objname or obj.path_id)+".bin")
+                                          out.parent.mkdir(parents=True,exist_ok=True)
+                                          out.write_bytes(raw)
+                                          for key in (b"UI_MagicTreasureFunctionItem",b"UI_MagicTreasureSkillItem",b"MagicTreasureTipUILogic",b"ExSkillList",b"MagicWeaponInfo"):
+                                              if key in raw: report.append(f"SCRIPT_LIB_STRING_HIT name={objname!r} key={key.decode()}")
+                                  if typ=="MonoBehaviour":
+                                      try:
+                                          tree=obj.read_typetree()
+                                          report.append(f"SCRIPT_LIB_MONOBEHAVIOUR name={objname!r} fields={tree}")
+                                      except Exception as e: report.append(f"SCRIPT_LIB_PARSE_ERROR {e}")
                               if name.endswith("patch_lib.bundle") and typ=="TextAsset" and objname=="ClientPatch":
                                   blob=getattr(asset,"m_Script",b"")
                                   if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
