@@ -374,6 +374,39 @@ jobs:
                   focused.append(f"  {field.Name} signature={field.Signature}")
           focused.append("FOCUSED_METADATA_RESOLUTION_END")
           report.extend(focused)
+          # Resolve complete metadata ownership/signatures for treasure requests and settings DTOs.
+          report.append("MAGIC_TREASURE_METADATA_DEEP_BEGIN")
+          wanted_method_tokens={0x0600F9FE,0x0600FA02,0x0600FA05,0x0600FA08,0x0600FA61,0x0600FA65,0x0600FA68,0x0600FA6B,0x06006DD4,0x0600A800}
+          method_index=0
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for idx in td.MethodList:
+                  method_index += 1
+                  md=idx.row
+                  token=0x06000000|method_index
+                  if token in wanted_method_tokens:
+                      report.append(f"METHOD_META 0x{token:08X} OWNER={full} NAME={md.Name} SIGNATURE={md.Signature}")
+                      report.append(f"  DECLARED_FIELDS_BEGIN {full}")
+                      for fi in td.FieldList:
+                          report.append(f"  FIELD {fi.row.Name} SIGNATURE={fi.row.Signature}")
+                      report.append(f"  DECLARED_FIELDS_END {full}")
+          wanted_member_tokens={0x0A0033FF,0x0A003400,0x0A003401,0x0A003420,0x0A003421,0x0A003422,0x0A003423,0x0A003424}
+          for i,member in enumerate(pe.net.mdtables.MemberRef,start=1):
+              token=0x0A000000|i
+              if token in wanted_member_tokens:
+                  report.append(f"MEMBER_META 0x{token:08X} PARENT={member.Class} NAME={member.Name} SIGNATURE={member.Signature}")
+          # List likely request/DTO types by the exact generated property names and method tokens.
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              names=[str(x.row.Name) for x in td.MethodList]
+              if {"set_ItemId","set_BagType","set_CostItemSn"}.issubset(set(names)) or "SaveMagicTreasureSettingData" in names:
+                  report.append(f"REQUEST_OR_SETTINGS_TYPE {full}")
+                  for fi in td.FieldList:
+                      report.append(f"  FIELD {fi.row.Name} SIGNATURE={fi.row.Signature}")
+                  for mi in td.MethodList:
+                      md=mi.row
+                      report.append(f"  METHOD {md.Name} SIGNATURE={md.Signature} RVA=0x{int(md.Rva):X}")
+          report.append("MAGIC_TREASURE_METADATA_DEEP_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
           print("\n".join(focused))
