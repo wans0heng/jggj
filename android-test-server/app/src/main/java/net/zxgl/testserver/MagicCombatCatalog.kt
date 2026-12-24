@@ -36,7 +36,8 @@ internal object MagicCombatCatalog {
                 val mp = cursor.getFloat(mpIndex)
                 val attack = cursor.getFloat(attackIndex)
                 val damage = cursor.getFloat(damageIndex)
-                require(sn > 0 && cd >= 0L && mp >= 0f && mp.isFinite() &&
+                // The original client uses negative cdTime sentinels (e.g. -60000); preserve them verbatim.
+                require(sn > 0 && mp >= 0f && mp.isFinite() &&
                     attack.isFinite() && damage.isFinite() && damage >= 0f) {
                     "Invalid original $SOURCE_TABLE row sn=$sn"
                 }
