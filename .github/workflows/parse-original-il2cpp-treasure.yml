@@ -57,12 +57,12 @@ jobs:
           set -e
           echo "Il2CppDumper exit code: $DUMPER_EXIT (it may exit nonzero after successful dump because it requests an interactive key)"
           mkdir -p output
-          find . -maxdepth 6 -type f \\( -name 'dump.cs' -o -name 'il2cpp.h' -o -name 'stringliteral.json' -o -path '*/DummyDll/*.dll' \\) -printf '%p %s bytes\\n' | tee output/generated-files.txt
-          DUMP_FILE=$(find . -maxdepth 6 -type f -name dump.cs | head -n 1)
+          DUMP_FILE=$(find . -maxdepth 6 -type f -name dump.cs -print -quit)
           test -n "$DUMP_FILE"
           test -s "$DUMP_FILE"
           DUMP_ROOT=$(dirname "$DUMP_FILE")
           echo "Detected dump file: $DUMP_FILE"
+          find "$DUMP_ROOT" -maxdepth 3 -type f -printf '%p %s bytes\\n' | tee output/generated-files.txt
           grep -RniE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' "$DUMP_ROOT" > output/treasure-il2cpp-hits.txt || true
           sed -n '1,1600p' output/treasure-il2cpp-hits.txt
       - name: Upload parsed IL2CPP evidence
