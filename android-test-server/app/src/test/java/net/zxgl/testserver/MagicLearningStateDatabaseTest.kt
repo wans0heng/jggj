@@ -95,6 +95,36 @@ class MagicLearningStateDatabaseTest {
         assertFalse(database.hasMagicLevel(roleId, 1201))
     }
 
+    @Test fun additionLevelsArePersistedSeparatelyFromLearnedSkillLevels() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 1201, 3))
+        assertTrue(database.replaceMagicAdditionLevels(roleId, mapOf(12 to 1, 13 to 0)))
+
+        assertEquals(3, database.getMagicLevel(roleId, 1201))
+        assertEquals(1, database.getMagicAdditionLevel(roleId, 12))
+        assertEquals(0, database.getMagicAdditionLevel(roleId, 13))
+        assertNull(database.getMagicAdditionLevel(roleId, 999))
+        assertEquals(mapOf(12 to 1, 13 to 0), database.listMagicAdditionLevels(roleId))
+    }
+
+    @Test fun replacingAdditionLevelSnapshotDoesNotChangeLearnedSkills() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 1201, 2))
+        assertTrue(database.replaceMagicAdditionLevels(roleId, mapOf(12 to 1)))
+        assertTrue(database.replaceMagicAdditionLevels(roleId, mapOf(13 to 2)))
+
+        assertEquals(mapOf(1201 to 2), database.listMagicLevels(roleId))
+        assertEquals(mapOf(13 to 2), database.listMagicAdditionLevels(roleId))
+    }
+
+    @Test fun invalidAdditionLevelSnapshotIsRejectedWithoutChangingExistingState() {
+        val roleId = createRole()
+        assertTrue(database.replaceMagicAdditionLevels(roleId, mapOf(12 to 1)))
+
+        assertFalse(database.replaceMagicAdditionLevels(roleId, mapOf(12 to -1)))
+        assertEquals(mapOf(12 to 1), database.listMagicAdditionLevels(roleId))
+    }
+
     @Test fun learnedSkillSnapshotPreservesAbsentKeys() {
         val roleId = createRole()
         assertTrue(database.replaceMagic(roleId, mapOf(101 to 1, 1201 to 2)))
