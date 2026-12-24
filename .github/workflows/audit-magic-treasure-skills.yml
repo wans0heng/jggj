@@ -25,7 +25,7 @@ jobs:
             -H "Accept: application/octet-stream" \
             -o output/client.sqlite \
             "https://api.github.com/repos/wans0heng/jggj/releases/assets/920493362"
-          python3 -c 'import sys; assert open("output/client.sqlite","rb").read(16)==b"SQLite format 3"'
+          python3 -c 'import sys; assert open("output/client.sqlite","rb").read(16).startswith(b"SQLite format 3")'
       - name: Extract magic and skill tables and search 八卦掌
         run: |
           set -euo pipefail
