@@ -379,6 +379,11 @@ class GameTcpProtocolServer(
     @Synchronized
     fun start() {
         if (running.get()) return
+        // Validate authoritative client skill data before accepting any game connection.
+        check(MagicCatalog.size(context) == 2554)
+        check(MagicParameterCatalog.intValue(context, "Skill_slots_number") == 10)
+        check(MagicMartialCatalog.groups(context).size == 5)
+        check(MagicMartialCatalog.unlocks(context).size == 264)
         QuestCatalog.load(context)
         ShopGoodsCatalog.load(context)
         ExchangeMoneyCatalog.load(context)
