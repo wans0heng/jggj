@@ -108,6 +108,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: auto-battle-ui-prefab-extraction
-          path: out/**
-          compression-level: 1
+          path: out/prefab-component-report.json
+          compression-level: 0
+          if-no-files-found: warn
           retention-days: 7
