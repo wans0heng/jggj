@@ -1,0 +1,123 @@
+name: Inspect Original Magic Treasure UI Assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-magic-treasure-ui-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download exact original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK",apk.filename,apk.file_size)
+          PY
+      - name: Extract exact ClientPatch and inspect relevant UI bundles
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import zipfile, pathlib, tempfile, hashlib, re, os
+          import UnityPy
+          apk_path="work/client.apk"
+          report=[]
+          wanted=re.compile(r"(magic|treasure|fabao|amulet|equipment|equip|itemtip|itemdetail|wupin|法宝)",re.I)
+          with zipfile.ZipFile(apk_path) as apk:
+              names=apk.namelist()
+              # Exact runtime patch bundle plus UI containers known to hold the main UI hierarchy.
+              selected=[]
+              for n in names:
+                  if not n.startswith("assets/") or not n.lower().endswith(".bundle"): continue
+                  base=n.rsplit("/",1)[-1].lower()
+                  if base in {"patch_lib.bundle","ui_m.bundle","ui_n.bundle","ui_o.bundle","ui_p.bundle","ui_mainmagictreasure.bundle","ui_largetexture_mainmagictreasure.bundle"} or wanted.search(base):
+                      selected.append(n)
+              report.append(f"SELECTED_BUNDLES={len(selected)}")
+              report.extend(f"BUNDLE {n} bytes={apk.getinfo(n).file_size}" for n in selected)
+              for name in selected:
+                  fd,tmp=tempfile.mkstemp(suffix=".bundle",dir="work")
+                  os.close(fd)
+                  try:
+                      with apk.open(name) as src,open(tmp,"wb") as dst:
+                          while True:
+                              b=src.read(8*1024*1024)
+                              if not b: break
+                              dst.write(b)
+                      env=UnityPy.load(tmp)
+                      report.append(f"\n===== {name} objects={len(env.objects)} =====")
+                      for obj in env.objects:
+                          try:
+                              asset=obj.read()
+                              typ=obj.type.name
+                              objname=getattr(asset,"m_Name","") or getattr(asset,"name","") or ""
+                              if isinstance(objname,bytes): objname=objname.decode("utf8","replace")
+                              scriptname=""
+                              script=getattr(asset,"m_Script",None)
+                              if script is not None and hasattr(script,"read"):
+                                  try:
+                                      so=script.read()
+                                      scriptname=".".join(x for x in [getattr(so,"m_Namespace",""),getattr(so,"m_ClassName","")] if x)
+                                  except Exception: pass
+                              fields=[]
+                              if typ=="GameObject":
+                                  for comp in getattr(asset,"m_Components",[]) or []:
+                                      try:
+                                          co=comp.component.read()
+                                          ct=comp.component.type.name
+                                          cn=getattr(co,"m_Name","") or ""
+                                          if ct=="MonoBehaviour":
+                                              sp=getattr(co,"m_Script",None)
+                                              if sp is not None and hasattr(sp,"read"):
+                                                  sm=sp.read()
+                                                  cn=".".join(x for x in [getattr(sm,"m_Namespace",""),getattr(sm,"m_ClassName","")] if x)
+                                          if cn: fields.append(f"{ct}:{cn}")
+                                      except Exception: pass
+                              hay=" ".join([str(objname),str(scriptname)," ".join(fields)])
+                              if wanted.search(hay):
+                                  report.append(f"HIT type={typ} name={objname!r} script={scriptname!r} path_id={obj.path_id} components={fields[:30]}")
+                              if name.endswith("patch_lib.bundle") and typ=="TextAsset" and objname=="ClientPatch":
+                                  blob=getattr(asset,"m_Script",b"")
+                                  if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
+                                  out=pathlib.Path("output/ClientPatch.extracted.dll")
+                                  out.write_bytes(blob)
+                                  report.append(f"CLIENTPATCH name={objname} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()}")
+                          except Exception as e:
+                              report.append(f"OBJECT_ERROR type={obj.type.name} path_id={obj.path_id} {type(e).__name__}:{e}")
+                  except Exception as e:
+                      report.append(f"BUNDLE_ERROR {name} {type(e).__name__}:{e}")
+                  finally:
+                      try: os.remove(tmp)
+                      except OSError: pass
+          pathlib.Path("output/ui-prefab-hits.txt").write_text("\n".join(report)+"\n")
+          print("\n".join(report[:1200]))
+          PY
+      - name: Upload UI hierarchy and exact patch evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-magic-treasure-ui-assets
+          path: output/
+          retention-days: 7
