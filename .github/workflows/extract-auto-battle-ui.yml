@@ -111,7 +111,16 @@ jobs:
                               monos.append(row)
                       except Exception as e:
                           errors.append({"path_id":o.path_id,"type":"MonoBehaviour","error":str(e)[:180]})
-                  relevant_gos=[{"path_id":k,**v} for k,v in gos.items() if any(t in v["name"].lower() for t in targets)]
+                  referenced_go_ids=set()
+                  for row in monos:
+                      fields=row.get("fields") or {}
+                      for item in fields.get("UIGOList",[]) or []:
+                          ref=item if isinstance(item,dict) else {}
+                          if "m_PathID" in ref: referenced_go_ids.add(ref["m_PathID"])
+                      for item in fields.get("WidgetEditors",[]) or []:
+                          ref=(item.get("UIGO") or {}) if isinstance(item,dict) else {}
+                          if "m_PathID" in ref: referenced_go_ids.add(ref["m_PathID"])
+                  relevant_gos=[{"path_id":k,**v} for k,v in gos.items() if any(t in v["name"].lower() for t in targets) or k in referenced_go_ids]
                   if monos or relevant_gos:
                       report.append({"bundle":p.name,"objects":len(env.objects),"monoscript_count":len(scripts),"monobehaviour_count":sum(1 for o in env.objects if o.type.name=="MonoBehaviour"),"monoscripts":scripts,"gameobjects":relevant_gos,"monobehaviours":monos,"errors":errors[:100]})
                   print("parsed",p.name,"scripts",len(scripts),"mono",len(monos),"named_go",len(relevant_gos),flush=True)
