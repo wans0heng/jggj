@@ -42,7 +42,7 @@ jobs:
               rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
               cols = [r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")')]
               report.append({"table":name,"rows":len(rows),"columns":cols})
-              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic","conf_Localize"):
+              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic","conf_Localize","conf_MagicTreasureLevel"):
                   full[name]=[dict(row) for row in rows]
               for row in rows:
                   vals=[]
@@ -87,6 +87,14 @@ jobs:
               localized_rows=[dict(row) for row in db.execute("SELECT * FROM conf_Localize WHERE sn IN ("+marks+")",tuple(name_ids)).fetchall()]
           full["pool_skill_wrappers"]=relevant
           full["pool_skill_localizations"]=localized_rows
+          # Exact client localization and combat rows for the 八卦神掌 special skill.
+          special_localizations=[dict(row) for row in db.execute("SELECT * FROM conf_Localize WHERE sn IN (6545,6559)").fetchall()]
+          special_ids={row["sn"] for row in special_localizations}
+          special_magic=[dict(row) for row in db.execute("SELECT * FROM conf_Magic WHERE nameId IN (6545,6559) OR effectNameId IN (6545,6559) OR descId IN (6545,6559) OR descNextLvId IN (6545,6559)").fetchall()]
+          full["special_skill_localizations"]=special_localizations
+          full["special_skill_magic_rows"]=special_magic
+          # Export all magic-treasure progression rows for item 70013111.
+          full["treasure_level_rows"]=[dict(row) for row in db.execute("SELECT * FROM conf_MagicTreasureLevel WHERE magicTreasureId=70013111 ORDER BY level").fetchall()]
           print("POOL SKILL IDS:",sorted(skill_ids),"WRAPPERS:",len(relevant),"LOCALIZATIONS:",len(localized_rows))
           db.close()
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
