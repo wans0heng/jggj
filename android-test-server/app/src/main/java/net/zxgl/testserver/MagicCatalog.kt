@@ -8,6 +8,10 @@ internal data class MagicDefinition(
     val level: Int,
     val maxLevel: Int,
     val requireLevel: Int,
+    val requireSkill: Int,
+    val needLastJobLevelTotalPoint: Int,
+    val job: Int,
+    val jobLevel: Int,
     val initUnlock: Boolean,
     val skillType: Int
 )
@@ -31,13 +35,20 @@ internal object MagicCatalog {
         OriginalClientConfigCatalog.query(
             context,
             SOURCE_TABLE,
-            arrayOf("sn", "skillId", "level", "maxLevel", "requireLevel", "isInitUnlock", "skillType")
+            arrayOf(
+                "sn", "skillId", "level", "maxLevel", "requireLevel", "requireSkill",
+                "needLastJobLevelTotalPoint", "job", "jobLevel", "isInitUnlock", "skillType"
+            )
         ).use { cursor ->
             val snColumn = cursor.getColumnIndexOrThrow("sn")
             val skillIdColumn = cursor.getColumnIndexOrThrow("skillId")
             val levelColumn = cursor.getColumnIndexOrThrow("level")
             val maxLevelColumn = cursor.getColumnIndexOrThrow("maxLevel")
             val requireLevelColumn = cursor.getColumnIndexOrThrow("requireLevel")
+            val requireSkillColumn = cursor.getColumnIndexOrThrow("requireSkill")
+            val lastJobPointsColumn = cursor.getColumnIndexOrThrow("needLastJobLevelTotalPoint")
+            val jobColumn = cursor.getColumnIndexOrThrow("job")
+            val jobLevelColumn = cursor.getColumnIndexOrThrow("jobLevel")
             val initUnlockColumn = cursor.getColumnIndexOrThrow("isInitUnlock")
             val skillTypeColumn = cursor.getColumnIndexOrThrow("skillType")
             while (cursor.moveToNext()) {
@@ -48,11 +59,17 @@ internal object MagicCatalog {
                     level = cursor.getInt(levelColumn),
                     maxLevel = cursor.getInt(maxLevelColumn),
                     requireLevel = cursor.getInt(requireLevelColumn),
+                    requireSkill = cursor.getInt(requireSkillColumn),
+                    needLastJobLevelTotalPoint = cursor.getInt(lastJobPointsColumn),
+                    job = cursor.getInt(jobColumn),
+                    jobLevel = cursor.getInt(jobLevelColumn),
                     initUnlock = cursor.getInt(initUnlockColumn) != 0,
                     skillType = cursor.getInt(skillTypeColumn)
                 )
                 require(sn > 0 && definition.skillId > 0 && definition.level > 0 &&
-                    definition.requireLevel >= 0) {
+                    definition.requireLevel >= 0 && definition.requireSkill >= 0 &&
+                    definition.needLastJobLevelTotalPoint >= 0 && definition.job >= 0 &&
+                    definition.jobLevel >= 0) {
                     "Original $SOURCE_TABLE invalid row: sn=$sn skillId=${definition.skillId} " +
                         "level=${definition.level} requireLevel=${definition.requireLevel}"
                 }
