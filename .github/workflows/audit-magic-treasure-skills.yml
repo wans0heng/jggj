@@ -1,4 +1,5 @@
 name: Audit Original Magic Treasure Skill Config
+# 2026-12-24: ensure SQLite byte-array fields are exported safely as hex.
 
 on:
   workflow_dispatch:
