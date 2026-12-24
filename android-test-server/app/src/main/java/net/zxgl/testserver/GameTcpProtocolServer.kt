@@ -5373,8 +5373,8 @@ class GameTcpProtocolServer(
             levelGrowth.forEach { float32(7, it) }
             bloodRefine.forEach { float32(8, it) }
             // The original client iterates ExSkillList without a null check.
-            // Keep one valid source skill at level 0 until the skill-roll protocol is implemented.
-            bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, 0) })
+            // Send the exact source-configured special skill ID and level for this treasure.
+            bytes(9, Proto.message { int32(1, defaults.firstExSkill); int32(2, defaults.firstExSkillLevel) })
             // JobSkillList is DMagicWeaponInfo.field10 (DIntKeyIntValue).
             for (index in 0 until jobSkills.length()) {
                 val skill = jobSkills.optJSONObject(index) ?: continue
