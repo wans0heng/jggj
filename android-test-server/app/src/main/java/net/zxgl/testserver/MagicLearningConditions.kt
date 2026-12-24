@@ -23,7 +23,7 @@ internal object MagicLearningConditions {
 
     fun evaluate(
         target: MagicDefinition,
-        prerequisiteLevelOffset: Int,
+        requestedTargetLevel: Int,
         roleLevel: Int,
         transJobNum: Int,
         learned: Collection<MagicDefinition>,
@@ -43,9 +43,10 @@ internal object MagicLearningConditions {
             val prerequisite = learned.firstOrNull { it.skillId == prerequisiteConfig.skillId }
                 ?: return Result.PREREQUISITE_MISSING
             val addition = additionLevelsBySkillId[prerequisiteConfig.skillId] ?: 0
-            // Client expression: prerequisite.Level - AdditionLevel + requestedLevel
-            // must be >= target.requireLevel. OnUpMagic invokes IsMagicCond(0).
-            if (prerequisite.level - addition + prerequisiteLevelOffset < target.requireLevel) {
+            // Client IL: prerequisite.Level - prerequisiteConfig.requireLevel
+            // - AdditionLevel + requestedTargetLevel >= target.requireLevel.
+            // The request's target level is part of the prerequisite calculation.
+            if (prerequisite.level - prerequisiteConfig.requireLevel - addition + requestedTargetLevel < target.requireLevel) {
                 return Result.PREREQUISITE_MISSING
             }
         }
