@@ -22,6 +22,7 @@ internal object MagicLearningConditions {
         roleLevel: Int,
         transJobNum: Int,
         learned: Collection<MagicDefinition>,
+        definitionsBySn: Map<Int, MagicDefinition>,
         additionLevelsBySkillId: Map<Int, Int>,
         basePointsBySkillType: Map<Int, Int>
     ): Result {
@@ -31,9 +32,11 @@ internal object MagicLearningConditions {
 
         // HeroMod.IsMagicCond: prerequisite SN -> prerequisite skillId -> learned slot.
         if (target.requireSkill != 0) {
-            val prerequisite = learned.firstOrNull { it.sn == target.requireSkill }
+            val prerequisiteConfig = definitionsBySn[target.requireSkill]
                 ?: return Result.PREREQUISITE_MISSING
-            val addition = additionLevelsBySkillId[prerequisite.skillId] ?: 0
+            val prerequisite = learned.firstOrNull { it.skillId == prerequisiteConfig.skillId }
+                ?: return Result.PREREQUISITE_MISSING
+            val addition = additionLevelsBySkillId[prerequisiteConfig.skillId] ?: 0
             // Client expression: prerequisite.Level - AdditionLevel + requestedLevel
             // must be >= target.requireLevel.
             if (prerequisite.level - addition + requestedLevel < target.requireLevel) {
