@@ -4247,7 +4247,9 @@ class GameTcpProtocolServer(
                                 }
                             }
                             if (result != "成功") {
-                                send(output, 32943, encodeScMagicWrapperLearn(ByteArray(0), emptyList(), emptyMap()))
+                                // 32943 has no result-code field; an empty field-1 MagicSlot can crash
+                                // the client's OnSCMagicWrapperLearn -> AddZhuXianMagic path.
+                                // Reject silently at protocol level and retain the detailed server log.
                                 ServerLog.add(
                                     context,
                                     "武学学习拒绝：roleId=$roleId reason=$result " +
