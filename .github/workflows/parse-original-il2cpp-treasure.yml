@@ -1,0 +1,61 @@
+name: Parse original IL2CPP assemblies for treasure logic
+
+on:
+  push:
+    paths:
+      - ".github/workflows/parse-original-il2cpp-treasure.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download original APK and extract IL2CPP inputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output dumper
+          curl -fL --retry 4 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              meta=[n for n in z.namelist() if n.endswith("/global-metadata.dat")][0]
+              z.extract(meta,"work")
+              open("work/metadata-path.txt","w").write("work/"+meta)
+              for abi in ("arm64-v8a","armeabi-v7a"):
+                  n=f"lib/{abi}/libil2cpp.so"
+                  z.extract(n,"work")
+          PY
+      - name: Download Il2CppDumper
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --max-time 300 -o dumper.zip https://github.com/Perfare/Il2CppDumper/releases/latest/download/Il2CppDumper-linux-x64.zip
+          unzip -o dumper.zip -d dumper
+          chmod +x dumper/Il2CppDumper || true
+          find dumper -maxdepth 2 -type f -printf '%p %s bytes\\n'
+      - name: Parse ARM64 IL2CPP metadata
+        run: |
+          set -euo pipefail
+          META=$(cat work/metadata-path.txt)
+          ./dumper/Il2CppDumper work/lib/arm64-v8a/libil2cpp.so "$META" output/dump
+          find output/dump -maxdepth 2 -type f -printf '%p %s bytes\\n'
+          grep -RniE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' output/dump > output/treasure-il2cpp-hits.txt || true
+          sed -n '1,1200p' output/treasure-il2cpp-hits.txt
+      - name: Upload parsed IL2CPP evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parsed-original-il2cpp-treasure
+          path: output/
+          retention-days: 7
