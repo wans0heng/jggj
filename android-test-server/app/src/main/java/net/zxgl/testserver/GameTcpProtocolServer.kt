@@ -4159,14 +4159,15 @@ class GameTcpProtocolServer(
                                         }
                                         val currentEntry = sameSkillRows.entries.singleOrNull()
                                         val currentLevel = currentEntry?.value ?: 0
-                                        // OnUpMagic validates the currently displayed wrapper config (Level 0 maps to config level 1),
-                                        // then sends NextLevel = currentConf.requireLevel - AdditionLevel.
+                                        // 32942 carries the requested wrapper level. The next learned
+                                        // wrapper is the next configured level, not requireLevel (which
+                                        // is a character/prerequisite condition threshold).
                                         val currentConfigLevel = currentLevel.takeIf { it > 0 } ?: 1
                                         val currentConfig = MagicCatalog.getBySkillIdAndLevel(
                                             context, request.skillId, currentConfigLevel
                                         )
                                         val additionLevel = currentAddition[request.skillId] ?: 0
-                                        val expectedNextLevel = currentConfig?.requireLevel?.minus(additionLevel)
+                                        val expectedNextLevel = currentLevel + 1
                                         val roleTransJobNum = ProfessionCatalog.transJobNum(context, role.profession)
                                         val condition = when {
                                             sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
@@ -4180,7 +4181,7 @@ class GameTcpProtocolServer(
                                             ) ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             else -> MagicLearningConditions.evaluate(
-                                                target = currentConfig,
+                                                target = target,
                                                 requestedTargetLevel = request.nextLevel,
                                                 roleLevel = role.level,
                                                 transJobNum = roleTransJobNum,
@@ -4189,7 +4190,7 @@ class GameTcpProtocolServer(
                                                 additionLevelsBySkillId = currentAddition
                                             )
                                         }
-                                        val availablePoints = currentConfig?.let { config ->
+                                        val availablePoints = target.takeIf { condition == MagicLearningConditions.Result.ALLOWED }?.let { config ->
                                             val base = MagicProgressionCatalog.basePoints(context, role.level, config.skillType)
                                             if (base == null) null else {
                                                 val invested = MagicProgressionCatalog.clientInvestedPoints(
