@@ -119,6 +119,27 @@ jobs:
           pathlib.Path("out/raycast-hierarchy.json").write_text(json.dumps(output,indent=2,ensure_ascii=False,default=str))
           print("target objects",len(output),"bytes",pathlib.Path("out/raycast-hierarchy.json").stat().st_size)
           PY
+      - name: Decompile runtime checkbox and UI bridge classes
+        continue-on-error: true
+        run: |
+          set -x
+          dotnet --info || true
+          dotnet tool install --global ilspycmd || dotnet tool update --global ilspycmd
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          python - <<'PY'
+          import zipfile,pathlib
+          outer=zipfile.ZipFile("work/source.zip")
+          apkname=next(x.filename for x in outer.infolist() if x.filename.lower().endswith(".apk"))
+          apk=zipfile.ZipFile(outer.open(apkname))
+          candidates=[x for x in apk.namelist() if x.lower().endswith("/assembly-csharp.dll") or x.lower()=="assembly-csharp.dll"]
+          print("assembly candidates",candidates[:10])
+          if not candidates: raise SystemExit("Assembly-CSharp.dll missing")
+          pathlib.Path("work/Assembly-CSharp.dll").write_bytes(apk.read(candidates[0]))
+          PY
+          mkdir -p out/decompiled
+          ilspycmd -p -o out/decompiled work/Assembly-CSharp.dll
+          grep -R -n -E "class GameCheckBox|AddChangeCallBack|class UIBridge|class UI_ProAttackSetting|class UI_PickSetting" out/decompiled > out/runtime-bindings.txt || true
+          cat out/runtime-bindings.txt
       - name: Upload inspection
         if: always()
         uses: actions/upload-artifact@v4
