@@ -5820,9 +5820,10 @@ class GameTcpProtocolServer(
     }
 
     /**
-     * SCGetMagicInfo(32902): SCGetMagicInfo.field1 is repeated DMagicSlot directly.
-     * Match the reference Magic.cs default loadout: loc0 -> skill 1/wrapper 101,
-     * loc1 -> skill 12/wrapper 1201. Do not wrap slots in an extra DMagicInfo.
+     * SCGetMagicInfo(32902): field 1 is repeated DMagicSlot directly.
+     * Only explicit learned wrapper SNs are serialized; initial learning is seeded
+     * from the original client's isInitUnlock configuration during role login.
+     * Do not wrap slots in an extra DMagicInfo or synthesize a default loadout.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
         // Never advertise a slot as learned merely because getMagicLevel() has a display default.
