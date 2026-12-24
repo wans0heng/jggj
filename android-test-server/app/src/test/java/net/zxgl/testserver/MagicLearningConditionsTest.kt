@@ -4,6 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MagicLearningConditionsTest {
+    @Test
+    fun wrapperLevelLimitSubtractsAdditionLevelBeforeComparingMax() {
+        assertEquals(true, MagicLearningConditions.canAdvance(5, 2, 4))
+        assertEquals(false, MagicLearningConditions.canAdvance(5, 1, 4))
+    }
+
     private fun definition(
         sn: Int,
         skillId: Int,
