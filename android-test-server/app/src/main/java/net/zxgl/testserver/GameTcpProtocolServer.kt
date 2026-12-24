@@ -5954,13 +5954,18 @@ class GameTcpProtocolServer(
         return if (database.saveRoleData(roleId, "magic_equip", root.toString())) 0 else 3
     }
 
-    private fun magicSlotsBytes(roleId: Long, sns: List<Int>, outerField: Int): ByteArray {
+    private fun magicSlotsBytes(
+        roleId: Long,
+        sns: List<Int>,
+        outerField: Int,
+        allowedSkillTypes: Set<Int> = setOf(1, 2)
+    ): ByteArray {
         // Never serialize locked/zero-level wrappers into a combat skill slot.
         // Also keep treasure skillType=5 on its separate magic-weapon protocol.
         val unlockedSns = sns.filter { sn ->
             database.hasMagicLevel(roleId, sn) &&
                 database.getMagicLevel(roleId, sn) >= 1 &&
-                MagicCatalog.get(context, sn)?.skillType in setOf(1, 2)
+                MagicCatalog.get(context, sn)?.skillType in allowedSkillTypes
         }.distinct()
         val chunks = unlockedSns.mapIndexed { loc, sn ->
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
@@ -5994,16 +5999,16 @@ class GameTcpProtocolServer(
         // learned wrapper; when the bar was empty it returned only isInitUnlock wrappers.
         // The client therefore reopened the martial-arts page with non-equipped learned
         // skills (including skillId=12 / wrapperSN=1201) displayed as level 0.
-        // Keep ordinary martial arts (skillType 1/2) here and leave treasure skillType 5
-        // on its independent magic-weapon protocol path.
+        // Include ordinary martial arts (1/2) and the client-marked initial skill (3).
+        // Treasure skills (5) remain on their independent magic-weapon protocol path.
         val learnedLevels = database.listMagicLevels(roleId)
         val allLearnedAudit = learnedLevels.entries.sortedBy { it.key }.joinToString(";") { (sn, level) ->
             val definition = MagicCatalog.get(context, sn)
-            "$sn/level=$level/skill=${definition?.skillId}/type=${definition?.skillType}/included=${definition?.skillType in setOf(1, 2)}"
+            "$sn/level=$level/skill=${definition?.skillId}/type=${definition?.skillType}/included=${definition?.skillType in setOf(1, 2, 3)}"
         }
         ServerLog.add(context, "武学同步过滤审计：roleId=$roleId rawCount=${learnedLevels.size} raw=[$allLearnedAudit]")
         val learnedSns = learnedLevels.entries
-            .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2) }
+            .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
             .map { it.key }
             .sorted()
         val equippedSns = magicEquipList(roleId).filter { sn ->
@@ -6018,7 +6023,7 @@ class GameTcpProtocolServer(
             "武学完整状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
-        val slotList = magicSlotsBytes(roleId, selected, 1)
+        val slotList = magicSlotsBytes(roleId, selected, 1, allowedSkillTypes = setOf(1, 2, 3))
         return if (selected.isEmpty()) ByteArray(0) else encodeScGetMagicInfo(slotList)
     }
 
