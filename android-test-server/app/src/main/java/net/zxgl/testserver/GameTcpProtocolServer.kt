@@ -4198,7 +4198,7 @@ class GameTcpProtocolServer(
                                         }
                                         val finalCondition = when {
                                             condition != MagicLearningConditions.Result.ALLOWED -> condition
-                                            availablePoints == null || availablePoints == 0 ->
+                                            availablePoints == null || availablePoints <= 0 ->
                                                 MagicLearningConditions.Result.NO_AVAILABLE_POINTS
                                             else -> MagicLearningConditions.Result.ALLOWED
                                         }
