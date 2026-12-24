@@ -270,6 +270,55 @@ jobs:
           open("output/magic-treasure-ui-bindings.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:1500]))
           PY
+      - name: Dump complete treasure UI and magic data paths
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE("work/ClientPatch.dll")
+          out=[]
+          keys=("magictreasure","magicweapon","treasureskill","skillcultivate","magicinfo","treasure")
+          refs={}
+          for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              tok=0x0a000000+i
+              parent=getattr(mr,"Class",None); row=getattr(parent,"row",None)
+              owner=((str(getattr(row,"TypeNamespace",""))+"."+str(getattr(row,"TypeName",""))).strip(".") if row else str(parent))
+              name=str(mr.Name)
+              refs[tok]=(owner,name)
+          out.append("=== MAGIC RELATED MEMBERREFS ===")
+          for tok,(owner,name) in refs.items():
+              if any(k in (owner+"."+name).lower() for k in keys):
+                  out.append(f"MEMBERREF {tok:#010x} {owner}::{name}")
+          out.append("=== COMPLETE MAGIC/TREASURE TYPEDEFS ===")
+          md_tokens={id(row):0x06000000+i for i,row in enumerate(pe.net.mdtables.MethodDef.rows,1)}
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if not any(k in full.lower() for k in keys): continue
+              out.append(f"TYPE {full}")
+              for ix in td.MethodList:
+                  md=ix.row; token=md_tokens[id(md)]; rva=int(md.Rva)
+                  out.append(f"METHOD {token:#010x} {md.Name} RVA={rva:#x}")
+                  if not rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                      for ins in body.instructions:
+                          st=str(ins)
+                          out.append("  "+st)
+                  except Exception as e:
+                      out.append(f"  IL_ERROR {type(e).__name__}: {e}")
+          out.append("=== TYPEDEF/REF NAMES ===")
+          for table_name in ("TypeDef","TypeRef"):
+              table=getattr(pe.net.mdtables,table_name)
+              for i,row in enumerate(table.rows,1):
+                  ns=str(getattr(row,"TypeNamespace","")); name=str(getattr(row,"TypeName",""))
+                  full=(ns+"."+name).strip(".")
+                  if any(k in full.lower() for k in keys):
+                      out.append(f"{table_name} {full}")
+          open("output/magic-treasure-complete-types.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:2500]))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
