@@ -37,8 +37,13 @@ class MagicEquipSnapshotTest {
     }
 
     @Test
-    fun persistedOtherGroupRemainsSelectableButDoesNotInventBirthSkill() {
-        assertEquals(listOf(201), selectMagicEquipSnapshot(true, mapOf(0 to emptyList(), 1 to listOf(201)), 1))
-        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, emptyMap(), 1))
+    fun fullSnapshotNeverFallsBackToAnotherGroupWhenDefaultGroupIsEmpty() {
+        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(0 to emptyList(), 1 to listOf(201)), 1))
+        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(1 to listOf(201)), 1))
+    }
+
+    @Test
+    fun fullSnapshotUsesDefaultGroupWhenItContainsSkills() {
+        assertEquals(listOf(202), selectMagicEquipSnapshot(true, mapOf(0 to listOf(202), 1 to listOf(201)), 1))
     }
 }
