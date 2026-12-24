@@ -42,7 +42,7 @@ jobs:
               rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
               cols = [r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")')]
               report.append({"table":name,"rows":len(rows),"columns":cols})
-              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_Magic"):
+              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic"):
                   full[name]=[dict(row) for row in rows]
               for row in rows:
                   vals=[]
