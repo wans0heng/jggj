@@ -5944,8 +5944,10 @@ class GameTcpProtocolServer(
         if (sns.size > magicSlotLimit) return 3
         if (sns.distinct().size != sns.size) return 2
         // Wrapper existence and role level do not prove the character has learned the skill.
-        if (sns.any { sn -> !database.hasMagicLevel(roleId, sn) }) return 1
-        if (sns.any { sn -> magicDef(sn)?.let { it.requireLevel <= roleLevel } != true }) return 1
+        if (sns.any { sn ->
+                !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
+            }) return 1
+        if (sns.any { sn -> magicDef(sn)?.let { it.skillType in setOf(1, 2) && it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
@@ -5953,7 +5955,14 @@ class GameTcpProtocolServer(
     }
 
     private fun magicSlotsBytes(roleId: Long, sns: List<Int>, outerField: Int): ByteArray {
-        val chunks = sns.mapIndexed { loc, sn ->
+        // Never serialize locked/zero-level wrappers into a combat skill slot.
+        // Also keep treasure skillType=5 on its separate magic-weapon protocol.
+        val unlockedSns = sns.filter { sn ->
+            database.hasMagicLevel(roleId, sn) &&
+                database.getMagicLevel(roleId, sn) >= 1 &&
+                MagicCatalog.get(context, sn)?.skillType in setOf(1, 2)
+        }.distinct()
+        val chunks = unlockedSns.mapIndexed { loc, sn ->
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
             val magic = Proto.message {
                 int32(1, def.skillId)
@@ -5993,10 +6002,13 @@ class GameTcpProtocolServer(
             "$sn/level=$level/skill=${definition?.skillId}/type=${definition?.skillType}/included=${definition?.skillType in setOf(1, 2)}"
         }
         ServerLog.add(context, "武学同步过滤审计：roleId=$roleId rawCount=${learnedLevels.size} raw=[$allLearnedAudit]")
-        val learnedSns = learnedLevels.keys
-            .filter { sn -> MagicCatalog.get(context, sn)?.skillType in setOf(1, 2) }
+        val learnedSns = learnedLevels.entries
+            .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2) }
+            .map { it.key }
             .sorted()
-        val equippedSns = magicEquipList(roleId).filter { it in learnedLevels && it in learnedSns }
+        val equippedSns = magicEquipList(roleId).filter { sn ->
+            sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+        }
         val selected = (equippedSns + learnedSns.filterNot { it in equippedSns }).distinct()
         val levels = selected.joinToString(",") { sn ->
             "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn"
