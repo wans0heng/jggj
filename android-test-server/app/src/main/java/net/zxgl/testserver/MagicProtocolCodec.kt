@@ -9,8 +9,9 @@ package net.zxgl.testserver
 internal data class MagicWrapperLearnRequest(val skillId: Int, val nextLevel: Int)
 
 internal fun decodeMagicWrapperLearnRequest(body: ByteArray): MagicWrapperLearnRequest? {
-    val skillId = Proto.readVarintField(body, 1)?.toInt() ?: return null
-    val nextLevel = Proto.readVarintField(body, 2)?.toInt() ?: return null
+    val fields = try { ProtoWireRuntime.decode(body) } catch (_: IllegalArgumentException) { return null }
+    val skillId = ProtoWireRuntime.varint(fields, 1)?.toInt() ?: return null
+    val nextLevel = ProtoWireRuntime.varint(fields, 2)?.toInt() ?: return null
     if (skillId <= 0 || nextLevel <= 0) return null
     return MagicWrapperLearnRequest(skillId, nextLevel)
 }
