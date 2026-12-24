@@ -110,6 +110,13 @@ jobs:
                   for row in db.execute(q,("%70013111%",)).fetchall():
                       references.append({"table":tn,"column":cn,"row":dict(row)})
           full["item_sn_references"]=references
+          # Attribute dictionaries and every source treasure's equipment special-skill metadata.
+          for table in tables:
+              tn=table["name"]
+              if re.search(r"attr",tn,re.I):
+                  rows=[dict(row) for row in db.execute('SELECT * FROM "'+tn.replace('"','""')+'"').fetchall()]
+                  full["attribute_table_"+tn]=rows
+          full["all_treasure_equipment_rows"]=[dict(row) for row in db.execute("SELECT * FROM conf_Equipment WHERE pos=31 ORDER BY sn").fetchall()]
           # Export all magic-treasure progression rows for item 70013111.
           full["treasure_level_rows"]=[dict(row) for row in db.execute("SELECT * FROM conf_MagicTreasureLevel WHERE magicTreasureId=70013111 ORDER BY level").fetchall()]
           print("POOL SKILL IDS:",sorted(skill_ids),"WRAPPERS:",len(relevant),"LOCALIZATIONS:",len(localized_rows))
