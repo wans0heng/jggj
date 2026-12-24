@@ -134,11 +134,29 @@ jobs:
           outer=zipfile.ZipFile("work/source.zip")
           apkname=next(x.filename for x in outer.infolist() if x.filename.lower().endswith(".apk"))
           apk=zipfile.ZipFile(outer.open(apkname))
-          candidates=[x for x in apk.namelist() if x.lower().endswith("/assembly-csharp.dll") or x.lower()=="assembly-csharp.dll"]
+          names=apk.namelist()
+          pathlib.Path("out/apk-entry-list.txt").write_text("\\n".join(names),encoding="utf-8")
+          candidates=[x for x in names if x.lower().endswith("/assembly-csharp.dll") or x.lower()=="assembly-csharp.dll"]
+          il2cpp=[x for x in names if x.lower().endswith("/libil2cpp.so")]
+          metadata=[x for x in names if x.lower().endswith("/global-metadata.dat")]
           print("assembly candidates",candidates[:10])
-          if not candidates: raise SystemExit("Assembly-CSharp.dll missing")
-          pathlib.Path("work/Assembly-CSharp.dll").write_bytes(apk.read(candidates[0]))
+          print("il2cpp candidates",il2cpp[:10])
+          print("metadata candidates",metadata[:10])
+          if candidates:
+              pathlib.Path("work/Assembly-CSharp.dll").write_bytes(apk.read(candidates[0]))
+              print("managed backend: Mono")
+          elif il2cpp and metadata:
+              pathlib.Path("work/libil2cpp.so").write_bytes(apk.read(il2cpp[0]))
+              pathlib.Path("work/global-metadata.dat").write_bytes(apk.read(metadata[0]))
+              print("managed backend: IL2CPP; native binary and metadata extracted")
+          else:
+              raise SystemExit("No Mono Assembly-CSharp.dll or IL2CPP binary/metadata pair found")
           PY
+          if [ ! -f work/Assembly-CSharp.dll ]; then
+            echo 'IL2CPP build detected; managed source is not stored as Assembly-CSharp.dll.' | tee out/runtime-decompile-status.txt
+            sha256sum work/libil2cpp.so work/global-metadata.dat > out/il2cpp-sha256.txt
+            exit 0
+          fi
           mkdir -p out/decompiled
           ilspycmd -l c work/Assembly-CSharp.dll > out/runtime-types.txt
           grep -E "GameCheckBox|UIBridge|UI_ProAttackSetting|UI_PickSetting|UI_MagicTreasureSetting|UI_SkillSetting" out/runtime-types.txt > out/runtime-target-types.txt || true
@@ -152,9 +170,13 @@ jobs:
           grep -R -n -E "class GameCheckBox|AddChangeCallBack|class UIBridge|class UI_ProAttackSetting|class UI_PickSetting" out/decompiled > out/runtime-bindings.txt || true
           cat out/runtime-target-types.txt
           cat out/runtime-bindings.txt
-          test -s out/runtime-types.txt
-          test -s out/runtime-target-types.txt
-          test -s out/runtime-bindings.txt
+          if [ -f work/Assembly-CSharp.dll ]; then
+            test -s out/runtime-types.txt
+            test -s out/runtime-target-types.txt
+            test -s out/runtime-bindings.txt
+          else
+            test -s out/il2cpp-sha256.txt
+          fi
           find out -maxdepth 2 -type f -printf '%p %s bytes\\n'
       - name: Upload inspection
         if: always()
