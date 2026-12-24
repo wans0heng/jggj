@@ -137,8 +137,17 @@ jobs:
           pathlib.Path("work/Assembly-CSharp.dll").write_bytes(apk.read(candidates[0]))
           PY
           mkdir -p out/decompiled
-          ilspycmd -p -o out/decompiled work/Assembly-CSharp.dll
+          ilspycmd -l c work/Assembly-CSharp.dll > out/runtime-types.txt
+          grep -E "GameCheckBox|UIBridge|UI_ProAttackSetting|UI_PickSetting|UI_MagicTreasureSetting|UI_SkillSetting" out/runtime-types.txt > out/runtime-target-types.txt || true
+          mkdir -p out/decompiled
+          while IFS= read -r type; do
+            name="${type#* }"
+            [ -z "$name" ] && continue
+            safe=$(printf "%s" "$name" | tr '.+' '__')
+            ilspycmd -t "$name" work/Assembly-CSharp.dll > "out/decompiled/$safe.cs" || true
+          done < out/runtime-target-types.txt
           grep -R -n -E "class GameCheckBox|AddChangeCallBack|class UIBridge|class UI_ProAttackSetting|class UI_PickSetting" out/decompiled > out/runtime-bindings.txt || true
+          cat out/runtime-target-types.txt
           cat out/runtime-bindings.txt
       - name: Upload inspection
         if: always()
