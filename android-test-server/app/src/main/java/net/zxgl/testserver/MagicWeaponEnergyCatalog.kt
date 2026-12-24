@@ -10,6 +10,7 @@ internal object MagicWeaponEnergyCatalog {
         val levelAttributes: List<Float>,
         val bloodRefine: List<Float>,
         val firstExSkill: Int,
+        val firstExSkillLevel: Int,
         val createSn: Int
     )
 
@@ -51,7 +52,7 @@ internal object MagicWeaponEnergyCatalog {
 
     internal fun parseWeaponDefaults(text: String): Map<Int, WeaponDefaults> {
         val lines = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
-        require(lines.firstOrNull() == "itemSn\tbaseAttr\tlevelAttr\tbloodRefine\tfirstExSkill\tcreateSn") {
+        require(lines.firstOrNull() == "itemSn\tbaseAttr\tlevelAttr\tbloodRefine\tfirstExSkill\tfirstExSkillLevel\tcreateSn") {
             "Unexpected magic weapon defaults catalog header"
         }
         fun floats(value: String, row: Int): List<Float> = value.split(',').map {
@@ -63,14 +64,15 @@ internal object MagicWeaponEnergyCatalog {
             lines.drop(1).forEachIndexed { index, line ->
                 val row = index + 2
                 val columns = line.split('\t')
-                require(columns.size == 6) { "Magic weapon defaults row $row must have 6 columns" }
+                require(columns.size == 7) { "Magic weapon defaults row $row must have 6 columns" }
                 val itemSn = columns[0].toIntOrNull() ?: error("Invalid magic weapon SN at row $row")
                 val defaults = WeaponDefaults(
                     floats(columns[1], row),
                     floats(columns[2], row),
                     floats(columns[3], row),
                     columns[4].toIntOrNull()?.takeIf { it > 0 } ?: error("Invalid first skill at row $row"),
-                    columns[5].toIntOrNull()?.takeIf { it > 0 } ?: error("Invalid create SN at row $row")
+                    columns[5].toIntOrNull()?.takeIf { it > 0 } ?: error("Invalid first skill level at row $row"),
+                    columns[6].toIntOrNull()?.takeIf { it > 0 } ?: error("Invalid create SN at row $row")
                 )
                 require(itemSn in weaponSns) { "Unknown magic weapon SN $itemSn at row $row" }
                 require(!containsKey(itemSn)) { "Duplicate magic weapon defaults for SN $itemSn" }
