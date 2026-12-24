@@ -1,4 +1,4 @@
-name: Inspect Original ScriptLib Magic Treasure Logic
+name: Inspect Original ScriptLib Martial Skill and Treasure Logic
 on:
   workflow_dispatch:
   push:
@@ -58,7 +58,7 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           mdrows=pe.net.mdtables.MethodDef.rows
           tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
-          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem")
+          keys=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel")
           relevant=[]
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
@@ -157,6 +157,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: original-scriptlib-magic-treasure-il
+          name: original-scriptlib-martial-skill-il
           path: output/
           retention-days: 7
