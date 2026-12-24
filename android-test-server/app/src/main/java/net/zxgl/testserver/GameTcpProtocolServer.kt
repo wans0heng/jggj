@@ -1472,11 +1472,17 @@ class GameTcpProtocolServer(
                                 // This repairs legacy role snapshots without overwriting learned levels.
                                 val initialMagicSeeds = MagicCatalog.initiallyUnlocked(context)
                                 val seedResult = seedInitialMagicSkills(database, role.id, initialMagicSeeds)
+                                val seedAudit = initialMagicSeeds.joinToString(";") { definition ->
+                                    val exists = database.hasMagicLevel(role.id, definition.sn)
+                                    val savedLevel = if (exists) database.getMagicLevel(role.id, definition.sn) else null
+                                    "${definition.sn}/skill=${definition.skillId}/level=${definition.level}/type=${definition.skillType}/init=${definition.initUnlock}/dbExists=$exists/dbLevel=$savedLevel"
+                                }
+                                ServerLog.add(
+                                    context,
+                                    "初始武学数据库审计：roleId=${role.id} inserted=${seedResult.insertedCount} failed=${seedResult.failedSns} entries=[$seedAudit]"
+                                )
                                 seedResult.failedSns.forEach { sn ->
                                     ServerLog.add(context, "初始武学写入失败：roleId=${role.id} magicSn=$sn")
-                                }
-                                if (seedResult.insertedCount > 0) {
-                                    ServerLog.add(context, "按客户端初始解锁配置补齐武学：roleId=${role.id} count=${seedResult.insertedCount} sns=${initialMagicSeeds.map { it.sn }}")
                                 }
                                 database.ensureQuestState(role.id)
                                 val savedSceneSn = database.getSceneSn(role.id)
@@ -5982,6 +5988,11 @@ class GameTcpProtocolServer(
         // Keep ordinary martial arts (skillType 1/2) here and leave treasure skillType 5
         // on its independent magic-weapon protocol path.
         val learnedLevels = database.listMagicLevels(roleId)
+        val allLearnedAudit = learnedLevels.entries.sortedBy { it.key }.joinToString(";") { (sn, level) ->
+            val definition = MagicCatalog.get(context, sn)
+            "$sn/level=$level/skill=${definition?.skillId}/type=${definition?.skillType}/included=${definition?.skillType in setOf(1, 2)}"
+        }
+        ServerLog.add(context, "武学同步过滤审计：roleId=$roleId rawCount=${learnedLevels.size} raw=[$allLearnedAudit]")
         val learnedSns = learnedLevels.keys
             .filter { sn -> MagicCatalog.get(context, sn)?.skillType in setOf(1, 2) }
             .sorted()
