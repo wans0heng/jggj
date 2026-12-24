@@ -4122,6 +4122,7 @@ class GameTcpProtocolServer(
                             val group = MagicCostCatalog.group(context, magicSn)
                             val rows = if (group > 0) MagicCostCatalog.rows(context, group) else emptyList()
                             val result = when {
+                                !database.hasMagicLevel(roleId, magicSn) -> 1
                                 rows.isEmpty() || rows.none { it.level == database.getMagicLevel(roleId, magicSn) } -> 1
                                 else -> {
                                     val level = database.getMagicLevel(roleId, magicSn)
@@ -5771,6 +5772,8 @@ class GameTcpProtocolServer(
         if (group < 0) return 3
         if (sns.size > magicSlotLimit) return 3
         if (sns.distinct().size != sns.size) return 2
+        // Wrapper existence and role level do not prove the character has learned the skill.
+        if (sns.any { sn -> !database.hasMagicLevel(roleId, sn) }) return 1
         if (sns.any { sn -> magicDef(sn)?.let { it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
