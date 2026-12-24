@@ -84,7 +84,7 @@ jobs:
                       peoffs=[]
                       p=0
                       while True:
-                          i=pebytes.find(b"PE\\0\\0",p)
+                          i=pebytes.find(b"PE\0\0",p)
                           if i<0: break
                           peoffs.append(i); p=i+1
                       if len(pebytes)>=64 and int.from_bytes(pebytes[60:64],"little") not in peoffs and peoffs:
@@ -107,12 +107,12 @@ jobs:
                           index.append(f"PE_UNPARSED bytes={len(blob)} sha256={digest} source={info.filename} asset={label} error={type(e).__name__}:{e}")
               except Exception as e:
                   index.append(f"BUNDLE_ERROR source={info.filename} error={type(e).__name__}:{e}")
-          open("output/managed-assembly-index.txt","w").write("\\n".join(index)+"\\n")
-          open("output/managed-type-hits.txt","w").write("\\n".join(sorted(set(hits)))+"\\n")
+          open("output/managed-assembly-index.txt","w").write("\n".join(index)+"\n")
+          open("output/managed-type-hits.txt","w").write("\n".join(sorted(set(hits)))+"\n")
           print("MANAGED_ASSEMBLIES",len(seen),"PARSED",sum(x.startswith("ASSEMBLY ") for x in index),"TYPE_HITS",len(set(hits)))
-          print("\\n".join(index[:80]))
+          print("\n".join(index[:80]))
           print("TYPE_HITS_SAMPLE")
-          print("\\n".join(sorted(set(hits))[:200]))
+          print("\n".join(sorted(set(hits))[:200]))
           PY
       - name: Upload managed assembly inventory
         uses: actions/upload-artifact@v4
