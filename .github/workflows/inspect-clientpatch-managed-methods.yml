@@ -319,6 +319,47 @@ jobs:
           open("output/magic-treasure-complete-types.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:2500]))
           PY
+      - name: Resolve message hook owner and registration callers
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE("work/ClientPatch.dll")
+          out=[]
+          for rid in [0x66]:
+              td=pe.net.mdtables.TypeDef.rows[rid-1]
+              out.append(f"TARGET_TYPE 0x020000{rid:02X} {td.TypeNamespace}.{td.TypeName}")
+              for ix in td.MethodList:
+                  md=ix.row
+                  out.append(f"TARGET_METHOD 0x{0x06000000+pe.net.mdtables.MethodDef.rows.index(md)+1:08X} {md.Name} RVA={int(md.Rva):#x}")
+          out.append("=== REGISTRATION / TREASURE PREPARE CALLERS ===")
+          targets={0x060000ec,0x06000290,0x06000291,0x0600029a}
+          mdrows=pe.net.mdtables.MethodDef.rows
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for ix in td.MethodList:
+                  md=ix.row
+                  if not md.Rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      ins=list(body.instructions)
+                      hits=[t for t in targets if any(f"token(0x{t:08X})" in str(x) or f"token(0x{t:08x})" in str(x) for x in ins)]
+                      if hits:
+                          rid=mdrows.index(md)+1
+                          out.append(f"CALLER {full}::{md.Name} token={0x06000000+rid:#010x} hits="+",".join(hex(x) for x in hits))
+                          out.extend("  "+str(x) for x in ins)
+                  except Exception as e: out.append(f"ERROR {full}::{md.Name} {e}")
+          out.append("=== TYPEDEF 0x66 MEMBERS ===")
+          for i,row in enumerate(pe.net.mdtables.TypeDef,1):
+              if i==0x66:
+                  out.append(f"TYPEDEF {i} {row.TypeNamespace}.{row.TypeName}")
+                  for ix in row.FieldList: out.append(f"FIELD {ix.row.Name}")
+                  for ix in row.MethodList: out.append(f"METHOD {ix.row.Name} RVA={int(ix.row.Rva):#x}")
+          open("output/magic-hook-registration.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
