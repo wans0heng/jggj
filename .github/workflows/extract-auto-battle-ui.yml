@@ -79,41 +79,46 @@ jobs:
           for p in pathlib.Path("out/bundles").iterdir():
               try:
                   env=UnityPy.load(str(p))
-                  scripts={}
-                  for o in env.objects:
-                      if o.type.name=="MonoScript":
-                          try:
-                              d=o.read(); scripts[o.path_id]=str(getattr(d,"m_ClassName","") or "")+" "+str(getattr(d,"m_Namespace","") or "")
-                          except: pass
-                  rows=[]; matched=False
+                  # Build complete GameObject name and component maps first.
+                  gos={}; scripts={}; monos=[]; errors=[]
                   for o in env.objects:
                       try:
-                          d=o.read(); typ=o.type.name
-                          if typ=="MonoBehaviour":
-                              sid=getattr(d,"m_Script",None)
-                              sid=getattr(sid,"path_id",None)
-                              sname=scripts.get(sid,"")
-                              if any(t in sname.lower() for t in targets):
-                                  tree=d.read_typetree()
-                                  rows.append({"type":typ,"path_id":o.path_id,"script":sname,"fields":tree})
-                                  matched=True
-                          elif typ in ("GameObject","RectTransform","Transform"):
-                              name=str(getattr(d,"m_Name","") or "")
-                              if any(t in name.lower() for t in targets):
-                                  row={"type":typ,"path_id":o.path_id,"name":name}
-                                  for attr in ("m_Component","m_Father","m_Children","m_GameObject"):
-                                      v=getattr(d,attr,None)
-                                      if v is not None: row[attr]=str(v)[:2000]
-                                  rows.append(row); matched=True
+                          if o.type.name=="MonoScript":
+                              d=o.read()
+                              scripts[o.path_id]={"class":str(getattr(d,"m_ClassName","") or ""),"namespace":str(getattr(d,"m_Namespace","") or ""),"assembly":str(getattr(d,"m_AssemblyName","") or "")}
+                          elif o.type.name=="GameObject":
+                              d=o.read()
+                              gos[o.path_id]={"name":str(getattr(d,"m_Name","") or ""),"components":[getattr(getattr(c,"component",None),"path_id",None) for c in (getattr(d,"m_Component",[]) or [])]}
                       except Exception as e:
-                          if o.type.name=="MonoBehaviour": rows.append({"type":"MonoBehaviour","path_id":o.path_id,"error":str(e)[:180]})
-                  if matched: report.append({"bundle":p.name,"objects":len(env.objects),"target_hit":True,"objects_detail":rows})
-                  print("parsed",p.name,"target",matched,"rows",len(rows),flush=True)
+                          errors.append({"path_id":o.path_id,"type":o.type.name,"error":str(e)[:160]})
+                  # Keep MonoBehaviour references for the two actual UI bundles; read full trees only
+                  # when their script class or owning GameObject name is relevant.
+                  for o in env.objects:
+                      if o.type.name!="MonoBehaviour": continue
+                      try:
+                          d=o.read()
+                          sp=getattr(d,"m_Script",None); sid=getattr(sp,"path_id",None)
+                          gp=getattr(d,"m_GameObject",None); gid=getattr(gp,"path_id",None)
+                          sn=scripts.get(sid,{})
+                          gn=gos.get(gid,{}).get("name","")
+                          sname=(sn.get("namespace","")+"."+sn.get("class","")).strip(".")
+                          relevant=any(t in (sname+" "+gn).lower() for t in targets)
+                          if relevant or p.name.startswith(("ui_m","ui_s")):
+                              row={"type":"MonoBehaviour","path_id":o.path_id,"script_path_id":sid,"script":sn,"gameobject_path_id":gid,"gameobject_name":gn}
+                              if relevant:
+                                  try: row["fields"]=o.read_typetree()
+                                  except Exception as e: row["tree_error"]=str(e)[:240]
+                              monos.append(row)
+                      except Exception as e:
+                          errors.append({"path_id":o.path_id,"type":"MonoBehaviour","error":str(e)[:180]})
+                  relevant_gos=[{"path_id":k,**v} for k,v in gos.items() if any(t in v["name"].lower() for t in targets)]
+                  if monos or relevant_gos:
+                      report.append({"bundle":p.name,"objects":len(env.objects),"monoscript_count":len(scripts),"monobehaviour_count":sum(1 for o in env.objects if o.type.name=="MonoBehaviour"),"monoscripts":scripts,"gameobjects":relevant_gos,"monobehaviours":monos,"errors":errors[:100]})
+                  print("parsed",p.name,"scripts",len(scripts),"mono",len(monos),"named_go",len(relevant_gos),flush=True)
               except Exception as e: report.append({"bundle":p.name,"parse_error":str(e)[:300]})
           out=pathlib.Path("out/prefab-component-report.json")
           out.write_text(json.dumps(report,indent=2,ensure_ascii=False,default=str))
           print("target bundles",len(report),"report bytes",out.stat().st_size,flush=True)
-          PY
 
       - name: Upload targeted UI extraction
         if: always()
