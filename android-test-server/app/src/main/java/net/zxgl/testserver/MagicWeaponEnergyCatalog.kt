@@ -1,6 +1,8 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** Source-verified recovery item values, magic-weapon IDs, and level energy capacities. */
 internal object MagicWeaponEnergyCatalog {
@@ -11,7 +13,8 @@ internal object MagicWeaponEnergyCatalog {
         val bloodRefine: List<Float>,
         val firstExSkill: Int,
         val firstExSkillLevel: Int,
-        val createSn: Int
+        val createSn: Int,
+        val exSkillList: List<Pair<Int, Int>> = listOf(firstExSkill to firstExSkillLevel)
     )
 
     private val sourceValues = mapOf(
@@ -83,12 +86,47 @@ internal object MagicWeaponEnergyCatalog {
         } }
     }
 
+    private fun decodeConfigIntArray(value: Any?, field: String, itemSn: Int): List<Int> {
+        val raw = value as? ByteArray ?: error("Original conf_Equipment.$field is not a BLOB for SN $itemSn")
+        require(raw.size >= 4) { "Original conf_Equipment.$field is truncated for SN $itemSn" }
+        val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        val count = buffer.int
+        require(count in 1..256 && raw.size >= 4 + count * 4) {
+            "Original conf_Equipment.$field has invalid count=$count for SN $itemSn"
+        }
+        return List(count) { buffer.int }
+    }
+
     private fun loadWeaponDefaults(context: Context): Map<Int, WeaponDefaults> {
         cachedWeaponDefaults?.let { return it }
         return synchronized(this) {
-            cachedWeaponDefaults ?: context.applicationContext.assets.open("data/magic_weapon_defaults.tsv")
-                .bufferedReader(Charsets.UTF_8).use { parseWeaponDefaults(it.readText()) }
-                .also { cachedWeaponDefaults = it }
+            cachedWeaponDefaults ?: run {
+                // Attribute growth remains in its verified catalog, but intrinsic skills
+                // always come from the original client's conf_Equipment BLOBs.
+                val attributeRows = context.applicationContext.assets.open("data/magic_weapon_defaults.tsv")
+                    .bufferedReader(Charsets.UTF_8).use { parseWeaponDefaults(it.readText()) }
+                val authoritativeRows = attributeRows.mapValues { (itemSn, defaults) ->
+                    val source = OriginalClientConfigCatalog.equipment(context, itemSn)
+                        ?: error("Missing original conf_Equipment row for magic treasure SN $itemSn")
+                    val skills = decodeConfigIntArray(source["exSkill"], "exSkill", itemSn)
+                    val levels = decodeConfigIntArray(source["exSkillLevel"], "exSkillLevel", itemSn)
+                    val skillList = skills.mapIndexed { index, skillId ->
+                        require(skillId > 0) { "Invalid original exSkill[$index] for SN $itemSn" }
+                        val level = levels.getOrNull(index) ?: 1
+                        require(level > 0) { "Invalid original exSkillLevel[$index] for SN $itemSn" }
+                        skillId to level
+                    }
+                    defaults.copy(
+                        firstExSkill = skillList.first().first,
+                        firstExSkillLevel = skillList.first().second,
+                        exSkillList = skillList
+                    )
+                }
+                require(authoritativeRows.keys == weaponSns) {
+                    "Original conf_Equipment intrinsic skills must cover all 18 magic treasure SNs"
+                }
+                authoritativeRows.also { cachedWeaponDefaults = it }
+            }
         }
     }
 
