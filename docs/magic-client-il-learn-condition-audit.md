@@ -70,3 +70,16 @@ The latest CI run at commit `5dc835ebe2006958d8751753a5b07f2ea506aa87` failed in
 - The learned wrapper record exposes an `AdditionLevels` collection. The client reads the stored addition level for the wrapper SN, then resolves the original wrapper config for the learned skill ID and learned level. The investment delta is the wrapper's configured cost value minus its stored addition-level value; that delta is what gets subtracted from available points and added to invested totals.
 - The IL path for the point gate passes `target.jobLevel - 1` to the third output accumulator, and compares that output against `target.needLastJobLevelTotalPoint`.
 - The exact internals of the wrapper cost accessors (0x0600E0C8, 0x0600E076, 0x0600E079, 0x0600E07A) still need metadata/type resolution before implementing cost arithmetic. Do not substitute an assumed linear cost formula.
+
+
+## Exact follow-up from IL control flow
+
+The full `IsPointCond` body (0x06007F95) confirms the gate precisely: if the target wrapper is missing, return false; if `needLastJobLevelTotalPoint == 0`, return true; otherwise call `GetMagicUpPoint(target.skillType, target.jobLevel - 1, ...)` and return true only when the stage-invested output is at least the target threshold.
+
+The full `IsMagicCond` body (0x06007F94) resolves the prerequisite in two stages: it looks up the prerequisite wrapper configuration using target `requireSkill`, then uses that configuration's `skillId` to locate the learned-wrapper record. It obtains the learned wrapper's current configured level and looks up the stored addition level keyed by that prerequisite skill ID. The comparison is:
+`learned prerequisite wrapper level - stored addition level + requested target level >= prerequisite config.requireLevel`.
+A missing prerequisite config fails the condition; a missing learned record does not satisfy it. This is a level-sensitive prerequisite, not a boolean learned check.
+
+The point accumulator starts from the current character level's `conf_Levelup.skillPoint` (type 1) or `bookPoint` (type 2). It enumerates the learned-wrapper map, resolves each entry's config by its skill ID and learned level, filters by matching `skillType`, and applies the configured wrapper cost minus the stored addition level. The same delta is subtracted from available points and added to total invested points; it is also added to the stage-specific total when the learned wrapper's `jobLevel` matches the requested stage. The exact cost accessor implementation remains dependent on resolving the generated metadata behind 0x0600E0C8 and 0x0600E079; do not replace it with a guessed formula.
+
+Correction to the earlier note: the prerequisite configuration lookup is by the configured `requireSkill` value; the learned record lookup then uses the resolved prerequisite config's `skillId`. The stored addition-level map is keyed by skill ID. This sequence is directly visible in the `IsMagicCond` IL and should be preserved by the server implementation.
