@@ -4157,14 +4157,10 @@ class GameTcpProtocolServer(
                                         val currentConfig = if (currentLevel > 0) {
                                             MagicCatalog.getBySkillIdAndLevel(context, request.skillId, currentLevel)
                                                 ?: definitionsBySn[currentEntry!!.key]?.copy(level = currentLevel)
-                                        } else null
+                                        } else target
                                         val roleTransJobNum = ProfessionCatalog.transJobNum(context, role.profession)
                                         val condition = when {
                                             sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
-                                            currentLevel == 0 && request.nextLevel != 1 ->
-                                                MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
-                                            currentLevel > 0 && request.nextLevel != currentLevel + 1 ->
-                                                MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             currentConfig != null &&
                                                 !MagicLearningConditions.canAdvance(
                                                     currentLevel,
