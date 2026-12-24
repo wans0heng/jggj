@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           META=$(cat work/metadata-path.txt)
-          dotnet dumper/Il2CppDumper.dll work/lib/arm64-v8a/libil2cpp.so "$META" output/dump
+          printf '\n' | script -q -e -c 'dotnet dumper/Il2CppDumper.dll work/lib/arm64-v8a/libil2cpp.so "$META" output/dump' /dev/null
           find output/dump -maxdepth 2 -type f -printf '%p %s bytes\\n'
           grep -RniE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo|magicTreasureLink' output/dump > output/treasure-il2cpp-hits.txt || true
           sed -n '1,1200p' output/treasure-il2cpp-hits.txt
