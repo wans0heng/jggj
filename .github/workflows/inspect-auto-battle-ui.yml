@@ -51,7 +51,7 @@ jobs:
               for o in env.objects:
                   if o.type.name=="GameObject":
                       try:
-                          g=o.read(); gos[o.path_id]={"name":g.m_Name,"components":[c.component.path_id for c in g.m_Component]}
+                          g=o.read(); gos[o.path_id]={"name":g.m_Name,"components":[c.component.path_id for c in g.m_Component],"activeSelf":getattr(g,"m_IsActive",None)}
                       except: pass
               scripts={}
               for o in env.objects:
@@ -92,7 +92,24 @@ jobs:
                       while parent and parent not in seen and len(chain)<12:
                           seen.add(parent); pd=describe(parent); chain.append(pd)
                           parent=pd.get("parent")
-                      output.append({"bundle":p.name,"gameobject":g["name"],"gameobject_id":gid,"components":comp,"ancestors":chain})
+                      descendants=[]
+                      queue=list(trans.get("children",[]) if trans else []); visited=set()
+                      while queue and len(visited)<500:
+                          child_tid=queue.pop(0)
+                          if child_tid in visited: continue
+                          visited.add(child_tid)
+                          child=describe(child_tid)
+                          if child.get("type") not in ("Transform","RectTransform"): continue
+                          child_go=next((x for x in gos.values() if x["name"]==child.get("gameobject")),None)
+                          # Resolve the exact GameObject by its transform component path ID.
+                          child_obj=objs.get(child_tid); child_data=child_obj.read() if child_obj else None
+                          child_gid=getattr(getattr(child_data,"m_GameObject",None),"path_id",None) if child_data else None
+                          child_go_data=gos.get(child_gid,{})
+                          child["activeSelf"]=child_go_data.get("activeSelf")
+                          child["components"]=[describe(cid) for cid in child_go_data.get("components",[])]
+                          descendants.append(child)
+                          queue.extend(child.get("children",[]))
+                      output.append({"bundle":p.name,"gameobject":g["name"],"gameobject_id":gid,"components":comp,"ancestors":chain,"descendants":descendants})
           pathlib.Path("out/raycast-hierarchy.json").write_text(json.dumps(output,indent=2,ensure_ascii=False,default=str))
           print("target objects",len(output),"bytes",pathlib.Path("out/raycast-hierarchy.json").stat().st_size)
           PY
