@@ -1,0 +1,106 @@
+name: Inspect auto battle UI raycast and hierarchy
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-auto-battle-ui.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip python3
+          python -m pip install --disable-pip-version-check UnityPy
+      - name: Download client and extract ui_m
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p work out
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python - <<'PY'
+          import zipfile,pathlib,re,hashlib
+          z=zipfile.ZipFile("work/source.zip")
+          apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+          if not apks: raise SystemExit("APK missing")
+          apk=zipfile.ZipFile(z.open(apks[0]))
+          candidates=[x for x in apk.infolist() if "ui_m" in x.filename.lower() and x.filename.lower().endswith((".bundle",".ab"))]
+          if not candidates: raise SystemExit("ui_m bundle missing")
+          for i,x in enumerate(candidates):
+              p=pathlib.Path("work")/("ui_m_"+str(i)+".bundle")
+              with apk.open(x) as a,p.open("wb") as b:
+                  while True:
+                      q=a.read(8*1024*1024)
+                      if not q: break
+                      b.write(q)
+              print("extracted",x.filename,p.stat().st_size)
+          PY
+      - name: Inspect target controls, graphics and ancestor raycast blockers
+        run: |
+          python - <<'PY'
+          import UnityPy,pathlib,json
+          targets=("UI-MagicTreasureSetting","Btn_guaiji1","Btn_guaiji2","Btn_pk","GameObject_zhudonggongji","GameObject_renwushiqu","GameObject_Skill","Tog_NormalAttack","Tog_NormalMonster","Tog_SpecialMonster","Tog_Boss","Tog_TaskMonster","Tog_All","Tog_Select","Tog_NotAll","Tog_NotSelect")
+          output=[]
+          for p in pathlib.Path("work").glob("ui_m_*.bundle"):
+              env=UnityPy.load(str(p)); objs={o.path_id:o for o in env.objects}; gos={}
+              for o in env.objects:
+                  if o.type.name=="GameObject":
+                      try:
+                          g=o.read(); gos[o.path_id]={"name":g.m_Name,"components":[c.component.path_id for c in g.m_Component]}
+                      except: pass
+              scripts={}
+              for o in env.objects:
+                  if o.type.name=="MonoScript":
+                      try:
+                          s=o.read(); scripts[o.path_id]=str(getattr(s,"m_ClassName",""))
+                      except: pass
+              def describe(pid):
+                  o=objs.get(pid)
+                  if not o: return {"path_id":pid,"missing":True}
+                  row={"path_id":pid,"type":o.type.name}
+                  try:
+                      d=o.read()
+                      if o.type.name=="Transform" or o.type.name=="RectTransform":
+                          gp=d.m_GameObject.path_id; row["gameobject"]=gos.get(gp,{}).get("name")
+                          row["parent"]=getattr(getattr(d,"m_Father",None),"path_id",None)
+                          row["children"]=[getattr(c,"path_id",None) for c in (getattr(d,"m_Children",[]) or [])]
+                          if o.type.name=="RectTransform":
+                              row["anchorMin"]=str(getattr(d,"m_AnchorMin",None)); row["anchorMax"]=str(getattr(d,"m_AnchorMax",None))
+                              row["sizeDelta"]=str(getattr(d,"m_SizeDelta",None)); row["anchoredPosition"]=str(getattr(d,"m_AnchoredPosition",None))
+                      elif o.type.name=="MonoBehaviour":
+                          sid=getattr(getattr(d,"m_Script",None),"path_id",None); row["class"]=scripts.get(sid)
+                          tree=o.read_typetree()
+                          for k in ("m_Enabled","m_Interactable","m_IsOn","m_BlocksRaycasts","m_Interactable","blocksRaycasts","interactable","m_RaycastTarget","raycastTarget","m_Alpha","m_IgnoreParentGroups","m_TargetGraphic","m_Group","UIGOList","ClassName","WidgetEditors"):
+                              if k in tree: row[k]=tree[k]
+                      elif o.type.name in ("Image","RawImage","CanvasGroup","Canvas","GraphicRaycaster","CanvasRenderer"):
+                          tree=o.read_typetree()
+                          row.update({k:tree[k] for k in ("m_Enabled","m_RaycastTarget","m_Interactable","m_BlocksRaycasts","m_Alpha","m_IgnoreParentGroups","m_Interactable","m_IgnoreReversedGraphics","m_BlockingObjects","m_BlockingMask") if k in tree})
+                      else:
+                          row["fields"]=list(o.read_typetree().keys())[:40]
+                  except Exception as e: row["error"]=str(e)[:180]
+                  return row
+              for gid,g in gos.items():
+                  if g["name"] in targets:
+                      comp=[describe(cid) for cid in g["components"]]
+                      trans=next((q for q in comp if q["type"] in ("Transform","RectTransform")),None)
+                      chain=[]; parent=trans.get("parent") if trans else None; seen=set()
+                      while parent and parent not in seen and len(chain)<12:
+                          seen.add(parent); pd=describe(parent); chain.append(pd)
+                          parent=pd.get("parent")
+                      output.append({"bundle":p.name,"gameobject":g["name"],"gameobject_id":gid,"components":comp,"ancestors":chain})
+          pathlib.Path("out/raycast-hierarchy.json").write_text(json.dumps(output,indent=2,ensure_ascii=False,default=str))
+          print("target objects",len(output),"bytes",pathlib.Path("out/raycast-hierarchy.json").stat().st_size)
+          PY
+      - name: Upload inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-battle-ui-raycast-inspection
+          path: out/raycast-hierarchy.json
+          compression-level: 0
+          retention-days: 7
