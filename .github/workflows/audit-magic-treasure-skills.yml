@@ -35,7 +35,7 @@ jobs:
           db=sqlite3.connect("file:output/client.sqlite?mode=ro",uri=True)
           db.row_factory=sqlite3.Row
           tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
-          selected=[t for t in tables if re.search(r"magic|skill|weapon|treasure|enchant|blood|lang|local|text|string|name",t["name"],re.I)]
+          selected=[t for t in tables if re.search(r"magic|skill|weapon|treasure|enchant|blood|lang|local|text|string|name|param",t["name"],re.I)]
           report=[]; hits=[]; full={}
           needles=["八卦掌","10012","10001","10101","10201","10301","10401","70013111"]
           for t in selected:
