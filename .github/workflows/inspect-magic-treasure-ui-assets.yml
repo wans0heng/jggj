@@ -155,6 +155,38 @@ jobs:
           pathlib.Path("output/ui-prefab-hits.txt").write_text("\n".join(report)+"\n")
           print("\n".join(report[:1200]))
           PY
+      - name: Inventory original hot-update and script payloads
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,pathlib,re,hashlib
+          apk=zipfile.ZipFile("work/client.apk")
+          report=[]
+          keys=[b"UI_MagicTreasureFunctionItem",b"UI_MagicTreasureSkillItem",b"MagicTreasureTipUILogic",b"MagicWeaponInfo",b"ExSkillList"]
+          candidates=[]
+          for i in apk.infolist():
+              n=i.filename
+              low=n.lower()
+              if not n.startswith("assets/"): continue
+              if low.endswith((".dll",".bytes",".lua",".luac",".js",".json",".txt",".xml",".dat")) or any(k in low for k in ("hotfix","hotupdate","script","logic","managed")):
+                  candidates.append(i)
+          report.append(f"CANDIDATE_FILES={len(candidates)}")
+          for i in candidates:
+              report.append(f"FILE {i.filename} bytes={i.file_size}")
+              if i.file_size>80*1024*1024: continue
+              try:
+                  data=apk.read(i)
+                  for key in keys:
+                      if key in data: report.append(f"STRING_HIT {i.filename} key={key.decode()}")
+                  if i.filename.lower().endswith((".dll",".bytes",".lua",".luac")):
+                      out=pathlib.Path("output/payloads")/pathlib.Path(i.filename).name
+                      out.parent.mkdir(parents=True,exist_ok=True)
+                      out.write_bytes(data)
+                      report.append(f"EXTRACTED {out} sha256={hashlib.sha256(data).hexdigest()}")
+              except Exception as e: report.append(f"READ_ERROR {i.filename} {e}")
+          pathlib.Path("output/hotupdate-inventory.txt").write_text("\n".join(report)+"\n")
+          print("\n".join(report[:5000]))
+          PY
       - name: Upload UI hierarchy and exact patch evidence
         if: always()
         uses: actions/upload-artifact@v4
