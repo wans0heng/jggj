@@ -70,4 +70,29 @@ internal object MagicProgressionCatalog {
             2 -> bookPoint.takeIf { it >= 0 }
             else -> null
         }
+
+    /** Mirrors HeroMod.GetMagicUpPoint's learned-wrapper accumulation. */
+    internal data class InvestedPoints(val total: Int, val stage: Int)
+
+    internal fun clientInvestedPoints(
+        skillType: Int,
+        stageJobLevel: Int,
+        learned: Collection<MagicDefinition>,
+        additionLevelsBySkillId: Map<Int, Int>
+    ): InvestedPoints {
+        if (skillType != 1 && skillType != 2) return InvestedPoints(0, 0)
+        var total = 0
+        var stage = 0
+        learned.forEach { definition ->
+            if (definition.skillType == skillType) {
+                val invested = definition.level - (additionLevelsBySkillId[definition.skillId] ?: 0)
+                total += invested
+                if (definition.jobLevel == stageJobLevel) stage += invested
+            }
+        }
+        return InvestedPoints(total, stage)
+    }
+
+    internal fun clientAvailablePoints(basePoints: Int, investedPoints: Int): Int =
+        basePoints - investedPoints
 }
