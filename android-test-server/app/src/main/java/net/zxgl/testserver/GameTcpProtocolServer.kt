@@ -5740,7 +5740,8 @@ class GameTcpProtocolServer(
     private fun magicDef(sn: Int): MagicDef? =
         MagicCatalog.get(context, sn)?.let { MagicDef(it.sn, it.skillId, it.requireLevel) }
 
-    private val magicSlotLimit = 10
+    private val magicSlotLimit: Int
+        get() = MagicParameterCatalog.intValue(context, "Skill_slots_number")
 
     private fun loadMagicEquipGroups(roleId: Long): JSONObject {
         val raw = database.loadRoleData(roleId, "magic_equip") ?: return JSONObject()
