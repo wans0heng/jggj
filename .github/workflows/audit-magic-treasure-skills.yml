@@ -60,7 +60,7 @@ jobs:
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
               json.dump({"selected_tables":report,"keyword_hits":hits,
                          "treasure_equipment_rows":treasure_equipment_rows},
-                        f,ensure_ascii=False,indent=2)
+                        f,ensure_ascii=False,indent=2,default=lambda o: o.hex() if isinstance(o,bytes) else str(o))
           print("Selected tables:",len(report))
           for x in report: print(x["table"],"rows=",x["rows"],"columns=",x["columns"])
           print("Keyword hits:",len(hits))
