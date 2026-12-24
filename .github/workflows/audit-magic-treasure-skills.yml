@@ -42,7 +42,7 @@ jobs:
               rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
               cols = [r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")')]
               report.append({"table":name,"rows":len(rows),"columns":cols})
-              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic"):
+              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic","conf_Localize"):
                   full[name]=[dict(row) for row in rows]
               for row in rows:
                   vals=[]
@@ -71,9 +71,10 @@ jobs:
           skill_ids=set()
           for pool in pool_rows:
               raw=pool.get("skillID")
-              if isinstance(raw,str):
+              if isinstance(raw,bytes):
                   try:
-                      blob=bytes.fromhex(raw)
+                      blob=raw
+
                       count=int.from_bytes(blob[:4],"little")
                       skill_ids.update(int.from_bytes(blob[4+i*4:8+i*4],"little",signed=True) for i in range(count))
                   except Exception: pass
@@ -86,6 +87,7 @@ jobs:
               localized_rows=[dict(row) for row in db.execute("SELECT * FROM conf_Localize WHERE sn IN ("+marks+")",tuple(name_ids)).fetchall()]
           full["pool_skill_wrappers"]=relevant
           full["pool_skill_localizations"]=localized_rows
+          print("POOL SKILL IDS:",sorted(skill_ids),"WRAPPERS:",len(relevant),"LOCALIZATIONS:",len(localized_rows))
           db.close()
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
               json.dump({"selected_tables":report,"keyword_hits":hits,"full_tables":full,"localized_name_hits":localized},f,ensure_ascii=False,indent=2,default=lambda x: x.hex() if isinstance(x,bytes) else str(x))
