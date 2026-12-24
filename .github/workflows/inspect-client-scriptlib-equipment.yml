@@ -86,7 +86,7 @@ jobs:
           pe=dnfile.dnPE("work/script_lib.analysis.dll")
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           report=[f"ASSEMBLY bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} PE_OFFSETS={pe_offsets}"]
-          needles=("equip","magic","weapon","treasure","item","puton","takeoff","wear","slot","bag",
+          needles=("equip","magic","weapon","treasure","blood","enchant","skillpool","exskill","jobskill","cast","skill","gather","item","puton","takeoff","wear","slot","bag",
                    "checkcanuse","get_info","get_type","get_info","get_islevelmatch","get_isjoblevelmatch","ismatchtype","isbinding","targetpos","onclickbtn_equipbtn",
                    "hasowner","ownerid","hasownerid","islevelmatch","isjoblevelmatch","equipcamp","equipprofession",
                    "showequip","onitemchange","refreshbag")
