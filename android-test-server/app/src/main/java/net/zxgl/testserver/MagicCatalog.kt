@@ -138,7 +138,7 @@ internal fun seedInitialMagicSkills(
     var inserted = 0
     val failed = mutableListOf<Int>()
     definitions.asSequence()
-        .filter { it.initUnlock && it.level >= 1 }
+        .filter { it.initUnlock && it.level >= 1 && it.skillType in setOf(1, 2, 3) }
         .distinctBy { it.sn }
         .sortedBy { it.sn }
         .forEach { definition ->
