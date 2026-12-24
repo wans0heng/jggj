@@ -95,6 +95,30 @@ class MagicLearningStateDatabaseTest {
         assertFalse(database.hasMagicLevel(roleId, 1201))
     }
 
+    @Test fun zeroLevelInitialWrapperDoesNotUnlockOrCreateSkillRow() {
+        val roleId = createRole()
+        val definitions = listOf(
+            MagicDefinition(
+                sn = 101, skillId = 1, level = 0, maxLevel = 1,
+                requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
+                job = 0, jobLevel = 0, initUnlock = true, skillType = 1
+            ),
+            MagicDefinition(
+                sn = 10000101, skillId = 100001, level = 1, maxLevel = 1,
+                requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
+                job = 0, jobLevel = 0, initUnlock = true, skillType = 5
+            )
+        )
+
+        val result = seedInitialMagicSkills(database, roleId, definitions)
+
+        assertEquals(0, result.insertedCount)
+        assertTrue(result.failedSns.isEmpty())
+        assertFalse(database.hasMagicLevel(roleId, 101))
+        assertFalse(database.hasMagicLevel(roleId, 10000101))
+        assertTrue(database.listMagicLevels(roleId).isEmpty())
+    }
+
     @Test fun additionLevelsArePersistedSeparatelyFromLearnedSkillLevels() {
         val roleId = createRole()
         assertTrue(database.setMagicLevel(roleId, 1201, 3))
