@@ -5772,7 +5772,7 @@ class GameTcpProtocolServer(
 
     private fun magicSlotsBytes(roleId: Long, sns: List<Int>, outerField: Int): ByteArray {
         val chunks = sns.mapIndexed { loc, sn ->
-            val def = magicDef(sn) ?: MagicDef(sn, sn, 0)
+            val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
             val magic = Proto.message {
                 int32(1, def.skillId)
                 int32(2, database.getMagicLevel(roleId, sn))
