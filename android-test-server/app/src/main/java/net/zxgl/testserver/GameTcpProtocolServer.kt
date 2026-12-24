@@ -6043,22 +6043,32 @@ class GameTcpProtocolServer(
         // A role with no magic_equip record has never edited its slots: show only
         // the birth skill (SN=101) when the authoritative learned level is >= 1.
         // Once any slot state is persisted, an explicit empty list stays empty.
-        val hasPersistedEquipState = database.loadRoleData(roleId, "magic_equip") != null
+        val persistedEquipState = database.loadRoleData(roleId, "magic_equip")
+        val hasPersistedEquipState = persistedEquipState != null
+        val loadedEquipGroups = loadMagicEquipGroups(roleId)
+        val equipGroups = buildMap {
+            val keys = loadedEquipGroups.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val groupKey = key.toIntOrNull() ?: continue
+                val list = loadedEquipGroups.optJSONArray(key) ?: continue
+                put(groupKey, (0 until list.length()).map { list.optInt(it) })
+            }
+        }
+        val initialSkillLevel = learnedLevels[101] ?: 0
+        val equipGroupAudit = equipGroups.toSortedMap().entries.joinToString(";") { (group, sns) ->
+            "$group=[${sns.joinToString(",")}]"
+        }
+        ServerLog.add(
+            context,
+            "武学槽位原始状态审计：roleId=$roleId persisted=$hasPersistedEquipState " +
+                "rawState=${persistedEquipState ?: "<none>"} initialSN101Level=$initialSkillLevel " +
+                "groups=[$equipGroupAudit]"
+        )
         val equippedSns = selectMagicEquipSnapshot(
             hasPersistedState = hasPersistedEquipState,
-            groups = run {
-                val slots = loadMagicEquipGroups(roleId)
-                buildMap {
-                    val keys = slots.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        val groupKey = key.toIntOrNull() ?: continue
-                        val list = slots.optJSONArray(key) ?: continue
-                        put(groupKey, (0 until list.length()).map { list.optInt(it) })
-                    }
-                }
-            },
-            initialSkillLevel = learnedLevels[101] ?: 0
+            groups = equipGroups,
+            initialSkillLevel = initialSkillLevel
         ).filter { sn ->
             sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
         }
