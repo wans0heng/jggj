@@ -93,6 +93,23 @@ jobs:
           special_magic=[dict(row) for row in db.execute("SELECT * FROM conf_Magic WHERE nameId IN (6545,6559) OR effectNameId IN (6545,6559) OR descId IN (6545,6559) OR descNextLvId IN (6545,6559)").fetchall()]
           full["special_skill_localizations"]=special_localizations
           full["special_skill_magic_rows"]=special_magic
+          # Equipment/item routing metadata decides whether the client can build a put-on request.
+          for table_name in ("conf_Equipment","conf_Item","conf_EquipmentPos","conf_MagicTreasureLevel"):
+              exists=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table_name,)).fetchone()
+              if exists:
+                  rows=[dict(row) for row in db.execute('SELECT * FROM "'+table_name+'"').fetchall()]
+                  full["routing_"+table_name]=[row for row in rows if any(str(v)=="70013111" for v in row.values()) or table_name=="conf_EquipmentPos"]
+          # Search every table/column for references to the target treasure SN.
+          references=[]
+          for table in tables:
+              tn=table["name"]
+              cols=db.execute('PRAGMA table_info("'+tn.replace('"','""')+'")').fetchall()
+              for col in cols:
+                  cn=col["name"]
+                  q='SELECT * FROM "'+tn.replace('"','""')+'" WHERE CAST("'+cn.replace('"','""')+'" AS TEXT) LIKE ? LIMIT 20'
+                  for row in db.execute(q,("%70013111%",)).fetchall():
+                      references.append({"table":tn,"column":cn,"row":dict(row)})
+          full["item_sn_references"]=references
           # Export all magic-treasure progression rows for item 70013111.
           full["treasure_level_rows"]=[dict(row) for row in db.execute("SELECT * FROM conf_MagicTreasureLevel WHERE magicTreasureId=70013111 ORDER BY level").fetchall()]
           print("POOL SKILL IDS:",sorted(skill_ids),"WRAPPERS:",len(relevant),"LOCALIZATIONS:",len(localized_rows))
