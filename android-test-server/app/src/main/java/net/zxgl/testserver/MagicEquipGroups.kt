@@ -15,3 +15,13 @@ internal fun selectMagicEquipGroup(
     }
     return groups.toSortedMap().values.firstOrNull { it.isNotEmpty() } ?: emptyList()
 }
+
+/** Birth skill 101 is shown only before any slot state has ever been persisted. */
+internal fun selectMagicEquipSnapshot(
+    hasPersistedState: Boolean,
+    groups: Map<Int, List<Int>>,
+    initialSkillLevel: Int
+): List<Int> {
+    if (!hasPersistedState) return if (initialSkillLevel >= 1) listOf(101) else emptyList()
+    return selectMagicEquipGroup(groups, 0)
+}
