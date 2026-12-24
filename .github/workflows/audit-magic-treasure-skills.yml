@@ -35,7 +35,7 @@ jobs:
           db=sqlite3.connect("file:output/client.sqlite?mode=ro",uri=True)
           db.row_factory=sqlite3.Row
           tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
-          selected=[t for t in tables if re.search(r"magic|skill|weapon|treasure|enchant|blood|lang|local|text|string|name|param",t["name"],re.I)]
+          selected=[t for t in tables if re.search(r"magic|skill|martial|weapon|treasure|enchant|blood|lang|local|text|string|name|param",t["name"],re.I)]
           report=[]; hits=[]; full={}
           needles=["八卦掌","10012","10001","10101","10201","10301","10401","70013111"]
           for t in selected:
@@ -43,7 +43,7 @@ jobs:
               rows=db.execute('SELECT * FROM "'+name.replace('"','""')+'"').fetchall()
               cols = [r["name"] for r in db.execute('PRAGMA table_info("'+name.replace('"','""')+'")')]
               report.append({"table":name,"rows":len(rows),"columns":cols})
-              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic","conf_Localize","conf_MagicTreasureLevel","conf_Param","conf_MagicGroup","conf_MagicUnlock"):
+              if name in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicUpgradeGroup","conf_MagicWrapper","conf_SkillUseLevel","conf_Magic","conf_Localize","conf_MagicTreasureLevel","conf_Param","conf_MagicGroup","conf_MagicUnlock","conf_MagicPanel","conf_Martial"):
                   full[name]=[dict(row) for row in rows]
               for row in rows:
                   vals=[]
