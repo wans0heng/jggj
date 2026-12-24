@@ -194,6 +194,32 @@ jobs:
             test -s out/il2cpp-sha256.txt
           fi
           find out -maxdepth 2 -type f -printf '%p %s bytes\\n'
+      - name: Analyze IL2CPP UI types and hot-update loading clues
+        if: always()
+        run: |
+          python - <<'PY'
+          import pathlib,re,json
+          out=pathlib.Path("out")
+          dump=out/"il2cpp-dump/dump.cs"
+          report=[]
+          if dump.exists():
+              s=dump.read_text(errors="replace")
+              pats=["GameCheckBox","LazyLoadToggle","UIWidgetEditor","UIBridge","MagicTreasure","ProAttackSetting","PickSetting","SkillSetting","AddChangeCallBack","HybridCLR","LoadHotUpdate","Assembly-CSharp"]
+              for p in pats:
+                  hits=[m.start() for m in re.finditer(re.escape(p),s,re.I)]
+                  report.append(f"\n### {p}: {len(hits)}")
+                  for pos in hits[:12]:
+                      a=max(0,s.rfind("\n// Namespace:",0,pos))
+                      b=s.find("\n// Namespace:",pos+1)
+                      if b<0: b=min(len(s),pos+3500)
+                      report.append(s[a:min(b,a+5000)])
+          entries=(out/"apk-entry-list.txt").read_text(errors="replace").splitlines() if (out/"apk-entry-list.txt").exists() else []
+          report.append("\n### APK relevant entries")
+          report.extend(x for x in entries if any(k in x.lower() for k in ["hot","update","dll","metadata","catalog","manifest","assetbundle","config","version","addressable"]))
+          pathlib.Path("out/ui-runtime-target-analysis.txt").write_text("\n".join(report),encoding="utf-8")
+          print("analysis bytes",pathlib.Path("out/ui-runtime-target-analysis.txt").stat().st_size)
+          print("\n".join(report[:180]))
+          PY
       - name: Upload inspection
         if: always()
         uses: actions/upload-artifact@v4
