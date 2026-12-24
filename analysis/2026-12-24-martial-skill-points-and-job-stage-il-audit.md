@@ -44,3 +44,21 @@ GitHub Actions run `51576043392` 成功提取原始 APK 内 `ILProject`，artifa
 5. 仍需单独解决 32903 请求键与技能槽 `realSn` 映射；不能在未确认客户端请求字段语义前猜测写库键。
 
 本轮仅新增逆向证据记录，未改动运行时代码、未改动 ID1 法宝数据、未声称武学系统已可实机使用。
+
+
+## 4. 学习协议字段语义（新增客户端 IL 证据）
+
+- `GOEGame.SkillCultivate::OnCSMagicWrapperLearn`（`0x06007F13`）创建 `GOEGame.Message.CSMagicWrapperLearn`，依次写入 `SkillID` 与 `NextLevel`。
+- 消息 ID 为 `32942`。消息属性 setter 分别写入 `SkillID`（field token `0x0400A8D4`）和 `NextLevel`（`0x0400A8D6`）。
+- 客户端 `GetWrapperConfBySkillIdAndLevel(skillId, level)`（`0x06007F21`）通过 `ConfMagicWrapper` 的 `skillId + level` 查找 wrapper 配置。
+- 因此 32942.field1 是 `skillId`，不是 wrapper `sn`，也不是技能槽 `realSn`；服务端必须先用 `(skillId,nextLevel)` 查到唯一客户端 wrapper，再以该 wrapper 的 `sn` 作为学习记录键。
+- 当前 Kotlin `MagicCatalog` 已加载客户端 `conf_MagicWrapper` 的完整 2554 行，并已建立唯一 `(skillId,level)` 索引；可直接复用 `getBySkillIdAndLevel`，不能重复造映射或把 skillId 写进 `role_magic.magic_sn`。
+- 学习响应消息 ID 为 `32943`，消息类型 `SCMagicWrapperLearn`，字段包括 `MagicSlot`、`SlotIndexList`、`AdditionLevelList`。客户端收到后刷新技能槽及其等级变化。
+- 批量学习请求/响应分别为 `32946` / `32947`。请求字段为 `SkillListList`；响应字段为 `MagicListList` 和 `AdditionLevelList`。批量逻辑不能简单循环调用单条处理并分别提交，必须在同一事务内校验全部目标与累计点数。
+
+## 5. 对 Kotlin 实现的直接影响
+
+- 32942 解码器的 `skillId` 命名是正确的；真正缺失的是服务端 handler、条件计算、持久化事务和 32943 技能槽响应。
+- handler 必须先调用 `MagicCatalog.getBySkillIdAndLevel(context, request.skillId, request.nextLevel)`；找不到配置时拒绝请求，不得把请求值直接写入技能表。
+- 只有在完成客户端点数配置导入、`TransJobNum` 映射及条件计算后，才能开放学习写入。
+- 32903 升级协议仍是独立问题：该请求键的客户端构造调用尚未定位，不能从 32942 的 SkillID 语义推断 32903.field1。
