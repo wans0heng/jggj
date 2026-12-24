@@ -2,6 +2,7 @@ package net.zxgl.testserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MagicProtocolCodecTest {
@@ -38,5 +39,22 @@ class MagicProtocolCodecTest {
         assertEquals(12L, ProtoWireRuntime.varint(magicFields, 1))
         assertEquals(3L, ProtoWireRuntime.varint(magicFields, 2))
         assertEquals(1203L, ProtoWireRuntime.varint(magicFields, 4))
+    }
+
+    @Test
+    fun wrapperLearnAdditionEntriesAreEncodedAsRepeatedNestedMessages() {
+        val slot = byteArrayOf(0x08, 0x01)
+        val entryA = byteArrayOf(0x08, 0x0a, 0x10, 0x02)
+        val entryB = byteArrayOf(0x08, 0x14, 0x10, 0x03)
+
+        val response = encodeScMagicWrapperLearn(slot, listOf(2, 5), listOf(entryA, entryB))
+        val fields = ProtoWireRuntime.decode(response)
+        val additionFields = fields.filter { it.number == 3 }
+
+        assertEquals(2, additionFields.size)
+        assertTrue(additionFields.all { it.wireType == 2 && it.value is ProtoWireRuntime.Value.Bytes })
+        assertTrue(additionFields[0].value.let { (it as ProtoWireRuntime.Value.Bytes).value.contentEquals(entryA) })
+        assertTrue(additionFields[1].value.let { (it as ProtoWireRuntime.Value.Bytes).value.contentEquals(entryB) })
+        assertEquals(listOf(2, 5), ProtoWireRuntime.repeatedInt32(fields, 2))
     }
 }
