@@ -43,6 +43,16 @@ internal object OriginalClientConfigCatalog {
             }
             check(count(db, "conf_Item") == 4562L) { "Original conf_Item row count mismatch" }
             check(count(db, "conf_Equipment") == 7147L) { "Original conf_Equipment row count mismatch" }
+            // Skill-system tables are checked against the extracted original-client audit.
+            check(count(db, "conf_MagicWrapper") == 2554L) { "Original conf_MagicWrapper row count mismatch" }
+            check(count(db, "conf_Magic") == 2305L) { "Original conf_Magic row count mismatch" }
+            check(count(db, "conf_MagicGroup") == 5L) { "Original conf_MagicGroup row count mismatch" }
+            check(count(db, "conf_MagicUnlock") == 264L) { "Original conf_MagicUnlock row count mismatch" }
+            check(count(db, "conf_MagicUpgradeGroup") == 440L) { "Original conf_MagicUpgradeGroup row count mismatch" }
+            check(count(db, "conf_MagicTreasure") == 18L) { "Original conf_MagicTreasure row count mismatch" }
+            check(count(db, "conf_MagicTreasureEnchant") == 6L) { "Original conf_MagicTreasureEnchant row count mismatch" }
+            check(count(db, "conf_MagicTreasureBloodRef") == 9L) { "Original conf_MagicTreasureBloodRef row count mismatch" }
+            check(count(db, "conf_MagicTreasureSkillPool") == 5L) { "Original conf_MagicTreasureSkillPool row count mismatch" }
         } catch (error: Throwable) {
             db.close()
             throw error
