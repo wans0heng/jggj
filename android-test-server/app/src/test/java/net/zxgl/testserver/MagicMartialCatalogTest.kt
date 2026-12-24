@@ -9,7 +9,7 @@ import org.junit.Test
 class MagicMartialCatalogTest {
     private fun encoded(vararg values: Int): ByteArray =
         ByteBuffer.allocate(4 + values.size * 4).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(values.size).apply { values.forEach(::putInt) }.array()
+            .putInt(values.size).apply { values.forEach { putInt(it) } }.array()
 
     @Test
     fun decodesClientLittleEndianIntArray() {
