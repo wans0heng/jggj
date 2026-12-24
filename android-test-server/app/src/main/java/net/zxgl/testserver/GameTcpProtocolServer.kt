@@ -1764,10 +1764,10 @@ class GameTcpProtocolServer(
                                 // Magic treasures use conf_MagicTreasure, not conf_Equipment.
                                 // They occupy the dedicated client slot 311 (equipType 31),
                                 // so do not reject them for missing ordinary equipment metadata.
-                                // Match the original client ItemInfo.TargetPos rule:
-                                // conf_Equipment.pos == 31 identifies a magic treasure.
-                                // The SN allowlist remains only a fallback for legacy rows
-                                // that are absent from conf_Equipment.
+                                // Prefer the verified conf_Equipment.pos == 31 marker,
+                                // but also honor the source-verified magic-treasure SN list.
+                                // The dedicated conf_MagicTreasure catalog is authoritative
+                                // for these items even if a conf_Equipment row is present.
                                 val clientEquipmentDef = EquipmentCatalog.get(context, bagItem.itemSn)
                                 val isMagicWeapon = clientEquipmentDef?.pos == 31 ||
                                     isClientMagicTreasure(bagItem.itemSn)
