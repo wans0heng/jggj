@@ -65,7 +65,7 @@ class MagicLearningConditionsTest {
                 mapOf(100 to 1),
             )
         )
-        val underLevelPrerequisite = learnedPrerequisite.copy(level = 4)
+        val underLevelPrerequisite = learnedPrerequisite.copy(level = 3)
         assertEquals(
             MagicLearningConditions.Result.PREREQUISITE_MISSING,
             MagicLearningConditions.evaluate(
@@ -79,9 +79,10 @@ class MagicLearningConditionsTest {
     @Test
     fun prerequisiteUsesConfiguredBaseLevelAndRequestedTargetLevel() {
         val target = definition(20, 200, level = 1, requireLevel = 3, requireSkill = 10)
-        val prerequisiteConfig = definition(10, 100, level = 1, requireLevel = 2)
+        val prerequisiteConfig = definition(10, 100, level = 1, requireLevel = 5)
         val learnedPrerequisite = definition(11, 100, level = 3)
-        // 3 - 2 + requested level 2 = 3, satisfying target.requireLevel 3.
+        // Client IL: learned prerequisite level + requested target level must meet
+        // the prerequisite wrapper's configured requireLevel: 3 + 2 = 5.
         assertEquals(
             MagicLearningConditions.Result.ALLOWED,
             MagicLearningConditions.evaluate(
@@ -89,7 +90,7 @@ class MagicLearningConditionsTest {
                 mapOf(10 to prerequisiteConfig), emptyMap()
             )
         )
-        // 2 - 2 + requested level 2 = 2, which is below 3.
+        // 2 + 2 = 4, below the prerequisite wrapper's requireLevel 5.
         assertEquals(
             MagicLearningConditions.Result.PREREQUISITE_MISSING,
             MagicLearningConditions.evaluate(
@@ -97,7 +98,7 @@ class MagicLearningConditionsTest {
                 mapOf(10 to prerequisiteConfig), emptyMap()
             )
         )
-        // Addition levels are subtracted after the prerequisite's base requirement.
+        // Stored addition levels are subtracted from the learned prerequisite level.
         assertEquals(
             MagicLearningConditions.Result.PREREQUISITE_MISSING,
             MagicLearningConditions.evaluate(
