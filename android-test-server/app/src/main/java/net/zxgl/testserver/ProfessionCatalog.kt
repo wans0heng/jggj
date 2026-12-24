@@ -43,8 +43,8 @@ internal object ProfessionCatalog {
             context, "conf_TransJob", arrayOf("sn", "transNum"), "sn=?",
             arrayOf(professionSn.toString())
         ).use { cursor ->
-            if (!cursor.moveToFirst()) 0
-            else cursor.getInt(cursor.getColumnIndexOrThrow("transNum"))
+            if (!cursor.moveToFirst()) clientTransJobNum(null)
+            else clientTransJobNum(cursor.getInt(cursor.getColumnIndexOrThrow("transNum")) as Int?)
         }
     }
 
