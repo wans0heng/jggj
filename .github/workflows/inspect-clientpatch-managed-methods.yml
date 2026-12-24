@@ -114,16 +114,20 @@ jobs:
                       report.append(f"USER_STRING {off:#x} {safe(item)}")
                   except Exception as e:
                       report.append(f"USER_STRING {off:#x} ERROR {type(e).__name__}: {e}")
-              wanted=("PatchEntry","DungeonTravelGuard","PatchExtension","PatchHost","SkillCultivateMod","Magic")
+              wanted=("PatchEntry","DungeonTravelGuard","PatchExtension","PatchHost","SkillCultivate","MagicTreasure","PrepareTreasureSkills","DMagicInfo","DMagicSlot","DMagicWeaponInfo")
               methods=[]
               for td in pe.net.mdtables.TypeDef:
                   ns=str(td.TypeNamespace); tn=str(td.TypeName); full=(ns+"."+tn).strip(".")
-                  if any(w.lower() in full.lower() for w in wanted):
+                  type_methods=[]
+                  for idx in td.MethodList:
+                      md=idx.row
+                      if any(w.lower() in full.lower() or w.lower() in str(md.Name).lower() for w in wanted):
+                          type_methods.append((full,str(md.Name),int(md.Rva)))
+                  if type_methods:
                       report.append(f"TYPE {full}")
-                      for idx in td.MethodList:
-                          md=idx.row
-                          methods.append((full,str(md.Name),int(md.Rva)))
-                          report.append(f"METHOD {full}::{md.Name} RVA=0x{int(md.Rva):x}")
+                      for full2,name,rva in type_methods:
+                          methods.append((full2,name,rva))
+                          report.append(f"METHOD {full2}::{name} RVA=0x{rva:x}")
               for full,name,rva in methods:
                   if not rva: continue
                   try:
