@@ -64,7 +64,7 @@ class MagicLearningConditionsTest {
     fun priorStagePointConditionUsesInvestedPointsNotRemainingBalance() {
         val target = definition(30, 300, lastStagePoints = 4, jobLevel = 2)
         val learned = listOf(
-            definition(11, 100, level = 3, jobLevel = 1, skillType = 1),
+            definition(11, 100, level = 5, jobLevel = 1, skillType = 1),
             definition(12, 200, level = 2, jobLevel = 2, skillType = 1),
             definition(13, 400, level = 9, jobLevel = 1, skillType = 2)
         )
@@ -74,7 +74,7 @@ class MagicLearningConditionsTest {
                 target, 1, 50, 2, learned, emptyMap(), emptyMap(), mapOf(1 to 0, 2 to 0)
             )
         )
-        val insufficient = target.copy(needLastJobLevelTotalPoint = 5)
+        val insufficient = target.copy(needLastJobLevelTotalPoint = 6)
         assertEquals(
             MagicLearningConditions.Result.STAGE_POINTS_INSUFFICIENT,
             MagicLearningConditions.evaluate(
