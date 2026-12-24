@@ -4184,8 +4184,26 @@ class GameTcpProtocolServer(
                                                 additionLevelsBySkillId = currentAddition
                                             )
                                         }
-                                        if (condition != MagicLearningConditions.Result.ALLOWED) {
-                                            "学习条件不满足：$condition"
+                                        val availablePoints = currentConfig?.let { config ->
+                                            val base = MagicProgressionCatalog.basePoints(context, role.level, config.skillType)
+                                            if (base == null) null else {
+                                                val invested = MagicProgressionCatalog.clientInvestedPoints(
+                                                    config.skillType,
+                                                    config.jobLevel - 1,
+                                                    learned,
+                                                    currentAddition
+                                                )
+                                                MagicProgressionCatalog.clientAvailablePoints(base, invested.total)
+                                            }
+                                        }
+                                        val finalCondition = when {
+                                            condition != MagicLearningConditions.Result.ALLOWED -> condition
+                                            availablePoints == null || availablePoints == 0 ->
+                                                MagicLearningConditions.Result.NO_AVAILABLE_POINTS
+                                            else -> MagicLearningConditions.Result.ALLOWED
+                                        }
+                                        if (finalCondition != MagicLearningConditions.Result.ALLOWED) {
+                                            "学习条件不满足：$finalCondition"
                                         } else {
                                             val nextMagic = currentMagic.toMutableMap()
                                             sameSkillRows.keys.forEach { nextMagic.remove(it) }
