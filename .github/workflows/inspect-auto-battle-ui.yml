@@ -153,8 +153,17 @@ jobs:
               raise SystemExit("No Mono Assembly-CSharp.dll or IL2CPP binary/metadata pair found")
           PY
           if [ ! -f work/Assembly-CSharp.dll ]; then
-            echo 'IL2CPP build detected; managed source is not stored as Assembly-CSharp.dll.' | tee out/runtime-decompile-status.txt
+            echo 'IL2CPP build detected; generating managed metadata and dummy assemblies.' | tee out/runtime-decompile-status.txt
+            cp work/libil2cpp.so work/global-metadata.dat out/
             sha256sum work/libil2cpp.so work/global-metadata.dat > out/il2cpp-sha256.txt
+            curl -fL --retry 3 -o work/Il2CppDumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+            mkdir -p work/Il2CppDumper
+            unzip -q work/Il2CppDumper.zip -d work/Il2CppDumper
+            find work/Il2CppDumper -maxdepth 2 -type f -printf '%p\\n'
+            dumper=$(find work/Il2CppDumper -maxdepth 2 -name 'Il2CppDumper.dll' -print -quit)
+            test -n "$dumper"
+            dotnet "$dumper" work/libil2cpp.so work/global-metadata.dat out/il2cpp-dump
+            find out/il2cpp-dump -maxdepth 2 -type f -printf '%p %s bytes\\n'
             exit 0
           fi
           mkdir -p out/decompiled
