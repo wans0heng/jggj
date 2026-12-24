@@ -32,6 +32,25 @@ internal object ProfessionCatalog {
         }
     }
 
+
+    /**
+     * Mirrors HeroMod.ProfessionSn -> ConfTransJob.Get(sn).transNum.
+     * The client explicitly falls back to zero when the config row is absent.
+     */
+    fun transJobNum(context: Context, professionSn: Int): Int {
+        if (professionSn <= 0) return 0
+        return OriginalClientConfigCatalog.query(
+            context, "conf_TransJob", arrayOf("sn", "transNum"), "sn=?",
+            arrayOf(professionSn.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) 0
+            else cursor.getInt(cursor.getColumnIndexOrThrow("transNum"))
+        }
+    }
+
+    internal fun clientTransJobNum(configuredTransNum: Int?): Int =
+        configuredTransNum ?: 0
+
     fun canUseEquipment(context: Context, characterSn: Int, equipmentProfession: Int): Boolean {
         if (equipmentProfession == 0) return true
         val basicJob = basicJob(context, characterSn) ?: return false
