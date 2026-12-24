@@ -107,6 +107,38 @@ class MagicLearningStateDatabaseTest {
         assertFalse(database.hasMagicLevel(roleId, 1201))
     }
 
+    @Test fun staleExplicitZeroInitialSkillIsRestoredFromClientConfig() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 101, 0))
+        val definition = MagicDefinition(
+            sn = 101, skillId = 1, level = 1, maxLevel = 1,
+            requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
+            job = 0, jobLevel = 0, initUnlock = true, skillType = 3
+        )
+
+        val result = seedInitialMagicSkills(database, roleId, listOf(definition))
+
+        assertEquals(1, result.insertedCount)
+        assertTrue(result.failedSns.isEmpty())
+        assertEquals(1, database.getMagicLevel(roleId, 101))
+        assertTrue(database.hasMagicLevel(roleId, 101))
+    }
+
+    @Test fun positiveInitialSkillLevelIsNeverResetByLoginSeeding() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 101, 2))
+        val definition = MagicDefinition(
+            sn = 101, skillId = 1, level = 1, maxLevel = 1,
+            requireLevel = 0, requireSkill = 0, needLastJobLevelTotalPoint = 0,
+            job = 0, jobLevel = 0, initUnlock = true, skillType = 3
+        )
+
+        val result = seedInitialMagicSkills(database, roleId, listOf(definition))
+
+        assertEquals(0, result.insertedCount)
+        assertEquals(2, database.getMagicLevel(roleId, 101))
+    }
+
     @Test fun zeroLevelInitialWrapperDoesNotUnlockOrCreateSkillRow() {
         val roleId = createRole()
         val definitions = listOf(
