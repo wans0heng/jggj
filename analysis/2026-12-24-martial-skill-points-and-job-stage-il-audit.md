@@ -62,3 +62,24 @@ GitHub Actions run `51576043392` 成功提取原始 APK 内 `ILProject`，artifa
 - handler 必须先调用 `MagicCatalog.getBySkillIdAndLevel(context, request.skillId, request.nextLevel)`；找不到配置时拒绝请求，不得把请求值直接写入技能表。
 - 只有在完成客户端点数配置导入、`TransJobNum` 映射及条件计算后，才能开放学习写入。
 - 32903 升级协议仍是独立问题：该请求键的客户端构造调用尚未定位，不能从 32942 的 SkillID 语义推断 32903.field1。
+
+
+## 6. ProfessionSn 到 TransJobNum 的实际赋值链（第二轮 IL 结果）
+
+客户端 `HeroMod::set_ProfessionSn`（`0x0600670F`）的 IL 已完整还原：
+
+1. 把传入值写入 `HeroMod._professionSn`（`0x040046CE`）。
+2. 调用 `ConfTransJob.Get(ProfessionSn)`（`0x060042B8`）。
+3. 若配置存在，读取 `ConfTransJob.transNum`（`0x04003603`）；若不存在则使用 0。
+4. 将结果写入 `HeroMod.m_TransJobNum`（`0x040046D5`）。
+5. 把该值同步到 `MainHeroMod.TransJobLevel`。
+
+因此阶段映射不是按职业类别或角色等级推算，而是精确查 `ConfTransJob` 配置的 `transNum` 字段。
+
+仓库已有 `android-test-server/app/src/main/assets/data/trans_job_basic.tsv`，包含 `trans_job_sn/basic_job/trans_num` 三列，例如 `1001→1`、`1002→2`、`2001→1`。它与客户端的查找键和值语义一致；正式启用前仍应核对该 TSV 全量行与原始客户端 `ConfTransJob` 表逐行一致，并对缺失职业SN保留客户端的默认阶段0行为。
+
+## 7. 点数配置资源缺口的进一步界定
+
+`ConfLevelup` 的客户端字段已确定为 `skillPoint`、`bookPoint`，按角色等级 `sn` 查询。当前原始客户端 SQLite 资产 `original-client-config.sqlite` 已有完整哈希校验，但现有启动检查和表清单没有 `conf_Levelup` 表；因此不能直接假定通过现有 `OriginalClientConfigCatalog.query` 读取它。
+
+仓库历史审计确认，原始源码包曾提供 `conf_Levelup.tsv`（SN 1..149 的角色等级经验阈值），但目前该 TSV 的现存审计摘录只记录 EXP 数据，没有记录 `skillPoint/bookPoint` 两列。不能拿 EXP 阈值文件或其他货币列替代武学点数。必须从原始客户端配置资源/源表中取得这两个字段的完整值，才能实现点数条件。
