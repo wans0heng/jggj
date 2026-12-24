@@ -150,7 +150,7 @@ class MagicLearningStateDatabaseTest {
         val db = database.writableDatabase
         db.execSQL(
             "UPDATE role_magic SET updated_at = 12345 WHERE role_id = ? AND magic_sn = 10000101",
-            arrayOf(roleId)
+            arrayOf(roleId.toString())
         )
         val beforeTimestamp = db.rawQuery(
             "SELECT updated_at FROM role_magic WHERE role_id = ? AND magic_sn = 10000101",
