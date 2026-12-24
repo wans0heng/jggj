@@ -145,6 +145,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: auto-battle-ui-raycast-inspection
-          path: out/raycast-hierarchy.json
+          path: out/
           compression-level: 0
           retention-days: 7
