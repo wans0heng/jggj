@@ -25,6 +25,17 @@ class MagicLearningConditionsTest {
     )
 
     @Test
+    fun treasureWrapperTypeIsNotAcceptedByOrdinaryLearningEndpoint() {
+        val treasure = definition(10000101, 100001, skillType = 5)
+        assertEquals(
+            MagicLearningConditions.Result.INVALID_SKILL_TYPE,
+            MagicLearningConditions.evaluate(
+                treasure, 1, 100, 10, emptyList(), emptyMap(), emptyMap()
+            )
+        )
+    }
+
+    @Test
     fun roleLevelAndTransferStageAreBothRequired() {
         val target = definition(20, 200, requireLevel = 30, jobLevel = 2)
         assertEquals(
