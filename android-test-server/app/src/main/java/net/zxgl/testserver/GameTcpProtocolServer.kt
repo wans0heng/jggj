@@ -4115,7 +4115,7 @@ class GameTcpProtocolServer(
                             val group = MagicCostCatalog.group(context, magicSn)
                             val rows = if (group > 0) MagicCostCatalog.rows(context, group) else emptyList()
                             val result = when {
-                                rows.isEmpty() -> 1
+                                rows.isEmpty() || rows.none { it.level == database.getMagicLevel(roleId, magicSn) } -> 1
                                 else -> {
                                     val level = database.getMagicLevel(roleId, magicSn)
                                     val maxLevel = (rows.maxOfOrNull { it.level } ?: 0) + 1
