@@ -47,9 +47,20 @@ jobs:
               detail_tables={"conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureEnchant","conf_MagicTreasureBloodRef","conf_MagicTreasureLevel","conf_Magic"}
               detail_rows=[dict(zip(cols,list(row))) for row in rows] if name in detail_tables else []
               report.append({"table":name,"rows":len(rows),"columns":cols,"create_sql":t["sql"],"detail_rows":detail_rows})
+          treasure_sns=[r[0] for r in db.execute('SELECT sn FROM conf_MagicTreasure').fetchall()]
+          equip_cols=[r["name"] for r in db.execute('PRAGMA table_info(conf_Equipment)')]
+          treasure_equipment_rows=[
+              dict(zip(equip_cols,list(row)))
+              for row in db.execute(
+                  'SELECT * FROM conf_Equipment WHERE sn IN (' + ','.join('?' for _ in treasure_sns) + ')',
+                  treasure_sns
+              ).fetchall()
+          ] if treasure_sns else []
           db.close()
           with open("output/magic-skill-audit.json","w",encoding="utf-8") as f:
-              json.dump({"selected_tables":report,"keyword_hits":hits},f,ensure_ascii=False,indent=2)
+              json.dump({"selected_tables":report,"keyword_hits":hits,
+                         "treasure_equipment_rows":treasure_equipment_rows},
+                        f,ensure_ascii=False,indent=2)
           print("Selected tables:",len(report))
           for x in report: print(x["table"],"rows=",x["rows"],"columns=",x["columns"])
           print("Keyword hits:",len(hits))
