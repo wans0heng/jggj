@@ -47,3 +47,14 @@ class MagicEquipSnapshotTest {
         assertEquals(listOf(202), selectMagicEquipSnapshot(true, mapOf(0 to listOf(202), 1 to listOf(201)), 1))
     }
 }
+
+class MagicEquipSkillTypeTest {
+    @Test
+    fun birthSkillTypeThreeUsesTheSameSlotContractAsTheSyncSnapshot() {
+        assertEquals(true, isMagicEquipSkillTypeAllowed(3))
+        assertEquals(true, isMagicEquipSkillTypeAllowed(1))
+        assertEquals(true, isMagicEquipSkillTypeAllowed(2))
+        assertEquals(false, isMagicEquipSkillTypeAllowed(5))
+        assertEquals(false, isMagicEquipSkillTypeAllowed(6))
+    }
+}
