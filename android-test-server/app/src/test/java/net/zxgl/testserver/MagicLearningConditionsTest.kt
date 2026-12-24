@@ -65,10 +65,11 @@ class MagicLearningConditionsTest {
                 mapOf(100 to 1),
             )
         )
+        val underLevelPrerequisite = learnedPrerequisite.copy(level = 4)
         assertEquals(
             MagicLearningConditions.Result.PREREQUISITE_MISSING,
             MagicLearningConditions.evaluate(
-                target, 0, 30, 2, listOf(learnedPrerequisite),
+                target, 0, 30, 2, listOf(underLevelPrerequisite),
                 mapOf(10 to prerequisiteConfig),
                 mapOf(100 to 1),
             )
