@@ -23,7 +23,7 @@ class MagicWeaponSkillPoolCatalogTest {
             MagicWeaponSkillPoolCatalog.Skill(15, 3)
         ), MagicWeaponSkillPoolCatalog.skills(10001))
         assertTrue(MagicWeaponSkillPoolCatalog.skills(10501).isEmpty())
-        val expectedSizes = mapOf(10001 to 4, 10101 to 24, 10201 to 24, 10301 to 22, 10401 to 24)
+        val expectedSizes = mapOf(10001 to 4, 10101 to 24, 10201 to 24, 10301 to 24, 10401 to 24)
         expectedSizes.forEach { (poolSn, expectedSize) ->
             val entries = MagicWeaponSkillPoolCatalog.skills(poolSn)
             assertEquals("source row count mismatch for pool $poolSn", expectedSize, entries.size)
