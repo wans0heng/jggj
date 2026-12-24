@@ -1,0 +1,84 @@
+name: Inspect original IL2CPP treasure metadata
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-original-il2cpp-treasure.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download original APK and inspect Unity native layout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, os, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("No APK in source release archive")
+              apkinfo=max(apks,key=lambda x:x.file_size)
+              with z.open(apkinfo) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          report=[]
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=apk.namelist()
+              report.append("APK_ENTRY_COUNT="+str(len(names)))
+              for n in names:
+                  low=n.lower()
+                  if any(k in low for k in ("global-metadata.dat","libil2cpp.so","mono","assembly-csharp","metadata/global")):
+                      info=apk.getinfo(n)
+                      report.append(f"CANDIDATE {n} bytes={info.file_size}")
+                      if low.endswith("global-metadata.dat"):
+                          data=apk.read(n)
+                          open("work/global-metadata.dat","wb").write(data)
+                          report.append(f"METADATA_SHA256={hashlib.sha256(data).hexdigest()}")
+                      if low.endswith("libil2cpp.so"):
+                          data=apk.read(n)
+                          out="work/libil2cpp-"+n.split("/")[1]+".so"
+                          open(out,"wb").write(data)
+                          report.append(f"IL2CPP_SHA256={hashlib.sha256(data).hexdigest()} FILE={out}")
+              report.append("=== UNITY/IL2CPP PATHS ===")
+              report.extend(n for n in names if n.startswith(("lib/","assets/bin/Data/","assets/il2cpp_data/")) and any(k in n.lower() for k in ("il2cpp","metadata","managed","mono")))
+          open("output/apk-native-layout.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report))
+          PY
+      - name: Extract relevant native metadata strings
+        run: |
+          set -euo pipefail
+          {
+            echo "=== METADATA STRINGS ==="
+            if [ -f work/global-metadata.dat ]; then
+              strings -a -n 4 work/global-metadata.dat | grep -iE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo' || true
+            fi
+            echo "=== IL2CPP LIBRARY STRINGS ==="
+            find work -maxdepth 1 -name 'libil2cpp-*.so' -print0 | while IFS= read -r -d '' f; do
+              strings -a -n 5 "$f" | grep -iE 'MagicTreasure|MagicWeapon|TreasureSkill|TreasureTip|ExSkill|MagicWeaponInfo|ExSkillList|SCQueryHumanDetail|SCGetMagicInfo' || true
+            done
+          } > output/treasure-native-strings.txt
+          cat output/treasure-native-strings.txt
+      - name: Upload IL2CPP evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-il2cpp-treasure-evidence
+          path: |
+            output/
+            work/global-metadata.dat
+          retention-days: 7
