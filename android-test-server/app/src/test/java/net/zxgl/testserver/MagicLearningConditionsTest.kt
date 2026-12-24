@@ -24,7 +24,7 @@ class MagicLearningConditionsTest {
         assertEquals(
             MagicLearningConditions.Result.ROLE_LEVEL_TOO_LOW,
             MagicLearningConditions.evaluate(
-                target, 1, 29, 2, emptyList(), emptyMap(), emptyMap(), mapOf(1 to 0, 2 to 0)
+                target, 1, 29, 2, emptyList(), emptyMap(), emptyMap()
             )
         )
         assertEquals(
@@ -46,7 +46,6 @@ class MagicLearningConditionsTest {
                 target, 2, 30, 2, listOf(learnedPrerequisite),
                 mapOf(10 to prerequisiteConfig),
                 mapOf(100 to 1),
-                mapOf(1 to 0, 2 to 0)
             )
         )
         assertEquals(
@@ -55,7 +54,6 @@ class MagicLearningConditionsTest {
                 target, 1, 30, 2, listOf(learnedPrerequisite),
                 mapOf(10 to prerequisiteConfig),
                 mapOf(100 to 1),
-                mapOf(1 to 0, 2 to 0)
             )
         )
     }
