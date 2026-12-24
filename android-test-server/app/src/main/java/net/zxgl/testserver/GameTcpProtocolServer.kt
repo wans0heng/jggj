@@ -4260,13 +4260,13 @@ class GameTcpProtocolServer(
                                     val sameRows = currentMagic.filter { (sn, _) ->
                                         MagicCatalog.get(context, sn)?.skillId == request.skillId
                                     }
-                                    val currentLevel = sameRows.singleOrNull()?.value ?: 0
+                                    val currentLevel = sameRows.entries.singleOrNull()?.value ?: 0
                                     val configLevel = currentLevel.takeIf { it > 0 } ?: 1
                                     val currentConfig = MagicCatalog.getBySkillIdAndLevel(context, request.skillId, configLevel)
                                     val additionLevel = database.getMagicAdditionLevel(roleId, request.skillId) ?: 0
                                     val expectedNext = currentConfig?.requireLevel?.minus(additionLevel)
                                     " skillId=${request.skillId} requestedLevel=${request.nextLevel} " +
-                                        "currentLevel=$currentLevel wrapperSN=${sameRows.singleOrNull()?.key ?: 0} " +
+                                        "currentLevel=$currentLevel wrapperSN=${sameRows.entries.singleOrNull()?.key ?: 0} " +
                                         "currentConfigRequireLevel=${currentConfig?.requireLevel ?: -1} " +
                                         "currentConfigMaxLevel=${currentConfig?.maxLevel ?: -1} " +
                                         "additionLevel=$additionLevel expectedNextLevel=${expectedNext ?: -1} " +
@@ -5982,7 +5982,7 @@ class GameTcpProtocolServer(
         // on its independent magic-weapon protocol path.
         val learnedLevels = database.listMagicLevels(roleId)
         val learnedSns = learnedLevels.keys
-            .filter { sn -> magicDef(sn)?.skillType in setOf(1, 2) }
+            .filter { sn -> MagicCatalog.get(context, sn)?.skillType in setOf(1, 2) }
             .sorted()
         val equippedSns = magicEquipList(roleId).filter { it in learnedLevels && it in learnedSns }
         val selected = (equippedSns + learnedSns.filterNot { it in equippedSns }).distinct()
