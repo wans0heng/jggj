@@ -204,6 +204,7 @@ class GameTcpProtocolServer(
         private const val CS_SOLO_BOSS_SWEEP_UP = 32303
         private const val CS_CLIENT_PATCH_TEST = 65001
         private const val CS_GET_MAGIC_INFO = 32901
+        private const val CS_MAGIC_WRAPPER_LEARN = 32942
         private const val CS_MAGIC_LEVELUP = 32903
         private const val CS_MAGIC_EQUIP = 32907
         private const val CS_QUERY_QUEST_LIST = 32801
@@ -4125,6 +4126,107 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "处理 CSGetMagicInfo：roleId=$roleId，返回已配置的初始技能槽")
                                     send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 }
+                            }
+                        }
+                        CS_MAGIC_WRAPPER_LEARN -> {
+                            val roleId = activeRoleId ?: throw IllegalStateException("武学学习前尚未登录角色")
+                            val request = decodeMagicWrapperLearnRequest(payload)
+                            val result = if (request == null) {
+                                "请求字段无效"
+                            } else {
+                                val role = database.findRoleById(roleId)
+                                val target = MagicCatalog.getBySkillIdAndLevel(context, request.skillId, request.nextLevel)
+                                when {
+                                    role == null -> "角色不存在"
+                                    target == null -> "客户端原始配置不存在 skillId=${request.skillId} level=${request.nextLevel}"
+                                    else -> {
+                                        val currentMagic = database.listMagicLevels(roleId)
+                                        val currentAddition = database.listMagicAdditionLevels(roleId)
+                                        val allDefinitions = MagicCatalog.all(context)
+                                        val definitionsBySn = allDefinitions.associateBy { it.sn }
+                                        val learned = currentMagic.mapNotNull { (sn, level) ->
+                                            val base = definitionsBySn[sn] ?: return@mapNotNull null
+                                            val row = MagicCatalog.getBySkillIdAndLevel(context, base.skillId, level)
+                                            (row ?: base.copy(level = level))
+                                        }
+                                        val sameSkillRows = currentMagic.filter { (sn, _) ->
+                                            definitionsBySn[sn]?.skillId == request.skillId
+                                        }
+                                        val currentEntry = sameSkillRows.entries.singleOrNull()
+                                        val currentLevel = currentEntry?.value ?: 0
+                                        val currentConfig = if (currentLevel > 0) {
+                                            MagicCatalog.getBySkillIdAndLevel(context, request.skillId, currentLevel)
+                                                ?: definitionsBySn[currentEntry!!.key]?.copy(level = currentLevel)
+                                        } else null
+                                        val roleTransJobNum = ProfessionCatalog.transJobNum(context, role.profession)
+                                        val condition = when {
+                                            sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
+                                            currentLevel > 0 && request.nextLevel != currentLevel + 1 ->
+                                                MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
+                                            currentConfig != null &&
+                                                currentLevel - (currentAddition[request.skillId] ?: 0) >= currentConfig.maxLevel ->
+                                                MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
+                                            else -> MagicLearningConditions.evaluate(
+                                                target = target,
+                                                requestedLevel = request.nextLevel,
+                                                roleLevel = role.level,
+                                                transJobNum = roleTransJobNum,
+                                                learned = learned,
+                                                definitionsBySn = definitionsBySn,
+                                                additionLevelsBySkillId = currentAddition
+                                            )
+                                        }
+                                        if (condition != MagicLearningConditions.Result.ALLOWED) {
+                                            "学习条件不满足：$condition"
+                                        } else {
+                                            val nextMagic = currentMagic.toMutableMap()
+                                            sameSkillRows.keys.forEach { nextMagic.remove(it) }
+                                            nextMagic[target.sn] = request.nextLevel
+                                            val committed = database.tryReplaceMagicLearningState(
+                                                roleId,
+                                                currentMagic,
+                                                nextMagic,
+                                                currentAddition,
+                                                currentAddition
+                                            )
+                                            if (!committed) {
+                                                "学习状态并发冲突或数据库提交失败"
+                                            } else {
+                                                val slotPayload = Proto.message {
+                                                    int32(1, 0)
+                                                    bytes(2, Proto.message {
+                                                        int32(1, target.skillId)
+                                                        int32(2, request.nextLevel)
+                                                        bool(3, true)
+                                                        int32(4, target.sn)
+                                                        bool(5, false)
+                                                    })
+                                                }
+                                                send(
+                                                    output,
+                                                    32943,
+                                                    encodeScMagicWrapperLearn(slotPayload, emptyList(), currentAddition)
+                                                )
+                                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                                ServerLog.add(
+                                                    context,
+                                                    "武学学习成功：roleId=$roleId skillId=${request.skillId} " +
+                                                        "level=${request.nextLevel} wrapperSN=${target.sn} " +
+                                                        "transJobNum=$roleTransJobNum"
+                                                )
+                                                "成功"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (result != "成功") {
+                                send(output, 32943, encodeScMagicWrapperLearn(ByteArray(0), emptyList(), emptyMap()))
+                                ServerLog.add(
+                                    context,
+                                    "武学学习拒绝：roleId=$roleId reason=$result " +
+                                        "payload=${payload.take(24).joinToString("") { "%02X".format(it.toInt() and 0xFF) }}"
+                                )
                             }
                         }
                         CS_MAGIC_LEVELUP -> {
