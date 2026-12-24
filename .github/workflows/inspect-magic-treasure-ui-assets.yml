@@ -83,7 +83,7 @@ jobs:
                                   except Exception: pass
                               fields=[]
                               if typ=="GameObject":
-                                  for comp in getattr(asset,"m_Components",[]) or []:
+                                  for comp in getattr(asset,"m_Component",[]) or []:
                                       try:
                                           co=comp.component.read()
                                           ct=comp.component.type.name
@@ -97,7 +97,7 @@ jobs:
                                       except Exception: pass
                               hay=" ".join([str(objname),str(scriptname)," ".join(fields)])
                               if wanted.search(hay):
-                                  report.append(f"HIT type={typ} name={objname!r} script={scriptname!r} path_id={obj.path_id} components={fields[:30]}")
+                                  report.append(f"HIT type={typ} name={objname!r} script={scriptname!r} path_id={obj.path_id} components={fields[:60]}")
                               if name.endswith("patch_lib.bundle") and typ=="TextAsset" and objname=="ClientPatch":
                                   blob=getattr(asset,"m_Script",b"")
                                   if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
