@@ -4170,7 +4170,7 @@ class GameTcpProtocolServer(
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             else -> MagicLearningConditions.evaluate(
                                                 target = target,
-                                                requestedLevel = request.nextLevel,
+                                                prerequisiteLevelOffset = 0,
                                                 roleLevel = role.level,
                                                 transJobNum = roleTransJobNum,
                                                 learned = learned,
