@@ -877,6 +877,49 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
      * Role 1 is now currency-only: remove all equipped rows, but remove bag items
      * only when the corresponding historical test-kit grant ledger proves they were injected.
      */
+    /**
+     * One-time, non-destructive level migration for the designated role-1 test character.
+     * Unlike the legacy fixture cleanup, this changes only roles.level/xp and its migration marker.
+     */
+    fun ensureRoleOneLevel145(roleId: Long): Boolean {
+        if (roleId != 1L) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val marker = "role-1-level-145-v1"
+            val alreadyApplied = db.rawQuery(
+                "SELECT 1 FROM inventory_grants WHERE grant_key = ? AND role_id = ? LIMIT 1",
+                arrayOf(marker, roleId.toString())
+            ).use { it.moveToFirst() }
+            if (alreadyApplied) {
+                db.setTransactionSuccessful()
+                return false
+            }
+            val exists = db.rawQuery(
+                "SELECT 1 FROM roles WHERE role_id = ? LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { it.moveToFirst() }
+            check(exists) { "ID1角色不存在，拒绝执行145级迁移" }
+            val now = System.currentTimeMillis()
+            check(db.update("roles", ContentValues().apply {
+                put("level", 145)
+                put("xp", 0f)
+                put("updated_at", now)
+            }, "role_id = ?", arrayOf(roleId.toString())) == 1) {
+                "ID1角色等级迁移未能更新唯一角色记录"
+            }
+            db.insertOrThrow("inventory_grants", null, ContentValues().apply {
+                put("grant_key", marker)
+                put("role_id", roleId)
+                put("created_at", now)
+            })
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun removeRoleOneTestFixtures(roleId: Long): Pair<Int, Boolean> {
         if (roleId != 1L) return 0 to false
         val db = writableDatabase
