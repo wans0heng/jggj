@@ -5975,12 +5975,33 @@ class GameTcpProtocolServer(
         }.distinct()
         val chunks = unlockedSns.mapIndexed { loc, sn ->
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
+            // Read the persisted level once so the database value used for the
+            // packet and the value audited below cannot diverge within this snapshot.
+            val databaseLevel = database.getMagicLevel(roleId, sn)
             val magic = Proto.message {
                 int32(1, def.skillId)
-                int32(2, database.getMagicLevel(roleId, sn))
+                int32(2, databaseLevel)
                 bool(3, true)
                 int32(4, sn)
                 bool(5, false)
+            }
+            // Audit the actual serialized DMagic, not just the values before encoding.
+            // This catches field-number/type regressions that can make the client see level 0.
+            val wireFields = ProtoWireRuntime.decode(magic)
+            val wireSkillId = ProtoWireRuntime.varint(wireFields, 1)?.toInt()
+            val wireLevel = ProtoWireRuntime.varint(wireFields, 2)?.toInt()
+            val wireRealSn = ProtoWireRuntime.varint(wireFields, 4)?.toInt()
+            val wireMatchesDatabase = wireSkillId == def.skillId &&
+                wireLevel == databaseLevel && wireRealSn == sn
+            ServerLog.add(
+                context,
+                "DMagic最终编码核验：roleId=$roleId sn=$sn dbLevel=$databaseLevel " +
+                    "wireSkillId=$wireSkillId wireLevel=$wireLevel wireRealSn=$wireRealSn " +
+                    "match=$wireMatchesDatabase"
+            )
+            check(wireMatchesDatabase) {
+                "DMagic wire mismatch: roleId=$roleId sn=$sn dbLevel=$databaseLevel " +
+                    "skillId=$wireSkillId level=$wireLevel realSn=$wireRealSn"
             }
             Proto.message { int32(1, loc); bytes(2, magic) }
         }
