@@ -9,7 +9,14 @@ import java.nio.ByteOrder
  * The catalog deliberately preserves source enum values: their gameplay meaning
  * must be established from client protocol/IL before server behavior is attached.
  */
-internal data class MagicGroupDefinition(val sn: Int, val magicIds: List<Int>)
+internal data class MagicGroupDefinition(
+    val sn: Int,
+    val allMagicIds: List<Int>,
+    val arrangeIds: List<Int>,
+    val magicIds: List<Int>,
+    val justArrangeIds: List<Int>,
+    val evilArrangeIds: List<Int>
+)
 
 internal data class MagicUnlockDefinition(
     val sn: Int,
@@ -49,17 +56,32 @@ internal object MagicMartialCatalog {
         if (loaded) return
 
         val parsedGroups = linkedMapOf<Int, MagicGroupDefinition>()
-        OriginalClientConfigCatalog.query(context, GROUP_TABLE, arrayOf("sn", "magics")).use { cursor ->
+        OriginalClientConfigCatalog.query(
+            context, GROUP_TABLE,
+            arrayOf("sn", "magicAll", "magicArrange", "magics", "magicJustArrange", "magicEvilArrange")
+        ).use { cursor ->
             val snColumn = cursor.getColumnIndexOrThrow("sn")
-            val magicsColumn = cursor.getColumnIndexOrThrow("magics")
+            val blobColumns = listOf("magicAll", "magicArrange", "magics", "magicJustArrange", "magicEvilArrange")
+                .associateWith { cursor.getColumnIndexOrThrow(it) }
             while (cursor.moveToNext()) {
                 val sn = cursor.getInt(snColumn)
-                require(sn > 0 && !cursor.isNull(magicsColumn)) {
+                require(sn > 0 && blobColumns.values.none { cursor.isNull(it) }) {
                     "Invalid original $GROUP_TABLE row SN=$sn"
                 }
-                val ids = decodeIntArray(cursor.getBlob(magicsColumn), "$GROUP_TABLE.magics SN=$sn")
-                require(ids.isNotEmpty()) { "$GROUP_TABLE has an empty martial group SN=$sn" }
-                require(parsedGroups.put(sn, MagicGroupDefinition(sn, ids)) == null) {
+                fun ids(column: String): List<Int> =
+                    decodeIntArray(cursor.getBlob(blobColumns.getValue(column)), "$GROUP_TABLE.$column SN=$sn")
+                val definition = MagicGroupDefinition(
+                    sn = sn,
+                    allMagicIds = ids("magicAll"),
+                    arrangeIds = ids("magicArrange"),
+                    magicIds = ids("magics"),
+                    justArrangeIds = ids("magicJustArrange"),
+                    evilArrangeIds = ids("magicEvilArrange")
+                )
+                require(definition.magicIds.isNotEmpty() && definition.allMagicIds.isNotEmpty()) {
+                    "$GROUP_TABLE has an empty core group SN=$sn"
+                }
+                require(parsedGroups.put(sn, definition) == null) {
                     "Duplicate original $GROUP_TABLE SN=$sn"
                 }
             }
@@ -101,6 +123,13 @@ internal object MagicMartialCatalog {
         }
         require(parsedUnlocks.size == EXPECTED_UNLOCK_ROWS) {
             "Original $UNLOCK_TABLE row count mismatch: expected=$EXPECTED_UNLOCK_ROWS actual=${parsedUnlocks.size}"
+        }
+        parsedGroups.values.forEach { group ->
+            val referenced = group.allMagicIds + group.arrangeIds + group.magicIds +
+                group.justArrangeIds + group.evilArrangeIds
+            require(referenced.all { it in parsedUnlocks }) {
+                "Original $GROUP_TABLE SN=${group.sn} references an absent $UNLOCK_TABLE entry"
+            }
         }
 
         groups.putAll(parsedGroups)
