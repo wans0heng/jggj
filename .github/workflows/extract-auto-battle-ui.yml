@@ -105,7 +105,7 @@ jobs:
                           relevant=any(t in (sname+" "+gn).lower() for t in targets)
                           if relevant or p.name.startswith(("ui_m","ui_s")):
                               row={"type":"MonoBehaviour","path_id":o.path_id,"script_path_id":sid,"script":sn,"gameobject_path_id":gid,"gameobject_name":gn}
-                              if relevant:
+                              if relevant or (p.name.startswith(("ui_m","ui_s")) and sn.get("class") in ("UIBridge","LazyLoadToggle","LazyLoadButton","GameCheckBox")):
                                   try: row["fields"]=o.read_typetree()
                                   except Exception as e: row["tree_error"]=str(e)[:240]
                               monos.append(row)
