@@ -5640,14 +5640,14 @@ class GameTcpProtocolServer(
         from: Int = 1,
         roleId: Long? = null
     ): ByteArray {
-        // Only live inventory entries carry the nested magic-weapon detail.
-        // Delete records must not expose a stale snapshot; equipment-bag details are
-        // supplied by dEquipmentItemBytes together with the slot binding.
+        // Both the ordinary bag (bagType=1) and the dedicated equipment bag
+        // (bagType=3) carry live DItem instances. Keep MagicWeaponInfo attached
+        // while an item moves between those bags; only delete notifications omit it.
         val isMagicTreasure = isClientMagicTreasure(change.item.itemSn)
         val hasVerifiedDefaults = isMagicTreasure &&
             MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, change.item.itemSn)
         val shouldAttachMagicInfo = roleId != null && !change.isDeleted &&
-            change.item.bagType == 1 && isMagicTreasure && hasVerifiedDefaults
+            change.item.bagType in setOf(1, 3) && isMagicTreasure && hasVerifiedDefaults
         if (isMagicTreasure) {
             ServerLog.add(
                 context,
