@@ -4255,9 +4255,27 @@ class GameTcpProtocolServer(
                                 // 32943 has no result-code field; an empty field-1 MagicSlot can crash
                                 // the client's OnSCMagicWrapperLearn -> AddZhuXianMagic path.
                                 // Reject silently at protocol level and retain the detailed server log.
+                                val learningDiagnostics = if (request != null) {
+                                    val currentMagic = database.listMagicLevels(roleId)
+                                    val sameRows = currentMagic.filter { (sn, _) ->
+                                        MagicCatalog.get(context, sn)?.skillId == request.skillId
+                                    }
+                                    val currentLevel = sameRows.singleOrNull()?.value ?: 0
+                                    val configLevel = currentLevel.takeIf { it > 0 } ?: 1
+                                    val currentConfig = MagicCatalog.getBySkillIdAndLevel(context, request.skillId, configLevel)
+                                    val additionLevel = database.getMagicAdditionLevel(roleId, request.skillId) ?: 0
+                                    val expectedNext = currentConfig?.requireLevel?.minus(additionLevel)
+                                    " skillId=${request.skillId} requestedLevel=${request.nextLevel} " +
+                                        "currentLevel=$currentLevel wrapperSN=${sameRows.singleOrNull()?.key ?: 0} " +
+                                        "currentConfigRequireLevel=${currentConfig?.requireLevel ?: -1} " +
+                                        "currentConfigMaxLevel=${currentConfig?.maxLevel ?: -1} " +
+                                        "additionLevel=$additionLevel expectedNextLevel=${expectedNext ?: -1} " +
+                                        "targetExists=${MagicCatalog.getBySkillIdAndLevel(context, request.skillId, request.nextLevel) != null} " +
+                                        "matchingRows=${sameRows.size}"
+                                } else ""
                                 ServerLog.add(
                                     context,
-                                    "武学学习拒绝：roleId=$roleId reason=$result " +
+                                    "武学学习拒绝：roleId=$roleId reason=$result$learningDiagnostics " +
                                         "payload=${payload.take(24).joinToString("") { "%02X".format(it.toInt() and 0xFF) }}"
                                 )
                             }
