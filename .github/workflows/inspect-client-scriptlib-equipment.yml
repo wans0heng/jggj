@@ -406,6 +406,27 @@ jobs:
                   for mi in td.MethodList:
                       md=mi.row
                       report.append(f"  METHOD {md.Name} SIGNATURE={md.Signature} RVA=0x{int(md.Rva):X}")
+          # Dump complete IL for protobuf request classes and treasure-setting serializers.
+          # This exposes MessageID constants, protobuf field tags, and DTO construction without
+          # relying on opaque dnfile object reprs.
+          report.append("MAGIC_TREASURE_PROTOCOL_IL_BEGIN")
+          target_type_names={"GOEGame.Message.CSBloodRefine","GOEGame.Message.CSMagicWeaponEnchant","GOEGame.MagicTreasureMod","GOEGame.SkillCultivate.UIInfo_SkillMagicTreasure"}
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if full not in target_type_names: continue
+              report.append(f"TYPE_IL_BEGIN {full}")
+              for idx in td.MethodList:
+                  md=idx.row
+                  if not int(md.Rva): continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                      report.append(f"METHOD_IL_BEGIN {full}::{md.Name} RVA=0x{int(md.Rva):X}")
+                      report.extend("  "+str(ins) for ins in body.instructions)
+                      report.append("METHOD_IL_END")
+                  except Exception as e:
+                      report.append(f"METHOD_IL_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
+              report.append("TYPE_IL_END")
+          report.append("MAGIC_TREASURE_PROTOCOL_IL_END")
           report.append("MAGIC_TREASURE_METADATA_DEEP_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
