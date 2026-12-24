@@ -4154,22 +4154,28 @@ class GameTcpProtocolServer(
                                         }
                                         val currentEntry = sameSkillRows.entries.singleOrNull()
                                         val currentLevel = currentEntry?.value ?: 0
-                                        val currentConfig = if (currentLevel > 0) {
-                                            MagicCatalog.getBySkillIdAndLevel(context, request.skillId, currentLevel)
-                                                ?: definitionsBySn[currentEntry!!.key]?.copy(level = currentLevel)
-                                        } else target
+                                        // OnUpMagic validates the currently displayed wrapper config (Level 0 maps to config level 1),
+                                        // then sends NextLevel = currentConf.requireLevel - AdditionLevel.
+                                        val currentConfigLevel = currentLevel.takeIf { it > 0 } ?: 1
+                                        val currentConfig = MagicCatalog.getBySkillIdAndLevel(
+                                            context, request.skillId, currentConfigLevel
+                                        )
+                                        val additionLevel = currentAddition[request.skillId] ?: 0
+                                        val expectedNextLevel = currentConfig?.requireLevel?.minus(additionLevel)
                                         val roleTransJobNum = ProfessionCatalog.transJobNum(context, role.profession)
                                         val condition = when {
                                             sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
-                                            currentConfig != null &&
-                                                !MagicLearningConditions.canAdvance(
-                                                    currentLevel,
-                                                    currentAddition[request.skillId] ?: 0,
-                                                    currentConfig.maxLevel
-                                                ) ->
+                                            currentConfig == null || expectedNextLevel == null || expectedNextLevel <= 0 ||
+                                                request.nextLevel != expectedNextLevel ->
+                                                MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
+                                            !MagicLearningConditions.canAdvance(
+                                                currentLevel,
+                                                additionLevel,
+                                                currentConfig.maxLevel
+                                            ) ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             else -> MagicLearningConditions.evaluate(
-                                                target = target,
+                                                target = currentConfig,
                                                 prerequisiteLevelOffset = 0,
                                                 roleLevel = role.level,
                                                 transJobNum = roleTransJobNum,
