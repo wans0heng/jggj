@@ -5980,13 +5980,14 @@ class GameTcpProtocolServer(
         // skills (including skillId=12 / wrapperSN=1201) displayed as level 0.
         // Keep ordinary martial arts (skillType 1/2) here and leave treasure skillType 5
         // on its independent magic-weapon protocol path.
-        val learnedSns = database.listMagicLevels(roleId).keys
+        val learnedLevels = database.listMagicLevels(roleId)
+        val learnedSns = learnedLevels.keys
             .filter { sn -> magicDef(sn)?.skillType in setOf(1, 2) }
             .sorted()
-        val equippedSns = magicEquipList(roleId).filter { it in learnedSns }
+        val equippedSns = magicEquipList(roleId).filter { it in learnedLevels && it in learnedSns }
         val selected = (equippedSns + learnedSns.filterNot { it in equippedSns }).distinct()
         val levels = selected.joinToString(",") { sn ->
-            "${magicDef(sn)?.skillId ?: 0}:${database.listMagicLevels(roleId)[sn] ?: 0}@$sn"
+            "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn"
         }
         ServerLog.add(
             context,
