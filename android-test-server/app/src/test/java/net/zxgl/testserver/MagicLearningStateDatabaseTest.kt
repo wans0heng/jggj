@@ -1,0 +1,76 @@
+package net.zxgl.testserver
+
+import android.content.Context
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class MagicLearningStateDatabaseTest {
+    private lateinit var context: Context
+    private lateinit var database: GameDatabase
+
+    @Before fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("zx_test_server.db")
+        database = GameDatabase(context)
+    }
+
+    @After fun tearDown() {
+        database.close()
+        context.deleteDatabase("zx_test_server.db")
+    }
+
+    private fun createRole(): Long {
+        val db = database.writableDatabase
+        db.execSQL(
+            "INSERT INTO accounts(client_uid, created_at, last_login_at) VALUES('magic-learning-state-test', 1, 1)"
+        )
+        val accountId = db.rawQuery(
+            "SELECT account_id FROM accounts WHERE client_uid = 'magic-learning-state-test' LIMIT 1",
+            null
+        ).use { assertTrue(it.moveToFirst()); it.getLong(0) }
+        db.execSQL(
+            """INSERT INTO roles(account_id, server_id, role_name, character_sn, profession, created_at, updated_at)
+               VALUES(?, 1, '技能学习状态测试', 1001, 1001, 1, 1)""",
+            arrayOf(accountId)
+        )
+        return db.rawQuery(
+            "SELECT role_id FROM roles WHERE account_id = ? LIMIT 1",
+            arrayOf(accountId.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getLong(0) }
+    }
+
+    @Test fun absentSkillIsNotLearnedAndCannotBeCreatedByUpgrade() {
+        val roleId = createRole()
+
+        assertFalse(database.hasMagicLevel(roleId, 101))
+        assertEquals(1, database.getMagicLevel(roleId, 101)) // compatibility display default only
+        assertFalse(database.tryUpgradeMagic(roleId, 101, 1, emptyMap()))
+        assertFalse(database.hasMagicLevel(roleId, 101))
+        assertTrue(database.listMagicLevels(roleId).isEmpty())
+    }
+
+    @Test fun explicitLearnedSkillCanBeUpgradedAndRemainsLearned() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 101, 1))
+        assertTrue(database.hasMagicLevel(roleId, 101))
+        assertTrue(database.tryUpgradeMagic(roleId, 101, 1, emptyMap()))
+        assertEquals(2, database.getMagicLevel(roleId, 101))
+        assertTrue(database.hasMagicLevel(roleId, 101))
+    }
+
+    @Test fun learnedSkillSnapshotPreservesAbsentKeys() {
+        val roleId = createRole()
+        assertTrue(database.replaceMagic(roleId, mapOf(101 to 1, 1201 to 2)))
+
+        assertEquals(mapOf(101 to 1, 1201 to 2), database.listMagicLevels(roleId))
+        assertFalse(database.hasMagicLevel(roleId, 999999))
+    }
+}
