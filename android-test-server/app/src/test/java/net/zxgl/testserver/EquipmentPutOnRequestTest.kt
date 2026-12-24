@@ -4,9 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EquipmentPutOnRequestTest {
-    @Test fun acceptsDedicatedMagicWeaponSlotIdButNotEquipType() {
+    @Test fun acceptsOriginalClientMagicTreasureEquipTypeAndCanonicalSlot() {
         assertTrue(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(null))
-        assertFalse(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(31))
+        assertTrue(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(31))
         assertTrue(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(311))
         assertFalse(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(11))
         assertFalse(EquipmentPutOnRequest.isMagicWeaponSlotCompatible(321))
