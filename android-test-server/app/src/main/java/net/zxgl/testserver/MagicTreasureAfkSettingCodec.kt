@@ -33,9 +33,10 @@ internal object MagicTreasureAfkSettingCodec {
         while (p < bytes.size) {
             val (tag, afterTag) = readVarint(bytes, p)
             p = afterTag
-            require(tag != 0L) { "Invalid protobuf tag 0" }
+            require(tag != 0L && tag <= 0xffff_ffffL) { "Invalid protobuf tag" }
             val field = (tag ushr 3).toInt()
             val wire = (tag and 7L).toInt()
+            require(field in 1..0x1fff_ffff) { "Invalid protobuf field number $field" }
             when (field) {
                 1 -> readInt32Repeated(bytes, wire, field, { value -> target += value }, { p = it }, p)
                 2 -> {
@@ -137,6 +138,10 @@ internal object MagicTreasureAfkSettingCodec {
         var p = start
         while (p < bytes.size && shift < 64) {
             val b = bytes[p++].toInt() and 0xff
+            // A 64-bit protobuf varint may use at most one payload bit in byte ten.
+            if (shift == 63 && (b and 0x7e) != 0) {
+                throw IllegalArgumentException("Protobuf varint exceeds 64 bits")
+            }
             result = result or ((b and 0x7f).toLong() shl shift)
             if (b and 0x80 == 0) return result to p
             shift += 7
