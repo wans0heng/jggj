@@ -196,8 +196,9 @@ jobs:
           from dncil.cil.body.reader import CilMethodBodyReaderBytes
           pe=dnfile.dnPE("work/ClientPatch.dll")
           mdrows=pe.net.mdtables.MethodDef.rows
+          method_tokens={id(row):0x06000000+i for i,row in enumerate(mdrows,1)}
           out=[]
-          wanted={0x0a0001e3,0x0a0001e6,0x0a0001ea,0x0a0001eb,0x0a0001ed,0x0a0001ee,0x0a0001f0,0x0a0001f1,0x0a0001f3,0x0a0001f4,0x0a0001f6,0x0a0001f7}
+          wanted={0x0a0001e3,0x0a0001e6,0x0a0001ea,0x0a0001eb,0x0a0001ed,0x0a0001ee,0x0a0001f0,0x0a0001f1,0x0a0001f3,0x0a0001f4,0x0a0001f6,0x0a0001f7,0x0a0001dd,0x0a0001d4,0x0a0001d5,0x0a0001d0,0x0a0001cf}
           names={}
           for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
               tok=0x0a000000+i
@@ -213,7 +214,7 @@ jobs:
                       il=bytes(body.code) if hasattr(body,"code") else raw
                       hits=[t for t in wanted if t.to_bytes(4,"little") in il]
                       if hits:
-                          out.append(f"TYPE {full} METHOD 0x{0x06000000+md.row_index:08x} {md.Name} RVA={rva:#x} HITS="+",".join(f"{h:#010x}:{names.get(h,'?')}" for h in hits))
+                          out.append(f"TYPE {full} METHOD {method_tokens[id(md)]:#010x} {md.Name} RVA={rva:#x} HITS="+",".join(f"{h:#010x}:{names.get(h,'?')}" for h in hits))
                           for ins in body.instructions: out.append("  "+str(ins))
                   except Exception as e: out.append(f"ERROR {full} {md.Name}: {e}")
           open("output/magicweapon-skill-callers.txt","w").write("\\n".join(out)+"\\n")
