@@ -78,7 +78,9 @@ internal object OriginalClientConfigCatalog {
               selectionArgs: Array<String>? = null): Cursor {
         require(table.matches(Regex("[A-Za-z0-9_]+"))) { "Invalid SQLite table name" }
         columns.forEach { require(it.matches(Regex("[A-Za-z0-9_]+"))) { "Invalid SQLite column name" } }
-        return database(context).query(table, columns, selection, selectionArgs, null, null, null)
+        // Quote every validated identifier: client config schemas contain reserved names such as `group`.
+        val quotedColumns = columns.map { "\"$it\"" }.toTypedArray()
+        return database(context).query(table, quotedColumns, selection, selectionArgs, null, null, null)
     }
 
     fun item(context: Context, itemSn: Int): Map<String, Any?>? =
