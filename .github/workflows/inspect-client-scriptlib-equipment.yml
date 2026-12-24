@@ -426,6 +426,39 @@ jobs:
                   except Exception as e:
                       report.append(f"METHOD_IL_ERROR {full}::{md.Name} {type(e).__name__}:{e}")
               report.append("TYPE_IL_END")
+          # Emit raw metadata signatures and resolved coded-index parents for every
+          # MemberRef touched by treasure settings serialization. Heap object reprs are opaque.
+          report.append("MAGIC_TREASURE_SIGNATURES_BEGIN")
+          def sighex(value):
+              try: return bytes(value.value).hex()
+              except Exception:
+                  try: return bytes(value).hex()
+                  except Exception: return str(value)
+          def parent_name(value):
+              try:
+                  table=value.table
+                  row=value.row
+                  table_name=getattr(table,"name",str(table))
+                  if hasattr(row,"TypeName"):
+                      return f"{table_name}:{row.TypeNamespace}.{row.TypeName}"
+                  if hasattr(row,"Name"): return f"{table_name}:{row.Name}"
+                  return f"{table_name}:{row}"
+              except Exception: return str(value)
+          for i,member in enumerate(pe.net.mdtables.MemberRef,start=1):
+              token=0x0A000000|i
+              if token in {0x0A0033FF,0x0A003400,0x0A003401,0x0A003420,0x0A003421,0x0A003422,0x0A003423,0x0A003424,0x0A004418}:
+                  report.append(f"MEMBER_RESOLVED 0x{token:08X} PARENT={parent_name(member.Class)} NAME={member.Name} SIGHEX={sighex(member.Signature)}")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if full in {"GOEGame.MagicTreasureMod","GOEGame.Message.CSBloodRefine","GOEGame.Message.CSMagicWeaponEnchant"}:
+                  report.append(f"TYPE_SIGNATURES {full}")
+                  for fi in td.FieldList:
+                      report.append(f"  FIELD_SIG {fi.row.Name} {sighex(fi.row.Signature)}")
+                  for mi in td.MethodList:
+                      md=mi.row
+                      if str(md.Name) in {"SaveMagicTreasureSettingData","get_MessageID","WriteTo","CalcSerializedSize"}:
+                          report.append(f"  METHOD_SIG {md.Name} {sighex(md.Signature)}")
+          report.append("MAGIC_TREASURE_SIGNATURES_END")
           report.append("MAGIC_TREASURE_PROTOCOL_IL_END")
           report.append("MAGIC_TREASURE_METADATA_DEEP_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
