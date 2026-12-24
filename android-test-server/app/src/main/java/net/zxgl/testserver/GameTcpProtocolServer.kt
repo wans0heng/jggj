@@ -1770,7 +1770,7 @@ class GameTcpProtocolServer(
                                 // that are absent from conf_Equipment.
                                 val clientEquipmentDef = EquipmentCatalog.get(context, bagItem.itemSn)
                                 val isMagicWeapon = clientEquipmentDef?.pos == 31 ||
-                                    (clientEquipmentDef == null && isClientMagicTreasure(bagItem.itemSn))
+                                    isClientMagicTreasure(bagItem.itemSn)
                                 val def = if (isMagicWeapon) null else clientEquipmentDef
                                 if (!isMagicWeapon && def == null) {
                                     ServerLog.add(context, "装备穿戴拒绝：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} reason=equipment_metadata_missing catalog=equipment.tsv")
