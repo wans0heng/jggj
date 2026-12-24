@@ -189,7 +189,7 @@ jobs:
             echo '=== ILProject assembly identity ==='
             file work/ILProject.dll || true
             ilspycmd -l c work/ILProject.dll > out/ilproject-types.txt
-            grep -Ei 'GameCheckBox|UI_MagicTreasureSetting|UI_ProAttackSetting|UI_PickSetting|UI_SkillSetting|UIBridge|LazyLoadToggle|UI_SkillSettingItem|UI_GoodsSettingItem|MagicTreasureMod|MagicTreasure[.]UI_MagicTreasure$|Message[.](DMagicInfo|CSGetMagicInfo|SCGetMagicInfo|CSMagicEquip|SCMagicEquip|CSSecretMagicEquip|SCSecretMagicEquip)|SecretMagicInfo|ZhuXianMagicInfo|InitAllMsgType|TcpClient' out/ilproject-types.txt > out/ilproject-target-types.txt || true
+            grep -Ei 'GameCheckBox|UI_MagicTreasureSetting|UI_ProAttackSetting|UI_PickSetting|UI_SkillSetting|UIBridge|LazyLoadToggle|UI_SkillSettingItem|UI_GoodsSettingItem|MagicTreasureMod|MagicTreasure[.]UI_MagicTreasure$|Message[.](DMagicInfo|DMagicSlot|CSGetMagicInfo|SCGetMagicInfo|CSMagicEquip|SCMagicEquip|CSSecretMagicEquip|SCSecretMagicEquip)|SecretMagicInfo|ZhuXianMagicInfo|SkillCultivateMod|TcpClient' out/ilproject-types.txt > out/ilproject-target-types.txt || true
             mkdir -p out/ilproject-decompiled
             while IFS= read -r type; do
               name="${type#* }"
