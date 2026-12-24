@@ -40,6 +40,51 @@ jobs:
                       b.write(q)
               print("extracted",x.filename,p.stat().st_size)
           PY
+      - name: Extract original script library and config bundles
+        run: |
+          set -e
+          python - <<'PY'
+          import zipfile,pathlib,hashlib
+          outer=zipfile.ZipFile("work/source.zip")
+          apkname=next(x.filename for x in outer.infolist() if x.filename.lower().endswith(".apk"))
+          apk=zipfile.ZipFile(outer.open(apkname))
+          wanted=["assets/script_lib.bundle","assets/config.bundle","assets/bundlemap.map.txt","assets/filelist.txt","assets/insidelist.txt"]
+          out=pathlib.Path("work/script-payload"); out.mkdir(parents=True,exist_ok=True)
+          for name in wanted:
+              try: data=apk.read(name)
+              except KeyError:
+                  print("MISSING",name); continue
+              p=out/pathlib.Path(name).name; p.write_bytes(data)
+              print("EXTRACTED",name,len(data),hashlib.md5(data).hexdigest(),hashlib.sha256(data).hexdigest())
+          PY
+          python - <<'PY'
+          import UnityPy,pathlib,collections,json,re,hashlib,struct
+          src=pathlib.Path("work/script-payload"); out=pathlib.Path("out/script-library"); out.mkdir(parents=True,exist_ok=True)
+          needles=[b"UI_MagicTreasureSetting",b"UI_ProAttackSetting",b"UI_PickSetting",b"UI_SkillSetting",b"GameCheckBox",b"AddChangeCallBack",b"LazyLoadToggle",b"ILProject",b"SRJ.ILCode",b"HybridCLR"]
+          report=[]
+          for name in ["script_lib.bundle","config.bundle"]:
+              p=src/name
+              if not p.exists(): continue
+              env=UnityPy.load(str(p)); counts=collections.Counter(); rows=[]
+              for obj in env.objects:
+                  typ=obj.type.name; counts[typ]+=1
+                  try:
+                      data=obj.read(); row={"type":typ,"path_id":obj.path_id,"name":str(getattr(data,"m_Name","") or "")}
+                      if typ=="TextAsset":
+                          rawobj=obj.get_raw_data(); row["raw_object_size"]=len(rawobj)
+                          nm=struct.unpack_from("<i",rawobj,0)[0]; off=(4+nm+3)&~3
+                          n=struct.unpack_from("<i",rawobj,off)[0]; payload=rawobj[off+4:off+4+n]
+                          safe=re.sub(r"[^A-Za-z0-9_.-]+","_",row["name"])[:100] or str(obj.path_id)
+                          dest=out/(name.replace(".bundle","")+"_"+safe+".bin"); dest.write_bytes(payload)
+                          row.update({"payload_size":len(payload),"payload_sha256":hashlib.sha256(payload).hexdigest(),"payload_magic":payload[:16].hex(),"export":str(dest),"hits":[x.decode() for x in needles if x.lower() in payload.lower()]})
+                      rows.append(row)
+                  except Exception as e: rows.append({"type":typ,"path_id":obj.path_id,"error":str(e)[:180]})
+              report.append({"bundle":name,"size":p.stat().st_size,"object_count":len(env.objects),"types":dict(counts),"objects":rows})
+              print(name,"objects",len(env.objects),"types",dict(counts))
+              for row in rows:
+                  if row.get("type")=="TextAsset": print("TEXT",row.get("name"),row.get("payload_size"),row.get("hits"),row.get("export"))
+          (out/"inventory.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
       - name: Inspect target controls, graphics and ancestor raycast blockers
         run: |
           python - <<'PY'
