@@ -56,11 +56,11 @@ class MagicLearningConditionsTest {
     fun prerequisiteUsesItsConfiguredSkillIdAndAdditionLevel() {
         val target = definition(20, 200, requireLevel = 4, requireSkill = 10)
         val prerequisiteConfig = definition(10, 100)
-        val learnedPrerequisite = definition(11, 100, level = 3)
+        val learnedPrerequisite = definition(11, 100, level = 5)
         assertEquals(
             MagicLearningConditions.Result.ALLOWED,
             MagicLearningConditions.evaluate(
-                target, 2, 30, 2, listOf(learnedPrerequisite),
+                target, 0, 30, 2, listOf(learnedPrerequisite),
                 mapOf(10 to prerequisiteConfig),
                 mapOf(100 to 1),
             )
@@ -68,7 +68,7 @@ class MagicLearningConditionsTest {
         assertEquals(
             MagicLearningConditions.Result.PREREQUISITE_MISSING,
             MagicLearningConditions.evaluate(
-                target, 1, 30, 2, listOf(learnedPrerequisite),
+                target, 0, 30, 2, listOf(learnedPrerequisite),
                 mapOf(10 to prerequisiteConfig),
                 mapOf(100 to 1),
             )
