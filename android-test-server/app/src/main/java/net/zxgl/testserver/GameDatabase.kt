@@ -2326,7 +2326,7 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     fun getMagicLevel(roleId: Long, magicSn: Int): Int = readableDatabase.rawQuery(
         "SELECT level FROM role_magic WHERE role_id = ? AND magic_sn = ? LIMIT 1",
         arrayOf(roleId.toString(), magicSn.toString())
-    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0).coerceAtLeast(1) else 1 }
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 1 }
 
     /** Client learned-wrapper AdditionLevels, keyed by the original skillId. */
     fun listMagicAdditionLevels(roleId: Long): Map<Int, Int> =
