@@ -144,6 +144,48 @@ jobs:
           open("output/clientpatch-managed-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:1600]))
           PY
+      - name: Resolve treasure skill forwarding method and protocol accessors
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE("work/ClientPatch.dll")
+          if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
+          out=[]
+          targets={0x060000ec}
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              rows=[]
+              for idx in td.MethodList:
+                  md=idx.row
+                  token=0x06000000+md.row_index
+                  name=str(md.Name)
+                  if token in targets or "SkillCultivate" in full or "Treasure" in full or name=="OnSCGetMagicInfo":
+                      rows.append((token,name,int(md.Rva)))
+              if rows:
+                  out.append("TYPE "+full)
+                  for token,name,rva in rows:
+                      out.append(f"METHOD {token:#010x} {name} RVA={rva:#x}")
+                      if rva:
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                              for ins in body.instructions: out.append("  "+str(ins))
+                          except Exception as e: out.append(f"  IL_ERROR {type(e).__name__}: {e}")
+          out.append("=== RELEVANT TYPE REFERENCES ===")
+          for i,row in enumerate(pe.net.mdtables.TypeRef.rows,1):
+              ns=str(getattr(row,"TypeNamespace","")); name=str(getattr(row,"TypeName",""))
+              if any(k in (ns+"."+name).lower() for k in ("magic","skill","treasure")):
+                  out.append(f"TYPEREF 0x{0x01000000+i:08x} {ns}.{name}")
+          out.append("=== RELEVANT MEMBER REFERENCES ===")
+          for i,row in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              name=str(row.Name)
+              if any(k in name.lower() for k in ("magic","skill","treasure","exskill")):
+                  out.append(f"MEMBERREF 0x{0x0a000000+i:08x} {name} SIG={bytes(row.Signature.value).hex() if hasattr(row.Signature,'value') else row.Signature}")
+          open("output/treasure-skill-resolution.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1800]))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
