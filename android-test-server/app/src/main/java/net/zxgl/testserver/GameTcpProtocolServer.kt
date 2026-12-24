@@ -8,6 +8,7 @@ import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.security.MessageDigest
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
@@ -1507,6 +1508,20 @@ class GameTcpProtocolServer(
                 temporary.delete()
                 throw IllegalStateException("Downloaded original client config is not a SQLite database")
             }
+            val digest = MessageDigest.getInstance("SHA-256")
+            temporary.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            if (sha256 != "beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092") {
+                temporary.delete()
+                throw IllegalStateException("Original client SQLite SHA-256 mismatch")
+            }
             if (!temporary.renameTo(sqliteFile)) {
                 temporary.delete()
                 throw IllegalStateException("Cannot cache original client SQLite config")
@@ -1514,6 +1529,17 @@ class GameTcpProtocolServer(
         }
         val db = SQLiteDatabase.openDatabase(sqliteFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
         try {
+            db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                check(cursor.moveToFirst() && cursor.getString(0) == "ok") {
+                    "Original client SQLite integrity check failed"
+                }
+            }
+            fun rowCount(table: String): Long = db.rawQuery("SELECT COUNT(*) FROM `$table`", null).use { cursor ->
+                check(cursor.moveToFirst())
+                cursor.getLong(0)
+            }
+            check(rowCount("conf_Equipment") == 7147L) { "Original conf_Equipment row count mismatch" }
+            check(rowCount("conf_MagicTreasure") == 18L) { "Original conf_MagicTreasure row count mismatch" }
             val result = LinkedHashMap<Int, List<Pair<Int, Int>>>()
             db.rawQuery(
                 "SELECT e.sn, e.exSkill, e.exSkillLevel FROM conf_Equipment e " +
