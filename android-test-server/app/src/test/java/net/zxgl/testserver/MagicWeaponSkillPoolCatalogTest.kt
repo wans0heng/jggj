@@ -29,5 +29,15 @@ class MagicWeaponSkillPoolCatalogTest {
             assertEquals(24, skills.map { it.skillId }.distinct().size)
         }
         assertTrue(MagicWeaponSkillPoolCatalog.skills(10501).isEmpty())
+        val expectedSizes = mapOf(10001 to 4, 10101 to 24, 10201 to 24, 10301 to 22, 10401 to 24)
+        expectedSizes.forEach { (poolSn, expectedSize) ->
+            val entries = MagicWeaponSkillPoolCatalog.skills(poolSn)
+            assertEquals("source row count mismatch for pool $poolSn", expectedSize, entries.size)
+            assertTrue("invalid skill row in pool $poolSn", entries.all {
+                it.skillId > 0 && it.masteryLevel > 0
+            })
+            assertEquals("duplicate skill in pool $poolSn", entries.size,
+                entries.map { it.skillId }.distinct().size)
+        }
     }
 }
