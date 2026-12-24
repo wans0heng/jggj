@@ -5927,10 +5927,21 @@ class GameTcpProtocolServer(
         return try { JSONObject(raw).optJSONObject("Slots") ?: JSONObject() } catch (_: Exception) { JSONObject() }
     }
 
-    private fun magicEquipList(roleId: Long, group: Int = 0): List<Int> {
+    private fun magicEquipList(
+        roleId: Long,
+        group: Int = 0,
+        fallbackToOtherGroups: Boolean = true
+    ): List<Int> {
         val slots = loadMagicEquipGroups(roleId)
         val primary = slots.optJSONArray(group.toString())
-        if (primary != null && primary.length() > 0) return (0 until primary.length()).map { primary.optInt(it) }
+        // An explicitly stored empty group is meaningful: it represents a user reset.
+        // Never resurrect another group's skills when constructing that group's ACK.
+        if (primary != null) {
+            if (primary.length() > 0) return (0 until primary.length()).map { primary.optInt(it) }
+            if (!fallbackToOtherGroups) return emptyList()
+        } else if (!fallbackToOtherGroups) {
+            return emptyList()
+        }
         val keys = slots.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
         for (key in keys) {
             val list = slots.optJSONArray(key) ?: continue
@@ -5982,7 +5993,7 @@ class GameTcpProtocolServer(
     }
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
-        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group), 2) else ByteArray(0)
+        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group, fallbackToOtherGroups = false), 2) else ByteArray(0)
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
         return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
