@@ -6,6 +6,10 @@ package net.zxgl.testserver
  * their persisted current level copied into MagicDefinition.level.
  */
 internal object MagicLearningConditions {
+    /** HeroMod.IsLevelUpLimit: (DMagic.Level - DMagic.AddLevel) < current wrapper maxLevel. */
+    fun canAdvance(currentLevel: Int, additionLevel: Int, maxLevel: Int): Boolean =
+        currentLevel - additionLevel < maxLevel
+
     enum class Result {
         ALLOWED,
         TARGET_LEVEL_UNAVAILABLE,
