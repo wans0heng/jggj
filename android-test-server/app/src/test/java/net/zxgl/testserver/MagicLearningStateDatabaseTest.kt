@@ -125,6 +125,39 @@ class MagicLearningStateDatabaseTest {
         assertEquals(mapOf(12 to 1), database.listMagicAdditionLevels(roleId))
     }
 
+    @Test fun learnedSkillAndAdditionSnapshotsCommitAtomically() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 1201, 1))
+        val beforeMagic = database.listMagicLevels(roleId)
+        val beforeAddition = database.listMagicAdditionLevels(roleId)
+
+        assertTrue(database.tryReplaceMagicLearningState(
+            roleId,
+            expectedMagicLevels = beforeMagic,
+            nextMagicLevels = mapOf(1201 to 2, 1301 to 1),
+            expectedAdditionLevels = beforeAddition,
+            nextAdditionLevels = mapOf(12 to 1)
+        ))
+        assertEquals(mapOf(1201 to 2, 1301 to 1), database.listMagicLevels(roleId))
+        assertEquals(mapOf(12 to 1), database.listMagicAdditionLevels(roleId))
+    }
+
+    @Test fun staleLearningSnapshotCannotPartiallyChangeEitherMap() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 1201, 1))
+        assertTrue(database.replaceMagicAdditionLevels(roleId, mapOf(12 to 1)))
+
+        assertFalse(database.tryReplaceMagicLearningState(
+            roleId,
+            expectedMagicLevels = mapOf(1201 to 99),
+            nextMagicLevels = mapOf(1301 to 1),
+            expectedAdditionLevels = mapOf(12 to 1),
+            nextAdditionLevels = mapOf(12 to 2)
+        ))
+        assertEquals(mapOf(1201 to 1), database.listMagicLevels(roleId))
+        assertEquals(mapOf(12 to 1), database.listMagicAdditionLevels(roleId))
+    }
+
     @Test fun learnedSkillSnapshotPreservesAbsentKeys() {
         val roleId = createRole()
         assertTrue(database.replaceMagic(roleId, mapOf(101 to 1, 1201 to 2)))
