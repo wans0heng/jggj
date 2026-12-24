@@ -164,7 +164,7 @@ jobs:
             find work/Il2CppDumper -maxdepth 2 -type f -printf '%p\\n'
             dumper=$(find work/Il2CppDumper -maxdepth 2 -name 'Il2CppDumper.dll' -print -quit)
             test -n "$dumper"
-            dotnet "$dumper" work/libil2cpp.so work/global-metadata.dat out/il2cpp-dump
+            printf "\\n" | script -q -e -c "dotnet \\$dumper work/libil2cpp.so work/global-metadata.dat out/il2cpp-dump" /dev/null
             find out/il2cpp-dump -maxdepth 2 -type f -printf '%p %s bytes\\n'
             exit 0
           fi
