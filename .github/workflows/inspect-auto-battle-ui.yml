@@ -44,7 +44,7 @@ jobs:
         run: |
           python - <<'PY'
           import UnityPy,pathlib,json
-          targets=("UI-MagicTreasureSetting","Btn_guaiji1","Btn_guaiji2","Btn_pk","GameObject_zhudonggongji","GameObject_renwushiqu","GameObject_Skill","Tog_NormalAttack","Tog_NormalMonster","Tog_SpecialMonster","Tog_Boss","Tog_TaskMonster","Tog_All","Tog_Select","Tog_NotAll","Tog_NotSelect")
+          targets=("UI-MagicTreasureSetting","Btn_guaiji1","Btn_guaiji2","Btn_pk","GameObject_zhudonggongji","GameObject_renwushiqu","GameObject_Skill","Tog_NormalAttack","Tog_NormalMonster","Tog_SpecialMonster","Tog_Boss","Tog_TaskMonster","Tog_All","Tog_Select","Tog_NotAll","Tog_NotSelect","Tog_Skill","BtnSure","BtnCancle","GameObject_wupinsheding")
           output=[]
           for p in pathlib.Path("work").glob("ui_m_*.bundle"):
               env=UnityPy.load(str(p)); objs={o.path_id:o for o in env.objects}; gos={}
@@ -75,7 +75,7 @@ jobs:
                       elif o.type.name=="MonoBehaviour":
                           sid=getattr(getattr(d,"m_Script",None),"path_id",None); row["class"]=scripts.get(sid)
                           tree=o.read_typetree()
-                          for k in ("m_Enabled","m_Interactable","m_IsOn","m_BlocksRaycasts","m_Interactable","blocksRaycasts","interactable","m_RaycastTarget","raycastTarget","m_Alpha","m_IgnoreParentGroups","m_TargetGraphic","m_Group","UIGOList","ClassName","WidgetEditors"):
+                          for k in ("m_Enabled","m_Interactable","m_IsOn","m_BlocksRaycasts","m_Interactable","blocksRaycasts","interactable","m_RaycastTarget","raycastTarget","m_Alpha","m_IgnoreParentGroups","m_TargetGraphic","m_Group","m_OnValueChanged","m_OnClick","m_Transition","m_Colors","m_Navigation","UIGOList","ClassName","WidgetEditors"):
                               if k in tree: row[k]=tree[k]
                       elif o.type.name in ("Image","RawImage","CanvasGroup","Canvas","GraphicRaycaster","CanvasRenderer"):
                           tree=o.read_typetree()
