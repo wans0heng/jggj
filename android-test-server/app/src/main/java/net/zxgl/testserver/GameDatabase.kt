@@ -40,7 +40,8 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
 
     /** Client-authoritative item identity; defaults remain separately validated by MagicWeaponEnergyCatalog. */
     private fun isClientMagicTreasure(itemSn: Int): Boolean =
-        EquipmentCatalog.get(appContext, itemSn)?.pos == 31
+        EquipmentCatalog.get(appContext, itemSn)?.pos == 31 ||
+            MagicWeaponEnergyCatalog.isMagicWeapon(itemSn)
 
     companion object {
         private const val DATABASE_NAME = "zx_test_server.db"
