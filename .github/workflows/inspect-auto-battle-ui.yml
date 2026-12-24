@@ -189,7 +189,7 @@ jobs:
             echo '=== ILProject assembly identity ==='
             file work/ILProject.dll || true
             ilspycmd -l c work/ILProject.dll > out/ilproject-types.txt
-            grep -Ei 'GameCheckBox|UI_MagicTreasureSetting|UI_ProAttackSetting|UI_PickSetting|UI_SkillSetting|UIBridge|LazyLoadToggle|UI_SkillSettingItem|UI_GoodsSettingItem' out/ilproject-types.txt > out/ilproject-target-types.txt || true
+            grep -Ei 'GameCheckBox|UI_MagicTreasureSetting|UI_ProAttackSetting|UI_PickSetting|UI_SkillSetting|UIBridge|LazyLoadToggle|UI_SkillSettingItem|UI_GoodsSettingItem|GOEGame\\.MagicTreasureMod|GOEGame\\.MagicTreasure\\.UI_MagicTreasure$|GOEGame\\.Message\\.(DMagicInfo|CSGetMagicInfo|SCGetMagicInfo)|GOEGame\\.(SecretMagicInfo|ZhuXianMagicInfo)' out/ilproject-types.txt > out/ilproject-target-types.txt || true
             mkdir -p out/ilproject-decompiled
             while IFS= read -r type; do
               name="${type#* }"
@@ -197,7 +197,7 @@ jobs:
               safe=$(printf "%s" "$name" | tr '.+' '__')
               ilspycmd -t "$name" work/ILProject.dll > "out/ilproject-decompiled/$safe.cs" || true
             done < out/ilproject-target-types.txt
-            grep -R -n -E 'AddChangeCallBack|LazyLoadToggle|OnClick|OnChange|AddClickCallBack|class GameCheckBox|class UI_MagicTreasureSetting|class UI_ProAttackSetting|class UI_PickSetting|class UI_SkillSetting' out/ilproject-decompiled > out/ilproject-bindings.txt || true
+            grep -R -n -E 'AddChangeCallBack|LazyLoadToggle|OnClick|OnChange|AddClickCallBack|class GameCheckBox|class UI_MagicTreasureSetting|class UI_ProAttackSetting|class UI_PickSetting|class UI_SkillSetting|class MagicTreasureMod|class DMagicInfo|class CSGetMagicInfo|class SCGetMagicInfo|class UI_MagicTreasure' out/ilproject-decompiled > out/ilproject-bindings.txt || true
             echo '=== ILProject target types ==='
             cat out/ilproject-target-types.txt
             echo '=== ILProject binding matches ==='
