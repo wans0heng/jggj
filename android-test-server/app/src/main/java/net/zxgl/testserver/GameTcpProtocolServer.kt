@@ -384,6 +384,8 @@ class GameTcpProtocolServer(
         check(MagicParameterCatalog.intValue(context, "Skill_slots_number") == 10)
         check(MagicMartialCatalog.groups(context).size == 5)
         check(MagicMartialCatalog.unlocks(context).size == 264)
+        check(MagicMartialCatalog.directlyMappedWrappers(context).size == 48)
+        check(MagicMartialCatalog.directlyMappedCombatSkills(context).size == 48)
         QuestCatalog.load(context)
         ShopGoodsCatalog.load(context)
         ExchangeMoneyCatalog.load(context)
