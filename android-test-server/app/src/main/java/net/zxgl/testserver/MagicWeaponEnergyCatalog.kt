@@ -86,7 +86,7 @@ internal object MagicWeaponEnergyCatalog {
         } }
     }
 
-    private fun decodeConfigIntArray(value: Any?, field: String, itemSn: Int): List<Int> {
+    internal fun decodeConfigIntArray(value: Any?, field: String, itemSn: Int): List<Int> {
         val raw = value as? ByteArray ?: error("Original conf_Equipment.$field is not a BLOB for SN $itemSn")
         require(raw.size >= 4) { "Original conf_Equipment.$field is truncated for SN $itemSn" }
         val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
@@ -110,6 +110,9 @@ internal object MagicWeaponEnergyCatalog {
                         ?: error("Missing original conf_Equipment row for magic treasure SN $itemSn")
                     val skills = decodeConfigIntArray(source["exSkill"], "exSkill", itemSn)
                     val levels = decodeConfigIntArray(source["exSkillLevel"], "exSkillLevel", itemSn)
+                    require(levels.size == skills.size) {
+                        "Original conf_Equipment exSkill/exSkillLevel length mismatch for SN $itemSn"
+                    }
                     val skillList = skills.mapIndexed { index, skillId ->
                         require(skillId > 0) { "Invalid original exSkill[$index] for SN $itemSn" }
                         val level = levels.getOrNull(index) ?: 1
