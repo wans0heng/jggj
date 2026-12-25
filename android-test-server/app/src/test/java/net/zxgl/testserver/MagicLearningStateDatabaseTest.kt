@@ -269,6 +269,57 @@ class MagicLearningStateDatabaseTest {
         assertTrue(database.hasMagicLevel(roleId, 1301))
     }
 
+    @Test fun upgradingWrapperAtomicallyRewritesEverySavedEquipGroup() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 1201, 1))
+        assertTrue(database.setMagicLevel(roleId, 1301, 1))
+        assertTrue(database.saveRoleData(
+            roleId,
+            "magic_equip",
+            """{"Slots":{"1":[1201,1301],"2":[1301,1201],"3":[]}}"""
+        ))
+
+        val beforeMagic = database.listMagicLevels(roleId)
+        val beforeAddition = database.listMagicAdditionLevels(roleId)
+        assertTrue(database.tryReplaceMagicLearningState(
+            roleId,
+            expectedMagicLevels = beforeMagic,
+            nextMagicLevels = mapOf(1202 to 2, 1301 to 1),
+            expectedAdditionLevels = beforeAddition,
+            nextAdditionLevels = beforeAddition,
+            replacedWrapperSn = 1201,
+            replacementWrapperSn = 1202
+        ))
+
+        assertEquals(mapOf(1202 to 2, 1301 to 1), database.listMagicLevels(roleId))
+        val root = org.json.JSONObject(requireNotNull(database.loadRoleData(roleId, "magic_equip")))
+        val slots = root.getJSONObject("Slots")
+        assertEquals(1202, slots.getJSONArray("1").getInt(0))
+        assertEquals(1301, slots.getJSONArray("1").getInt(1))
+        assertEquals(1301, slots.getJSONArray("2").getInt(0))
+        assertEquals(1202, slots.getJSONArray("2").getInt(1))
+        assertEquals(0, slots.getJSONArray("3").length())
+    }
+
+    @Test fun failedLearningCompareAndSwapDoesNotRewriteEquipReferences() {
+        val roleId = createRole()
+        assertTrue(database.setMagicLevel(roleId, 1201, 1))
+        val original = """{"Slots":{"1":[1201]}}"""
+        assertTrue(database.saveRoleData(roleId, "magic_equip", original))
+
+        assertFalse(database.tryReplaceMagicLearningState(
+            roleId,
+            expectedMagicLevels = mapOf(1201 to 99),
+            nextMagicLevels = mapOf(1202 to 2),
+            expectedAdditionLevels = emptyMap(),
+            nextAdditionLevels = emptyMap(),
+            replacedWrapperSn = 1201,
+            replacementWrapperSn = 1202
+        ))
+        assertEquals(original, database.loadRoleData(roleId, "magic_equip"))
+        assertEquals(mapOf(1201 to 1), database.listMagicLevels(roleId))
+    }
+
     @Test fun staleLearningSnapshotCannotPartiallyChangeEitherMap() {
         val roleId = createRole()
         assertTrue(database.setMagicLevel(roleId, 1201, 1))

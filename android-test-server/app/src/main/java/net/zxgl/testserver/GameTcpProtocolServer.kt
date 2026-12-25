@@ -4204,7 +4204,9 @@ class GameTcpProtocolServer(
                                         val condition = when {
                                             sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             currentConfig == null || expectedNextLevel <= 0 ||
-                                                request.nextLevel != expectedNextLevel ->
+                                                request.nextLevel != expectedNextLevel ||
+                                                target.skillType !in setOf(1, 2, 3) ||
+                                                currentConfig.skillType !in setOf(1, 2, 3) ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             !MagicLearningConditions.canAdvance(
                                                 currentLevel,
@@ -4251,7 +4253,9 @@ class GameTcpProtocolServer(
                                                 currentMagic,
                                                 nextMagic,
                                                 currentAddition,
-                                                currentAddition
+                                                currentAddition,
+                                                replacedWrapperSn = currentEntry?.key,
+                                                replacementWrapperSn = currentEntry?.key?.let { target.sn }
                                             )
                                             if (!committed) {
                                                 "学习状态并发冲突或数据库提交失败"
@@ -4357,23 +4361,39 @@ class GameTcpProtocolServer(
                             val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
                             val learnedWrapperSns = learnedLevels.keys
                             val learnedWrapperBySkillId = learnedWrapperSns.mapNotNull { sn ->
-                                MagicCatalog.get(context, sn)?.let { it.skillId to sn }
-                            }.toMap()
+                                MagicCatalog.get(context, sn)?.let { Triple(it.skillId, it.level, sn) }
+                            }.let(::learnedWrapperIndex)
                             val resolvedWrapperSns = resolveMagicEquipRequestSns(
                                 requested, learnedWrapperSns, learnedWrapperBySkillId
                             )
-                            val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
+                            val rawGroup = Proto.readVarintField(payload, 2)?.toInt()
+                            val group = rawGroup ?: 0
                             // The client sends skillId values (e.g. 12, 15), but role_magic
                             // and saved slot groups are keyed by wrapper SN (e.g. 1206, 1502).
+                            // Preserve raw field presence: group 0 versus persisted group 1
+                            // must be resolved from a real request rather than guessed.
+                            val learnedMapAudit = learnedWrapperBySkillId.toSortedMap().entries
+                                .joinToString(",") { (skillId, sn) -> "${skillId}->${sn}" }
                             val result = if (resolvedWrapperSns == null) 1 else {
                                 handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
                             }
+                            ServerLog.add(
+                                context,
+                                "技能装配请求审计：roleId=${roleId} roleLevel=${currentLevel} " +
+                                    "rawGroup=${rawGroup} effectiveGroup=${group} rawSlots=${rawRequested} " +
+                                    "normalizedSkills=${requested} learnedWrappers=${learnedWrapperSns.sorted()} " +
+                                    "skillToWrapper=[${learnedMapAudit}] resolvedWrappers=${resolvedWrapperSns}"
+                            )
                             send(output, 32908, scMagicEquipAck(roleId, group, result))
                             if (result == 0) {
+                                val savedWrapperSns = resolvedWrapperSns.orEmpty()
                                 send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 ServerLog.add(
                                     context,
-                                    "技能装配保存：roleId=$roleId group=$group clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                    "技能装配保存：roleId=$roleId group=$group clientSkills=$requested " +
+                                        "wrapperSNs=$savedWrapperSns totalSlots=$magicSlotLimit " +
+                                        "usedSlots=${savedWrapperSns.size} " +
+                                        "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, savedWrapperSns.size)}"
                                 )
                             } else {
                                 ServerLog.add(
@@ -5643,6 +5663,13 @@ class GameTcpProtocolServer(
                 "skillCount=${defaults.exSkillList.size} " +
                 "skills=${defaults.exSkillList.joinToString(",") { (skillId, level) -> "$skillId:$level" }}"
         )
+        val skillConfigAudit = OriginalClientConfigCatalog.auditSkillConfigReferences(
+            context, defaults.exSkillList.map { it.first }.toSet()
+        )
+        ServerLog.add(
+            context,
+            "法宝技能原始配置关联审计：roleId=$roleId itemSn=$itemSn $skillConfigAudit"
+        )
         MagicWeaponAttributeCatalog.validateBaseAttributes(context, itemSn, defaults)
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
         val bloodRefine = database.magicWeaponBloodRefine(roleId, itemId)
@@ -6138,7 +6165,8 @@ class GameTcpProtocolServer(
         ServerLog.add(
             context,
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
-                "equippedCount=${equippedSns.size} wrappers=[$levels]"
+                "equippedCount=${selected.size} totalSlots=$magicSlotLimit " +
+                "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, selected.size)} wrappers=[$levels]"
         )
         val slotLocations = selected.withIndex().associate { (index, sn) -> sn to index }
         val slotList = magicSlotsBytes(

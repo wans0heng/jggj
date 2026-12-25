@@ -34,6 +34,12 @@ internal fun selectMagicEquipSnapshot(
 internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> =
     requested.filter { it != -1 }
 
+/** Select the highest learned wrapper level for each client-facing skill ID. */
+internal fun learnedWrapperIndex(entries: List<Triple<Int, Int, Int>>): Map<Int, Int> =
+    entries.sortedWith(compareByDescending<Triple<Int, Int, Int>> { it.second }.thenBy { it.third })
+        .distinctBy { it.first }
+        .associate { (skillId, _, wrapperSn) -> skillId to wrapperSn }
+
 /**
  * Client combat-bar entries are skill IDs, while role_magic and persisted slot
  * snapshots are keyed by conf_MagicWrapper SN. Resolve only against skills the
@@ -53,3 +59,8 @@ internal fun resolveMagicEquipRequestSns(
 
 /** Skill types included by the client-facing ordinary martial-skill slot protocol. */
 internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
+
+
+/** Remaining ordinary skill slots are derived from occupied, non-empty entries. */
+internal fun remainingMagicSlotCount(totalSlots: Int, usedSlots: Int): Int =
+    (totalSlots.coerceAtLeast(0) - usedSlots.coerceAtLeast(0)).coerceAtLeast(0)

@@ -55,6 +55,14 @@ class MagicEquipSnapshotTest {
 
 class MagicEquipRequestNormalizationTest {
     @Test
+    fun duplicateSkillIdsSelectTheHighestLearnedWrapperLevelDeterministically() {
+        assertEquals(
+            mapOf(12 to 1206, 15 to 1503),
+            learnedWrapperIndex(listOf(Triple(12, 5, 1205), Triple(12, 6, 1206), Triple(15, 3, 1503), Triple(15, 2, 1502)))
+        )
+    }
+
+    @Test
     fun clientSkillIdsResolveToLearnedWrapperSns() {
         assertEquals(
             listOf(1206, 1502),
@@ -102,5 +110,23 @@ class MagicEquipSkillTypeTest {
         assertEquals(true, isMagicEquipSkillTypeAllowed(2))
         assertEquals(false, isMagicEquipSkillTypeAllowed(5))
         assertEquals(false, isMagicEquipSkillTypeAllowed(6))
+    }
+}
+
+
+class MagicSlotCountTest {
+    @Test
+    fun eachOccupiedSlotConsumesExactlyOneFromTheTotal() {
+        assertEquals(10, remainingMagicSlotCount(10, 0))
+        assertEquals(9, remainingMagicSlotCount(10, 1))
+        assertEquals(8, remainingMagicSlotCount(10, 2))
+        assertEquals(5, remainingMagicSlotCount(10, 5))
+        assertEquals(0, remainingMagicSlotCount(10, 10))
+    }
+
+    @Test
+    fun remainingSlotsNeverBecomeNegative() {
+        assertEquals(0, remainingMagicSlotCount(10, 11))
+        assertEquals(0, remainingMagicSlotCount(0, 1))
     }
 }
