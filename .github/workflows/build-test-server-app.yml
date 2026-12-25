@@ -76,6 +76,9 @@ jobs:
           PY
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
+      - name: Run Android unit tests
+        working-directory: android-test-server
+        run: gradle testDebugUnitTest
       - name: Build APK with permanent signature
         working-directory: android-test-server
         env:
