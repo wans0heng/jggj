@@ -490,6 +490,29 @@ jobs:
                       except Exception: pass
                   report.append(f" HELPER token=0x{token:08X} owner={owner} name={md.Name} sig={sighex(md.Signature)}")
           report.append("MAGIC_TREASURE_HELPER_METHODS_END")
+          # Find the actual message-dispatch/registration paths for SCMagicQuery and
+          # SCGetMagicInfo instead of assuming they share the same packet ID.
+          report.append("MAGIC_QUERY_MESSAGE_REFERENCES_BEGIN")
+          target_message_tokens={"SCMagicQuery":"0x02001FAF","SCGetMagicInfo":"0x02001FBD"}
+          for i,md in enumerate(pe.net.mdtables.MethodDef,start=1):
+              if not int(md.Rva):
+                  continue
+              try:
+                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                  rendered=[str(ins) for ins in body.instructions]
+                  joined=" ".join(rendered)
+                  matched=[name for name,token in target_message_tokens.items() if token in joined]
+                  if matched:
+                      owner="?"
+                      for td in pe.net.mdtables.TypeDef:
+                          if any(x.row is md for x in td.MethodList):
+                              owner=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                              break
+                      report.append(f"MESSAGE_TYPE_REFERENCE method=0x{0x06000000|i:08X} owner={owner} name={md.Name} types={','.join(matched)}")
+                      report.extend("  "+line for line in rendered)
+              except Exception:
+                  pass
+          report.append("MAGIC_QUERY_MESSAGE_REFERENCES_END")
           report.append("MAGIC_TREASURE_SIGNATURES_END")
           report.append("MAGIC_TREASURE_PROTOCOL_IL_END")
           # Inventory generated auto-battle/settings DTOs, including nested list element types.
