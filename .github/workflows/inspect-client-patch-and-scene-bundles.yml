@@ -95,6 +95,8 @@ jobs:
                               elif "patch" in str(name).lower():
                                   report.append(f"PATCH_NAMED_OBJECT container={info.filename} type={obj.type.name} name={name!r} path_id={obj.path_id}")
                                   found+=1
+                              if any(k in info.filename.lower() for k in ("scene_01_hyc_final", "navmesh_navmesh_scene_01_hyc", "lightmap_scene_01_hyc")):
+                                  report.append(f"SCENE_OBJECT container={info.filename} type={obj.type.name} name={name!r} path_id={obj.path_id}")
                           except Exception as e:
                               report.append(f"OBJECT_ERROR container={info.filename} path_id={obj.path_id} error={type(e).__name__}:{e}")
                       report.append(f"SCANNED container={info.filename} objects={len(env.objects)} matches={found}")
