@@ -40,7 +40,7 @@ jobs:
               if obj.type.name=="TextAsset":
                   a=obj.read(); name=getattr(a,"m_Name","")
                   data=getattr(a,"m_Script",b"")
-                  if isinstance(data,str): data=data.encode("utf-8","backslashreplace")
+                  if isinstance(data,str): data=data.encode("utf-8","surrogateescape" if name=="ILProject" else "backslashreplace")
                   all_assets.append((repr(name),len(data),hashlib.sha256(data).hexdigest()))
                   if "martial" in name.lower() or "conf_" in name.lower():
                       safe=hashlib.sha256(name.encode("utf-8","backslashreplace")).hexdigest()[:16]
