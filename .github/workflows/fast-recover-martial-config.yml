@@ -32,7 +32,7 @@ jobs:
           with zipfile.ZipFile("/tmp/client.apk") as z:
               raw=z.read("assets/script_lib.bundle")
               candidates=[(i.filename,i.file_size) for i in z.infolist() if i.filename.lower().endswith((".bundle",".ab",".assetbundle"))]
-              open("output/apk_assetbundles.txt","w").write("\\n".join(f"{n}\\t{s}" for n,s in candidates))
+              open("output/apk_assetbundles.txt","wb").write("\\n".join(f"{n}\\t{s}" for n,s in candidates).encode("utf-8","backslashreplace"))
           env=UnityPy.load(raw)
           found=[]
           for obj in env.objects:
@@ -42,7 +42,7 @@ jobs:
                       data=getattr(a,"m_Script",b"")
                       if isinstance(data,str): data=data.encode("utf-8","surrogateescape")
                       path="output/"+name.replace("/","_")
-                      open(path,"wb").write(data)
+                      open(path.encode("utf-8","backslashreplace").decode("utf-8"),"wb").write(data)
                       found.append((name,len(data),hashlib.sha256(data).hexdigest(),path))
               if obj.type.name=="TextAsset" and getattr(obj.read(),"m_Name","")=="ILProject":
                   data=getattr(obj.read(),"m_Script",b"")
@@ -85,8 +85,8 @@ jobs:
                   body=CilMethodBody(CilMethodBodyReaderBytes(p.get_data(int(m.Rva))))
                   out.extend("  "+str(x) for x in body.instructions)
               except Exception as e: out.append("IL_ERROR "+repr(e))
-          open("output/targeted-il.txt","w").write("\\n".join(out)+"\\n")
-          print("\\n".join(out))
+          open("output/targeted-il.txt","wb").write(("\\n".join(out)+"\\n").encode("utf-8","backslashreplace"))
+          print("\\n".join(out).encode("utf-8","backslashreplace").decode("utf-8"))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
