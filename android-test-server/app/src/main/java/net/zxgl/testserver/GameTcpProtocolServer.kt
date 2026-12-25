@@ -393,6 +393,8 @@ class GameTcpProtocolServer(
         check(MagicMartialCatalog.unlocks(context).size == 264)
         check(MagicMartialCatalog.directlyMappedWrappers(context).size == 48)
         check(MagicMartialCatalog.directlyMappedCombatSkills(context).size == 48)
+        check(MartialCultivateCatalog.rows(context).size == 95)
+        check(MartialCultivateCatalog.transJob(context, 1001)?.basicJob == 1)
         QuestCatalog.load(context)
         ShopGoodsCatalog.load(context)
         ExchangeMoneyCatalog.load(context)
