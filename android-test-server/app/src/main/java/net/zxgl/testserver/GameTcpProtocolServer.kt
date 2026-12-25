@@ -313,6 +313,7 @@ class GameTcpProtocolServer(
         private const val SC_SOLO_BOSS_SWEEP_UP = 32304
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
+        private const val SC_MAGIC_QUERY = 61018
         private const val SC_QUERY_QUEST_LIST = 32802
         private const val SC_AURA_BEGAN = 61101
         private const val SC_AURA_ENDED = 61102
@@ -1712,6 +1713,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 // SyncFullState sends the unlocked skill snapshot after bag/currency state.
                                 send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                send(output, SC_MAGIC_QUERY, scMagicQuery(roleId))
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
@@ -1975,6 +1977,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, touched))
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, touched))
+                                send(output, SC_MAGIC_QUERY, scMagicQuery(roleId))
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(currentLevel, roleId)
@@ -2029,6 +2032,7 @@ class GameTcpProtocolServer(
                                     send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, slots))
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
+                                    send(output, SC_MAGIC_QUERY, scMagicQuery(roleId))
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
                                         maxMp = roleMaxMp(currentLevel, roleId)
@@ -6116,6 +6120,51 @@ class GameTcpProtocolServer(
      * SCGetMagicInfo(32902): field 1 is repeated DMagicSlot and field 2
      * is repeated DIntKeyIntValue (skillId -> addition level), per original client.
      */
+    /**
+     * SCMagicQuery(61018): field 1 is repeated DMagicSlot; fields 2/3 are cooldowns/overlays.
+     * The two fixed treasure slots use Loc 0 and 1. Empty slots carry Loc without Magic.
+     * Ordinary learned skills remain exclusively in the separate 32902 response.
+     */
+    private fun scMagicQuery(roleId: Long): ByteArray {
+        val equipped = database.listEquipment(roleId).firstOrNull {
+            it.slotId == 311 && isClientMagicTreasure(it.itemSn)
+        }
+        val skills = equipped?.let {
+            MagicWeaponEnergyCatalog.weaponDefaults(context, it.itemSn).exSkillList
+        }.orEmpty()
+        val slotPayloads = (0..1).map { loc ->
+            val skill = skills.getOrNull(loc)
+            Proto.message {
+                int32(1, loc)
+                if (skill != null) {
+                    val skillId = skill.first
+                    val level = skill.second
+                    val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
+                        ?: error("Original conf_MagicWrapper missing for treasure skillId=$skillId level=$level itemSn=${equipped?.itemSn}")
+                    require(wrapper.skillType == 5) {
+                        "Treasure skill resolved to non-treasure wrapper: skillId=$skillId level=$level type=${wrapper.skillType}"
+                    }
+                    bytes(2, Proto.message {
+                        int32(1, skillId)
+                        int32(2, level)
+                        bool(3, true)
+                        int32(4, wrapper.sn)
+                        bool(5, false)
+                    })
+                }
+            }
+        }
+        val payload = Proto.message { slotPayloads.forEach { bytes(1, it) } }
+        val decoded = ProtoWireRuntime.decode(payload)
+        val actualSlots = ProtoWireRuntime.repeatedBytes(decoded, 1)
+        check(actualSlots.size == 2) { "SCMagicQuery must always contain exactly two fixed treasure slots" }
+        val slotAudit = skills.take(2).mapIndexed { index, pair -> "$index:${pair.first}:${pair.second}" }.joinToString(",")
+        ServerLog.add(context,
+            "法宝专属技能同步：roleId=$roleId equippedItem=${equipped?.itemId ?: 0L} " +
+                "itemSn=${equipped?.itemSn ?: 0} skills=[$slotAudit] fixedSlots=2 messageId=$SC_MAGIC_QUERY payloadBytes=${payload.size}")
+        return payload
+    }
+
     private fun scGetMagicInfo(roleId: Long): ByteArray {
         // Exact client IL for OnSCGetMagicInfo (0x06007ECB) clears the learned-wrapper
         // dictionary, then rebuilds it by calling AddZhuXianMagic for every field-1 entry.
