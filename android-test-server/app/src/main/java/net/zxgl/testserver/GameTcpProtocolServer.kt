@@ -1527,7 +1527,7 @@ class GameTcpProtocolServer(
                                 castCooldowns.clear()
                                 if (savedPosition == null) database.savePosition(role.id, currentX, currentY, currentZ)
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
-                                send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
+                                send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role, currentLevel))
                                 database.ensureStarterInventory(role.id)
                                 send(output, SC_INIT_ROLE_DETAIL, scInitRoleDetail(role.id))
                                 // Restore the persisted fashion collection and worn flags as part of login.
@@ -5412,7 +5412,8 @@ class GameTcpProtocolServer(
         int32(3, 8)
     }
 
-    private fun scInitRoleBase(roleData: GameDatabase.Role): ByteArray {
+    private fun scInitRoleBase(roleData: GameDatabase.Role, roleLevel: Int): ByteArray {
+        require(roleLevel >= 1) { "人物初始化等级必须大于0：roleId=${roleData.id}, level=$roleLevel" }
         // Match ZxGame/Build60001.cs Build30209: the C# server sends these
         // nested protobuf blocks and uses Unix milliseconds for all three times.
         val magicInfo = "0A1A0897F8FFFFFFFFFFFFFF01120D08C5A9071001180120F5B9DC050A0E0800120A080110011801206528000A0F0801120B080C1001180120B1092800"
@@ -5424,7 +5425,7 @@ class GameTcpProtocolServer(
             string(2, roleData.name)
             int32(3, 1) // C# Build30209 hardcodes characterSn=1
             int32(4, roleData.profession)
-            int32(5, 1) // C# Build30209 initial snapshot hardcodes level=1
+            int32(5, roleLevel) // Use the canonical persisted role level for the client snapshot
             bytes(6, magicInfo)
             int64(8, now)
             bytes(9, dressSelect)
