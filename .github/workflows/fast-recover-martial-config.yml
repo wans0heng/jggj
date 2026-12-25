@@ -121,3 +121,5 @@ jobs:
           retention-days: 7
 
 # Trigger fresh recovery after UTF-8 hardening.
+
+# Retry with raw PE bytes preserved.
