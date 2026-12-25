@@ -5965,7 +5965,8 @@ class GameTcpProtocolServer(
         roleId: Long,
         sns: List<Int>,
         outerField: Int,
-        allowedSkillTypes: Set<Int> = setOf(1, 2, 3)
+        allowedSkillTypes: Set<Int> = setOf(1, 2, 3),
+        locBySn: Map<Int, Int>? = null
     ): ByteArray {
         // Never serialize locked/zero-level wrappers into a combat skill slot.
         // Also keep treasure skillType=5 on its separate magic-weapon protocol.
@@ -5974,7 +5975,10 @@ class GameTcpProtocolServer(
                 database.getMagicLevel(roleId, sn) >= 1 &&
                 MagicCatalog.get(context, sn)?.skillType in allowedSkillTypes
         }.distinct()
-        val chunks = unlockedSns.mapIndexed { loc, sn ->
+        val chunks = unlockedSns.mapIndexed { index, sn ->
+            // In SCGetMagicInfo, every learned wrapper must be present so the client can
+            // rebuild its learned-skill dictionary. Only equipped wrappers carry Loc.
+            val loc = if (locBySn == null) index else locBySn[sn]
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
             // Read the persisted level once so the database value used for the
             // packet and the value audited below cannot diverge within this snapshot.
@@ -6004,7 +6008,7 @@ class GameTcpProtocolServer(
                 "DMagic wire mismatch: roleId=$roleId sn=$sn dbLevel=$databaseLevel " +
                     "skillId=$wireSkillId level=$wireLevel realSn=$wireRealSn"
             }
-            Proto.message { int32(1, loc); bytes(2, magic) }
+            encodeDMagicSlot(magic, loc)
         }
         return Proto.message { chunks.forEach { bytes(outerField, it) } }
     }
@@ -6021,13 +6025,11 @@ class GameTcpProtocolServer(
      * is repeated DIntKeyIntValue (skillId -> addition level), per original client.
      */
     private fun scGetMagicInfo(roleId: Long): ByteArray {
-        // SCGetMagicInfo carries the equipped slot snapshot; learned state remains in role_magic.
-        // Previously, once any combat-bar slots existed, the response omitted every other
-        // learned wrapper; when the bar was empty it returned only isInitUnlock wrappers.
-        // The client therefore reopened the martial-arts page with non-equipped learned
-        // skills (including skillId=12 / wrapperSN=1201) displayed as level 0.
-        // Include ordinary martial arts (1/2) and the client-marked initial skill (3).
-        // Treasure skills (5) remain on their independent magic-weapon protocol path.
+        // Exact client IL for OnSCGetMagicInfo (0x06007ECB) clears the learned-wrapper
+        // dictionary, then rebuilds it by calling AddZhuXianMagic for every field-1 entry.
+        // Therefore field 1 must contain ALL learned ordinary wrappers, not only equipped
+        // wrappers. DMagicSlot.Loc is optional (constructor default -1): set it only for
+        // wrappers currently assigned to the combat bar. Treasure skillType=5 stays separate.
         val learnedLevels = database.listMagicLevels(roleId)
         val allLearnedAudit = learnedLevels.entries.sortedBy { it.key }.joinToString(";") { (sn, level) ->
             val definition = MagicCatalog.get(context, sn)
@@ -6038,12 +6040,9 @@ class GameTcpProtocolServer(
             .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
             .map { it.key }
             .sorted()
-        // The original client source (MagicEquip.cs / Magic.cs) defines 32902.field1
-        // as MagicListList: the equipped slot snapshot, not the complete learned-skill tree.
-        // Sending every learned wrapper here resurrects icons after a slot reset.
-        // A role with no magic_equip record has never edited its slots: show only
-        // the birth skill (SN=101) when the authoritative learned level is >= 1.
-        // Once any slot state is persisted, an explicit empty list stays empty.
+        // The selected list is used only to assign Loc values. A persisted empty
+        // combat bar remains empty, while learned wrappers are still sent with Loc=-1
+        // so ClearZhuXianSkill + AddZhuXianMagic does not erase their learned state.
         val persistedEquipState = database.loadRoleData(roleId, "magic_equip")
         val hasPersistedEquipState = persistedEquipState != null
         val loadedEquipGroups = loadMagicEquipGroups(roleId)
@@ -6082,7 +6081,12 @@ class GameTcpProtocolServer(
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
-        val slotList = magicSlotsBytes(roleId, selected, 1, allowedSkillTypes = setOf(1, 2, 3))
+        val slotLocations = selected.withIndex().associate { (index, sn) -> sn to index }
+        val slotList = magicSlotsBytes(
+            roleId, learnedSns, 1,
+            allowedSkillTypes = setOf(1, 2, 3),
+            locBySn = slotLocations
+        )
         val additionLevels = database.listMagicAdditionLevels(roleId)
         ServerLog.add(context, "武学附加等级同步：roleId=$roleId count=${additionLevels.size} values=${additionLevels.toSortedMap()}")
         return encodeScGetMagicInfo(slotList, additionLevels)
