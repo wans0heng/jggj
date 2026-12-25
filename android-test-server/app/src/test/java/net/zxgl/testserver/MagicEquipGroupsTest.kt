@@ -48,6 +48,23 @@ class MagicEquipSnapshotTest {
     }
 }
 
+class MagicEquipRequestNormalizationTest {
+    @Test
+    fun allEmptyClientSlotsNormalizeToAnExplicitClear() {
+        assertEquals(emptyList<Int>(), normalizeMagicEquipRequestSlots(List(10) { -1 }))
+    }
+
+    @Test
+    fun emptySentinelsAreRemovedWithoutChangingOccupiedSkillOrder() {
+        assertEquals(listOf(101, 1201), normalizeMagicEquipRequestSlots(listOf(-1, 101, -1, 1201, -1)))
+    }
+
+    @Test
+    fun unexpectedNegativeValuesAreNotSilentlyTreatedAsEmpty() {
+        assertEquals(listOf(-2, 101), normalizeMagicEquipRequestSlots(listOf(-2, -1, 101)))
+    }
+}
+
 class MagicEquipSkillTypeTest {
     @Test
     fun birthSkillTypeThreeUsesTheSameSlotContractAsTheSyncSnapshot() {
