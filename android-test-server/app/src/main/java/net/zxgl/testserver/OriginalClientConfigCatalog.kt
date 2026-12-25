@@ -52,6 +52,8 @@ internal object OriginalClientConfigCatalog {
             check(count(db, "conf_MagicUpgradeGroup") == 440L) { "Original conf_MagicUpgradeGroup row count mismatch" }
             check(count(db, "conf_Levelup") == 200L) { "Original conf_Levelup row count mismatch" }
             check(count(db, "conf_TransJob") == 21L) { "Original conf_TransJob row count mismatch" }
+            check(count(db, "conf_Martial") == 95L) { "Original conf_Martial row count mismatch" }
+            check(count(db, "conf_Character") == 10L) { "Original conf_Character row count mismatch" }
             check(count(db, "conf_MagicTreasure") == 18L) { "Original conf_MagicTreasure row count mismatch" }
             check(count(db, "conf_MagicTreasureEnchant") == 6L) { "Original conf_MagicTreasureEnchant row count mismatch" }
             check(count(db, "conf_MagicTreasureBloodRef") == 9L) { "Original conf_MagicTreasureBloodRef row count mismatch" }
