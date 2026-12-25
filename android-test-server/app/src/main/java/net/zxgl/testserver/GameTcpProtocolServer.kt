@@ -4326,7 +4326,8 @@ class GameTcpProtocolServer(
                         }
                         CS_MAGIC_EQUIP -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("技能装配前尚未登录角色")
-                            val requested = Proto.readRepeatedInt32Field(payload, 1)
+                            val rawRequested = Proto.readRepeatedInt32Field(payload, 1)
+                            val requested = normalizeMagicEquipRequestSlots(rawRequested)
                             val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
                             val result = handleMagicEquip(roleId, currentLevel, group, requested)
                             send(output, 32908, scMagicEquipAck(roleId, group, result))
