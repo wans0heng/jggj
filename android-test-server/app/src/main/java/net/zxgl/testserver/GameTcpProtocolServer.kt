@@ -5663,6 +5663,13 @@ class GameTcpProtocolServer(
                 "skillCount=${defaults.exSkillList.size} " +
                 "skills=${defaults.exSkillList.joinToString(",") { (skillId, level) -> "$skillId:$level" }}"
         )
+        val skillConfigAudit = OriginalClientConfigCatalog.auditSkillConfigReferences(
+            context, defaults.exSkillList.map { it.first }.toSet()
+        )
+        ServerLog.add(
+            context,
+            "法宝技能原始配置关联审计：roleId=$roleId itemSn=$itemSn $skillConfigAudit"
+        )
         MagicWeaponAttributeCatalog.validateBaseAttributes(context, itemSn, defaults)
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
         val bloodRefine = database.magicWeaponBloodRefine(roleId, itemId)
