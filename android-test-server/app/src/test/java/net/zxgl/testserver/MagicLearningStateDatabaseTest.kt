@@ -57,6 +57,30 @@ class MagicLearningStateDatabaseTest {
         assertTrue(database.listMagicLevels(roleId).isEmpty())
     }
 
+    @Test fun invalidLearnedSkillRowsAreRemovedWithoutChangingPositiveLevels() {
+        val roleId = createRole()
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_magic(role_id, magic_sn, level, updated_at) VALUES(?, 101, 2, 1)",
+            arrayOf(roleId)
+        )
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_magic(role_id, magic_sn, level, updated_at) VALUES(?, 1201, 0, 1)",
+            arrayOf(roleId)
+        )
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_magic(role_id, magic_sn, level, updated_at) VALUES(?, 1301, -1, 1)",
+            arrayOf(roleId)
+        )
+        database.writableDatabase.execSQL(
+            "INSERT INTO role_magic(role_id, magic_sn, level, updated_at) VALUES(?, 0, 1, 1)",
+            arrayOf(roleId)
+        )
+
+        assertEquals(3, database.removeInvalidMagicLevels(roleId))
+        assertEquals(mapOf(101 to 2), database.listMagicLevels(roleId))
+        assertEquals(0, database.removeInvalidMagicLevels(roleId))
+    }
+
     @Test fun explicitZeroLevelIsNeverCoercedIntoLearnedLevelOne() {
         val roleId = createRole()
         database.writableDatabase.execSQL(
