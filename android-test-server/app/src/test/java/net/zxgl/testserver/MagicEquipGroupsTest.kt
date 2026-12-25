@@ -104,3 +104,21 @@ class MagicEquipSkillTypeTest {
         assertEquals(false, isMagicEquipSkillTypeAllowed(6))
     }
 }
+
+
+class MagicSlotCountTest {
+    @Test
+    fun eachOccupiedSlotConsumesExactlyOneFromTheTotal() {
+        assertEquals(10, remainingMagicSlotCount(10, 0))
+        assertEquals(9, remainingMagicSlotCount(10, 1))
+        assertEquals(8, remainingMagicSlotCount(10, 2))
+        assertEquals(5, remainingMagicSlotCount(10, 5))
+        assertEquals(0, remainingMagicSlotCount(10, 10))
+    }
+
+    @Test
+    fun remainingSlotsNeverBecomeNegative() {
+        assertEquals(0, remainingMagicSlotCount(10, 11))
+        assertEquals(0, remainingMagicSlotCount(0, 1))
+    }
+}
