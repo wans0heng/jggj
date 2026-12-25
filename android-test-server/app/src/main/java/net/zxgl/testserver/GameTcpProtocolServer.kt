@@ -1482,6 +1482,7 @@ class GameTcpProtocolServer(
                                 activeRoleId = role.id
                                 bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds, sessionId)
                                 boundRoleId = role.id
+                                ServerLog.add(context, "线路角色绑定成功：conn=$sessionId accountId=$accountId roleId=${role.id} remote=${client.inetAddress.hostAddress}:${client.port} lineId=$currentLineId")
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
                                 // Invalid zero/negative rows are not learned skills. Remove stale
