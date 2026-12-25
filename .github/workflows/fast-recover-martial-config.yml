@@ -97,3 +97,5 @@ jobs:
           name: fast-martial-config-recovery
           path: output/
           retention-days: 7
+
+# Trigger fresh recovery after UTF-8 hardening.
