@@ -6033,7 +6033,8 @@ class GameTcpProtocolServer(
         sns: List<Int>,
         outerField: Int,
         allowedSkillTypes: Set<Int> = setOf(1, 2, 3),
-        locBySn: Map<Int, Int>? = null
+        locBySn: Map<Int, Int>? = null,
+        locOffset: Int = 0
     ): ByteArray {
         // Never serialize locked/zero-level wrappers into a combat skill slot.
         // Also keep treasure skillType=5 on its separate magic-weapon protocol.
@@ -6045,7 +6046,7 @@ class GameTcpProtocolServer(
         val chunks = unlockedSns.mapIndexed { index, sn ->
             // In SCGetMagicInfo, every learned wrapper must be present so the client can
             // rebuild its learned-skill dictionary. Only equipped wrappers carry Loc.
-            val loc = if (locBySn == null) index else locBySn[sn]
+            val loc = if (locBySn == null) index + locOffset else locBySn[sn]
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
             // Read the persisted level once so the database value used for the
             // packet and the value audited below cannot diverge within this snapshot.
@@ -6081,7 +6082,12 @@ class GameTcpProtocolServer(
     }
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
-        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group, fallbackToOtherGroups = false), 2) else ByteArray(0)
+        val equipped = magicEquipList(roleId, group, fallbackToOtherGroups = false)
+        val slots = if (result == 0) magicSlotsBytes(
+            roleId, equipped, 2,
+            allowedSkillTypes = setOf(1, 2, 3),
+            locOffset = magicEquipLocOffset(group)
+        ) else ByteArray(0)
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
         return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
@@ -6149,7 +6155,7 @@ class GameTcpProtocolServer(
                 "equippedCount=${selected.size} totalSlots=$magicSlotLimit " +
                 "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, selected.size)} wrappers=[$levels]"
         )
-        val slotLocations = selected.withIndex().associate { (index, sn) -> sn to index }
+        val slotLocations = selected.withIndex().associate { (index, sn) -> sn to (index + 1) }
         val slotList = magicSlotsBytes(
             roleId, learnedSns, 1,
             allowedSkillTypes = setOf(1, 2, 3),
