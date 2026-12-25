@@ -33,5 +33,22 @@ internal fun selectMagicEquipSnapshot(
 internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> =
     requested.filter { it != -1 }
 
+/**
+ * Client combat-bar entries are skill IDs, while role_magic and persisted slot
+ * snapshots are keyed by conf_MagicWrapper SN. Resolve only against skills the
+ * role has actually learned; keep direct wrapper-SN input for legacy clients.
+ */
+internal fun resolveMagicEquipRequestSns(
+    requested: List<Int>,
+    learnedWrapperSns: Set<Int>,
+    learnedWrapperBySkillId: Map<Int, Int>
+): List<Int>? = requested.map { value ->
+    when {
+        value in learnedWrapperSns -> value
+        learnedWrapperBySkillId.containsKey(value) -> learnedWrapperBySkillId.getValue(value)
+        else -> return null
+    }
+}
+
 /** Skill types included by the client-facing ordinary martial-skill slot protocol. */
 internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
