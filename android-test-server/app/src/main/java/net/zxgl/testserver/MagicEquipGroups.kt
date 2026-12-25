@@ -61,3 +61,11 @@ internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType i
 /** Remaining ordinary skill slots are derived from occupied, non-empty entries. */
 internal fun remainingMagicSlotCount(totalSlots: Int, usedSlots: Int): Int =
     (totalSlots.coerceAtLeast(0) - usedSlots.coerceAtLeast(0)).coerceAtLeast(0)
+
+
+/** Client Loc ranges are 1..10 for group 1 and 21..30 for group 2. */
+internal fun magicEquipLocOffset(group: Int): Int = when (group) {
+    1 -> 1
+    2 -> 21
+    else -> throw IllegalArgumentException("Unsupported magic equipment group: $group")
+}
