@@ -77,6 +77,43 @@ jobs:
           print("SCRIPT_LIB_TEXTASSETS",found)
           print("ILPROJECT_SHA256",hashlib.sha256(open("output/ILProject.dll","rb").read()).hexdigest())
           PY
+      - name: Restore original SQLite config bytes and isolate martial tables
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re,sqlite3,hashlib
+          candidates=list(pathlib.Path("output").glob("asset_*.bin"))
+          source=None
+          for p in candidates:
+              b=p.read_bytes()
+              if b.startswith(b"SQLite format 3\\x00") and b"conf_Martial" in b:
+                  source=p; break
+          if source is None: raise SystemExit("ConfData SQLite TextAsset not found")
+          raw=source.read_bytes()
+          restored=re.sub(rb"\\\\udc([0-9a-fA-F]{2})",lambda m: bytes([int(m.group(1),16)]),raw)
+          full=pathlib.Path("output/confdata-restored.sqlite")
+          full.write_bytes(restored)
+          db=sqlite3.connect(str(full))
+          integrity=db.execute("PRAGMA integrity_check").fetchone()[0]
+          if integrity!="ok": raise SystemExit("Restored ConfData integrity failed: "+str(integrity))
+          martial=db.execute("SELECT COUNT(*) FROM conf_Martial").fetchone()[0]
+          transjob=db.execute("SELECT COUNT(*) FROM conf_TransJob").fetchone()[0]
+          if martial!=95 or transjob!=21: raise SystemExit(f"Unexpected original table counts: martial={martial}, transjob={transjob}")
+          compact=sqlite3.connect("output/conf-martial-client.sqlite")
+          for table in ("conf_Martial","conf_TransJob"):
+              schema=db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone()[0]
+              compact.execute(schema)
+              cols=[x[1] for x in db.execute(f"PRAGMA table_info({table})")]
+              compact.executemany("INSERT INTO "+table+" VALUES ("+",".join("?" for _ in cols)+")",db.execute("SELECT * FROM "+table+" ORDER BY sn").fetchall())
+          compact.commit()
+          check=compact.execute("PRAGMA integrity_check").fetchone()[0]
+          if check!="ok": raise SystemExit("Compact martial DB integrity failed")
+          print("RESTORED_CONF_DATA_BYTES",len(restored),"ESCAPED_BYTES",len(re.findall(rb"\\\\udc[0-9a-fA-F]{2}",raw)))
+          print("CONF_MARTIAL_ROWS",martial,"CONF_TRANSJOB_ROWS",transjob)
+          print("CONF_MARTIAL_SHA256",hashlib.sha256(pathlib.Path("output/conf-martial-client.sqlite").read_bytes()).hexdigest())
+          print("CONF_MARTIAL_SAMPLE",db.execute("SELECT sn,magicAll,nameId,Icon,isAuxiliary,transjobId,transjobCondition,groupText FROM conf_Martial ORDER BY sn LIMIT 5").fetchall())
+          db.close(); compact.close()
+          PY
       - name: Dump targeted IL methods and string heap
         run: |
           set -euo pipefail
