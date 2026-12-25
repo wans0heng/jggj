@@ -50,6 +50,30 @@ class MagicEquipSnapshotTest {
 
 class MagicEquipRequestNormalizationTest {
     @Test
+    fun clientSkillIdsResolveToLearnedWrapperSns() {
+        assertEquals(
+            listOf(1206, 1502),
+            resolveMagicEquipRequestSns(listOf(12, 15), setOf(101, 1206, 1502), mapOf(1 to 101, 12 to 1206, 15 to 1502))
+        )
+    }
+
+    @Test
+    fun directWrapperSnsRemainSupported() {
+        assertEquals(
+            listOf(101, 1206),
+            resolveMagicEquipRequestSns(listOf(101, 1206), setOf(101, 1206), mapOf(1 to 101, 12 to 1206))
+        )
+    }
+
+    @Test
+    fun unlearnedSkillIdRejectsTheWholeRequest() {
+        assertEquals(
+            null,
+            resolveMagicEquipRequestSns(listOf(12, 99), setOf(1206), mapOf(12 to 1206))
+        )
+    }
+
+    @Test
     fun allEmptyClientSlotsNormalizeToAnExplicitClear() {
         assertEquals(emptyList<Int>(), normalizeMagicEquipRequestSlots(List(10) { -1 }))
     }
