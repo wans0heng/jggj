@@ -2394,13 +2394,18 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         expectedMagicLevels: Map<Int, Int>,
         nextMagicLevels: Map<Int, Int>,
         expectedAdditionLevels: Map<Int, Int>,
-        nextAdditionLevels: Map<Int, Int>
+        nextAdditionLevels: Map<Int, Int>,
+        replacedWrapperSn: Int? = null,
+        replacementWrapperSn: Int? = null
     ): Boolean {
         if (roleId <= 0L ||
             expectedMagicLevels.any { (sn, level) -> sn <= 0 || level <= 0 } ||
             nextMagicLevels.any { (sn, level) -> sn <= 0 || level <= 0 } ||
             expectedAdditionLevels.any { (skillId, level) -> skillId <= 0 || level < 0 } ||
-            nextAdditionLevels.any { (skillId, level) -> skillId <= 0 || level < 0 }) return false
+            nextAdditionLevels.any { (skillId, level) -> skillId <= 0 || level < 0 } ||
+            ((replacedWrapperSn == null) != (replacementWrapperSn == null)) ||
+            (replacedWrapperSn != null && (replacedWrapperSn <= 0 || replacementWrapperSn!! <= 0 ||
+                replacedWrapperSn == replacementWrapperSn))) return false
 
         val db = writableDatabase
         db.beginTransaction()
@@ -2477,6 +2482,45 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
                         put("addition_level", level)
                         put("updated_at", now)
                     })
+                }
+            }
+
+            // Keep every saved ordinary-skill loadout in step with wrapper-level
+            // replacement. This update shares the transaction with role_magic so a
+            // crash cannot leave learned state and equipped SN references divergent.
+            if (replacedWrapperSn != null && replacementWrapperSn != null) {
+                val savedEquipState = db.rawQuery(
+                    "SELECT value FROM role_data WHERE role_id = ? AND data_key = 'magic_equip' LIMIT 1",
+                    arrayOf(roleId.toString())
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                if (savedEquipState != null) {
+                    val root = try { JSONObject(savedEquipState) } catch (_: Exception) { return false }
+                    val slots = root.optJSONObject("Slots") ?: return false
+                    var changed = false
+                    val keys = slots.keys()
+                    while (keys.hasNext()) {
+                        val groupKey = keys.next()
+                        val groupSlots = slots.optJSONArray(groupKey) ?: continue
+                        for (index in 0 until groupSlots.length()) {
+                            if (groupSlots.optInt(index, Int.MIN_VALUE) == replacedWrapperSn) {
+                                groupSlots.put(index, replacementWrapperSn)
+                                changed = true
+                            }
+                        }
+                    }
+                    if (changed) {
+                        root.put("Slots", slots)
+                        val updated = db.update(
+                            "role_data",
+                            ContentValues().apply {
+                                put("value", root.toString())
+                                put("updated_at", now)
+                            },
+                            "role_id = ? AND data_key = 'magic_equip'",
+                            arrayOf(roleId.toString())
+                        )
+                        if (updated != 1) return false
+                    }
                 }
             }
             db.setTransactionSuccessful()
