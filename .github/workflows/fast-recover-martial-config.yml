@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p output
-          python3 -m pip install --disable-pip-version-check UnityPy dnfile
+          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
           curl -fL --retry 4 --connect-timeout 30 --max-time 2400 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o /tmp/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           python3 - <<'PY'
           import zipfile, UnityPy, hashlib, os, sys
