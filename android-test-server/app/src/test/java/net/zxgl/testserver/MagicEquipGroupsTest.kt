@@ -55,6 +55,14 @@ class MagicEquipSnapshotTest {
 
 class MagicEquipRequestNormalizationTest {
     @Test
+    fun duplicateSkillIdsSelectTheHighestLearnedWrapperLevelDeterministically() {
+        assertEquals(
+            mapOf(12 to 1206, 15 to 1503),
+            learnedWrapperIndex(listOf(Triple(12, 5, 1205), Triple(12, 6, 1206), Triple(15, 3, 1503), Triple(15, 2, 1502)))
+        )
+    }
+
+    @Test
     fun clientSkillIdsResolveToLearnedWrapperSns() {
         assertEquals(
             listOf(1206, 1502),
