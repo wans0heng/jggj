@@ -92,7 +92,13 @@ jobs:
           us=streams.get(b"#US") if hasattr(streams,"get") else None
           if us is None and hasattr(p.net,"user_strings"): print("USER_STRINGS_TYPE",type(p.net.user_strings).__name__)
           if us:
-              data=us.get_data()
+              print("USER_HEAP_TYPE",type(us).__name__,"DIR",[x for x in dir(us) if not x.startswith("__")])
+              print("USER_HEAP_ATTRS",repr(vars(us)))
+              for off in (0x229E3,0x240FF):
+                  try: out.append("USER_STRING 0x%X %r"%(off,us.get(off)))
+                  except Exception as e: out.append("USER_STRING_ERROR 0x%X %r"%(off,e))
+          if False:
+              data=b""
               def dec(i):
                   b=data[i]
                   if b<0x80: return b,1
