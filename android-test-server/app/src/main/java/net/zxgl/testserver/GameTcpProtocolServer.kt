@@ -4373,7 +4373,10 @@ class GameTcpProtocolServer(
                                 send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 ServerLog.add(
                                     context,
-                                    "技能装配保存：roleId=$roleId group=$group clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                    "技能装配保存：roleId=$roleId group=$group clientSkills=$requested " +
+                                        "wrapperSNs=$resolvedWrapperSns totalSlots=$magicSlotLimit " +
+                                        "usedSlots=${resolvedWrapperSns.size} " +
+                                        "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, resolvedWrapperSns.size)}"
                                 )
                             } else {
                                 ServerLog.add(
@@ -6138,7 +6141,8 @@ class GameTcpProtocolServer(
         ServerLog.add(
             context,
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
-                "equippedCount=${equippedSns.size} wrappers=[$levels]"
+                "equippedCount=${selected.size} totalSlots=$magicSlotLimit " +
+                "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, selected.size)} wrappers=[$levels]"
         )
         val slotLocations = selected.withIndex().associate { (index, sn) -> sn to index }
         val slotList = magicSlotsBytes(
