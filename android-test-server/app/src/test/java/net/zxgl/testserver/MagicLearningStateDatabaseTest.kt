@@ -261,6 +261,17 @@ class MagicLearningStateDatabaseTest {
         assertEquals(mapOf(12 to 1), database.listMagicAdditionLevels(roleId))
     }
 
+    @Test fun invalidLearnedSkillSnapshotIsRejectedWithoutDeletingExistingRows() {
+        val roleId = createRole()
+        assertTrue(database.replaceMagic(roleId, mapOf(101 to 2, 1201 to 1)))
+
+        assertFalse(database.replaceMagic(roleId, mapOf(101 to 0, 1301 to 1)))
+        assertFalse(database.replaceMagic(roleId, mapOf(101 to -1)))
+        assertFalse(database.replaceMagic(roleId, mapOf(0 to 1)))
+
+        assertEquals(mapOf(101 to 2, 1201 to 1), database.listMagicLevels(roleId))
+    }
+
     @Test fun learnedSkillSnapshotPreservesAbsentKeys() {
         val roleId = createRole()
         assertTrue(database.replaceMagic(roleId, mapOf(101 to 1, 1201 to 2)))
