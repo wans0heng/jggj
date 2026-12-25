@@ -542,6 +542,26 @@ jobs:
                               report.append(f"    IL_ERROR {type(e).__name__}:{e}")
           report.append("AUTO_BATTLE_DTO_INVENTORY_END")
           report.append("MAGIC_TREASURE_METADATA_DEEP_END")
+          # Deep protobuf metadata for the exact magic-query DTO inheritance chain.
+          report.append("SCMAGICQUERY_SCHEMA_BEGIN")
+          target_types={"SCMagicQuery","DMagicInfo","DMagicSlot","DMagic","DMagicCooldown","DMagicOverlay","SCMagicOverlay"}
+          for i,td in enumerate(pe.net.mdtables.TypeDef,start=1):
+              tn=str(td.TypeName)
+              if tn not in target_types: continue
+              full=(str(td.TypeNamespace)+"."+tn).strip(".")
+              report.append(f"SCHEMA_TYPE 0x{0x02000000|i:08X} {full} EXTENDS={td.Extends}")
+              for fi in td.FieldList:
+                  fld=fi.row
+                  report.append(f" SCHEMA_FIELD {fld.Name} SIGHEX={sighex(fld.Signature)}")
+              for mi in td.MethodList:
+                  md=mi.row
+                  if str(md.Name) in {"get_MessageID","WriteTo","MergeFrom","CalcSerializedSize"} and int(md.Rva):
+                      report.append(f" SCHEMA_METHOD {md.Name} RVA=0x{int(md.Rva):X}")
+                      try:
+                          body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
+                          report.extend("  SCHEMA_IL "+str(ins) for ins in body.instructions)
+                      except Exception as e: report.append(f"  SCHEMA_IL_ERROR {e}")
+          report.append("SCMAGICQUERY_SCHEMA_END")
           open("output/scriptlib-equipment-methods.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:3200]))
           print("\n".join(focused))
