@@ -6133,8 +6133,10 @@ class GameTcpProtocolServer(
      */
     /**
      * SCMagicQuery(61018): field 1 is repeated DMagicSlot; fields 2/3 are cooldowns/overlays.
-     * The two fixed treasure slots use Loc 0 and 1. Empty slots carry Loc without Magic.
-     * Ordinary learned skills remain exclusively in the separate 32902 response.
+     * The two fixed treasure slots use Loc 0 and 1 only when populated.
+     * Empty slots use the client's unassigned sentinel Loc=-1; InitSkills skips
+     * negative locations before resolving DMagic. Ordinary learned skills remain
+     * exclusively in the separate 32902 response.
      */
     private fun scMagicQuery(roleId: Long): ByteArray {
         val equipped = database.listEquipment(roleId).firstOrNull {
@@ -6146,7 +6148,10 @@ class GameTcpProtocolServer(
         val slotPayloads = (0..1).map { loc ->
             val skill = skills.getOrNull(loc)
             Proto.message {
-                int32(1, loc)
+                // Match the client InitSkills guard: Loc < 0 is an unassigned slot
+                // and is skipped before DMagic is dereferenced. Sending Loc=0/1 with
+                // no Magic creates a structurally incomplete occupied slot.
+                int32(1, if (skill == null) -1 else loc)
                 if (skill != null) {
                     val skillId = skill.first
                     val level = skill.second
