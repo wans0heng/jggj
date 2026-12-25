@@ -6175,7 +6175,8 @@ class GameTcpProtocolServer(
         ServerLog.add(
             context,
             "武学双组槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
-                "groupSlots=[${selectedByGroupAudit.joinToString(";")}] " +
+                "group1=[${slotLocations.filterValues { it in 1..10 }.keys.joinToString(",")}] " +
+                "group2=[${slotLocations.filterValues { it in 21..30 }.keys.joinToString(",")}] " +
                 "equippedCount=${selected.size} totalSlotsPerGroup=$magicSlotLimit wrappers=[$levels]"
         )
         val slotList = magicSlotsBytes(
