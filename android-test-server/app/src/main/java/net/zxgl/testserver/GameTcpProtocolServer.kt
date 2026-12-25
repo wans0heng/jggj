@@ -6014,7 +6014,7 @@ class GameTcpProtocolServer(
     }
 
     private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
-        if (group < 0) return 3
+        if (!isValidMagicEquipGroup(group)) return 3
         if (sns.size > magicSlotLimit) return 3
         if (sns.distinct().size != sns.size) return 2
         // Wrapper existence and role level do not prove the character has learned the skill.
