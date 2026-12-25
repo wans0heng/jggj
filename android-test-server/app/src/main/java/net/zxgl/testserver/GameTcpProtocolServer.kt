@@ -1468,6 +1468,15 @@ class GameTcpProtocolServer(
                                 boundRoleId = role.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
+                                // Invalid zero/negative rows are not learned skills. Remove stale
+                                // legacy rows before the 32942 compare-and-swap snapshot is loaded.
+                                val removedInvalidMagicRows = database.removeInvalidMagicLevels(role.id)
+                                if (removedInvalidMagicRows > 0) {
+                                    ServerLog.add(
+                                        context,
+                                        "无效武学记录清理：roleId=${role.id} removed=$removedInvalidMagicRows"
+                                    )
+                                }
                                 // Grant only client-configured isInitUnlock wrappers, and only when absent.
                                 // This repairs legacy role snapshots without overwriting learned levels.
                                 val initialMagicSeeds = MagicCatalog.initiallyUnlocked(context)
