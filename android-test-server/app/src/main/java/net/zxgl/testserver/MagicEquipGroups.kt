@@ -35,7 +35,7 @@ internal fun selectMagicEquipSnapshot(
  * Empty sentinels must not be validated or persisted as learned skill SNs.
  */
 internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> =
-    requested.filter { it != -1 }
+    requested.filter { it != -1 }.distinct()
 
 /**
  * Client combat-bar entries are skill IDs, while role_magic and persisted slot
