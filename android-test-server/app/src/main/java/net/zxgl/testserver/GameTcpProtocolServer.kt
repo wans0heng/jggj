@@ -4204,7 +4204,9 @@ class GameTcpProtocolServer(
                                         val condition = when {
                                             sameSkillRows.size > 1 -> MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             currentConfig == null || expectedNextLevel <= 0 ||
-                                                request.nextLevel != expectedNextLevel ->
+                                                request.nextLevel != expectedNextLevel ||
+                                                target.skillType !in setOf(1, 2, 3) ||
+                                                currentConfig.skillType !in setOf(1, 2, 3) ->
                                                 MagicLearningConditions.Result.TARGET_LEVEL_UNAVAILABLE
                                             !MagicLearningConditions.canAdvance(
                                                 currentLevel,
@@ -4251,7 +4253,9 @@ class GameTcpProtocolServer(
                                                 currentMagic,
                                                 nextMagic,
                                                 currentAddition,
-                                                currentAddition
+                                                currentAddition,
+                                                replacedWrapperSn = currentEntry?.key,
+                                                replacementWrapperSn = currentEntry?.key?.let { target.sn }
                                             )
                                             if (!committed) {
                                                 "学习状态并发冲突或数据库提交失败"
