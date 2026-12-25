@@ -51,6 +51,36 @@ jobs:
           cp work/ILProject.dll output/ILProject.dll
           sha256sum output/ILProject.dll | tee output/ILProject.dll.sha256
           file output/ILProject.dll | tee output/ILProject.dll.filetype
+      - name: Locate and preserve original conf_Martial client asset
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, os, hashlib, UnityPy
+          os.makedirs("output/conf_martial_scan", exist_ok=True)
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=apk.namelist()
+              hits=[n for n in names if "martial" in n.lower() or "conf_" in n.lower()]
+              open("output/conf_martial_scan/apk_candidate_paths.txt","w").write("\\n".join(hits))
+              candidates=[n for n in names if n.lower().endswith((".bundle",".ab",".assetbundle")) or "/" not in n.strip("/")]
+              found=[]
+              for name in candidates:
+                  try:
+                      raw=apk.read(name)
+                      env=UnityPy.load(raw)
+                      for obj in env.objects:
+                          if obj.type.name!="TextAsset": continue
+                          asset=obj.read(); an=getattr(asset,"m_Name","")
+                          if "martial" in an.lower() or an.lower()=="conf_martial":
+                              data=getattr(asset,"m_Script",b"")
+                              if isinstance(data,str): data=data.encode("utf-8","surrogateescape")
+                              out="output/conf_martial_scan/"+an.replace("/","_")
+                              open(out,"wb").write(data)
+                              found.append((name,an,len(data),hashlib.sha256(data).hexdigest(),out))
+                  except Exception:
+                      pass
+              open("output/conf_martial_scan/found_assets.txt","w").write("\\n".join(map(str,found)))
+              print("APK_PATH_CANDIDATES",len(hits)); print("CONF_MARTIAL_ASSETS",found)
+          PY
       - name: Inspect ILProject metadata and relevant method bodies
         run: |
           set -euo pipefail
