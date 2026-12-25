@@ -4337,14 +4337,33 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("技能装配前尚未登录角色")
                             val rawRequested = Proto.readRepeatedInt32Field(payload, 1)
                             val requested = normalizeMagicEquipRequestSlots(rawRequested)
+                            val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
+                            val learnedWrapperSns = learnedLevels.keys
+                            val learnedWrapperBySkillId = learnedWrapperSns.mapNotNull { sn ->
+                                MagicCatalog.get(context, sn)?.let { it.skillId to sn }
+                            }.toMap()
+                            val resolvedWrapperSns = resolveMagicEquipRequestSns(
+                                requested, learnedWrapperSns, learnedWrapperBySkillId
+                            )
                             val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
-                            val result = handleMagicEquip(roleId, currentLevel, group, requested)
+                            // The client sends skillId values (e.g. 12, 15), but role_magic
+                            // and saved slot groups are keyed by wrapper SN (e.g. 1206, 1502).
+                            val result = if (resolvedWrapperSns == null) 1 else {
+                                handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
+                            }
                             send(output, 32908, scMagicEquipAck(roleId, group, result))
                             if (result == 0) {
                                 send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
-                                ServerLog.add(context, "技能装配保存：roleId=$roleId group=$group skills=$requested")
+                                ServerLog.add(
+                                    context,
+                                    "技能装配保存：roleId=$roleId group=$group clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                )
                             } else {
-                                ServerLog.add(context, "技能装配拒绝：roleId=$roleId group=$group result=$result skills=$requested")
+                                ServerLog.add(
+                                    context,
+                                    "技能装配拒绝：roleId=$roleId group=$group result=$result " +
+                                        "clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                )
                             }
                         }
                         CS_CLIENT_PATCH_TEST -> {
