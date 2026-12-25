@@ -1408,14 +1408,25 @@ class GameTcpProtocolServer(
                             // Original C# RoleDb.Create stores the requested CharacterSn as ProfessionSn;
                             // ToDCharacter returns that same value in both CharacterSn and Profession.
                             val profession = characterSn
-                            val role = if (profession > 0) {
+                            // The client may retry 30203 after a successful create if its
+                            // create UI has not yet transitioned. Make an exact duplicate
+                            // request idempotent instead of replying with a contradictory
+                            // "create failed" result for the role that was just created.
+                            val existingExactRole = database.listRoles(accountId).firstOrNull {
+                                it.name == name && it.characterSn == characterSn && it.profession == profession
+                            }
+                            val role = existingExactRole ?: if (profession > 0) {
                                 database.createRole(accountId, name, characterSn, profession, faceId, hairId, diyData)
                             } else null
                             if (role == null) {
                                 ServerLog.add(context, "CSCharacterCreate 拒绝：accountId=$accountId nameLength=${name.length} characterSn=$characterSn")
                                 send(output, SC_CHARACTER_CREATE, scCharacterCreateFailure())
                             } else {
-                                ServerLog.add(context, "处理 CSCharacterCreate：accountId=$accountId roleId=${role.id} characterSn=${role.characterSn}")
+                                val idempotentRetry = existingExactRole != null
+                                ServerLog.add(
+                                    context,
+                                    "处理 CSCharacterCreate：accountId=$accountId roleId=${role.id} characterSn=${role.characterSn} idempotentRetry=$idempotentRetry"
+                                )
                                 send(output, SC_CHARACTER_CREATE, scCharacterCreate(role))
                             }
                         }
