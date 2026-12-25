@@ -4374,8 +4374,11 @@ class GameTcpProtocolServer(
                             }
                             send(output, 32908, scMagicEquipAck(roleId, group, result))
                             if (result == 0) {
+                                // 32908 already carries the complete selected group's slot snapshot.
+                                // Do not immediately send 32902: OnSCGetMagicInfo clears and rebuilds
+                                // the learned-wrapper dictionary, which would overwrite the group Locs
+                                // just applied by OnSCMagicEquip (especially group 2's 21..30 range).
                                 val savedWrapperSns = resolvedWrapperSns.orEmpty()
-                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 ServerLog.add(
                                     context,
                                     "技能装配保存：roleId=$roleId group=$group clientSkills=$requested " +
