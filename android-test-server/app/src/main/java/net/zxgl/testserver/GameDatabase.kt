@@ -2303,6 +2303,19 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         }
     }
 
+    /**
+     * Remove malformed rows from the learned-wrapper table before it is used as a
+     * compare-and-swap snapshot. A zero/negative level is not a learned skill.
+     */
+    fun removeInvalidMagicLevels(roleId: Long): Int {
+        if (roleId <= 0L) return 0
+        return writableDatabase.delete(
+            "role_magic",
+            "role_id = ? AND (magic_sn <= 0 OR level <= 0)",
+            arrayOf(roleId.toString())
+        )
+    }
+
     /** C# RoleDb.LoadMagic parity: preserve the exact learned-skill map, including absent keys. */
     fun listMagicLevels(roleId: Long): Map<Int, Int> =
         readableDatabase.rawQuery(
