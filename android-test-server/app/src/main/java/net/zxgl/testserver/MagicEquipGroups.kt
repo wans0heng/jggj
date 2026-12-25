@@ -53,3 +53,8 @@ internal fun resolveMagicEquipRequestSns(
 
 /** Skill types included by the client-facing ordinary martial-skill slot protocol. */
 internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
+
+
+/** Remaining ordinary skill slots are derived from occupied, non-empty entries. */
+internal fun remainingMagicSlotCount(totalSlots: Int, usedSlots: Int): Int =
+    (totalSlots.coerceAtLeast(0) - usedSlots.coerceAtLeast(0)).coerceAtLeast(0)
