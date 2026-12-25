@@ -98,6 +98,14 @@ class MagicEquipRequestNormalizationTest {
     }
 
     @Test
+    fun repeatedClientSkillSlotsAreCollapsedWithoutChangingFirstOccurrenceOrder() {
+        assertEquals(
+            listOf(12, 15, 13),
+            normalizeMagicEquipRequestSlots(listOf(12, 15, -1, 15, 13, 12))
+        )
+    }
+
+    @Test
     fun unexpectedNegativeValuesAreNotSilentlyTreatedAsEmpty() {
         assertEquals(listOf(-2, 101), normalizeMagicEquipRequestSlots(listOf(-2, -1, 101)))
     }
