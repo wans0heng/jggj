@@ -21,7 +21,8 @@ jobs:
           python3 -m pip install --disable-pip-version-check UnityPy dnfile
           curl -fL --retry 4 --connect-timeout 30 --max-time 2400 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o /tmp/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
           python3 - <<'PY'
-          import zipfile, UnityPy, hashlib, os
+          import zipfile, UnityPy, hashlib, os, sys
+          sys.stdout.reconfigure(errors="backslashreplace")
           with zipfile.ZipFile("/tmp/source.zip") as z:
               apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
               with z.open(apk) as src,open("/tmp/client.apk","wb") as dst:
@@ -34,20 +35,21 @@ jobs:
               candidates=[(i.filename,i.file_size) for i in z.infolist() if i.filename.lower().endswith((".bundle",".ab",".assetbundle"))]
               open("output/apk_assetbundles.txt","wb").write("\\n".join(f"{n}\\t{s}" for n,s in candidates).encode("utf-8","backslashreplace"))
           env=UnityPy.load(raw)
-          found=[]
+          found=[]; all_assets=[]
           for obj in env.objects:
               if obj.type.name=="TextAsset":
                   a=obj.read(); name=getattr(a,"m_Name","")
+                  data=getattr(a,"m_Script",b"")
+                  if isinstance(data,str): data=data.encode("utf-8","backslashreplace")
+                  all_assets.append((repr(name),len(data),hashlib.sha256(data).hexdigest()))
                   if "martial" in name.lower() or "conf_" in name.lower():
-                      data=getattr(a,"m_Script",b"")
-                      if isinstance(data,str): data=data.encode("utf-8","surrogateescape")
-                      path="output/"+name.replace("/","_")
-                      open(path.encode("utf-8","backslashreplace").decode("utf-8"),"wb").write(data)
-                      found.append((name,len(data),hashlib.sha256(data).hexdigest(),path))
-              if obj.type.name=="TextAsset" and getattr(obj.read(),"m_Name","")=="ILProject":
-                  data=getattr(obj.read(),"m_Script",b"")
-                  if isinstance(data,str): data=data.encode()
-                  open("output/ILProject.dll","wb").write(data)
+                      safe=hashlib.sha256(name.encode("utf-8","backslashreplace")).hexdigest()[:16]
+                      path="output/textasset_"+safe+".bin"
+                      open(path,"wb").write(data)
+                      found.append((repr(name),len(data),hashlib.sha256(data).hexdigest(),path))
+                  if name=="ILProject":
+                      open("output/ILProject.dll","wb").write(data)
+          open("output/all_scriptlib_textassets.txt","wb").write(("\\n".join("%s\\t%d\\t%s"%x for x in all_assets)+"\\n").encode("utf-8","backslashreplace"))
           if not os.path.exists("output/ILProject.dll"): raise SystemExit("ILProject.dll missing")
           print("BUNDLES",len(candidates))
           print("SCRIPT_LIB_TEXTASSETS",found)
@@ -57,7 +59,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import dnfile, hashlib
+          import dnfile, hashlib, sys
+          sys.stdout.reconfigure(errors="backslashreplace")
           from dncil.cil.body import CilMethodBody
           from dncil.cil.body.reader import CilMethodBodyReaderBytes
           p=dnfile.dnPE("output/ILProject.dll")
@@ -71,7 +74,7 @@ jobs:
                   if b<0x80: return b,1
                   if b<0xC0: return ((b&0x3f)<<8)|data[i+1],2
                   return ((b&0x1f)<<24)|(data[i+1]<<16)|(data[i+2]<<8)|data[i+3],4
-              for off in (0x229E3,):
+              for off in (0x229E3,0x240FF):
                   n,k=dec(off)
                   raw=data[off+k:off+k+n-1]
                   out.append("USER_STRING 0x%X %r"%(off,raw.decode("utf-16le","replace")))
