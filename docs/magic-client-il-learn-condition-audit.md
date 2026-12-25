@@ -123,3 +123,15 @@ metadata-backed accessors for that configured cost have not yet been
 resolved. The current server expression based on wrapper `level` is not
 proven equivalent to the client cost accessor. Do not claim exact point
 accounting parity or replace the expression with a guessed formula.
+
+
+## 2026-12-25 IL 复核：32902 重建已学武学字典与点数累计
+
+本轮重新下载并检查 GitHub Actions artifact `original-scriptlib-martial-skill-il`（run `51576043392`，artifact `17763437366`），补齐此前未展开的客户端消费者逻辑：
+
+1. `GOEGame.SkillCultivate::OnSCGetMagicInfo`（`0x06007ECB`）读取 `SCGetMagicInfo.MagicListList`（field 1），先调用 `ClearZhuXianSkill`（`0x06007F28`），随后遍历 field 1 的每个 `DMagicSlot` 并调用 `AddZhuXianMagic`（`0x06007F1D`）。之后遍历 field 2 的 `AdditionLevelList` 并调用 `SetAdditionLevel`（`0x06007F1F`）。
+2. `ClearZhuXianSkill` 清空字段 `0x040053D2`；`AddZhuXianMagic` 从 `DMagicSlot.Magic` 读取 skillId/level，查 `ConfMagicWrapper`，并把 wrapper 加回该字典。因此 32902.field1 不能只发已装备武学：未装备但已学习的 wrapper 若被省略，会在这次清空重建后从客户端已学字典消失。客户端的 `DMagicSlot` 构造函数将 Loc 初始化为 -1；Loc 是可选字段，未设置时不会凭空占用战斗栏槽位。
+3. 服务端旧实现把 32902.field1 限制为当前装备栏选中的武学，这与上述客户端重建流程不兼容。本次改为发送所有等级大于等于1的普通武学/书籍/初始武学（skillType 1/2/3）；只有当前战斗栏中实际装备的 wrapper 才写 Loc，其他已学习 wrapper 省略 Loc，保留默认 -1。法宝 skillType=5 仍走独立协议，不混入此列表。
+4. `HeroMod.GetMagicUpPoint`（`0x06007F24`）逐个遍历客户端已学 wrapper，按 wrapper 的 skillId 读取追加等级字典；在 skillType 匹配时，使用 `DMagic.Level - additionLevel` 从可用点数中扣除，并把同一差值累计到总投入点数；当 wrapper.jobLevel 与请求阶段匹配时，也将该差值累计到阶段投入点数。服务端 `MagicProgressionCatalog.clientInvestedPoints` 的 `definition.level - additionLevelsBySkillId[skillId]` 与该 IL 算术一致；此前关于“成本 accessor 未解析”的风险已解除。基础点数仍来自 `conf_Levelup.skillPoint/bookPoint`。
+5. 本次改动没有触碰 ID1 法宝数据，也没有改变任何角色的武学等级或装备栏持久化状态。需要 CI/build/validation 通过后，才能确认该协议修复进入新 APK；尚未实机验证。
+
