@@ -506,8 +506,4 @@ jobs:
             output/
             work/ClientPatch.dll
           retention-days: 7
-
-
-
-
-
+# Re-run exact original APK resource and ClientPatch inspection for the current scene-entry investigation.
