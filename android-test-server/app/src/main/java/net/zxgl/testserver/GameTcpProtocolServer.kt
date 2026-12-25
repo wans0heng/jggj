@@ -2021,6 +2021,12 @@ class GameTcpProtocolServer(
                                             send(output, SC_ITEM_CHANGE, scItemChange(change, from = 0, roleId = roleId))
                                         }
                                     }
+                                    // Match the wear path: the client rebuilds EquipSlot state in
+                                    // OnSCItemChange only when the equipment-bag snapshot and its
+                                    // embedded EquipComm arrive together. Without this refresh on
+                                    // take-off, the server/database slot is empty but the client can
+                                    // keep rendering the removed item in the equipment UI.
+                                    send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, slots))
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
                                     synchronized(stateLock) {
