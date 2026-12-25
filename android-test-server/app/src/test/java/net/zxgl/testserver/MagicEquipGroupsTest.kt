@@ -6,21 +6,21 @@ import org.junit.Test
 class MagicEquipGroupsTest {
     @Test
     fun explicitEmptyRequestedGroupDoesNotFallBackToAnotherGroup() {
-        val groups = mapOf(0 to emptyList(), 1 to listOf(101, 102))
-        assertEquals(emptyList<Int>(), selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false))
+        val groups = mapOf(1 to emptyList(), 2 to listOf(101, 102))
+        assertEquals(emptyList<Int>(), selectMagicEquipGroup(groups, 1, fallbackToOtherGroups = false))
     }
 
     @Test
     fun missingOrEmptyGroupMayUseFallbackOnlyWhenExplicitlyAllowed() {
-        val groups = mapOf(0 to emptyList(), 1 to listOf(101, 102))
-        assertEquals(listOf(101, 102), selectMagicEquipGroup(groups, 0))
-        assertEquals(emptyList<Int>(), selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false))
+        val groups = mapOf(1 to emptyList(), 2 to listOf(101, 102))
+        assertEquals(listOf(101, 102), selectMagicEquipGroup(groups, 1))
+        assertEquals(emptyList<Int>(), selectMagicEquipGroup(groups, 1, fallbackToOtherGroups = false))
     }
 
     @Test
     fun nonEmptyRequestedGroupAlwaysWinsOverFallback() {
-        val groups = mapOf(0 to listOf(201), 1 to listOf(101, 102))
-        assertEquals(listOf(201), selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false))
+        val groups = mapOf(1 to listOf(201), 2 to listOf(101, 102))
+        assertEquals(listOf(201), selectMagicEquipGroup(groups, 1, fallbackToOtherGroups = false))
     }
 }
 
@@ -33,18 +33,23 @@ class MagicEquipSnapshotTest {
 
     @Test
     fun explicitClearNeverRestoresBirthSkill() {
-        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(0 to emptyList()), 1))
+        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(1 to emptyList()), 1))
     }
 
     @Test
     fun fullSnapshotNeverFallsBackToAnotherGroupWhenDefaultGroupIsEmpty() {
-        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(0 to emptyList(), 1 to listOf(201)), 1))
-        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(1 to listOf(201)), 1))
+        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(1 to emptyList(), 2 to listOf(201)), 1))
+        assertEquals(emptyList<Int>(), selectMagicEquipSnapshot(true, mapOf(2 to listOf(201)), 1))
     }
 
     @Test
-    fun fullSnapshotUsesDefaultGroupWhenItContainsSkills() {
-        assertEquals(listOf(202), selectMagicEquipSnapshot(true, mapOf(0 to listOf(202), 1 to listOf(201)), 1))
+    fun fullSnapshotUsesClientDefaultGroupOne() {
+        assertEquals(listOf(202), selectMagicEquipSnapshot(true, mapOf(1 to listOf(202), 2 to listOf(201)), 1))
+    }
+
+    @Test
+    fun fullSnapshotCanSelectAnExplicitlyConfiguredDefaultGroup() {
+        assertEquals(listOf(201), selectMagicEquipSnapshot(true, mapOf(1 to listOf(202), 2 to listOf(201)), 1, defaultGroup = 2))
     }
 }
 
