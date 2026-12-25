@@ -46,6 +46,9 @@ class LegacySqliteImporterTest {
         source.execSQL("INSERT INTO role_equip VALUES(7,2,9010,203310)")
         source.execSQL("CREATE TABLE role_magic(role_id INTEGER NOT NULL, magic_sn INTEGER NOT NULL, level INTEGER NOT NULL, PRIMARY KEY(role_id,magic_sn))")
         source.execSQL("INSERT INTO role_magic VALUES(7,1201,3)")
+        source.execSQL("INSERT INTO role_magic VALUES(7,1301,0)")
+        source.execSQL("INSERT INTO role_magic VALUES(7,1302,-1)")
+        source.execSQL("INSERT INTO role_magic VALUES(7,0,1)")
         source.execSQL("CREATE TABLE role_shop_limit(role_id INTEGER NOT NULL, goods_sn INTEGER NOT NULL, bought INTEGER NOT NULL, PRIMARY KEY(role_id,goods_sn))")
         source.execSQL("INSERT INTO role_shop_limit VALUES(7,301,4)")
         source.execSQL("CREATE TABLE role_delete(role_id INTEGER PRIMARY KEY, over_time INTEGER NOT NULL)")
@@ -194,7 +197,11 @@ class LegacySqliteImporterTest {
             assertTrue(it.moveToFirst())
             assertEquals(1201, it.getInt(0))
             assertEquals(3, it.getInt(1))
+            assertFalse(it.moveToNext())
         }
+        assertEquals(1, db.rawQuery(
+            "SELECT COUNT(*) FROM role_magic WHERE role_id=7", null
+        ).use { it.moveToFirst(); it.getInt(0) })
         db.rawQuery("SELECT goods_sn,bought FROM role_shop_limit WHERE role_id=7", null).use {
             assertTrue(it.moveToFirst())
             assertEquals(301, it.getInt(0))
