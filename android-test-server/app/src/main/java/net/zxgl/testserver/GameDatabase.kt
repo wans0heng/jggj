@@ -5855,8 +5855,14 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
     }
 
     /** C# RoleDb.SaveMagic parity: atomically replace the complete learned-magic map. */
-    fun replaceMagic(roleId: Long, levels: Map<Int, Int>): Boolean =
-        replaceIntRoleMap("role_magic", "magic_sn", "level", roleId, levels)
+    fun replaceMagic(roleId: Long, levels: Map<Int, Int>): Boolean {
+        // Learned skills must always have a positive wrapper SN and level.
+        // Reject invalid snapshots before replaceIntRoleMap deletes existing rows.
+        if (roleId <= 0L || levels.any { (magicSn, level) -> magicSn <= 0 || level <= 0 }) {
+            return false
+        }
+        return replaceIntRoleMap("role_magic", "magic_sn", "level", roleId, levels)
+    }
 
     /** C# RoleDb.SaveShopLimit parity: atomically replace the complete shop-limit map. */
     fun replaceShopLimits(roleId: Long, bought: Map<Int, Int>): Boolean {
