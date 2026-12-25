@@ -5,6 +5,15 @@ import org.junit.Test
 
 class MagicEquipGroupsTest {
     @Test
+    fun onlyTheTwoClientDefinedGroupsAreAccepted() {
+        assertEquals(true, isValidMagicEquipGroup(1))
+        assertEquals(true, isValidMagicEquipGroup(2))
+        assertEquals(false, isValidMagicEquipGroup(0))
+        assertEquals(false, isValidMagicEquipGroup(3))
+        assertEquals(false, isValidMagicEquipGroup(-1))
+    }
+
+    @Test
     fun explicitEmptyRequestedGroupDoesNotFallBackToAnotherGroup() {
         val groups = mapOf(1 to emptyList(), 2 to listOf(101, 102))
         assertEquals(emptyList<Int>(), selectMagicEquipGroup(groups, 1, fallbackToOtherGroups = false))
@@ -128,5 +137,76 @@ class MagicSlotCountTest {
     fun remainingSlotsNeverBecomeNegative() {
         assertEquals(0, remainingMagicSlotCount(10, 11))
         assertEquals(0, remainingMagicSlotCount(0, 1))
+    }
+}
+
+
+class MagicEquipLocOffsetTest {
+    @Test
+    fun groupOneUsesClientLocRangeStartingAtOne() {
+        assertEquals(1, magicEquipLocOffset(1))
+    }
+
+    @Test
+    fun groupTwoUsesClientLocRangeStartingAtTwentyOne() {
+        assertEquals(21, magicEquipLocOffset(2))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun unsupportedGroupHasNoClientLocRange() {
+        magicEquipLocOffset(3)
+    }
+}
+
+class MagicEquipSnapshotLocsTest {
+    @Test
+    fun loginSnapshotAssignsBothClientLocRangesAtOnce() {
+        assertEquals(
+            mapOf(1201 to 1, 1202 to 2, 1501 to 21, 1502 to 22),
+            magicEquipSnapshotLocs(
+                hasPersistedState = true,
+                groups = mapOf(1 to listOf(1201, 1202), 2 to listOf(1501, 1502)),
+                learnedSns = setOf(1201, 1202, 1501, 1502, 1701),
+                initialSkillLevel = 1
+            )
+        )
+    }
+
+    @Test
+    fun unlearnedAndDuplicatePersistedEntriesDoNotConsumeLocs() {
+        assertEquals(
+            mapOf(1201 to 1, 1202 to 2, 1501 to 21),
+            magicEquipSnapshotLocs(
+                hasPersistedState = true,
+                groups = mapOf(1 to listOf(9999, 1201, 1201, 1202), 2 to listOf(1501)),
+                learnedSns = setOf(1201, 1202, 1501),
+                initialSkillLevel = 1
+            )
+        )
+    }
+
+    @Test
+    fun aWrapperPresentInBothGroupsHasOnlyOneLocAndGroupOneWins() {
+        assertEquals(
+            mapOf(1201 to 1, 1501 to 21),
+            magicEquipSnapshotLocs(
+                hasPersistedState = true,
+                groups = mapOf(1 to listOf(1201), 2 to listOf(1201, 1501)),
+                learnedSns = setOf(1201, 1501),
+                initialSkillLevel = 1
+            )
+        )
+    }
+
+    @Test
+    fun freshRoleStillGetsOnlyTheLearnedBirthSkill() {
+        assertEquals(
+            mapOf(101 to 1),
+            magicEquipSnapshotLocs(false, emptyMap(), setOf(101, 1201), 1)
+        )
+        assertEquals(
+            emptyMap<Int, Int>(),
+            magicEquipSnapshotLocs(false, emptyMap(), setOf(1201), 0)
+        )
     }
 }

@@ -1,5 +1,8 @@
 package net.zxgl.testserver
 
+/** The original client exposes exactly two ordinary martial-skill equipment groups. */
+internal fun isValidMagicEquipGroup(group: Int): Boolean = group == 1 || group == 2
+
 /** Select one persisted skill group without reviving a cleared group. */
 internal fun selectMagicEquipGroup(
     groups: Map<Int, List<Int>>,
@@ -64,3 +67,43 @@ internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType i
 /** Remaining ordinary skill slots are derived from occupied, non-empty entries. */
 internal fun remainingMagicSlotCount(totalSlots: Int, usedSlots: Int): Int =
     (totalSlots.coerceAtLeast(0) - usedSlots.coerceAtLeast(0)).coerceAtLeast(0)
+
+
+/** Client Loc ranges are 1..10 for group 1 and 21..30 for group 2. */
+internal fun magicEquipLocOffset(group: Int): Int = when (group) {
+    1 -> 1
+    2 -> 21
+    else -> throw IllegalArgumentException("Unsupported magic equipment group: $group")
+}
+
+/**
+ * Build the one-Loc-per-wrapper snapshot for both client tabs.
+ * The client filters the same learned-skill dictionary by Loc 1..10 or 21..30.
+ * If a wrapper is persisted in both groups, group 1 wins because one object
+ * cannot carry two Loc values at once.
+ */
+internal fun magicEquipSnapshotLocs(
+    hasPersistedState: Boolean,
+    groups: Map<Int, List<Int>>,
+    learnedSns: Set<Int>,
+    initialSkillLevel: Int
+): Map<Int, Int> {
+    val selectedGroups = if (!hasPersistedState) {
+        mapOf(1 to if (initialSkillLevel >= 1 && 101 in learnedSns) listOf(101) else emptyList())
+    } else {
+        mapOf(1 to groups[1].orEmpty(), 2 to groups[2].orEmpty())
+    }
+    val locations = linkedMapOf<Int, Int>()
+    selectedGroups.toSortedMap().forEach { (group, sns) ->
+        var nextLoc = magicEquipLocOffset(group)
+        sns.filter { it in learnedSns }.distinct().forEach { sn ->
+            // A wrapper already assigned by an earlier group must not consume
+            // a visible slot in this group's Loc range.
+            if (sn !in locations) {
+                locations[sn] = nextLoc
+                nextLoc++
+            }
+        }
+    }
+    return locations
+}

@@ -4407,8 +4407,11 @@ class GameTcpProtocolServer(
                             )
                             send(output, 32908, scMagicEquipAck(roleId, group, result))
                             if (result == 0) {
+                                // 32908 already carries the complete selected group's slot snapshot.
+                                // Do not immediately send 32902: OnSCGetMagicInfo clears and rebuilds
+                                // the learned-wrapper dictionary, which would overwrite the group Locs
+                                // just applied by OnSCMagicEquip (especially group 2's 21..30 range).
                                 val savedWrapperSns = resolvedWrapperSns.orEmpty()
-                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
                                 ServerLog.add(
                                     context,
                                     "技能装配保存：roleId=$roleId group=$group clientSkills=$requested " +
@@ -6054,7 +6057,7 @@ class GameTcpProtocolServer(
     }
 
     private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
-        if (group < 0) return 3
+        if (!isValidMagicEquipGroup(group)) return 3
         if (sns.size > magicSlotLimit) return 3
         if (sns.distinct().size != sns.size) return 2
         // Wrapper existence and role level do not prove the character has learned the skill.
@@ -6073,7 +6076,8 @@ class GameTcpProtocolServer(
         sns: List<Int>,
         outerField: Int,
         allowedSkillTypes: Set<Int> = setOf(1, 2, 3),
-        locBySn: Map<Int, Int>? = null
+        locBySn: Map<Int, Int>? = null,
+        locOffset: Int = 0
     ): ByteArray {
         // Never serialize locked/zero-level wrappers into a combat skill slot.
         // Also keep treasure skillType=5 on its separate magic-weapon protocol.
@@ -6085,7 +6089,7 @@ class GameTcpProtocolServer(
         val chunks = unlockedSns.mapIndexed { index, sn ->
             // In SCGetMagicInfo, every learned wrapper must be present so the client can
             // rebuild its learned-skill dictionary. Only equipped wrappers carry Loc.
-            val loc = if (locBySn == null) index else locBySn[sn]
+            val loc = if (locBySn == null) index + locOffset else locBySn[sn]
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
             // Read the persisted level once so the database value used for the
             // packet and the value audited below cannot diverge within this snapshot.
@@ -6121,7 +6125,29 @@ class GameTcpProtocolServer(
     }
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
-        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group, fallbackToOtherGroups = false), 2) else ByteArray(0)
+        // OnSCMagicEquip clears and rebuilds the entire learned-wrapper dictionary,
+        // just like OnSCGetMagicInfo. Return every learned ordinary wrapper; only the
+        // selected group's equipped wrappers receive a Loc. Omitting the other learned
+        // wrappers here makes them disappear from the client's skill dictionary.
+        val learnedSns = database.listMagicLevels(roleId).entries
+            .filter { (sn, level) ->
+                level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3)
+            }
+            .map { it.key }
+            .sorted()
+        // Build Locs only after applying the same learned/type filter used by serialization,
+        // so stale persisted SNs cannot create holes in the client's 1..10 / 21..30 ranges.
+        val equipped = magicEquipList(roleId, group, fallbackToOtherGroups = false)
+            .filter { it in learnedSns }
+            .distinct()
+        val slotLocations = equipped.withIndex().associate { (index, sn) ->
+            sn to (index + magicEquipLocOffset(group))
+        }
+        val slots = if (result == 0) magicSlotsBytes(
+            roleId, learnedSns, 2,
+            allowedSkillTypes = setOf(1, 2, 3),
+            locBySn = slotLocations
+        ) else ByteArray(0)
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
         return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
@@ -6220,24 +6246,27 @@ class GameTcpProtocolServer(
                 "rawState=${persistedEquipState ?: "<none>"} initialSN101Level=$initialSkillLevel " +
                 "groups=[$equipGroupAudit]"
         )
-        val equippedSns = selectMagicEquipSnapshot(
+        // The original client has one Loc per learned wrapper, but two disjoint Loc
+        // ranges. Populate both groups in the SAME 32902 snapshot so tab changes can
+        // switch locally without another request. Sending only group 1 leaves group 2
+        // empty because OnTogTab1Change only changes CurShowSlotType and refreshes UI.
+        val slotLocations = magicEquipSnapshotLocs(
             hasPersistedState = hasPersistedEquipState,
             groups = equipGroups,
+            learnedSns = learnedSns.filter { (learnedLevels[it] ?: 0) >= 1 }.toSet(),
             initialSkillLevel = initialSkillLevel
-        ).filter { sn ->
-            sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
-        }
-        val selected = equippedSns.distinct()
+        )
+        val selected = slotLocations.keys.toList()
         val levels = selected.joinToString(",") { sn ->
-            "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn"
+            "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn->${slotLocations[sn]}"
         }
         ServerLog.add(
             context,
-            "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
-                "equippedCount=${selected.size} totalSlots=$magicSlotLimit " +
-                "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, selected.size)} wrappers=[$levels]"
+            "武学双组槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
+                "group1=[${slotLocations.filterValues { it in 1..10 }.keys.joinToString(",")}] " +
+                "group2=[${slotLocations.filterValues { it in 21..30 }.keys.joinToString(",")}] " +
+                "equippedCount=${selected.size} totalSlotsPerGroup=$magicSlotLimit wrappers=[$levels]"
         )
-        val slotLocations = selected.withIndex().associate { (index, sn) -> sn to index }
         val slotList = magicSlotsBytes(
             roleId, learnedSns, 1,
             allowedSkillTypes = setOf(1, 2, 3),
