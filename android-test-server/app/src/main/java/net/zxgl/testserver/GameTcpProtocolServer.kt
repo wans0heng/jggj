@@ -6085,8 +6085,6 @@ class GameTcpProtocolServer(
     }
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
-        val equipped = magicEquipList(roleId, group, fallbackToOtherGroups = false)
-            .distinct()
         // OnSCMagicEquip clears and rebuilds the entire learned-wrapper dictionary,
         // just like OnSCGetMagicInfo. Return every learned ordinary wrapper; only the
         // selected group's equipped wrappers receive a Loc. Omitting the other learned
@@ -6097,6 +6095,11 @@ class GameTcpProtocolServer(
             }
             .map { it.key }
             .sorted()
+        // Build Locs only after applying the same learned/type filter used by serialization,
+        // so stale persisted SNs cannot create holes in the client's 1..10 / 21..30 ranges.
+        val equipped = magicEquipList(roleId, group, fallbackToOtherGroups = false)
+            .filter { it in learnedSns }
+            .distinct()
         val slotLocations = equipped.withIndex().associate { (index, sn) ->
             sn to (index + magicEquipLocOffset(group))
         }
