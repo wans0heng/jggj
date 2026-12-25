@@ -90,7 +90,7 @@ jobs:
                   source=p; break
           if source is None: raise SystemExit("ConfData SQLite TextAsset not found")
           raw=source.read_bytes()
-          restored=re.sub(rb"\\\\udc([0-9a-fA-F]{2})",lambda m: bytes([int(m.group(1),16)]),raw)
+          restored=re.sub(rb"\\udc([0-9a-fA-F]{2})",lambda m: bytes([int(m.group(1),16)]),raw)
           full=pathlib.Path("output/confdata-restored.sqlite")
           full.write_bytes(restored)
           db=sqlite3.connect(str(full))
@@ -108,7 +108,7 @@ jobs:
           compact.commit()
           check=compact.execute("PRAGMA integrity_check").fetchone()[0]
           if check!="ok": raise SystemExit("Compact martial DB integrity failed")
-          print("RESTORED_CONF_DATA_BYTES",len(restored),"ESCAPED_BYTES",len(re.findall(rb"\\\\udc[0-9a-fA-F]{2}",raw)))
+          print("RESTORED_CONF_DATA_BYTES",len(restored),"ESCAPED_BYTES",len(re.findall(rb"\\udc[0-9a-fA-F]{2}",raw)))
           print("CONF_MARTIAL_ROWS",martial,"CONF_TRANSJOB_ROWS",transjob)
           print("CONF_MARTIAL_SHA256",hashlib.sha256(pathlib.Path("output/conf-martial-client.sqlite").read_bytes()).hexdigest())
           print("CONF_MARTIAL_SAMPLE",db.execute("SELECT sn,magicAll,nameId,Icon,isAuxiliary,transjobId,transjobCondition,groupText FROM conf_Martial ORDER BY sn LIMIT 5").fetchall())
