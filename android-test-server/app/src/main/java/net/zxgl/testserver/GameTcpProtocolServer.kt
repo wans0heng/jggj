@@ -6158,24 +6158,36 @@ class GameTcpProtocolServer(
                 "rawState=${persistedEquipState ?: "<none>"} initialSN101Level=$initialSkillLevel " +
                 "groups=[$equipGroupAudit]"
         )
-        val equippedSns = selectMagicEquipSnapshot(
-            hasPersistedState = hasPersistedEquipState,
-            groups = equipGroups,
-            initialSkillLevel = initialSkillLevel
-        ).filter { sn ->
-            sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+        // The original client has one Loc per learned wrapper, but two disjoint Loc
+        // ranges. Populate both groups in the SAME 32902 snapshot so tab changes can
+        // switch locally without another request. Sending only group 1 leaves group 2
+        // empty because OnTogTab1Change only changes CurShowSlotType and refreshes UI.
+        val selectedByGroup = if (!hasPersistedEquipState) {
+            mapOf(1 to if (initialSkillLevel >= 1 && 101 in learnedSns) listOf(101) else emptyList())
+        } else {
+            mapOf(1 to equipGroups[1].orEmpty(), 2 to equipGroups[2].orEmpty())
         }
-        val selected = equippedSns.distinct()
+        val slotLocations = linkedMapOf<Int, Int>()
+        val selectedByGroupAudit = mutableListOf<String>()
+        selectedByGroup.toSortedMap().forEach { (group, sns) ->
+            val valid = sns.filter { it in learnedSns && (learnedLevels[it] ?: 0) >= 1 }.distinct()
+            valid.forEachIndexed { index, sn ->
+                // A wrapper has exactly one Loc in the client's learned-skill dictionary.
+                // Cross-group duplicates cannot be represented in both tabs simultaneously.
+                if (sn !in slotLocations) slotLocations[sn] = index + magicEquipLocOffset(group)
+            }
+            selectedByGroupAudit += "$group=[${valid.joinToString(",")}]"
+        }
+        val selected = slotLocations.keys.toList()
         val levels = selected.joinToString(",") { sn ->
-            "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn"
+            "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn->${slotLocations[sn]}"
         }
         ServerLog.add(
             context,
-            "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
-                "equippedCount=${selected.size} totalSlots=$magicSlotLimit " +
-                "remainingSlots=${remainingMagicSlotCount(magicSlotLimit, selected.size)} wrappers=[$levels]"
+            "武学双组槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
+                "groupSlots=[${selectedByGroupAudit.joinToString(";")}] " +
+                "equippedCount=${selected.size} totalSlotsPerGroup=$magicSlotLimit wrappers=[$levels]"
         )
-        val slotLocations = selected.withIndex().associate { (index, sn) -> sn to (index + 1) }
         val slotList = magicSlotsBytes(
             roleId, learnedSns, 1,
             allowedSkillTypes = setOf(1, 2, 3),
