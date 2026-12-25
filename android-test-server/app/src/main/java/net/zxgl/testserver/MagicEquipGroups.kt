@@ -1,5 +1,8 @@
 package net.zxgl.testserver
 
+/** The original client exposes exactly two ordinary martial-skill equipment groups. */
+internal fun isValidMagicEquipGroup(group: Int): Boolean = group == 1 || group == 2
+
 /** Select one persisted skill group without reviving a cleared group. */
 internal fun selectMagicEquipGroup(
     groups: Map<Int, List<Int>>,
