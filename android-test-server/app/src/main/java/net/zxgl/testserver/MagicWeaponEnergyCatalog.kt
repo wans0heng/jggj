@@ -6,6 +6,15 @@ import java.nio.ByteOrder
 
 /** Source-verified recovery item values, magic-weapon IDs, and level energy capacities. */
 internal object MagicWeaponEnergyCatalog {
+    /**
+     * The client addresses an intrinsic treasure skill by its wrapper SN:
+     * base skill ID * 100 + skill level (e.g. 100001 at level 1 -> 10000101).
+     */
+    internal fun skillWrapperSn(skillId: Int, level: Int): Int {
+        require(skillId > 0 && level > 0) { "Invalid magic treasure skill identity" }
+        return Math.addExact(Math.multiplyExact(skillId, 100), level)
+    }
+
     data class Rule(val itemSn: Int, val energy: Long)
     data class WeaponDefaults(
         val baseAttributes: List<Float>,
