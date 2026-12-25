@@ -86,7 +86,7 @@ jobs:
           source=None
           for p in candidates:
               b=p.read_bytes()
-              if b.startswith(b"SQLite format 3\\x00") and b"conf_Martial" in b:
+              if b"conf_Martial" in b and b"conf_TransJob" in b:
                   source=p; break
           if source is None: raise SystemExit("ConfData SQLite TextAsset not found")
           raw=source.read_bytes()
