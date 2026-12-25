@@ -87,8 +87,10 @@ jobs:
           from dncil.cil.body.reader import CilMethodBodyReaderBytes
           p=dnfile.dnPE("output/ILProject.dll")
           out=[]
-          print("STREAMS",[(s.name,s.size) for s in p.net.metadata.streams])
-          us=next((s for s in p.net.metadata.streams if s.name=="#US"),None)
+          streams=p.net.metadata.streams
+          print("STREAMS_TYPE",type(streams).__name__,"STREAM_KEYS",repr(list(streams)[:20]))
+          us=streams.get(b"#US") if hasattr(streams,"get") else None
+          if us is None and hasattr(p.net,"user_strings"): print("USER_STRINGS_TYPE",type(p.net.user_strings).__name__)
           if us:
               data=us.get_data()
               def dec(i):
