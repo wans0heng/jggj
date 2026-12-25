@@ -96,3 +96,30 @@ Correction to the earlier note: the prerequisite configuration lookup is by the 
 The response's `MagicSlot` is consumed as one slot object, whereas `SlotIndexList` and `AdditionLevelList` are repeated parallel updates. Do not reuse the entire 32908 equipped-slot list as field 1 of 32943. The server must construct one DMagicSlot payload for field 1 and preserve the two repeated lists as aligned pairs.
 
 The server persistence model now stores `AdditionLevels` separately by `skillId`; the 32942 handler is still not wired. The exact generated protobuf field layout for the single `MagicSlot` and the exact metadata-backed cost accessor remain gates before enabling successful learning responses.
+
+
+## Errata — 2026-12-25: 32943 repeated-field handling
+
+This correction supersedes the earlier paragraph above that attributed the
+`SetAdditionLevel` call to `SlotIndexList`.
+
+The separate wire-format audit of `SCMagicWrapperLearn` establishes that
+field 3 (`AdditionLevelList`) contains generated map-entry messages. The
+client's `SetAdditionLevel` path reads the entry's key and value and writes
+the addition-level dictionary. Therefore the server's field-3
+`map<int32,int32>` encoding is the supported path for synchronizing
+addition levels.
+
+Field 2 (`SlotIndexList`) is a repeated int32 field, but its runtime meaning
+has not been established by the available audit evidence. Do not describe it
+as the source of addition-level map updates, do not treat it as a parallel
+array with field 3, and do not populate it with guessed skill IDs or slot
+indices. Keeping it empty is the current conservative behavior until its
+consumer is independently resolved.
+
+The point-accounting audit also remains incomplete: the client subtracts a
+configured wrapper-cost delta minus the stored addition level. The exact
+metadata-backed accessors for that configured cost have not yet been
+resolved. The current server expression based on wrapper `level` is not
+proven equivalent to the client cost accessor. Do not claim exact point
+accounting parity or replace the expression with a guessed formula.
