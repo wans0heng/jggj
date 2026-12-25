@@ -131,3 +131,21 @@ class MagicSlotCountTest {
         assertEquals(0, remainingMagicSlotCount(0, 1))
     }
 }
+
+
+class MagicEquipLocOffsetTest {
+    @Test
+    fun groupOneUsesClientLocRangeStartingAtOne() {
+        assertEquals(1, magicEquipLocOffset(1))
+    }
+
+    @Test
+    fun groupTwoUsesClientLocRangeStartingAtTwentyOne() {
+        assertEquals(21, magicEquipLocOffset(2))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun unsupportedGroupHasNoClientLocRange() {
+        magicEquipLocOffset(3)
+    }
+}
