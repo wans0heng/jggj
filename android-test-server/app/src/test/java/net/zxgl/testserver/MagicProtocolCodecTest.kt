@@ -53,7 +53,13 @@ class MagicProtocolCodecTest {
             int32(2, 3)
             int32(4, 1203)
         }.toByteArray()
-        val slot = ProtoWireRuntime.decode(encodeDMagicSlot(magic, null))
+        val encoded = encodeDMagicSlot(magic, null)
+        // int32(-1) must use protobuf's ten-byte sign-extended varint encoding.
+        assertEquals(
+            listOf(0x08, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01),
+            encoded.take(11).map { it.toInt() and 0xff }
+        )
+        val slot = ProtoWireRuntime.decode(encoded)
         assertEquals(-1L, ProtoWireRuntime.varint(slot, 1))
         val decodedMagic = ProtoWireRuntime.bytes(slot, 2)
         assertNotNull(decodedMagic)
