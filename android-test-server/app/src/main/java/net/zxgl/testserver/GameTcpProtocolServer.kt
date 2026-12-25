@@ -6155,9 +6155,7 @@ class GameTcpProtocolServer(
             }
         }
         val payload = Proto.message { slotPayloads.forEach { bytes(1, it) } }
-        val decoded = ProtoWireRuntime.decode(payload)
-        val actualSlots = ProtoWireRuntime.repeatedBytes(decoded, 1)
-        check(actualSlots.size == 2) { "SCMagicQuery must always contain exactly two fixed treasure slots" }
+        check(slotPayloads.size == 2) { "SCMagicQuery must always contain exactly two fixed treasure slots" }
         val slotAudit = skills.take(2).mapIndexed { index, pair -> "$index:${pair.first}:${pair.second}" }.joinToString(",")
         ServerLog.add(context,
             "法宝专属技能同步：roleId=$roleId equippedItem=${equipped?.itemId ?: 0L} " +
