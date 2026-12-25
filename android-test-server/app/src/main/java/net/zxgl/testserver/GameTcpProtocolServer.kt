@@ -5365,8 +5365,8 @@ class GameTcpProtocolServer(
     }
 
     private fun send(output: OutputStream, messageId: Int, payload: ByteArray) {
+        val frameLength = HEADER_SIZE + payload.size
         synchronized(output) {
-            val frameLength = HEADER_SIZE + payload.size
             val header = ByteBuffer.allocate(HEADER_SIZE).order(ByteOrder.BIG_ENDIAN)
                 .putInt(frameLength).putInt(messageId).array()
             output.write(header)
