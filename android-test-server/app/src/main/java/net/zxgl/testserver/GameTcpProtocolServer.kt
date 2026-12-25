@@ -1497,6 +1497,19 @@ class GameTcpProtocolServer(
                                 // Grant only client-configured isInitUnlock wrappers, and only when absent.
                                 // This repairs legacy role snapshots without overwriting learned levels.
                                 val initialMagicSeeds = MagicCatalog.initiallyUnlocked(context)
+                                // Always audit the exact birth wrapper, even when a future catalog
+                                // filter excludes it from initiallyUnlocked() or seedInitialMagicSkills().
+                                val birthWrapper101 = MagicCatalog.get(context, 101)
+                                val birthUnlock101 = MagicMartialCatalog.unlock(context, 101)
+                                val birthGroups101 = MagicMartialCatalog.groups(context).filter { group ->
+                                    101 in (group.allMagicIds + group.arrangeIds + group.magicIds +
+                                        group.justArrangeIds + group.evilArrangeIds)
+                                }.map { it.sn }
+                                ServerLog.add(
+                                    context,
+                                    "出生武学SN101原始配置审计：roleId=${role.id} wrapper=${birthWrapper101} " +
+                                        "unlock=${birthUnlock101} groups=$birthGroups101"
+                                )
                                 val seedResult = seedInitialMagicSkills(database, role.id, initialMagicSeeds)
                                 val seedAudit = initialMagicSeeds.joinToString(";") { definition ->
                                     val exists = database.hasMagicLevel(role.id, definition.sn)
