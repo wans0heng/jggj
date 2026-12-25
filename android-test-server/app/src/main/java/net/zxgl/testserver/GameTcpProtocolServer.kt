@@ -6086,10 +6086,24 @@ class GameTcpProtocolServer(
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
         val equipped = magicEquipList(roleId, group, fallbackToOtherGroups = false)
+            .distinct()
+        // OnSCMagicEquip clears and rebuilds the entire learned-wrapper dictionary,
+        // just like OnSCGetMagicInfo. Return every learned ordinary wrapper; only the
+        // selected group's equipped wrappers receive a Loc. Omitting the other learned
+        // wrappers here makes them disappear from the client's skill dictionary.
+        val learnedSns = database.listMagicLevels(roleId).entries
+            .filter { (sn, level) ->
+                level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3)
+            }
+            .map { it.key }
+            .sorted()
+        val slotLocations = equipped.withIndex().associate { (index, sn) ->
+            sn to (index + magicEquipLocOffset(group))
+        }
         val slots = if (result == 0) magicSlotsBytes(
-            roleId, equipped, 2,
+            roleId, learnedSns, 2,
             allowedSkillTypes = setOf(1, 2, 3),
-            locOffset = magicEquipLocOffset(group)
+            locBySn = slotLocations
         ) else ByteArray(0)
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
