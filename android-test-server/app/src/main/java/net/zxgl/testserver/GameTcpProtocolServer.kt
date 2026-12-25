@@ -458,7 +458,7 @@ class GameTcpProtocolServer(
                 val connectionId = connectionSequence.incrementAndGet()
                 ServerLog.add(context, "线路接入：conn=$connectionId remote=${socket.inetAddress.hostAddress}:${socket.port} localPort=${socket.localPort} tcpNoDelay=${socket.tcpNoDelay} keepAlive=${socket.keepAlive} timeoutMs=${socket.soTimeout} activeSockets=${sockets.size}")
                 try {
-                    workers.execute { handle(socket) }
+                    workers.execute { handle(socket, connectionId) }
                 } catch (e: java.util.concurrent.RejectedExecutionException) {
                     sockets.remove(socket)
                     try { socket.close() } catch (_: Exception) { }
@@ -471,17 +471,14 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun handle(socket: Socket) {
-        val connectionId = connectionSequence.get() // replaced below with socket-scoped ID
+    private fun handle(socket: Socket, sessionId: Long) {
         socket.use { client ->
             val input = client.getInputStream()
             val output = client.getOutputStream()
-            val sessionId = outputConnectionIds.keys.firstOrNull { it === output }?.let { outputConnectionIds[it] } ?: connectionId
             outputConnectionIds[output] = sessionId
             var inboundFrameCount = 0L
             var lastInboundMessageId = 0
             var lastInboundAtMs = 0L
-            var outboundFrameCount = 0L
             ServerLog.add(context, "线路会话开始：conn=$sessionId remote=${client.inetAddress.hostAddress}:${client.port} localPort=${client.localPort}")
             var activeAccountId: Long? = null
             var activeRoleId: Long? = null
@@ -4417,7 +4414,7 @@ class GameTcpProtocolServer(
                 // remain reachable after disconnect, logout, or role replacement.
                 pendingDrops.clear()
                 outputConnectionIds.remove(output)
-                ServerLog.add(context, "线路会话结束：conn=$sessionId activeRole=${activeRoleId ?: 0L} boundRole=${boundRoleId ?: 0L} rxFrames=$inboundFrameCount txFrames=$outboundFrameCount lastMsgId=$lastInboundMessageId socketConnected=${client.isConnected} socketClosed=${client.isClosed} inputShutdown=${client.isInputShutdown} outputShutdown=${client.isOutputShutdown}")
+                ServerLog.add(context, "线路会话结束：conn=$sessionId activeRole=${activeRoleId ?: 0L} boundRole=${boundRoleId ?: 0L} rxFrames=$inboundFrameCount lastMsgId=$lastInboundMessageId socketConnected=${client.isConnected} socketClosed=${client.isClosed} inputShutdown=${client.isInputShutdown} outputShutdown=${client.isOutputShutdown}")
                 // Only the currently registered socket may persist. A superseded connection
                 // must never write stale HP/MP, XP, level or position over the new session.
                 val roleId = boundRoleId
