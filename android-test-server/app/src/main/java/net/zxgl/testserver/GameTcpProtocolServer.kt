@@ -12,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -330,6 +333,8 @@ class GameTcpProtocolServer(
 
     private val running = AtomicBoolean(false)
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val connectionSequence = AtomicLong(0L)
+    private val outputConnectionIds = ConcurrentHashMap<OutputStream, Long>()
     // One live TCP connection per role. Conditional removal prevents a replaced socket
     // from overwriting the newer session's state when its worker exits.
     private val onlineRoleSockets = ConcurrentHashMap<Long, Socket>()
@@ -438,6 +443,7 @@ class GameTcpProtocolServer(
             try {
                 val socket = server.accept()
                 socket.tcpNoDelay = true
+                socket.keepAlive = true
                 socket.soTimeout = 120_000
                 sockets.add(socket)
                 // The worker pool is fixed at MAX_CLIENTS, but Executors.newFixedThreadPool
@@ -449,7 +455,8 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "游戏 TCP 接入被拒绝：已达到最大连接数 $MAX_CLIENTS")
                     continue
                 }
-                ServerLog.add(context, "游戏 TCP 接入：${socket.inetAddress.hostAddress}:${socket.port}")
+                val connectionId = connectionSequence.incrementAndGet()
+                ServerLog.add(context, "线路接入：conn=$connectionId remote=${socket.inetAddress.hostAddress}:${socket.port} localPort=${socket.localPort} tcpNoDelay=${socket.tcpNoDelay} keepAlive=${socket.keepAlive} timeoutMs=${socket.soTimeout} activeSockets=${sockets.size}")
                 try {
                     workers.execute { handle(socket) }
                 } catch (e: java.util.concurrent.RejectedExecutionException) {
@@ -465,9 +472,17 @@ class GameTcpProtocolServer(
     }
 
     private fun handle(socket: Socket) {
+        val connectionId = connectionSequence.get() // replaced below with socket-scoped ID
         socket.use { client ->
             val input = client.getInputStream()
             val output = client.getOutputStream()
+            val sessionId = outputConnectionIds.keys.firstOrNull { it === output }?.let { outputConnectionIds[it] } ?: connectionId
+            outputConnectionIds[output] = sessionId
+            var inboundFrameCount = 0L
+            var lastInboundMessageId = 0
+            var lastInboundAtMs = 0L
+            var outboundFrameCount = 0L
+            ServerLog.add(context, "线路会话开始：conn=$sessionId remote=${client.inetAddress.hostAddress}:${client.port} localPort=${client.localPort}")
             var activeAccountId: Long? = null
             var activeRoleId: Long? = null
             // Kept after CSAccountLogout clears activeRoleId so disconnect persistence can finish.
@@ -1088,6 +1103,10 @@ class GameTcpProtocolServer(
                     val header = readExact(input, 4)
                     val messageId = uint32(header, 0).toInt()
                     val payload = readExact(input, (frameLength - HEADER_SIZE).toInt())
+                    inboundFrameCount++
+                    lastInboundMessageId = messageId
+                    lastInboundAtMs = System.currentTimeMillis()
+                    ServerLog.add(context, "线路收包：conn=$sessionId seq=$inboundFrameCount msgId=$messageId frameBytes=$frameLength payloadBytes=${payload.size} roleId=${activeRoleId ?: 0L}")
                     val sampleNow = System.currentTimeMillis()
                     val lastSample = lastInboundSampleAt[messageId] ?: 0L
                     if (sampleNow - lastSample >= 1500L) {
@@ -1358,7 +1377,7 @@ class GameTcpProtocolServer(
                                 activeRoleId = role.id
                                 boundRoleId = role.id
                                 send(output, SC_ACCOUNT_RECONNECT_RESULT, scAccountReconnectResult(0))
-                                ServerLog.add(context, "CSAccountReconnect UID免票据成功 accountId=${account.id} roleId=${role.id}")
+                                ServerLog.add(context, "CSAccountReconnect UID免票据成功 conn=$sessionId accountId=${account.id} roleId=${role.id}")
                             }
                         }
                         CS_ACCOUNT_LOGOUT -> {
@@ -1464,7 +1483,7 @@ class GameTcpProtocolServer(
                                 val role = database.findOwnedRole(accountId, roleId)
                                     ?: throw IllegalStateException("角色登录后无法重新读取")
                                 activeRoleId = role.id
-                                bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds)
+                                bindOnlineRole(role.id, client, sentMonsterIds, sentDropIds, sessionId)
                                 boundRoleId = role.id
                                 questBootstrapSent = false
                                 database.markRoleLogin(role.id)
@@ -4385,12 +4404,20 @@ class GameTcpProtocolServer(
                         }
                     }
                 }
+            } catch (e: SocketTimeoutException) {
+                ServerLog.add(context, "线路超时：conn=$sessionId roleId=${activeRoleId ?: boundRoleId ?: 0L} idleMs=${if (lastInboundAtMs > 0L) System.currentTimeMillis()-lastInboundAtMs else -1L} lastMsgId=$lastInboundMessageId rxFrames=$inboundFrameCount socketClosed=${client.isClosed}")
+            } catch (e: EOFException) {
+                ServerLog.add(context, "线路对端正常关闭输入：conn=$sessionId roleId=${activeRoleId ?: boundRoleId ?: 0L} rxFrames=$inboundFrameCount lastMsgId=$lastInboundMessageId")
+            } catch (e: SocketException) {
+                ServerLog.add(context, "线路Socket异常：conn=$sessionId roleId=${activeRoleId ?: boundRoleId ?: 0L} rxFrames=$inboundFrameCount lastMsgId=$lastInboundMessageId closed=${client.isClosed} error=${e.message}")
             } catch (e: Exception) {
-                if (running.get()) ServerLog.add(context, "TCP 会话结束：${e.javaClass.simpleName}: ${e.message}")
+                ServerLog.add(context, "线路会话异常：conn=$sessionId roleId=${activeRoleId ?: boundRoleId ?: 0L} rxFrames=$inboundFrameCount lastMsgId=$lastInboundMessageId type=${e.javaClass.simpleName} error=${e.message}")
             } finally {
                 // Pending drop IDs are connection-local presentation state and must not
                 // remain reachable after disconnect, logout, or role replacement.
                 pendingDrops.clear()
+                outputConnectionIds.remove(output)
+                ServerLog.add(context, "线路会话结束：conn=$sessionId activeRole=${activeRoleId ?: 0L} boundRole=${boundRoleId ?: 0L} rxFrames=$inboundFrameCount txFrames=$outboundFrameCount lastMsgId=$lastInboundMessageId socketConnected=${client.isConnected} socketClosed=${client.isClosed} inputShutdown=${client.isInputShutdown} outputShutdown=${client.isOutputShutdown}")
                 // Only the currently registered socket may persist. A superseded connection
                 // must never write stale HP/MP, XP, level or position over the new session.
                 val roleId = boundRoleId
@@ -5067,13 +5094,13 @@ class GameTcpProtocolServer(
         }
     }
 
-    private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>, dropView: MutableSet<Long>) {
+    private fun bindOnlineRole(roleId: Long, socket: Socket, monsterView: MutableSet<Long>, dropView: MutableSet<Long>, connectionId: Long) {
         onlinePeers.remove(roleId) // the previous connection is no longer a visible scene peer
         onlineMonsterViews[roleId] = monsterView
         onlineDropViews[roleId] = dropView
         val previous = onlineRoleSockets.put(roleId, socket)
         if (previous != null && previous !== socket) {
-            ServerLog.add(context, "同角色新连接接管：roleId=$roleId，关闭旧连接")
+            ServerLog.add(context, "同角色新连接接管：roleId=$roleId newConn=$connectionId oldRemote=${previous.inetAddress.hostAddress}:${previous.port}，关闭旧连接")
             try { previous.close() } catch (_: Exception) { }
         }
     }
@@ -5348,6 +5375,11 @@ class GameTcpProtocolServer(
             output.write(header)
             output.write(payload)
             output.flush()
+        }
+        val connectionId = outputConnectionIds[output]
+        if (connectionId != null) {
+            // Output writes are serialized above; this records the actual frame boundary on this connection.
+            ServerLog.add(context, "线路发包：conn=$connectionId msgId=$messageId frameBytes=$frameLength payloadBytes=${payload.size}")
         }
         if (PROTOCOL_PACKET_TRACE) {
             ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
