@@ -125,10 +125,15 @@ jobs:
           # Resolve metadata tokens used by the equipment and magic-treasure paths.
           wanted_fields={0x040047B1,0x04002BDD,0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D,0x04002710,0x04004794,0x04004795,0x04004796,0x04004892,0x04002DDD}
           report.append("RESOLVED_FIELD_REFERENCES_BEGIN")
+          field_owners={}
+          for td in pe.net.mdtables.TypeDef:
+              owner=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              for fi in td.FieldList:
+                  field_owners[id(fi.row)]=owner
           for i,field in enumerate(pe.net.mdtables.Field, start=1):
               token=0x04000000 | i
               if token in wanted_fields:
-                  report.append(f"0x{token:08X} Field::{field.Name}")
+                  report.append(f"0x{token:08X} FIELD_OWNER={field_owners.get(id(field),'?')} NAME={field.Name} SIGNATURE={sighex(field.Signature)}")
           report.append("RESOLVED_FIELD_REFERENCES_END")
           # Trace where ItemInfo.ItemConfig (0x040047B1) is assigned and
           # where the conf_Item.type field (0x04002BDD) is consumed.
