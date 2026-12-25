@@ -26,5 +26,12 @@ internal fun selectMagicEquipSnapshot(
     return selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false)
 }
 
+/**
+ * The client sends one int32 per visible slot and uses -1 for an empty slot.
+ * Empty sentinels must not be validated or persisted as learned skill SNs.
+ */
+internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> =
+    requested.filter { it != -1 }
+
 /** Skill types included by the client-facing ordinary martial-skill slot protocol. */
 internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
