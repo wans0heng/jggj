@@ -110,6 +110,36 @@ internal object OriginalClientConfigCatalog {
         }
     }
 
+
+    /**
+     * Runtime audit of the original client's skill tables. We deliberately discover
+     * columns from SQLite rather than guessing an icon/wrapper column name.
+     */
+    fun auditSkillConfigReferences(context: Context, skillIds: Set<Int>): String {
+        if (skillIds.isEmpty()) return "skillIds=[]"
+        val tables = listOf("conf_Magic", "conf_MagicWrapper")
+        return tables.joinToString(" || ") { table ->
+            database(context).rawQuery("SELECT * FROM `$table`", null).use { cursor ->
+                val columns = (0 until cursor.columnCount).map(cursor::getColumnName)
+                val matches = mutableListOf<String>()
+                while (cursor.moveToNext() && matches.size < 12) {
+                    val values = (0 until cursor.columnCount).mapNotNull { index ->
+                        val value = when (cursor.getType(index)) {
+                            Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index).toString()
+                            Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(index).toString()
+                            Cursor.FIELD_TYPE_STRING -> cursor.getString(index)
+                            else -> null
+                        } ?: return@mapNotNull null
+                        val numeric = value.toIntOrNull()
+                        if (numeric != null && numeric in skillIds) "${columns[index]}=$value" else null
+                    }
+                    if (values.isNotEmpty()) matches += values.joinToString(",")
+                }
+                "$table columns=[${columns.joinToString(",")}] matches=[${matches.joinToString(";")}]"
+            }
+        }
+    }
+
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().buffered().use { input ->
