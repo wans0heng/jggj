@@ -70,6 +70,15 @@ class MagicProtocolCodecTest {
     }
 
     @Test
+    fun emptyTreasureSkillSlotsUseNegativeLocSentinelAndNoMagicPayload() {
+        // Client InitSkills skips Loc < 0 before it attempts to read DMagic.
+        val emptySlot = ProtoWireRuntime.Writer().apply { int32(1, -1) }.toByteArray()
+        val decoded = ProtoWireRuntime.decode(emptySlot)
+        assertEquals(-1L, ProtoWireRuntime.varint(decoded, 1))
+        assertEquals(null, ProtoWireRuntime.bytes(decoded, 2))
+    }
+
+    @Test
     fun wrapperLearnCarriesOneDmagicSlotInFieldOne() {
         val magic = ProtoWireRuntime.Writer().apply {
             int32(1, 88001)
