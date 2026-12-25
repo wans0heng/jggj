@@ -41,6 +41,13 @@ internal fun encodeScMagicWrapperLearn(
  * field 1 is repeated DMagicSlot; field 2 is repeated DIntKeyIntValue
  * (key=skillId, value=addition level).
  */
+/** Encode DMagicSlot; a null location preserves the protobuf default Loc=-1. */
+internal fun encodeDMagicSlot(magicPayload: ByteArray, loc: Int?): ByteArray =
+    ProtoWireRuntime.Writer().apply {
+        if (loc != null && loc >= 0) int32(1, loc)
+        bytes(2, magicPayload)
+    }.toByteArray()
+
 internal fun encodeScGetMagicInfo(
     slotListPayload: ByteArray,
     additionLevelsBySkillId: Map<Int, Int>
