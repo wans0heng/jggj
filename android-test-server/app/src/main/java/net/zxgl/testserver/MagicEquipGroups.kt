@@ -20,10 +20,11 @@ internal fun selectMagicEquipGroup(
 internal fun selectMagicEquipSnapshot(
     hasPersistedState: Boolean,
     groups: Map<Int, List<Int>>,
-    initialSkillLevel: Int
+    initialSkillLevel: Int,
+    defaultGroup: Int = 1
 ): List<Int> {
     if (!hasPersistedState) return if (initialSkillLevel >= 1) listOf(101) else emptyList()
-    return selectMagicEquipGroup(groups, 0, fallbackToOtherGroups = false)
+    return selectMagicEquipGroup(groups, defaultGroup, fallbackToOtherGroups = false)
 }
 
 /**
