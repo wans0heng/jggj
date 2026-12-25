@@ -240,9 +240,14 @@ internal object LegacySqliteImporter {
         if (!tableExists(source, "role_magic")) return
         source.rawQuery("SELECT magic_sn, level FROM role_magic WHERE role_id = ?", arrayOf(oldId.toString())).use { c ->
             while (c.moveToNext()) {
+                val magicSn = c.int("magic_sn")
+                val level = c.int("level")
+                // role_magic stores learned wrappers only; zero/invalid legacy rows
+                // are not learned skills and must not enter the live character state.
+                if (magicSn <= 0 || level <= 0) continue
                 val v = ContentValues().apply {
-                    put("role_id", newId); put("magic_sn", c.int("magic_sn"))
-                    put("level", c.int("level")); put("updated_at", now)
+                    put("role_id", newId); put("magic_sn", magicSn)
+                    put("level", level); put("updated_at", now)
                 }
                 target.insertOrThrow("role_magic", null, v)
             }
