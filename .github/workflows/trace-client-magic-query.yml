@@ -1,0 +1,140 @@
+name: Trace Original Client Magic Query Protocol
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/trace-client-magic-query.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download original APK and extract managed assemblies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              apk=max(apks,key=lambda x:x.file_size)
+              with z.open(apk) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              names=z.namelist()
+              print("APK_MANAGED_CANDIDATES")
+              for n in names:
+                  if n.lower().endswith((".dll",".dat")) or "script_lib" in n.lower() or "global-metadata" in n.lower():
+                      print(n)
+              for n in names:
+                  if n.lower().endswith(".dll") and ("managed" in n.lower() or "assembly" in n.lower()):
+                      safe=n.replace("/","_")
+                      open("work/"+safe,"wb").write(z.read(n))
+              for n in names:
+                  if n.lower().endswith(".bundle") and "script_lib" in n.lower():
+                      open("work/script_lib.bundle","wb").write(z.read(n))
+          PY
+      - name: Extract Unity managed script library and trace protocol metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, UnityPy, hashlib, struct, re, glob
+          if os.path.exists("work/script_lib.bundle"):
+              env=UnityPy.load("work/script_lib.bundle")
+              for obj in env.objects:
+                  if obj.type.name=="TextAsset":
+                      a=obj.read(); b=getattr(a,"m_Script",b"")
+                      if isinstance(b,str): b=b.encode("utf-8","surrogateescape")
+                      if b[:2]==b"MZ": open("work/script_lib.dll","wb").write(b)
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          files=glob.glob("work/**/*.dll",recursive=True)
+          report=[]
+          targets={"SCMagicQuery","DMagicInfo","DMagicSlot","DMagic","DMagicCooldown","DMagicOverlay","SCMagicCooldown","SCMagicOverlay"}
+          for path in files:
+              try:
+                  raw=bytearray(open(path,"rb").read())
+                  offsets=[]; p=0
+                  while True:
+                      q=raw.find(b"PE\\0\\0",p)
+                      if q<0: break
+                      offsets.append(q); p=q+1
+                  if not offsets: continue
+                  if len(raw)<64 or int.from_bytes(raw[60:64],"little") not in offsets:
+                      raw[60:64]=struct.pack("<I",offsets[0])
+                  fixed=path+".fixed"; open(fixed,"wb").write(raw)
+                  pe=dnfile.dnPE(fixed)
+                  if not pe.net or not pe.net.mdtables: continue
+                  md=pe.net.mdtables
+                  owner={}
+                  for td in md.TypeDef:
+                      full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                      for x in td.FieldList: owner[id(x.row)]=full
+                  relevant={}
+                  for td in md.TypeDef:
+                      full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                      if str(td.TypeName) in targets or "Message" in full or "Dispatch" in full or "Network" in full or "Protocol" in full:
+                          relevant[full]=td
+                  if not relevant: continue
+                  report.append("\\nASSEMBLY "+path+" sha256="+hashlib.sha256(raw).hexdigest())
+                  method_rows=list(md.MethodDef)
+                  token_by_name={}
+                  for i,m in enumerate(method_rows,1):
+                      token_by_name[0x06000000|i]=str(m.Name)
+                  for full,td in relevant.items():
+                      if str(td.TypeName) not in targets and not any(k in full.lower() for k in ("dispatcher","dispatch","network","protocol","messagehandler")): continue
+                      report.append("TYPE "+full+" EXTENDS="+str(td.Extends))
+                      for fi in td.FieldList:
+                          f=fi.row
+                          report.append(" FIELD 0x%08X %s SIG=%s"%(0x04000000+list(md.Field).index(f)+1,str(f.Name),bytes(f.Signature.value).hex()))
+                      for mi in td.MethodList:
+                          m=mi.row; name=str(m.Name)
+                          if name not in {"get_MessageID","WriteTo","MergeFrom","CalcSerializedSize"} and not name.startswith(("get_","set_")): continue
+                          report.append(" METHOD %s RVA=0x%X SIG=%s"%(name,int(m.Rva),bytes(m.Signature.value).hex()))
+                          if name in {"get_MessageID","WriteTo","MergeFrom","CalcSerializedSize"} and int(m.Rva):
+                              try:
+                                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(m.Rva))))
+                                  for ins in body.instructions: report.append("  IL "+str(ins))
+                              except Exception as e: report.append("  IL_ERROR "+repr(e))
+                  # Scan all methods in each assembly for type-token references to SCMagicQuery.
+                  qtokens={0x02000000+i for i,td in enumerate(md.TypeDef,1) if str(td.TypeName)=="SCMagicQuery"}
+                  if qtokens:
+                      for i,m in enumerate(md.MethodDef,1):
+                          if not int(m.Rva): continue
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(m.Rva))))
+                              ins=[str(x) for x in body.instructions]
+                              hits=[x for x in ins if any("token(0x%08X"%t in x for t in qtokens)]
+                              if hits:
+                                  report.append(" TYPE_REFERENCE 0x%08X %s"%(0x06000000+i,str(m.Name)))
+                                  report.extend("  "+x for x in ins)
+                          except Exception: pass
+              except Exception as e:
+                  report.append("ASSEMBLY_ERROR "+path+" "+type(e).__name__+":"+str(e))
+          open("output/magic-query-protocol.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:5000]))
+          PY
+      - name: Upload protocol trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-client-magic-query-protocol
+          path: output/
+          retention-days: 7
