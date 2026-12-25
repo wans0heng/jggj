@@ -4366,12 +4366,24 @@ class GameTcpProtocolServer(
                             val resolvedWrapperSns = resolveMagicEquipRequestSns(
                                 requested, learnedWrapperSns, learnedWrapperBySkillId
                             )
-                            val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
+                            val rawGroup = Proto.readVarintField(payload, 2)?.toInt()
+                            val group = rawGroup ?: 0
                             // The client sends skillId values (e.g. 12, 15), but role_magic
                             // and saved slot groups are keyed by wrapper SN (e.g. 1206, 1502).
+                            // Preserve raw field presence: group 0 versus persisted group 1
+                            // must be resolved from a real request rather than guessed.
+                            val learnedMapAudit = learnedWrapperBySkillId.toSortedMap().entries
+                                .joinToString(",") { (skillId, sn) -> "${skillId}->${sn}" }
                             val result = if (resolvedWrapperSns == null) 1 else {
                                 handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
                             }
+                            ServerLog.add(
+                                context,
+                                "技能装配请求审计：roleId=${roleId} roleLevel=${currentLevel} " +
+                                    "rawGroup=${rawGroup} effectiveGroup=${group} rawSlots=${rawRequested} " +
+                                    "normalizedSkills=${requested} learnedWrappers=${learnedWrapperSns.sorted()} " +
+                                    "skillToWrapper=[${learnedMapAudit}] resolvedWrappers=${resolvedWrapperSns}"
+                            )
                             send(output, 32908, scMagicEquipAck(roleId, group, result))
                             if (result == 0) {
                                 val savedWrapperSns = resolvedWrapperSns.orEmpty()
