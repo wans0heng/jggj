@@ -47,14 +47,14 @@ class MagicProtocolCodecTest {
     }
 
     @Test
-    fun learnedMagicSlotCanOmitLocationWithoutLosingMagicPayload() {
+    fun learnedMagicSlotWithoutAssignmentExplicitlyCarriesLocMinusOne() {
         val magic = ProtoWireRuntime.Writer().apply {
             int32(1, 12)
             int32(2, 3)
             int32(4, 1203)
         }.toByteArray()
         val slot = ProtoWireRuntime.decode(encodeDMagicSlot(magic, null))
-        assertEquals(null, ProtoWireRuntime.varint(slot, 1))
+        assertEquals(-1L, ProtoWireRuntime.varint(slot, 1))
         val decodedMagic = ProtoWireRuntime.bytes(slot, 2)
         assertNotNull(decodedMagic)
         val fields = ProtoWireRuntime.decode(decodedMagic!!)
