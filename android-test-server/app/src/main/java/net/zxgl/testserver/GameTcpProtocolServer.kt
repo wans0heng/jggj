@@ -5652,7 +5652,7 @@ class GameTcpProtocolServer(
             context,
             "法宝固有技能数据准备：roleId=$roleId itemId=$itemId itemSn=$itemSn " +
                 "skillCount=${defaults.exSkillList.size} " +
-                "skills=${defaults.exSkillList.joinToString(",") { (skillId, level) -> "$skillId:$level" }}"
+                "skills=${defaults.exSkillList.joinToString(",") { (skillId, level) -> "${MagicWeaponEnergyCatalog.skillWrapperSn(skillId, level)}:$level" }}"
         )
         MagicWeaponAttributeCatalog.validateBaseAttributes(context, itemSn, defaults)
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
@@ -5684,7 +5684,8 @@ class GameTcpProtocolServer(
             // DMagicWeaponInfo.field9 is repeated DIntKeyIntValue. Preserve every
             // intrinsic skill and level directly decoded from original conf_Equipment.
             defaults.exSkillList.forEach { (skillId, skillLevel) ->
-                bytes(9, Proto.message { int32(1, skillId); int32(2, skillLevel) })
+                val skillWrapperSn = MagicWeaponEnergyCatalog.skillWrapperSn(skillId, skillLevel)
+                bytes(9, Proto.message { int32(1, skillWrapperSn); int32(2, skillLevel) })
             }
             // JobSkillList is DMagicWeaponInfo.field10 (DIntKeyIntValue).
             for (index in 0 until jobSkills.length()) {
@@ -5734,9 +5735,9 @@ class GameTcpProtocolServer(
             }.mapNotNull { field ->
                 val pairBytes = (field.value as ProtoWireRuntime.Value.Bytes).value
                 val pairFields = runCatching { ProtoWireRuntime.decode(pairBytes) }.getOrNull() ?: return@mapNotNull null
-                val skillId = ProtoWireRuntime.varint(pairFields, 1)?.toInt() ?: return@mapNotNull null
+                val skillWrapperSn = ProtoWireRuntime.varint(pairFields, 1)?.toInt() ?: return@mapNotNull null
                 val skillLevel = ProtoWireRuntime.varint(pairFields, 2)?.toInt() ?: return@mapNotNull null
-                "$skillId:$skillLevel"
+                "$skillWrapperSn:$skillLevel"
             }
             ServerLog.add(
                 context,
