@@ -7,9 +7,14 @@ import org.junit.Test
 /** Wire-contract regression test for DItem.field19 -> DMagicWeaponInfo.field9. */
 class MagicWeaponTreasureWireContractTest {
     @Test
+    fun intrinsicTreasureSkillUsesCompositeClientWrapperSn() {
+        assertEquals(10000101, MagicWeaponEnergyCatalog.skillWrapperSn(100001, 1))
+    }
+
+    @Test
     fun intrinsicSkillSurvivesNestedDItemSerialization() {
         val skill = ProtoWireRuntime.Writer().apply {
-            int32(1, 100001)
+            int32(1, MagicWeaponEnergyCatalog.skillWrapperSn(100001, 1))
             int32(2, 1)
         }.toByteArray()
 
@@ -39,7 +44,7 @@ class MagicWeaponTreasureWireContractTest {
 
         val pair = (skillFields.single().value as ProtoWireRuntime.Value.Bytes).value
         val pairFields = ProtoWireRuntime.decode(pair)
-        assertEquals(100001L, ProtoWireRuntime.varint(pairFields, 1))
+        assertEquals(10000101L, ProtoWireRuntime.varint(pairFields, 1))
         assertEquals(1L, ProtoWireRuntime.varint(pairFields, 2))
         assertEquals(1L, ProtoWireRuntime.varint(magicFields, 1))
         assertEquals(1L, ProtoWireRuntime.varint(magicFields, 12))
@@ -48,7 +53,7 @@ class MagicWeaponTreasureWireContractTest {
     @Test
     fun itemChangeAddAndModEnvelopesKeepDItemAsNestedPayload() {
         val skill = ProtoWireRuntime.Writer().apply {
-            int32(1, 100001)
+            int32(1, MagicWeaponEnergyCatalog.skillWrapperSn(100001, 1))
             int32(2, 1)
         }.toByteArray()
         val magicInfo = ProtoWireRuntime.Writer().apply { bytes(9, skill) }.toByteArray()
