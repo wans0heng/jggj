@@ -123,6 +123,11 @@ jobs:
               report.append(f"0x{token:08X} {token_names[token]}")
           report.append("RESOLVED_METHOD_REFERENCES_END")
           # Resolve metadata tokens used by the equipment and magic-treasure paths.
+          def sighex(value):
+              try: return bytes(value.value).hex()
+              except Exception:
+                  try: return bytes(value).hex()
+                  except Exception: return str(value)
           wanted_fields={0x040047B1,0x04002BDD,0x040047F8,0x0400278C,0x0400278B,0x04002BDC,0x04004792,0x040026F6,0x0400D69E,0x0400D69D,0x04002710,0x04004794,0x04004795,0x04004796,0x04004892,0x04002DDD}
           report.append("RESOLVED_FIELD_REFERENCES_BEGIN")
           field_owners={}
