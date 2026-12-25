@@ -80,6 +80,10 @@ jobs:
                       skill_ids.update(int.from_bytes(blob[4+i*4:8+i*4],"little",signed=True) for i in range(count))
                   except Exception: pass
           wrappers=db.execute("SELECT * FROM conf_MagicWrapper").fetchall()
+          full["skill_id_100001_wrappers"]=[dict(row) for row in wrappers if row["skillId"]==100001]
+          eq=db.execute("SELECT * FROM conf_Equipment WHERE sn=70013111").fetchone()
+          if eq:
+              full["target_equipment_70013111"]={k:(v.hex() if isinstance(v,bytes) else v) for k,v in dict(eq).items() if k in ("sn","name","pos","exSkill","exSkillLevel","enhanceSkill","enhanceSkillLevel")}
           relevant=[dict(row) for row in wrappers if row["skillId"] in skill_ids]
           name_ids={row["nameId"] for row in relevant if row["nameId"]}
           localized_rows=[]
