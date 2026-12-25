@@ -69,3 +69,29 @@ internal fun magicEquipLocOffset(group: Int): Int = when (group) {
     2 -> 21
     else -> throw IllegalArgumentException("Unsupported magic equipment group: $group")
 }
+
+/**
+ * Build the one-Loc-per-wrapper snapshot for both client tabs.
+ * The client filters the same learned-skill dictionary by Loc 1..10 or 21..30.
+ * If a wrapper is persisted in both groups, group 1 wins because one object
+ * cannot carry two Loc values at once.
+ */
+internal fun magicEquipSnapshotLocs(
+    hasPersistedState: Boolean,
+    groups: Map<Int, List<Int>>,
+    learnedSns: Set<Int>,
+    initialSkillLevel: Int
+): Map<Int, Int> {
+    val selectedGroups = if (!hasPersistedState) {
+        mapOf(1 to if (initialSkillLevel >= 1 && 101 in learnedSns) listOf(101) else emptyList())
+    } else {
+        mapOf(1 to groups[1].orEmpty(), 2 to groups[2].orEmpty())
+    }
+    val locations = linkedMapOf<Int, Int>()
+    selectedGroups.toSortedMap().forEach { (group, sns) ->
+        sns.filter { it in learnedSns }.distinct().forEachIndexed { index, sn ->
+            if (sn !in locations) locations[sn] = index + magicEquipLocOffset(group)
+        }
+    }
+    return locations
+}
