@@ -74,6 +74,29 @@ jobs:
               assert actual==count,(table,actual,count)
           print("Original client SQLite integrity and item/equipment row counts verified")
           PY
+          python3 - <<'PY'
+          import json, sqlite3, struct
+          db=sqlite3.connect("file:android-test-server/app/src/main/assets/data/original-client-config.sqlite?mode=ro",uri=True)
+          wrapper=db.execute('SELECT * FROM "conf_MagicWrapper" WHERE sn=101').fetchone()
+          wrapper_cols=[x[1] for x in db.execute('PRAGMA table_info("conf_MagicWrapper")')]
+          unlock=db.execute('SELECT * FROM "conf_MagicUnlock" WHERE sn=101').fetchone()
+          unlock_cols=[x[1] for x in db.execute('PRAGMA table_info("conf_MagicUnlock")')]
+          print("SN101_ORIGINAL_WRAPPER="+json.dumps(dict(zip(wrapper_cols,wrapper)) if wrapper else None,ensure_ascii=False,default=str))
+          print("SN101_ORIGINAL_UNLOCK="+json.dumps(dict(zip(unlock_cols,unlock)) if unlock else None,ensure_ascii=False,default=str))
+          def decode(blob):
+              if blob is None or len(blob)<4 or len(blob)%4: return None
+              count=struct.unpack_from("<i",blob)[0]
+              if count<0 or len(blob)!=4+count*4: return None
+              return list(struct.unpack_from("<"+"i"*count,blob,4)) if count else []
+          group_cols=[x[1] for x in db.execute('PRAGMA table_info("conf_MagicGroup")')]
+          group_rows=[]
+          for row in db.execute('SELECT * FROM "conf_MagicGroup"'):
+              item=dict(zip(group_cols,row))
+              arrays={k:decode(item.get(k)) for k in ("magicAll","magicArrange","magics","magicJustArrange","magicEvilArrange")}
+              if any(101 in (v or []) for v in arrays.values()):
+                  group_rows.append({"sn":item.get("sn"),"arrays":arrays})
+          print("SN101_ORIGINAL_GROUP_MEMBERSHIP="+json.dumps(group_rows,ensure_ascii=False))
+          PY
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
       - name: Run Android unit tests
