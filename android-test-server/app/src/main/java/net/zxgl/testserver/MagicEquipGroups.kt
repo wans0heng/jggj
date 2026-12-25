@@ -89,8 +89,14 @@ internal fun magicEquipSnapshotLocs(
     }
     val locations = linkedMapOf<Int, Int>()
     selectedGroups.toSortedMap().forEach { (group, sns) ->
-        sns.filter { it in learnedSns }.distinct().forEachIndexed { index, sn ->
-            if (sn !in locations) locations[sn] = index + magicEquipLocOffset(group)
+        var nextLoc = magicEquipLocOffset(group)
+        sns.filter { it in learnedSns }.distinct().forEach { sn ->
+            // A wrapper already assigned by an earlier group must not consume
+            // a visible slot in this group's Loc range.
+            if (sn !in locations) {
+                locations[sn] = nextLoc
+                nextLoc++
+            }
         }
     }
     return locations
