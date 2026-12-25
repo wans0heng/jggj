@@ -44,6 +44,13 @@ jobs:
           if not found: raise SystemExit("ILProject TextAsset missing")
           print("ILPROJECT",found)
           PY
+      - name: Preserve exact original ILProject assembly for downstream config recovery
+        run: |
+          set -euo pipefail
+          test -s work/ILProject.dll
+          cp work/ILProject.dll output/ILProject.dll
+          sha256sum output/ILProject.dll | tee output/ILProject.dll.sha256
+          file output/ILProject.dll | tee output/ILProject.dll.filetype
       - name: Inspect ILProject metadata and relevant method bodies
         run: |
           set -euo pipefail
