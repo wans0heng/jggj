@@ -5,6 +5,15 @@ import org.junit.Test
 
 class MagicEquipGroupsTest {
     @Test
+    fun onlyTheTwoClientDefinedGroupsAreAccepted() {
+        assertEquals(true, isValidMagicEquipGroup(1))
+        assertEquals(true, isValidMagicEquipGroup(2))
+        assertEquals(false, isValidMagicEquipGroup(0))
+        assertEquals(false, isValidMagicEquipGroup(3))
+        assertEquals(false, isValidMagicEquipGroup(-1))
+    }
+
+    @Test
     fun explicitEmptyRequestedGroupDoesNotFallBackToAnotherGroup() {
         val groups = mapOf(1 to emptyList(), 2 to listOf(101, 102))
         assertEquals(emptyList<Int>(), selectMagicEquipGroup(groups, 1, fallbackToOtherGroups = false))
