@@ -72,7 +72,7 @@ object ClientGatewayProtocol {
             val verified = try {
                 verifyPassword(passwordChars, credentials?.saltBase64, credentials?.hashBase64)
             } finally {
-                passwordChars.fill('\u0000')
+                passwordChars.fill(Char.MIN_VALUE)
             }
             if (credentials == null || !credentials.enabled || !verified) return authFailure()
 
@@ -124,7 +124,7 @@ object ClientGatewayProtocol {
             SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.fill(0)
         } finally {
             spec.clearPassword()
-            password.fill('\u0000')
+            password.fill(Char.MIN_VALUE)
         }
     }
 
