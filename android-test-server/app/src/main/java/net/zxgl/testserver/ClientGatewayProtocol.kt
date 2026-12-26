@@ -207,9 +207,6 @@ object ClientGatewayProtocol {
         return JSONObject(files["postData"] ?: "{}")
     }
 
-    private fun sha256Hex(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
     private fun json(status: NanoHTTPD.Response.IStatus, body: JSONObject): NanoHTTPD.Response =
         NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString())
 }
