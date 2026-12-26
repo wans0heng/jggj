@@ -1,0 +1,175 @@
+package net.zxgl.testserver
+
+import android.content.Context
+import android.util.Base64
+import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+/**
+ * Local game gateway. Password login is deliberately separate from the legacy
+ * GET /login contract: the old UID-only request cannot authenticate an account.
+ * The issued opaque ticket is shared with CSLogin.field4 and stored by digest only.
+ */
+object ClientGatewayProtocol {
+    private const val SERVER_ID = 1
+    private const val TICKET_TTL_MS = 5 * 60 * 1000L
+    private val random = SecureRandom()
+    private val dummySalt = ByteArray(16) { (it * 13 + 7).toByte() }
+
+    fun handles(path: String): Boolean =
+        path == "/login" || path == "/api/auth/login" || path == "/roleList" ||
+            path == "/getVersion" || path == "/getARecommendServer" ||
+            path == "/recommendServerList" || path == "/selectServerList" ||
+            path == "/serverMaintenanceInfo"
+
+    fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val path = session.uri.removePrefix("/game").ifEmpty { "/" }
+        return when {
+            path == "/api/auth/login" && session.method == NanoHTTPD.Method.POST ->
+                passwordLogin(context, session)
+            path == "/login" && session.method == NanoHTTPD.Method.GET ->
+                json(NanoHTTPD.Response.Status.UNAUTHORIZED, JSONObject()
+                    .put("ret", 401).put("code", "AUTH_REQUIRED")
+                    .put("errMsg", "此旧版 UID 登录入口不再签发登录票据，请使用账号密码认证接口"))
+            path == "/roleList" && session.method == NanoHTTPD.Method.GET ->
+                roleList(context, session)
+            path == "/getVersion" && session.method == NanoHTTPD.Method.GET ->
+                json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
+                    .put("ts", false).put("version", ResourceCatalog.version(context)))
+            path == "/getARecommendServer" || path == "/recommendServerList" ->
+                json(NanoHTTPD.Response.Status.OK, serverList())
+            path == "/selectServerList" ->
+                json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
+                    .put("serverLists", JSONArray().put(serverEntry())))
+            path == "/serverMaintenanceInfo" ->
+                json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
+                    .put("inWhiteList", true).put("serverInfo", JSONObject().put("serverStatus", 1)))
+            else -> json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                JSONObject().put("ret", 405).put("errMsg", "method not allowed"))
+        }
+    }
+
+    private fun passwordLogin(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val body = readJsonBody(session)
+        val username = body.optString("username", "")
+        val password = body.optString("password", "")
+        if (!username.matches(Regex("[A-Za-z0-9_]{3,16}")) || password.length !in 6..32) {
+            burnPasswordCheck(password.toCharArray())
+            return authFailure()
+        }
+
+        val database = GameDatabase(context)
+        try {
+            val credentials = database.findWebCredentials(username)
+            val passwordChars = password.toCharArray()
+            val verified = try {
+                verifyPassword(passwordChars, credentials?.saltBase64, credentials?.hashBase64)
+            } finally {
+                passwordChars.fill('\\u0000')
+            }
+            if (credentials == null || !credentials.enabled || !verified) return authFailure()
+
+            val rawTicket = ByteArray(32).also { random.nextBytes(it) }
+            val ticket = Base64.encodeToString(
+                rawTicket, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+            )
+            rawTicket.fill(0)
+            val digest = sha256Hex(ticket.toByteArray(Charsets.UTF_8))
+            val now = System.currentTimeMillis()
+            if (!database.storeAuthTicket(credentials.account.id, digest, now, now + TICKET_TTL_MS)) {
+                return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                    JSONObject().put("ret", 500).put("errMsg", "无法创建登录会话"))
+            }
+            ServerLog.add(context, "网关账号认证成功 uidLength=${credentials.account.uid.length}")
+            return json(NanoHTTPD.Response.Status.OK, JSONObject()
+                .put("ret", 0).put("uid", credentials.account.uid)
+                .put("token", ticket).put("expiresAt", now + TICKET_TTL_MS)
+                .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
+                .put("serverStatus", 1).put("serverName", "诛仙归来首区"))
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun verifyPassword(password: CharArray, saltText: String?, hashText: String?): Boolean {
+        val hasStoredVerifier = !saltText.isNullOrBlank() && !hashText.isNullOrBlank()
+        val salt = if (hasStoredVerifier) {
+            try { Base64.decode(saltText, Base64.DEFAULT) } catch (_: Exception) { dummySalt }
+        } else dummySalt
+        val expected = if (hasStoredVerifier) {
+            try { Base64.decode(hashText, Base64.DEFAULT) } catch (_: Exception) { ByteArray(32) }
+        } else ByteArray(32)
+        val spec = PBEKeySpec(password, salt, 160_000, 256)
+        val actual = try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+        val matches = MessageDigest.isEqual(actual, expected)
+        actual.fill(0)
+        expected.fill(0)
+        return hasStoredVerifier && matches
+    }
+
+    private fun burnPasswordCheck(password: CharArray) {
+        val spec = PBEKeySpec(password, dummySalt, 160_000, 256)
+        try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.fill(0)
+        } finally {
+            spec.clearPassword()
+            password.fill('\\u0000')
+        }
+    }
+
+    private fun roleList(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val token = session.parameters["token"]?.firstOrNull()
+            ?: session.headers["authorization"]?.removePrefix("Bearer ")?.trim().orEmpty()
+        if (token.isBlank()) return authFailure()
+        val account = GameDatabase(context)
+        return try {
+            val owner = account.resolveAuthTicket(sha256Hex(token.toByteArray(Charsets.UTF_8)), System.currentTimeMillis())
+                ?: return authFailure()
+            val roles = JSONArray()
+            account.listRoles(owner.id, SERVER_ID).forEach { role ->
+                roles.put(JSONObject().put("roleId", role.id).put("id", role.id)
+                    .put("name", role.name).put("characterSn", role.characterSn)
+                    .put("profession", role.profession).put("level", role.level)
+                    .put("faceId", role.faceId).put("hairId", role.hairId).put("sid", SERVER_ID))
+            }
+            json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
+                .put("errMsg", "").put("serverNum", 1).put("roleList", roles))
+        } finally {
+            account.close()
+        }
+    }
+
+    private fun serverList(): JSONObject =
+        JSONObject().put("ret", 0).put("serverLists", JSONArray().put(serverEntry()))
+            .put("server", serverEntry())
+
+    private fun serverEntry(): JSONObject = JSONObject()
+        .put("id", SERVER_ID).put("serverId", SERVER_ID).put("sid", SERVER_ID)
+        .put("name", "诛仙归来首区").put("ip", "127.0.0.1").put("port", GameTcpProtocolServer.DEFAULT_PORT)
+        .put("status", 1).put("serverStatus", 1).put("recommend", 1)
+
+    private fun authFailure(): NanoHTTPD.Response =
+        json(NanoHTTPD.Response.Status.UNAUTHORIZED,
+            JSONObject().put("ret", 401).put("code", "AUTH_FAILED").put("errMsg", "账号或密码错误"))
+
+    private fun readJsonBody(session: NanoHTTPD.IHTTPSession): JSONObject {
+        val files = HashMap<String, String>()
+        session.parseBody(files)
+        return JSONObject(files["postData"] ?: "{}")
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun json(status: NanoHTTPD.Response.IStatus, body: JSONObject): NanoHTTPD.Response =
+        NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString())
+}
