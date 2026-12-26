@@ -438,7 +438,7 @@ class MainActivity : Activity() {
             }
             "RUNNING" -> {
                 status.text = "状态：后台运行中"
-                details.text = "本机地址：http://127.0.0.1:8787\n局域网地址：http://${localIp()}:8787\n锁屏后仍会尽量保持运行。"
+                details.text = "管理 HTTP：http://127.0.0.1:8787\n登录网关：http://127.0.0.1:19011\n游戏 TCP：127.0.0.1:19012\n局域网管理：http://${localIp()}:8787\n锁屏后仍会尽量保持运行。"
             }
             "STOPPING" -> {
                 status.text = "状态：正在停止…"
