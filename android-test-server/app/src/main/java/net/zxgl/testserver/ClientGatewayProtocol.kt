@@ -122,6 +122,9 @@ object ClientGatewayProtocol {
             }
             if (credentials == null || !credentials.enabled || !verified) return authFailure()
 
+            // Keep the authenticated state on the server. The client receives no ticket;
+            // it will use the returned UID in its existing CSLogin field 3.
+            LocalPasswordLoginGate.authorize(credentials.account.uid, credentials.account.id)
             ServerLog.add(context, "网关账号认证成功 uidLength=${credentials.account.uid.length}")
             return json(NanoHTTPD.Response.Status.OK, JSONObject()
                 .put("ret", 0).put("uid", credentials.account.uid)
@@ -166,9 +169,11 @@ object ClientGatewayProtocol {
     /** Local role lookup follows successful password login and uses its returned UID. */
     private fun roleList(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val uid = session.parameters["uid"]?.firstOrNull().orEmpty()
+        val authorizedAccountId = LocalPasswordLoginGate.authorizedAccountId(uid) ?: return authFailure()
         val database = GameDatabase(context)
         return try {
-            val owner = database.findActiveAccountByUid(uid) ?: return authFailure()
+            val owner = database.findActiveAccountByUid(uid)
+                ?.takeIf { it.id == authorizedAccountId } ?: return authFailure()
             val roles = JSONArray()
             database.listRoles(owner.id, SERVER_ID).forEach { role ->
                 roles.put(buildClientRoleListEntry(role))
