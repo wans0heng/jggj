@@ -6,14 +6,12 @@ import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
-import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
 /**
- * Local game gateway. Password login is deliberately separate from the legacy
- * GET /login contract: the old UID-only request cannot authenticate an account.
- * The issued opaque ticket is shared with CSLogin.field4 and stored by digest only.
+ * Local game gateway. Account/password authentication returns the stable account UID.
+ * No bearer ticket or URL credential is issued; subsequent local role lookup uses that UID.
  */
 
 /**
@@ -44,8 +42,6 @@ internal fun buildClientRoleListEntry(role: GameDatabase.Role): JSONObject {
 
 object ClientGatewayProtocol {
     private const val SERVER_ID = 1
-    private const val TICKET_TTL_MS = 5 * 60 * 1000L
-    private val random = SecureRandom()
     private val dummySalt = ByteArray(16) { (it * 13 + 7).toByte() }
 
     fun handles(path: String): Boolean {
@@ -63,8 +59,9 @@ object ClientGatewayProtocol {
                 registerAccount(context, session)
             path == "/api/auth/login" && session.method == NanoHTTPD.Method.POST ->
                 passwordLogin(context, session)
+            // The original UID-only endpoint must not authenticate an account.
             path == "/login" && session.method == NanoHTTPD.Method.GET ->
-                legacyUidLogin(context, session)
+                authFailure()
             path == "/roleList" && session.method == NanoHTTPD.Method.GET ->
                 roleList(context, session)
             path == "/getVersion" && session.method == NanoHTTPD.Method.GET ->
@@ -125,17 +122,12 @@ object ClientGatewayProtocol {
             }
             if (credentials == null || !credentials.enabled || !verified) return authFailure()
 
-            val rawTicket = ByteArray(32).also { random.nextBytes(it) }
-            val ticket = Base64.encodeToString(
-                rawTicket, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
-            )
-            rawTicket.fill(0)
-            val digest = sha256Hex(ticket.toByteArray(Charsets.UTF_8))
-            val now = System.currentTimeMillis()
-            if (!database.storeAuthTicket(credentials.account.id, digest, now, now + TICKET_TTL_MS)) {
-                return json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
-                    JSONObject().put("ret", 500).put("errMsg", "无法创建登录会话"))
-            }
+            ServerLog.add(context, "网关账号认证成功 uidLength=${credentials.account.uid.length}")
+            return json(NanoHTTPD.Response.Status.OK, JSONObject()
+                .put("ret", 0).put("uid", credentials.account.uid)
+                .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
+                .put("serverStatus", 1).put("serverName", "诛仙归来首区")
+                .put("debug", false).put("result", JSONObject().put("status", 1)))
             ServerLog.add(context, "网关账号认证成功 uidLength=${credentials.account.uid.length}")
             return json(NanoHTTPD.Response.Status.OK, JSONObject()
                 .put("ret", 0).put("uid", credentials.account.uid)
@@ -178,28 +170,7 @@ object ClientGatewayProtocol {
         }
     }
 
-    /**
-     * Local-only compatibility login for the original client.
-     * GatewayHttpServer binds to 127.0.0.1 and /game traffic on the management
-     * listener is separately restricted to loopback, so this endpoint uses
-     * the client's existing six-digit UID without creating a bearer ticket.
-     */
-    private fun legacyUidLogin(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-        val uid = session.parameters["uid"]?.firstOrNull().orEmpty()
-        val database = GameDatabase(context)
-        return try {
-            val account = database.findActiveAccountByUid(uid) ?: return authFailure()
-            json(NanoHTTPD.Response.Status.OK, JSONObject()
-                .put("ret", 0).put("uid", account.uid)
-                .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
-                .put("serverStatus", 1).put("serverName", "诛仙归来首区")
-                .put("debug", false).put("result", JSONObject().put("status", 1)))
-        } finally {
-            database.close()
-        }
-    }
-
-    /** Local-only role lookup uses the same UID already supplied by the client. */
+    /** Local role lookup follows successful password login and uses its returned UID. */
     private fun roleList(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val uid = session.parameters["uid"]?.firstOrNull().orEmpty()
         val database = GameDatabase(context)
