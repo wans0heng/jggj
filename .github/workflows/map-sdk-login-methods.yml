@@ -158,6 +158,42 @@ jobs:
             f.write('\\n## Caller method map\\n')
             for a,n in rows[:8]: f.write(f'0x{a:X} {n}\\n')
           PY
+      - name: Trace login and role-list URL literal references
+        if: always()
+        run: |
+          set -e
+          if [ ! -s work/libil2cpp.so ]; then exit 0; fi
+          llvm-objdump -d --no-show-raw-insn work/libil2cpp.so > /tmp/libil2cpp-full-disasm.txt
+          python3 - <<'PY'
+          import re, pathlib
+          lines=pathlib.Path('/tmp/libil2cpp-full-disasm.txt').read_text(errors='ignore').splitlines()
+          targets={0x339AA60:'login_without_token',0x339AA68:'login_with_token',0x339AA80:'role_list'}
+          hits=[]
+          page={}
+          for i,line in enumerate(lines):
+              m=re.search(r'\badrp\s+(x\d+),\s*(0x[0-9a-fA-F]+)',line)
+              if m:
+                  page[m.group(1)]=int(m.group(2),16)
+              m=re.search(r'\b(?:add|ldr|ldur)\s+(x\d+|w\d+),\s*\[(x\d+)(?:,\s*#(0x[0-9a-fA-F]+|\d+))?\]',line)
+              if m:
+                  base=m.group(2); off=int(m.group(3),0) if m.group(3) else 0
+                  addr=page.get(base,0)+off
+                  if addr in targets:
+                      hits.append((i,addr,targets[addr],line.strip()))
+              m=re.search(r'\badd\s+(x\d+),\s*(x\d+),\s*#(0x[0-9a-fA-F]+|\d+)',line)
+              if m:
+                  base=m.group(2); off=int(m.group(3),0)
+                  addr=page.get(base,0)+off
+                  if addr in targets:
+                      hits.append((i,addr,targets[addr],line.strip()))
+                  page[m.group(1)]=addr
+          out=[]
+          for i,a,n,ins in hits:
+              out.append(f'## {n} literal reference at {a:#x}, disassembly line {i+1}: {ins}')
+              out.extend(lines[max(0,i-18):min(len(lines),i+19)])
+          pathlib.Path('output/login-url-literal-xrefs.txt').write_text('\n'.join(out) if out else 'No direct ADRP+ADD/LDR references matched; inspect metadata/string pointer tables and indirect references.\n')
+          print('URL literal references:',len(hits))
+          PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
