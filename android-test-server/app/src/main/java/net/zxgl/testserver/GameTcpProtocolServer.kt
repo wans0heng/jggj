@@ -1260,18 +1260,26 @@ class GameTcpProtocolServer(
                             send(output, SC_PONG, PingProtocol.pong(payload, System.currentTimeMillis()))
                         }
                         CS_LOGIN -> {
-                            // Local passwordless test mode: use the same installation-bound
-                            // guest account selected by HTTP /login. Do not trust the SDK UID
-                            // or token fields as proof of identity.
-                            CSLoginIdentity.parse(payload) // retain wire parsing diagnostics/compatibility
-                            val account = database.findOrCreateGuestAccount(GuestDeviceIdentity.resolve(context))
-                            // Drop presentation IDs are scoped to the authenticated session.
-                            // Never let a pending pickup survive an account identity change.
-                            pendingDrops.clear()
-                            activeAccountId = account.id
-                            activeRoleId = null
-                            send(output, SC_LOGIN, scLogin())
-                            ServerLog.add(context, "CSLogin 本机免密测试账号验证成功 accountId=" + account.id)
+                            // CSLogin carries the UID, but no client bearer token is required.
+                            // Only a recent successful username/password HTTP login can authorize it.
+                            val identity = CSLoginIdentity.parse(payload)
+                            val authorized = PasswordLoginGrant.consume(identity.uid)
+                            val account = if (authorized) database.findActiveAccountByUid(identity.uid) else null
+                            if (account == null) {
+                                activeAccountId = null
+                                activeRoleId = null
+                                send(output, SC_LOGIN, SCLogin().apply {
+                                    ResultCode = 35005
+                                    ResultReason = "账号密码登录已失效，请重新登录"
+                                }.toByteArray())
+                                ServerLog.add(context, "拒绝 CSLogin：缺少有效账号密码授权")
+                            } else {
+                                pendingDrops.clear()
+                                activeAccountId = account.id
+                                activeRoleId = null
+                                send(output, SC_LOGIN, scLogin())
+                                ServerLog.add(context, "CSLogin 账号密码授权验证成功 accountId=" + account.id)
+                            }
                         }
                         CS_TRANSFER -> {
                             val roleId = activeRoleId
