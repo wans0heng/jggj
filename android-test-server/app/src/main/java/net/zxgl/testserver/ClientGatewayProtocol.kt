@@ -64,9 +64,7 @@ object ClientGatewayProtocol {
             path == "/api/auth/login" && session.method == NanoHTTPD.Method.POST ->
                 passwordLogin(context, session)
             path == "/login" && session.method == NanoHTTPD.Method.GET ->
-                json(NanoHTTPD.Response.Status.UNAUTHORIZED, JSONObject()
-                    .put("ret", 401).put("code", "AUTH_REQUIRED")
-                    .put("errMsg", "此旧版 UID 登录入口不再签发登录票据，请使用账号密码认证接口"))
+                legacyUidLogin(context, session)
             path == "/roleList" && session.method == NanoHTTPD.Method.GET ->
                 roleList(context, session)
             path == "/getVersion" && session.method == NanoHTTPD.Method.GET ->
@@ -180,23 +178,41 @@ object ClientGatewayProtocol {
         }
     }
 
-    private fun roleList(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-        // Never accept bearer credentials in a URL: query strings can be
-        // retained by proxies, browser history, and request logs.
-        val token = session.headers["authorization"]?.removePrefix("Bearer ")?.trim().orEmpty()
-        if (token.isBlank()) return authFailure()
-        val account = GameDatabase(context)
+    /**
+     * Local-only compatibility login for the original client.
+     * GatewayHttpServer binds to 127.0.0.1 and /game traffic on the management
+     * listener is separately restricted to loopback, so this endpoint uses
+     * the client's existing six-digit UID without creating a bearer ticket.
+     */
+    private fun legacyUidLogin(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val uid = session.parameters["uid"]?.firstOrNull().orEmpty()
+        val database = GameDatabase(context)
         return try {
-            val owner = account.resolveAuthTicket(sha256Hex(token.toByteArray(Charsets.UTF_8)), System.currentTimeMillis())
-                ?: return authFailure()
+            val account = database.findActiveAccountByUid(uid) ?: return authFailure()
+            json(NanoHTTPD.Response.Status.OK, JSONObject()
+                .put("ret", 0).put("uid", account.uid)
+                .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
+                .put("serverStatus", 1).put("serverName", "诛仙归来首区")
+                .put("debug", false).put("result", JSONObject().put("status", 1)))
+        } finally {
+            database.close()
+        }
+    }
+
+    /** Local-only role lookup uses the same UID already supplied by the client. */
+    private fun roleList(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val uid = session.parameters["uid"]?.firstOrNull().orEmpty()
+        val database = GameDatabase(context)
+        return try {
+            val owner = database.findActiveAccountByUid(uid) ?: return authFailure()
             val roles = JSONArray()
-            account.listRoles(owner.id, SERVER_ID).forEach { role ->
+            database.listRoles(owner.id, SERVER_ID).forEach { role ->
                 roles.put(buildClientRoleListEntry(role))
             }
             json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
                 .put("errMsg", "").put("serverNum", 1).put("roleList", roles))
         } finally {
-            account.close()
+            database.close()
         }
     }
 
