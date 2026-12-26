@@ -50,4 +50,5 @@ internal object LocalPasswordLoginGate {
     fun authorize(uid: String, accountId: Long) = gate.authorize(uid, accountId)
     fun authorizedAccountId(uid: String): Long? = gate.authorizedAccountId(uid)
     fun consume(uid: String): Long? = gate.consume(uid)
+    fun clear() = gate.clear()
 }
