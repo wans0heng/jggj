@@ -64,7 +64,7 @@ namespace GOEGame.Login
                 if (ret != 0 || String.IsNullOrEmpty(uid))
                     throw new InvalidOperationException("账号或密码错误");
 
-                Type prefsType = assembly.GetType("UnityEngine.PlayerPrefs", false);
+                Type prefsType = FindLoadedType(assembly, "UnityEngine.PlayerPrefs");
                 if (prefsType != null)
                 {
                     MethodInfo setString = prefsType.GetMethod("SetString", BindingFlags.Public | BindingFlags.Static,
@@ -133,6 +133,18 @@ namespace GOEGame.Login
             if (property != null && property.CanWrite) property.SetValue(input, value, null);
         }
 
+        private static Type FindLoadedType(Assembly assembly, string fullName)
+        {
+            Type found = assembly.GetType(fullName, false);
+            if (found != null) return found;
+            foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                found = loaded.GetType(fullName, false);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
         private static Exception Unwrap(Exception ex)
         {
             TargetInvocationException tie = ex as TargetInvocationException;
@@ -152,7 +164,7 @@ namespace GOEGame.Login
                     fail.Invoke(null, new object[] { stage, ex });
                     return;
                 }
-                Type debugType = assembly.GetType("UnityEngine.Debug", false);
+                Type debugType = FindLoadedType(assembly, "UnityEngine.Debug");
                 MethodInfo log = debugType == null ? null :
                     debugType.GetMethod("LogError", BindingFlags.Public | BindingFlags.Static, null,
                         new Type[] { typeof(object) }, null);
