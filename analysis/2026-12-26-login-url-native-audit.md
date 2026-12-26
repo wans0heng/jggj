@@ -33,3 +33,20 @@ ARM64 反汇编确认 GetLoginUrl 保存并处理第三个入参 x2；GetRoleLis
 2. 搜索业务代码对 UnityWebRequest.SetRequestHeader 的引用，识别统一 HTTP 封装或角色列表专用请求类。
 3. 对 SDK 登录回调做完整函数范围反汇编，确认 UID/token 的 JSON 字段和落盘路径。
 4. 只有确定注入点后才改 ClientPatch 与服务端。
+
+## 本轮新增核验（Actions 51876814162，Artifact 17883753412）
+
+### Token 条件与方法映射
+- `0x1EC27B8` 在 `script.json` 中明确映射为 `System.String.IsNullOrEmpty`。
+- `GetLoginUrl` 在 `0xF4B378` 将第三参数 token 传入该方法，再于 `0xF4B38C` 根据结果分支。
+- 因而空 token 走 4 参数格式化路径，非空 token 走 5 参数路径；这是已确认事实。
+
+### GameConfig 静态构造函数
+- `GameConfig..cctor` RVA `0xF4C0D8` 已完成反汇编。
+- 该构造函数主要初始化 GameConfig 静态配置对象和默认字段；其指令窗口没有直接把三个 URL 字符串常量赋给登录/角色列表模板字段。
+- 因此不能再把前面在 GetLoginUrl/GetRoleList 中看到的静态字段槽位，未经追踪就认定为 cctor 直接赋值的 URL 字符串。URL 模板字段需要继续沿配置解析/运行时静态字段写入链追踪。
+
+### 下一轮针对真实 HTTP 调用点
+- 新增 Actions 步骤扫描原版 ARM64 ELF 中对 `UnityWebRequest.Get(string)`、`Get(Uri)`、`SendWebRequest` 和 `SetRequestHeader` 的直接 BL 调用点。
+- 这一步专门针对角色列表 GET，不再重复扫描已经确认的 SDK POST 请求头调用点。
+- 任务 run：待该提交触发的 Actions 完成后补充调用点结果。
