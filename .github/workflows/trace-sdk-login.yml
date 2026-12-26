@@ -57,3 +57,4 @@ jobs:
           name: original-client-sdk-login-flow
           path: output/*
           retention-days: 7
+# Re-run focused client login analysis after the 0.5.77 gateway contract update.
