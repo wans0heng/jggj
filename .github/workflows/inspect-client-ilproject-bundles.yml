@@ -53,6 +53,17 @@ jobs:
                           if isinstance(raw,str): raw=raw.encode("utf-8")
                           row["script_size"]=len(raw)
                           row["script_prefix"]=raw[:16].hex()
+                          try:
+                              raw_object=obj.get_raw_data()
+                              row["raw_object_size"]=len(raw_object)
+                              row["raw_object_bsjb"]=raw_object.find(b"BSJB")
+                              row["raw_object_mz"]=raw_object.find(b"MZ")
+                              if len(raw_object)>100000:
+                                  out=Path("output/rawobjects")/(path.stem+"_"+str(obj.path_id)+".bin")
+                                  out.parent.mkdir(parents=True,exist_ok=True)
+                                  out.write_bytes(raw_object)
+                                  row["raw_object_saved"]=str(out)
+                          except Exception as e: row["raw_object_error"]=str(e)
                           name=str(row["name"]).lower()
                           if "ilproject" in name or "clientpatch" in name or len(raw)>100000:
                               out=Path("output/textassets")/(path.stem+"_"+str(row["name"]).replace("/","_"))
