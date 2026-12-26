@@ -213,3 +213,33 @@
 - 原版 `LoginMod.OnCSLogin` 的已恢复代码会从 PlayerPrefs `login.ticket` 读取 field 4；成功网关 JSON 的 `token` 已由原版登录回调写入该键。因此 TCP 票据传递机制本身已经存在，服务端应向该客户端返回服务端签发的随机 token，而不是要求客户端另行修改 field 4 的写入代码。
 - 端口路径已明确：登录、版本、维护请求由 LoginMod 重写到 `127.0.0.1:19011`；目录/选服/roleList 请求由 `SERVER_LIST_HOST=http://127.0.0.1:8787/game/` 提供，再经 DirectoryUrl 钩子处理。19011 和 8787 必须保持职责分离。
 - 结论：0.5.78 修复了 roleList JSON 数据结构，但认证合同仍不兼容原版 roleList 请求：客户端不会发送 Bearer。不能通过声称已有 patch 会自动带 token 来掩盖这个问题。下一步需要在保持网页账号安全的前提下，决定并实现可控的本机测试身份路径，或扩展客户端 HTTP 请求层以支持 Bearer。
+
+
+### 2026-12-26：按用户要求改为纯账号密码登录，不向客户端发票据
+
+用户明确要求只保留账号密码登录，不需要 Token/Bearer/登录票据。按此要求，当前分支已开始替换此前“HTTP 无票据、TCP 仍校验 ticket”的不完整状态。
+
+#### 新的登录合同
+
+1. 客户端向本机网关发送 `POST /login`（或 `POST /api/auth/login`），JSON body 为 `username` 与 `password`。
+2. 服务端按 PBKDF2-HMAC-SHA256 校验账号密码；失败不返回 UID。
+3. 成功后返回原账号 UID 和原版网关所需的选服状态字段；响应中不返回 token、ticket 或 expiresAt。
+4. 服务端仅在内存中创建一个 5 分钟的密码登录授权状态，绑定 UID 与 accountId。客户端不接收、不保存、不传输任何票据。
+5. `GET /roleList?uid=...` 只在该 UID 存在有效密码登录状态时返回角色。
+6. TCP `30101 CSLogin` 只读取原版已有 field 3 UID，并消费对应的服务端内存授权状态；不再解析、哈希或校验 field 4 token。
+7. TCP 服务只绑定 `127.0.0.1`，与本机网关保持同机访问边界。此方案是私人单机测试用的无 bearer 认证设计，不可直接部署公网或跨设备使用。
+
+#### 本轮代码提交
+
+- `66acc29`：新增 `PasswordLoginGate`，实现仅保存在服务端内存的短时 UID/accountId 授权状态。
+- `7908d9d`：账号密码登录成功后创建授权状态；roleList 必须匹配有效状态及数据库 accountId。
+- `a6e6ecd`：TCP CSLogin 改为消费授权状态，不再要求 field 4 ticket；TCP 监听地址收紧为 loopback。
+- `951deeb`：新增授权状态有效期、UID/accountId 绑定、TCP 消费一次性行为的单元测试。
+
+#### 仍未完成的客户端工作
+
+原版客户端现有流程仍然是 GET `/login?uid=...`，并由原有登录代码构造 TCP CSLogin。现有 ClientPatch 的 API18 没有账号密码输入/提交钩子；当前客户端尚未证明会调用 POST `/login`。因此即使服务端这套新合同构建通过，也不能声称原版客户端已能使用账号密码登录。
+
+下一步需要在不破坏原有 ClientPatch 交易、市场、装备、技能等模块的前提下，扩展客户端登录 UI/调用链：让用户输入账号密码、POST 登录取得 UID，再触发原版既有登录流程并将 UID 写入 CSLogin field 3。field 4 不再承载服务端票据。完成前必须保留 GET UID 登录拒绝，不能回退免密。
+
+本轮相关 workflow 正在构建/测试；尚无该轮新 APK、真机登录结果或端到端验证。
