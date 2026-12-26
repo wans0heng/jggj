@@ -57,9 +57,9 @@ object ClientGatewayProtocol {
         return when {
             path == "/api/auth/register" && session.method == NanoHTTPD.Method.POST ->
                 registerAccount(context, session)
-            path == "/api/auth/login" && session.method == NanoHTTPD.Method.POST ->
+            (path == "/api/auth/login" || path == "/login") && session.method == NanoHTTPD.Method.POST ->
                 passwordLogin(context, session)
-            // The original UID-only endpoint must not authenticate an account.
+            // The original UID-only GET endpoint must not authenticate an account.
             path == "/login" && session.method == NanoHTTPD.Method.GET ->
                 authFailure()
             path == "/roleList" && session.method == NanoHTTPD.Method.GET ->
