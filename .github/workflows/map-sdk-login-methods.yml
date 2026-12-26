@@ -146,7 +146,7 @@ jobs:
           lines=open(p,errors='ignore').read().splitlines()
           out=[]
           for label,target in targets.items():
-            hits=[i for i,line in enumerate(lines) if re.search(r'\\bbl\\s+0x0*'+target+r'\\b',line,re.I)]
+            hits=[i for i,line in enumerate(lines) if re.search(r'\bbl\s+0x0*'+target+r'\b',line,re.I)]
             out += [f'## {label} target=0x{target} callsites={len(hits)}']
             for i in hits:
               out += lines[max(0,i-8):min(len(lines),i+5)]
