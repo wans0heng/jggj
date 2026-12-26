@@ -16,7 +16,7 @@
 文件：`android-test-server/app/src/main/java/net/zxgl/testserver/ClientGatewayProtocol.kt`
 
 当前行为：
-- `POST /api/auth/login`：读取 JSON username/password，校验数据库 PBKDF2 密码摘要，成功返回 `ret=0` 和 `uid`。
+- `POST /api/auth/login` 和 `POST /login`：读取 JSON username/password，校验数据库 PBKDF2 密码摘要，成功返回 `ret=0` 和 `uid`。
 - 不再生成或返回 `token`、`expiresAt`。
 - `GET /login`：拒绝旧 UID-only 登录，不能绕过账号密码验证。
 - `GET /roleList?uid=...`：按 UID 查询角色，不再要求 Bearer Header。
@@ -46,10 +46,10 @@
 
 客户端的登录 API 入口：
 - `PlatformSDK.Login()` RVA `0x188FC58`。
-- `LTSDKImpl_Android.Login()` RVA `0xDE9404`。
-- `LTSDKImpl_WMSDK.Login()` RVA `0xDF6314`。
+- `LTSDKImpl_Android.Login()` RVA `0xDE9404`，尾部跳转到 `LTSDKNative_Android.LT_Login()` RVA `0xDE945C`。
+- `LTSDKImpl_WMSDK.Login()` RVA `0xDF6314`，是另一套 SDK 实现。
 
-当前证据表明原版客户端通过 SDK Login 入口进入平台登录流程；尚未找到客户端本地 username/password 输入界面，也尚未证明现有登录 UI 会向 `POST /api/auth/login` 发送账号密码。
+当前证据表明原版 Android 客户端的 `Login()` 会进入 `LTSDKNative_Android.LT_Login()` 平台原生登录桥；这不是本地账号密码 HTTP 登录。尚未找到客户端本地 username/password 输入界面，也尚未证明现有登录 UI 会向上述 POST 接口发送账号密码。
 
 ## HTTP 调用扫描修正
 
