@@ -243,3 +243,21 @@
 下一步需要在不破坏原有 ClientPatch 交易、市场、装备、技能等模块的前提下，扩展客户端登录 UI/调用链：让用户输入账号密码、POST 登录取得 UID，再触发原版既有登录流程并将 UID 写入 CSLogin field 3。field 4 不再承载服务端票据。完成前必须保留 GET UID 登录拒绝，不能回退免密。
 
 本轮相关 workflow 正在构建/测试；尚无该轮新 APK、真机登录结果或端到端验证。
+
+
+### 2026-12-26：原版 LoginMod 可复用的账号登录交接路径已确认
+
+本轮从原版 ILProject 恢复的 `LoginMod` 代码（同一客户端构建）确认：
+
+1. `LoginMod.OnCSLoginGateway(string uid, string serviceId, string token = null)` 是 public 方法。它设置 `Account = uid`，调用 `GameConfig.GetLoginUrl(uid, serviceId, token)`，再通过 `Main.Inst.LoadWebFile` 发起网关 GET。
+2. `OnSCLoginGateway(jsonStr)` 在 `ret == 0` 时将 JSON 的 `uid` 写入服务器数据状态，将 JSON 的 `token` 写入 `PlayerPrefs["login.ticket"]`（如果 JSON 没有 token，则写入空字符串），然后调用 `PatchHost.GatewayLogin(jsonStr)` 并显示原版选服界面。
+3. `OnCSLogin()` 中 SDK 分支是编译后固定为 `if (false)` 的不可达分支；实际走非 SDK 分支：`CSLogin.Uid = Account`，`CSLogin.Token = PlayerPrefs.GetString("login.ticket")`，然后发送原版 TCP 30101。因而只要把经密码验证的 UID 设置为 Account，field 3 就会携带该 UID；field 4 为空时可由当前服务端忽略。
+4. `LoginMod.Inst` 是 public static 属性，`OnCSLoginGateway` 是 public，可作为补丁调用原版登录流程的明确交接点。推荐路径：补丁取得账号密码输入 -> POST `/login` 验证并返回 UID -> 调用 `LoginMod.Inst.OnCSLoginGateway(uid, GameConfig.SERVICE_ID, null)`。
+5. 为兼容该原版方法随后发出的 GET `/login?uid=...`，Android 服务端现已调整为：GET 只有在同一 UID 存在由前一步密码 POST 创建的服务端内存授权状态时才返回成功；没有先完成密码验证的 UID-only GET 仍返回 401。该 GET 不签发 token，随后 TCP CSLogin 消费服务端内存授权状态。
+6. 原版 UI 类型清单中存在 `GOEGame.Login.UI_LoginAccount` 与 `UI_LoginAccount_Base`，此前不能再简单断言客户端完全没有账号登录 UI。新一轮 workflow 正在提取这两个类型及其基类字段，确认它们是否已有用户名/密码输入框、按钮回调和账号验证逻辑。
+
+相关服务端提交：
+- `4b17ed7`：GET `/login` 仅允许作为密码 POST 成功后的兼容续接，不恢复 UID 免密。
+- 先前 `66acc29` / `7908d9d` / `a6e6ecd` / `951deeb`：服务端内存授权、roleList 授权检查、TCP 无票据登录与测试。
+
+边界：以上确认了原版 LoginMod 的 UID/TCP 交接点；还没有确认 `UI_LoginAccount` 的具体字段和按钮行为，也没有把账号密码 POST 接入原版客户端 UI。最新服务端构建/测试正在执行；客户端 UI 反编译工作正在执行。
