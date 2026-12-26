@@ -1,0 +1,67 @@
+name: Inspect Client ILProject AssetBundle Objects
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-client-ilproject-bundles.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download original client APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          gh api repos/${GITHUB_REPOSITORY}/releases/assets/885431640 -H "Accept: application/octet-stream" > work/source.zip
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              with z.open(max(apks,key=lambda x:x.file_size)) as src, open("work/client.apk","wb") as dst:
+                  while b:=src.read(8*1024*1024): dst.write(b)
+          PY
+          unzip -p work/client.apk assets/a2595cb439a7346a3707663f597ebe8c.bundle > work/a259.bundle
+          unzip -p work/client.apk assets/9bb269019112c378c71fc3edf2cc7faa.bundle > work/9bb269.bundle
+      - name: Inspect UnityFS objects and TextAssets
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import UnityPy, json
+          from pathlib import Path
+          rows=[]
+          for path in [Path("work/a259.bundle"),Path("work/9bb269.bundle")]:
+              env=UnityPy.load(str(path))
+              for obj in env.objects:
+                  row={"bundle":path.name,"type":obj.type.name,"path_id":obj.path_id}
+                  try:
+                      data=obj.read()
+                      row["name"]=getattr(data,"name","")
+                      if obj.type.name=="TextAsset":
+                          raw=getattr(data,"script",b"")
+                          row["script_size"]=len(raw)
+                          row["script_prefix"]=raw[:16].hex()
+                          name=str(row["name"]).lower()
+                          if "ilproject" in name or "clientpatch" in name or len(raw)>100000:
+                              out=Path("output/textassets")/(path.stem+"_"+str(row["name"]).replace("/","_"))
+                              out.parent.mkdir(parents=True,exist_ok=True)
+                              out.write_bytes(raw)
+                              row["saved"]=str(out)
+                  except Exception as e: row["error"]=str(e)
+                  rows.append(row)
+          Path("output/unity-objects.json").write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows,indent=2)[:30000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-ilproject-bundle-object-map
+          path: output/**
+          retention-days: 14
