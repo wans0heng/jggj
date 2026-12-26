@@ -158,41 +158,47 @@ jobs:
             f.write('\\n## Caller method map\\n')
             for a,n in rows[:8]: f.write(f'0x{a:X} {n}\\n')
           PY
-      - name: Trace login and role-list URL literal references
+      - name: Trace URL literal references with ARM64 data-flow
         if: always()
         run: |
           set -e
-          if [ ! -s work/libil2cpp.so ]; then exit 0; fi
-          llvm-objdump -d --no-show-raw-insn work/libil2cpp.so > /tmp/libil2cpp-full-disasm.txt
+          python3 -m pip install --quiet capstone pyelftools
           python3 - <<'PY'
-          import re, pathlib
-          lines=pathlib.Path('/tmp/libil2cpp-full-disasm.txt').read_text(errors='ignore').splitlines()
+          from capstone import *
+          from capstone.arm64 import *
+          from elftools.elf.elffile import ELFFile
+          from pathlib import Path
           targets={0x339AA60:'login_without_token',0x339AA68:'login_with_token',0x339AA80:'role_list'}
           hits=[]
-          page={}
-          for i,line in enumerate(lines):
-              m=re.search(r'\badrp\s+(x\d+),\s*(0x[0-9a-fA-F]+)',line)
-              if m:
-                  page[m.group(1)]=int(m.group(2),16)
-              m=re.search(r'\b(?:add|ldr|ldur)\s+(x\d+|w\d+),\s*\[(x\d+)(?:,\s*#(0x[0-9a-fA-F]+|\d+))?\]',line)
-              if m:
-                  base=m.group(2); off=int(m.group(3),0) if m.group(3) else 0
-                  addr=page.get(base,0)+off
-                  if addr in targets:
-                      hits.append((i,addr,targets[addr],line.strip()))
-              m=re.search(r'\badd\s+(x\d+),\s*(x\d+),\s*#(0x[0-9a-fA-F]+|\d+)',line)
-              if m:
-                  base=m.group(2); off=int(m.group(3),0)
-                  addr=page.get(base,0)+off
-                  if addr in targets:
-                      hits.append((i,addr,targets[addr],line.strip()))
-                  page[m.group(1)]=addr
+          with open('work/libil2cpp.so','rb') as f:
+              elf=ELFFile(f); md=Cs(CS_ARCH_ARM64,CS_MODE_ARM); md.detail=True
+              for sec in elf.iter_sections():
+                  if not (sec['sh_flags'] & 0x4) or sec['sh_size']==0: continue
+                  code=sec.data(); base=sec['sh_addr']; ins=list(md.disasm(code,base))
+                  regs={}
+                  for i,x in enumerate(ins):
+                      o=x.operands
+                      if x.id==ARM64_INS_ADRP and len(o)>=2 and o[0].type==ARM64_OP_REG:
+                          regs[o[0].reg]=o[1].imm
+                      elif x.id==ARM64_INS_ADD and len(o)>=3 and o[0].type==ARM64_OP_REG and o[1].type==ARM64_OP_REG and o[2].type==ARM64_OP_IMM:
+                          b=regs.get(o[1].reg)
+                          if b is not None:
+                              v=b+o[2].imm; regs[o[0].reg]=v
+                              if v in targets: hits.append((x.address,targets[v],v,ins[max(0,i-12):i+13]))
+                      elif x.id in (ARM64_INS_LDR,ARM64_INS_LDRB,ARM64_INS_LDRH) and len(o)>=2 and o[0].type==ARM64_OP_REG and o[1].type==ARM64_OP_MEM:
+                          b=regs.get(o[1].mem.base)
+                          if b is not None:
+                              v=b+o[1].mem.disp
+                              if v in targets: hits.append((x.address,targets[v],v,ins[max(0,i-12):i+13]))
+                      # Kill stale destination values after any other write to a register.
+                      elif o and o[0].type==ARM64_OP_REG and x.id not in (ARM64_INS_MOV,):
+                          regs.pop(o[0].reg,None)
           out=[]
-          for i,a,n,ins in hits:
-              out.append(f'## {n} literal reference at {a:#x}, disassembly line {i+1}: {ins}')
-              out.extend(lines[max(0,i-18):min(len(lines),i+19)])
-          pathlib.Path('output/login-url-literal-xrefs.txt').write_text('\n'.join(out) if out else 'No direct ADRP+ADD/LDR references matched; inspect metadata/string pointer tables and indirect references.\n')
-          print('URL literal references:',len(hits))
+          for addr,name,val,ctx in hits:
+              out.append(f'## {name} xref: target={val:#x}, instruction={addr:#x}')
+              out.extend(f'{z.address:#x}: {z.mnemonic} {z.op_str}' for z in ctx)
+          Path('output/login-url-literal-xrefs.txt').write_text('\n'.join(out) if out else 'No ADRP+ADD/LDR xrefs found by Capstone data-flow scan. Check IL2CPP literal table indirection or pointer relocation.\n')
+          print('Capstone URL xrefs:',len(hits))
           PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
