@@ -194,3 +194,12 @@
 - 0.5.77 的 Gradle APK 编译、版本命名及 Artifact 上传步骤均已成功；最终 workflow 清理步骤尚在执行，APK尚未提取和哈希核验。
 - 此改动只修复本机配置路由与凭据暴露面，不代表原版客户端已经支持网页账号密码登录。原版 GET `/login` 仍返回 401；客户端仍需实现账号密码 POST、Bearer roleList 请求以及把短期票据写入 TCP CSLogin.field4。
 - 真机路由、注册、登录、roleList、TCP 票据消费尚未执行；不得把 CI 编译成功等同于客户端登录通过。
+
+### 2026-12-26：0.5.78 修正原版角色目录 JSON 层级
+
+- 对照当前原版 ILProject 恢复报告，`UI_LoginServerList.LoadMyServerCallback` 将 `roleList` 交给 `ServerDataMgr.ParseMyServerConfig`；每项角色数据必须位于 `roleList[i].role`，而区服连接信息位于同一项外层。
+- 旧实现把 `roleId/name/level/faceId` 等角色字段直接平铺在数组项上，并使用 `sid`，缺少客户端解析器实际读取的 `role.id/accountId/profession/name/level/headIcon/isForbid/lastLoginTime/forbidTime/forbidReason`，也缺少外层 `serverId/serverName/serverIp/serverPort/serverStatus/status`。即使认证成功，客户端也无法按预期解析我的区服角色项。
+- 0.5.78 已按恢复的结构输出嵌套 `role` 和外层服务器连接字段；推荐服条目补齐 `serverLoadStatus/areaCode/whitelistStatus/maintenanceNotice/type/debug)。网关登录 JSON 补上 `debug` 与 `result.status`，对应 `ServerDataMgr.SetSelectServerData` 已确认读取的字段。
+- 角色 `headIcon` 暂以数据库已有 `faceId` 填充；两者语义是否完全等价仍待客户端 UI 实测，故此映射不视为最终验证。
+- 代码提交：`499b0612`；APK 版本：0.5.78 / versionCode 130（`26133d23`）。
+- 该修正不改变认证：`roleList` 仍只接受 Bearer 短期票据。原版客户端的 HTTP 请求头是否携带 Bearer 仍未证实；因此不能声称原版客户端端到端登录已打通。
