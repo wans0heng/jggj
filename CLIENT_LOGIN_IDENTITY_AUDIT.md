@@ -281,3 +281,13 @@
 这意味着无需新造登录页面。正确的客户端改造点已精确定位到 `UI_LoginAccount.OnClickEnterBtn`：保留原有账号/密码输入框和按钮，只把当前“Base64 密码塞进 GET token 参数”的调用改成 JSON POST `/login`；成功取回 UID 后调用 `LoginMod.Inst.OnCSLoginGateway(uid, GameConfig.SERVICE_ID, null)`。随后现有 LoginMod 会继续完成网关 JSON 解析、选服 UI、roleList 和 TCP 30101；field 4 将为空，服务端只用先前密码 POST 创建的内存授权状态放行。
 
 **当前状态**：账号密码 UI、输入字段、按钮回调和 LoginMod UID 交接点均已确认；服务端 POST/GET continuation 与 TCP 无票据授权已实现。客户端 `OnClickEnterBtn` 的 POST 改造及重新打包 `script_lib.bundle` 仍未完成。不能把当前服务端 APK 描述为已完成原版客户端端到端登录。
+
+
+### 2026-12-26：追查原版 Rod269 登录界面扩展
+
+原版 `UI_LoginAccount.OnInit()` 还会调用 `Rod269Hook.Install(this)`。反编译确认该 hook 当前只做以下工作：
+- 把 `Btn_注册` 接到 `Rod269Ui.OpenRegister`；
+- 把 `Btn_找回密码` 接到 `Rod269Ui.OpenFindPwd`；
+- 查找并绑定 `UI-RegisterPanel`、`UI-FindPwdPanel`。
+
+因此 `Rod269Hook` 本身不是登录按钮的密码验证实现，不能误认为已有登录 POST。与此同时，原版 ILProject 中还存在 `Rod269Api`、`Rod269Req`、`Rod269Gate`、`Rod269Safe`、`Rod269Bind`、`Rod269Ui`、`Rod269Rules` 等同一 Rod269 子系统类型。已启动 workflow `51879517251`，继续提取这些类的完整方法体，重点确认是否已有可复用的 HTTP POST、账号注册/登录端点及 JSON 请求封装。该结果将决定是复用现有 Rod269 API 还是在原有客户端补丁扩展中新增最小登录请求。当前尚未修改客户端 ILProject 或生成客户端 APK。
