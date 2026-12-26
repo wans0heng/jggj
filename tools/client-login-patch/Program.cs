@@ -170,7 +170,6 @@ static Instruction CreateInstruction(Instruction instruction, ModuleDefinition t
     if (operand is TypeReference tr && tr.FullName == sourceHelperType.FullName)
         return Instruction.Create(op, targetHelperType);
     if (operand is TypeReference externalType) return Instruction.Create(op, target.ImportReference(externalType));
-    if (operand is CallSite cs) return Instruction.Create(op, target.ImportReference(cs));
     if (operand is Instruction) return Instruction.Create(op, (Instruction)null!);
     if (operand is Instruction[]) return Instruction.Create(op, Array.Empty<Instruction>());
     throw new NotSupportedException("Unsupported IL operand " + operand.GetType().FullName + " in " + instruction);
