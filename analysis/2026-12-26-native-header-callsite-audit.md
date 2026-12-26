@@ -101,3 +101,23 @@
 1. 通过 `stringliteral.json` 地址和 `script.json` 的方法/字符串引用表定位两种登录 URL 模板的原生使用点。
 2. 扫描 `roleList` 字符串地址 `0x339AA80` 的所有 ARM64 ADRP/LDR/引用组合，向上追到调用它的请求构造器。
 3. 继续确认请求头回调能否覆盖 GET 角色列表请求；若不能，设计兼容本地 loopback 的认证适配，而不是绕过服务端校验。
+
+## 追加：GetLoginUrl 的 Token 分支已由机器码与方法映射确认
+
+从 Artifact `17883472228` 的 `login-url-rolelist-methods.txt` 可确认：
+
+- `0xF4B378` 将第三个参数（token，保存在 x22）传给 `System.String.IsNullOrEmpty`（RVA `0x1EC27B8`）。
+- `0xF4B38C` 根据返回值分支。
+- Token 为空时走 4 项格式化参数分支（uid、serviceId、version 等，不含 token）。
+- Token 非空时走 5 项格式化参数分支，并把 x22（token）放入第 5 项。
+- 两条分支最后都调用 `System.String.Format`（RVA `0x1EC7B8C`）。
+
+因此，**GetLoginUrl 的选择条件已经明确：token 非空才使用带 token 的 URL 模板；token 为空则使用不带 token 的模板。** 这是根据原生控制流和 `script.json` 方法映射交叉确认，不再只是根据静态模板推测。
+
+角色列表方法 `GetRoleList` 仍只有 uid、serviceId 两个业务参数，原生代码构造 3 个格式化项（URL 前缀、serviceId、uid、version 的模板参数布局），不包含 token。它不会从 GetLoginUrl 的 token 参数自动继承认证。
+
+## 下一步聚焦
+
+- 继续从 `GameConfig` 静态构造函数识别登录/角色列表模板字段绑定。
+- 追踪谁调用 `GetRoleList`，并找到构造实际 GET 请求的 UnityWebRequest 封装。
+- 目前通用 SDK POST 的 SetRequestHeader 仍不是角色列表 GET 的证据，不能把它误接到角色列表上。
