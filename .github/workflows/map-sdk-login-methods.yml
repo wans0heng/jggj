@@ -109,7 +109,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: original-client-sdk-login-symbol-map
-          path: |\n            output/**\n            ${{ runner.temp }}/il2cpp-dump/**
+          path: |
+            output/**
+            ${{ runner.temp }}/il2cpp-dump/**
           retention-days: 7
 
 # Trigger a fresh metadata-to-symbol mapping run for the verified ARM64 client binary.
