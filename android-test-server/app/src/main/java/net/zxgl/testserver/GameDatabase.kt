@@ -90,7 +90,7 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
         val uid: String
     )
 
-    data class RolePosition(val roleId: Long, val x: Float, val y: Float, val z: Float)
+    data class RolePosition(val roleId: Long, val sceneSn: Int, val x: Float, val y: Float, val z: Float)
     data class ShopPurchaseResult(
         val resultCode: Int, val currencyKey: Int = 0, val currencyBalance: Long = 0L,
         val inventoryChange: InventoryChange? = null, val boughtCount: Int = 0
@@ -3900,14 +3900,15 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
      */
     fun getPosition(roleId: Long): RolePosition? = try {
         readableDatabase.rawQuery(
-            "SELECT role_id, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
+            "SELECT role_id, scene_sn, x, y, z FROM role_position WHERE role_id = ? LIMIT 1",
             arrayOf(roleId.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) null else {
-                val x = cursor.getFloat(1)
-                val y = cursor.getFloat(2)
-                val z = cursor.getFloat(3)
-                if (hasSavedPosition(x, z)) RolePosition(cursor.getLong(0), x, y, z) else null
+                val sceneSn = cursor.getInt(1)
+                val x = cursor.getFloat(2)
+                val y = cursor.getFloat(3)
+                val z = cursor.getFloat(4)
+                if (hasSavedPosition(x, z)) RolePosition(cursor.getLong(0), sceneSn, x, y, z) else null
             }
         }
     } catch (_: Exception) {
