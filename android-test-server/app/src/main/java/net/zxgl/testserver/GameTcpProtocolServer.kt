@@ -643,7 +643,10 @@ class GameTcpProtocolServer(
                                 maxMp = 120f
                                 currentMp = maxMp
                                 castCooldowns.clear()
-                                if (savedPosition == null) database.savePosition(validRole.id, currentSceneSn, currentX, currentY, currentZ)
+                                if (savedPosition == null) {
+                                    database.saveScene(validRole.id, currentSceneSn)
+                                    database.savePosition(validRole.id, currentX, currentY, currentZ)
+                                }
                                 ServerLog.add(context, "CSAccountReconnect 成功：roleId=" + validRole.id)
                             } else {
                                 activeAccountId = null
@@ -793,7 +796,10 @@ class GameTcpProtocolServer(
                                 maxMp = 120f
                                 currentMp = maxMp
                                 castCooldowns.clear()
-                                if (savedPosition == null) database.savePosition(role.id, currentSceneSn, currentX, currentY, currentZ)
+                                if (savedPosition == null) {
+                                    database.saveScene(role.id, currentSceneSn)
+                                    database.savePosition(role.id, currentX, currentY, currentZ)
+                                }
                                 send(output, SC_CHARACTER_LOGIN, scCharacterLogin())
                                 send(output, SC_INIT_ROLE_BASE, scInitRoleBase(role))
                                 database.ensureStarterInventory(role.id)
@@ -880,7 +886,8 @@ class GameTcpProtocolServer(
                                 currentX = 1188.5f
                                 currentY = 51.3000488f
                                 currentZ = 1155.0f
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.saveScene(roleId, currentSceneSn)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                                 val reviveX = currentX
                                 val reviveY = currentY
                                 val reviveZ = currentZ
@@ -1040,7 +1047,7 @@ class GameTcpProtocolServer(
                             val ok = change != null
                             if (change != null) {
                                 send(output, SC_ITEM_CHANGE, scItemChange(change, from = 1))
-                                val hpHealPerItem = ItemEffectCatalog.hpHeal(context, change.item.itemSn)
+                                val hpHealPerItem = ItemRecoveryCatalog.hpHeal(context, change.item.itemSn)
                                 if (hpHealPerItem > 0) {
                                     val heal = hpHealPerItem.toFloat() * count
                                     synchronized(stateLock) {
@@ -1151,7 +1158,8 @@ class GameTcpProtocolServer(
                                 currentX = Proto.readFloatField(position, 1) ?: currentX
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.saveScene(roleId, currentSceneSn)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                             }
                             refreshSceneMonsters()
                             ServerLog.add(context, "CSCharacterControllerMoveStop：roleId=$roleId pos=($currentX,$currentY,$currentZ)")
@@ -1176,7 +1184,8 @@ class GameTcpProtocolServer(
                                 currentX = Proto.readFloatField(position, 1) ?: currentX
                                 currentY = Proto.readFloatField(position, 2) ?: currentY
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
-                                database.savePosition(roleId, currentSceneSn, currentX, currentY, currentZ)
+                                database.saveScene(roleId, currentSceneSn)
+                                database.savePosition(roleId, currentX, currentY, currentZ)
                             }
                             val arg = (Proto.readVarintField(payload, 2) ?: 0L).toInt()
                             val pos = Proto.message { float32(1, currentX); float32(2, currentY); float32(3, currentZ) }
