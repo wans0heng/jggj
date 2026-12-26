@@ -128,13 +128,6 @@ object ClientGatewayProtocol {
                 .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
                 .put("serverStatus", 1).put("serverName", "诛仙归来首区")
                 .put("debug", false).put("result", JSONObject().put("status", 1)))
-            ServerLog.add(context, "网关账号认证成功 uidLength=${credentials.account.uid.length}")
-            return json(NanoHTTPD.Response.Status.OK, JSONObject()
-                .put("ret", 0).put("uid", credentials.account.uid)
-                .put("token", ticket).put("expiresAt", now + TICKET_TTL_MS)
-                .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
-                .put("serverStatus", 1).put("serverName", "诛仙归来首区")
-                .put("debug", false).put("result", JSONObject().put("status", 1)))
         } finally {
             database.close()
         }
