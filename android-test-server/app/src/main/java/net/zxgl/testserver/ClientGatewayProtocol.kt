@@ -227,7 +227,30 @@ object ClientGatewayProtocol {
     private fun readJsonBody(session: NanoHTTPD.IHTTPSession): JSONObject {
         val files = HashMap<String, String>()
         session.parseBody(files)
-        return JSONObject(files["postData"] ?: "{}")
+        val raw = files["postData"] ?: "{}"
+        val contentType = session.headers["content-type"].orEmpty()
+        if (contentType.contains("application/x-www-form-urlencoded", ignoreCase = true)) {
+            val result = JSONObject()
+            raw.split("&").forEach { pair ->
+                if (pair.isNotEmpty()) {
+                    val parts = pair.split("=", limit = 2)
+                    val key = java.net.URLDecoder.decode(parts[0], "UTF-8")
+                    val value = if (parts.size > 1) java.net.URLDecoder.decode(parts[1], "UTF-8") else ""
+                    result.put(key, value)
+                }
+            }
+            // NanoHTTPD may expose parsed form values in session.parameters instead of postData.
+            listOf("username", "loginName", "password").forEach { key ->
+                if (!result.has(key)) {
+                    session.parameters[key]?.firstOrNull()?.let { result.put(key, it) }
+                }
+            }
+            if (!result.has("username") && result.has("loginName")) {
+                result.put("username", result.optString("loginName"))
+            }
+            return result
+        }
+        return JSONObject(raw)
     }
 
     private fun json(status: NanoHTTPD.Response.IStatus, body: JSONObject): NanoHTTPD.Response =
