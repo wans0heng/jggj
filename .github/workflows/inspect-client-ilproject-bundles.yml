@@ -44,13 +44,13 @@ jobs:
                   row={"bundle":path.name,"type":obj.type.name,"path_id":obj.path_id}
                   try:
                       data=obj.read()
-                      row["name"]=getattr(data,"name","")
+                      row["name"]=getattr(data,"m_Name",getattr(data,"name",""))
                       if obj.type.name=="TextAsset":
                           row["data_repr"]=repr(data)[:2000]
                           row["data_attrs"]=[x for x in dir(data) if not x.startswith("_")]
                           raw=getattr(data,"script",None)
                           if raw is None: raw=getattr(data,"m_Script",b"")
-                          if isinstance(raw,str): raw=raw.encode("utf-8")
+                          if isinstance(raw,str): raw=raw.encode("utf-8", "surrogateescape")
                           row["script_size"]=len(raw)
                           row["script_prefix"]=raw[:16].hex()
                           try:
