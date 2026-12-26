@@ -105,6 +105,28 @@ jobs:
           pathlib.Path("output/sdk-login-class-blocks.txt").write_text("\n\n".join(classes))
           print("dump.cs lines:",len(lines),"matched contexts:",len(out),"class blocks:",len(classes))
           PY
+      - name: Disassemble verified login and HTTP header entry points
+        if: always()
+        run: |
+          set -e
+          if [ ! -s work/libil2cpp.so ]; then
+            echo "Native library unavailable; skip disassembly"
+            exit 0
+          fi
+          {
+            echo "# ARM64 focused disassembly"
+            echo "# Addresses from script.json / dump.cs; windows are 0x300 bytes."
+            for spec in "GameConfig.GetLoginUrl:0xF4B310" "GameConfig.GetRoleList:0xF4B5E0" "GameSDKListener.OnSDKLoginFinish:0x1897464" "GameSDKListener.onLoginSuccess:0x18A774C" "UnityWebRequest.SetRequestHeader:0x2577E10"; do
+              name="${spec%%:*}"
+              addr="${spec##*:}"
+              start=$((addr))
+              stop=$((start + 0x300))
+              echo
+              echo "## $name ($addr)"
+              llvm-objdump -d --start-address="$start" --stop-address="$stop" work/libil2cpp.so || true
+            done
+          } > output/login-native-disassembly.txt
+          echo "Created focused native disassembly report"
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
