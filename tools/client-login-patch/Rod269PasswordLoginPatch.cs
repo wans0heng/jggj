@@ -86,9 +86,24 @@ namespace GOEGame.Login
                 }
                 if (service == null) throw new MissingMemberException("GameConfig.SERVICE_ID");
 
-                MethodInfo gateway = loginType.GetMethod("OnCSLoginGateway", BindingFlags.Public | BindingFlags.Instance);
-                if (gateway == null) throw new MissingMethodException("LoginMod.OnCSLoginGateway");
-                gateway.Invoke(login, new object[] { uid, Convert.ToString(service), null });
+                // Do not call OnCSLoginGateway here: that method constructs the legacy
+                // GET /login URL. The password POST already returned the complete gateway
+                // response, so feed that response into the original success callback.
+                FieldInfo accountField = loginType.GetField("Account",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (accountField == null) throw new MissingFieldException("LoginMod.Account");
+                accountField.SetValue(login, uid);
+
+                Type patchHostType = assembly.GetType("GOEGame.Patching.PatchHost", false);
+                MethodInfo resetGateway = patchHostType == null ? null :
+                    patchHostType.GetMethod("ResetGatewayLogin", BindingFlags.Public |
+                        BindingFlags.NonPublic | BindingFlags.Static);
+                if (resetGateway != null) resetGateway.Invoke(null, null);
+
+                MethodInfo success = loginType.GetMethod("OnSCLoginGateway",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (success == null) throw new MissingMethodException("LoginMod.OnSCLoginGateway");
+                success.Invoke(login, new object[] { json });
             }
             catch (Exception ex)
             {
