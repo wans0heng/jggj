@@ -121,3 +121,24 @@
 - 继续从 `GameConfig` 静态构造函数识别登录/角色列表模板字段绑定。
 - 追踪谁调用 `GetRoleList`，并找到构造实际 GET 请求的 UnityWebRequest 封装。
 - 目前通用 SDK POST 的 SetRequestHeader 仍不是角色列表 GET 的证据，不能把它误接到角色列表上。
+
+
+## 追加：修正地址映射后的全量 GET 调用点复核（run 51877206221）
+
+本轮修正了之前扫描器的地址空间问题，使用与原版反汇编一致的 ELF 虚拟地址重新扫描。Artifact：`17883268688`，包含完整 `full-native-disassembly.txt`（约 300 MB）。
+
+按真实 `BL` 目标地址匹配，找到的 UnityWebRequest GET 入口调用点映射到以下 IL2CPP 方法：
+
+| 调用点 RVA | 调用目标 | 所属方法 | 归类 |
+|---|---|---|---|
+| `0xEE5290` | `UnityWebRequest.Get(string)` | `AssetUtils.<DownLoadFile>d__6.MoveNext` | 资源下载 |
+| `0xEE5878` | `UnityWebRequest.Get(Uri)` | `AssetUtils.<HttpGet>d__1.MoveNext` | 通用资源 HTTP GET |
+| `0xEE5D8C` | `UnityWebRequest.Get(Uri)` | `AssetUtils.<LoadFile>d__3.MoveNext` | 资源加载 |
+| `0x10BD814` | `UnityWebRequest.Get(string)` | `FMODUnity.RuntimeManager.<loadFromWeb>d__46.MoveNext` | 音频资源加载 |
+| `0x18268D0` | `UnityWebRequest.Get(string)` | `GOEngine.Implement.AssetReferenceManager.<LoadFile>d__17.MoveNext` | 资源文件加载 |
+
+另有 `AssetUtils.<UpLoadFile>d__8.MoveNext` 使用 UnityWebRequest 的发送流程，但不是上述 GET 登录/角色列表调用。
+
+**结论边界：** 本轮已确认扫描到的这些直接 GET 调用点均属于资源或音频加载路径，不是账号密码登录入口，也没有证据显示它们是角色列表请求。此前基于错误地址映射得出的“零调用点”结果作废，不能继续引用。
+
+当前尚未由本轮证据定位到真正的 roleList 请求构造器，也没有证实原版登录界面到本地账号密码 POST 的调用链已在客户端 APK 中完成。后续应从托管层登录界面事件与账号 API 入手，不再把资源 GET 请求作为登录改造点。
