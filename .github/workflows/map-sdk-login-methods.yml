@@ -85,3 +85,4 @@ jobs:
           retention-days: 7
 
 # Trigger a fresh metadata-to-symbol mapping run for the verified ARM64 client binary.
+# Refresh SDK login symbol-to-RVA mapping against the current pinned APK.
