@@ -8,6 +8,11 @@ namespace GOEGame.Login
         private static bool busy;
         private static string lastAccount = "";
 
+        public static void Probe(string point)
+        {
+            Log("PATCH_PROBE build=20261226-02 point=" + point);
+        }
+
         public static void OnLoginSubmit(object button)
         {
             Log("登录按钮回调已进入");
