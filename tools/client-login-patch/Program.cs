@@ -69,10 +69,22 @@ foreach (var pair in methodMap)
     CopyBody(pair.Key, pair.Value, target, methodMap, fieldMap);
 
 var loginType = target.Types.Single(t => t.FullName == "GOEGame.Login.UI_LoginAccount");
+var initMethod = loginType.Methods.Single(m => m.Name == "OnInit" && m.Parameters.Count == 0);
 var clickMethod = loginType.Methods.Single(m => m.Name == "OnClickEnterBtn" && m.Parameters.Count == 1);
+var probe = targetType.Methods.Single(m => m.Name == "Probe" && m.Parameters.Count == 1);
 var handler = targetType.Methods.Single(m => m.Name == "OnLoginSubmit" && m.Parameters.Count == 1);
+
+// Mark both lifecycle and the actual button callback. This distinguishes an
+// outdated/unreplaced ILProject from a different callback path on the device.
+var initIl = initMethod.Body.GetILProcessor();
+var first = initMethod.Body.Instructions.First();
+initIl.InsertBefore(first, Instruction.Create(OpCodes.Ldstr, "UI_LoginAccount.OnInit"));
+initIl.InsertBefore(first, Instruction.Create(OpCodes.Call, probe));
+
 clickMethod.Body = new MethodBody(clickMethod) { InitLocals = false, MaxStackSize = 1 };
 var il = clickMethod.Body.GetILProcessor();
+il.Append(Instruction.Create(OpCodes.Ldstr, "UI_LoginAccount.OnClickEnterBtn"));
+il.Append(Instruction.Create(OpCodes.Call, probe));
 il.Append(Instruction.Create(OpCodes.Ldarg_1));
 il.Append(Instruction.Create(OpCodes.Call, handler));
 il.Append(Instruction.Create(OpCodes.Ret));
