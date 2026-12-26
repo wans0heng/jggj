@@ -601,12 +601,27 @@ class GameTcpProtocolServer(
                     when (messageId) {
                         CS_LOGIN -> {
                             val uid = Proto.readStringField(payload, 3).orEmpty()
-                            val account = database.loginOrCreateAccount(uid)
-                            activeAccountId = account.id
-                            activeRoleId = null // a new account login invalidates any prior role session on this socket
-                            questBootstrapSent = false
-                            ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id}")
-                            send(output, SC_LOGIN, scLogin())
+                            val ticket = Proto.readStringField(payload, 4).orEmpty()
+                            val ticketDigest = if (ticket.isNotBlank()) {
+                                MessageDigest.getInstance("SHA-256")
+                                    .digest(ticket.toByteArray(Charsets.UTF_8))
+                                    .joinToString("") { "%02x".format(it) }
+                            } else ""
+                            val account = database.consumeAuthTicket(
+                                ticketDigest, uid, System.currentTimeMillis()
+                            )
+                            if (account == null) {
+                                // Match the client's expired/invalid-login handling; never fall back to UID-only account lookup.
+                                ServerLog.add(context, "拒绝 CSLogin：uidLength=${uid.length} ticketPresent=${ticket.isNotBlank()}")
+                                send(output, SC_LOGIN, scLogin(35005))
+                                closeAfterLogout = true
+                            } else {
+                                activeAccountId = account.id
+                                activeRoleId = null // a new account login invalidates any prior role session on this socket
+                                questBootstrapSent = false
+                                ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id} ticketConsumed=true")
+                                send(output, SC_LOGIN, scLogin())
+                            }
                         }
                         CS_ACCOUNT_RECONNECT -> {
                             // CSAccountReconnect: field 3=uid, field 12=humanId.
@@ -1347,9 +1362,9 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "TCP 发送 msgId=$messageId，payload=${payload.size} bytes")
     }
 
-    private fun scLogin(): ByteArray = Proto.message {
-        int32(1, 0)
-        string(2, "")
+    private fun scLogin(resultCode: Int = 0): ByteArray = Proto.message {
+        int32(1, resultCode)
+        string(2, if (resultCode == 0) "" else "登录凭证无效或已过期，请重新登录")
         int64(3, 0)
         // Match the supplied C# SCLogin handler: serverTime is Unix milliseconds.
         int64(4, System.currentTimeMillis())
