@@ -116,7 +116,8 @@ object ClientGatewayProtocol {
                 .put("ret", 0).put("uid", credentials.account.uid)
                 .put("token", ticket).put("expiresAt", now + TICKET_TTL_MS)
                 .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
-                .put("serverStatus", 1).put("serverName", "诛仙归来首区"))
+                .put("serverStatus", 1).put("serverName", "诛仙归来首区")
+                .put("debug", false).put("result", JSONObject().put("status", 1)))
         } finally {
             database.close()
         }
@@ -163,10 +164,28 @@ object ClientGatewayProtocol {
                 ?: return authFailure()
             val roles = JSONArray()
             account.listRoles(owner.id, SERVER_ID).forEach { role ->
-                roles.put(JSONObject().put("roleId", role.id).put("id", role.id)
-                    .put("name", role.name).put("characterSn", role.characterSn)
-                    .put("profession", role.profession).put("level", role.level)
-                    .put("faceId", role.faceId).put("hairId", role.hairId).put("sid", SERVER_ID))
+                // Original UI_LoginServerList.ParseMyServerConfig expects the
+                // role payload nested under "role"; server connection fields
+                // belong to the containing server entry.
+                val roleData = JSONObject()
+                    .put("id", role.id)
+                    .put("accountId", role.accountId)
+                    .put("profession", role.profession)
+                    .put("name", role.name)
+                    .put("level", role.level)
+                    .put("headIcon", role.faceId)
+                    .put("isForbid", false)
+                    .put("lastLoginTime", role.lastLoginAt)
+                    .put("forbidTime", 0)
+                    .put("forbidReason", "")
+                roles.put(JSONObject()
+                    .put("serverId", SERVER_ID)
+                    .put("serverName", "诛仙归来首区")
+                    .put("serverIp", "127.0.0.1")
+                    .put("serverPort", GameTcpProtocolServer.DEFAULT_PORT)
+                    .put("serverStatus", 1)
+                    .put("status", 1)
+                    .put("role", roleData))
             }
             json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
                 .put("errMsg", "").put("serverNum", 1).put("roleList", roles))
@@ -182,7 +201,10 @@ object ClientGatewayProtocol {
     private fun serverEntry(): JSONObject = JSONObject()
         .put("id", SERVER_ID).put("serverId", SERVER_ID).put("sid", SERVER_ID)
         .put("name", "诛仙归来首区").put("ip", "127.0.0.1").put("port", GameTcpProtocolServer.DEFAULT_PORT)
-        .put("status", 1).put("serverStatus", 1).put("recommend", 1)
+        .put("status", 1).put("serverStatus", 1).put("serverLoadStatus", 1)
+        .put("areaCode", "intl").put("whitelistStatus", 1)
+        .put("maintenanceNotice", "").put("type", 0).put("debug", false)
+        .put("recommend", 1)
 
     private fun authFailure(): NanoHTTPD.Response =
         json(NanoHTTPD.Response.Status.UNAUTHORIZED,
