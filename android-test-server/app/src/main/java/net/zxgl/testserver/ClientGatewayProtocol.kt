@@ -23,7 +23,7 @@ object ClientGatewayProtocol {
 
     fun handles(path: String): Boolean {
         val normalized = if (path.startsWith("/game/")) path.removePrefix("/game") else path
-        return normalized == "/login" || normalized == "/api/auth/login" || normalized == "/roleList" ||
+        return normalized == "/login" || normalized == "/api/auth/login" || normalized == "/api/auth/register" || normalized == "/roleList" ||
             normalized == "/getVersion" || normalized == "/getARecommendServer" ||
             normalized == "/recommendServerList" || normalized == "/selectServerList" ||
             normalized == "/serverMaintenanceInfo"
@@ -32,6 +32,8 @@ object ClientGatewayProtocol {
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val path = session.uri.removePrefix("/game").ifEmpty { "/" }
         return when {
+            path == "/api/auth/register" && session.method == NanoHTTPD.Method.POST ->
+                registerAccount(context, session)
             path == "/api/auth/login" && session.method == NanoHTTPD.Method.POST ->
                 passwordLogin(context, session)
             path == "/login" && session.method == NanoHTTPD.Method.GET ->
@@ -53,6 +55,28 @@ object ClientGatewayProtocol {
                     .put("inWhiteList", true).put("serverInfo", JSONObject().put("serverStatus", 1)))
             else -> json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
                 JSONObject().put("ret", 405).put("errMsg", "method not allowed"))
+        }
+    }
+
+    private fun registerAccount(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val body = readJsonBody(session)
+        val username = body.optString("username", "")
+        val password = body.optString("password", "")
+        if (!username.matches(Regex("[A-Za-z0-9_]{3,16}")) || password.length !in 6..32) {
+            burnPasswordCheck(password.toCharArray())
+            return json(NanoHTTPD.Response.Status.BAD_REQUEST,
+                JSONObject().put("ret", 400).put("errMsg", "账号需为3-16位字母数字下划线，密码需为6-32位"))
+        }
+        val database = GameDatabase(context)
+        return try {
+            val uid = database.registerWebAccountWithUid(username, password.toCharArray())
+                ?: return json(NanoHTTPD.Response.Status.CONFLICT,
+                    JSONObject().put("ret", 409).put("errMsg", "账号名已被使用"))
+            ServerLog.add(context, "网关账号注册成功 uidLength=" + uid.length)
+            json(NanoHTTPD.Response.Status.CREATED,
+                JSONObject().put("ret", 0).put("uid", uid).put("message", "注册成功"))
+        } finally {
+            database.close()
         }
     }
 
