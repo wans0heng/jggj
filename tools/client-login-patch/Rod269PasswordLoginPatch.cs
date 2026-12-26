@@ -1,0 +1,164 @@
+using System;
+using System.Reflection;
+
+namespace GOEGame.Login
+{
+    public static class Rod269PasswordLoginPatch
+    {
+        private static bool busy;
+        private static string lastAccount = "";
+
+        public static void OnLoginSubmit(object button)
+        {
+            if (busy) return;
+            try
+            {
+                Assembly assembly = typeof(Rod269PasswordLoginPatch).Assembly;
+                Type stateType = assembly.GetType("GOEGame.Login.Rod269S", true);
+                object ui = stateType.GetField("Ui", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+                if (ui == null) throw new InvalidOperationException("登录界面尚未初始化");
+
+                object accountInput = GetField(ui, "m_inputAccount");
+                object passwordInput = GetField(ui, "m_inputPassword");
+                string account = GetText(accountInput);
+                string password = GetText(passwordInput);
+                if (String.IsNullOrWhiteSpace(account) || String.IsNullOrEmpty(password))
+                    throw new InvalidOperationException("请输入账号和密码");
+
+                lastAccount = account;
+                busy = true;
+                SetText(passwordInput, "");
+                string body = "username=" + Uri.EscapeDataString(account) +
+                              "&password=" + Uri.EscapeDataString(password);
+
+                Type apiType = assembly.GetType("GOEGame.Login.Rod269Api", true);
+                MethodInfo post = apiType.GetMethod("Post", BindingFlags.Public | BindingFlags.Static);
+                if (post == null) throw new MissingMethodException("Rod269Api.Post");
+                post.Invoke(null, new object[] {
+                    "login", body,
+                    new Action<string>(OnLoginSuccess),
+                    new Action<string>(OnLoginError)
+                });
+            }
+            catch (Exception ex)
+            {
+                busy = false;
+                Fail("提交账号密码", Unwrap(ex));
+            }
+        }
+
+        private static void OnLoginSuccess(string json)
+        {
+            try
+            {
+                Assembly assembly = typeof(Rod269PasswordLoginPatch).Assembly;
+                Type apiType = assembly.GetType("GOEGame.Login.Rod269Api", true);
+                object parsed = apiType.GetMethod("Parse", BindingFlags.Public | BindingFlags.Static)
+                    .Invoke(null, new object[] { json });
+                if (parsed == null) throw new InvalidOperationException("登录响应不是有效 JSON");
+
+                int ret = Convert.ToInt32(apiType.GetMethod("Ret", BindingFlags.Public | BindingFlags.Static)
+                    .Invoke(null, new object[] { parsed }));
+                string uid = Convert.ToString(apiType.GetMethod("Str", BindingFlags.Public | BindingFlags.Static)
+                    .Invoke(null, new object[] { parsed, "uid" }));
+                if (ret != 0 || String.IsNullOrEmpty(uid))
+                    throw new InvalidOperationException("账号或密码错误");
+
+                Type prefsType = assembly.GetType("UnityEngine.PlayerPrefs", false);
+                if (prefsType != null)
+                {
+                    MethodInfo setString = prefsType.GetMethod("SetString", BindingFlags.Public | BindingFlags.Static,
+                        null, new Type[] { typeof(string), typeof(string) }, null);
+                    if (setString != null) setString.Invoke(null, new object[] { "login.user", lastAccount });
+                }
+
+                Type loginType = assembly.GetType("GOEGame.LoginMod", true);
+                object login = loginType.GetProperty("Inst", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+                    .GetValue(null, null);
+                Type configType = assembly.GetType("GOEGame.GameConfig", true);
+                object service = null;
+                FieldInfo serviceField = configType.GetField("SERVICE_ID", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                if (serviceField != null) service = serviceField.GetValue(null);
+                if (service == null)
+                {
+                    PropertyInfo serviceProperty = configType.GetProperty("SERVICE_ID", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                    if (serviceProperty != null) service = serviceProperty.GetValue(null, null);
+                }
+                if (service == null) throw new MissingMemberException("GameConfig.SERVICE_ID");
+
+                MethodInfo gateway = loginType.GetMethod("OnCSLoginGateway", BindingFlags.Public | BindingFlags.Instance);
+                if (gateway == null) throw new MissingMethodException("LoginMod.OnCSLoginGateway");
+                gateway.Invoke(login, new object[] { uid, Convert.ToString(service), null });
+            }
+            catch (Exception ex)
+            {
+                Fail("处理登录响应", Unwrap(ex));
+            }
+            finally
+            {
+                busy = false;
+            }
+        }
+
+        private static void OnLoginError(string error)
+        {
+            busy = false;
+            Fail("账号密码验证", new Exception(error ?? "网络请求失败"));
+        }
+
+        private static object GetField(object instance, string name)
+        {
+            for (Type type = instance.GetType(); type != null; type = type.BaseType)
+            {
+                FieldInfo field = type.GetField(name, BindingFlags.Instance | BindingFlags.Public |
+                    BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                if (field != null) return field.GetValue(instance);
+            }
+            throw new MissingFieldException(instance.GetType().FullName, name);
+        }
+
+        private static string GetText(object input)
+        {
+            if (input == null) return "";
+            PropertyInfo property = input.GetType().GetProperty("Text", BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+            return property == null ? "" : Convert.ToString(property.GetValue(input, null)) ?? "";
+        }
+
+        private static void SetText(object input, string value)
+        {
+            if (input == null) return;
+            PropertyInfo property = input.GetType().GetProperty("Text", BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+            if (property != null && property.CanWrite) property.SetValue(input, value, null);
+        }
+
+        private static Exception Unwrap(Exception ex)
+        {
+            TargetInvocationException tie = ex as TargetInvocationException;
+            return tie != null && tie.InnerException != null ? tie.InnerException : ex;
+        }
+
+        private static void Fail(string stage, Exception ex)
+        {
+            try
+            {
+                Assembly assembly = typeof(Rod269PasswordLoginPatch).Assembly;
+                Type safeType = assembly.GetType("GOEGame.Login.Rod269Safe", false);
+                MethodInfo fail = safeType == null ? null :
+                    safeType.GetMethod("Fail", BindingFlags.Public | BindingFlags.Static);
+                if (fail != null)
+                {
+                    fail.Invoke(null, new object[] { stage, ex });
+                    return;
+                }
+                Type debugType = assembly.GetType("UnityEngine.Debug", false);
+                MethodInfo log = debugType == null ? null :
+                    debugType.GetMethod("LogError", BindingFlags.Public | BindingFlags.Static, null,
+                        new Type[] { typeof(object) }, null);
+                if (log != null) log.Invoke(null, new object[] { "[PasswordLogin] " + stage + ": " + ex.Message });
+            }
+            catch { }
+        }
+    }
+}
