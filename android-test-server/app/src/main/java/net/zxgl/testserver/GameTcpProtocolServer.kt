@@ -628,12 +628,17 @@ class GameTcpProtocolServer(
                             // Tags are cross-checked against the generated client message and C# source.
                             val uid = Proto.readStringField(payload, 3).orEmpty()
                             val humanId = Proto.readVarintField(payload, 12) ?: 0L
+                            // Reconnect is not a second login mechanism: this socket must already
+                            // have passed CSLogin ticket validation, and the UID must match it.
+                            val authenticatedAccountId = activeAccountId
                             val account = database.findAccount(uid)
                             val roleById = if (humanId > 0L) database.findRoleById(humanId) else null
                             val ownedRole = if (account != null && humanId > 0L) database.findOwnedRole(account.id, humanId) else null
                             val resultCode = when {
+                                authenticatedAccountId == null || account == null ||
+                                    account.id != authenticatedAccountId -> 35005
                                 uid.isBlank() || humanId <= 0L || roleById == null -> 35006
-                                account == null || roleById.accountId != account.id -> 35005
+                                roleById.accountId != authenticatedAccountId -> 35005
                                 ownedRole == null -> 35006
                                 else -> 0
                             }
