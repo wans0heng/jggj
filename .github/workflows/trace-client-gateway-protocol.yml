@@ -534,6 +534,15 @@ jobs:
               (out/(h+"."+safe+".log")).write_text(p.stderr)
           PY
           done
+          # Dump the exact extension host contract and game-side network entry points.
+          for TYPE in GOEGame.Patching.PatchExtension GOEGame.Patching.PatchHost GOEGame.ILNetworkMod GOEGame.MainEntryMod; do
+            SAFE="$(echo "$TYPE" | tr '.+' '__')"
+            for IL in output/ilproject-pe-repaired/*ILProject; do
+              [ -f "$IL" ] || continue
+              HASH="$(sha256sum "$IL" | cut -c1-16)"
+              timeout 60s ./tools/ilspycmd -t "$TYPE" "$IL" > "output/ilproject-decompiled/$HASH.$SAFE.cs" 2> "output/ilproject-decompiled/$HASH.$SAFE.log" || true
+            done
+          done
           grep -R -n -E "OnGatewayLogin|RewriteDirectoryUrl|PrepareCharacterQuery|ResolveCharacterSelection|Install\(|Parse\(" output/clientpatch-decompiled > output/clientpatch-decompiled/hook-hits.txt || true
           # Skip a second full-assembly pass; targeted type extraction above is sufficient.
       - name: Trace native cross-references for login and server connect
