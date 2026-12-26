@@ -21,11 +21,13 @@ object ClientGatewayProtocol {
     private val random = SecureRandom()
     private val dummySalt = ByteArray(16) { (it * 13 + 7).toByte() }
 
-    fun handles(path: String): Boolean =
-        path == "/login" || path == "/api/auth/login" || path == "/roleList" ||
-            path == "/getVersion" || path == "/getARecommendServer" ||
-            path == "/recommendServerList" || path == "/selectServerList" ||
-            path == "/serverMaintenanceInfo"
+    fun handles(path: String): Boolean {
+        val normalized = if (path.startsWith("/game/")) path.removePrefix("/game") else path
+        return normalized == "/login" || normalized == "/api/auth/login" || normalized == "/roleList" ||
+            normalized == "/getVersion" || normalized == "/getARecommendServer" ||
+            normalized == "/recommendServerList" || normalized == "/selectServerList" ||
+            normalized == "/serverMaintenanceInfo"
+    }
 
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val path = session.uri.removePrefix("/game").ifEmpty { "/" }
@@ -70,7 +72,7 @@ object ClientGatewayProtocol {
             val verified = try {
                 verifyPassword(passwordChars, credentials?.saltBase64, credentials?.hashBase64)
             } finally {
-                passwordChars.fill('\\u0000')
+                passwordChars.fill('\u0000')
             }
             if (credentials == null || !credentials.enabled || !verified) return authFailure()
 
@@ -122,7 +124,7 @@ object ClientGatewayProtocol {
             SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.fill(0)
         } finally {
             spec.clearPassword()
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
     }
 
