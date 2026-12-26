@@ -67,11 +67,17 @@ jobs:
           print("Disabled key requirement in local dumper config")
           PYCFG
           fi
-          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat output/dump > output/dumper.log 2>&1
+          DUMP_DIR="$RUNNER_TEMP/il2cpp-dump"
+          mkdir -p "$DUMP_DIR"
+          dotnet "$DUMPER" work/libil2cpp.so work/global-metadata.dat "$DUMP_DIR" > output/dumper.log 2>&1
           DUMP_RC=$?
           echo "Il2CppDumper exit code: $DUMP_RC"
-          DUMP_CS="$(find output -type f -name dump.cs | head -n 1)"
-          find output -maxdepth 4 -type f -printf '%p %s bytes\\n' | tee output/dumper-output-files.txt
+          echo "Dumper output directory: $DUMP_DIR"
+          echo "Files under requested output directory:"
+          find "$DUMP_DIR" -maxdepth 3 -type f -printf '%p %s bytes\\n' | tee output/dumper-output-files.txt
+          echo "Searching workspace for dump.cs and generated DLLs:"
+          find "$GITHUB_WORKSPACE" -type f \\( -name dump.cs -o -name 'DummyDll.zip' -o -name 'Assembly-CSharp.dll' \\) -printf '%p %s bytes\\n' | tee output/generated-file-search.txt
+          DUMP_CS="$(find "$GITHUB_WORKSPACE" -type f -name dump.cs | head -n 1)"
           if [ -z "$DUMP_CS" ]; then
             echo "dump.cs missing; preserving dumper diagnostics and trying native string fallback"
             strings -a -n 5 work/libil2cpp.so | grep -Ei 'GameSDKListener|GameUserInfo|OnSDKLoginFinish|Login|Token|Uid|ServiceId' | head -n 2000 > output/sdk-native-login-strings.txt || true
@@ -103,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: original-client-sdk-login-symbol-map
-          path: output/**
+          path: |\n            output/**\n            ${{ runner.temp }}/il2cpp-dump/**
           retention-days: 7
 
 # Trigger a fresh metadata-to-symbol mapping run for the verified ARM64 client binary.
