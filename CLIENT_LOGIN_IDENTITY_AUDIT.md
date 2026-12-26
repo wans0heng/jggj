@@ -304,3 +304,16 @@
 服务端 `ClientGatewayProtocol.readJsonBody` 已于提交 `9fa6d239` 增加对 `application/x-www-form-urlencoded` 的解析，并将原版 Rod269 字段名 `loginName` 兼容映射为 `username`。因此最终客户端调用可使用 `username/password`；也兼容既有 `loginName/password` 字段约定。服务端 APK build run `51879851421` 成功，单元测试 run `51879851448` 成功；APK SHA-256 为 `69410043a7802bb0efeee574953b28066fc8231641432d7d138dd8add1d728ec`。
 
 新的资产检查 run `51880067230` 正在读取原版 APK 的 UnityFS bundle，目标是定位包含 `script_lib.bytes` 与 `lib/ilproject.bytes` 的实际 TextAsset，确定如何只替换 ILProject 热更新程序集并保留其余资源。客户端登录按钮目前仍未改写、客户端 APK 尚未生成。
+
+
+### 2026-12-26：原版账号密码登录客户端补丁已构建成功
+
+workflow `51881245714` 成功完成，构建结果：
+- 从原版 APK 的两个 `script_lib.bundle` 中提取并分别修改 `ILProject` TextAsset。
+- 通过 Mono.Cecil 将 `UI_LoginAccount.OnClickEnterBtn(GameObject)` 改为调用 `Rod269PasswordLoginPatch.OnLoginSubmit(object)`；反编译复核两个程序集副本均确认新调用点。
+- 新处理器从原界面的 `m_inputAccount` / `m_inputPassword` 读取账号密码，调用原版 `Rod269Api.Post("login", formBody, success, error)`，请求体为表单编码 `username/password`。成功后解析服务端 UID，并调用原版 `LoginMod.Inst.OnCSLoginGateway(uid, GameConfig.SERVICE_ID, null)`。不再执行旧的 Base64 密码 GET query 逻辑，也不保存密码。
+- 同时把 `SERVER_LIST_HOST` 设置为 `http://127.0.0.1:8787/game/`，保留原版选服和 TCP 登录流程。
+- APK 重新对齐、签名，并通过 `apksigner verify --verbose`。
+- 原版 APK 来源 SHA 与新 APK SHA 已写入该 workflow artifact 的校验文件；当前新 APK 完整文件大小超过 2 GiB，单个 artifact 下载工具无法直接取回，因此已新增拆分工作流 `51881587830`，将生成两个可分别下载的 APK 分片及 SHA-256 校验说明。
+
+**重要边界**：静态 IL 修改、bundle 回写、APK 重打包与签名验证均已通过；尚未在 Android 真机安装运行，也没有账号密码实际登录、角色列表或 TCP 30101 的端到端设备日志。因此当前状态是“客户端登录补丁构建成功”，不是“真机登录已验证”。
