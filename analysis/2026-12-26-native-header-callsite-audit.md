@@ -68,3 +68,36 @@
 **证据边界**：SetRequestHeader 的业务调用已证实；header 的确切名称和值尚未证实。不能据此认定它设置了 `Authorization`，也不能认定角色列表请求复用此协程。
 
 **下一步**：展开 `GreenSDKImpl..cctor`（RVA `0xEFE938`）解析两个静态字符串；同时展开 `GameConfig.GetLoginUrl`（`0xF4B310`）与 `GetRoleList`（`0xF4B5E0`），确认 URL 选择逻辑与 token 参数路径。
+
+## 追加：登录 URL 与角色列表 URL 方法已展开（run 51876013327）
+
+本轮 Workflow 成功，Artifact：`17884125924`，新增反汇编文件：
+
+- `output/login-sdk-static-init.txt`
+- `output/login-url-rolelist-methods.txt`
+
+确认的托管签名与原生入口一致：
+
+- `GameConfig.GetLoginUrl(string uid, string serviceId, string token)`：RVA `0xF4B310`
+- `GameConfig.GetRoleList(string uid, string serviceId)`：RVA `0xF4B5E0`
+
+静态字符串表中存在两种登录 URL 模板：
+
+- `{0}login?serviceId={1}&uid={2}&version={3}`（地址 `0x339AA60`）
+- `{0}login?serviceId={1}&uid={2}&version={3}&token={4}`（地址 `0x339AA68`）
+
+角色列表模板为：
+
+- `{0}roleList?serviceId={1}&uid={2}&version={3}`（地址 `0x339AA80`）
+
+这说明客户端登录 URL 层确实预留了带 token 和不带 token 两种格式；但 `GetLoginUrl` 的三参数签名本身还不能证明运行时一定选中带 token 模板，仍需将原生分支与静态字符串地址逐条对应。角色列表方法的签名只有 uid、serviceId，且其模板不含 token；这与服务端当前要求角色列表请求携带 Authorization Header 的设计形成明确接口差异。
+
+**当前认证阻塞点进一步收敛：** 不能只靠改写 `roleList` URL 补 token；必须找到角色列表 HTTP request builder / header 设置点，或调整本地服务端与客户端之间的认证适配层。继续保持 token 不进入 URL。
+
+本轮静态初始化反汇编只确认了 SDK 类型初始化对静态字段的赋值，尚未解出 HttpPost 请求头两个静态指针对应的字符串，因此不把它们标记为 Authorization。
+
+## 下一步
+
+1. 通过 `stringliteral.json` 地址和 `script.json` 的方法/字符串引用表定位两种登录 URL 模板的原生使用点。
+2. 扫描 `roleList` 字符串地址 `0x339AA80` 的所有 ARM64 ADRP/LDR/引用组合，向上追到调用它的请求构造器。
+3. 继续确认请求头回调能否覆盖 GET 角色列表请求；若不能，设计兼容本地 loopback 的认证适配，而不是绕过服务端校验。
