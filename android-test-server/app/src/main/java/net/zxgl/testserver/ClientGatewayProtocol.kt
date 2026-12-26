@@ -15,6 +15,33 @@ import javax.crypto.spec.PBEKeySpec
  * GET /login contract: the old UID-only request cannot authenticate an account.
  * The issued opaque ticket is shared with CSLogin.field4 and stored by digest only.
  */
+
+/**
+ * Client contract recovered from UI_LoginServerList.ParseMyServerConfig.
+ * Keep the role object nested separately from the server connection record.
+ */
+internal fun buildClientRoleListEntry(role: GameDatabase.Role): JSONObject {
+    val roleData = JSONObject()
+        .put("id", role.id)
+        .put("accountId", role.accountId)
+        .put("profession", role.profession)
+        .put("name", role.name)
+        .put("level", role.level)
+        .put("headIcon", role.faceId)
+        .put("isForbid", false)
+        .put("lastLoginTime", role.lastLoginAt)
+        .put("forbidTime", 0)
+        .put("forbidReason", "")
+    return JSONObject()
+        .put("serverId", 1)
+        .put("serverName", "诛仙归来首区")
+        .put("serverIp", "127.0.0.1")
+        .put("serverPort", GameTcpProtocolServer.DEFAULT_PORT)
+        .put("serverStatus", 1)
+        .put("status", 1)
+        .put("role", roleData)
+}
+
 object ClientGatewayProtocol {
     private const val SERVER_ID = 1
     private const val TICKET_TTL_MS = 5 * 60 * 1000L
@@ -164,28 +191,7 @@ object ClientGatewayProtocol {
                 ?: return authFailure()
             val roles = JSONArray()
             account.listRoles(owner.id, SERVER_ID).forEach { role ->
-                // Original UI_LoginServerList.ParseMyServerConfig expects the
-                // role payload nested under "role"; server connection fields
-                // belong to the containing server entry.
-                val roleData = JSONObject()
-                    .put("id", role.id)
-                    .put("accountId", role.accountId)
-                    .put("profession", role.profession)
-                    .put("name", role.name)
-                    .put("level", role.level)
-                    .put("headIcon", role.faceId)
-                    .put("isForbid", false)
-                    .put("lastLoginTime", role.lastLoginAt)
-                    .put("forbidTime", 0)
-                    .put("forbidReason", "")
-                roles.put(JSONObject()
-                    .put("serverId", SERVER_ID)
-                    .put("serverName", "诛仙归来首区")
-                    .put("serverIp", "127.0.0.1")
-                    .put("serverPort", GameTcpProtocolServer.DEFAULT_PORT)
-                    .put("serverStatus", 1)
-                    .put("status", 1)
-                    .put("role", roleData))
+                roles.put(buildClientRoleListEntry(role))
             }
             json(NanoHTTPD.Response.Status.OK, JSONObject().put("ret", 0)
                 .put("errMsg", "").put("serverNum", 1).put("roleList", roles))
