@@ -153,8 +153,9 @@ object ClientGatewayProtocol {
     }
 
     private fun roleList(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-        val token = session.parameters["token"]?.firstOrNull()
-            ?: session.headers["authorization"]?.removePrefix("Bearer ")?.trim().orEmpty()
+        // Never accept bearer credentials in a URL: query strings can be
+        // retained by proxies, browser history, and request logs.
+        val token = session.headers["authorization"]?.removePrefix("Bearer ")?.trim().orEmpty()
         if (token.isBlank()) return authFailure()
         val account = GameDatabase(context)
         return try {
