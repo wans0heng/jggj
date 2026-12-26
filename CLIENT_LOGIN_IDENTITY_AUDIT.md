@@ -261,3 +261,23 @@
 - 先前 `66acc29` / `7908d9d` / `a6e6ecd` / `951deeb`：服务端内存授权、roleList 授权检查、TCP 无票据登录与测试。
 
 边界：以上确认了原版 LoginMod 的 UID/TCP 交接点；还没有确认 `UI_LoginAccount` 的具体字段和按钮行为，也没有把账号密码 POST 接入原版客户端 UI。最新服务端构建/测试正在执行；客户端 UI 反编译工作正在执行。
+
+
+### 2026-12-26：原版账号密码登录界面已恢复，确认真实输入控件
+
+新 workflow `51878945250`（artifact `17884458867`）成功恢复同一构建的以下 ILProject 类型：
+
+- `GOEGame.Login.UI_LoginAccount`
+- `GOEGame.Login.UI_LoginAccount_Base`
+- `GOEGame.Login.UI_LoginMain`
+- `GOEGame.Login.UI_LoginServer`
+
+确认的 UI 结构：
+- `UI_LoginAccount_Base` 有两个真实输入控件：`m_inputAccount`、`m_inputPassword`，类型均为 `GameInputField`；另有 `m_btnEnter`。
+- `UI_LoginAccount.OnShow` 将 `PlayerPrefs["login.user"]` 载入账号输入框，并删除 `PlayerPrefs["login.pswd"]`。
+- 点击登录按钮的现有实现读取账号和密码，但把密码写入 `ILConst.LOGIN_VIDEO_PATH`，再编码成 `b:` + Base64Util.Encode(password) 作为 `OnCSLoginGateway` 的第三个 token 参数。这个旧实现最终把编码后的密码放入 GET 登录 URL 的 token query，不能继续沿用。
+- SDK 登录自动分支同样是编译期 `if (false)`，正常运行时使用账号密码 UI 的非 SDK 分支。
+
+这意味着无需新造登录页面。正确的客户端改造点已精确定位到 `UI_LoginAccount.OnClickEnterBtn`：保留原有账号/密码输入框和按钮，只把当前“Base64 密码塞进 GET token 参数”的调用改成 JSON POST `/login`；成功取回 UID 后调用 `LoginMod.Inst.OnCSLoginGateway(uid, GameConfig.SERVICE_ID, null)`。随后现有 LoginMod 会继续完成网关 JSON 解析、选服 UI、roleList 和 TCP 30101；field 4 将为空，服务端只用先前密码 POST 创建的内存授权状态放行。
+
+**当前状态**：账号密码 UI、输入字段、按钮回调和 LoginMod UID 交接点均已确认；服务端 POST/GET continuation 与 TCP 无票据授权已实现。客户端 `OnClickEnterBtn` 的 POST 改造及重新打包 `script_lib.bundle` 仍未完成。不能把当前服务端 APK 描述为已完成原版客户端端到端登录。
