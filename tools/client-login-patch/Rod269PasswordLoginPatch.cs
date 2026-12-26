@@ -10,18 +10,21 @@ namespace GOEGame.Login
 
         public static void OnLoginSubmit(object button)
         {
-            if (busy) return;
+            Log("登录按钮回调已进入");
+            if (busy) { Log("忽略重复点击：请求处理中"); return; }
             try
             {
                 Assembly assembly = typeof(Rod269PasswordLoginPatch).Assembly;
                 Type stateType = assembly.GetType("GOEGame.Login.Rod269S", true);
                 object ui = stateType.GetField("Ui", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
                 if (ui == null) throw new InvalidOperationException("登录界面尚未初始化");
+                Log("已找到登录界面实例：" + ui.GetType().FullName);
 
                 object accountInput = GetField(ui, "m_inputAccount");
                 object passwordInput = GetField(ui, "m_inputPassword");
                 string account = GetText(accountInput);
                 string password = GetText(passwordInput);
+                Log("输入框读取完成 accountEmpty=" + String.IsNullOrWhiteSpace(account) + " passwordEmpty=" + String.IsNullOrEmpty(password));
                 if (String.IsNullOrWhiteSpace(account) || String.IsNullOrEmpty(password))
                     throw new InvalidOperationException("请输入账号和密码");
 
@@ -34,6 +37,7 @@ namespace GOEGame.Login
                 Type apiType = assembly.GetType("GOEGame.Login.Rod269Api", true);
                 MethodInfo post = apiType.GetMethod("Post", BindingFlags.Public | BindingFlags.Static);
                 if (post == null) throw new MissingMethodException("Rod269Api.Post");
+                Log("准备发送账号密码 POST /game/login；账号长度=" + account.Length + "，密码长度=" + password.Length);
                 post.Invoke(null, new object[] {
                     "login", body,
                     new Action<string>(OnLoginSuccess),
@@ -49,6 +53,7 @@ namespace GOEGame.Login
 
         private static void OnLoginSuccess(string json)
         {
+            Log("账号密码 POST 成功返回，响应长度=" + (json == null ? 0 : json.Length));
             try
             {
                 Assembly assembly = typeof(Rod269PasswordLoginPatch).Assembly;
@@ -117,6 +122,7 @@ namespace GOEGame.Login
 
         private static void OnLoginError(string error)
         {
+            Log("账号密码 POST 失败：" + (error ?? "未知错误"));
             busy = false;
             Fail("账号密码验证", new Exception(error ?? "网络请求失败"));
         }
@@ -166,8 +172,20 @@ namespace GOEGame.Login
             return tie != null && tie.InnerException != null ? tie.InnerException : ex;
         }
 
+        private static void Log(string message)
+        {
+            try
+            {
+                Type debugType = FindLoadedType(typeof(Rod269PasswordLoginPatch).Assembly, "UnityEngine.Debug");
+                MethodInfo log = debugType == null ? null : debugType.GetMethod("Log", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(object) }, null);
+                if (log != null) log.Invoke(null, new object[] { "[PasswordLogin] " + message });
+            }
+            catch { }
+        }
+
         private static void Fail(string stage, Exception ex)
         {
+            Log(stage + "异常：" + ex.Message);
             try
             {
                 Assembly assembly = typeof(Rod269PasswordLoginPatch).Assembly;
