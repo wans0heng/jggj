@@ -145,6 +145,7 @@ jobs:
           llvm-objdump -d --no-show-raw-insn --start-address=0xefaFE0 --stop-address=0xefb2e8 work/libil2cpp.so > output/login-sdk-http-post-full.txt
           llvm-objdump -d --no-show-raw-insn --start-address=0xefe938 --stop-address=0xefea10 work/libil2cpp.so > output/login-sdk-static-init.txt
           llvm-objdump -d --no-show-raw-insn --start-address=0xf4b310 --stop-address=0xf4b76c work/libil2cpp.so > output/login-url-rolelist-methods.txt
+          llvm-objdump -d --no-show-raw-insn --start-address=0xf4c0d8 --stop-address=0xf4c500 work/libil2cpp.so > output/gameconfig-static-constructor.txt
           python3 - <<'PY'
           import json
           d=json.load(open('${{ runner.temp }}/il2cpp-dump/script.json'))
