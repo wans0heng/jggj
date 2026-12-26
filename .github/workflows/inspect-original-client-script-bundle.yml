@@ -1,0 +1,54 @@
+name: Inspect Original Client Script Bundle Layout
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-original-client-script-bundle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download original client release archive and inspect APK assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          gh api repos/${GITHUB_REPOSITORY}/releases/assets/885431640 -H "Accept: application/octet-stream" > work/source.zip
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apks=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
+              if not apks: raise SystemExit("No APK in release archive")
+              chosen=max(apks,key=lambda x:x.file_size)
+              with z.open(chosen) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK:",chosen.filename,chosen.file_size)
+          PY
+          unzip -l work/client.apk > output/apk-file-list.txt
+          grep -Ei 'assets/.*(script|lib|patch|bundle|\.bytes|\.bin)|assets/bin/Data/(Managed|Resources)|ScriptingAssemblies' output/apk-file-list.txt > output/script-bundle-candidates.txt || true
+          mkdir -p output/asset-samples
+          while read -r line; do
+            name="$(echo "$line" | awk '{print $4}')"
+            case "$name" in
+              assets/*)
+                mkdir -p "output/asset-samples/$(dirname "$name")"
+                unzip -p work/client.apk "$name" > "output/asset-samples/$name" 2>/dev/null || true
+                ;;
+            esac
+          done < <(grep -E 'assets/.*(script|lib|patch|bundle|\.bytes|\.bin)' output/apk-file-list.txt | head -n 80)
+          find output/asset-samples -type f -printf '%p %s bytes\n' | sort > output/extracted-asset-sizes.txt
+          sha256sum work/client.apk > output/original-client-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-client-script-bundle-layout
+          path: output/**
+          retention-days: 14
