@@ -29,6 +29,8 @@ class TestServerService : Service() {
     }
 
     private var server: TestServer? = null
+    private var gatewayServer: GatewayHttpServer? = null
+    private var gameProtocolServer: GameTcpProtocolServer? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
@@ -54,19 +56,25 @@ class TestServerService : Service() {
             try {
                 ServerLog.add(this, "正在启动 HTTP 服务，监听 0.0.0.0:8787")
                 server = TestServer(applicationContext).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+                gatewayServer = GatewayHttpServer(applicationContext).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+                gameProtocolServer = GameTcpProtocolServer(applicationContext).also { it.start() }
                 isRunning = true
                 serverState = "RUNNING"
                 startedAtEpochMs = System.currentTimeMillis()
                 ServerLog.add(this, "服务启动时间：$startedAtEpochMs")
                 acquireWakeLock()
-                updateNotification("服务端正在运行 · 端口 8787")
-                ServerLog.add(this, "HTTP 服务启动成功，端口 8787")
+                updateNotification("HTTP 8787 · 登录网关 19011 · 游戏 TCP 19012")
+                ServerLog.add(this, "HTTP 管理服务 8787、登录网关 19011、游戏 TCP 19012 启动成功")
             } catch (e: Exception) {
                 isRunning = false
                 serverState = "STOPPED"
                 startedAtEpochMs = 0L
                 server?.closeDatabase()
                 server = null
+                try { gatewayServer?.stop() } catch (_: Exception) { }
+                gatewayServer = null
+                try { gameProtocolServer?.stop() } catch (_: Exception) { }
+                gameProtocolServer = null
                 ServerLog.add(this, "启动失败：${e.javaClass.simpleName}: ${e.message ?: "未知错误"}")
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -101,6 +109,10 @@ class TestServerService : Service() {
         }
         server?.closeDatabase()
         server = null
+        try { gatewayServer?.stop() } catch (_: Exception) { }
+        gatewayServer = null
+        try { gameProtocolServer?.stop() } catch (_: Exception) { }
+        gameProtocolServer = null
         isRunning = false
         serverState = "STOPPED"
         startedAtEpochMs = 0L
@@ -163,6 +175,25 @@ class TestServerService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private class GatewayHttpServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 19011) {
+        override fun serve(session: IHTTPSession): Response {
+            val response = try {
+                if (ClientGatewayProtocol.handles(session.uri)) ClientGatewayProtocol.serve(appContext, session)
+                else newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json; charset=utf-8",
+                    JSONObject().put("ret", 404).put("errMsg", "gateway endpoint not found").toString())
+            } catch (_: IllegalArgumentException) {
+                newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json; charset=utf-8",
+                    JSONObject().put("ret", 400).put("errMsg", "invalid request").toString())
+            } catch (e: Exception) {
+                ServerLog.add(appContext, "网关处理异常：" + e.javaClass.simpleName)
+                newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "application/json; charset=utf-8",
+                    JSONObject().put("ret", 500).put("errMsg", "gateway internal error").toString())
+            }
+            ServerLog.add(appContext, "GATEWAY " + session.method + " " + session.uri + " -> " + response.status.requestStatus)
+            return response
+        }
+    }
 
     private class TestServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 8787) {
         private val database = TestDatabase(appContext)
