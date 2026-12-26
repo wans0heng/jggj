@@ -131,7 +131,7 @@ object ClientGatewayProtocol {
                 .put("ret", 0).put("uid", credentials.account.uid)
                 .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
                 .put("serverStatus", 1).put("serverName", "诛仙归来首区")
-                .put("debug", false).put("result", JSONObject().put("status", 1)))
+                .put("cdk", "").put("debug", false).put("result", JSONObject().put("status", 1)))
         } finally {
             database.close()
         }
@@ -153,7 +153,7 @@ object ClientGatewayProtocol {
                 .put("ret", 0).put("uid", account.uid)
                 .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
                 .put("serverStatus", 1).put("serverName", "诛仙归来首区")
-                .put("debug", false).put("result", JSONObject().put("status", 1)))
+                .put("cdk", "").put("debug", false).put("result", JSONObject().put("status", 1)))
         } finally {
             database.close()
         }
