@@ -291,3 +291,16 @@
 - 查找并绑定 `UI-RegisterPanel`、`UI-FindPwdPanel`。
 
 因此 `Rod269Hook` 本身不是登录按钮的密码验证实现，不能误认为已有登录 POST。与此同时，原版 ILProject 中还存在 `Rod269Api`、`Rod269Req`、`Rod269Gate`、`Rod269Safe`、`Rod269Bind`、`Rod269Ui`、`Rod269Rules` 等同一 Rod269 子系统类型。已启动 workflow `51879517251`，继续提取这些类的完整方法体，重点确认是否已有可复用的 HTTP POST、账号注册/登录端点及 JSON 请求封装。该结果将决定是复用现有 Rod269 API 还是在原有客户端补丁扩展中新增最小登录请求。当前尚未修改客户端 ILProject 或生成客户端 APK。
+
+
+### 2026-12-26：确认可复用的表单 POST 实现，服务端已兼容
+
+完整反编译 `Rod269Api` / `Rod269Req` 后确认：
+- `Rod269Api.Post(path, body, ok, err)` 会以后台线程发起 HTTP POST。
+- `Rod269Api.Raw(true, ...)` 明确设置 `Content-Type: application/x-www-form-urlencoded`，写入请求体，读取响应后通过 `Main.Inst.RunOnMainThread` 执行回调。
+- `Rod269Api.BaseUrl()` 读取 `GameConfig.SERVER_LIST_HOST`，当前本地客户端配置的 `http://127.0.0.1:8787/game/` 可直接使 `Post("login", ...)` 命中本机 `/game/login`。
+- 因此客户端补丁可以直接调用既有 `Rod269Api.Post("login", "username=" + Esc(account) + "&password=" + Esc(password), success, error)`，无需另写 HTTP 网络层；成功回调解析 `uid` 后再调用 `LoginMod.Inst.OnCSLoginGateway(uid, GameConfig.SERVICE_ID, null)`。
+
+服务端 `ClientGatewayProtocol.readJsonBody` 已于提交 `9fa6d239` 增加对 `application/x-www-form-urlencoded` 的解析，并将原版 Rod269 字段名 `loginName` 兼容映射为 `username`。因此最终客户端调用可使用 `username/password`；也兼容既有 `loginName/password` 字段约定。服务端 APK build run `51879851421` 成功，单元测试 run `51879851448` 成功；APK SHA-256 为 `69410043a7802bb0efeee574953b28066fc8231641432d7d138dd8add1d728ec`。
+
+新的资产检查 run `51880067230` 正在读取原版 APK 的 UnityFS bundle，目标是定位包含 `script_lib.bytes` 与 `lib/ilproject.bytes` 的实际 TextAsset，确定如何只替换 ILProject 热更新程序集并保留其余资源。客户端登录按钮目前仍未改写、客户端 APK 尚未生成。
