@@ -102,7 +102,7 @@ static void CopyBody(MethodDefinition source, MethodDefinition destination, Modu
     foreach (var instruction in sourceBody.Instructions)
     {
         var copy = CreateInstruction(instruction, target, methodMap, fieldMap, variableMap,
-            destination.Parameters, instructionMap);
+            destination.Parameters, instructionMap, source.DeclaringType, target.Types.Single(t => t.FullName == "GOEGame.Login.Rod269PasswordLoginPatch"));
         body.Instructions.Add(copy);
         instructionMap[instruction] = copy;
     }
@@ -135,7 +135,9 @@ static Instruction CreateInstruction(Instruction instruction, ModuleDefinition t
     Dictionary<FieldDefinition, FieldDefinition> fieldMap,
     Dictionary<VariableDefinition, VariableDefinition> variableMap,
     Mono.Collections.Generic.Collection<ParameterDefinition> parameters,
-    Dictionary<Instruction, Instruction> instructionMap)
+    Dictionary<Instruction, Instruction> instructionMap,
+    TypeDefinition sourceHelperType,
+    TypeDefinition targetHelperType)
 {
     var op = instruction.OpCode;
     var operand = instruction.Operand;
@@ -151,11 +153,23 @@ static Instruction CreateInstruction(Instruction instruction, ModuleDefinition t
     if (operand is VariableDefinition v) return Instruction.Create(op, variableMap[v]);
     if (operand is MethodDefinition md && methodMap.TryGetValue(md, out var mappedMethod))
         return Instruction.Create(op, mappedMethod);
-    if (operand is MethodReference mr) return Instruction.Create(op, target.ImportReference(mr));
+    if (operand is MethodReference mr && mr.DeclaringType.FullName == sourceHelperType.FullName)
+    {
+        var local = methodMap.Values.Single(m => m.Name == mr.Name && m.Parameters.Count == mr.Parameters.Count);
+        return Instruction.Create(op, local);
+    }
+    if (operand is MethodReference externalMethod) return Instruction.Create(op, target.ImportReference(externalMethod));
     if (operand is FieldDefinition fd && fieldMap.TryGetValue(fd, out var mappedField))
         return Instruction.Create(op, mappedField);
-    if (operand is FieldReference fr) return Instruction.Create(op, target.ImportReference(fr));
-    if (operand is TypeReference tr) return Instruction.Create(op, target.ImportReference(tr));
+    if (operand is FieldReference fr && fr.DeclaringType.FullName == sourceHelperType.FullName)
+    {
+        var local = fieldMap.Values.Single(f => f.Name == fr.Name);
+        return Instruction.Create(op, local);
+    }
+    if (operand is FieldReference externalField) return Instruction.Create(op, target.ImportReference(externalField));
+    if (operand is TypeReference tr && tr.FullName == sourceHelperType.FullName)
+        return Instruction.Create(op, targetHelperType);
+    if (operand is TypeReference externalType) return Instruction.Create(op, target.ImportReference(externalType));
     if (operand is CallSite cs) return Instruction.Create(op, target.ImportReference(cs));
     if (operand is Instruction) return Instruction.Create(op, (Instruction)null!);
     if (operand is Instruction[]) return Instruction.Create(op, Array.Empty<Instruction>());
