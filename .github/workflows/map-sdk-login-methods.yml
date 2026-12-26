@@ -184,29 +184,21 @@ jobs:
         if: always()
         run: |
           set -e
-          python3 -m pip install --quiet capstone pyelftools
-          cat > /tmp/scan_http_calls.py <<'PY'
-          from capstone import *
-          from elftools.elf.elffile import ELFFile
+          llvm-objdump -d --no-show-raw-insn work/libil2cpp.so > output/full-native-disassembly.txt
+          python3 - <<'PY'
+          import re
           from pathlib import Path
-          targets={0x25781e0:"UnityWebRequest.Get(string)",0x2578288:"UnityWebRequest.Get(Uri)",0x2576d04:"UnityWebRequest.SendWebRequest",0x2577e10:"UnityWebRequest.SetRequestHeader"}
-          md=Cs(CS_ARCH_ARM64,CS_MODE_ARM); md.detail=True
+          targets={0x25781e0:'UnityWebRequest.Get(string)',0x2578288:'UnityWebRequest.Get(Uri)',0x2576d04:'UnityWebRequest.SendWebRequest',0x2577e10:'UnityWebRequest.SetRequestHeader'}
           rows=[]
-          with open("work/libil2cpp.so","rb") as f:
-              elf=ELFFile(f)
-              for seg in elf.iter_segments():
-                  if seg['p_type']!='PT_LOAD' or not (seg['p_flags'] & 1): continue
-                  va=seg['p_vaddr']; data=seg.data()
-                  for ins in md.disasm(data,va):
-                      if ins.mnemonic=="bl" and ins.operands and ins.operands[0].type==CS_OP_IMM:
-                          t=ins.operands[0].imm
-                          if t in targets:
-                              rows.append(f"0x{ins.address:X}: BL 0x{t:X} -> {targets[t]}")
-          Path("output/unitywebrequest-direct-callers.txt").write_text("\n".join(rows))
-          print("Found direct HTTP callsites:",len(rows))
-          print("\n".join(rows[:120]))
+          for line in Path('output/full-native-disassembly.txt').open():
+              m=re.search(r'^\\s*([0-9a-f]+):\\s+bl\\s+0x([0-9a-f]+)',line)
+              if m and int(m.group(2),16) in targets:
+                  target=int(m.group(2),16)
+                  rows.append(f'0x{int(m.group(1),16):X}: BL 0x{target:X} -> {targets[target]}')
+          Path('output/unitywebrequest-direct-callers.txt').write_text('\\n'.join(rows))
+          print('Found direct HTTP callsites:',len(rows))
+          print('\\n'.join(rows[:200]))
           PY
-          python3 /tmp/scan_http_calls.py
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
