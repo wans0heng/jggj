@@ -183,3 +183,14 @@
 **下一步**：继续追踪当前APK中 `roleList` URL模板的交叉引用、HTTP client request/header builder、请求调用者及返回JSON消费点；在确认前保持服务端Bearer要求，不开放UID查询。若客户端无法加header，则应在客户端补丁/脚本层实现header注入，或确认并取消不必要的roleList调用，而不是降低服务端身份校验。
 
 本轮只做静态源码与既有字符串报告交叉核对并记录；没有修改服务端行为、没有CI/APK构建或真机验证。
+
+### 2026-12-26：0.5.77 本地网关转发与凭据暴露面收紧
+
+- 原版配置补丁将网关基址设为 `http://127.0.0.1:8787/game/`，而账号认证网关独立监听 19011。此前管理 HTTP 8787 没有把 `/game/*` 转发给 `ClientGatewayProtocol`，导致客户端按配置访问时无法到达新网关。
+- 现已在管理 HTTP 路由增加 `/game/*` 本机回环转发；该路径来自远端非回环地址时返回 403。管理 API 与资源接口保持原路由。
+- 19011 网关监听地址改为 `127.0.0.1`，不再暴露到局域网；8787 的网关代理同样只允许回环来源访问。
+- `roleList` 不再接受 URL query 中的 token，只接受 Authorization Bearer；网关访问日志仅记录 path，不记录 query string。
+- 代码提交：`a376ba9d`（路由与回环限制）、`dbdffe3b`（拒绝 query token）、`d56e1fa2`（0.5.77 / versionCode 129）。
+- 0.5.77 的 Gradle APK 编译、版本命名及 Artifact 上传步骤均已成功；最终 workflow 清理步骤尚在执行，APK尚未提取和哈希核验。
+- 此改动只修复本机配置路由与凭据暴露面，不代表原版客户端已经支持网页账号密码登录。原版 GET `/login` 仍返回 401；客户端仍需实现账号密码 POST、Bearer roleList 请求以及把短期票据写入 TCP CSLogin.field4。
+- 真机路由、注册、登录、roleList、TCP 票据消费尚未执行；不得把 CI 编译成功等同于客户端登录通过。
