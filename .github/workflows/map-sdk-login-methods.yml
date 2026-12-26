@@ -86,3 +86,5 @@ jobs:
 
 # Trigger a fresh metadata-to-symbol mapping run for the verified ARM64 client binary.
 # Refresh SDK login symbol-to-RVA mapping against the current pinned APK.
+
+# Re-run focused symbol mapping to trace SDK credential acquisition and local login handoff.
