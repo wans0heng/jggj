@@ -203,3 +203,13 @@
 - 角色 `headIcon` 暂以数据库已有 `faceId` 填充；两者语义是否完全等价仍待客户端 UI 实测，故此映射不视为最终验证。
 - 代码提交：`499b0612`；APK 版本：0.5.78 / versionCode 130（`26133d23`）。
 - 该修正不改变认证：`roleList` 仍只接受 Bearer 短期票据。原版客户端的 HTTP 请求头是否携带 Bearer 仍未证实；因此不能声称原版客户端端到端登录已打通。
+
+### 2026-12-26：原版 ClientPatch 目录钩子实物反编译复核
+
+- 新执行的客户端网关追踪 run：`51870611047`，artifact：`17881941650`。已对 APK 中的唯一 ClientPatch 程序集逐个定向反编译；当前 bundle map 指向的程序集 SHA-256 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b` 反编译成功。
+- 实际 `AccountDirectoryClient.OnGatewayLogin(json)` 只在 `ret == "0"` 且 JSON 存在 `uid` 时缓存 gatewayUID；不缓存 token。
+- 实际 `AccountDirectoryClient.RewriteUrl(url)` 只处理 URL 中已有的 `uid=` 参数：参数值为空时填入 gatewayUID；参数值非空时原样返回。它不会添加 token query、Authorization Bearer header、Cookie，也不会改写请求方法。
+- `DiagnosticPatch.OnGatewayLogin` 和 `RewriteDirectoryUrl` 仅委托上述两个方法。因此当前已映射的 ClientPatch 没有给 `roleList` 注入 Bearer 的能力。
+- 原版 `LoginMod.OnCSLogin` 的已恢复代码会从 PlayerPrefs `login.ticket` 读取 field 4；成功网关 JSON 的 `token` 已由原版登录回调写入该键。因此 TCP 票据传递机制本身已经存在，服务端应向该客户端返回服务端签发的随机 token，而不是要求客户端另行修改 field 4 的写入代码。
+- 端口路径已明确：登录、版本、维护请求由 LoginMod 重写到 `127.0.0.1:19011`；目录/选服/roleList 请求由 `SERVER_LIST_HOST=http://127.0.0.1:8787/game/` 提供，再经 DirectoryUrl 钩子处理。19011 和 8787 必须保持职责分离。
+- 结论：0.5.78 修复了 roleList JSON 数据结构，但认证合同仍不兼容原版 roleList 请求：客户端不会发送 Bearer。不能通过声称已有 patch 会自动带 token 来掩盖这个问题。下一步需要在保持网页账号安全的前提下，决定并实现可控的本机测试身份路径，或扩展客户端 HTTP 请求层以支持 Bearer。
