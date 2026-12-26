@@ -59,9 +59,10 @@ object ClientGatewayProtocol {
                 registerAccount(context, session)
             (path == "/api/auth/login" || path == "/login") && session.method == NanoHTTPD.Method.POST ->
                 passwordLogin(context, session)
-            // The original UID-only GET endpoint must not authenticate an account.
+            // GET is only the second half of an already password-authenticated flow.
+            // A guessed UID without a live POST-created grant still receives 401.
             path == "/login" && session.method == NanoHTTPD.Method.GET ->
-                authFailure()
+                passwordLoginContinuation(context, session)
             path == "/roleList" && session.method == NanoHTTPD.Method.GET ->
                 roleList(context, session)
             path == "/getVersion" && session.method == NanoHTTPD.Method.GET ->
@@ -128,6 +129,28 @@ object ClientGatewayProtocol {
             ServerLog.add(context, "网关账号认证成功 uidLength=${credentials.account.uid.length}")
             return json(NanoHTTPD.Response.Status.OK, JSONObject()
                 .put("ret", 0).put("uid", credentials.account.uid)
+                .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
+                .put("serverStatus", 1).put("serverName", "诛仙归来首区")
+                .put("debug", false).put("result", JSONObject().put("status", 1)))
+        } finally {
+            database.close()
+        }
+    }
+
+    /**
+     * Original-client compatibility continuation. It is not an independent UID login:
+     * the UID must have a live server-side grant created by a successful POST username/password check.
+     * No token is returned; the grant is consumed later by TCP CSLogin.
+     */
+    private fun passwordLoginContinuation(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val uid = session.parameters["uid"]?.firstOrNull().orEmpty()
+        val authorizedAccountId = LocalPasswordLoginGate.authorizedAccountId(uid) ?: return authFailure()
+        val database = GameDatabase(context)
+        return try {
+            val account = database.findActiveAccountByUid(uid)
+                ?.takeIf { it.id == authorizedAccountId } ?: return authFailure()
+            json(NanoHTTPD.Response.Status.OK, JSONObject()
+                .put("ret", 0).put("uid", account.uid)
                 .put("serverNum", 1).put("lastLoginServerSId", SERVER_ID.toString())
                 .put("serverStatus", 1).put("serverName", "诛仙归来首区")
                 .put("debug", false).put("result", JSONObject().put("status", 1)))
