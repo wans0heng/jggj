@@ -159,47 +159,26 @@ jobs:
             f.write('\\n## Caller method map\\n')
             for a,n in rows[:8]: f.write(f'0x{a:X} {n}\\n')
           PY
-      - name: Trace URL literal references with ARM64 data-flow
+      - name: Map GameConfig static fields and exact URL strings
         if: always()
         run: |
           set -e
-          python3 -m pip install --quiet capstone pyelftools
+          if [ ! -s work/libil2cpp.so ]; then exit 0; fi
+          llvm-objdump -d --no-show-raw-insn --start-address=0xf4c0d8 --stop-address=0xf4c500 work/libil2cpp.so > output/gameconfig-static-constructor.txt
           python3 - <<'PY'
-          from capstone import *
-          from capstone.arm64 import *
-          from elftools.elf.elffile import ELFFile
+          import json
           from pathlib import Path
-          targets={0x339AA60:'login_without_token',0x339AA68:'login_with_token',0x339AA80:'role_list'}
-          hits=[]
-          with open('work/libil2cpp.so','rb') as f:
-              elf=ELFFile(f); md=Cs(CS_ARCH_ARM64,CS_MODE_ARM); md.detail=True
-              for sec in elf.iter_sections():
-                  if not (sec['sh_flags'] & 0x4) or sec['sh_size']==0: continue
-                  code=sec.data(); base=sec['sh_addr']; ins=list(md.disasm(code,base))
-                  regs={}
-                  for i,x in enumerate(ins):
-                      o=x.operands
-                      if x.id==ARM64_INS_ADRP and len(o)>=2 and o[0].type==ARM64_OP_REG:
-                          regs[o[0].reg]=o[1].imm
-                      elif x.id==ARM64_INS_ADD and len(o)>=3 and o[0].type==ARM64_OP_REG and o[1].type==ARM64_OP_REG and o[2].type==ARM64_OP_IMM:
-                          b=regs.get(o[1].reg)
-                          if b is not None:
-                              v=b+o[2].imm; regs[o[0].reg]=v
-                              if v in targets: hits.append((x.address,targets[v],v,ins[max(0,i-12):i+13]))
-                      elif x.id in (ARM64_INS_LDR,ARM64_INS_LDRB,ARM64_INS_LDRH) and len(o)>=2 and o[0].type==ARM64_OP_REG and o[1].type==ARM64_OP_MEM:
-                          b=regs.get(o[1].mem.base)
-                          if b is not None:
-                              v=b+o[1].mem.disp
-                              if v in targets: hits.append((x.address,targets[v],v,ins[max(0,i-12):i+13]))
-                      # Kill stale destination values after any other write to a register.
-                      elif o and o[0].type==ARM64_OP_REG and x.id not in (ARM64_INS_MOV,):
-                          regs.pop(o[0].reg,None)
+          d=json.load(open('${{ runner.temp }}/il2cpp-dump/script.json'))
           out=[]
-          for addr,name,val,ctx in hits:
-              out.append(f'## {name} xref: target={val:#x}, instruction={addr:#x}')
-              out.extend(f'{z.address:#x}: {z.mnemonic} {z.op_str}' for z in ctx)
-          Path('output/login-url-literal-xrefs.txt').write_text('\n'.join(out) if out else 'No ADRP+ADD/LDR xrefs found by Capstone data-flow scan. Check IL2CPP literal table indirection or pointer relocation.\n')
-          print('Capstone URL xrefs:',len(hits))
+          for i,m in enumerate(d.get('ScriptMethod',[])):
+              n=m.get('Name','')
+              if 'GameConfig' in n and ('cctor' in n.lower() or 'GetLoginUrl' in n or 'GetRoleList' in n or 'GetServerListUrl' in n):
+                  out.append(f"ScriptMethod[{i}] {m}")
+          for i,s in enumerate(d.get('ScriptString',[])):
+              if s.get('Address') in (0x339AA60,0x339AA68,0x339AA80):
+                  out.append(f"ScriptString[{i}] {s}")
+          Path('output/gameconfig-method-string-map.txt').write_text('\n'.join(out))
+          print('Mapped GameConfig methods and URL strings:',len(out))
           PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
