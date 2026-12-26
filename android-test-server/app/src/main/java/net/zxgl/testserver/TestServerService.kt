@@ -176,7 +176,7 @@ class TestServerService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private class GatewayHttpServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 19011) {
+    private class GatewayHttpServer(private val appContext: Context) : NanoHTTPD("127.0.0.1", 19011) {
         override fun serve(session: IHTTPSession): Response {
             val response = try {
                 if (ClientGatewayProtocol.handles(session.uri)) ClientGatewayProtocol.serve(appContext, session)
@@ -190,7 +190,7 @@ class TestServerService : Service() {
                 newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "application/json; charset=utf-8",
                     JSONObject().put("ret", 500).put("errMsg", "gateway internal error").toString())
             }
-            ServerLog.add(appContext, "GATEWAY " + session.method + " " + session.uri + " -> " + response.status.requestStatus)
+            ServerLog.add(appContext, "GATEWAY " + session.method + " " + session.uri.substringBefore("?") + " -> " + response.status.requestStatus)
             return response
         }
     }
@@ -222,6 +222,20 @@ class TestServerService : Service() {
         private fun route(session: IHTTPSession): Response {
             val path = session.uri
             val method = session.method
+            // The patched client uses http://127.0.0.1:8787/game/.
+            // Keep credential/ticket-bearing gateway traffic loopback-only;
+            // management/resource APIs remain available on the LAN as before.
+            if (path.startsWith("/game/")) {
+                val remote = session.remoteIpAddress
+                val loopback = remote == "127.0.0.1" || remote == "::1" || remote == "0:0:0:0:0:0:0:1"
+                if (!loopback) {
+                    return json(Response.Status.FORBIDDEN,
+                        JSONObject().put("ok", false).put("code", "LOOPBACK_ONLY"))
+                }
+                if (ClientGatewayProtocol.handles(path)) {
+                    return ClientGatewayProtocol.serve(appContext, session)
+                }
+            }
             if (method == Method.GET && path == "/health") {
                 return json(Response.Status.OK, JSONObject().put("ok", true).put("service", "zx-local-test-server")
                     .put("appVersion", BuildConfig.VERSION_NAME).put("protocolVersion", 1))
