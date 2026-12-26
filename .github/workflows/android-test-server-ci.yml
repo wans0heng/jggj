@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - server-0.5.17-protocol-repair
+      - server-0.5.17-account-password-no-ticket
     paths:
       - "android-test-server/**"
       - "original-equipment-resources.zip"
