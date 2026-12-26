@@ -5,13 +5,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-if (args.Length != 3)
+if (args.Length < 3)
 {
-    Console.Error.WriteLine("usage: PatchIlProject input.dll helper.dll output.dll");
+    Console.Error.WriteLine("usage: PatchIlProject input.dll helper.dll output.dll [reference-assemblies-dir]");
     return 2;
 }
 
-using var target = ModuleDefinition.ReadModule(args[0], new ReaderParameters { InMemory = true, ReadWrite = false });
+var resolver = new DefaultAssemblyResolver();
+if (args.Length >= 4 && Directory.Exists(args[3]))
+    resolver.AddSearchDirectory(args[3]);
+using var target = ModuleDefinition.ReadModule(args[0], new ReaderParameters {
+    InMemory = true, ReadWrite = false, AssemblyResolver = resolver
+});
 using var helper = ModuleDefinition.ReadModule(args[1], new ReaderParameters { InMemory = true, ReadWrite = false });
 
 var sourceType = helper.Types.Single(t => t.FullName == "GOEGame.Login.Rod269PasswordLoginPatch");
