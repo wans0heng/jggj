@@ -218,6 +218,7 @@ class GameTcpProtocolServer(
         listener = null
         sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
         sockets.clear()
+        LocalPasswordLoginGate.clear()
         ProtocolReplyMap.dumpStats(context)
         workers.shutdownNow()
         database.close()
