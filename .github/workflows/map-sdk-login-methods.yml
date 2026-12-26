@@ -153,6 +153,25 @@ jobs:
           open('output/login-native-callsites.txt','w').write('\\n'.join(out)+'\\n')
           print('Callsite report generated:',len(out),'lines')
           PY
+      - name: Expand SDK HttpPost request-header caller
+        if: always()
+        run: |
+          set -e
+          if [ ! -s work/libil2cpp.so ]; then exit 0; fi
+          llvm-objdump -d --no-show-raw-insn --start-address=0xefaFE0 --stop-address=0xefb2e8 work/libil2cpp.so > output/login-sdk-http-post-full.txt
+          python3 - <<'PY'
+          import json
+          d=json.load(open('${{ runner.temp }}/il2cpp-dump/script.json'))
+          target=0xEFB010
+          rows=[]
+          for m in d.get('ScriptMethod',[]):
+            a=int(m.get('Address',0))
+            if a<=target: rows.append((a,m.get('Name','')))
+          rows.sort(reverse=True)
+          with open('output/login-sdk-http-post-full.txt','a') as f:
+            f.write('\\n## Caller method map\\n')
+            for a,n in rows[:8]: f.write(f'0x{a:X} {n}\\n')
+          PY
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
