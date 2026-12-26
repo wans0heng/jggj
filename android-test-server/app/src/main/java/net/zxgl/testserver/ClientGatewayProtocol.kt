@@ -31,40 +31,9 @@ object ClientGatewayProtocol {
         val path = endpoint(session.uri)
         if (path == "/login") {
             if (session.method == NanoHTTPD.Method.GET) {
-                // The stock client uses a GET UID handoff. Log only parameter names,
-                // UID length and token presence; never write UID or SDK token values.
-                val rawUid = session.parameters["uid"]?.singleOrNull()
-                val queryKeys = session.parameters.keys.sorted().joinToString(",")
-                val tokenPresent = !session.parameters["token"].orEmpty().singleOrNull().isNullOrBlank()
-                ServerLog.add(
-                    context,
-                    "网关 GET 登录请求 queryKeys=$queryKeys uidLength=${rawUid?.length ?: 0} tokenPresent=$tokenPresent"
-                )
-                return try {
-                    validateLegacyAutoLoginParameters(session.parameters)
-                    val db = GameDatabase(context)
-                    try {
-                        // The legacy client may send a platform UID/token. Passwordless
-                        // test identity is server-assigned and bound to this server-app
-                        // installation; client-supplied identity values are never trusted.
-                        val account = db.findOrCreateGuestAccount(GuestDeviceIdentity.resolve(context))
-                        ServerLog.add(context, "网关 GET 自动免密登录成功 ret=0 accountId=" + account.id)
-                        json(NanoHTTPD.Response.Status.OK, loginResponse(account.uid))
-                    } finally {
-                        db.close()
-                    }
-                } catch (e: IllegalArgumentException) {
-                    ServerLog.add(
-                        context,
-                        "网关 GET 登录参数拒绝 ret=400 uidLength=${rawUid?.length ?: 0} reason=${e.message ?: "invalid"}"
-                    )
-                    json(NanoHTTPD.Response.Status.BAD_REQUEST,
-                        JSONObject().put("ret", 400).put("errMsg", e.message ?: "登录请求无效"))
-                } catch (e: Exception) {
-                    ServerLog.add(context, "网关 UID 登录异常：" + e.javaClass.simpleName)
-                    json(NanoHTTPD.Response.Status.INTERNAL_ERROR,
-                        JSONObject().put("ret", 500).put("errMsg", "gateway internal error"))
-                }
+                ServerLog.add(context, "拒绝 GET 免密登录；必须使用账号密码 POST")
+                return json(NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    JSONObject().put("ret", 405).put("errMsg", "请使用账号密码登录"))
             }
             if (session.method != NanoHTTPD.Method.POST) return json(
                 NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
@@ -102,7 +71,8 @@ object ClientGatewayProtocol {
                         ServerLog.add(context, "网关账号密码认证失败")
                         return json(NanoHTTPD.Response.Status.OK, authenticationFailed())
                     }
-                    ServerLog.add(context, "网关账号密码认证成功（免票据） accountId=" + credentials.account.id)
+                    PasswordLoginGrant.authorize(credentials.account.uid)
+                    ServerLog.add(context, "网关账号密码认证成功，已建立一次性 TCP 登录授权 accountId=" + credentials.account.id)
                     json(NanoHTTPD.Response.Status.OK, loginResponse(credentials.account.uid))
                 } finally {
                     db.close()
@@ -124,18 +94,11 @@ object ClientGatewayProtocol {
             return try {
                 val db = GameDatabase(context)
                 try {
-                    // A Bearer ticket, when present, remains account-bound.
-                    // The stock passwordless test path has no bearer header: bind it to
-                    // this local server-app installation, not to an SDK-supplied UID.
-                    val token = bearerToken(session.headers["authorization"])
-                    val account = if (token != null) {
-                        val digest = WebAccountAuth.digestPresentedTicket(token)
-                            ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
-                        db.resolveAuthTicket(digest, System.currentTimeMillis())
-                    } else {
-                        validateLegacyGuestRoleListParameters(session.parameters)
-                        db.findOrCreateGuestAccount(GuestDeviceIdentity.resolve(context))
-                    } ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
+                    // The password login response supplies the account UID. Resolve it
+                    // server-side; the client does not need to hold or resend a bearer ticket.
+                    val uid = parseUidOnlyRoleListParameters(session.parameters)
+                    val account = db.findActiveAccountByUid(uid)
+                        ?: return json(NanoHTTPD.Response.Status.UNAUTHORIZED, authenticationRequired())
                     val roles = JSONArray()
                     db.listRoles(account.id, TEST_SERVER_ID).forEach { role ->
                         roles.put(JSONObject()
