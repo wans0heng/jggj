@@ -141,3 +141,22 @@ Confidence: high for header layout, byte order, and payload offset; high for the
 - Direct metadata v27 parsing identifies `GOEGame.Message.MessageBase.get_MessageID()` as method index `80167`, token `0x06002B2E`, vtable slot 7, and `WriteTo(...)` as method index `80168`, token `0x06002B2F`, vtable slot 8.
 - The generated vtable layout places slot 7 at byte offset `0x1A8` and slot 8 at `0x1B8`, exactly matching the send routine's virtual calls. Therefore `0xFAD154..0xFAD15C` is `MessageBase.WriteTo`, and `0xFAD178..0xFAD180` is `MessageBase.get_MessageID`.
 - The metadata also identifies `GOEGame.TcpClient.InitAllMsgType` (method index `79552`, token `0x060028C7`) and `GOEGame.Message.MsgParser.Parse` (method index `80175`, token `0x06002B36`). `InitAllMsgType` is the next target for recovering the message-ID registry.
+
+## Client authentication patch feasibility (2026-12-26)
+
+Verified from the original APK's current `assets/patch_lib.bundle`:
+- The embedded `ClientPatch` TextAsset is a managed PE assembly (395,264 bytes), SHA-256 `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`.
+- The matching game assembly exposes `GOEGame.Patching.PatchExtension` API 18 and `PatchHost.DirectoryUrl(string)`.
+- API 18 exposes `OnGatewayLogin(string)`, `ResetGatewayLogin()`, and `RewriteDirectoryUrl(string)`, but no HTTP request-header callback. The current ClientPatch API 18 implementation caches only `uid`; it does not cache the gateway `token`.
+- The patch host loads the embedded ClientPatch PE from the Unity TextAsset named `ClientPatch` in `assets/patch_lib.bundle`, using `Assembly.Load`; the bundle can be independently rebuilt without replacing the main IL2CPP library.
+
+Authentication constraint:
+- The local server's legacy `GET /login` intentionally returns `401 AUTH_REQUIRED`; its password login is `POST /api/auth/login` with username/password.
+- `GET /roleList` currently requires `Authorization: Bearer <ticket>` and explicitly rejects URL credentials.
+- `TestServerService` restricts `/game/*` gateway requests to loopback and logs only the path before the query, but accepting ticket query parameters would still be a deliberate weakening of the current transport contract.
+- Therefore, changing `RewriteDirectoryUrl` to append a ticket alone is insufficient: the current client has no demonstrated way to obtain the local password-login ticket, and the existing extension API cannot set request headers. Do not ship a UID-only or arbitrary-nonempty-token bypass.
+
+Next implementation gate:
+1. Find a supported way for the client to collect/use local username/password and call `POST /api/auth/login`, or prove an existing SDK login credential can be validated by this local server.
+2. Then bridge the returned ticket into directory requests without exposing it in URLs if a request interceptor can be added; otherwise require explicit loopback-only query-ticket design review, redacted logs, short TTL, and single-use TCP consumption.
+3. Only after the auth flow is complete, patch the existing ClientPatch PE in-place and rebuild `assets/patch_lib.bundle` and the APK; preserve all existing ClientPatch features.
