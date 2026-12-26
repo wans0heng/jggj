@@ -599,3 +599,4 @@ jobs:
             !output/runtime-payloads/extra/**
           compression-level: 1
           retention-days: 7
+# Re-run focused client login analysis after the 0.5.77 gateway contract update.
