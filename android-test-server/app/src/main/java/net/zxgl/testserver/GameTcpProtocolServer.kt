@@ -201,14 +201,14 @@ class GameTcpProtocolServer(
         ProtocolReplyMap.load(context)
         val server = ServerSocket()
         server.reuseAddress = true
-        server.bind(java.net.InetSocketAddress("0.0.0.0", port), MAX_CLIENTS)
+        server.bind(java.net.InetSocketAddress("127.0.0.1", port), MAX_CLIENTS)
         listener = server
         running.set(true)
         Thread({ acceptLoop(server) }, "zx-game-tcp-accept").apply {
             isDaemon = true
             start()
         }
-        ServerLog.add(context, "TCP 游戏协议测试服已启动：0.0.0.0:$port")
+        ServerLog.add(context, "TCP 游戏协议测试服已启动：127.0.0.1:$port")
     }
 
     @Synchronized
@@ -601,25 +601,21 @@ class GameTcpProtocolServer(
                     when (messageId) {
                         CS_LOGIN -> {
                             val uid = Proto.readStringField(payload, 3).orEmpty()
-                            val ticket = Proto.readStringField(payload, 4).orEmpty()
-                            val ticketDigest = if (ticket.isNotBlank()) {
-                                MessageDigest.getInstance("SHA-256")
-                                    .digest(ticket.toByteArray(Charsets.UTF_8))
-                                    .joinToString("") { "%02x".format(it) }
-                            } else ""
-                            val account = database.consumeAuthTicket(
-                                ticketDigest, uid, System.currentTimeMillis()
-                            )
+                            // No client-side bearer ticket: the prior POST /login password check
+                            // created a short-lived server-side grant bound to this UID.
+                            val authorizedAccountId = LocalPasswordLoginGate.consume(uid)
+                            val account = if (authorizedAccountId != null) {
+                                database.findActiveAccountByUid(uid)?.takeIf { it.id == authorizedAccountId }
+                            } else null
                             if (account == null) {
-                                // Match the client's expired/invalid-login handling; never fall back to UID-only account lookup.
-                                ServerLog.add(context, "拒绝 CSLogin：uidLength=${uid.length} ticketPresent=${ticket.isNotBlank()}")
+                                ServerLog.add(context, "拒绝 CSLogin：uidLength=${uid.length} passwordLoginGrant=false")
                                 send(output, SC_LOGIN, scLogin(35005))
                                 closeAfterLogout = true
                             } else {
                                 activeAccountId = account.id
                                 activeRoleId = null // a new account login invalidates any prior role session on this socket
                                 questBootstrapSent = false
-                                ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id} ticketConsumed=true")
+                                ServerLog.add(context, "处理 CSLogin：uidLength=${uid.length} accountId=${account.id} passwordLoginGrantConsumed=true")
                                 send(output, SC_LOGIN, scLogin())
                             }
                         }
