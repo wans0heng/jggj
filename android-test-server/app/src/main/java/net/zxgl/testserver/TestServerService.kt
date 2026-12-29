@@ -235,14 +235,26 @@ class TestServerService : Service() {
                     path, ResourceCatalog.version(appContext)
                 )
                 if (updateRelative != null) {
-                    val file = ResourceCatalog.findFile(appContext, updateRelative)
+                    var file = ResourceCatalog.findFile(appContext, updateRelative)
+                    if (file == null && updateRelative.endsWith("/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle")) {
+                        // Self-heal the built-in login bundle if the published copy was removed or
+                        // the resource directory changed after service startup.
+                        runCatching { ResourceCatalog.installBundledResources(appContext) }
+                            .onSuccess { summary ->
+                                ServerLog.add(appContext, "客户端请求登录补丁时自动重装内置资源：文件数=" + summary.fileCount)
+                                file = ResourceCatalog.findFile(appContext, updateRelative)
+                            }
+                            .onFailure { error ->
+                                ServerLog.add(appContext, "客户端请求登录补丁时自动重装失败：" + error.javaClass.simpleName + ": " + error.message)
+                            }
+                    }
                     if (file != null) {
-                        ServerLog.add(appContext, "客户端更新资源命中：请求=" + path + "，文件=" + file.absolutePath + "，大小=" + file.length())
-                        return OriginalUpdateProtocol.serveResourceFile(file, session)
+                        ServerLog.add(appContext, "客户端更新资源命中：请求=" + path + "，文件=" + file!!.absolutePath + "，大小=" + file!!.length())
+                        return OriginalUpdateProtocol.serveResourceFile(file!!, session)
                     }
                     val root = ResourceCatalog.root(appContext)
                     val expected = root?.let { java.io.File(it, updateRelative) }
-                    ServerLog.add(appContext, "客户端更新资源未命中：请求=" + path + "，相对路径=" + updateRelative + "，资源根=" + root?.absolutePath + "，目标存在=" + expected?.exists() + "，可读=" + expected?.canRead() + "，目录=" + expected?.parentFile?.exists())
+                    ServerLog.add(appContext, "客户端更新资源未命中：请求=" + path + "，相对路径=" + updateRelative + "，资源根=" + root?.absolutePath + "，目标=" + expected?.absolutePath + "，目标存在=" + expected?.exists() + "，可读=" + expected?.canRead() + "，大小=" + expected?.length() + "，目录=" + expected?.parentFile?.exists())
                     return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false)
                         .put("message", "客户端更新资源不存在").put("path", updateRelative))
                 }
