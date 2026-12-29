@@ -49,9 +49,48 @@ object ResourceCatalog {
 
     fun rootPath(context: Context): File? {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_ROOT_PATH, null) ?: return null
+            .getString(KEY_ROOT_PATH, null)
+        if (raw == null) {
+            val bundledRoot = File(context.filesDir, "published-resources")
+            if (!bundledRoot.exists() && !bundledRoot.mkdirs()) return null
+            return runCatching { bundledRoot.canonicalFile }.getOrNull()
+                ?.takeIf { it.isDirectory && it.canRead() && it.canWrite() }
+        }
         val file = runCatching { File(raw).canonicalFile }.getOrNull() ?: return null
-        return file.takeIf { it.isDirectory && it.canRead() && AppFileManager.isInsideSharedStorage(it) }
+        val internalRoot = runCatching { context.filesDir.canonicalFile.toPath() }.getOrNull()
+        return file.takeIf {
+            it.isDirectory && it.canRead() &&
+                (AppFileManager.isInsideSharedStorage(it) ||
+                    (internalRoot != null && it.toPath().startsWith(internalRoot)))
+        }
+    }
+
+    /** Installs the password-login script bundle shipped inside the server APK. */
+    fun installBundledResources(context: Context): ResourceManifestSummary {
+        val base = rootPath(context) ?: throw IllegalStateException("无法创建内置资源目录")
+        val name = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
+        val expectedBytes = 12895635L
+        val target = File(base, name)
+        if (!target.isFile || target.length() != expectedBytes) {
+            val temp = File(base, ".$name.install.tmp")
+            temp.delete()
+            context.assets.open("bundled-resources/$name").buffered().use { input ->
+                temp.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (temp.length() != expectedBytes) {
+                temp.delete()
+                throw IllegalStateException("内置登录资源文件大小校验失败")
+            }
+            if (target.exists() && !target.delete()) {
+                temp.delete()
+                throw IllegalStateException("无法替换旧登录资源文件")
+            }
+            if (!temp.renameTo(target)) {
+                temp.delete()
+                throw IllegalStateException("无法安装内置登录资源文件")
+            }
+        }
+        return generateManifest(context)
     }
 
     fun root(context: Context): File? = rootPath(context)
