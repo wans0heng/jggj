@@ -272,6 +272,12 @@ object ResourceCatalog {
         return manifest.readText(Charsets.UTF_8)
     }
 
+    internal fun clientUpdateRelativePath(relative: String, currentVersion: String): String? {
+        val prefix = "android/$currentVersion/"
+        if (!relative.startsWith(prefix)) return null
+        return relative.removePrefix(prefix).takeIf { it.isNotBlank() }
+    }
+
     /**
      * Original updater format: #version header followed by filename|MD5|size|type.
      * filelist.txt is included as a downloadable payload; it does not list itself.
@@ -291,9 +297,8 @@ object ResourceCatalog {
                 val fields = line.split('|')
                 if (fields.size != 4) return@mapNotNull null
                 val relative = fields[0]
-                val prefix = "android/$currentVersion/"
-                if (!relative.startsWith(prefix)) return@mapNotNull null
-                val clientRelative = relative.removePrefix(prefix)
+                val clientRelative = clientUpdateRelativePath(relative, currentVersion)
+                    ?: return@mapNotNull null
                 "$clientRelative|${fields[1]}|${fields[2]}|${fields[3]}"
             }.toMutableList()
 
