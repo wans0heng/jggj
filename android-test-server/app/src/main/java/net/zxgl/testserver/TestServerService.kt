@@ -54,6 +54,8 @@ class TestServerService : Service() {
             var startupStage = "创建原版资源 HTTP 服务"
             try {
                 ServerLog.add(this, "启动阶段：$startupStage")
+                val bundledManifest = ResourceCatalog.installBundledResources(applicationContext)
+                ServerLog.add(this, "内置登录资源已自动安装：文件数=${bundledManifest.fileCount}，资源目录=${ResourceCatalog.root(applicationContext)?.absolutePath}")
                 server = GameResourceHttpServer(applicationContext).also {
                     it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 }
