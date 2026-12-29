@@ -59,7 +59,7 @@ object OriginalUpdateProtocol {
         }
 
         if (Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/filelist\\.txt$").matches(path)) {
-            val manifest = runCatching { ResourceCatalog.manifestText(context) }.getOrElse {
+            val manifest = runCatching { ResourceCatalog.clientRuntimeFileListText(context) }.getOrElse {
                 return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, it.message ?: "file list unavailable")
             }
             return NanoHTTPD.newFixedLengthResponse(
