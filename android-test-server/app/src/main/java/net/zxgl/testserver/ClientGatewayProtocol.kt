@@ -273,8 +273,8 @@ object ClientGatewayProtocol {
 
 
     private fun versionInfo(requestedVersion: String, context: Context): JSONObject {
-        val version = requestedVersion.takeIf { it.matches(Regex("[0-9]+(\\.[0-9]+){1,3}")) }
-            ?: ResourceCatalog.version(context)
+        // Never echo the client's requested version: doing so suppresses resource updates.
+        val version = ResourceCatalog.version(context)
         return JSONObject()
             .put("ret", 0)
             .put("ts", false)
