@@ -235,22 +235,56 @@ class TestServerService : Service() {
                     path, ResourceCatalog.version(appContext)
                 )
                 if (updateRelative != null) {
-                    var file = ResourceCatalog.findFile(appContext, updateRelative)
-                    if (file == null && updateRelative.endsWith("/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle")) {
-                        // Self-heal the built-in login bundle if the published copy was removed or
-                        // the resource directory changed after service startup.
-                        runCatching { ResourceCatalog.installBundledResources(appContext) }
-                            .onSuccess { summary ->
-                                ServerLog.add(appContext, "客户端请求登录补丁时自动重装内置资源：文件数=" + summary.fileCount)
-                                file = ResourceCatalog.findFile(appContext, updateRelative)
+                    val bundledLoginPath = "android/0.1.252/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
+                    if (updateRelative == bundledLoginPath) {
+                        // Serve the immutable APK asset from app-private cache. Do not depend on
+                        // the operator-selected resource directory for this critical patch file.
+                        val name = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
+                        val expectedBytes = 12895635L
+                        val cacheRoot = java.io.File(appContext.cacheDir, "zx-bundled-resources")
+                        if (!cacheRoot.exists() && !cacheRoot.mkdirs()) {
+                            throw IllegalStateException("无法创建内置登录补丁缓存目录")
+                        }
+                        val cached = java.io.File(cacheRoot, name)
+                        val expectedMd5 = name.removeSuffix(".bundle")
+                        fun md5(file: java.io.File): String {
+                            val digest = java.security.MessageDigest.getInstance("MD5")
+                            file.inputStream().buffered().use { input ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    digest.update(buffer, 0, count)
+                                }
                             }
-                            .onFailure { error ->
-                                ServerLog.add(appContext, "客户端请求登录补丁时自动重装失败：" + error.javaClass.simpleName + ": " + error.message)
+                            return digest.digest().joinToString("") { "%02x".format(it) }
+                        }
+                        if (!cached.isFile || cached.length() != expectedBytes || md5(cached) != expectedMd5) {
+                            val temp = java.io.File(cacheRoot, ".$name.tmp")
+                            temp.delete()
+                            appContext.assets.open("bundled-resources/$name").buffered().use { input ->
+                                temp.outputStream().buffered().use { output -> input.copyTo(output) }
                             }
+                            if (temp.length() != expectedBytes || md5(temp) != expectedMd5) {
+                                temp.delete()
+                                throw IllegalStateException("APK 内置登录补丁校验失败")
+                            }
+                            if (cached.exists() && !cached.delete()) {
+                                temp.delete()
+                                throw IllegalStateException("无法替换缓存中的登录补丁")
+                            }
+                            if (!temp.renameTo(cached)) {
+                                temp.delete()
+                                throw IllegalStateException("无法缓存 APK 内置登录补丁")
+                            }
+                        }
+                        ServerLog.add(appContext, "登录补丁直接从APK内置资产提供：文件=" + cached.absolutePath + "，大小=" + cached.length() + "，MD5=" + md5(cached))
+                        return OriginalUpdateProtocol.serveResourceFile(cached, session)
                     }
+                    val file = ResourceCatalog.findFile(appContext, updateRelative)
                     if (file != null) {
-                        ServerLog.add(appContext, "客户端更新资源命中：请求=" + path + "，文件=" + file!!.absolutePath + "，大小=" + file!!.length())
-                        return OriginalUpdateProtocol.serveResourceFile(file!!, session)
+                        ServerLog.add(appContext, "客户端更新资源命中：请求=" + path + "，文件=" + file.absolutePath + "，大小=" + file.length())
+                        return OriginalUpdateProtocol.serveResourceFile(file, session)
                     }
                     val root = ResourceCatalog.root(appContext)
                     val expected = root?.let { java.io.File(it, updateRelative) }
