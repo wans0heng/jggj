@@ -14,6 +14,22 @@ class OriginalUpdateProtocolTest {
     }
 
     @Test
+    fun clientUpdateDownloadPathsResolveInsideCurrentVersionDirectory() {
+        assertTrue(ResourceCatalog.clientUpdateRequestRelativePath(
+            "/android/0.1.252/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle", "0.1.252"
+        ) == "android/0.1.252/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle")
+        assertTrue(ResourceCatalog.clientUpdateRequestRelativePath(
+            "/android/0.1.252/filelist.txt", "0.1.252"
+        ) == "android/0.1.252/filelist.txt")
+        assertTrue(ResourceCatalog.clientUpdateRequestRelativePath(
+            "/android/0.1.251/old.bundle", "0.1.252"
+        ) == null)
+        assertTrue(ResourceCatalog.clientUpdateRequestRelativePath(
+            "/android/0.1.252/../secret", "0.1.252"
+        ) == null)
+    }
+
+    @Test
     fun updateManifestEntriesAreRelativeToPlatformAndVersionDirectory() {
         assertTrue(ResourceCatalog.clientUpdateRelativePath(
             "android/0.1.252/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle", "0.1.252"
