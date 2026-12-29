@@ -230,7 +230,7 @@ class TestServerService : Service() {
                     ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "资源文件不存在"))
                 return OriginalUpdateProtocol.serveResourceFile(file, session)
             }
-            if (method == Method.GET) {
+            if (method == Method.GET || method == Method.HEAD) {
                 val updateRelative = ResourceCatalog.clientUpdateRequestRelativePath(
                     path, ResourceCatalog.version(appContext)
                 )
