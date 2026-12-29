@@ -230,6 +230,23 @@ class TestServerService : Service() {
                     ?: return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("message", "资源文件不存在"))
                 return OriginalUpdateProtocol.serveResourceFile(file, session)
             }
+            if (method == Method.GET) {
+                val updateRelative = ResourceCatalog.clientUpdateRequestRelativePath(
+                    path, ResourceCatalog.version(appContext)
+                )
+                if (updateRelative != null) {
+                    val file = ResourceCatalog.findFile(appContext, updateRelative)
+                    if (file != null) {
+                        ServerLog.add(appContext, "客户端更新资源命中：请求=" + path + "，文件=" + file.absolutePath + "，大小=" + file.length())
+                        return OriginalUpdateProtocol.serveResourceFile(file, session)
+                    }
+                    val root = ResourceCatalog.root(appContext)
+                    val expected = root?.let { java.io.File(it, updateRelative) }
+                    ServerLog.add(appContext, "客户端更新资源未命中：请求=" + path + "，相对路径=" + updateRelative + "，资源根=" + root?.absolutePath + "，目标存在=" + expected?.exists() + "，可读=" + expected?.canRead() + "，目录=" + expected?.parentFile?.exists())
+                    return json(Response.Status.NOT_FOUND, JSONObject().put("ok", false)
+                        .put("message", "客户端更新资源不存在").put("path", updateRelative))
+                }
+            }
             if (method == Method.GET && !path.startsWith("/api/")) {
                 val relative = when {
                     path.startsWith("/test/") -> path.removePrefix("/test/")
