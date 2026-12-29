@@ -52,7 +52,7 @@ class ResourceManagerActivity : Activity() {
             setTextColor(ink)
         })
         root.addView(TextView(this).apply {
-            text = if (picking) "进入目标文件夹后，确认选择当前文件夹。" else "选择游戏更新资源目录，填写版本号，一键生成更新清单。"
+            text = if (picking) "进入目标文件夹后，确认选择当前文件夹。" else "服务端已内置账号密码登录所需资源，启动时会自动安装并生成更新清单。也可以选用自己的资源目录。"
             textSize = 13f
             setTextColor(muted)
             setPadding(0,dp(6),0,dp(18))
@@ -84,7 +84,7 @@ class ResourceManagerActivity : Activity() {
             root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             renderFolders(list)
         } else {
-            root.addView(btn("选择更新文件夹",accent,Color.WHITE) {
+            root.addView(btn("选择其他更新文件夹（可选）",accent,Color.WHITE) {
                 if (!AppFileManager.hasStorageAccess()) requestAccess()
                 else startActivityForResult(AppFileManager.directoryPickerIntent(this),PICK_ROOT)
             },match())
@@ -111,7 +111,7 @@ class ResourceManagerActivity : Activity() {
             root.addView(btn("返回服务端主页",Color.rgb(225,229,231),ink) { finish() },match())
             gap(root,16)
             root.addView(TextView(this).apply {
-                text = "程序会扫描所选文件夹内的资源，计算 MD5 和文件大小，生成 filelist.txt。更新接口会按此版本号输出原版更新清单。"
+                text = "默认使用 APK 内置资源目录，无需手动选择文件夹。启动服务时会自动安装登录补丁 Bundle、计算 MD5 并生成 filelist.txt。若选择其他目录，则改用你选择的目录。"
                 textSize = 12f
                 setTextColor(muted)
             })
