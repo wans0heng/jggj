@@ -272,6 +272,15 @@ object ResourceCatalog {
         return manifest.readText(Charsets.UTF_8)
     }
 
+    internal fun clientUpdateRequestRelativePath(requestPath: String, currentVersion: String): String? {
+        val normalized = requestPath.removePrefix("/")
+        val prefix = "android/$currentVersion/"
+        if (!normalized.startsWith(prefix)) return null
+        val relative = normalized.removePrefix(prefix)
+        if (relative.isBlank() || relative.split("/").any { it.isBlank() || it == "." || it == ".." }) return null
+        return normalized
+    }
+
     internal fun clientUpdateRelativePath(relative: String, currentVersion: String): String? {
         val prefix = "android/$currentVersion/"
         if (!relative.startsWith(prefix)) return null
