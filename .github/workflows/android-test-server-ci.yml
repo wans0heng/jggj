@@ -74,6 +74,24 @@ jobs:
               print(f"ROLE1_EQUIPMENT_FIXTURE sn={sn} metadata={row}")
           PY
 
+      - name: Embed patched client script bundle as built-in server resource
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zx-patch-artifact /tmp/zx-patch-inner android-test-server/app/src/main/assets/bundled-resources
+          gh run download 52474782868 --repo "${GITHUB_REPOSITORY}" --name zx-client-scriptlib-password-login-patch --dir /tmp/zx-patch-artifact
+          PATCH_ZIP=$(find /tmp/zx-patch-artifact -type f -name '*.zip' -print -quit)
+          test -n "$PATCH_ZIP"
+          unzip -q "$PATCH_ZIP" -d /tmp/zx-patch-inner
+          BUNDLE=$(find /tmp/zx-patch-inner -type f -path '*/server-resource/*.bundle' -print -quit)
+          test -n "$BUNDLE"
+          test "$(basename "$BUNDLE")" = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
+          test "$(stat -c %s "$BUNDLE")" = "12895635"
+          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/
+          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle | cut -d' ' -f1)" = "1106ba89ce072d5819a2d0e9ce1bcfbd"
+          echo "Embedded bundled password-login resource verified"
+
       - name: Check protocol contract regression
         run: python3 .github/scripts/check_protocol_contract.py
 
