@@ -25,7 +25,7 @@ object ResourceCatalog {
     private const val PREFS = "resource_catalog"
     private const val KEY_ROOT_PATH = "root_path"
     private const val KEY_VERSION = "resource_version"
-    private const val DEFAULT_VERSION = "0.1.0"
+    private const val DEFAULT_VERSION = "0.1.252"
 
     fun version(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -95,6 +95,7 @@ object ResourceCatalog {
                 throw IllegalStateException("无法安装内置登录资源文件")
             }
         }
+        setVersion(context, "0.1.252")
         return generateManifest(context)
     }
 
