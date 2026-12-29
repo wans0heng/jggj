@@ -8,7 +8,8 @@ class OriginalUpdateProtocolTest {
     @Test
     fun handlesVersionedAndroidUpdateManifest() {
         assertTrue(OriginalUpdateProtocol.handles("/android/0.1.252/update.txt"))
-        assertTrue(OriginalUpdateProtocol.handles("/android/1.2/update.txt"))\n        assertTrue(OriginalUpdateProtocol.handles("/android/0.1.252/filelist.txt"))
+        assertTrue(OriginalUpdateProtocol.handles("/android/1.2/update.txt"))
+        assertTrue(OriginalUpdateProtocol.handles("/android/0.1.252/filelist.txt"))
         assertFalse(OriginalUpdateProtocol.handles("/android/0.1.252/not-update.txt"))
         assertFalse(OriginalUpdateProtocol.handles("/android/0.1.252/update.txt/extra"))
     }
