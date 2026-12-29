@@ -236,7 +236,8 @@ class TestServerService : Service() {
                 )
                 if (updateRelative != null) {
                     val bundledLoginPath = "android/0.1.252/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
-                    if (updateRelative == bundledLoginPath) {
+                    if (updateRelative == bundledLoginPath ||
+                        updateRelative == "android/0.1.252/script_lib.bundle") {
                         // Serve the immutable APK asset from app-private cache. Do not depend on
                         // the operator-selected resource directory for this critical patch file.
                         val name = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
