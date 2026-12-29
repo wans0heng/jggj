@@ -75,7 +75,11 @@ object ResourceCatalog {
         val base = rootPath(context) ?: throw IllegalStateException("无法创建内置资源目录")
         val name = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
         val expectedBytes = 12895635L
-        val target = File(base, name)
+        val versionDirectory = File(base, "android/0.1.252")
+        if (!versionDirectory.exists() && !versionDirectory.mkdirs()) {
+            throw IllegalStateException("无法创建 Android 版本资源目录")
+        }
+        val target = File(versionDirectory, name)
         if (!target.isFile || target.length() != expectedBytes) {
             val temp = File(base, ".$name.install.tmp")
             temp.delete()
