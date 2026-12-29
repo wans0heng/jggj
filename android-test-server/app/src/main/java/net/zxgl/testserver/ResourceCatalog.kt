@@ -278,11 +278,35 @@ object ResourceCatalog {
      */
     fun updateManifestText(context: Context): String {
         val base = rootPath(context) ?: throw IllegalStateException("尚未配置资源目录")
-        val entries = manifestText(context).lineSequence().filter { it.isNotBlank() }.toMutableList()
-        val fileList = File(base, "filelist.txt")
-        if (fileList.isFile) {
+        val currentVersion = version(context)
+        val versionDirectory = File(base, "android/$currentVersion")
+        if (!versionDirectory.isDirectory && !versionDirectory.mkdirs()) {
+            throw IllegalStateException("无法创建版本资源目录：$currentVersion")
+        }
+
+        // The original Android updater prepends "android/" to every manifest entry.
+        // Remove the root prefix to avoid /android/android/<version>/... requests.
+        val entries = manifestText(context).lineSequence()
+            .filter { it.isNotBlank() }
+            .mapNotNull { line ->
+                val fields = line.split('|')
+                if (fields.size != 4) return@mapNotNull null
+                val relative = fields[0]
+                if (!relative.startsWith("android/")) return@mapNotNull null
+                val clientRelative = relative.removePrefix("android/")
+                "$clientRelative|${fields[1]}|${fields[2]}|${fields[3]}"
+            }.toMutableList()
+
+        // Publish filelist.txt beneath the version directory because the updater
+        // requests it using the same /android/<version>/ resource prefix.
+        val sourceFileList = File(base, "filelist.txt")
+        if (sourceFileList.isFile) {
+            val versionedFileList = File(versionDirectory, "filelist.txt")
+            sourceFileList.inputStream().buffered().use { input ->
+                versionedFileList.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
             val digest = MessageDigest.getInstance("MD5")
-            fileList.inputStream().buffered().use { input ->
+            versionedFileList.inputStream().buffered().use { input ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
                     val count = input.read(buffer)
@@ -291,10 +315,10 @@ object ResourceCatalog {
                 }
             }
             val md5 = digest.digest().joinToString("") { "%02x".format(it) }
-            entries.add("filelist.txt|$md5|${fileList.length()}|1")
+            entries.add("$currentVersion/filelist.txt|$md5|${versionedFileList.length()}|1")
         }
         val body = entries.distinct().sorted().joinToString(separator = "\n", postfix = if (entries.isEmpty()) "" else "\n")
-        return "#version ${version(context)}\n$body"
+        return "#version $currentVersion\n$body"
     }
     fun findFile(context: Context, relativePath: String): File? {
         if (relativePath.isBlank() || relativePath.startsWith("/") ||
