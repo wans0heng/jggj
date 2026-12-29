@@ -85,17 +85,9 @@ namespace GOEGame.Login
                 Type loginType = assembly.GetType("GOEGame.LoginMod", true);
                 object login = loginType.GetProperty("Inst", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
                     .GetValue(null, null);
-                Type configType = assembly.GetType("GOEGame.GameConfig", true);
-                object service = null;
-                FieldInfo serviceField = configType.GetField("SERVICE_ID", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-                if (serviceField != null) service = serviceField.GetValue(null);
-                if (service == null)
-                {
-                    PropertyInfo serviceProperty = configType.GetProperty("SERVICE_ID", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-                    if (serviceProperty != null) service = serviceProperty.GetValue(null, null);
-                }
-                if (service == null) throw new MissingMemberException("GameConfig.SERVICE_ID");
-
+                // SERVICE_ID is not consumed by this callback. Resolving GameConfig
+                // through the CLR assembly is invalid for this ILRuntime-loaded
+                // type and aborted response handling before gateway handoff.
                 // Do not call OnCSLoginGateway here: that method constructs the legacy
                 // GET /login URL. The password POST already returned the complete gateway
                 // response, so feed that response into the original success callback.
