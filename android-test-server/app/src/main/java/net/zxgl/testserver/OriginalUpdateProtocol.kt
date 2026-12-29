@@ -26,11 +26,14 @@ object OriginalUpdateProtocol {
         return path
     }
 
-    fun handles(path: String): Boolean = normalizedPath(path) in setOf(
-        "/version.json", "/recommend.json", "/update.txt",
-        "/filelist.txt", "/insidelist.txt", "/bundlemap.map.txt",
-        "/game/getVersion"
-    )
+    fun handles(path: String): Boolean {
+        val normalized = normalizedPath(path)
+        return normalized in setOf(
+            "/version.json", "/recommend.json", "/update.txt",
+            "/filelist.txt", "/insidelist.txt", "/bundlemap.map.txt",
+            "/game/getVersion"
+        ) || Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/update\\.txt$").matches(normalized)
+    }
 
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val path = normalizedPath(session.uri)
@@ -55,7 +58,7 @@ object OriginalUpdateProtocol {
             )
         }
 
-        if (path == "/update.txt") {
+        if (path == "/update.txt" || Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/update\\.txt$").matches(path)) {
             val manifest = runCatching { ResourceCatalog.updateManifestText(context) }.getOrElse {
                 return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, it.message ?: "manifest unavailable")
             }
