@@ -284,21 +284,20 @@ object ResourceCatalog {
             throw IllegalStateException("无法创建版本资源目录：$currentVersion")
         }
 
-        // The original Android updater prepends "android/" to every manifest entry.
-        // Remove the root prefix to avoid /android/android/<version>/... requests.
+        // The updater adds /android/<version>/ to each entry; keep entries relative to that directory.
         val entries = manifestText(context).lineSequence()
             .filter { it.isNotBlank() }
             .mapNotNull { line ->
                 val fields = line.split('|')
                 if (fields.size != 4) return@mapNotNull null
                 val relative = fields[0]
-                if (!relative.startsWith("android/")) return@mapNotNull null
-                val clientRelative = relative.removePrefix("android/")
+                val prefix = "android/$currentVersion/"
+                if (!relative.startsWith(prefix)) return@mapNotNull null
+                val clientRelative = relative.removePrefix(prefix)
                 "$clientRelative|${fields[1]}|${fields[2]}|${fields[3]}"
             }.toMutableList()
 
-        // Publish filelist.txt beneath the version directory because the updater
-        // requests it using the same /android/<version>/ resource prefix.
+        // Publish filelist.txt beneath the version directory; the manifest entry is only its basename.
         val sourceFileList = File(base, "filelist.txt")
         if (sourceFileList.isFile) {
             val versionedFileList = File(versionDirectory, "filelist.txt")
@@ -315,7 +314,7 @@ object ResourceCatalog {
                 }
             }
             val md5 = digest.digest().joinToString("") { "%02x".format(it) }
-            entries.add("$currentVersion/filelist.txt|$md5|${versionedFileList.length()}|1")
+            entries.add("filelist.txt|$md5|${versionedFileList.length()}|1")
         }
         val body = entries.distinct().sorted().joinToString(separator = "\n", postfix = if (entries.isEmpty()) "" else "\n")
         return "#version $currentVersion\n$body"
