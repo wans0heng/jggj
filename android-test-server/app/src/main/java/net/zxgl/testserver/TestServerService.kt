@@ -182,7 +182,7 @@ class TestServerService : Service() {
         }
     }
 
-    private class GameResourceHttpServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 8787) {
+    // Logical script_lib.bundle requests are served from the embedded MD5-named patch bundle.\n    private class GameResourceHttpServer(private val appContext: Context) : NanoHTTPD("0.0.0.0", 8787) {
         override fun serve(session: IHTTPSession): Response {
             val started = System.currentTimeMillis()
             val path = session.uri
