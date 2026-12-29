@@ -44,6 +44,13 @@ class OriginalUpdateProtocolTest {
     }
 
     @Test
+    fun runtimeFileListUsesLogicalBundleNameNotPhysicalDownloadPath() {
+        assertTrue(ResourceCatalog.clientRuntimeFileListEntry(
+            "1106ba89ce072d5819a2d0e9ce1bcfbd", 12895635L
+        ) == "script_lib.bundle|1106ba89ce072d5819a2d0e9ce1bcfbd|12895635|1")
+    }
+
+    @Test
     fun handlesLegacyAndGameAliases() {
         assertTrue(OriginalUpdateProtocol.handles("/update.txt"))
         assertTrue(OriginalUpdateProtocol.handles("/game/getVersion"))
