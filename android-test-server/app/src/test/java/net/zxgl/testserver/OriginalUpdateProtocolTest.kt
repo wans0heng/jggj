@@ -51,6 +51,17 @@ class OriginalUpdateProtocolTest {
     }
 
     @Test
+    fun updateManifestUsesOriginalLogicalNameForPatchedScriptBundle() {
+        val physical = "android/0.1.252/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
+        assertTrue(ResourceCatalog.clientUpdateRelativePath(physical, "0.1.252") ==
+            "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle")
+        // updateManifestText publishes this entry as script_lib.bundle, and the HTTP route aliases it.
+        assertTrue(ResourceCatalog.clientUpdateRequestRelativePath(
+            "/android/0.1.252/script_lib.bundle", "0.1.252"
+        ) == "android/0.1.252/script_lib.bundle")
+    }
+
+    @Test
     fun handlesLegacyAndGameAliases() {
         assertTrue(OriginalUpdateProtocol.handles("/update.txt"))
         assertTrue(OriginalUpdateProtocol.handles("/game/getVersion"))
