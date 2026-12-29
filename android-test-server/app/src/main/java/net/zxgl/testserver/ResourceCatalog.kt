@@ -56,13 +56,18 @@ object ResourceCatalog {
             return runCatching { bundledRoot.canonicalFile }.getOrNull()
                 ?.takeIf { it.isDirectory && it.canRead() && it.canWrite() }
         }
-        val file = runCatching { File(raw).canonicalFile }.getOrNull() ?: return null
+        val file = runCatching { File(raw).canonicalFile }.getOrNull()
         val internalRoot = runCatching { context.filesDir.canonicalFile.toPath() }.getOrNull()
-        return file.takeIf {
+        val selected = file?.takeIf {
             it.isDirectory && it.canRead() &&
                 (AppFileManager.isInsideSharedStorage(it) ||
                     (internalRoot != null && it.toPath().startsWith(internalRoot)))
         }
+        if (selected != null) return selected
+        val fallback = File(context.filesDir, "published-resources")
+        if (!fallback.exists() && !fallback.mkdirs()) return null
+        return runCatching { fallback.canonicalFile }.getOrNull()
+            ?.takeIf { it.isDirectory && it.canRead() && it.canWrite() }
     }
 
     /** Installs the password-login script bundle shipped inside the server APK. */
