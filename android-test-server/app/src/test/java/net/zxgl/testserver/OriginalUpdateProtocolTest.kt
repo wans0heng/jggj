@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OriginalUpdateProtocolTest {
+    // Regression coverage for the original logical script bundle download name.
     @Test
     fun handlesVersionedAndroidUpdateManifest() {
         assertTrue(OriginalUpdateProtocol.handles("/android/0.1.252/update.txt"))
