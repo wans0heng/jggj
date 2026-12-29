@@ -42,6 +42,12 @@ jobs:
               with zipfile.ZipFile("work/client.apk") as apk:
                   name=next(n for n in apk.namelist() if n.endswith("lib/arm64-v8a/libil2cpp.so"))
                   open("work/libil2cpp.so","wb").write(apk.read(name))
+                  import os
+                  os.makedirs("output/original-package-assets", exist_ok=True)
+                  for item in ("assets/filelist.txt", "assets/update.txt", "assets/config.txt", "assets/bundlemap.map.txt"):
+                      if item in apk.namelist():
+                          with open("output/original-package-assets/" + item.rsplit("/",1)[-1], "wb") as dst:
+                              dst.write(apk.read(item))
           PY
       - name: Disassemble gateway transport and server selection methods
         run: |
@@ -52,6 +58,8 @@ jobs:
           llvm-objdump -d --demangle --start-address=0x12BF13C --stop-address=0x12BF700 work/libil2cpp.so > output/protobuf-message-parser.txt
           llvm-objdump -d --demangle --start-address=0xFAD4E4 --stop-address=0xFAE994 work/libil2cpp.so > output/tcp-frame-integer-codec.txt
           llvm-objdump -d --demangle --start-address=0x12BFE00 --stop-address=0x12C2480 work/libil2cpp.so > output/mtwebclient-download-thread-and-file-callbacks.txt
+          llvm-objdump -d --demangle --start-address=0xEBDBD4 --stop-address=0xEC1940 work/libil2cpp.so > output/updatemanager-filelist-parser-and-runtime-list.txt
+          llvm-objdump -d --demangle --start-address=0x13FA880 --stop-address=0x13FAD5C work/libil2cpp.so > output/asset-reference-manager-init.txt
       - name: Upload private report
         uses: actions/upload-artifact@v4
         with:
