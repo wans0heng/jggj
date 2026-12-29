@@ -336,7 +336,11 @@ object ResourceCatalog {
                 val relative = fields[0]
                 val clientRelative = clientUpdateRelativePath(relative, currentVersion)
                     ?: return@mapNotNull null
-                "$clientRelative|${fields[1]}|${fields[2]}|${fields[3]}"
+                // The original client update manifest uses the logical script bundle name.
+                val publishedName = if (relative == "android/$currentVersion/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle") {
+                    "script_lib.bundle"
+                } else clientRelative
+                "$publishedName|${fields[1]}|${fields[2]}|${fields[3]}"
             }.toMutableList()
 
         // Publish filelist.txt beneath the version directory; the manifest entry is only its basename.
