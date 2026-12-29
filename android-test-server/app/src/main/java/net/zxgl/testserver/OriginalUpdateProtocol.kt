@@ -32,7 +32,7 @@ object OriginalUpdateProtocol {
             "/version.json", "/recommend.json", "/update.txt",
             "/filelist.txt", "/insidelist.txt", "/bundlemap.map.txt",
             "/game/getVersion"
-        ) || Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/update\\.txt$").matches(normalized)
+        ) || Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/(update|filelist)\\.txt$").matches(normalized)
     }
 
     fun serve(context: Context, session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
@@ -58,7 +58,7 @@ object OriginalUpdateProtocol {
             )
         }
 
-        if (path == "/update.txt" || Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/update\\.txt$").matches(path)) {
+        if (Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/filelist\\.txt$").matches(path)) {\n            val manifest = runCatching { ResourceCatalog.manifestText(context) }.getOrElse {\n                return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, it.message ?: "file list unavailable")\n            }\n            return NanoHTTPD.newFixedLengthResponse(\n                NanoHTTPD.Response.Status.OK, "text/plain; charset=utf-8", manifest\n            )\n        }\n\n        if (path == "/update.txt" || Regex("^/android/[0-9]+(\\.[0-9]+){1,3}/update\\.txt$").matches(path)) {
             val manifest = runCatching { ResourceCatalog.updateManifestText(context) }.getOrElse {
                 return text(NanoHTTPD.Response.Status.SERVICE_UNAVAILABLE, it.message ?: "manifest unavailable")
             }
