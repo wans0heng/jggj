@@ -287,6 +287,34 @@ object ResourceCatalog {
         return relative.removePrefix(prefix).takeIf { it.isNotBlank() }
     }
 
+    internal fun clientRuntimeFileListEntry(md5: String, size: Long): String =
+        "script_lib.bundle|$md5|$size|1"
+
+    /** Runtime logical-name index consumed by AssetReferenceManager, distinct from update.txt paths. */
+    fun clientRuntimeFileListText(context: Context): String {
+        val base = rootPath(context) ?: throw IllegalStateException("尚未配置资源目录")
+        val currentVersion = version(context)
+        val bundleName = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
+        val bundle = File(base, "android/$currentVersion/$bundleName")
+        if (!bundle.isFile || !bundle.canRead()) {
+            throw IllegalStateException("运行时脚本资源不存在：${bundle.absolutePath}")
+        }
+        val digest = MessageDigest.getInstance("MD5")
+        bundle.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val md5 = digest.digest().joinToString("") { "%02x".format(it) }
+        if (md5 != bundleName.removeSuffix(".bundle")) {
+            throw IllegalStateException("运行时脚本资源 MD5 不匹配：$md5")
+        }
+        return clientRuntimeFileListEntry(md5, bundle.length()) + "\n"
+    }
+
     /**
      * Original updater format: #version header followed by filename|MD5|size|type.
      * filelist.txt is included as a downloadable payload; it does not list itself.
@@ -315,9 +343,7 @@ object ResourceCatalog {
         val sourceFileList = File(base, "filelist.txt")
         if (sourceFileList.isFile) {
             val versionedFileList = File(versionDirectory, "filelist.txt")
-            sourceFileList.inputStream().buffered().use { input ->
-                versionedFileList.outputStream().buffered().use { output -> input.copyTo(output) }
-            }
+            versionedFileList.writeText(clientRuntimeFileListText(context), Charsets.UTF_8)
             val digest = MessageDigest.getInstance("MD5")
             versionedFileList.inputStream().buffered().use { input ->
                 val buffer = ByteArray(64 * 1024)
