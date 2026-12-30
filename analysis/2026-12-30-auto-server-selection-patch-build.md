@@ -27,9 +27,11 @@ UnityPy reloaded the rebuilt bundle and confirmed the ILProject TextAsset bytes 
 ## Server integration
 
 `ResourceCatalog.kt` and both server build/CI workflows now embed this exact bundle under its new MD5 name and publish it as logical `script_lib.bundle`.
-Target server app version: 0.5.89 (versionCode 141).
-Build workflow uses successful client patch artifact run 52664183235 and verifies byte size, MD5, and SHA-256 before packaging.
-The build workflow also publishes the APK to a dedicated `release-assets` branch as a download fallback if GitHub Release creation is blocked by repository integration permissions.
+Published server app: 0.5.89 (versionCode 141), release tag `testserver-v0.5.89`.
+APK: `zx.server0.5.89.apk`, 12,585,822 bytes.
+APK SHA-256: `e665908ae9dcad746232037a9834a0f377d64af0611bc3400d4b93afd394a2c6`.
+Release asset URL: `https://github.com/wans0heng/jggj/releases/download/testserver-v0.5.89/zx.server0.5.89.apk`.
+Build workflow uses successful client patch artifact run 52664183235 and verifies byte size, MD5, and SHA-256 before packaging. The APK was published both as a versioned release asset and on the `release-assets` branch.
 
 ## Validation boundary
 
