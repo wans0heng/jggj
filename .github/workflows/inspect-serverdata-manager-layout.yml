@@ -65,6 +65,37 @@ jobs:
               for n,s in rows: f.write(str(s)+'\\t'+n+'\\n')
           print('\\n'.join(str(s)+'\\t'+n for n,s in rows[:400]))
           PY
+      - name: Scan APK Unity bundles for SRJ.Game assembly payload
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,io,os,traceback
+          import UnityPy
+          z=zipfile.ZipFile('work/client.apk')
+          names=[x for x in z.namelist() if x.lower().endswith('.bundle')]
+          hits=[]; errors=[]
+          print('BUNDLE_COUNT',len(names),flush=True)
+          for idx,name in enumerate(names,1):
+              try:
+                  env=UnityPy.load(z.read(name))
+                  for obj in env.objects:
+                      if obj.type.name!='TextAsset': continue
+                      a=obj.read(); nm=str(getattr(a,'m_Name',''))
+                      blob=getattr(a,'m_Script',b'')
+                      if isinstance(blob,str): blob=blob.encode('utf-8','ignore')
+                      if ('SRJ' in nm or 'Game' in nm or b'SRJ.Game' in blob or b'BSJB' in blob or blob[:2]==b'MZ'):
+                          safe=nm.replace('/','_').replace('\\\\','_')[:100]
+                          out=f'output/payload-{idx}-{safe or obj.path_id}.bin'
+                          open(out,'wb').write(blob)
+                          hits.append((name,nm,len(blob),out))
+              except Exception as e:
+                  errors.append((name,repr(e)))
+              if idx%100==0: print('SCANNED',idx,'HITS',len(hits),flush=True)
+          with open('output/srj-game-payload-scan.txt','w') as f:
+              for x in hits: f.write('HIT\\t'+'\\t'.join(map(str,x))+'\\n')
+              for x in errors: f.write('ERROR\\t'+x[0]+'\\t'+x[1]+'\\n')
+          print('HITS',hits,'ERRORS',len(errors))
+          PY
       - name: Dump exact ServerData and ServerDataMgr metadata
         run: |
           set -euo pipefail
@@ -130,4 +161,6 @@ jobs:
           path: |
             output/serverdata-manager-layout.txt
             output/apk-managed-candidates.txt
+            output/srj-game-payload-scan.txt
+            output/payload-*.bin
           if-no-files-found: error
