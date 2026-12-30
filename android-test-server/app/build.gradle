@@ -48,7 +48,7 @@ def materializeEquipmentAttributes = tasks.register("materializeEquipmentAttribu
 
 
 android {
-    // Server 0.5.106 includes selected-server fields in the password-login response; client resources remain 0.1.254.
+    // Server 0.5.106 includes selected-server fields in the password-login response; client resources advance to 0.1.255.
 // Keep packaged TSV data assets uncompressed for direct AssetManager reads.
     androidResources { noCompress 'tsv' }
     sourceSets { main { assets.srcDir(generatedEquipmentAssets) } }
