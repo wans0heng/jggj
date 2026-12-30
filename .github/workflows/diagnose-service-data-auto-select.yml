@@ -40,12 +40,31 @@ jobs:
       - name: Scan every Unity bundle for ServiceData and channel configuration
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import zipfile,os,re,hashlib
-          import UnityPy
-          needles=[b"ServiceData",b"serviceData",b"service_data",b"ChannelData",b"channelData",b"channel_id",b"channelId",
-                   "渠道ServiceData".encode(),"渠道".encode(),b"serviceId",b"SERVER_LIST_HOST",b"LoginServer"]
+          cat > work/scan_one.py <<'PY'
+          import sys,re,hashlib,UnityPy
+          path, bundle_name, index = sys.argv[1:4]
+          needles=[b"ServiceData",b"serviceData",b"service_data",b"ChannelData",b"channelData",b"channel_id",b"channelId","渠道ServiceData".encode(),"渠道".encode(),b"serviceId",b"SERVER_LIST_HOST",b"LoginServer"]
+          env=UnityPy.load(path)
           report=[]
+          for obj in env.objects:
+              if obj.type.name != "TextAsset": continue
+              a=obj.read()
+              name=str(getattr(a,"m_Name","") or getattr(a,"name",""))
+              blob=getattr(a,"m_Script",None)
+              if blob is None: blob=getattr(a,"script",b"")
+              if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+              if not blob: continue
+              hits=[x.decode("utf8","replace") for x in needles if x in blob]
+              if hits or any(k in name.lower() for k in ("service","channel","login")):
+                  safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:70] or "unnamed"
+                  out=f"output/{index}-{obj.path_id}-{safe}.bin"
+                  open(out,"wb").write(blob)
+                  report.append(f"HIT bundle={bundle_name} asset={name!r} path_id={obj.path_id} size={len(blob)} sha256={hashlib.sha256(blob).hexdigest()} needles={hits} file={out}")
+          open(f"output/scan-{index}.txt","w").write("\\n".join(report)+"\\n")
+          print(f"SCANNED {bundle_name} objects={len(env.objects)} hits={len(report)}")
+          PY
+          python3 - <<'PY'
+          import zipfile,subprocess,os
           with zipfile.ZipFile("work/client.apk") as apk:
               infos=[i for i in apk.infolist() if not i.is_dir() and 8<i.file_size<1200*1024*1024]
               candidates=[]
@@ -55,39 +74,23 @@ jobs:
                       with apk.open(i) as f: sig=f.read(8)
                       if sig.startswith((b"UnityFS",b"UnityWeb",b"UnityRaw")): candidates.append(i)
                   except Exception: pass
-              report.append(f"APK_ENTRIES={len(infos)} UNITY_BUNDLES={len(candidates)}")
+              report=[f"APK_ENTRIES={len(infos)} UNITY_BUNDLES={len(candidates)}"]
               for n,info in enumerate(candidates):
                   tmp=f"work/b{n}.bin"
-                  try:
-                      with apk.open(info) as src,open(tmp,"wb") as dst:
-                          while True:
-                              b=src.read(8*1024*1024)
-                              if not b: break
-                              dst.write(b)
-                      env=UnityPy.load(tmp)
-                      for obj in env.objects:
-                          try:
-                              if obj.type.name!="TextAsset": continue
-                              a=obj.read()
-                              name=str(getattr(a,"m_Name","") or getattr(a,"name",""))
-                              blob=getattr(a,"m_Script",None)
-                              if blob is None: blob=getattr(a,"script",b"")
-                              if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
-                              if not blob: continue
-                              hits=[x.decode("utf8","replace") for x in needles if x in blob]
-                              if hits or any(k in name.lower() for k in ("service","channel","login")):
-                                  safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:70] or "unnamed"
-                                  out=f"output/{n}-{obj.path_id}-{safe}.bin"
-                                  open(out,"wb").write(blob)
-                                  report.append(f"HIT bundle={info.filename} asset={name!r} path_id={obj.path_id} size={len(blob)} sha256={hashlib.sha256(blob).hexdigest()} needles={hits} file={out}")
-                          except Exception as e: report.append(f"OBJECT_ERROR {info.filename} {obj.path_id} {type(e).__name__}:{e}")
-                      report.append(f"SCANNED {info.filename} objects={len(env.objects)}")
-                  except Exception as e: report.append(f"BUNDLE_ERROR {info.filename} {type(e).__name__}:{e}")
-                  finally:
-                      try: os.remove(tmp)
-                      except OSError: pass
-          open("output/service-data-assets.txt","w").write("\n".join(report)+"\n")
-          print("\n".join(report[:700]))
+                  with apk.open(info) as src,open(tmp,"wb") as dst:
+                      while True:
+                          b=src.read(8*1024*1024)
+                          if not b: break
+                          dst.write(b)
+                  p=subprocess.run(["python3","work/scan_one.py",tmp,info.filename,str(n)],text=True,capture_output=True)
+                  report.append(f"WORKER bundle={info.filename} exit={p.returncode} stdout={p.stdout.strip()} stderr={p.stderr[-1200:].strip()}")
+                  os.remove(tmp)
+              for n in range(len(candidates)):
+                  p=f"output/scan-{n}.txt"
+                  if os.path.exists(p):
+                      report.extend(open(p).read().splitlines())
+              open("output/service-data-assets.txt","w").write("\\n".join(report)+"\\n")
+              print("\\n".join(report[:900]))
           PY
       - name: Extract script_lib ILProject and resolve login selection metadata
         run: |
