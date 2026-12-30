@@ -61,41 +61,38 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --disable-pip-version-check UnityPy
-      - name: Extract and identify original server-list JSON assets
+      - name: Scan APK entries and raw config bundle for server catalog assets
         run: |
           set -euo pipefail
           mkdir -p output/server-catalog-candidates
           python3 - <<'PY'
-          import UnityPy, pathlib, hashlib, json, re
-          env=UnityPy.load("output/config.bundle")
-          report=[]
-          for i,obj in enumerate(env.objects):
-              if obj.type.name != "TextAsset":
-                  continue
-              try:
-                  asset=obj.read()
-                  name=str(getattr(asset,"m_Name","") or getattr(asset,"name","") or "")
-                  blob=getattr(asset,"m_Script",None)
-                  if blob is None: blob=getattr(asset,"script",b"")
-                  if isinstance(blob,str): blob=blob.encode("utf-8",errors="surrogateescape")
-                  if not blob: continue
-                  text=blob.decode("utf-8",errors="replace").lstrip("\ufeff\\x00\\r\\n\\t ")
-                  looks_json=text.startswith(("{","[")) and ("server" in text.lower() or "recommend" in text.lower())
-                  named=bool(re.search(r"recommend|server|zone|channel",name,re.I))
-                  if named or looks_json:
-                      safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name)[:90] or "unnamed"
-                      path=pathlib.Path("output/server-catalog-candidates")/f"{i}-{obj.path_id}-{safe}.txt"
-                      path.write_bytes(blob)
-                      report.append({"name":name,"path_id":obj.path_id,"bytes":len(blob),
-                                     "sha256":hashlib.sha256(blob).hexdigest(),"json_candidate":looks_json,
-                                     "file":str(path),"preview":text[:500]})
-              except Exception as e:
-                  report.append({"path_id":obj.path_id,"error":type(e).__name__+":"+str(e)})
-          pathlib.Path("output/server-catalog-candidates/report.json").write_text(
-              json.dumps(report,ensure_ascii=False,indent=2))
-          print("SERVER_CATALOG_CANDIDATES",json.dumps(report,ensure_ascii=False))
-          if not report:
-              print("No named or JSON server-catalog TextAssets found in config.bundle")
+          import zipfile, pathlib, re, json, hashlib
+          apk=zipfile.ZipFile("work/client.apk")
+          names=apk.namelist()
+          matches=[n for n in names if re.search(r'recommend|server.?list|server.?config|zone.?list|channel.?config',n,re.I)]
+          report={"apk_entries":len(names),"named_candidates":[],"raw_bundle_hits":[]}
+          for n in matches:
+              info=apk.getinfo(n)
+              item={"name":n,"bytes":info.file_size}
+              if info.file_size <= 32*1024*1024:
+                  data=apk.read(n)
+                  out=pathlib.Path("output/server-catalog-candidates")/("apk_"+re.sub(r'[^A-Za-z0-9_.-]+','_',n.replace('/','_')))
+                  out.write_bytes(data)
+                  item.update({"file":str(out),"sha256":hashlib.sha256(data).hexdigest()})
+              report["named_candidates"].append(item)
+          for filename in ["output/config.bundle","output/config.txt","output/config.txt-e"]:
+              p=pathlib.Path(filename)
+              if not p.exists(): continue
+              data=p.read_bytes()
+              patterns=[rb'recommend.{0,100}',rb'server.?list.{0,100}',rb'SERVER_LIST_HOST.{0,100}',rb'SERVER_LIST_FROM_LOCAL.{0,100}',rb'getARecommendServer.{0,100}',rb'selectServerList.{0,100}']
+              hits=[]
+              for pat in patterns:
+                  for m in re.finditer(pat,data,re.I):
+                      hits.append(m.group(0)[:240].decode('utf-8','replace'))
+                      if len(hits)>=300: break
+              report["raw_bundle_hits"].append({"file":filename,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"hits":hits})
+          pathlib.Path("output/server-catalog-candidates/report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("APK_SERVER_CATALOG_SCAN",json.dumps(report,ensure_ascii=False))
           PY
       - name: Validate original APK item and equipment catalogs
         run: |
