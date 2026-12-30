@@ -60,7 +60,7 @@ jobs:
       - name: Install isolated Unity asset parser
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check 'UnityPy'
+          python3 -m pip install --disable-pip-version-check UnityPy
       - name: Extract and identify original server-list JSON assets
         run: |
           set -euo pipefail
