@@ -50,6 +50,21 @@ jobs:
           if not found: raise SystemExit("ILProject missing")
           print("EXTRACTED",found)
           PY
+      - name: Locate SRJ.Game managed assembly in APK and Unity bundles
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          z=zipfile.ZipFile('work/client.apk')
+          rows=[]
+          for i in z.infolist():
+              n=i.filename.lower()
+              if n.endswith(('.dll','.bundle','.assets')) or 'managed' in n or 'metadata' in n:
+                  rows.append((i.filename,i.file_size))
+          with open('output/apk-managed-candidates.txt','w') as f:
+              for n,s in rows: f.write(str(s)+'\\t'+n+'\\n')
+          print('\\n'.join(str(s)+'\\t'+n for n,s in rows[:400]))
+          PY
       - name: Dump exact ServerData and ServerDataMgr metadata
         run: |
           set -euo pipefail
@@ -112,5 +127,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: serverdata-manager-layout
-          path: output/serverdata-manager-layout.txt
+          path: |
+            output/serverdata-manager-layout.txt
+            output/apk-managed-candidates.txt
           if-no-files-found: error
