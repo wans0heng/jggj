@@ -14,19 +14,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Download exact original APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p work output
-          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
+          python -m pip install --disable-pip-version-check "UnityPy==1.24.0" dnfile dncil
           curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
             -o work/source.zip \
             "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
-          python3 - <<'PY'
+          python - <<'PY'
           import zipfile
           with zipfile.ZipFile("work/source.zip") as z:
               apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
@@ -40,7 +43,7 @@ jobs:
       - name: Extract ILProject from script_lib only
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python - <<'PY'
           import zipfile,UnityPy,hashlib
           with zipfile.ZipFile("work/client.apk") as apk:
               names=[n for n in apk.namelist() if n.lower().endswith("script_lib.bundle")]
@@ -66,7 +69,7 @@ jobs:
       - name: Resolve login selection and account persistence IL
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python - <<'PY'
           import glob,struct,re,hashlib
           import dnfile
           from dncil.cil.body import CilMethodBody
