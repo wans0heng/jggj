@@ -102,6 +102,7 @@ jobs:
                 if (mgr == null) return;
                 ServerData current = mgr.GetSelectServerData();
                 if (current != null && current.status != 0 && !String.IsNullOrEmpty(current.ip) && current.port > 0) return;
+                if (current != null) mgr.SetSelectServerData(null);
                 ServerData newestRecent = null;
                 long newestRecentTime = long.MinValue;
                 if (mgr.MyServerDatas != null) {
