@@ -156,6 +156,9 @@ jobs:
           open("output/serverdata-manager-layout.txt","w").write("\n".join(out)+"\n")
           print("\n".join(out[:2400]))
           PY
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
       - name: Extract IL2CPP metadata and dump SRJ.Game definitions
         run: |
           set -euo pipefail
