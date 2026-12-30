@@ -156,6 +156,46 @@ jobs:
           open("output/serverdata-manager-layout.txt","w").write("\n".join(out)+"\n")
           print("\n".join(out[:2400]))
           PY
+      - name: Inspect PatchHost and PatchExtension dispatch metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob,struct
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          out=[]
+          for src in glob.glob("work/ILProject-*.dll"):
+              raw=bytearray(open(src,"rb").read())
+              p=raw.find(b"PE\\0\\0")
+              if p>=0 and (len(raw)<64 or int.from_bytes(raw[60:64],"little")!=p):
+                  raw[60:64]=struct.pack("<I",p)
+              tmp=src+".dispatch.pe";open(tmp,"wb").write(raw)
+              pe=dnfile.dnPE(tmp)
+              out.append("ASSEMBLY "+src)
+              for ar in pe.net.mdtables.AssemblyRef:
+                  out.append("ASSEMBLYREF "+str(ar.Name))
+              for td in pe.net.mdtables.TypeDef:
+                  full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                  if not any(x in full.lower() for x in ("patchhost","patchextension","patchentry","loginserver","loginaccount")):
+                      continue
+                  out.append("\\nTYPE "+full)
+                  for ix in td.MethodList:
+                      m=ix.row; rva=int(m.Rva)
+                      out.append(f"METHOD {m.Name} RVA={rva:#x} sig={bytes(m.Signature.value).hex()}")
+                      if rva:
+                          try:
+                              body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                              for ins in body.instructions: out.append("  "+str(ins))
+                          except Exception as e: out.append(" IL_ERROR "+repr(e))
+              for mr in pe.net.mdtables.MemberRef:
+                  name=str(mr.Name)
+                  parent=str(mr.Class)
+                  if any(x in name.lower()+" "+parent.lower() for x in ("patchhost","patchextension","install","onserver","selectserver")):
+                      out.append("MEMBERREF "+parent+"::"+name+" sig="+bytes(mr.Signature.value).hex())
+          open("output/patchhost-dispatch-audit.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:2200]))
+          PY
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "6.0.x"
@@ -203,6 +243,7 @@ jobs:
             output/srj-game-types.txt
             output/runtime-report.txt
             output/il2cpp-inputs.txt
+            output/patchhost-dispatch-audit.txt
             work/il2cpp/lib/arm64-v8a/libil2cpp.so
             work/il2cpp/assets/bin/Data/Managed/Metadata/global-metadata.dat
           if-no-files-found: error
