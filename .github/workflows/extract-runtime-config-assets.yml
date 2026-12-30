@@ -47,6 +47,21 @@ jobs:
                   out="output/"+name.split("/")[-1]
                   open(out,"wb").write(data)
                   report.append(f"{name}: {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()}")
+              # Inventory and extract likely server-list/config payloads, preserving APK paths.
+              candidates=[]
+              for info in apk.infolist():
+                  low=info.filename.lower()
+                  if info.is_dir() or info.file_size > 16*1024*1024:
+                      continue
+                  if any(k in low for k in ("recommend","serverlist","server_list","serverconfig","server_config","zone","region")) or (low.startswith("assets/") and low.endswith((".json",".txt",".bytes",".dat",".config"))):
+                      candidates.append(info)
+              for index, info in enumerate(candidates):
+                  safe=info.filename.replace("/","__")
+                  data=apk.read(info)
+                  out=f"output/candidate_{index:03d}_{safe}"
+                  open(out,"wb").write(data)
+                  report.append(f"CANDIDATE {info.filename}: {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()} -> {out}")
+              open("output/apk-entry-inventory.txt","w").write("\\n".join(x.filename for x in apk.infolist())+"\\n")
               open("output/asset-report.txt","w").write("\\n".join(report)+"\\n")
           PY
       - name: Upload private runtime config assets
