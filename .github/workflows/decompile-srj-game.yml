@@ -1,0 +1,84 @@
+name: Decompile original SRJ.Game assembly
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/decompile-srj-game.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Download original client and extract SRJ.Game.dll
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 1800 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile,struct,os
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src,open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              target="assets/bin/Data/64957174a03a84346ad19ce977aa9572"
+              b=z.read(target)
+          mz=b.find(b"MZ")
+          if mz<0 or b[mz+0x3c:mz+0x40]==b"":
+              raise SystemExit("Embedded PE not found")
+          pe=mz+struct.unpack_from("<I",b,mz+0x3c)[0]
+          if b[pe:pe+4]!=b"PE\0\0":
+              raise SystemExit(f"Invalid PE signature at {pe}")
+          coff=pe+4
+          nsec=struct.unpack_from("<H",b,coff+2)[0]
+          opt_size=struct.unpack_from("<H",b,coff+16)[0]
+          sec=coff+20+opt_size
+          end=0
+          for i in range(nsec):
+              p=sec+i*40
+              raw_size,raw_ptr=struct.unpack_from("<II",b,p+16)
+              end=max(end,raw_ptr+raw_size)
+          dll=b[mz:mz+end]
+          open("work/SRJ.Game.dll","wb").write(dll)
+          print("APK",apk.filename,"asset_bytes",len(b),"PE_offset",mz,"PE_bytes",len(dll),"sections",nsec)
+          PY
+          file work/SRJ.Game.dll
+      - name: Decompile assembly and export SDK classes
+        run: |
+          set -euo pipefail
+          dotnet tool install ilspycmd --tool-path ./tools
+          ./tools/ilspycmd -l c work/SRJ.Game.dll > output/type-list.txt
+          ./tools/ilspycmd -p -o output/decompiled work/SRJ.Game.dll
+          grep -RniE "class PlatformSDK|class GameConfig|class ConfServiceData|GetServiceID|isUseSDK|ServiceId|JSON_KEY_QUESTION_SERVICEID" output/decompiled > output/sdk-cross-references.txt || true
+          echo "TYPE_COUNT $(wc -l < output/type-list.txt)"
+          echo "SDK_MATCHES $(wc -l < output/sdk-cross-references.txt)"
+          head -200 output/sdk-cross-references.txt || true
+      - name: Upload SRJ.Game decompilation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: srj-game-decompiled
+          path: |
+            work/SRJ.Game.dll
+            output/
+          retention-days: 14
