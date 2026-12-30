@@ -199,4 +199,8 @@ jobs:
             output/apk-managed-candidates.txt
             output/srj-game-payload-scan.txt
             output/payload-*.bin
+            output/il2cpp-dump/**
+            output/srj-game-types.txt
+            output/runtime-report.txt
+            output/il2cpp-inputs.txt
           if-no-files-found: error
