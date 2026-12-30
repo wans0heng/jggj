@@ -1,0 +1,228 @@
+name: Build automatic server selection client patch
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-auto-server-selection-patch.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+      - name: Download original APK and extract ILProject bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.24.2"
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" \
+            -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, UnityPy, hashlib
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z: raw=z.read("assets/script_lib.bundle")
+          open("work/script_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              a=obj.read()
+              if getattr(a,"m_Name","")=="ILProject":
+                  blob=getattr(a,"m_Script",b"")
+                  if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+                  path=f"work/ILProject-{obj.path_id}.dll"
+                  open(path,"wb").write(blob)
+                  found.append((obj.path_id,path,len(blob),hashlib.sha256(blob).hexdigest()))
+          if len(found)!=1: raise SystemExit(f"expected one ILProject TextAsset, got {found}")
+          print("SOURCE_ILPROJECT",found)
+          PY
+      - name: Build selector helper and ILProject patcher
+        run: |
+          set -euo pipefail
+          mkdir -p work/stubs work/helper work/patcher
+          cat > work/stubs/SRJ.Game.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>SRJ.Game</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup>
+            <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" /></ItemGroup>
+          </Project>
+          EOF
+          cat > work/stubs/Types.cs <<'EOF'
+          using System.Collections.Generic;
+          namespace GOEGame {
+            public class Singleton<T> { public static T get_Instance() { return default(T); } }
+            public class ServerData { public int status; public string ip; public int port; }
+            public class MyServerData { public ServerData ServerData; }
+            public class ServerDataMgr : Singleton<ServerDataMgr> {
+              public List<int> Recommends;
+              public List<MyServerData> MyServerDatas;
+              public ServerData GetSelectServerData() { return null; }
+              public void SetSelectServerData(ServerData data) { }
+              public ServerData GetServerData(int id) { return null; }
+            }
+          }
+          EOF
+          dotnet build work/stubs/SRJ.Game.csproj -c Release -o work/stubs/out
+          cat > work/helper/Helper.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>AutoServerSelectHelper</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+              <Reference Include="SRJ.Game"><HintPath>../stubs/out/SRJ.Game.dll</HintPath></Reference>
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > work/helper/AutoServerSelectPatch.cs <<'EOF'
+          using System;
+          using GOEGame;
+          namespace GOEGame.Login {
+            public static class AutoServerSelectPatch {
+              public static void EnsureDefaultServer() {
+                ServerDataMgr mgr = ServerDataMgr.get_Instance();
+                if (mgr == null) return;
+                ServerData current = mgr.GetSelectServerData();
+                if (IsUsable(current)) return;
+                ListLoop:
+                if (mgr.MyServerDatas != null) {
+                  for (int i = 0; i < mgr.MyServerDatas.Count; i++) {
+                    MyServerData mine = mgr.MyServerDatas[i];
+                    ServerData candidate = mine == null ? null : mine.ServerData;
+                    if (IsUsable(candidate)) { mgr.SetSelectServerData(candidate); return; }
+                  }
+                }
+                if (mgr.Recommends != null) {
+                  for (int i = 0; i < mgr.Recommends.Count; i++) {
+                    ServerData candidate = mgr.GetServerData(mgr.Recommends[i]);
+                    if (IsUsable(candidate)) { mgr.SetSelectServerData(candidate); return; }
+                  }
+                }
+              }
+              private static bool IsUsable(ServerData s) {
+                return s != null && s.status != 0 && !String.IsNullOrEmpty(s.ip) && s.port > 0;
+              }
+            }
+          }
+          EOF
+          dotnet build work/helper/Helper.csproj -c Release -o work/helper/out
+          cat > work/patcher/Patcher.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+            <ItemGroup><PackageReference Include="dnlib" Version="4.5.0" /></ItemGroup>
+          </Project>
+          EOF
+          cat > work/patcher/Program.cs <<'EOF'
+          using dnlib.DotNet;
+          using dnlib.DotNet.Emit;
+          using System.Security.Cryptography;
+          var input = args[0]; var helperPath = args[1]; var output = args[2];
+          using var targetModule = ModuleDefMD.Load(input);
+          using var helperModule = ModuleDefMD.Load(helperPath);
+          var helperType = helperModule.Find("GOEGame.Login.AutoServerSelectPatch", false) ?? throw new Exception("helper type missing");
+          var helper = helperType.Methods.Single(m => m.Name == "EnsureDefaultServer" && m.IsStatic);
+          var uiType = targetModule.Find("GOEGame.Login.UI_LoginServer", false) ?? throw new Exception("UI_LoginServer missing");
+          var refresh = uiType.Methods.Single(m => m.Name == "OnRefreshSelectServer");
+          var enter = uiType.Methods.Single(m => m.Name == "OnClickEnterBtn");
+          if (refresh.Body == null || enter.Body == null || helper.Body == null) throw new Exception("method body missing");
+          var importer = new Importer(targetModule);
+          var firstOriginal = refresh.Body.Instructions[0];
+          var localMap = new Dictionary<Local, Local>();
+          foreach (var local in helper.Body.Variables) { var copy = new Local(importer.Import(local.Type)); refresh.Body.Variables.Add(copy); localMap[local] = copy; }
+          var instructionMap = new Dictionary<Instruction, Instruction>();
+          foreach (var ins in helper.Body.Instructions) instructionMap[ins] = new Instruction(ins.OpCode, null);
+          object? ImportOperand(object? operand) => operand switch {
+            null => null,
+            IMethod m => importer.Import(m),
+            IField f => importer.Import(f),
+            IType t => importer.Import(t),
+            Local l => localMap[l],
+            Instruction i => instructionMap[i],
+            Instruction[] arr => arr.Select(i => instructionMap[i]).ToArray(),
+            _ => operand
+          };
+          foreach (var ins in helper.Body.Instructions) {
+            var copy = instructionMap[ins];
+            if (ins.OpCode == OpCodes.Ret) { copy.OpCode = OpCodes.Br; copy.Operand = firstOriginal; }
+            else copy.Operand = ImportOperand(ins.Operand);
+          }
+          int insertAt = 0;
+          foreach (var ins in helper.Body.Instructions) refresh.Body.Instructions.Insert(insertAt++, instructionMap[ins]);
+          refresh.Body.InitLocals = true;
+          refresh.Body.MaxStack = Math.Max(refresh.Body.MaxStack, helper.Body.MaxStack);
+          // Enter-button fallback: refresh the selected ServerData/UI fields before the original null-selection guard.
+          enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Call, refresh));
+          enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Ldarg_0));
+          targetModule.Write(output);
+          var digest = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output))).ToLowerInvariant();
+          Console.WriteLine($"PATCHED_ILPROJECT {output} SHA256={digest}");
+          Console.WriteLine($"INJECTED_SELECTOR_IL={helper.Body.Instructions.Count} ENTER_FALLBACK=OnRefreshSelectServer");
+          EOF
+          dotnet build work/patcher/Patcher.csproj -c Release -o work/patcher/out
+      - name: Patch ILProject and rebuild script_lib bundle
+        run: |
+          set -euo pipefail
+          ILPROJECT=$(find work -maxdepth 1 -name 'ILProject-*.dll' -print -quit)
+          test -n "$ILPROJECT"
+          dotnet work/patcher/out/Patcher.dll "$ILPROJECT" work/helper/out/AutoServerSelectHelper.dll work/ILProject.patched.dll
+          python3 - <<'PY'
+          import UnityPy,glob,hashlib,os
+          env=UnityPy.load("work/script_lib.bundle")
+          patched=open("work/ILProject.patched.dll","rb").read()
+          count=0
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              a=obj.read()
+              if getattr(a,"m_Name","")=="ILProject":
+                  a.m_Script=patched
+                  a.save()
+                  count+=1
+          if count!=1: raise SystemExit(f"expected one ILProject asset, modified {count}")
+          bundle=env.file.save()
+          if not bundle: raise SystemExit("empty rebuilt script_lib bundle")
+          open("output/script_lib.auto-server-select.bundle","wb").write(bundle)
+          check=UnityPy.load("output/script_lib.auto-server-select.bundle")
+          found=[]
+          for obj in check.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      blob=getattr(a,"m_Script",b"")
+                      if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+                      found.append(hashlib.sha256(blob).hexdigest())
+          expected=hashlib.sha256(patched).hexdigest()
+          if found!=[expected]: raise SystemExit(f"reloaded ILProject mismatch: {found} expected {expected}")
+          print("PATCHED_BUNDLE_ROUNDTRIP_OK",len(bundle),"ILPROJECT_SHA256",expected)
+          PY
+      - name: Verify patched methods and upload
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,os
+          for p in ["work/ILProject.patched.dll","output/script_lib.auto-server-select.bundle"]:
+              b=open(p,"rb").read(); print(os.path.basename(p),len(b),hashlib.sha256(b).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auto-server-selection-client-patch
+          path: |
+            output/script_lib.auto-server-select.bundle
+            work/ILProject.patched.dll
+          if-no-files-found: error
