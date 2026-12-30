@@ -40,6 +40,30 @@ jobs:
                       dst.write(b)
               print("SOURCE_APK",apk.filename,apk.file_size)
           PY
+      - name: Extract original script_lib ILProject before broad asset scan
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,UnityPy,hashlib
+          with zipfile.ZipFile("work/client.apk") as apk:
+              matches=[n for n in apk.namelist() if n.lower().endswith("script_lib.bundle")]
+              if not matches: raise SystemExit("script_lib.bundle missing")
+              raw=apk.read(matches[0])
+          open("work/script_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              a=obj.read()
+              if str(getattr(a,"m_Name","") or "")=="ILProject":
+                  blob=getattr(a,"m_Script",b"")
+                  if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
+                  out=f"work/ILProject-{obj.path_id}.dll"
+                  open(out,"wb").write(blob)
+                  found.append((out,len(blob),hashlib.sha256(blob).hexdigest()))
+          if not found: raise SystemExit("ILProject TextAsset not found")
+          print("EARLY_ILPROJECTS",found)
+          PY
       - name: Scan every Unity bundle for ServiceData and channel configuration
         run: |
           set -euo pipefail
