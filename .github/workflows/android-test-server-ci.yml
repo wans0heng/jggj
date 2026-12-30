@@ -86,7 +86,7 @@ jobs:
           test "$(stat -c %s "$BUNDLE")" = "12781459"
           cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle
           test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle | cut -d' ' -f1)" = "e17673d69de0ab28f8741c22be61b938"
-          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle | cut -d' ' -f1)" = "88a5cbfee2c3fe52fbfebbfba4224754cc288632105a97b4b425b652df6a253f"
+          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle | cut -d' ' -f1)" = "PENDING_COMPLETE_HELPER_BUNDLE_SHA256"
           echo "Embedded auto-server-selection bundle verified"
 
       - name: Check protocol contract regression
