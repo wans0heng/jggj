@@ -80,13 +80,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/zx-patch-artifact android-test-server/app/src/main/assets/bundled-resources
-          gh run download 52663089451 --repo "${GITHUB_REPOSITORY}" --name auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          gh run download 52664183235 --repo "${GITHUB_REPOSITORY}" --name auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
           BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.auto-server-select.bundle' -print -quit)
           test -n "$BUNDLE"
           test "$(stat -c %s "$BUNDLE")" = "12776339"
-          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/35d4701acb2fe6b6305e86896d108771.bundle
-          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/35d4701acb2fe6b6305e86896d108771.bundle | cut -d' ' -f1)" = "35d4701acb2fe6b6305e86896d108771"
-          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/35d4701acb2fe6b6305e86896d108771.bundle | cut -d' ' -f1)" = "c97cb81366241a2f2626213b07f904893c85799c9dba99adc9aeef438eb9f8b8"
+          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/be273a2d20b4b95385e954b8bfdd07ea.bundle
+          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/be273a2d20b4b95385e954b8bfdd07ea.bundle | cut -d' ' -f1)" = "be273a2d20b4b95385e954b8bfdd07ea"
+          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/be273a2d20b4b95385e954b8bfdd07ea.bundle | cut -d' ' -f1)" = "7aafcd06118e2f2d46979849a3a04c476d290d6e0f3394f6075ce2710d897dac"
           echo "Embedded auto-server-selection bundle verified"
 
       - name: Check protocol contract regression
