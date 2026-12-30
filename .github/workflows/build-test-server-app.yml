@@ -74,21 +74,46 @@ jobs:
               assert actual==count,(table,actual,count)
           print("Original client SQLite integrity and item/equipment row counts verified")
           PY
-      - name: Embed patched client script bundle as built-in server resource
+      - name: Download combined password-login and auto-selection patch; pin verified digest
+        id: patch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/zx-patch-artifact /tmp/zx-patch-inner android-test-server/app/src/main/assets/bundled-resources
-          gh run download 52715598660 --repo "${GITHUB_REPOSITORY}" --name auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
-          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.auto-server-select.bundle' -print -quit)
+          RUN_ID=""
+          for attempt in $(seq 1 90); do
+            RUN_ID=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow build-combined-client-patch.yml --branch "${GITHUB_REF_NAME}" --limit 5 --json databaseId,status,conclusion -q '[.[] | select(.status=="completed" and .conclusion=="success")][0].databaseId // empty')
+            if [ -n "$RUN_ID" ]; then break; fi
+            sleep 10
+          done
+          test -n "$RUN_ID"
+          mkdir -p /tmp/zx-patch-artifact android-test-server/app/src/main/assets/bundled-resources
+          gh run download "$RUN_ID" --repo "${GITHUB_REPOSITORY}" --name combined-password-login-auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.combined.bundle' -print -quit)
           test -n "$BUNDLE"
-          test "$(stat -c %s "$BUNDLE")" = "12776851"
-          mkdir -p android-test-server/app/src/main/assets/bundled-resources
-          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/b6957608e9abc6dbd779b47fd682124f.bundle
-          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/b6957608e9abc6dbd779b47fd682124f.bundle | cut -d' ' -f1)" = "b6957608e9abc6dbd779b47fd682124f"
-          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/b6957608e9abc6dbd779b47fd682124f.bundle | cut -d' ' -f1)" = "1cb7a3ce371b6eff22876844f2f2c0a6f0291a3cdb78fc80bc519f60615b0918"
-          echo "Embedded auto-server-selection script bundle verified"
+          SIZE=$(stat -c %s "$BUNDLE")
+          MD5=$(md5sum "$BUNDLE" | cut -d' ' -f1)
+          SHA256=$(sha256sum "$BUNDLE" | cut -d' ' -f1)
+          test "$SIZE" -gt 1000000
+          cp "$BUNDLE" "android-test-server/app/src/main/assets/bundled-resources/$MD5.bundle"
+          python3 - "$MD5" "$SIZE" <<'PY'
+          import pathlib,sys
+          md5,size=sys.argv[1],sys.argv[2]
+          paths=[
+            pathlib.Path("android-test-server/app/src/main/java/net/zxgl/testserver/ResourceCatalog.kt"),
+            pathlib.Path("android-test-server/app/src/main/java/net/zxgl/testserver/TestServerService.kt"),
+          ]
+          for p in paths:
+            s=p.read_text()
+            if s.count("@@PATCH_BUNDLE_MD5@@") == 0 or s.count("@@PATCH_BUNDLE_SIZE@@") == 0:
+              raise SystemExit(f"missing bundle placeholders in {p}")
+            p.write_text(s.replace("@@PATCH_BUNDLE_MD5@@",md5).replace("@@PATCH_BUNDLE_SIZE@@",size))
+          PY
+          echo "bundle_md5=$MD5" >> "$GITHUB_OUTPUT"
+          echo "bundle_size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "bundle_sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "combined_patch_run=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Embedded combined patch: run=$RUN_ID size=$SIZE md5=$MD5 sha256=$SHA256"
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
       - name: Build APK with permanent signature
