@@ -187,7 +187,7 @@ jobs:
             unzip -oq /tmp/Il2CppDumper.zip -d /tmp/il2cppdumper
             META=$(find work/il2cpp -name global-metadata.dat -print -quit)
             LIB=$(find work/il2cpp -name libil2cpp.so -print -quit)
-            dotnet /tmp/il2cppdumper/Il2CppDumper.dll "$LIB" "$META" output/il2cpp-dump
+            dotnet /tmp/il2cppdumper/Il2CppDumper.dll "$LIB" "$META" output/il2cpp-dump </dev/null || true
             grep -R -n -E 'ServerDataMgr|MyServerData|class ServerData' output/il2cpp-dump --include='*.cs' > output/srj-game-types.txt || true
             head -200 output/srj-game-types.txt || true
           fi
