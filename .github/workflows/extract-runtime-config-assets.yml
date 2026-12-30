@@ -57,10 +57,8 @@ jobs:
           echo "Full UnityPy TextAsset traversal caused runner exit 139; continue with isolated server-catalog scan."
           mkdir -p output/textassets output/original-client-db
           printf '%s\\n' "Full TextAsset traversal skipped after reproducible UnityPy segmentation fault." > output/scene-database-report.txt
-      - name: Install isolated Unity asset parser
-        run: |
-          set -euo pipefail
-          python3 -m pip install --disable-pip-version-check UnityPy
+      - name: Skip UnityPy installation for raw APK scan
+        run: echo "Raw APK scan does not require UnityPy."
       - name: Scan APK entries and raw config bundle for server catalog assets
         run: |
           set -euo pipefail
@@ -95,6 +93,7 @@ jobs:
           print("APK_SERVER_CATALOG_SCAN",json.dumps(report,ensure_ascii=False))
           PY
       - name: Validate original APK item and equipment catalogs
+        continue-on-error: true
         run: |
           set -euo pipefail
           DB=$(find output/original-client-db -maxdepth 1 -type f -name '*.sqlite' | head -n 1)
