@@ -100,3 +100,17 @@ The corrected audit workflow completed successfully (run `52652248124`, artifact
 - The current DLL was extracted successfully, but this workflow's additional treasure-related analysis steps are unrelated to login selection and do not establish an automatic-selection patch.
 
 No runtime code or APK was changed. No client patch ZIP was produced.
+
+## 2026-12-30 exact ClientPatch entry and override audit
+
+A second corrected run completed successfully: run `52652647835`, artifact `18199038730`. The artifact contains `output/clientpatch-entry-contract.txt`, decoded from the exact extracted DLL.
+
+Exact IL evidence:
+- `ClientPatch.PatchEntry.Initialize()` constructs `ClientPatch.DiagnosticPatch` and calls `GOEGame.Patching.PatchHost.Install(PatchExtension)` (MemberRef token `0x0A000007`, signature blob `0001011219`).
+- `DiagnosticPatch` extends external `GOEGame.Patching.PatchExtension`; the base type itself is not defined in ClientPatch.
+- The derived class overrides `Initialize`, `Dispose`, `OnGatewayLogin`, `ResetGatewayLogin`, `RewriteDirectoryUrl`, `PrepareCharacterQuery`, `ResolveCharacterSelection`, `Parse`, `OnRoleReady`, gameplay/treasure/auto-battle callbacks, item/equipment/chat callbacks, camera/scene callbacks, and navigation/transfer gates.
+- `DiagnosticPatch.Initialize` registers its own reply handler and initializes its modules. No UI_LoginServer, ServerDataMgr, ServerData, select-server, or enter-server method is called from this initialization method.
+- `Parse` is a generic message-parser override and therefore may provide an inbound-message extension point; it is not, by itself, evidence of a login UI lifecycle callback or a safe place to set a selected server.
+- The actual `PatchHost.Install` implementation remains external to this DLL. We must still resolve its dispatch implementation from the original ILProject before deciding whether Parse can run early enough or whether a runtime reflection bridge is viable.
+
+This narrows the safe implementation options: do not invent a server-selection override; either prove a usable generic host lifecycle path and exact timing, or patch the original login UI methods. No client patch was built in this audit.
