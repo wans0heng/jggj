@@ -70,7 +70,7 @@ object ClientGatewayProtocol {
                     }
                     PasswordLoginGrant.authorize(credentials.account.uid)
                     ServerLog.add(context, "网关账号密码认证成功，已建立一次性 TCP 登录授权 accountId=" + credentials.account.id)
-                    json(NanoHTTPD.Response.Status.OK, loginResponse(credentials.account.uid))
+                    json(NanoHTTPD.Response.Status.OK, loginResponse(credentials.account.uid, context))
                 } finally {
                     db.close()
                 }
@@ -246,10 +246,42 @@ object ClientGatewayProtocol {
     private fun authenticationFailed(): JSONObject =
         JSONObject().put("ret", 1).put("errMsg", "账号或密码错误")
 
-    private fun loginResponse(uid: String): JSONObject = JSONObject()
-        .put("ret", 0).put("cdk", "").put("token", "").put("uid", uid)
-        .put("ts", false).put("debug", false).put("serverNum", 0)
-        .put("result", JSONObject().put("status", 1))
+    private fun loginResponse(uid: String, context: Context): JSONObject {
+        // The stock client passes this root object directly to
+        // ServerDataMgr.SetSelectServerData before requesting the server list.
+        // Reuse the first real entry from the deployed recommend.json; never
+        // fabricate a localhost server record or return an empty serverNum.
+        val catalog = recommendServer(context)
+        val servers = catalog.optJSONArray("serverLists")
+            ?: throw IllegalStateException("recommend.json 缺少 serverLists")
+        val selected = catalog.optJSONObject("server")
+            ?: throw IllegalStateException("recommend.json 没有可用的默认区服")
+        require(servers.length() > 0) { "recommend.json 区服列表为空" }
+
+        val response = JSONObject()
+            .put("ret", 0).put("cdk", "").put("token", "").put("uid", uid)
+            .put("ts", false).put("debug", false).put("serverNum", servers.length())
+            .put("result", JSONObject().put("status", 1))
+
+        // Mirror the selected ServerData fields at the exact JSON root consumed
+        // by OnSCLoginGateway / SetSelectServerData. Keep every configured
+        // alias as supplied by recommend.json for client-build compatibility.
+        val keys = selected.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            response.put(key, selected.get(key))
+        }
+        val selectedId = when {
+            selected.has("sid") -> selected.get("sid")
+            selected.has("id") -> selected.get("id")
+            selected.has("serverId") -> selected.get("serverId")
+            else -> JSONObject.NULL
+        }
+        response.put("lastLoginServerSId", selectedId)
+        response.put("serverStatus", selected.optInt("status", selected.optInt("serverStatus", 0)))
+        response.put("serverName", selected.optString("name", selected.optString("serverName", "")))
+        return response
+    }
 
     private fun versionInfo(requestedVersion: String, context: Context): JSONObject {
         // Never echo the client's requested version: doing so suppresses resource updates.
