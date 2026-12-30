@@ -57,6 +57,10 @@ jobs:
           echo "Full UnityPy TextAsset traversal caused runner exit 139; continue with isolated server-catalog scan."
           mkdir -p output/textassets output/original-client-db
           printf '%s\\n' "Full TextAsset traversal skipped after reproducible UnityPy segmentation fault." > output/scene-database-report.txt
+      - name: Install isolated Unity asset parser
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check 'UnityPy==1.20. post1'
       - name: Extract and identify original server-list JSON assets
         run: |
           set -euo pipefail
