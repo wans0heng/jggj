@@ -25,6 +25,9 @@ class TestServerService : Service() {
             private set
         private const val CHANNEL_ID = "zx_original_resource_server"
         private const val NOTIFICATION_ID = 8787
+        // Multiple updater workers can issue HEAD requests for the same bundle concurrently.
+        // Serialize the first extraction so they never race on the shared temporary file.
+        private val PATCH_BUNDLE_CACHE_LOCK = Any()
     }
 
     private var server: GameResourceHttpServer? = null
@@ -261,23 +264,25 @@ class TestServerService : Service() {
                             }
                             return digest.digest().joinToString("") { "%02x".format(it) }
                         }
-                        if (!cached.isFile || cached.length() != expectedBytes || md5(cached) != expectedMd5) {
-                            val temp = java.io.File(cacheRoot, ".$name.tmp")
-                            temp.delete()
-                            appContext.assets.open("bundled-resources/$name").buffered().use { input ->
-                                temp.outputStream().buffered().use { output -> input.copyTo(output) }
-                            }
-                            if (temp.length() != expectedBytes || md5(temp) != expectedMd5) {
+                        synchronized(PATCH_BUNDLE_CACHE_LOCK) {
+                            if (!cached.isFile || cached.length() != expectedBytes || md5(cached) != expectedMd5) {
+                                val temp = java.io.File(cacheRoot, ".$name.tmp")
                                 temp.delete()
-                                throw IllegalStateException("APK 内置登录补丁校验失败")
-                            }
-                            if (cached.exists() && !cached.delete()) {
-                                temp.delete()
-                                throw IllegalStateException("无法替换缓存中的登录补丁")
-                            }
-                            if (!temp.renameTo(cached)) {
-                                temp.delete()
-                                throw IllegalStateException("无法缓存 APK 内置登录补丁")
+                                appContext.assets.open("bundled-resources/$name").buffered().use { input ->
+                                    temp.outputStream().buffered().use { output -> input.copyTo(output) }
+                                }
+                                if (temp.length() != expectedBytes || md5(temp) != expectedMd5) {
+                                    temp.delete()
+                                    throw IllegalStateException("APK 内置登录补丁校验失败")
+                                }
+                                if (cached.exists() && !cached.delete()) {
+                                    temp.delete()
+                                    throw IllegalStateException("无法替换缓存中的登录补丁")
+                                }
+                                if (!temp.renameTo(cached)) {
+                                    temp.delete()
+                                    throw IllegalStateException("无法缓存 APK 内置登录补丁")
+                                }
                             }
                         }
                         ServerLog.add(appContext, "登录补丁直接从APK内置资产提供：文件=" + cached.absolutePath + "，大小=" + cached.length() + "，MD5=" + md5(cached))
