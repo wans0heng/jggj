@@ -112,7 +112,7 @@ jobs:
                 if (mgr.Recommends != null) {
                   for (int i = 0; i < mgr.Recommends.Count; i++) {
                     ServerData candidate = mgr.GetServerData(mgr.Recommends[i]);
-                    if (IsUsable(candidate)) { mgr.SetSelectServerData(candidate); return; }
+                    if (candidate != null && candidate.status != 0 && !String.IsNullOrEmpty(candidate.ip) && candidate.port > 0) { mgr.SetSelectServerData(candidate); return; }
                   }
                 }
               }
