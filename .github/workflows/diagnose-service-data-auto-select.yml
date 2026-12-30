@@ -80,7 +80,11 @@ jobs:
               from concurrent.futures import ThreadPoolExecutor, as_completed
               # Skip oversized opaque bundles; ServiceData/config TextAssets are expected in normal asset bundles.
               candidates=[i for i in candidates if i.file_size <= 256*1024*1024]
-              report=[f"APK_ENTRIES={len(infos)} UNITY_BUNDLES={len(candidates)} SCAN_WORKERS=6 MAX_BUNDLE_BYTES=268435456"]
+              keywords=("service","channel","config","login","server","platform","sdk","global")
+              candidates.sort(key=lambda i: (0 if any(k in i.filename.lower() for k in keywords) else 1, i.file_size, i.filename.lower()))
+              total_candidates=len(candidates)
+              candidates=candidates[:300]
+              report=[f"APK_ENTRIES={len(infos)} UNITY_BUNDLES_TOTAL={total_candidates} PRIORITY_SCAN={len(candidates)} SCAN_WORKERS=6 MAX_BUNDLE_BYTES=268435456"]
               def scan_one(n_info):
                   n,info=n_info
                   tmp=f"work/b{n}.bin"
