@@ -71,7 +71,7 @@ jobs:
           namespace GOEGame {
             public class Singleton<T> { public static T get_Instance() { return default(T); } }
             public class ServerData { public int status; public string ip; public int port; }
-            public class MyServerData { public ServerData ServerData; }
+            public class MyServerData { public ServerData ServerData; public long LastLoginTime; }
             public class ServerDataMgr : Singleton<ServerDataMgr> {
               public List<int> Recommends;
               public List<MyServerData> MyServerDatas;
@@ -102,13 +102,20 @@ jobs:
                 if (mgr == null) return;
                 ServerData current = mgr.GetSelectServerData();
                 if (current != null && current.status != 0 && !String.IsNullOrEmpty(current.ip) && current.port > 0) return;
+                ServerData newestRecent = null;
+                long newestRecentTime = long.MinValue;
                 if (mgr.MyServerDatas != null) {
                   for (int i = 0; i < mgr.MyServerDatas.Count; i++) {
                     MyServerData mine = mgr.MyServerDatas[i];
-                    ServerData candidate = mine == null ? null : mine.ServerData;
-                    if (candidate != null && candidate.status != 0 && !String.IsNullOrEmpty(candidate.ip) && candidate.port > 0) { mgr.SetSelectServerData(candidate); return; }
+                    if (mine == null) continue;
+                    ServerData candidate = mine.ServerData;
+                    if (candidate != null && candidate.status != 0 && !String.IsNullOrEmpty(candidate.ip) && candidate.port > 0 && mine.LastLoginTime > newestRecentTime) {
+                      newestRecent = candidate;
+                      newestRecentTime = mine.LastLoginTime;
+                    }
                   }
                 }
+                if (newestRecent != null) { mgr.SetSelectServerData(newestRecent); return; }
                 if (mgr.Recommends != null) {
                   for (int i = 0; i < mgr.Recommends.Count; i++) {
                     ServerData candidate = mgr.GetServerData(mgr.Recommends[i]);
