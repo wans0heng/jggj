@@ -291,6 +291,53 @@ jobs:
           open("output/sdk-mode-init-il.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:1600]))
           PY
+      - name: Find every caller and writer of SDK mode flags
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob,dnfile,re
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          out=[]
+          for src in glob.glob("work/ILProject-*.dll"):
+              pe=dnfile.dnPE(src)
+              methods=pe.net.mdtables.MethodDef.rows
+              wanted={0x0a0033b6:"PlatformSDK.get_isUseSDK",0x0a00335f:"PlatformSDK.get_ServiceId",0x0a003360:"PlatformSDK.get_Uid",0x0a0033d4:"PlatformSDK.GetServiceID",0x0a003362:"GameConfig.SERVICE_ID"}
+              # Locate the LoginMod.UseSDK backing field and property setter token.
+              field_token=None; setter_token=None
+              for i,fd in enumerate(pe.net.mdtables.Field.rows,1):
+                  if str(fd.Name)=="<UseSDK>k__BackingField" or str(fd.Name)=="useSDK":
+                      field_token=0x04000000|i
+                      out.append(f"FLAG_FIELD {field_token:#010x} {fd.Name}")
+              for i,td in enumerate(pe.net.mdtables.TypeDef.rows,1):
+                  full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                  if full=="GOEGame.LoginMod":
+                      for ix in td.MethodList:
+                          md=ix.row
+                          if str(md.Name)=="set_UseSDK":
+                              setter_token=0x06000000+methods.index(md)+1
+                              out.append(f"FLAG_SETTER {setter_token:#010x} {full}::{md.Name}")
+              for i,md in enumerate(methods,1):
+                  rva=int(md.Rva)
+                  if not rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                      ins=list(body.instructions)
+                      txt=" ".join(str(x) for x in ins)
+                      hits=[]
+                      for tok,label in wanted.items():
+                          if f"0x{tok:08X}" in txt or f"0x{tok:08x}" in txt: hits.append(label)
+                      if setter_token and f"0x{setter_token:08X}" in txt: hits.append("LoginMod.set_UseSDK")
+                      if field_token and f"0x{field_token:08X}" in txt: hits.append("LoginMod.UseSDK-field")
+                      if hits:
+                          row=next((r for r in pe.net.mdtables.TypeDef.rows if any(x.row is md for x in r.MethodList)),None)
+                          owner=(str(row.TypeNamespace)+"."+str(row.TypeName)).strip(".") if row else "?"
+                          out.append(f"CALLER 0x{0x06000000+i:08x} {owner}::{md.Name} RVA={rva:#x} HITS={hits}")
+                          out.extend("  "+str(x) for x in ins)
+                  except Exception: pass
+          open("output/sdk-mode-callers.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1800]))
+          PY
       - name: Upload ServiceData and auto-selection diagnostics
         if: always()
         uses: actions/upload-artifact@v4
