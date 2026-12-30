@@ -7,6 +7,7 @@ on:
       - ".github/workflows/build-combined-client-patch.yml"
       - "tools/client-login-patch/Rod269PasswordLoginPatch.cs"
       - "tools/client-login-patch/Program.cs"
+      - "tools/client-login-patch/AutoServerSelectPatch.cs"
       - "tools/client-login-patch/PatchIlProject.csproj"
 
 permissions:
@@ -83,53 +84,11 @@ jobs:
       - name: Apply automatic server selection on top of password patch
         run: |
           set -euo pipefail
-          mkdir -p work/stubs work/selector work/selector-patcher
-          cat > work/stubs/SRJ.Game.csproj <<'EOF'
-          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>SRJ.Game</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" /></ItemGroup></Project>
-          EOF
-          cat > work/stubs/Types.cs <<'EOF'
-          using System.Collections.Generic;
-          namespace GOEGame {
-            public class Singleton<T> { public static T get_Instance() { return default(T); } }
-            public class ServerData { public int status; public string ip; public int port; }
-            public class MyServerData { public ServerData ServerData; public long LastLoginTime; }
-            public class ServerDataMgr : Singleton<ServerDataMgr> {
-              public List<int> Recommends; public List<MyServerData> MyServerDatas;
-              public ServerData GetSelectServerData() { return null; }
-              public void SetSelectServerData(ServerData data) { }
-              public ServerData GetServerData(int id) { return null; }
-            }
-          }
-          EOF
-          dotnet build work/stubs/SRJ.Game.csproj -c Release -o work/stubs/out
+          mkdir -p work/selector work/selector-patcher
           cat > work/selector/Helper.csproj <<'EOF'
-          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>AutoServerSelectHelper</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" /><Reference Include="SRJ.Game"><HintPath>../stubs/out/SRJ.Game.dll</HintPath></Reference></ItemGroup></Project>
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>AutoServerSelectHelper</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" /></ItemGroup></Project>
           EOF
-          cat > work/selector/AutoServerSelectPatch.cs <<'EOF'
-          using System;
-          using GOEGame;
-          namespace GOEGame.Login {
-            public static class AutoServerSelectPatch {
-              public static void EnsureDefaultServer() {
-                ServerDataMgr mgr=ServerDataMgr.get_Instance(); if(mgr==null)return;
-                ServerData cur=mgr.GetSelectServerData();
-                if(cur!=null&&cur.status!=0&&!String.IsNullOrEmpty(cur.ip)&&cur.port>0)return;
-                if(cur!=null)mgr.SetSelectServerData(null);
-                ServerData best=null; long latest=long.MinValue;
-                if(mgr.MyServerDatas!=null) for(int i=0;i<mgr.MyServerDatas.Count;i++){
-                  MyServerData mine=mgr.MyServerDatas[i]; if(mine==null)continue;
-                  ServerData s=mine.ServerData;
-                  if(s!=null&&s.status!=0&&!String.IsNullOrEmpty(s.ip)&&s.port>0&&mine.LastLoginTime>latest){best=s;latest=mine.LastLoginTime;}
-                }
-                if(best!=null){mgr.SetSelectServerData(best);return;}
-                if(mgr.Recommends!=null)for(int i=0;i<mgr.Recommends.Count;i++){
-                  ServerData s=mgr.GetServerData(mgr.Recommends[i]);
-                  if(s!=null&&s.status!=0&&!String.IsNullOrEmpty(s.ip)&&s.port>0){mgr.SetSelectServerData(s);return;}
-                }
-              }
-            }
-          }
-          EOF
+          cp tools/client-login-patch/AutoServerSelectPatch.cs work/selector/AutoServerSelectPatch.cs
           dotnet build work/selector/Helper.csproj -c Release -o work/selector/out
           cat > work/selector-patcher/Patcher.csproj <<'EOF'
           <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><PackageReference Include="dnlib" Version="4.5.0" /></ItemGroup></Project>
@@ -138,11 +97,6 @@ jobs:
           using dnlib.DotNet; using dnlib.DotNet.Emit;
           var input=args[0];var helperPath=args[1];var output=args[2];
           using var target=ModuleDefMD.Load(input);using var helperModule=ModuleDefMD.Load(helperPath);
-          var srj=target.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");var hsrj=helperModule.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");
-          // Preserve the complete runtime assembly identity; matching only Version can
-          // bind the helper to an unsigned duplicate SRJ.Game reference on device.
-          hsrj.Version=srj.Version;hsrj.Culture=srj.Culture;hsrj.Attributes=srj.Attributes;
-          hsrj.PublicKeyOrToken=srj.PublicKeyOrToken;hsrj.Hash=srj.Hash;
           var ht=helperModule.Find("GOEGame.Login.AutoServerSelectPatch",false)!;var hm=ht.Methods.Single(m=>m.Name=="EnsureDefaultServer"&&m.IsStatic);
           var ui=target.Find("GOEGame.Login.UI_LoginServer",false)!;var refresh=ui.Methods.Single(m=>m.Name=="OnRefreshSelectServer");var enter=ui.Methods.Single(m=>m.Name=="OnClickEnterBtn");
           if(refresh.Body==null||enter.Body==null||hm.Body==null)throw new Exception("missing IL body");
@@ -155,7 +109,7 @@ jobs:
           int n=0;foreach(var i in hm.Body.Instructions)enter.Body.Instructions.Insert(n++,map[i]);enter.Body.Instructions.Insert(n++,start);enter.Body.Instructions.Insert(n++,call);
           enter.Body.InitLocals=true;enter.Body.MaxStack=Math.Max(enter.Body.MaxStack,hm.Body.MaxStack);enter.Body.MaxStack=Math.Max(enter.Body.MaxStack,(ushort)2);enter.Body.KeepOldMaxStack=true;
           foreach(var m in target.GetTypes().SelectMany(t=>t.Methods))if(m.Body!=null)m.Body.KeepOldMaxStack=true;
-          target.Write(output);Console.WriteLine("AUTO_SELECTION_INJECTED; PASSWORD_PATCH_TYPE_PRESENT="+(target.Find("GOEGame.Login.Rod269PasswordLoginPatch",false)!=null));
+          target.Write(output);Console.WriteLine("AUTO_SELECTION_REFLECTION_INJECTED; PASSWORD_PATCH_TYPE_PRESENT="+(target.Find("GOEGame.Login.Rod269PasswordLoginPatch",false)!=null));
           EOF
           dotnet build work/selector-patcher/Patcher.csproj -c Release -o work/selector-patcher/out
           dotnet work/selector-patcher/out/Patcher.dll work/password-patched.dll work/selector/out/AutoServerSelectHelper.dll work/combined-ilproject.dll
@@ -189,7 +143,10 @@ jobs:
           grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
           grep -q 'PATCH_PROBE' output/verify-password-patch.cs
           grep -q 'OnRefreshSelectServer' output/verify-server-select.cs
-          grep -q 'GetSelectServerData' output/verify-server-select.cs
+          ./tools/ilspy/ilspycmd -t GOEGame.Login.AutoServerSelectPatch work/combined-ilproject.dll > output/verify-auto-select.cs
+          grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
+          grep -q 'GetSelectServerData' output/verify-auto-select.cs
+          if grep -q 'GOEGame.Singleton' output/verify-auto-select.cs; then echo 'forbidden Singleton dependency found'; exit 1; fi
           sha256sum output/script_lib.combined.bundle > output/combined-bundle.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -200,5 +157,6 @@ jobs:
             output/verify-login.cs
             output/verify-password-patch.cs
             output/verify-server-select.cs
+            output/verify-auto-select.cs
           if-no-files-found: error
           retention-days: 30
