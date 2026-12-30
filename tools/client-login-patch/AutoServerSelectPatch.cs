@@ -20,9 +20,24 @@ namespace GOEGame.Login
                 if (mgr == null) { Log("ServerDataMgr 实例为空；检查 Singleton 静态实例入口"); return; }
 
                 stage = "get-current-selection";
-                object current = Invoke(mgr, "GetSelectServerData");
-                if (IsUsable(current)) { Log("保留当前有效区服"); return; }
-                if (current != null) Invoke(mgr, "SetSelectServerData", new object[] { null });
+                object current = null;
+                try
+                {
+                    current = Invoke(mgr, "GetSelectServerData");
+                    if (IsUsable(current)) { Log("保留当前有效区服"); return; }
+                }
+                catch (Exception ex)
+                {
+                    // The original getter dereferences channel/service selection state before
+                    // a usable server has been initialized. Do not abort fallback discovery.
+                    Log("当前区服尚未初始化，跳过读取并继续扫描候选区服：" +
+                        ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message);
+                }
+                if (current != null)
+                {
+                    try { Invoke(mgr, "SetSelectServerData", new object[] { null }); }
+                    catch (Exception ex) { Log("清除无效当前区服失败，继续扫描：" + ex.GetBaseException().Message); }
+                }
 
                 stage = "find-recent-server";
                 object best = FindRecentServer(mgr);
