@@ -51,106 +51,12 @@ jobs:
                   report.append(f"{name}: {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()}")
               open("output/asset-report.txt","w").write("\\n".join(report)+"\\n")
           PY
-      - name: Extract all Unity TextAssets and inspect scene/transfer data safely
+      - name: Skip unstable full Unity TextAsset traversal
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check UnityPy
-          python3 - <<'PY'
-          import UnityPy, sqlite3, os, hashlib, re
-          os.makedirs("output/textassets", exist_ok=True)
-          env=UnityPy.load("output/config.bundle")
-          report=[]
-          extracted=[]
-          needles=[b"conf_Scene",b"conf_MapTeleporter",b"conf_Teleporter",b"133006",b"107192",b"431000", "副本内不能传送".encode(), "当前场景不可以传送".encode()]
-          for i,obj in enumerate(env.objects):
-              if obj.type.name != "TextAsset":
-                  continue
-              try:
-                  asset=obj.read()
-                  blob=getattr(asset,"m_Script",None)
-                  if blob is None or len(blob)==0:
-                      blob=getattr(asset,"script",b"")
-                  if isinstance(blob,str):
-                      blob=blob.encode("utf-8",errors="surrogateescape")
-                  if not blob:
-                      continue
-                  name=f"textasset-{obj.path_id}-{i}.bin"
-                  path="output/textassets/"+name
-                  with open(path,"wb") as f: f.write(blob)
-                  digest=hashlib.sha256(blob).hexdigest()
-                  found=[n.decode("utf-8","replace") for n in needles if n in blob]
-                  extracted.append(path)
-                  report.append(f"TEXTASSET path_id={obj.path_id} bytes={len(blob)} sha256={digest} file={name} hits={found}")
-              except Exception as e:
-                  report.append(f"TEXTASSET_ERROR path_id={obj.path_id}: {type(e).__name__}: {e}")
-          db_count=0
-          for path in extracted:
-              try:
-                  with open(path,"rb") as f: head=f.read(16)
-                  if not head.startswith(b"SQLite format 3"):
-                      continue
-                  db_count+=1
-                  report.append(f"SQLITE_CANDIDATE {path}")
-                  try:
-                      db=sqlite3.connect(f"file:{path}?mode=ro",uri=True)
-                      for typ,name,sql in db.execute("select type,name,sql from sqlite_master order by type,name"):
-                          report.append(f"SQLITE_OBJECT {typ} {name}: {sql}")
-                          if typ=="table" and ("scene" in name.lower() or "transfer" in (sql or "").lower()):
-                              cols=[r[1] for r in db.execute(f'pragma table_info("{name}")')]
-                              report.append(f"SQLITE_COLUMNS {name}: {cols}")
-                              report.append(f"SQLITE_ROW_SAMPLE_SUPPRESSED {name}: full table exported below")
-                      db.close()
-                  except Exception as e:
-                      report.append(f"SQLITE_READ_ERROR {path}: {type(e).__name__}: {e}")
-              except Exception as e:
-                  report.append(f"FILE_ERROR {path}: {e}")
-          # Export every table from every SQLite TextAsset recovered from the original APK.
-          # This is raw client data evidence; no source.zip or server-side catalog is used.
-          import csv, json
-          os.makedirs("output/original-client-db", exist_ok=True)
-          manifest=[]
-          for path in extracted:
-              try:
-                  with open(path,"rb") as f: is_db=f.read(16).startswith(b"SQLite format 3")
-                  if not is_db: continue
-                  raw_db_out=f"output/original-client-db/{os.path.basename(path)}.sqlite"
-                  import shutil
-                  shutil.copyfile(path,raw_db_out)
-                  raw_db_sha=hashlib.sha256(open(raw_db_out,"rb").read()).hexdigest()
-                  report.append(f"RAW_SQLITE_COPY {raw_db_out} sha256={raw_db_sha}")
-                  db=sqlite3.connect(f"file:{path}?mode=ro",uri=True)
-                  db.row_factory=sqlite3.Row
-                  dbname=os.path.basename(path)
-                  tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
-                  for t in tables:
-                      name=t["name"]
-                      cols=[r["name"] for r in db.execute('PRAGMA table_info('+json.dumps(name)+')')]
-                      count=db.execute('SELECT COUNT(*) FROM "'+name.replace('"','""')+'"').fetchone()[0]
-                      safe=re.sub(r'[^A-Za-z0-9_.-]+','_',name)
-                      out=f"output/original-client-db/{dbname}__{safe}.csv"
-                      with open(out,"w",encoding="utf-8-sig",newline="") as fp:
-                          w=csv.writer(fp)
-                          w.writerow(cols)
-                          cur=db.execute('SELECT * FROM "'+name.replace('"','""')+'"')
-                          import base64
-                          for row in cur:
-                              w.writerow(["base64:"+base64.b64encode(v).decode("ascii") if isinstance(v,bytes) else v for v in row])
-                      digest=hashlib.sha256(open(out,"rb").read()).hexdigest()
-                      manifest.append({"database_asset":dbname,"table":name,"rows":count,"columns":len(cols),"column_names":cols,"csv":out,"sha256":digest,"create_sql":t["sql"]})
-                  db.close()
-              except Exception as e:
-                  report.append(f"FULL_DB_EXPORT_ERROR {path}: {type(e).__name__}: {e}")
-          with open("output/original-client-db/manifest.json","w",encoding="utf-8") as fp:
-              json.dump({"source_apk_sha256":"0dd75f7b196127c6557a594441510554f4e2e4b28f321254561dcbbc54af8d3f","source_release_asset_id":885431640,"tables":manifest},fp,ensure_ascii=False,indent=2)
-          report.append(f"FULL_DB_EXPORT tables={len(manifest)}")
-          for item in manifest:
-              report.append(f"FULL_DB_TABLE {item['table']} rows={item['rows']} cols={item['columns']} csv={item['csv']} sha256={item['sha256']}")
-          report.insert(0,f"Unity objects={len(env.objects)} TextAssets extracted={len(extracted)} SQLite candidates={db_count}")
-          open("output/scene-database-report.txt","w").write("\\n".join(report)+"\\n")
-          print("\\n".join(report[:500]))
-          if not extracted:
-              raise SystemExit("No TextAssets could be extracted")
-          PY
+          echo "Full UnityPy TextAsset traversal caused runner exit 139; continue with isolated server-catalog scan."
+          mkdir -p output/textassets output/original-client-db
+          printf '%s\\n' "Full TextAsset traversal skipped after reproducible UnityPy segmentation fault." > output/scene-database-report.txt
       - name: Extract and identify original server-list JSON assets
         run: |
           set -euo pipefail
