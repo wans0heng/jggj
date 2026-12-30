@@ -50,6 +50,37 @@ jobs:
           if not found: raise SystemExit("ILProject missing")
           print("EXTRACTED",found)
           PY
+      - name: Verify script_lib bundle round-trip before patching
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import UnityPy,hashlib,os
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      blob=getattr(a,"m_Script",b"")
+                      if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+                      found.append((obj.path_id,len(blob),hashlib.sha256(blob).hexdigest()))
+          if not found: raise SystemExit("ILProject missing before round-trip")
+          saved=env.file.save()
+          if not isinstance(saved,(bytes,bytearray)) or len(saved)<1024:
+              raise SystemExit(f"UnityPy save returned invalid data: {type(saved)} {len(saved) if saved else 0}")
+          open("work/script_lib.roundtrip.bundle","wb").write(saved)
+          check=UnityPy.load("work/script_lib.roundtrip.bundle")
+          again=[]
+          for obj in check.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      blob=getattr(a,"m_Script",b"")
+                      if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
+                      again.append((obj.path_id,len(blob),hashlib.sha256(blob).hexdigest()))
+          if found!=again: raise SystemExit(f"ILProject round-trip mismatch: before={found} after={again}")
+          print("UNITYPY_ROUNDTRIP_OK",found,"input",os.path.getsize("work/script_lib.bundle"),"output",len(saved))
+          PY
       - name: Locate SRJ.Game managed assembly in APK and Unity bundles
         run: |
           set -euo pipefail
@@ -246,6 +277,7 @@ jobs:
             output/patchhost-dispatch-audit.txt
             work/ILProject-*.dll
             work/script_lib.bundle
+            work/script_lib.roundtrip.bundle
             work/il2cpp/lib/arm64-v8a/libil2cpp.so
             work/il2cpp/assets/bin/Data/Managed/Metadata/global-metadata.dat
           if-no-files-found: error
