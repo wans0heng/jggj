@@ -61,7 +61,7 @@ jobs:
           out=[]
           for src in glob.glob("work/ILProject-*.dll"):
               raw=bytearray(open(src,"rb").read())
-              p=raw.find(b"PE\\0\\0")
+              p=raw.find(b"PE\0\0")
               if p>=0 and (len(raw)<64 or int.from_bytes(raw[60:64],"little")!=p):
                   raw[60:64]=struct.pack("<I",p)
               tmp=src+".pe";open(tmp,"wb").write(raw)
@@ -71,7 +71,7 @@ jobs:
                   ns=str(td.TypeNamespace); name=str(td.TypeName); full=(ns+"."+name).strip(".")
                   if name not in ("ServerData","ServerDataMgr") and not full.endswith(("UI_LoginServer","UI_LoginServerList")):
                       continue
-                  out.append("\\nTYPE "+full)
+                  out.append("\nTYPE "+full)
                   for ix in td.FieldList:
                       f=ix.row
                       out.append(f"FIELD {f.Name} flags={f.Flags} sig={bytes(f.Signature.value).hex()}")
@@ -84,8 +84,8 @@ jobs:
                                   body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(m.Rva))))
                                   for ins in body.instructions: out.append("  "+str(ins))
                               except Exception as e: out.append(" IL_ERROR "+repr(e))
-          open("output/serverdata-manager-layout.txt","w").write("\\n".join(out)+"\\n")
-          print("\\n".join(out[:2400]))
+          open("output/serverdata-manager-layout.txt","w").write("\n".join(out)+"\n")
+          print("\n".join(out[:2400]))
           PY
       - uses: actions/upload-artifact@v4
         with:
