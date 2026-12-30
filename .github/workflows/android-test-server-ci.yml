@@ -87,6 +87,22 @@ jobs:
           cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/b6b340e9758b70e21d39d3484defdb0c.bundle
           test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/b6b340e9758b70e21d39d3484defdb0c.bundle | cut -d' ' -f1)" = "b6b340e9758b70e21d39d3484defdb0c"
           test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/b6b340e9758b70e21d39d3484defdb0c.bundle | cut -d' ' -f1)" = "d3f42bc4fd1734daf14c1b8245594dc8bc76d6e15d816ebad15efbbfdc89cc97"
+          python3 - <<'PY'
+          import hashlib, pathlib
+          bundle=pathlib.Path("android-test-server/app/src/main/assets/bundled-resources/b6b340e9758b70e21d39d3484defdb0c.bundle")
+          md5=hashlib.md5(bundle.read_bytes()).hexdigest()
+          size=bundle.stat().st_size
+          assert md5 == bundle.stem, (md5,bundle.stem)
+          paths=[
+            pathlib.Path("android-test-server/app/src/main/java/net/zxgl/testserver/ResourceCatalog.kt"),
+            pathlib.Path("android-test-server/app/src/main/java/net/zxgl/testserver/TestServerService.kt"),
+          ]
+          for p in paths:
+            source=p.read_text()
+            assert "@@PATCH_BUNDLE_MD5@@" in source and "@@PATCH_BUNDLE_SIZE@@" in source, f"missing bundle placeholders: {p}"
+            p.write_text(source.replace("@@PATCH_BUNDLE_MD5@@",md5).replace("@@PATCH_BUNDLE_SIZE@@",str(size)))
+          print(f"CI source placeholders pinned: md5={md5} size={size}")
+          PY
           echo "Embedded auto-server-selection bundle verified"
 
       - name: Check protocol contract regression
