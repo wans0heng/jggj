@@ -239,9 +239,9 @@ class TestServerService : Service() {
                     path, ResourceCatalog.version(appContext)
                 )
                 if (updateRelative != null) {
-                    val bundledLoginPath = "android/0.1.253/@@PATCH_BUNDLE_MD5@@.bundle"
+                    val bundledLoginPath = "android/${ResourceCatalog.CLIENT_RESOURCE_VERSION}/@@PATCH_BUNDLE_MD5@@.bundle"
                     if (updateRelative == bundledLoginPath ||
-                        updateRelative == "android/0.1.253/script_lib.bundle") {
+                        updateRelative == "android/${ResourceCatalog.CLIENT_RESOURCE_VERSION}/script_lib.bundle") {
                         // Serve the immutable APK asset from app-private cache. Do not depend on
                         // the operator-selected resource directory for this critical patch file.
                         val name = "@@PATCH_BUNDLE_MD5@@.bundle"
