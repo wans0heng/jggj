@@ -184,6 +184,8 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginAccount work/combined-ilproject.dll > output/verify-login.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.Rod269PasswordLoginPatch work/combined-ilproject.dll > output/verify-password-patch.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServer work/combined-ilproject.dll > output/verify-server-select.cs
+          ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServerList work/combined-ilproject.dll > output/verify-server-list.cs
+          ./tools/ilspy/ilspycmd -t GOEGame.Login.UIItem_ServerList work/combined-ilproject.dll > output/verify-server-list-item.cs || true
           grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
           grep -q 'PATCH_PROBE' output/verify-password-patch.cs
           grep -q 'OnRefreshSelectServer' output/verify-server-select.cs
@@ -204,6 +206,8 @@ jobs:
             output/verify-login.cs
             output/verify-password-patch.cs
             output/verify-server-select.cs
+            output/verify-server-list.cs
+            output/verify-server-list-item.cs
             output/verify-auto-select.cs
           if-no-files-found: error
           retention-days: 30
