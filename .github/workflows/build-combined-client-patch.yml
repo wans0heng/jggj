@@ -160,3 +160,5 @@ jobs:
             output/verify-auto-select.cs
           if-no-files-found: error
           retention-days: 30
+
+# reflection-only selector build revision
