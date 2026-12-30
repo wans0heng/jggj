@@ -41,7 +41,6 @@ jobs:
               print("SOURCE_APK",apk.filename,apk.file_size)
           PY
       - name: Scan every Unity bundle for ServiceData and channel configuration
-        if: false
         run: |
           set -euo pipefail
           cat > work/scan_one.py <<'PY'
