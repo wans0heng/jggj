@@ -93,6 +93,7 @@ jobs:
           EOF
           cat > work/helper/AutoServerSelectPatch.cs <<'EOF'
           using System;
+          using System.Collections.Generic;
           using GOEGame;
           namespace GOEGame.Login {
             public static class AutoServerSelectPatch {
@@ -100,13 +101,12 @@ jobs:
                 ServerDataMgr mgr = ServerDataMgr.get_Instance();
                 if (mgr == null) return;
                 ServerData current = mgr.GetSelectServerData();
-                if (IsUsable(current)) return;
-                ListLoop:
+                if (current != null && current.status != 0 && !String.IsNullOrEmpty(current.ip) && current.port > 0) return;
                 if (mgr.MyServerDatas != null) {
                   for (int i = 0; i < mgr.MyServerDatas.Count; i++) {
                     MyServerData mine = mgr.MyServerDatas[i];
                     ServerData candidate = mine == null ? null : mine.ServerData;
-                    if (IsUsable(candidate)) { mgr.SetSelectServerData(candidate); return; }
+                    if (candidate != null && candidate.status != 0 && !String.IsNullOrEmpty(candidate.ip) && candidate.port > 0) { mgr.SetSelectServerData(candidate); return; }
                   }
                 }
                 if (mgr.Recommends != null) {
@@ -115,9 +115,6 @@ jobs:
                     if (IsUsable(candidate)) { mgr.SetSelectServerData(candidate); return; }
                   }
                 }
-              }
-              private static bool IsUsable(ServerData s) {
-                return s != null && s.status != 0 && !String.IsNullOrEmpty(s.ip) && s.port > 0;
               }
             }
           }
@@ -152,7 +149,8 @@ jobs:
             null => null,
             IMethod m => importer.Import(m),
             IField f => importer.Import(f),
-            IType t => importer.Import(t),
+            ITypeDefOrRef t => importer.Import(t),
+            TypeSig t => importer.Import(t),
             Local l => localMap[l],
             Instruction i => instructionMap[i],
             Instruction[] arr => arr.Select(i => instructionMap[i]).ToArray(),
