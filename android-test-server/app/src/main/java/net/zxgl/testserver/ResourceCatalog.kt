@@ -73,7 +73,7 @@ object ResourceCatalog {
     /** Installs the password-login script bundle shipped inside the server APK. */
     fun installBundledResources(context: Context): ResourceManifestSummary {
         val base = rootPath(context) ?: throw IllegalStateException("无法创建内置资源目录")
-        val name = "15675104fd3c1b678ca257b7937dfabf.bundle"
+        val name = "35d4701acb2fe6b6305e86896d108771.bundle"
         val expectedBytes = 12776339L
         val versionDirectory = File(base, "android/0.1.252")
         if (!versionDirectory.exists() && !versionDirectory.mkdirs()) {
@@ -294,7 +294,7 @@ object ResourceCatalog {
     fun clientRuntimeFileListText(context: Context): String {
         val base = rootPath(context) ?: throw IllegalStateException("尚未配置资源目录")
         val currentVersion = version(context)
-        val bundleName = "15675104fd3c1b678ca257b7937dfabf.bundle"
+        val bundleName = "35d4701acb2fe6b6305e86896d108771.bundle"
         val bundle = File(base, "android/$currentVersion/$bundleName")
         if (!bundle.isFile || !bundle.canRead()) {
             throw IllegalStateException("运行时脚本资源不存在：${bundle.absolutePath}")
@@ -337,7 +337,7 @@ object ResourceCatalog {
                 val clientRelative = clientUpdateRelativePath(relative, currentVersion)
                     ?: return@mapNotNull null
                 // The original client update manifest uses the logical script bundle name.
-                val publishedName = if (relative == "android/$currentVersion/15675104fd3c1b678ca257b7937dfabf.bundle") {
+                val publishedName = if (relative == "android/$currentVersion/35d4701acb2fe6b6305e86896d108771.bundle") {
                     "script_lib.bundle"
                 } else clientRelative
                 "$publishedName|${fields[1]}|${fields[2]}|${fields[3]}"
