@@ -87,3 +87,16 @@ Consequently, the currently available patch interface is insufficiently evidence
 - Manual selection remains authoritative and must not be overwritten by later list refreshes.
 
 No runtime files were changed in this follow-up. This is a source-evidence update only.
+
+## 2026-12-30 exact current ClientPatch binary extraction
+
+The corrected audit workflow completed successfully (run `52652248124`, artifact `18200541601`). It extracted the actual `ClientPatch` TextAsset from the original APK's `assets/patch_lib.bundle` without UnityPy crashing.
+
+- Extracted assembly size: 395,264 bytes.
+- SHA-256: `17b1635fb6faf655ec9fc9bda1b4c44fbdc4e84724b639c3624336d4a35bb19b`.
+- `PatchEntry.Initialize` IL constructs `DiagnosticPatch` and calls the external `PatchHost.Install` entry.
+- The actual binary contains `ClientPatch.DiagnosticPatch`, `ClientPatch.Skills.SkillCultivateTip`, and `ClientPatch.Dungeon.DungeonTravelGuard`; no login-server or server-selection implementation type was found in this assembly.
+- The audited current ClientPatch therefore confirms the already-known boundary: it installs the gameplay/role/directory extension, not a dedicated server-selection callback. This is not evidence that the external host cannot expose a generic message hook; it is evidence that the current shipped patch does not implement auto-selection.
+- The current DLL was extracted successfully, but this workflow's additional treasure-related analysis steps are unrelated to login selection and do not establish an automatic-selection patch.
+
+No runtime code or APK was changed. No client patch ZIP was produced.
