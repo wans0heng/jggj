@@ -60,6 +60,32 @@ namespace GOEGame.Login
             }
         }
 
+        // Called only after the corresponding asynchronous server-list callback has parsed its response.
+        public static void AfterMyServerLoaded()
+        {
+            try
+            {
+                Type mgrType = FindType("GOEGame.ServerDataMgr");
+                object mgr = mgrType == null ? null : GetSingletonInstance(mgrType);
+                if (mgr == null) return;
+                try { if (IsUsable(Invoke(mgr, "GetSelectServerData"))) return; }
+                catch (Exception ex) { Log("最近区服回调：当前选择尚未初始化：" + ex.GetBaseException().Message); }
+                object recent = FindRecentServer(mgr);
+                if (recent != null)
+                {
+                    Invoke(mgr, "SetSelectServerData", new object[] { recent });
+                    Log("最近区服列表加载后已设置默认区服");
+                }
+                else Log("最近区服列表加载完成，但没有可用最近区服；等待推荐列表回调");
+            }
+            catch (Exception ex) { Log("最近区服回调自动选择失败：" + ex.GetBaseException().Message); }
+        }
+
+        public static void AfterRecommendLoaded()
+        {
+            Log("推荐区服列表加载回调完成，执行最近区服优先的默认选择");
+            EnsureDefaultServer();
+        }
         private static object GetSingletonInstance(Type type)
         {
             const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy;
