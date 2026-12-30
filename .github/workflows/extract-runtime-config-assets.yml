@@ -91,6 +91,9 @@ jobs:
               report["raw_bundle_hits"].append({"file":filename,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"hits":hits})
           pathlib.Path("output/server-catalog-candidates/report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
           print("APK_SERVER_CATALOG_SCAN",json.dumps(report,ensure_ascii=False))
+          for candidate in pathlib.Path("output/server-catalog-candidates").glob("*"):
+              if candidate.is_file() and candidate.stat().st_size <= 65536:
+                  print("CATALOG_FILE_CONTENT",candidate.name,candidate.read_text(errors="replace"))
           PY
       - name: Validate original APK item and equipment catalogs
         continue-on-error: true
@@ -100,6 +103,7 @@ jobs:
           test -n "$DB"
           python3 .github/scripts/verify_apk_item_equipment_db.py "$DB" --output output/original-client-db/apk-item-equipment-validation.json
       - name: Publish verified original client SQLite as release resource
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
