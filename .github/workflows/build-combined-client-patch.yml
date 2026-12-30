@@ -138,7 +138,11 @@ jobs:
           using dnlib.DotNet; using dnlib.DotNet.Emit;
           var input=args[0];var helperPath=args[1];var output=args[2];
           using var target=ModuleDefMD.Load(input);using var helperModule=ModuleDefMD.Load(helperPath);
-          var srj=target.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");var hsrj=helperModule.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");hsrj.Version=srj.Version;
+          var srj=target.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");var hsrj=helperModule.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");
+          // Preserve the complete runtime assembly identity; matching only Version can
+          // bind the helper to an unsigned duplicate SRJ.Game reference on device.
+          hsrj.Version=srj.Version;hsrj.Culture=srj.Culture;hsrj.Attributes=srj.Attributes;
+          hsrj.PublicKeyOrToken=srj.PublicKeyOrToken;hsrj.Hash=srj.Hash;
           var ht=helperModule.Find("GOEGame.Login.AutoServerSelectPatch",false)!;var hm=ht.Methods.Single(m=>m.Name=="EnsureDefaultServer"&&m.IsStatic);
           var ui=target.Find("GOEGame.Login.UI_LoginServer",false)!;var refresh=ui.Methods.Single(m=>m.Name=="OnRefreshSelectServer");var enter=ui.Methods.Single(m=>m.Name=="OnClickEnterBtn");
           if(refresh.Body==null||enter.Body==null||hm.Body==null)throw new Exception("missing IL body");
