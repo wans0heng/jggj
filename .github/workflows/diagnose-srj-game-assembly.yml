@@ -1,0 +1,157 @@
+name: Scan all client bundles for SRJ.Game assembly
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/diagnose-srj-game-assembly.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Unity parser and download original client APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.24.2"
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src,open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK",apk.filename,apk.file_size)
+          PY
+      - name: Inventory every APK entry and locate managed assembly candidates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,re,os
+          needles=(b"SRJ.Game",b"PlatformSDK",b"GetServiceID",b"GameConfig",b"Assembly-CSharp",b"global-metadata")
+          report=[]
+          with zipfile.ZipFile("work/client.apk") as z:
+              infos=z.infolist()
+              report.append("APK_ENTRIES "+str(len(infos)))
+              for i in infos:
+                  n=i.filename
+                  if any(k in n.lower() for k in ("managed","assembly","srj","game.dll","metadata","il2cpp")):
+                      report.append(f"NAME_CANDIDATE {n} size={i.file_size}")
+                  if i.is_dir() or i.file_size>700*1024*1024: continue
+                  try:
+                      with z.open(i) as f:
+                          head=f.read(min(i.file_size,32*1024*1024))
+                      hits=[x.decode() for x in needles if x in head]
+                      if hits:
+                          report.append(f"RAW_HIT {n} size={i.file_size} hits={hits}")
+                          if any(x in hits for x in ("SRJ.Game","PlatformSDK","GetServiceID","GameConfig")):
+                              safe=re.sub(r"[^A-Za-z0-9_.-]+","_",n)[:100]
+                              open("output/raw-"+safe,"wb").write(head)
+                  except Exception as e:
+                      report.append(f"READ_ERROR {n} {type(e).__name__}:{e}")
+          open("output/apk-inventory.txt","w").write("\\n".join(report)+"\\n")
+          print("\\n".join(report[:1500]))
+          PY
+      - name: Inspect every Unity bundle for managed code and SDK metadata
+        run: |
+          set -euo pipefail
+          cat > work/scan.py <<'PY'
+          import sys,re,hashlib,UnityPy
+          path,name,index=sys.argv[1:4]
+          needles=(b"SRJ.Game",b"PlatformSDK",b"GetServiceID",b"GameConfig",b"ILProject",b"ConfServiceData",b"ServiceData")
+          try:
+              env=UnityPy.load(path)
+              lines=[f"BUNDLE {name} objects={len(env.objects)}"]
+              for obj in env.objects:
+                  typ=obj.type.name
+                  try:
+                      data=obj.get_raw_data()
+                  except Exception:
+                      data=b""
+                  if data:
+                      hits=[x.decode() for x in needles if x in data]
+                      if hits:
+                          lines.append(f"RAW_OBJECT type={typ} path={obj.path_id} size={len(data)} hits={hits} sha256={hashlib.sha256(data).hexdigest()}")
+                          if b"SRJ.Game" in data or b"ILProject" in data:
+                              open(f"output/object-{index}-{obj.path_id}.bin","wb").write(data)
+                  if typ in ("TextAsset","MonoScript"):
+                      try:
+                          a=obj.read()
+                          fields=[]
+                          for key in ("m_Name","m_ClassName","m_Namespace","m_AssemblyName","m_Script"):
+                              v=getattr(a,key,None)
+                              if v is not None:
+                                  if isinstance(v,str): v=v.encode("utf8","replace")
+                                  fields.append((key,v))
+                          joined=b" ".join(v if isinstance(v,bytes) else str(v).encode() for _,v in fields)
+                          hits=[x.decode() for x in needles if x in joined]
+                          if hits:
+                              lines.append(f"CODE_OBJECT type={typ} path={obj.path_id} hits={hits} fields={[k for k,v in fields]}")
+                              for k,v in fields:
+                                  if k=="m_Script" and isinstance(v,bytes) and (b"SRJ.Game" in v or b"ILProject" in v):
+                                      open(f"output/script-{index}-{obj.path_id}.bin","wb").write(v)
+                      except Exception as e:
+                          lines.append(f"OBJECT_ERROR {typ} {obj.path_id} {type(e).__name__}:{e}")
+              open(f"output/bundle-{index}.txt","w").write("\\n".join(lines)+"\\n")
+              print(f"OK {name} objects={len(env.objects)} hits={sum('hits=' in x for x in lines)}")
+          except Exception as e:
+              print(f"ERROR {name} {type(e).__name__}:{e}")
+          PY
+          python3 - <<'PY'
+          import zipfile,subprocess,os
+          from concurrent.futures import ThreadPoolExecutor,as_completed
+          with zipfile.ZipFile("work/client.apk") as z:
+              candidates=[]
+              for i in z.infolist():
+                  if i.is_dir() or i.file_size<8 or i.file_size>700*1024*1024: continue
+                  if not (i.filename.startswith("assets/") or i.filename.lower().endswith((".bundle",".assetbundle",".ab"))): continue
+                  try:
+                      with z.open(i) as f: sig=f.read(8)
+                      if sig.startswith((b"UnityFS",b"UnityWeb",b"UnityRaw")): candidates.append(i)
+                  except Exception: pass
+              print("UNITY_BUNDLES_TOTAL",len(candidates))
+              def run(item):
+                  n,i=item; tmp=f"work/b{n}.bin"
+                  with z.open(i) as src,open(tmp,"wb") as dst:
+                      while True:
+                          b=src.read(8*1024*1024)
+                          if not b: break
+                          dst.write(b)
+                  try:
+                      p=subprocess.run(["python3","work/scan.py",tmp,i.filename,str(n)],text=True,capture_output=True,timeout=480)
+                      return p.stdout.strip()+" "+p.stderr[-500:].strip()
+                  finally:
+                      os.remove(tmp)
+              results=[]
+              with ThreadPoolExecutor(max_workers=6) as pool:
+                  fs=[pool.submit(run,x) for x in enumerate(candidates)]
+                  for f in as_completed(fs):
+                      try: results.append(f.result())
+                      except Exception as e: results.append("WORKER_ERROR "+repr(e))
+              open("output/bundle-scan-summary.txt","w").write("\\n".join(results)+"\\n")
+              print("\\n".join(results[:200]))
+          PY
+      - name: Upload full assembly scan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: srj-game-full-bundle-scan
+          path: output/
+          retention-days: 14
