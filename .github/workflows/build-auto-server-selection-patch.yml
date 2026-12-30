@@ -83,7 +83,6 @@ jobs:
             public class PlatformSDK : Singleton<PlatformSDK> { public string ServiceId { get; set; } }
           }
           public static class GameConfig { public static string SERVICE_ID; }
-          }
           EOF
           dotnet build work/stubs/SRJ.Game.csproj -c Release -o work/stubs/out
           cat > work/helper/Helper.csproj <<'EOF'
