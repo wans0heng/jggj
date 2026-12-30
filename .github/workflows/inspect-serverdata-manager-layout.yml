@@ -244,6 +244,8 @@ jobs:
             output/runtime-report.txt
             output/il2cpp-inputs.txt
             output/patchhost-dispatch-audit.txt
+            work/ILProject-*.dll
+            work/script_lib.bundle
             work/il2cpp/lib/arm64-v8a/libil2cpp.so
             work/il2cpp/assets/bin/Data/Managed/Metadata/global-metadata.dat
           if-no-files-found: error
