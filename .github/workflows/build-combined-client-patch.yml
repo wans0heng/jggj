@@ -184,7 +184,8 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServer work/combined-ilproject.dll > output/verify-server-select.cs
           grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
           grep -q 'PATCH_PROBE' output/verify-password-patch.cs
-          grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
+          grep -q 'OnRefreshSelectServer' output/verify-server-select.cs
+          grep -q 'GetSelectServerData' output/verify-server-select.cs
           sha256sum output/script_lib.combined.bundle > output/combined-bundle.sha256
       - uses: actions/upload-artifact@v4
         with:
