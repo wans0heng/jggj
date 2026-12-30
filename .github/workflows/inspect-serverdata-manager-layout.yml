@@ -203,4 +203,6 @@ jobs:
             output/srj-game-types.txt
             output/runtime-report.txt
             output/il2cpp-inputs.txt
+            work/il2cpp/lib/arm64-v8a/libil2cpp.so
+            work/il2cpp/assets/bin/Data/Managed/Metadata/global-metadata.dat
           if-no-files-found: error
