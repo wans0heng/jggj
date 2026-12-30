@@ -1,0 +1,94 @@
+name: Inspect ServerData Manager Layout
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-serverdata-manager-layout.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download original APK and extract ILProject
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.24.2" dnfile
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" \
+            -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile,UnityPy,struct
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src,open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile("work/client.apk") as z:
+              raw=z.read("assets/script_lib.bundle")
+          open("work/script_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      blob=getattr(a,"m_Script",b"")
+                      if isinstance(blob,str): blob=blob.encode()
+                      path=f"work/ILProject-{obj.path_id}.dll"
+                      open(path,"wb").write(blob)
+                      found.append(path)
+          if not found: raise SystemExit("ILProject missing")
+          print("EXTRACTED",found)
+          PY
+      - name: Dump exact ServerData and ServerDataMgr metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob,struct
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          out=[]
+          for src in glob.glob("work/ILProject-*.dll"):
+              raw=bytearray(open(src,"rb").read())
+              p=raw.find(b"PE\\0\\0")
+              if p>=0 and (len(raw)<64 or int.from_bytes(raw[60:64],"little")!=p):
+                  raw[60:64]=struct.pack("<I",p)
+              tmp=src+".pe";open(tmp,"wb").write(raw)
+              pe=dnfile.dnPE(tmp)
+              out.append("ASSEMBLY "+src)
+              for td in pe.net.mdtables.TypeDef:
+                  ns=str(td.TypeNamespace); name=str(td.TypeName); full=(ns+"."+name).strip(".")
+                  if name not in ("ServerData","ServerDataMgr") and not full.endswith(("UI_LoginServer","UI_LoginServerList")):
+                      continue
+                  out.append("\\nTYPE "+full)
+                  for ix in td.FieldList:
+                      f=ix.row
+                      out.append(f"FIELD {f.Name} flags={f.Flags} sig={bytes(f.Signature.value).hex()}")
+                  for ix in td.MethodList:
+                      m=ix.row
+                      if name in ("ServerData","ServerDataMgr") or str(m.Name) in ("LoadMyServerCallback","LoadMyServer2Callback","LoadRecommendCallback","OnShow","OnRefreshSelectServer"):
+                          out.append(f"METHOD {m.Name} RVA={int(m.Rva):#x} sig={bytes(m.Signature.value).hex()}")
+                          if int(m.Rva):
+                              try:
+                                  body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(m.Rva))))
+                                  for ins in body.instructions: out.append("  "+str(ins))
+                              except Exception as e: out.append(" IL_ERROR "+repr(e))
+          open("output/serverdata-manager-layout.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:2400]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serverdata-manager-layout
+          path: output/serverdata-manager-layout.txt
+          if-no-files-found: error
