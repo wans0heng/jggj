@@ -96,6 +96,18 @@ namespace GOEGame.Login
                 if (accountField == null) throw new MissingFieldException("LoginMod.Account");
                 accountField.SetValue(login, uid);
 
+                // Password authentication does not establish a platform-SDK session.
+                // Switch only this LoginMod instance to the native account mode so
+                // server-list and maintenance requests use LoginMod.Account and
+                // GameConfig.SERVICE_ID instead of the empty PlatformSDK.ServiceId.
+                // SDK login remains unchanged because this runs only after password POST.
+                PropertyInfo useSdk = loginType.GetProperty("UseSDK",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (useSdk == null || !useSdk.CanWrite)
+                    throw new MissingMemberException("LoginMod.UseSDK setter");
+                useSdk.SetValue(login, false, null);
+                Log("账号密码会话已切换到非SDK区服参数分支；UseSDK=false，SERVICE_ID由客户端配置读取");
+
                 Type patchHostType = assembly.GetType("GOEGame.Patching.PatchHost", false);
                 MethodInfo resetGateway = patchHostType == null ? null :
                     patchHostType.GetMethod("ResetGatewayLogin", BindingFlags.Public |
