@@ -116,7 +116,7 @@ jobs:
                       m=ix.row
                       if not m.Rva: continue
                       name=str(m.Name)
-                      if not any(k in name.lower() for k in ("select","refresh","enter","server","callback","init","show","load","login","save","account","user","pref")): continue
+                      if not any(k in name.lower() for k in ("select","refresh","enter","server","callback","init","show","load","login","save","account","user","pref","parse","update","setselected")): continue
                       try:
                           body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(m.Rva)))
                           out.append(f"METHOD {full}::{name} RVA={int(m.Rva):#x}")
