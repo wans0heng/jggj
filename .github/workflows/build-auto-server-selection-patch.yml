@@ -75,6 +75,7 @@ jobs:
             public class ServerDataMgr : Singleton<ServerDataMgr> {
               public List<int> Recommends;
               public List<MyServerData> MyServerDatas;
+              public ServerData curServerData;
               public ServerData GetSelectServerData() { return null; }
               public void SetSelectServerData(ServerData data) { }
               public ServerData GetServerData(int id) { return null; }
@@ -102,12 +103,16 @@ jobs:
                 if (mgr == null) return;
                 ServerData current = null;
                 try {
-                  current = mgr.GetSelectServerData();
+                  // Verified from the original IL: GetSelectServerData only reads this.curServerData.
+                  // The wrapper invocation fails on device, so read the backing field by reflection.
+                  var field = typeof(ServerDataMgr).GetField("curServerData",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic);
+                  if (field == null) throw new MissingFieldException(typeof(ServerDataMgr).FullName, "curServerData");
+                  current = field.GetValue(mgr) as ServerData;
                   if (current != null && current.status != 0 && !String.IsNullOrEmpty(current.ip) && current.port > 0) return;
                 } catch (Exception ex) {
-                  // The getter can dereference missing channel/service state before the first
-                  // server is selected. Continue to recent/recommended candidates instead.
-                  Console.WriteLine("SELECTOR_CURRENT_GETTER_UNINITIALIZED " + ex.GetType().Name + ": " + ex.Message);
+                  Console.WriteLine("SELECTOR_CURRENT_FIELD_READ_FAILED " + ex.GetType().Name + ": " + ex.Message);
                 }
                 if (current != null) {
                   try { mgr.SetSelectServerData(null); }
