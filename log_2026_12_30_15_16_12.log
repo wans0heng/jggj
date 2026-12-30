@@ -1,0 +1,1377 @@
+﻿2026/12/30 15:16:12 [Log ]<B>[SDK]【LT_JPushInit】</B>
+GameSDK:LT_JPushInit()
+Main:GameStart()
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:12 [Log ]<B>[SDK]【LT_SetDebugMode】</B>
+Main:GameStart()
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:12 [Log ]<Main.OnDisable>
+Main:OnDisable()
+Main:GameStart()
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"GameStartCG","actName":"\u5f00\u573a\u52a8\u753b\u5f00\u59cb","detail":"\u534f\u7a0b\u52a0\u8f7dCG"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]成功发送初始化事件</B>
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Error ]No {UUID}.wp file found in assets/
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:Read()
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:.cctor()
+WMWebAcvititySDK.WMWebActivityInterfaceAndroid:.ctor()
+System.Activator:CreateInstance(Type, Boolean)
+WMWebAcvititySDK.WMActivityWrapper:GetCoreModule()
+WMWebAcvititySDK.WMActivityWrapper:.cctor()
+WMWebAcvititySDK.ActivitySDK:SetupSDK()
+LTSDK.LTSDKNative_WMSDK:InitActivitySDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]ClassMappingUtil loaded
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:.cctor()
+WMWebAcvititySDK.WMWebActivityInterfaceAndroid:.ctor()
+System.Activator:CreateInstance(Type, Boolean)
+WMWebAcvititySDK.WMActivityWrapper:GetCoreModule()
+WMWebAcvititySDK.WMActivityWrapper:.cctor()
+WMWebAcvititySDK.ActivitySDK:SetupSDK()
+LTSDK.LTSDKNative_WMSDK:InitActivitySDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]ClassMappingUtil loaded:[activity.bridge.activitySDKPackage, com.wpsdk.unity.activity]
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:.cctor()
+WMWebAcvititySDK.WMWebActivityInterfaceAndroid:.ctor()
+System.Activator:CreateInstance(Type, Boolean)
+WMWebAcvititySDK.WMActivityWrapper:GetCoreModule()
+WMWebAcvititySDK.WMActivityWrapper:.cctor()
+WMWebAcvititySDK.ActivitySDK:SetupSDK()
+LTSDK.LTSDKNative_WMSDK:InitActivitySDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]CrashSDK - Android
+PWCrash.PWCrashAgent:.cctor()
+LTSDK.LTSDKNative_WMSDK:InitCrashSDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]CrashSDK - 移动端初始化
+PWCrash.PWCrashAgent:InitPWCrashSdk(String, String, Area, PWCrashInitCallback, String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"GameEndCG","actName":"\u5f00\u573a\u52a8\u753b\u7ed3\u675f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]获取资源更新CDN地址功能 domainList = </B>
+GameSDKListener:OnSDKGetUpdateCDNPathFinish2(Boolean, String)
+Main:SendGetUpdateCDNPath()
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]我获取到的CDN地址是
+Main:OnSDKCDNResult(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+Utils.EventExtension:SafeInvoke(Action`2, T, T2)
+Main:SendGetUpdateCDNPath()
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"OnSDKCDNResultOK","actName":"\u83b7\u53d6CDN\u5730\u5740\u6210\u529f","detail":"\u83b7\u53d6CDN\u5730\u5740\u6210\u529f:"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:OnSDKCDNResult(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+Utils.EventExtension:SafeInvoke(Action`2, T, T2)
+Main:SendGetUpdateCDNPath()
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"GetUpdateCDNPath","actName":"\u5411SDK\u8bf7\u6c42CDN\u5730\u5740","detail":"\u5411SDK\u8bf7\u6c42CDN\u5730\u5740"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+LTSDK.LTSDKImpl:LT_GetWifiInfo()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取网络信号】</B>
+LTSDK.LTSDKImpl:LT_GetNetWorkType()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<Main>.startInit+++++++++++++++
+Main:startInit()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LoadConfig","actName":"\u52a0\u8f7d\u672c\u5730config","detail":"\u62ff\u5230\u672c\u5730config.txt\u4fe1\u606f \u786e\u8ba4\u5e73\u53f0\u548c\u521d\u59cb\u8d44\u6e90\u7248\u672c\u53f7"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:startInit()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<AssetUtils>.LoadFile文件加载成功 jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/config.txt
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]拿到本地config.txt信息 确认平台和初始资源版本号：#net def
+SERVER_LIST_HOST =http://127.0.0.1:8787/game/
+SERVER_FOLDER = test
+PHOTOURL = https://lb.zxgl.net/game/uploadFile?
+VERSION_CODE = 0.1.251
+DEF_LOG = true
+LOW = false
+SERVER_LIST_FROM_LOCAL = false
+ZONE = 1
+CHANNEL = intl
+PlatformPath = android
+CDN_LIST = http://127.0.0.1:8787
+SERVICE_ID = 4001
+GM = true
+
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LoadConfigOK","actName":"\u52a0\u8f7d\u672c\u5730config\u6210\u529f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig :configs length:15
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :SERVER_LIST_HOST vla:http://127.0.0.1:8787/game/
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :SERVER_FOLDER vla:test
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :PHOTOURL vla:https://lb.zxgl.net/game/uploadFile?
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :VERSION_CODE vla:0.1.251
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :DEF_LOG vla:true
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :LOW vla:false
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :SERVER_LIST_FROM_LOCAL vla:false
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :ZONE vla:1
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :CHANNEL vla:intl
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :PLATFORMPATH vla:android
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :CDN_LIST vla:http://127.0.0.1:8787
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]GameConfig.CDN_LIST :http://127.0.0.1:8787
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :SERVICE_ID vla:4001
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]ParseConfig key :GM vla:true
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LoadGetVersionUrl","actName":"\u5f00\u59cb\u8bf7\u6c42\u670d\u52a1\u5668\u7248\u672c\u4fe1\u606f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:LoadRemoteVersion(Boolean)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]请求 : http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251
+GOEGame.WebTask:nextRequest()
+Main:LoadRemoteVersion(Boolean)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]GameResReqEvent status:Begin,url:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ][OneSDKManager] : GameResReqEvent status:Begin,info:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+LTSDK.LTSDKImpl:LT_GetWifiInfo()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取网络信号】</B>
+LTSDK.LTSDKImpl:LT_GetNetWorkType()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<AssetUtils>.HttpGet文件加载成功 http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<WebTask> OnConnectFailed 连接断开
+GOEGame.WebTask:OnConnectFailed()
+GOEGame.WebTask:loadCallback(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]接收 : {"ret":0,"ts":false,"updateUrl":"http:\/\/127.0.0.1:8787","version":"0.1.252"}
+GOEGame.WebTask:loadCallback(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ParseVersionConfig","actName":"\u83b7\u53d6\u670d\u52a1\u5668\u7248\u672c\u4fe1\u606f","detail":"\u83b7\u53d6\u670d\u52a1\u5668\u7248\u672c\u4fe1\u606f:0.1.252"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+GameConfig:ParseVersionConfig(String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]GameResReqEvent status:Success,url:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ][OneSDKManager] : GameResReqEvent status:Success,info:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheckAndUpdateStart","actName":"\u68c0\u67e5\u66f4\u65b0\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]$<Update> 热更新流程开始
+UpdateManager:StartUpdate(Action)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+LTSDK.LTSDKImpl:LT_GetWifiInfo()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取网络信号】</B>
+LTSDK.LTSDKImpl:LT_GetNetWorkType()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<Update>检测预下载
+UpdateManager:CheckPreDownload()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheckPreDownload","actName":"\u68c0\u6d4b\u538b\u7f29\u9884\u4e0b\u8f7d\u8d44\u6e90","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckPreDownload()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【LT_BasegetPreDownloadlsSupport】 </B>
+LTSDK.LTSDKImpl:LT_BasegetPreDownloadlsSupport()
+UpdateManager:CheckPreDownload()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LocalAssertVerGetStart","actName":"\u83b7\u53d6\u672c\u5730\u8d44\u6e90\u7248\u672c\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckLocalVersion()
+
+2026/12/30 15:16:13 [Log ]<Update> 安装包内版本号: 0.1.251 
+UpdateManager:CheckLocalVersion()
+
+2026/12/30 15:16:13 [Log ]<Update> 沙箱路径版本号：0.0.-1
+UpdateManager:CheckLocalVersion()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LocalAssertVerGetEnd","actName":"\u83b7\u53d6\u672c\u5730\u8d44\u6e90\u7248\u672c\u7ed3\u675f","detail":"\u83b7\u53d6\u672c\u5730\u7248\u672c:0.1.251"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ClearPersistentPathInvalidAsset","actName":"\u6e05\u9664\u6c99\u7bb1\u8def\u5f84\u4e0b\u8001\u7248\u672c\u7684\u8d44\u6e90","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 15:16:13 [Log ]<Update> 清除沙箱路径老版本的资源
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadlocalFileList","actName":"\u8bfb\u53d6\u672c\u5730\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ReadLocalFileList()
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 15:16:13 [Log ]<Update> 沙箱本地文件列表: /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:ReadLocalFileList()
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 15:16:13 [Log ]<Update> 本地资源列表文件错误 /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:ReadLocalFileList()
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadlocalFileListError","actName":"\u8bfb\u53d6\u6587\u4ef6\u9519\u8bef","detail":"\u8fb9\u73a9\u8fb9\u4e0b\u8bfb\u53d6\u6587\u4ef6\u9519\u8bef:/storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 15:16:13 [Log ]<Update> 包内本地文件列表: jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/filelist.txt
+UpdateManager:ReadPackageFileList()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadPackageFileList","actName":"\u8bfb\u53d6\u5b89\u88c5\u5305\u6587\u4ef6\u5217\u8868jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/filelist.txt","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ReadPackageFileList()
+
+2026/12/30 15:16:13 [Log ]<AssetUtils>.LoadFile文件加载成功 jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/filelist.txt
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadPackageFileListOK","actName":"\u89e3\u6790\u5b89\u88c5\u5305\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<>c__DisplayClass57_0:<ReadPackageFileList>b__0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<Update>删除本地资源列表
+UpdateManager:DeleteLocalFileList()
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<AssetUtils>.LoadFile文件加载成功 jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/insidelist.txt
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ServerAssertVerGetStart","actName":"\u83b7\u53d6\u8fdc\u7aef\u8d44\u6e90\u7248\u672c\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 15:16:13 [Log ]<Update> 远端版本号: 0.1.252 
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ServerAssertVerGetEnd","actName":"\u83b7\u53d6\u8fdc\u7aef\u8d44\u6e90\u7248\u672c\u7ed3\u675f","detail":"\u8fdc\u7aef\u7248\u672c\uff1a252"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheackUpdateStart","actName":"\u68c0\u67e5\u66f4\u65b0\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckUpdate()
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownloadRemoteFileList","actName":"\u5f00\u59cb\u4e0b\u8f7d\u8fdc\u7aef\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckUpdate()
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 15:16:13 [Log ]<Update> CDN地址列表:http://127.0.0.1:8787
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<Update> CDN下载地址 http://127.0.0.1:8787/android/0.1.252/update.txt
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<Update> 开始添加入更新队列
+UpdateManager:ParseRemoteFileList(String, Dictionary`2&)
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ParseRemoteFileList","actName":"\u89e3\u6790\u8fdc\u7aef\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]检测本地是否存在下载临时文件 /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/temp_down_load_file_list.u3d
+UpdateManager:ParseDownloadedFile()
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateCheackTemp","actName":"\u68c0\u6d4b\u672c\u5730\u662f\u5426\u5b58\u5728\u4e0b\u8f7d\u4e34\u65f6\u6587\u4ef6","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ParseDownloadedFile()
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]<Download> 需要更新数量：2 已下载数量：0
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]<Download> 下载文件总大小：12784593
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheackUpdateEnd","actName":"\u68c0\u67e5\u66f4\u65b0\u7ed3\u675f","detail":"\u4e0b\u8f7d\u6587\u4ef6\u603b\u5927\u5c0f:12784593"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 0/12784593"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<MTWebClient> 下载文件 http://127.0.0.1:8787/android/0.1.252/filelist.txt
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<Update> 下载成功：/storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12784593"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 15:16:13 [Log ]<MTWebClient> 下载文件 http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<MTWebClient> 下载文件 http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:13 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:14 [Log ]<Update> 下载成功：/storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/script_lib.bundle
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:14 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4002, resource-update-success, {"dataPath":"http://127.0.0.1:8787/android","detail":"\u4e0b\u8f7d\u6210\u529f\uff1ahttp://127.0.0.1:8787/android"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadFinish()
+
+2026/12/30 15:16:15 [Log ]<Update> 更新资源至：252
+UpdateManager:SaveLocalVersion()
+UpdateManager:OnDownloadFinish()
+
+2026/12/30 15:16:15 [Log ]<Update> 版本更新至：0.1.252
+UpdateManager:SaveLocalVersion()
+UpdateManager:OnDownloadFinish()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateEnd","actName":"\u4e0b\u8f7d\u5b8c\u6bd5","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFinish()
+
+2026/12/30 15:16:15 [Log ]GameUpdateAssetEvent status:Success,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFinish()
+
+2026/12/30 15:16:15 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Success,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFinish()
+
+2026/12/30 15:16:15 [Log ]$<Update>热更新流程完成
+Main:<OnLoadVersionCallback>b__65_0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+UpdateManager:Update()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheckAndUpdateEnd","actName":"\u68c0\u67e5\u66f4\u65b0\u7ed3\u675f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:<OnLoadVersionCallback>b__65_0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+UpdateManager:Update()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"InitEngine","actName":"\u9ed8\u8ba4\u8bbe\u7f6e\u521d\u59cb\u5316\u5b8c\u6210","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:initEngine()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+UpdateManager:Update()
+
+2026/12/30 15:16:15 [Log ]加载 jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/bundlemap.map.txt
+GOEngine.Implement.AssetReferenceManager:initMapConfig()
+GOEngine.ResourceManager:Init(ResourceMode)
+GOEngine.GOERoot:Init()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+UpdateManager:Update()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"PlayAndDownloadStart","actName":"\u8fb9\u73a9\u8fb9\u4e0b\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDynamicDownload()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadlocalFileList","actName":"\u8bfb\u53d6\u672c\u5730\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ReadLocalFileList()
+UpdateManager:OnDynamicDownload()
+
+2026/12/30 15:16:15 [Log ]<Update> 沙箱本地文件列表: /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:ReadLocalFileList()
+UpdateManager:OnDynamicDownload()
+
+2026/12/30 15:16:15 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadlocalFileListOK","actName":"\u89e3\u6790\u672c\u5730\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDynamicDownload()
+
+2026/12/30 15:16:15 [Log ]文件加载成功 jar:file:///data/app/~~4B9rtRCVFwcH_ETL5RkBFA==/com.pwrd.zxback.laohu-apaVVSghjnc4laROTAGJmQ==/base.apk!/assets/bundlemap.map.txt
+GOEngine.Implement.<LoadFile>d__17:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:15 [Log ]<AssetReferenceManager> 资源映射文件准备完成
+GOEngine.Implement.AssetReferenceManager:loadMapConfigCallback(String)
+System.Action`1:Invoke(T)
+GOEngine.Implement.<LoadFile>d__17:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 15:16:15 [Log ]<Main>.OnEngineReady
+Main:OnEngineReady()
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:Assembly-CSharp-firstpassOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:Assembly-CSharpOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:DOTweenOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:DOTween43OK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:DOTween46OK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:DOTweenProOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:DemLibOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:ICSharpCode.SharpZipLibOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:LitJsonOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:Mono.Data.SqliteOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:Mono.SecurityOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:SRJ.GOEngineOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:SRJ.GameOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:System.ConfigurationOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:System.CoreOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:System.DataOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:System.Net.HttpOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:System.XmlOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:SystemOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:UnityEngine.AnimationModuleOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:UnityEngine.CoreModuleOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:UnityEngine.DirectorModuleOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:UnityEngine.UIOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:UnityEngine.UIModuleOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:UnityEngineOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies ret:mscorlibOK
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:15 [Log ]LoadMetaDataForAotAssemblies耗时：0.108
+ILRuntimeHelper:LoadMetaDataForAotAssemblies()
+ILRuntimeHelper:LoadILRuntimeDll(Action)
+System.Action:Invoke()
+GOEngine.GOERoot:Update()
+
+2026/12/30 15:16:16 [Log ]<Main>.OnILAssemblyLoadFinish createModules
+Main:OnILAssemblyLoadFinish()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:16 [Log ]RegLogics耗时：0.002
+System.Reflection.MonoMethod:Invoke(Object, BindingFlags, Binder, Object[], CultureInfo)
+MonoStaticMethod:Run()
+Main:OnILAssemblyLoadFinish()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:16 [Log ]<ResLoader>.LoadInstance QualitySetting.prefab
+GOEGame.ILMain:StartGame()
+UnityEngine.StackTraceUtility:ExtractStackTrace()
+GOEngine.Implement.ResLoader:LoadAsset(String, AssetType, Action`2, Type, LoadPriority)
+GOEngine.Implement.ProjectResource:LoadAssetAsync(String, Type, Action`2, LoadPriority)
+RJQualityMgr:InitQualityByDeviceInfo()
+System.Reflection.MonoMethod:Invoke(Object, BindingFlags, Binder, Object[], CultureInfo)
+MonoStaticMethod:Run()
+Main:OnILAssemblyLoadFinish()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:16 [Log ]屏幕 2400 1080  2.222222
+GOEGame.ILMain:StartGame()
+UnityEngine.StackTraceUtility:ExtractStackTrace()
+GOGUI.GOGUITools:CalculateScreen()
+System.Reflection.MonoMethod:Invoke(Object, BindingFlags, Binder, Object[], CultureInfo)
+MonoStaticMethod:Run()
+Main:OnILAssemblyLoadFinish()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 15:16:16 [Log ]client_perf_236 settings verified
+
+2026/12/30 15:16:16 [Log ] SystemInfo.deviceModel = Xiaomi 2206122SC
+
+2026/12/30 15:16:16 [Log ]ILMain StartGame
+
+2026/12/30 15:16:16 [Log ]<Main>.OnILAssemblyLoadFinish Start
+
+2026/12/30 15:16:16 [Log ][FMOD] Device Xiaomi 2206122SC classed as MobileHigh
+
+2026/12/30 15:16:16 [Log ]<ResLoader>.LoadInstance HeroCM.prefab
+
+2026/12/30 15:16:16 [Log ]<Main>.OnILAssemblyLoadFinish BadWordManager
+
+2026/12/30 15:16:16 [Warning ]System Memory:11159
+
+2026/12/30 15:16:16 [Warning ][FMOD] Please add an 'FMOD Studio Listener' component to your a camera in the scene for correct 3D positioning of sounds.
+
+2026/12/30 15:16:16 [Log ][ClientPatch 1.7.1] helloworld
+
+2026/12/30 15:16:16 [Log ][ClientPatch] loaded ClientPatch.dll; host API=18
+
+2026/12/30 15:16:16 [Log ]ILMain PreloadMod OnStateChange PRELOAD 
+
+2026/12/30 15:16:16 [Log ]ILMain LoadSQLConf begin
+
+2026/12/30 15:16:16 [Log ]<ResLoader>.LoadAssetCallback QualitySetting.prefab
+
+2026/12/30 15:16:16 [Warning ]Init to quality type : High
+
+2026/12/30 15:16:16 [Log ]SetQualityImpl 0 force=False open=True 60
+
+2026/12/30 15:16:16 [Log ]<ResLoader>.LoadAssetCallback HeroCM.prefab
+
+2026/12/30 15:16:16 [Log ]sqlite date load  success
+
+2026/12/30 15:16:16 [Log ]数据库: /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/ConfData.db 连接成功!!!
+
+2026/12/30 15:16:16 [Log ]ILMain OnLoadConf SQLiteLoad.resLoaded=True
+
+2026/12/30 15:16:16 [Log ]ILMain PreloadConf begin
+
+2026/12/30 15:16:16 [Log ]<Update> 后续下载检测远端文件--下载完
+
+2026/12/30 15:16:16 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"PlayAndDownloadEndNoNeed","actName":"\u8fb9\u73a9\u8fb9\u4e0b\u6ca1\u6709\u9700\u8981\u4e0b\u8f7d\u7684","detail":""}</B>
+
+2026/12/30 15:16:16 [Error ]<AssetLoader> bundle.map.txt 缺失 HanYiShangWeiShoushuW.ttf -> 映射
+GOEngine.Implement.AssetLoader:OnLoadAssetAsync()
+GOEngine.Implement.AssetLoader:OnLoadBundleAsync()
+GOEngine.ResourceManager:updateLoadAssetAsync()
+GOEngine.ResourceManager:Update()
+
+2026/12/30 15:16:16 [Error ]<AssetLoader> HanYiShangWeiShoushuW.ttf 加载失败 UnityEngine.Object
+GOEngine.Implement.AssetLoader:OnLoadAssetAsync()
+GOEngine.Implement.AssetLoader:OnLoadBundleAsync()
+GOEngine.ResourceManager:updateLoadAssetAsync()
+GOEngine.ResourceManager:Update()
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Leader highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Boss highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Manager highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_NoManager highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Exit highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Kick highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Apply highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_NoVoice highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Voice highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Menu highlightedSpriteName=ui_btn_common_little_02_anxia.png,pressedSpriteName=ui_btn_common_little_02_anxia.png,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]loadSpriteState Btn_Arrange highlightedSpriteName=,pressedSpriteName=,selectedSpriteName=,disabledSpriteName=
+
+2026/12/30 15:16:17 [Log ]ILMain  PreloadMod END
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UIModelSetup.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> 初始化到登录 耗时 4.598287
+
+2026/12/30 15:16:17 [Log ]<FMODMgr>. StartPlaySound event:/BGM_zx/login/login
+
+2026/12/30 15:16:17 [Log ]<Fmod> 开始加载banklogin.bank
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-EasyTouchJosystick.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-EasyTouchJosystick.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-ClickEffect.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-ClickEffect.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-HeadUIPanel.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-HeadUIPanel.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-MessageSpecial.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-MessageSpecial.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-MessageToast.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-MessageToast.prefab
+
+2026/12/30 15:16:17 [Log ]ILMain PreloadMod OnStateChange LOGIN 
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.CloseUI>  UI-NetworkLoading.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-LoginMain.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-LoginMain.prefab
+
+2026/12/30 15:16:17 [Log ]<MiscMod> 改场景无需开启自动战斗
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.CloseUI>  UI-CreatureTalk.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-MessageSpecial.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-MessageSpecial.prefab
+
+2026/12/30 15:16:17 [Log ]<FMODMgr>. StartPlaySound event:/UI/UI_commom/Audio_UI_CommonUI_Open
+
+2026/12/30 15:16:17 [Log ]<Fmod> 开始加载bankUI_commom.bank
+
+2026/12/30 15:16:17 [Log ]<Record> UI-MessageSpecial.prefab 耗时 0.055344
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-MessageToast.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-MessageToast.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> UI-MessageToast.prefab 耗时 0.068262
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-LoginMain.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.HideUI UI-MessageSpecial.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-LoginMain.prefab
+
+2026/12/30 15:16:17 [Log ]<FMODMgr>. StartPlaySound event:/UI/UI_commom/Audio_UI_full_open
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.CloseUI>  UI-LoginAccount.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.CloseUI>  UI-LoginServer.prefab
+
+2026/12/30 15:16:17 [Log ]<FrameMgr.OpenUI>  UI-LoginAccount.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadInstance UI-LoginAccount.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> UI-LoginMain.prefab 耗时 0.000169
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-EasyTouchJosystick.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-EasyTouchJosystick.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> UI-EasyTouchJosystick.prefab 耗时 0.036405
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-ClickEffect.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-ClickEffect.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> UI-ClickEffect.prefab 耗时 0.038654
+
+2026/12/30 15:16:17 [Log ]<Fmod>  bank加载完成UI_commom.bank
+
+2026/12/30 15:16:17 [Log ][PathToGUID]  event:/UI/UI_commom/Audio_UI_CommonUI_Open
+
+2026/12/30 15:16:17 [Log ][PathToGUID]  b7645f7d-9c04-47da-a36f-af0a7eb192d3
+
+2026/12/30 15:16:17 [Log ][CreateInstance]  b7645f7d-9c04-47da-a36f-af0a7eb192d3
+
+2026/12/30 15:16:17 [Log ][GetEventDescription]result  OK
+
+2026/12/30 15:16:17 [Log ][GetEventDescription]eventDesc.isValid()  True
+
+2026/12/30 15:16:17 [Log ]FMod 播放音效event:/UI/UI_commom/Audio_UI_CommonUI_Open 音量:1 param: 0
+
+2026/12/30 15:16:17 [Log ][PathToGUID]  event:/UI/UI_commom/Audio_UI_full_open
+
+2026/12/30 15:16:17 [Log ][PathToGUID]  bd772ddc-5b08-48a4-9ef8-019416a11aba
+
+2026/12/30 15:16:17 [Log ][CreateInstance]  bd772ddc-5b08-48a4-9ef8-019416a11aba
+
+2026/12/30 15:16:17 [Log ][GetEventDescription]result  OK
+
+2026/12/30 15:16:17 [Log ][GetEventDescription]eventDesc.isValid()  True
+
+2026/12/30 15:16:17 [Log ]FMod 播放音效event:/UI/UI_commom/Audio_UI_full_open 音量:1 param: 0
+
+2026/12/30 15:16:17 [Log ]<Fmod>  bank加载完成login.bank
+
+2026/12/30 15:16:17 [Log ][PathToGUID]  event:/BGM_zx/login/login
+
+2026/12/30 15:16:17 [Log ][PathToGUID]  0f332015-9c06-4750-accb-7dca2a279d94
+
+2026/12/30 15:16:17 [Log ][CreateInstance]  0f332015-9c06-4750-accb-7dca2a279d94
+
+2026/12/30 15:16:17 [Log ][GetEventDescription]result  OK
+
+2026/12/30 15:16:17 [Log ][GetEventDescription]eventDesc.isValid()  True
+
+2026/12/30 15:16:17 [Log ]FMod 播放音效event:/BGM_zx/login/login 音量:1 param: 0
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-HeadUIPanel.prefab
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-HeadUIPanel.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> UI-HeadUIPanel.prefab 耗时 0.090782
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UIModelSetup.prefab
+
+2026/12/30 15:16:17 [Log ]<ResLoader>.LoadAssetCallback UI-LoginAccount.prefab
+
+2026/12/30 15:16:17 [Log ][PasswordLogin] PATCH_PROBE build=20261226-02 point=UI_LoginAccount.OnInit
+
+2026/12/30 15:16:17 [Log ][Rod269] 接线完成 reg=True fnd=True
+
+2026/12/30 15:16:17 [Log ]<Frame>.ShowUI UI-LoginAccount.prefab
+
+2026/12/30 15:16:17 [Log ]<Record> UI-LoginAccount.prefab 耗时 0.134906
+
+2026/12/30 15:16:18 [Log ]<FMODMgr>.UnloadBank UI_commom.bank
+
+2026/12/30 15:16:18 [Log ]HideTempObject
+
+2026/12/30 15:16:21 [Log ]======== deviceName:adreno (tm) 730, frequency:6374, memory:11159
+
+2026/12/30 15:16:21 [Log ]=============默认画质类型 : High, 当前机型挡位 : 1
+
+2026/12/30 15:16:22 [Log ]<ResLoader>.Release UI-MessageSpecial.prefab True
+
+2026/12/30 15:16:26 [Log ]======== deviceName:adreno (tm) 730, frequency:6374, memory:11159
+
+2026/12/30 15:17:00 [Log ]<FMODMgr>. StartPlaySound event:/UI/UI_commom/Audio_UI_CommonBtn
+
+2026/12/30 15:17:00 [Log ]<Fmod> 开始加载bankUI_commom.bank
+
+2026/12/30 15:17:00 [Log ][PasswordLogin] PATCH_PROBE build=20261226-02 point=UI_LoginAccount.OnClickEnterBtn
+
+2026/12/30 15:17:00 [Log ][PasswordLogin] 登录按钮回调已进入
+
+2026/12/30 15:17:00 [Log ][PasswordLogin] 已找到登录界面实例：GOEGame.Login.UI_LoginAccount
+
+2026/12/30 15:17:00 [Log ][PasswordLogin] 输入框读取完成 accountEmpty=False passwordEmpty=False
+
+2026/12/30 15:17:00 [Log ][PasswordLogin] 准备发送账号密码 POST /game/login；账号长度=6，密码长度=6
+
+2026/12/30 15:17:00 [Log ]<Fmod>  bank加载完成UI_commom.bank
+
+2026/12/30 15:17:00 [Log ][PathToGUID]  event:/UI/UI_commom/Audio_UI_CommonBtn
+
+2026/12/30 15:17:00 [Log ][PathToGUID]  58462572-0d45-49c6-b5e0-3b74bde84e71
+
+2026/12/30 15:17:00 [Log ][CreateInstance]  58462572-0d45-49c6-b5e0-3b74bde84e71
+
+2026/12/30 15:17:00 [Log ][GetEventDescription]result  OK
+
+2026/12/30 15:17:00 [Log ][GetEventDescription]eventDesc.isValid()  True
+
+2026/12/30 15:17:00 [Log ]FMod 播放音效event:/UI/UI_commom/Audio_UI_CommonBtn 音量:1 param: 0
+
+2026/12/30 15:17:00 [Log ]<FMODMgr>.UnloadBank UI_commom.bank
+
+2026/12/30 15:17:01 [Log ][PasswordLogin] 账号密码 POST 成功返回，响应长度=460
+
+2026/12/30 15:17:01 [Log ]<FrameMgr.CloseUI>  UI-NetworkLoading.prefab
+
+2026/12/30 15:17:01 [Log ]<FrameMgr.OpenUI>  UI-LoginMain.prefab
+
+2026/12/30 15:17:01 [Log ]<FrameMgr.CloseUI>  UI-LoginAccount.prefab
+
+2026/12/30 15:17:01 [Log ]<Frame>.HideUI UI-LoginAccount.prefab
+
+2026/12/30 15:17:01 [Log ]<FrameMgr.CloseUI>  UI-LoginServer.prefab
+
+2026/12/30 15:17:01 [Log ]<FrameMgr.OpenUI>  UI-LoginServer.prefab
+
+2026/12/30 15:17:01 [Log ]<ResLoader>.LoadInstance UI-LoginServer.prefab
+
+2026/12/30 15:17:01 [Log ]<ResLoader>.LoadAssetCallback UI-LoginServer.prefab
+
+2026/12/30 15:17:01 [Log ]<Frame>.ShowUI UI-LoginServer.prefab
+
+2026/12/30 15:17:01 [Log ]LoginServer Show
+
+2026/12/30 15:17:01 [Error ]:未找到渠道ServiceData配置
+GOEGame.Login.UI_LoginServer:OnShow(Object)
+GOEGame.UILogicBase:OnShow(Object, Boolean)
+GOEGame.UILogicBase:OnShow(Object, Int32, Int32)
+GOEGame.Frame:LateShow()
+GOEGame.Frame:Show()
+GOEGame.UILayer:CloseCallback()
+GOEGame.UILayer:Show(Frame)
+GOEGame.FrameMgr:BlurCallback(Frame)
+GOEGame.FrameMgr:LoadBlurEffect(Frame)
+GOEGame.FrameMgr:LoadCallback(Frame)
+GOEGame.Frame:LoadAssetCallback(String, Object)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+System.Action`2:Invoke(T1, T2)
+GOEngine.Implement.LoadCallback:Invoke(String, Object)
+GOEngine.Implement.PoolObject:ExecuteCallback()
+GOEngine.Implement.PoolManager:InstanceUIPrefabList()
+GOEngine.Implement.PoolManager:Update()
+
+2026/12/30 15:17:01 [Error ]:未找到渠道ServiceData配置
+GOEGame.Login.UI_LoginServer:OnShow(Object)
+GOEGame.UILogicBase:OnShow(Object, Boolean)
+GOEGame.UILogicBase:OnShow(Object, Int32, Int32)
+GOEGame.Frame:LateShow()
+GOEGame.Frame:Show()
+GOEGame.UILayer:CloseCallback()
+GOEGame.UILayer:Show(Frame)
+GOEGame.FrameMgr:BlurCallback(Frame)
+GOEGame.FrameMgr:LoadBlurEffect(Frame)
+GOEGame.FrameMgr:LoadCallback(Frame)
+GOEGame.Frame:LoadAssetCallback(String, Object)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+System.Action`2:Invoke(T1, T2)
+GOEngine.Implement.LoadCallback:Invoke(String, Object)
+GOEngine.Implement.PoolObject:ExecuteCallback()
+GOEngine.Implement.PoolManager:InstanceUIPrefabList()
+GOEngine.Implement.PoolManager:Update()
+
+2026/12/30 15:17:01 [Log ]OnSCLoginGateway
+
+2026/12/30 15:17:01 [Log ]<B>[SDK]LTSDKImpl.LT_OpenActivityNotice</B>
+
+2026/12/30 15:17:01 [Log ]<Record> UI-LoginServer.prefab 耗时 0.066302
+
+2026/12/30 15:17:02 [Log ]HideTempObject
+
+2026/12/30 15:17:03 [Log ]<FMODMgr>. StartPlaySound event:/UI/UI_commom/Audio_UI_CommonBtn
+
+2026/12/30 15:17:03 [Log ]<Fmod> 开始加载bankUI_commom.bank
+
+2026/12/30 15:17:03 [Log ][AutoServerSelect] 自动选区异常 stage=get-current-selection：NullReferenceException: Object reference not set to an instance of an object.
+
+2026/12/30 15:17:03 [Log ]<FrameMgr.OpenUI>  UI-NetworkLoading.prefab
+
+2026/12/30 15:17:03 [Log ]<ResLoader>.LoadInstance UI-NetworkLoading.prefab
+
+2026/12/30 15:17:03 [Log ]请求 : http://127.0.0.1:8787/game/serverMaintenanceInfo?serviceId=&serverId=1&uid=683223&clientIp=
+
+2026/12/30 15:17:03 [Log ]<ResLoader>.LoadAssetCallback UI-NetworkLoading.prefab
+
+2026/12/30 15:17:03 [Log ]<Frame>.ShowUI UI-NetworkLoading.prefab
+
+2026/12/30 15:17:03 [Log ]<Record> UI-NetworkLoading.prefab 耗时 0.005096
+
+2026/12/30 15:17:03 [Log ]<AssetUtils>.HttpGet文件加载成功 http://127.0.0.1:8787/game/serverMaintenanceInfo?serviceId=&serverId=1&uid=683223&clientIp=
+
+2026/12/30 15:17:03 [Log ]<WebTask> OnConnectFailed 连接断开
+
+2026/12/30 15:17:03 [Log ]接收 : {"ret":0,"inWhiteList":true,"serverInfo":{"serverStatus":1,"maintenanceNotice":""}}
+
+2026/12/30 15:17:03 [Log ]请求 : http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251
+
+2026/12/30 15:17:03 [Log ]<Fmod>  bank加载完成UI_commom.bank
+
+2026/12/30 15:17:03 [Log ][PathToGUID]  event:/UI/UI_commom/Audio_UI_CommonBtn
+
+2026/12/30 15:17:03 [Log ][PathToGUID]  58462572-0d45-49c6-b5e0-3b74bde84e71
+
+2026/12/30 15:17:03 [Log ][CreateInstance]  58462572-0d45-49c6-b5e0-3b74bde84e71
+
+2026/12/30 15:17:03 [Log ][GetEventDescription]result  OK
+
+2026/12/30 15:17:03 [Log ][GetEventDescription]eventDesc.isValid()  True
+
+2026/12/30 15:17:03 [Log ]FMod 播放音效event:/UI/UI_commom/Audio_UI_CommonBtn 音量:1 param: 0
+
+2026/12/30 15:17:03 [Log ]<AssetUtils>.HttpGet文件加载成功 http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251
+
+2026/12/30 15:17:03 [Log ]<WebTask> OnConnectFailed 连接断开
+
+2026/12/30 15:17:03 [Log ]接收 : {"ret":0,"ts":false,"updateUrl":"http:\/\/127.0.0.1:8787","version":"0.1.252"}
+
+2026/12/30 15:17:03 [Log ]v=False, _isDebugEnabled=False, _isConfigGmEnabled=True
+
+2026/12/30 15:17:03 [Log ]show False
+
+2026/12/30 15:17:03 [Log ]Connect IP :0
+
+2026/12/30 15:17:03 [Log ]<color=red><IsIPV4> ip = </color>
+
+2026/12/30 15:17:03 [Log ]<color=red><IsIPV4> InterNetworkV4</color>
+
+2026/12/30 15:17:03 [Log ]Socket Exception ErrorBeginConnect
+
+2026/12/30 15:17:03 [Log ]TcpClient.Closed()
+
+2026/12/30 15:17:03 [Log ]<FMODMgr>.UnloadBank UI_commom.bank
+
+2026/12/30 15:17:04 [Log ]<TcpClient>.Reconnect IP::0
+
+2026/12/30 15:17:06 [Log ]<ResLoader>.Release UI-LoginAccount.prefab True
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+
+2026/12/30 15:17:13 [Log ]<B>[SDK]【获取网络信号】</B>
+
+2026/12/30 15:17:14 [Log ]当前网络连接断开，无法发送消息
+
