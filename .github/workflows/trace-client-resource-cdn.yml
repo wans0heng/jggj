@@ -128,6 +128,37 @@ jobs:
           print("Methods traced:",len(summary))
           print("String literals matched:",len(hits))
           PY
+      - name: Export complete resource and server configuration string references
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,re
+          data=json.loads(pathlib.Path("work/dump/script.json").read_text(errors="replace"))
+          strings=data.get("ScriptString",[])
+          pat=re.compile(r'recommend|server|resource|filelist|insidelist|version\\.json|update\\.txt|\\.json$|\\.bundle$|persistentDataPath|persistentData|streamingAssets|download|cdn|config',re.I)
+          hits=[s for s in strings if pat.search(s.get("Value",""))]
+          pathlib.Path("output/all-resource-config-string-literals.txt").write_text(
+              "\\n".join(f'{int(s.get("Address",0)):#x}\\t{s.get("Value","")}' for s in hits)+"\\n")
+          dump=pathlib.Path("work/dump/dump.cs").read_text(errors="replace").splitlines()
+          names=("DownloadFile","MtDownFileInfo","BinFile","FolderMod","FolderType","AssetMod","DownloadMod")
+          out=[]
+          for name in names:
+              starts=[i for i,line in enumerate(dump) if re.search(r"\\b(?:class|struct|enum)\\s+.*\\b"+re.escape(name)+r"(?=\\s*(?::|\\{|<|//))",line)]
+              out.append("===== "+name+" =====")
+              if not starts:
+                  out.append("NOT FOUND")
+                  continue
+              for start in starts[:5]:
+                  depth=0; opened=False; end=start
+                  for j in range(start,len(dump)):
+                      depth+=dump[j].count("{")-dump[j].count("}")
+                      opened=opened or "{" in dump[j]
+                      if opened and depth==0:
+                          end=j; break
+                  out.extend(dump[start:end+1])
+          pathlib.Path("output/resource-and-folder-class-layouts.txt").write_text("\\n".join(out)+"\\n")
+          print("resource/config strings:",len(hits))
+          PY
       - name: Upload private CDN and version trace
         if: always()
         uses: actions/upload-artifact@v4
