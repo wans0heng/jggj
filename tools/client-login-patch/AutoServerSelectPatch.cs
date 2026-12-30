@@ -8,27 +8,41 @@ namespace GOEGame.Login
     {
         public static void EnsureDefaultServer()
         {
+            string stage = "start";
             try
             {
+                stage = "find-manager-type";
                 Type mgrType = FindType("GOEGame.ServerDataMgr");
                 if (mgrType == null) { Log("找不到 ServerDataMgr"); return; }
-                object mgr = GetSingletonInstance(mgrType);
-                if (mgr == null) { Log("ServerDataMgr 实例为空"); return; }
 
+                stage = "get-manager-instance";
+                object mgr = GetSingletonInstance(mgrType);
+                if (mgr == null) { Log("ServerDataMgr 实例为空；检查 Singleton 静态实例入口"); return; }
+
+                stage = "get-current-selection";
                 object current = Invoke(mgr, "GetSelectServerData");
                 if (IsUsable(current)) { Log("保留当前有效区服"); return; }
                 if (current != null) Invoke(mgr, "SetSelectServerData", new object[] { null });
 
+                stage = "find-recent-server";
                 object best = FindRecentServer(mgr);
-                if (best == null) best = FindRecommendedServer(mgrType, mgr);
+                if (best == null)
+                {
+                    stage = "find-recommended-server";
+                    best = FindRecommendedServer(mgrType, mgr);
+                }
                 if (best != null)
                 {
+                    stage = "set-selected-server";
                     Invoke(mgr, "SetSelectServerData", new object[] { best });
                     Log("已自动选择可用区服");
                 }
                 else Log("没有找到可用区服");
             }
-            catch (Exception ex) { Log("自动选区异常：" + ex.GetBaseException().Message); }
+            catch (Exception ex)
+            {
+                Log("自动选区异常 stage=" + stage + "：" + ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message);
+            }
         }
 
         private static object GetSingletonInstance(Type type)
@@ -36,10 +50,37 @@ namespace GOEGame.Login
             const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy;
             for (Type t = type; t != null; t = t.BaseType)
             {
-                PropertyInfo p = t.GetProperty("Instance", flags) ?? t.GetProperty("Inst", flags);
-                if (p != null && p.GetIndexParameters().Length == 0) return p.GetValue(null, null);
-                FieldInfo f = t.GetField("Instance", flags) ?? t.GetField("Inst", flags);
-                if (f != null) return f.GetValue(null);
+                try
+                {
+                    PropertyInfo p = t.GetProperty("Instance", flags) ?? t.GetProperty("Inst", flags);
+                    if (p != null && p.GetIndexParameters().Length == 0)
+                    {
+                        object value = p.GetValue(null, null);
+                        if (value != null) return value;
+                    }
+                }
+                catch (Exception ex) { Log("Singleton property 读取失败：" + ex.GetBaseException().Message); }
+                try
+                {
+                    MethodInfo getter = t.GetMethod("get_Instance", flags, null, Type.EmptyTypes, null)
+                        ?? t.GetMethod("get_Inst", flags, null, Type.EmptyTypes, null);
+                    if (getter != null)
+                    {
+                        object value = getter.Invoke(null, null);
+                        if (value != null) return value;
+                    }
+                }
+                catch (Exception ex) { Log("Singleton getter 读取失败：" + ex.GetBaseException().Message); }
+                try
+                {
+                    FieldInfo f = t.GetField("Instance", flags) ?? t.GetField("Inst", flags);
+                    if (f != null)
+                    {
+                        object value = f.GetValue(null);
+                        if (value != null) return value;
+                    }
+                }
+                catch (Exception ex) { Log("Singleton field 读取失败：" + ex.GetBaseException().Message); }
             }
             return null;
         }
@@ -48,30 +89,40 @@ namespace GOEGame.Login
         {
             object listObj = GetMember(mgr, "MyServerDatas");
             IEnumerable list = listObj as IEnumerable;
-            if (list == null) return null;
-            object best = null; long latest = Int64.MinValue;
+            if (list == null) { Log("MyServerDatas 为空或不是集合"); return null; }
+            object best = null; long latest = Int64.MinValue; int count = 0; int usable = 0;
             foreach (object mine in list)
             {
+                count++;
                 if (mine == null) continue;
                 object server = GetMember(mine, "ServerData");
                 if (!IsUsable(server)) continue;
+                usable++;
                 long stamp = ToLong(GetMember(mine, "LastLoginTime"));
                 if (stamp > latest) { latest = stamp; best = server; }
             }
+            Log("最近区服扫描完成 entries=" + count + " usable=" + usable);
             return best;
         }
 
         private static object FindRecommendedServer(Type mgrType, object mgr)
         {
             IEnumerable recommends = GetMember(mgr, "Recommends") as IEnumerable;
-            if (recommends == null) return null;
+            if (recommends == null) { Log("Recommends 为空或不是集合"); return null; }
             MethodInfo get = FindMethod(mgrType, "GetServerData", 1);
-            if (get == null) return null;
+            if (get == null) { Log("找不到 GetServerData(id)"); return null; }
+            int count = 0;
             foreach (object id in recommends)
             {
-                object server = get.Invoke(mgr, new object[] { id });
-                if (IsUsable(server)) return server;
+                count++;
+                try
+                {
+                    object server = get.Invoke(mgr, new object[] { id });
+                    if (IsUsable(server)) { Log("推荐区服解析成功，扫描序号=" + count); return server; }
+                }
+                catch (Exception ex) { Log("推荐区服解析失败：" + ex.GetBaseException().Message); }
             }
+            Log("推荐区服扫描完成 entries=" + count);
             return null;
         }
 
@@ -91,16 +142,25 @@ namespace GOEGame.Login
             for (Type t = obj.GetType(); t != null; t = t.BaseType)
                 foreach (string name in names)
                 {
-                    FieldInfo f = t.GetField(name, flags | BindingFlags.DeclaredOnly);
-                    if (f != null) return f.GetValue(obj);
-                    PropertyInfo p = t.GetProperty(name, flags | BindingFlags.DeclaredOnly);
-                    if (p != null) return p.GetValue(obj, null);
+                    try
+                    {
+                        FieldInfo f = t.GetField(name, flags | BindingFlags.DeclaredOnly);
+                        if (f != null) return f.GetValue(obj);
+                    }
+                    catch (Exception ex) { Log("字段读取失败 " + t.FullName + "." + name + "：" + ex.GetBaseException().Message); }
+                    try
+                    {
+                        PropertyInfo p = t.GetProperty(name, flags | BindingFlags.DeclaredOnly);
+                        if (p != null && p.GetIndexParameters().Length == 0) return p.GetValue(obj, null);
+                    }
+                    catch (Exception ex) { Log("属性读取失败 " + t.FullName + "." + name + "：" + ex.GetBaseException().Message); }
                 }
             return null;
         }
 
         private static object Invoke(object obj, string name, object[] args = null)
         {
+            if (obj == null) throw new NullReferenceException("目标对象为空：" + name);
             MethodInfo m = FindMethod(obj.GetType(), name, args == null ? 0 : args.Length);
             if (m == null) throw new MissingMethodException(obj.GetType().FullName, name);
             return m.Invoke(obj, args);
