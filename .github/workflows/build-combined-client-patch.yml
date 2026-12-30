@@ -106,16 +106,25 @@ jobs:
           var injectedType=new TypeDefUser("GOEGame.Login","AutoServerSelectPatch",target.CorLibTypes.Object.TypeDefOrRef);
           injectedType.Attributes=TypeAttributes.Public|TypeAttributes.Abstract|TypeAttributes.Sealed|TypeAttributes.BeforeFieldInit;
           target.Types.Add(injectedType);
-          var injectedMethod=new MethodDefUser("EnsureDefaultServer",MethodSig.CreateStatic(target.CorLibTypes.Void),
-            MethodAttributes.Public|MethodAttributes.Static|MethodAttributes.HideBySig);
-          injectedType.Methods.Add(injectedMethod);injectedMethod.Body=new CilBody();
-          var importer=new Importer(target);var locals=new Dictionary<Local,Local>();
-          foreach(var l in hm.Body.Variables){var c=new Local(importer.Import(l.Type));injectedMethod.Body.Variables.Add(c);locals[l]=c;}
-          var map=new Dictionary<Instruction,Instruction>(); foreach(var ins in hm.Body.Instructions) { if(ins==null) throw new Exception("null helper IL instruction"); var clone=new Instruction(ins.OpCode); map.Add(ins,clone); }
-          object? Op(object? o)=>o switch{null=>null,IMethod m=>importer.Import(m),IField f=>importer.Import(f),ITypeDefOrRef t=>importer.Import(t),TypeSig t=>importer.Import(t),Local l=>locals[l],Instruction i=>map[i],Instruction[] ar=>ar.Select(i=>map[i]).ToArray(),_=>o};
-          foreach(var i in hm.Body.Instructions){var c=map[i];c.OpCode=i.OpCode;c.Operand=Op(i.Operand);injectedMethod.Body.Instructions.Add(c);}
-          foreach(var eh in hm.Body.ExceptionHandlers) { injectedMethod.Body.ExceptionHandlers.Add(new ExceptionHandler(eh.HandlerType) { CatchType=eh.CatchType==null?null:importer.Import(eh.CatchType), TryStart=eh.TryStart==null?null:map[eh.TryStart], TryEnd=eh.TryEnd==null?null:map[eh.TryEnd], HandlerStart=eh.HandlerStart==null?null:map[eh.HandlerStart], HandlerEnd=eh.HandlerEnd==null?null:map[eh.HandlerEnd], FilterStart=eh.FilterStart==null?null:map[eh.FilterStart] }); }
-          injectedMethod.Body.InitLocals=hm.Body.InitLocals;injectedMethod.Body.MaxStack=hm.Body.MaxStack;
+          var importer=new Importer(target);
+          var methodMap=new Dictionary<MethodDef,MethodDef>();
+          foreach(var sourceMethod in ht.Methods) {
+            var cloneMethod=new MethodDefUser(sourceMethod.Name,importer.Import(sourceMethod.MethodSig),sourceMethod.Attributes,sourceMethod.ImplAttributes);
+            injectedType.Methods.Add(cloneMethod); methodMap[sourceMethod]=cloneMethod;
+          }
+          foreach(var sourceMethod in ht.Methods) {
+            if(sourceMethod.Body==null) continue;
+            var dest=methodMap[sourceMethod]; dest.Body=new CilBody();
+            var locals=new Dictionary<Local,Local>();
+            foreach(var l in sourceMethod.Body.Variables){var c=new Local(importer.Import(l.Type));dest.Body.Variables.Add(c);locals[l]=c;}
+            var map=new Dictionary<Instruction,Instruction>();
+            foreach(var ins in sourceMethod.Body.Instructions){if(ins==null)throw new Exception("null helper IL instruction");map.Add(ins,new Instruction(ins.OpCode));}
+            object? Op(object? o)=>o switch{null=>null,MethodDef m when methodMap.ContainsKey(m)=>methodMap[m],IMethod m=>importer.Import(m),IField f=>importer.Import(f),ITypeDefOrRef t=>importer.Import(t),TypeSig t=>importer.Import(t),Local l=>locals[l],Instruction i=>map[i],Instruction[] ar=>ar.Select(i=>map[i]).ToArray(),_=>o};
+            foreach(var i in sourceMethod.Body.Instructions){var c=map[i];c.OpCode=i.OpCode;c.Operand=Op(i.Operand);dest.Body.Instructions.Add(c);}
+            foreach(var eh in sourceMethod.Body.ExceptionHandlers) dest.Body.ExceptionHandlers.Add(new ExceptionHandler(eh.HandlerType){CatchType=eh.CatchType==null?null:importer.Import(eh.CatchType),TryStart=eh.TryStart==null?null:map[eh.TryStart],TryEnd=eh.TryEnd==null?null:map[eh.TryEnd],HandlerStart=eh.HandlerStart==null?null:map[eh.HandlerStart],HandlerEnd=eh.HandlerEnd==null?null:map[eh.HandlerEnd],FilterStart=eh.FilterStart==null?null:map[eh.FilterStart]});
+            dest.Body.InitLocals=sourceMethod.Body.InitLocals;dest.Body.MaxStack=sourceMethod.Body.MaxStack;
+          }
+          var injectedMethod=methodMap[hm];
           var start=Instruction.Create(OpCodes.Ldarg_0);var call=Instruction.Create(OpCodes.Call,refresh);
           enter.Body.Instructions.Insert(0,Instruction.Create(OpCodes.Call,injectedMethod));
           enter.Body.Instructions.Insert(1,start);enter.Body.Instructions.Insert(2,call);
@@ -158,6 +167,9 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.AutoServerSelectPatch work/combined-ilproject.dll > output/verify-auto-select.cs
           grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
           grep -q 'GetSelectServerData' output/verify-auto-select.cs
+          grep -q 'GetSingletonInstance' output/verify-auto-select.cs
+          grep -q 'FindRecentServer' output/verify-auto-select.cs
+          grep -q 'FindRecommendedServer' output/verify-auto-select.cs
           if grep -q 'GOEGame.Singleton' output/verify-auto-select.cs; then echo 'forbidden Singleton dependency found'; exit 1; fi
           sha256sum output/script_lib.combined.bundle > output/combined-bundle.sha256
       - uses: actions/upload-artifact@v4
