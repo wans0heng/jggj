@@ -190,6 +190,9 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UIItem_ServerList work/combined-ilproject.dll > output/verify-server-list-item.cs || true
           grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
           grep -q 'PATCH_PROBE' output/verify-password-patch.cs
+          grep -q 'UseSDK' output/verify-password-patch.cs
+          grep -q 'SetValue(login, false' output/verify-password-patch.cs
+          echo 'PASSWORD_SESSION_NON_SDK_MODE_VERIFIED'
           grep -q 'OnRefreshSelectServer' output/verify-server-select.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.AutoServerSelectPatch work/combined-ilproject.dll > output/verify-auto-select.cs
           grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
