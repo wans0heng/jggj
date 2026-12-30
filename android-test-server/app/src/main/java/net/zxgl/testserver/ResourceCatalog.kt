@@ -25,7 +25,7 @@ object ResourceCatalog {
     private const val PREFS = "resource_catalog"
     private const val KEY_ROOT_PATH = "root_path"
     private const val KEY_VERSION = "resource_version"
-    private const val DEFAULT_VERSION = "0.1.252"
+    private const val DEFAULT_VERSION = "0.1.253"
 
     fun version(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -76,7 +76,7 @@ object ResourceCatalog {
         val name = "@@PATCH_BUNDLE_MD5@@.bundle"
         val expectedMd5 = name.removeSuffix(".bundle")
         val expectedBytes = @@PATCH_BUNDLE_SIZE@@L
-        val versionDirectory = File(base, "android/0.1.252")
+        val versionDirectory = File(base, "android/0.1.253")
         if (!versionDirectory.exists() && !versionDirectory.mkdirs()) {
             throw IllegalStateException("无法创建 Android 版本资源目录")
         }
@@ -120,7 +120,7 @@ object ResourceCatalog {
         }?.forEach {
             if (!it.delete()) throw IllegalStateException("无法清理旧脚本资源：${it.name}")
         }
-        setVersion(context, "0.1.252")
+        setVersion(context, "0.1.253")
         return generateManifest(context)
     }
 
