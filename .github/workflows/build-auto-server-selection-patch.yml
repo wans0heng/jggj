@@ -133,6 +133,9 @@ jobs:
           var input = args[0]; var helperPath = args[1]; var output = args[2];
           using var targetModule = ModuleDefMD.Load(input);
           using var helperModule = ModuleDefMD.Load(helperPath);
+          var targetSrjRef = targetModule.GetAssemblyRefs().FirstOrDefault(a => a.Name == "SRJ.Game") ?? throw new Exception("SRJ.Game AssemblyRef missing");
+          var helperSrjRef = helperModule.GetAssemblyRefs().FirstOrDefault(a => a.Name == "SRJ.Game") ?? throw new Exception("helper SRJ.Game AssemblyRef missing");
+          helperSrjRef.Version = targetSrjRef.Version;
           var helperType = helperModule.Find("GOEGame.Login.AutoServerSelectPatch", false) ?? throw new Exception("helper type missing");
           var helper = helperType.Methods.Single(m => m.Name == "EnsureDefaultServer" && m.IsStatic);
           var uiType = targetModule.Find("GOEGame.Login.UI_LoginServer", false) ?? throw new Exception("UI_LoginServer missing");
