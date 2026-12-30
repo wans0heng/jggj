@@ -66,6 +66,7 @@ jobs:
           print('\\n'.join(str(s)+'\\t'+n for n,s in rows[:400]))
           PY
       - name: Scan APK Unity bundles for SRJ.Game assembly payload
+        if: false
         run: |
           set -euo pipefail
           python3 - <<'PY'
