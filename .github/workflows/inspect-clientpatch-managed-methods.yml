@@ -500,6 +500,58 @@ jobs:
           open("output/original-game-treasure-managed.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:2200]))
           PY
+
+      - name: Dump complete PatchEntry and DiagnosticPatch contract
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE("work/ClientPatch.analysis.dll")
+          md=pe.net.mdtables
+          out=[]
+          def tok(table,rid): return ({"TypeDef":0x02000000,"TypeRef":0x01000000,"MethodDef":0x06000000,"MemberRef":0x0a000000}.get(table,0))+rid
+          types={}
+          for i,td in enumerate(md.TypeDef.rows,1):
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              types[full]=(i,td)
+          for full in ("ClientPatch.PatchEntry","ClientPatch.DiagnosticPatch"):
+              if full not in types: continue
+              rid,td=types[full]
+              ext=getattr(td,"Extends",None); erow=getattr(ext,"row",None)
+              if erow is not None:
+                  owner=(str(getattr(erow,"TypeNamespace",""))+"."+str(getattr(erow,"TypeName",""))).strip(".")
+                  out.append(f"TYPE {full} RID={rid} EXTENDS={owner}")
+              else: out.append(f"TYPE {full} RID={rid} EXTENDS={ext}")
+              for ix in td.MethodList:
+                  m=ix.row
+                  out.append(f"METHOD {m.Name} RVA={int(m.Rva):#x} FLAGS={m.Flags}")
+                  if not m.Rva: continue
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(m.Rva)))
+                      for ins in body.instructions:
+                          line=str(ins); out.append("  "+line)
+                          import re
+                          hit=re.search(r"token\(0x([0-9A-Fa-f]{8})\)",line)
+                          if hit:
+                              t=int(hit.group(1),16); table=t>>24; rid2=t&0xffffff
+                              rows={0x0a:md.MemberRef,0x06:md.MethodDef,0x04:md.Field,0x01:md.TypeRef,0x02:md.TypeDef}.get(table)
+                              if rows and 0<rid2<=len(rows.rows):
+                                  rr=rows.rows[rid2-1]
+                                  if table==0x0a:
+                                      parent=getattr(getattr(rr,"Class",None),"row",None)
+                                      own=(str(getattr(parent,"TypeNamespace",""))+"."+str(getattr(parent,"TypeName",""))).strip(".")
+                                      out.append(f"    RESOLVED {t:#010x} {own}::{rr.Name} SIG={bytes(rr.Signature.value).hex()}")
+                                  else: out.append(f"    RESOLVED {t:#010x} {getattr(rr,'Name',getattr(rr,'TypeName','?'))}")
+                  except Exception as e: out.append(f"IL_ERROR {type(e).__name__}:{e}")
+          for i,tr in enumerate(md.TypeRef.rows,1):
+              ns=str(tr.TypeNamespace); name=str(tr.TypeName)
+              if "Patching" in ns or "Patch" in name:
+                  out.append(f"TYPEREF {tok('TypeRef',i):#010x} {ns}.{name}")
+          open("output/clientpatch-entry-contract.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1000]))
+          PY
       - name: Upload method evidence
         if: always()
         uses: actions/upload-artifact@v4
