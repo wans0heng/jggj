@@ -168,9 +168,13 @@ jobs:
           foreach (var ins in helper.Body.Instructions) refresh.Body.Instructions.Insert(insertAt++, instructionMap[ins]);
           refresh.Body.InitLocals = true;
           refresh.Body.MaxStack = Math.Max(refresh.Body.MaxStack, helper.Body.MaxStack);
+          refresh.Body.KeepOldMaxStack = true;
           // Enter-button fallback: refresh the selected ServerData/UI fields before the original null-selection guard.
           enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Call, refresh));
           enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Ldarg_0));
+          enter.Body.MaxStack = Math.Max(enter.Body.MaxStack, 2);
+          enter.Body.KeepOldMaxStack = true;
+          foreach (var method in targetModule.GetTypes().SelectMany(t => t.Methods)) if (method.Body != null) method.Body.KeepOldMaxStack = true;
           targetModule.Write(output);
           var digest = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output))).ToLowerInvariant();
           Console.WriteLine($"PATCHED_ILPROJECT {output} SHA256={digest}");
