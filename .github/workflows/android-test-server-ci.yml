@@ -79,18 +79,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/zx-patch-artifact /tmp/zx-patch-inner android-test-server/app/src/main/assets/bundled-resources
-          gh run download 52474782868 --repo "${GITHUB_REPOSITORY}" --name zx-client-scriptlib-password-login-patch --dir /tmp/zx-patch-artifact
-          PATCH_ZIP=$(find /tmp/zx-patch-artifact -type f -name '*.zip' -print -quit)
-          test -n "$PATCH_ZIP"
-          unzip -q "$PATCH_ZIP" -d /tmp/zx-patch-inner
-          BUNDLE=$(find /tmp/zx-patch-inner -type f -path '*/server-resource/*.bundle' -print -quit)
+          mkdir -p /tmp/zx-patch-artifact android-test-server/app/src/main/assets/bundled-resources
+          gh run download 52663089451 --repo "${GITHUB_REPOSITORY}" --name auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.auto-server-select.bundle' -print -quit)
           test -n "$BUNDLE"
-          test "$(basename "$BUNDLE")" = "1106ba89ce072d5819a2d0e9ce1bcfbd.bundle"
-          test "$(stat -c %s "$BUNDLE")" = "12895635"
-          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/
-          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/1106ba89ce072d5819a2d0e9ce1bcfbd.bundle | cut -d' ' -f1)" = "1106ba89ce072d5819a2d0e9ce1bcfbd"
-          echo "Embedded bundled password-login resource verified"
+          test "$(stat -c %s "$BUNDLE")" = "12776339"
+          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/35d4701acb2fe6b6305e86896d108771.bundle
+          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/35d4701acb2fe6b6305e86896d108771.bundle | cut -d' ' -f1)" = "35d4701acb2fe6b6305e86896d108771"
+          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/35d4701acb2fe6b6305e86896d108771.bundle | cut -d' ' -f1)" = "c97cb81366241a2f2626213b07f904893c85799c9dba99adc9aeef438eb9f8b8"
+          echo "Embedded auto-server-selection bundle verified"
 
       - name: Check protocol contract regression
         run: python3 .github/scripts/check_protocol_contract.py
