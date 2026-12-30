@@ -196,7 +196,7 @@ jobs:
               if obj.type.name!="TextAsset": continue
               a=obj.read()
               if getattr(a,"m_Name","")=="ILProject":
-                  a.m_Script=patched
+                  a.m_Script=patched.decode("utf-8","surrogateescape")
                   a.save()
                   count+=1
           if count!=1: raise SystemExit(f"expected one ILProject asset, modified {count}")
