@@ -167,7 +167,7 @@ jobs:
           out=[]
           for src in glob.glob("work/ILProject-*.dll"):
               raw=bytearray(open(src,"rb").read())
-              p=raw.find(b"PE\\0\\0")
+              p=raw.find(b"PE\0\0")
               if p>=0 and (len(raw)<64 or int.from_bytes(raw[60:64],"little")!=p):
                   raw[60:64]=struct.pack("<I",p)
               tmp=src+".dispatch.pe";open(tmp,"wb").write(raw)
@@ -179,7 +179,7 @@ jobs:
                   full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
                   if not any(x in full.lower() for x in ("patchhost","patchextension","patchentry","loginserver","loginaccount")):
                       continue
-                  out.append("\\nTYPE "+full)
+                  out.append("\nTYPE "+full)
                   for ix in td.MethodList:
                       m=ix.row; rva=int(m.Rva)
                       out.append(f"METHOD {m.Name} RVA={rva:#x} sig={bytes(m.Signature.value).hex()}")
@@ -193,8 +193,8 @@ jobs:
                   parent=str(mr.Class)
                   if any(x in name.lower()+" "+parent.lower() for x in ("patchhost","patchextension","install","onserver","selectserver")):
                       out.append("MEMBERREF "+parent+"::"+name+" sig="+bytes(mr.Signature.value).hex())
-          open("output/patchhost-dispatch-audit.txt","w").write("\\n".join(out)+"\\n")
-          print("\\n".join(out[:2200]))
+          open("output/patchhost-dispatch-audit.txt","w").write("\n".join(out)+"\n")
+          print("\n".join(out[:2200]))
           PY
       - uses: actions/setup-dotnet@v4
         with:
