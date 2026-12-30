@@ -71,12 +71,12 @@ jobs:
               for tr in pe.net.mdtables.TypeRef:
                   n=str(tr.TypeNamespace); t=str(tr.TypeName)
                   if "ServerData" in n+"."+t:
-                      out.append("TYPEREF "+n+"."+t+" scope="+str(tr.ResolutionScope))
+                      out.append("TYPEREF "+n+"."+t+" scope_table="+str(getattr(tr.ResolutionScope,"table",None))+" scope_row="+str(getattr(tr.ResolutionScope,"row",None)))
               out.append("MEMBER REFERENCES")
               for mr in pe.net.mdtables.MemberRef:
                   n=str(mr.Name); parent=str(mr.Class)
                   if "ServerData" in parent or n in ("SetSelectServerData","ParseRecommendConfig","ParseMyServerConfig","get_MyServerDatas","get_Recommends","get_curServerData"):
-                      out.append("MEMBERREF parent="+parent+" name="+n+" sig="+bytes(mr.Signature.value).hex())
+                      out.append("MEMBERREF parent="+parent+" parent_table="+str(getattr(mr.Class,"table",None))+" parent_row="+str(getattr(mr.Class,"row",None))+" name="+n+" sig="+bytes(mr.Signature.value).hex())
                       try:
                           pr=mr.Class.row
                           out.append("  PARENTROW rid="+str(pr.row_index)+" "+str(getattr(pr,"TypeNamespace",""))+"."+str(getattr(pr,"TypeName",""))+" scope="+str(getattr(getattr(pr,"ResolutionScope",None),"row",None)))
