@@ -109,7 +109,7 @@ jobs:
           var importer=new Importer(target);
           var methodMap=new Dictionary<MethodDef,MethodDef>();
           foreach(var sourceMethod in ht.Methods) {
-            var cloneMethod=new MethodDefUser(sourceMethod.Name,importer.Import(sourceMethod.MethodSig),sourceMethod.Attributes,sourceMethod.ImplAttributes);
+            var cloneMethod=new MethodDefUser(sourceMethod.Name,importer.Import(sourceMethod.MethodSig),sourceMethod.ImplAttributes,sourceMethod.Attributes);
             injectedType.Methods.Add(cloneMethod); methodMap[sourceMethod]=cloneMethod;
           }
           foreach(var sourceMethod in ht.Methods) {
