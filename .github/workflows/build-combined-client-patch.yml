@@ -111,7 +111,7 @@ jobs:
           injectedType.Methods.Add(injectedMethod);
           var importer=new Importer(target);var locals=new Dictionary<Local,Local>();
           foreach(var l in hm.Body.Variables){var c=new Local(importer.Import(l.Type));injectedMethod.Body.Variables.Add(c);locals[l]=c;}
-          var map=new Dictionary<Instruction,Instruction>(); foreach(var ins in hm.Body.Instructions) { if(ins==null) throw new Exception("null helper IL instruction"); var clone=Instruction.Create(OpCodes.Nop); clone.OpCode=ins.OpCode; map.Add(ins,clone); }
+          var map=new Dictionary<Instruction,Instruction>(); foreach(var ins in hm.Body.Instructions) { if(ins==null) throw new Exception("null helper IL instruction"); var clone=new Instruction(ins.OpCode); map.Add(ins,clone); }
           object? Op(object? o)=>o switch{null=>null,IMethod m=>importer.Import(m),IField f=>importer.Import(f),ITypeDefOrRef t=>importer.Import(t),TypeSig t=>importer.Import(t),Local l=>locals[l],Instruction i=>map[i],Instruction[] ar=>ar.Select(i=>map[i]).ToArray(),_=>o};
           foreach(var i in hm.Body.Instructions){var c=map[i];c.OpCode=i.OpCode;c.Operand=Op(i.Operand);injectedMethod.Body.Instructions.Add(c);}
           foreach(var eh in hm.Body.ExceptionHandlers) { injectedMethod.Body.ExceptionHandlers.Add(new ExceptionHandler(eh.HandlerType) { CatchType=eh.CatchType==null?null:importer.Import(eh.CatchType), TryStart=eh.TryStart==null?null:map[eh.TryStart], TryEnd=eh.TryEnd==null?null:map[eh.TryEnd], HandlerStart=eh.HandlerStart==null?null:map[eh.HandlerStart], HandlerEnd=eh.HandlerEnd==null?null:map[eh.HandlerEnd], FilterStart=eh.FilterStart==null?null:map[eh.FilterStart] }); }
