@@ -507,3 +507,5 @@ jobs:
             work/ClientPatch.dll
           retention-days: 7
 # Re-run exact original APK resource and ClientPatch inspection for the current scene-entry investigation.
+
+# 2026-12-30: rerun exact ClientPatch extension hook audit for auto server selection feasibility.
