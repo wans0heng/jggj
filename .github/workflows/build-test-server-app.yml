@@ -160,6 +160,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin release-assets || true
+          # The build generated and pinned ResourceCatalog.kt/TestServerService.kt in the worktree.
+          # Reset those build-time substitutions before switching to the publication-only branch.
+          git reset --hard HEAD
           if git show-ref --verify --quiet refs/remotes/origin/release-assets; then
             git checkout -B release-assets origin/release-assets
           else
