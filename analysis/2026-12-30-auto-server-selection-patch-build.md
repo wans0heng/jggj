@@ -1,15 +1,15 @@
 # 2026-12-30 Automatic server selection patch build
 
-## Client patch
+## Final client patch
 
 Source: original APK `assets/script_lib.bundle`, TextAsset `ILProject`.
-Final safe build workflow run: `52663089451` (success).
-Artifact: `auto-server-selection-client-patch`, ID `18204885648`.
+Final build workflow run: `52664183235` (success).
+Artifact: `auto-server-selection-client-patch`, ID `18205235944`.
 
-Patched ILProject SHA-256: `933589d94fde3058cf9ac05344202cc61ffbb856fe715ebba541d631ba804a69`.
+Patched ILProject SHA-256: `9b94b024661a4aa8f17d9e91b63a42b0ddf245a0e7e507d194d6e332276fbdf4`.
 Rebuilt script_lib bundle size: `12,776,339` bytes.
-Bundle MD5 (resource filename): `35d4701acb2fe6b6305e86896d108771`.
-Bundle SHA-256: `c97cb81366241a2f2626213b07f904893c85799c9dba99adc9aeef438eb9f8b8`.
+Bundle MD5 (resource filename): `be273a2d20b4b95385e954b8bfdd07ea`.
+Bundle SHA-256: `7aafcd06118e2f2d46979849a3a04c476d290d6e0f3394f6075ce2710d897dac`.
 
 UnityPy reloaded the rebuilt bundle and confirmed the ILProject TextAsset bytes exactly match the patched assembly hash.
 
@@ -17,22 +17,23 @@ UnityPy reloaded the rebuilt bundle and confirmed the ILProject TextAsset bytes 
 
 - Selection logic is injected at the beginning of `UI_LoginServer.OnClickEnterBtn`, not in `OnRefreshSelectServer`.
 - This placement is deliberate: the original gateway callback can call `OnSelectMyServer`, which calls `OnRefreshSelectServer` and may continue into the original enter path. Keeping the selector out of `OnRefreshSelectServer` prevents the patch from turning a gateway callback into an unintended auto-enter.
-- On an explicit Enter-button tap, inspect the current selection first. Preserve it when status is nonzero and IP/port are valid.
-- Otherwise inspect `ServerDataMgr.MyServerDatas` in its original client-provided order and choose the first nested ServerData with status != 0, nonempty IP, and positive port.
+- On an explicit Enter-button tap, preserve the current selection only if status is nonzero and IP/port are valid. Clear an unusable stale selection before looking for a default.
+- Inspect every `ServerDataMgr.MyServerDatas` entry and select the usable nested ServerData whose `LastLoginTime` is greatest. This avoids relying on the original list sort, whose comparator also considers RoleId and Level.
 - If no recent server is usable, iterate `ServerDataMgr.Recommends` as integer IDs, resolve each through `GetServerData(id)`, and choose the first usable ServerData.
-- Use original `SetSelectServerData(ServerData)`, then call original `UI_LoginServer.OnRefreshSelectServer` to synchronize the UI fields before the original enter guard and connection flow.
+- A usable server has status != 0, nonempty IP, and positive port. Status 0 is the only status value explicitly established as unavailable by the original enter method; no other status meanings are invented.
+- Use original `SetSelectServerData(ServerData)`, then call original `UI_LoginServer.OnRefreshSelectServer` to synchronize UI fields before the original enter guard and connection flow.
 - No auto-connect is initiated independently of the user's tap. Existing original behavior for an already-selected recent server is unchanged.
-- No server status values other than the known unavailable value 0 are inferred.
 
 ## Server integration
 
-The server resource catalog and release workflow were updated to embed this exact bundle under its new MD5 name and publish it as logical `script_lib.bundle`.
-Server app version target: 0.5.88 (versionCode 140).
-Build workflow uses the successful client patch artifact run 52663089451 and verifies byte size, MD5, and SHA-256 before packaging.
+`ResourceCatalog.kt` and both server build/CI workflows now embed this exact bundle under its new MD5 name and publish it as logical `script_lib.bundle`.
+Target server app version: 0.5.89 (versionCode 141).
+Build workflow uses successful client patch artifact run 52664183235 and verifies byte size, MD5, and SHA-256 before packaging.
+The build workflow also publishes the APK to a dedicated `release-assets` branch as a download fallback if GitHub Release creation is blocked by repository integration permissions.
 
 ## Validation boundary
 
-Verified: ILProject rewrite completed, bundle save/reload completed, patched resource hash verified, and the server build workflow is configured to embed this exact resource.
+Verified: ILProject rewrite completed, bundle save/reload completed, patched resource hash verified, and server CI resource embedding/regression tests passed for the preceding bundle integration. The final 0.5.89 signed APK build and download-branch publish are still being completed.
 Not yet verified: actual device runtime behavior, multi-server selection on a live account, manual server switching, and end-to-end download of the new bundle by the installed client. Do not describe this as device-tested until the user has used the final server build and client update completes.
 
 No login protocol, ticket flow, account data, role data, or bundlemap mapping was changed.
