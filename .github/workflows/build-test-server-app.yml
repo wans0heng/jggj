@@ -80,18 +80,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/zx-patch-artifact /tmp/zx-patch-inner android-test-server/app/src/main/assets/bundled-resources
-          gh run download 52503252505 --repo "${GITHUB_REPOSITORY}" --name zx-client-scriptlib-password-login-patch --dir /tmp/zx-patch-artifact
-          PATCH_ZIP=$(find /tmp/zx-patch-artifact -type f -name '*.zip' -print -quit)
-          test -n "$PATCH_ZIP"
-          unzip -q "$PATCH_ZIP" -d /tmp/zx-patch-inner
-          BUNDLE=$(find /tmp/zx-patch-inner -type f -path '*/server-resource/*.bundle' -print -quit)
+          gh run download 52661626368 --repo "${GITHUB_REPOSITORY}" --name auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.auto-server-select.bundle' -print -quit)
           test -n "$BUNDLE"
-          test "$(basename "$BUNDLE")" = "2b2b2661ca8d48d2b523d7595b3b2e8f.bundle"
-          test "$(stat -c %s "$BUNDLE")" = "12895635"
+          test "$(stat -c %s "$BUNDLE")" = "12776339"
           mkdir -p android-test-server/app/src/main/assets/bundled-resources
-          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/
-          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/2b2b2661ca8d48d2b523d7595b3b2e8f.bundle | cut -d' ' -f1)" = "2b2b2661ca8d48d2b523d7595b3b2e8f"
-          echo "Embedded bundled password-login resource verified"
+          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/15675104fd3c1b678ca257b7937dfabf.bundle
+          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/15675104fd3c1b678ca257b7937dfabf.bundle | cut -d' ' -f1)" = "15675104fd3c1b678ca257b7937dfabf"
+          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/15675104fd3c1b678ca257b7937dfabf.bundle | cut -d' ' -f1)" = "88591ad4510270d14ca9ad9147a887bd7879b21b71feda9684cc4b6297b9f397"
+          echo "Embedded auto-server-selection script bundle verified"
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
       - name: Build APK with permanent signature
