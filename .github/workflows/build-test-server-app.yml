@@ -80,14 +80,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/zx-patch-artifact /tmp/zx-patch-inner android-test-server/app/src/main/assets/bundled-resources
-          gh run download 52689220522 --repo "${GITHUB_REPOSITORY}" --name combined-password-login-auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          gh run download 52694473269 --repo "${GITHUB_REPOSITORY}" --name combined-password-login-auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
           BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.combined.bundle' -print -quit)
           test -n "$BUNDLE"
-          test "$(stat -c %s "$BUNDLE")" = "12780947"
+          test "$(stat -c %s "$BUNDLE")" = "12781459"
           mkdir -p android-test-server/app/src/main/assets/bundled-resources
-          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/dcc2d12ddf212cda6752477e9ad5cd57.bundle
-          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/dcc2d12ddf212cda6752477e9ad5cd57.bundle | cut -d' ' -f1)" = "dcc2d12ddf212cda6752477e9ad5cd57"
-          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/dcc2d12ddf212cda6752477e9ad5cd57.bundle | cut -d' ' -f1)" = "3150dc5b7ac16752015e1a5f3cc3ac130fa1d2714a5634b91845089395ab57d1"
+          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle
+          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle | cut -d' ' -f1)" = "e17673d69de0ab28f8741c22be61b938"
+          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/e17673d69de0ab28f8741c22be61b938.bundle | cut -d' ' -f1)" = "88a5cbfee2c3fe52fbfebbfba4224754cc288632105a97b4b425b652df6a253f"
           echo "Embedded auto-server-selection script bundle verified"
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
