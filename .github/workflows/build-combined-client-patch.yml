@@ -142,7 +142,7 @@ jobs:
                   if(changed)ins.Operand=copy;
                 }
               }
-              method.Body.Instructions.InsertBefore(ret,call);
+              method.Body.Instructions.Insert(method.Body.Instructions.IndexOf(ret),call);
             }
             method.Body.KeepOldMaxStack=true;
           }
