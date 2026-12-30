@@ -48,7 +48,7 @@ def materializeEquipmentAttributes = tasks.register("materializeEquipmentAttribu
 
 
 android {
-    // Server 0.5.105 advertises client resource version 0.1.254 to trigger the original updater.
+    // Server 0.5.106 includes selected-server fields in the password-login response; client resources remain 0.1.254.
 // Keep packaged TSV data assets uncompressed for direct AssetManager reads.
     androidResources { noCompress 'tsv' }
     sourceSets { main { assets.srcDir(generatedEquipmentAssets) } }
@@ -75,8 +75,8 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 157
-        versionName '0.5.105'
+        versionCode 158
+        versionName '0.5.106'
         // Restores role 1 to level 145 and keeps test equipment removed.
     }
 }
