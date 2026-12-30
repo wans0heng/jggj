@@ -14,13 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Install parsers and download exact original APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p work output
-          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.24.2" dnfile dncil
           curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
@@ -38,6 +41,7 @@ jobs:
               print("SOURCE_APK",apk.filename,apk.file_size)
           PY
       - name: Scan every Unity bundle for ServiceData and channel configuration
+        if: false
         run: |
           set -euo pipefail
           cat > work/scan_one.py <<'PY'
