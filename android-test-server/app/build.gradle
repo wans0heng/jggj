@@ -48,7 +48,8 @@ def materializeEquipmentAttributes = tasks.register("materializeEquipmentAttribu
 
 
 android {
-    // Keep packaged TSV data assets uncompressed for direct AssetManager reads.
+    // Server 0.5.105 advertises client resource version 0.1.254 to trigger the original updater.
+// Keep packaged TSV data assets uncompressed for direct AssetManager reads.
     androidResources { noCompress 'tsv' }
     sourceSets { main { assets.srcDir(generatedEquipmentAssets) } }
     buildFeatures { buildConfig true }
