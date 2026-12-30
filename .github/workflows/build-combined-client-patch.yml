@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/build-combined-client-patch.yml"
       - "tools/client-login-patch/Rod269PasswordLoginPatch.cs"
+      - "tools/client-login-patch/Program.cs"
+      - "tools/client-login-patch/PatchIlProject.csproj"
 
 permissions:
   contents: read
