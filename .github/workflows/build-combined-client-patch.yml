@@ -108,7 +108,7 @@ jobs:
           target.Types.Add(injectedType);
           var injectedMethod=new MethodDefUser("EnsureDefaultServer",MethodSig.CreateStatic(target.CorLibTypes.Void),
             MethodAttributes.Public|MethodAttributes.Static|MethodAttributes.HideBySig);
-          injectedType.Methods.Add(injectedMethod);
+          injectedType.Methods.Add(injectedMethod);injectedMethod.Body=new CilBody();
           var importer=new Importer(target);var locals=new Dictionary<Local,Local>();
           foreach(var l in hm.Body.Variables){var c=new Local(importer.Import(l.Type));injectedMethod.Body.Variables.Add(c);locals[l]=c;}
           var map=new Dictionary<Instruction,Instruction>(); foreach(var ins in hm.Body.Instructions) { if(ins==null) throw new Exception("null helper IL instruction"); var clone=new Instruction(ins.OpCode); map.Add(ins,clone); }
