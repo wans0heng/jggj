@@ -79,7 +79,7 @@ jobs:
                       out.append("MEMBERREF parent="+parent+" name="+n+" sig="+bytes(mr.Signature.value).hex())
                       try:
                           pr=mr.Class.row
-                          out.append("  PARENTROW "+str(pr))
+                          out.append("  PARENTROW rid="+str(pr.row_index)+" "+str(getattr(pr,"TypeNamespace",""))+"."+str(getattr(pr,"TypeName",""))+" scope="+str(getattr(getattr(pr,"ResolutionScope",None),"row",None)))
                       except Exception as e: out.append("  PARENTROW_ERROR "+repr(e))
               out.append("ASSEMBLY REFERENCES")
               for ar in pe.net.mdtables.AssemblyRef:
