@@ -172,7 +172,7 @@ jobs:
           // Enter-button fallback: refresh the selected ServerData/UI fields before the original null-selection guard.
           enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Call, refresh));
           enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Ldarg_0));
-          enter.Body.MaxStack = Math.Max(enter.Body.MaxStack, 2);
+          enter.Body.MaxStack = Math.Max(enter.Body.MaxStack, (ushort)2);
           enter.Body.KeepOldMaxStack = true;
           foreach (var method in targetModule.GetTypes().SelectMany(t => t.Methods)) if (method.Body != null) method.Body.KeepOldMaxStack = true;
           targetModule.Write(output);
