@@ -143,9 +143,12 @@ jobs:
           var enter = uiType.Methods.Single(m => m.Name == "OnClickEnterBtn");
           if (refresh.Body == null || enter.Body == null || helper.Body == null) throw new Exception("method body missing");
           var importer = new Importer(targetModule);
-          var firstOriginal = refresh.Body.Instructions[0];
+          // Run selection only on an explicit Enter click. Gateway auto-select callbacks may call OnRefreshSelectServer
+          // before the user taps Enter; keeping selection out of OnRefresh avoids turning that callback into auto-entry.
+          var refreshCallStart = Instruction.Create(OpCodes.Ldarg_0);
+          var refreshCall = Instruction.Create(OpCodes.Call, refresh);
           var localMap = new Dictionary<Local, Local>();
-          foreach (var local in helper.Body.Variables) { var copy = new Local(importer.Import(local.Type)); refresh.Body.Variables.Add(copy); localMap[local] = copy; }
+          foreach (var local in helper.Body.Variables) { var copy = new Local(importer.Import(local.Type)); enter.Body.Variables.Add(copy); localMap[local] = copy; }
           var instructionMap = new Dictionary<Instruction, Instruction>();
           foreach (var ins in helper.Body.Instructions) instructionMap[ins] = new Instruction(ins.OpCode, null);
           object? ImportOperand(object? operand) => operand switch {
@@ -161,17 +164,15 @@ jobs:
           };
           foreach (var ins in helper.Body.Instructions) {
             var copy = instructionMap[ins];
-            if (ins.OpCode == OpCodes.Ret) { copy.OpCode = OpCodes.Br; copy.Operand = firstOriginal; }
+            if (ins.OpCode == OpCodes.Ret) { copy.OpCode = OpCodes.Br; copy.Operand = refreshCallStart; }
             else copy.Operand = ImportOperand(ins.Operand);
           }
           int insertAt = 0;
-          foreach (var ins in helper.Body.Instructions) refresh.Body.Instructions.Insert(insertAt++, instructionMap[ins]);
-          refresh.Body.InitLocals = true;
-          refresh.Body.MaxStack = Math.Max(refresh.Body.MaxStack, helper.Body.MaxStack);
-          refresh.Body.KeepOldMaxStack = true;
-          // Enter-button fallback: refresh the selected ServerData/UI fields before the original null-selection guard.
-          enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Call, refresh));
-          enter.Body.Instructions.Insert(0, Instruction.Create(OpCodes.Ldarg_0));
+          foreach (var ins in helper.Body.Instructions) enter.Body.Instructions.Insert(insertAt++, instructionMap[ins]);
+          enter.Body.Instructions.Insert(insertAt++, refreshCallStart);
+          enter.Body.Instructions.Insert(insertAt++, refreshCall);
+          enter.Body.InitLocals = true;
+          enter.Body.MaxStack = Math.Max(enter.Body.MaxStack, helper.Body.MaxStack);
           enter.Body.MaxStack = Math.Max(enter.Body.MaxStack, (ushort)2);
           enter.Body.KeepOldMaxStack = true;
           foreach (var method in targetModule.GetTypes().SelectMany(t => t.Methods)) if (method.Body != null) method.Body.KeepOldMaxStack = true;
