@@ -67,9 +67,9 @@ jobs:
                       env=UnityPy.load(tmp)
                       for obj in env.objects:
                           try:
+                              if obj.type.name!="TextAsset": continue
                               a=obj.read()
                               name=str(getattr(a,"m_Name","") or getattr(a,"name",""))
-                              if obj.type.name!="TextAsset": continue
                               blob=getattr(a,"m_Script",None)
                               if blob is None: blob=getattr(a,"script",b"")
                               if isinstance(blob,str): blob=blob.encode("utf-8","surrogateescape")
