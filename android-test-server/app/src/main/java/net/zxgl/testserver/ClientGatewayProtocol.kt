@@ -133,7 +133,7 @@ object ClientGatewayProtocol {
                     val (offset, pageSize) = parseServerPageParameters(params)
                     serverPage(context, offset, pageSize)
                 }
-                "/serverMaintenanceInfo" -> maintenanceInfo()
+                "/serverMaintenanceInfo" -> maintenanceInfo(context, params)
                 else -> JSONObject().put("ret", 404).put("errMsg", "not found")
             }
         } catch (e: IllegalArgumentException) {
@@ -249,8 +249,7 @@ object ClientGatewayProtocol {
     private fun loginResponse(uid: String): JSONObject = JSONObject()
         .put("ret", 0).put("cdk", "").put("token", "").put("uid", uid)
         .put("ts", false).put("debug", false).put("serverNum", 0)
-        .put("result", JSONObject().put("status", 1))}
-
+        .put("result", JSONObject().put("status", 1))
 
     private fun versionInfo(requestedVersion: String, context: Context): JSONObject {
         // Never echo the client's requested version: doing so suppresses resource updates.
@@ -323,12 +322,26 @@ object ClientGatewayProtocol {
             .put("total", allServers.length()).put("serverLists", page)
     }
 
-    private fun maintenanceInfo(): JSONObject = JSONObject()
-        .put("ret", 0)
-        .put("inWhiteList", true)
-        .put("serverInfo", JSONObject()
-            .put("serverStatus", 1)
-            .put("maintenanceNotice", ""))
+    private fun maintenanceInfo(context: Context, parameters: Map<String, List<String>>): JSONObject {
+        val requestedId = parameters["serverId"]?.singleOrNull()?.takeIf { it.isNotBlank() }
+            ?: return JSONObject().put("ret", 400).put("errMsg", "serverId 参数缺失")
+        val (_, servers) = loadServerCatalog(context)
+        val selected = (0 until servers.length()).asSequence()
+            .mapNotNull { servers.optJSONObject(it) }
+            .firstOrNull { server ->
+                sequenceOf("id", "serverId", "sid", "serverSId").any { key ->
+                    server.opt(key)?.toString() == requestedId
+                }
+            } ?: return JSONObject().put("ret", 404).put("errMsg", "区服不在当前 recommend.json 配置中")
+        val status = when {
+            selected.has("serverStatus") -> selected.optInt("serverStatus", 0)
+            selected.has("status") -> selected.optInt("status", 0)
+            else -> 0
+        }
+        val info = JSONObject().put("serverStatus", status)
+        if (selected.has("maintenanceNotice")) info.put("maintenanceNotice", selected.optString("maintenanceNotice"))
+        return JSONObject().put("ret", 0).put("inWhiteList", false).put("serverInfo", info)
+    }
 
     private fun json(status: NanoHTTPD.Response.IStatus, body: JSONObject): NanoHTTPD.Response =
         NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", body.toString()).apply {
