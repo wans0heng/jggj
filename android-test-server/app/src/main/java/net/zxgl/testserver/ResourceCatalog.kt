@@ -74,21 +74,36 @@ object ResourceCatalog {
     fun installBundledResources(context: Context): ResourceManifestSummary {
         val base = rootPath(context) ?: throw IllegalStateException("无法创建内置资源目录")
         val name = "@@PATCH_BUNDLE_MD5@@.bundle"
+        val expectedMd5 = name.removeSuffix(".bundle")
         val expectedBytes = @@PATCH_BUNDLE_SIZE@@L
         val versionDirectory = File(base, "android/0.1.252")
         if (!versionDirectory.exists() && !versionDirectory.mkdirs()) {
             throw IllegalStateException("无法创建 Android 版本资源目录")
         }
+        fun md5(file: File): String {
+            val digest = MessageDigest.getInstance("MD5")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
         val target = File(versionDirectory, name)
-        if (!target.isFile || target.length() != expectedBytes) {
-            val temp = File(base, ".$name.install.tmp")
+        val targetValid = target.isFile && target.length() == expectedBytes &&
+            runCatching { md5(target) == expectedMd5 }.getOrDefault(false)
+        if (!targetValid) {
+            val temp = File(versionDirectory, ".$name.install.tmp")
             temp.delete()
             context.assets.open("bundled-resources/$name").buffered().use { input ->
                 temp.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            if (temp.length() != expectedBytes) {
+            if (temp.length() != expectedBytes || md5(temp) != expectedMd5) {
                 temp.delete()
-                throw IllegalStateException("内置登录资源文件大小校验失败")
+                throw IllegalStateException("内置登录资源文件 MD5/大小校验失败")
             }
             if (target.exists() && !target.delete()) {
                 temp.delete()
@@ -98,6 +113,12 @@ object ResourceCatalog {
                 temp.delete()
                 throw IllegalStateException("无法安装内置登录资源文件")
             }
+        }
+        // Remove only previously managed MD5-named script bundles in this version directory.
+        versionDirectory.listFiles()?.filter {
+            it.isFile && it.name.matches(Regex("[0-9a-fA-F]{32}\\.bundle")) && it.name != name
+        }?.forEach {
+            if (!it.delete()) throw IllegalStateException("无法清理旧脚本资源：${it.name}")
         }
         setVersion(context, "0.1.252")
         return generateManifest(context)
