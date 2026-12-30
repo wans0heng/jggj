@@ -217,6 +217,44 @@ jobs:
           open("output/login-selection-il.txt","w").write("\n".join(report)+"\n")
           print("\n".join(report[:1800]))
           PY
+      - name: Export SDK and ServiceId metadata references
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob,dnfile,re
+          out=[]
+          for src in glob.glob("work/ILProject-*.dll"):
+              pe=dnfile.dnPE(src)
+              out.append("ASSEMBLY "+src)
+              for i,t in enumerate(pe.net.mdtables.TypeRef.rows,1):
+                  scope=getattr(getattr(t,"ResolutionScope",None),"row",None)
+                  owner=str(getattr(scope,"Name","") or getattr(scope,"TypeName","") or "")
+                  ns=str(t.TypeNamespace); name=str(t.TypeName)
+                  full=(ns+"."+name).strip(".")
+                  if any(k.lower() in full.lower() for k in ("platformsdk","gameconfig","servicedata","service","channel","login","main")):
+                      out.append(f"TYPEREF 0x{i:08x} {full} scope={type(scope).__name__}:{owner}")
+              for i,m in enumerate(pe.net.mdtables.MemberRef.rows,1):
+                  p=getattr(getattr(m,"Class",None),"row",None)
+                  owner=(str(getattr(p,"TypeNamespace",""))+"."+str(getattr(p,"TypeName",""))).strip(".")
+                  name=str(m.Name)
+                  if any(k.lower() in (owner+"."+name).lower() for k in ("platformsdk","gameconfig","serviceid","getservermaintenanceinfo","getserverlisturl","confservicedata")):
+                      sig=bytes(m.Signature.value).hex() if hasattr(m.Signature,"value") else str(m.Signature)
+                      out.append(f"MEMBERREF 0x{0x0a000000|i:08x} {owner}::{name} sig={sig}")
+              for i,a in enumerate(pe.net.mdtables.AssemblyRef.rows,1):
+                  out.append(f"ASSEMBLYREF {i} {a.Name}")
+              for td in pe.net.mdtables.TypeDef:
+                  full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                  if any(k.lower() in full.lower() for k in ("platformsdk","gameconfig","service","channel","loginmod","main")):
+                      out.append("TYPEDEF "+full)
+                      for ix in td.MethodList:
+                          md=ix.row
+                          out.append(f"  METHOD {md.Name} RVA={int(md.Rva):#x}")
+              raw=open(src,"rb").read()
+              for m in re.finditer(rb"(?i).{0,80}(?:serviceid|platformsdk|gameconfig|channelid|servicedata).{0,120}",raw):
+                  out.append("RAW "+m.group(0).decode("utf8","replace"))
+          open("output/platformsdk-metadata.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1200]))
+          PY
       - name: Upload ServiceData and auto-selection diagnostics
         if: always()
         uses: actions/upload-artifact@v4
