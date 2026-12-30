@@ -1,0 +1,1930 @@
+﻿2026/12/30 13:21:41 [Log ]<B>[SDK]【LT_JPushInit】</B>
+GameSDK:LT_JPushInit()
+Main:GameStart()
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【LT_SetDebugMode】</B>
+Main:GameStart()
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]<Main.OnDisable>
+Main:OnDisable()
+Main:GameStart()
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"GameStartCG","actName":"\u5f00\u573a\u52a8\u753b\u5f00\u59cb","detail":"\u534f\u7a0b\u52a0\u8f7dCG"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+Main:OnSDKInitCallBack(Boolean)
+System.Action`1:Invoke(T)
+Utils.EventExtension:SafeInvoke(Action`1, T)
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]成功发送初始化事件</B>
+GameSDKListener:OnSDKInitFinish(String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Error ]No {UUID}.wp file found in assets/
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:Read()
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:.cctor()
+WMWebAcvititySDK.WMWebActivityInterfaceAndroid:.ctor()
+System.Activator:CreateInstance(Type, Boolean)
+WMWebAcvititySDK.WMActivityWrapper:GetCoreModule()
+WMWebAcvititySDK.WMActivityWrapper:.cctor()
+WMWebAcvititySDK.ActivitySDK:SetupSDK()
+LTSDK.LTSDKNative_WMSDK:InitActivitySDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]ClassMappingUtil loaded
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:.cctor()
+WMWebAcvititySDK.WMWebActivityInterfaceAndroid:.ctor()
+System.Activator:CreateInstance(Type, Boolean)
+WMWebAcvititySDK.WMActivityWrapper:GetCoreModule()
+WMWebAcvititySDK.WMActivityWrapper:.cctor()
+WMWebAcvititySDK.ActivitySDK:SetupSDK()
+LTSDK.LTSDKNative_WMSDK:InitActivitySDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]ClassMappingUtil loaded:[activity.bridge.activitySDKPackage, com.wpsdk.unity.activity]
+WMWebAcvititySDK.WMWebActivityClassMappingUtil:.cctor()
+WMWebAcvititySDK.WMWebActivityInterfaceAndroid:.ctor()
+System.Activator:CreateInstance(Type, Boolean)
+WMWebAcvititySDK.WMActivityWrapper:GetCoreModule()
+WMWebAcvititySDK.WMActivityWrapper:.cctor()
+WMWebAcvititySDK.ActivitySDK:SetupSDK()
+LTSDK.LTSDKNative_WMSDK:InitActivitySDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]CrashSDK - Android
+PWCrash.PWCrashAgent:.cctor()
+LTSDK.LTSDKNative_WMSDK:InitCrashSDK()
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]CrashSDK - 移动端初始化
+PWCrash.PWCrashAgent:InitPWCrashSdk(String, String, Area, PWCrashInitCallback, String)
+LTSDK.<>c:<WM_Init>b__9_0(WMOneInitSuccessResult)
+System.Action:Invoke()
+WMOnePlugin.<ActionWrapper>d__5:MoveNext()
+System.Action:Invoke()
+WMOnePlugin.UnityMainThreadDispatcher:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"GameEndCG","actName":"\u5f00\u573a\u52a8\u753b\u7ed3\u675f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]获取资源更新CDN地址功能 domainList = </B>
+GameSDKListener:OnSDKGetUpdateCDNPathFinish2(Boolean, String)
+Main:SendGetUpdateCDNPath()
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]我获取到的CDN地址是
+Main:OnSDKCDNResult(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+Utils.EventExtension:SafeInvoke(Action`2, T, T2)
+Main:SendGetUpdateCDNPath()
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"OnSDKCDNResultOK","actName":"\u83b7\u53d6CDN\u5730\u5740\u6210\u529f","detail":"\u83b7\u53d6CDN\u5730\u5740\u6210\u529f:"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:OnSDKCDNResult(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+Utils.EventExtension:SafeInvoke(Action`2, T, T2)
+Main:SendGetUpdateCDNPath()
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"GetUpdateCDNPath","actName":"\u5411SDK\u8bf7\u6c42CDN\u5730\u5740","detail":"\u5411SDK\u8bf7\u6c42CDN\u5730\u5740"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<PlayGameCG>d__59:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+LTSDK.LTSDKImpl:LT_GetWifiInfo()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【获取网络信号】</B>
+LTSDK.LTSDKImpl:LT_GetNetWorkType()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<Main>.startInit+++++++++++++++
+Main:startInit()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LoadConfig","actName":"\u52a0\u8f7d\u672c\u5730config","detail":"\u62ff\u5230\u672c\u5730config.txt\u4fe1\u606f \u786e\u8ba4\u5e73\u53f0\u548c\u521d\u59cb\u8d44\u6e90\u7248\u672c\u53f7"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:startInit()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<AssetUtils>.LoadFile文件加载成功 jar:file:///data/app/~~NZCDf-ith4cs8ppaIbLG1g==/com.pwrd.zxback.laohu-7cZeCiyURwYWvi_7RhHKYg==/base.apk!/assets/config.txt
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]拿到本地config.txt信息 确认平台和初始资源版本号：#net def
+SERVER_LIST_HOST =http://127.0.0.1:8787/game/
+SERVER_FOLDER = test
+PHOTOURL = https://lb.zxgl.net/game/uploadFile?
+VERSION_CODE = 0.1.251
+DEF_LOG = true
+LOW = false
+SERVER_LIST_FROM_LOCAL = false
+ZONE = 1
+CHANNEL = intl
+PlatformPath = android
+CDN_LIST = http://127.0.0.1:8787
+SERVICE_ID = 4001
+GM = true
+
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LoadConfigOK","actName":"\u52a0\u8f7d\u672c\u5730config\u6210\u529f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig :configs length:15
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :SERVER_LIST_HOST vla:http://127.0.0.1:8787/game/
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :SERVER_FOLDER vla:test
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :PHOTOURL vla:https://lb.zxgl.net/game/uploadFile?
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :VERSION_CODE vla:0.1.251
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :DEF_LOG vla:true
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :LOW vla:false
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :SERVER_LIST_FROM_LOCAL vla:false
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :ZONE vla:1
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :CHANNEL vla:intl
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :PLATFORMPATH vla:android
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :CDN_LIST vla:http://127.0.0.1:8787
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]GameConfig.CDN_LIST :http://127.0.0.1:8787
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :SERVICE_ID vla:4001
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]ParseConfig key :GM vla:true
+GameConfig:ParseConfig(String)
+Main:<startInit>b__63_0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LoadGetVersionUrl","actName":"\u5f00\u59cb\u8bf7\u6c42\u670d\u52a1\u5668\u7248\u672c\u4fe1\u606f","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:LoadRemoteVersion(Boolean)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]请求 : http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251
+GOEGame.WebTask:nextRequest()
+Main:LoadRemoteVersion(Boolean)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]GameResReqEvent status:Begin,url:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ][OneSDKManager] : GameResReqEvent status:Begin,info:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+LTSDK.LTSDKImpl:LT_GetWifiInfo()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【获取网络信号】</B>
+LTSDK.LTSDKImpl:LT_GetNetWorkType()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<AssetUtils>.HttpGet文件加载成功 http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<WebTask> OnConnectFailed 连接断开
+GOEGame.WebTask:OnConnectFailed()
+GOEGame.WebTask:loadCallback(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]接收 : {"ret":0,"ts":false,"updateUrl":"http:\/\/127.0.0.1:8787","version":"0.1.252"}
+GOEGame.WebTask:loadCallback(Boolean, String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ParseVersionConfig","actName":"\u83b7\u53d6\u670d\u52a1\u5668\u7248\u672c\u4fe1\u606f","detail":"\u83b7\u53d6\u670d\u52a1\u5668\u7248\u672c\u4fe1\u606f:0.1.252"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+GameConfig:ParseVersionConfig(String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]GameResReqEvent status:Success,url:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ][OneSDKManager] : GameResReqEvent status:Success,info:http://127.0.0.1:8787/game/getVersion?serviceId=4001&version=0.1.251,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameResReqEvent(WMOneTrackEventResStatus, String, String, String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheckAndUpdateStart","actName":"\u68c0\u67e5\u66f4\u65b0\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+Main:OnLoadVersionCallback(String)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]$<Update> 热更新流程开始
+UpdateManager:StartUpdate(Action)
+System.Action`2:Invoke(T1, T2)
+<HttpGet>d__1:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【获取 WIFI 信号】</B>
+LTSDK.LTSDKImpl:LT_GetWifiInfo()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【获取网络信号】</B>
+LTSDK.LTSDKImpl:LT_GetNetWorkType()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<Update>检测预下载
+UpdateManager:CheckPreDownload()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheckPreDownload","actName":"\u68c0\u6d4b\u538b\u7f29\u9884\u4e0b\u8f7d\u8d44\u6e90","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckPreDownload()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]【LT_BasegetPreDownloadlsSupport】 </B>
+LTSDK.LTSDKImpl:LT_BasegetPreDownloadlsSupport()
+UpdateManager:CheckPreDownload()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LocalAssertVerGetStart","actName":"\u83b7\u53d6\u672c\u5730\u8d44\u6e90\u7248\u672c\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckLocalVersion()
+
+2026/12/30 13:21:41 [Log ]<Update> 安装包内版本号: 0.1.251 
+UpdateManager:CheckLocalVersion()
+
+2026/12/30 13:21:41 [Log ]<Update> 沙箱路径版本号：0.0.-1
+UpdateManager:CheckLocalVersion()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"LocalAssertVerGetEnd","actName":"\u83b7\u53d6\u672c\u5730\u8d44\u6e90\u7248\u672c\u7ed3\u675f","detail":"\u83b7\u53d6\u672c\u5730\u7248\u672c:0.1.251"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ClearPersistentPathInvalidAsset","actName":"\u6e05\u9664\u6c99\u7bb1\u8def\u5f84\u4e0b\u8001\u7248\u672c\u7684\u8d44\u6e90","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 13:21:41 [Log ]<Update> 清除沙箱路径老版本的资源
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadlocalFileList","actName":"\u8bfb\u53d6\u672c\u5730\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ReadLocalFileList()
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 13:21:41 [Log ]<Update> 沙箱本地文件列表: /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:ReadLocalFileList()
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 13:21:41 [Log ]<Update> 本地资源列表文件错误 /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:ReadLocalFileList()
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadlocalFileListError","actName":"\u8bfb\u53d6\u6587\u4ef6\u9519\u8bef","detail":"\u8fb9\u73a9\u8fb9\u4e0b\u8bfb\u53d6\u6587\u4ef6\u9519\u8bef:/storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ClearInvalidAsset()
+
+2026/12/30 13:21:41 [Log ]<Update> 包内本地文件列表: jar:file:///data/app/~~NZCDf-ith4cs8ppaIbLG1g==/com.pwrd.zxback.laohu-7cZeCiyURwYWvi_7RhHKYg==/base.apk!/assets/filelist.txt
+UpdateManager:ReadPackageFileList()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadPackageFileList","actName":"\u8bfb\u53d6\u5b89\u88c5\u5305\u6587\u4ef6\u5217\u8868jar:file:///data/app/~~NZCDf-ith4cs8ppaIbLG1g==/com.pwrd.zxback.laohu-7cZeCiyURwYWvi_7RhHKYg==/base.apk!/assets/filelist.txt","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ReadPackageFileList()
+
+2026/12/30 13:21:41 [Log ]<AssetUtils>.LoadFile文件加载成功 jar:file:///data/app/~~NZCDf-ith4cs8ppaIbLG1g==/com.pwrd.zxback.laohu-7cZeCiyURwYWvi_7RhHKYg==/base.apk!/assets/filelist.txt
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ReadPackageFileListOK","actName":"\u89e3\u6790\u5b89\u88c5\u5305\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+<>c__DisplayClass57_0:<ReadPackageFileList>b__0(String)
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<Update>删除本地资源列表
+UpdateManager:DeleteLocalFileList()
+System.Action`1:Invoke(T)
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<AssetUtils>.LoadFile文件加载成功 jar:file:///data/app/~~NZCDf-ith4cs8ppaIbLG1g==/com.pwrd.zxback.laohu-7cZeCiyURwYWvi_7RhHKYg==/base.apk!/assets/insidelist.txt
+<LoadFile>d__3:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ServerAssertVerGetStart","actName":"\u83b7\u53d6\u8fdc\u7aef\u8d44\u6e90\u7248\u672c\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 13:21:41 [Log ]<Update> 远端版本号: 0.1.252 
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ServerAssertVerGetEnd","actName":"\u83b7\u53d6\u8fdc\u7aef\u8d44\u6e90\u7248\u672c\u7ed3\u675f","detail":"\u8fdc\u7aef\u7248\u672c\uff1a252"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheackUpdateStart","actName":"\u68c0\u67e5\u66f4\u65b0\u5f00\u59cb","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckUpdate()
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 13:21:41 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownloadRemoteFileList","actName":"\u5f00\u59cb\u4e0b\u8f7d\u8fdc\u7aef\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:CheckUpdate()
+UpdateManager:CheckRemoteVersion()
+
+2026/12/30 13:21:41 [Log ]<Update> CDN地址列表:http://127.0.0.1:8787
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:41 [Log ]<Update> CDN下载地址 http://127.0.0.1:8787/android/0.1.252/update.txt
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<Update> 开始添加入更新队列
+UpdateManager:ParseRemoteFileList(String, Dictionary`2&)
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"ParseRemoteFileList","actName":"\u89e3\u6790\u8fdc\u7aef\u6587\u4ef6\u5217\u8868","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]检测本地是否存在下载临时文件 /storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/temp_down_load_file_list.u3d
+UpdateManager:ParseDownloadedFile()
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateCheackTemp","actName":"\u68c0\u6d4b\u672c\u5730\u662f\u5426\u5b58\u5728\u4e0b\u8f7d\u4e34\u65f6\u6587\u4ef6","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:ParseDownloadedFile()
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]<Download> 需要更新数量：2 已下载数量：0
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]<Download> 下载文件总大小：12776401
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"CheackUpdateEnd","actName":"\u68c0\u67e5\u66f4\u65b0\u7ed3\u675f","detail":"\u4e0b\u8f7d\u6587\u4ef6\u603b\u5927\u5c0f:12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:DownloadUpdateFileList()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 0/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<MTWebClient> 下载文件 http://127.0.0.1:8787/android/0.1.252/filelist.txt
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<Update> 下载成功：/storage/emulated/0/Android/data/com.pwrd.zxback.laohu/files/Resources/filelist.txt
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:42 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:42 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:43 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:43 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:43 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:43 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:43 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:43 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:43 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:43 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:43 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:43 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:43 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:43 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:43 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:43 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:43 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:44 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:44 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:44 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:44 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:44 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:44 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:44 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:44 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:44 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:44 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:44 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:44 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:44 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:44 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:44 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:45 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:45 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:45 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:45 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:45 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:45 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:45 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:45 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:45 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:45 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:45 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:45 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:45 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:45 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:45 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:46 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:46 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:46 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:46 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:46 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:46 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:46 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:46 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:46 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:46 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:46 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:46 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:46 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:46 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:46 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:47 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:47 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:47 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:47 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:47 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:47 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:47 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:47 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:47 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:47 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:47 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:47 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:47 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:47 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:47 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:48 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:48 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:48 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:48 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:48 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:48 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:48 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:48 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:48 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:48 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:48 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:48 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:48 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:48 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:48 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:49 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:49 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:49 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:49 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:49 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:49 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:49 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:49 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:49 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:49 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:49 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:49 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:49 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:49 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:49 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:50 [Log ]<Update> 文件列表更新失败
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:50 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"DownloadFileFailed","actName":"\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6\u5931\u8d25","detail":"\u6587\u4ef6\u540d: [\"script_lib.bundle\"]"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:50 [Log ]GameUpdateAssetEvent status:Error,url:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:50 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Error,info:http://127.0.0.1:8787/android,errorCode:1,errorMsg:下载更新文件失败
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadFileFailed()
+
+2026/12/30 13:21:50 [Log ]<B>[SDK]【获取手机存储空间】</B>
+LTSDK.LTSDKImpl:LT_GetAndroidRemainMemory()
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:50 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4001, resource-update-start, {"dataPath":"http://127.0.0.1:8787","detail":"\u5f00\u59cb\u4e0b\u8f7d"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:50 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"BeginUpdateStart","actName":"\u5f00\u59cb\u4e0b\u8f7d","detail":""}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:50 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 1003, role-act, {"classifiedId":"BeforeEnterGame","classifiedName":"\u8fdb\u5165\u6e38\u620f\u524d\u6253\u70b9","actId":"StartDownload","actName":"\u5f00\u59cb\u4e0b\u8f7d\u66f4\u65b0\u6587\u4ef6","detail":"\u4e0b\u8f7d 62/12776401"}</B>
+GameSDK:LogPoint(String, String, String)
+GameSDKLogger:LogPoint_ActInfo_BeforeEnterGame(String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:50 [Log ]GameUpdateAssetEvent status:Begin,url:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:50 [Log ][OneSDKManager] : GameUpdateAssetEvent status:Begin,info:http://127.0.0.1:8787/android,errorCode:,errorMsg:
+LTSDK.LTSDKNative_WMSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+GameSDK:GameUpdateAssetEvent(WMOneTrackEventResStatus, String, String, String)
+UpdateManager:OnDownloadStart()
+
+2026/12/30 13:21:50 [Log ]<Update>下载失败 NotExist 
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:50 [Log ]<B>[SDK]LTSDKImpl.LogPoint = 4003, resource-update-fail, {"dataPath":"http://127.0.0.1:8787/androidscript_lib.bundle","dataCDNIP":";127.0.0.1","failType":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728","detail":"\u4e0b\u8f7d\u5931\u8d25\uff1a\u6587\u672c\u4e0d\u5b58\u5728\uff1ascript_lib.bundle"}</B>
+GameSDK:LogPoint(String, String, String)
+UpdateManager:OnDownloadCompleted(String, NotifyConstState, String)
+System.Action`3:Invoke(T1, T2, T3)
+<>c__DisplayClass39_0:<OnLoadedFile>b__0()
+System.Action:Invoke()
+Utils.EventExtension:SafeInvoke(Action)
+Main:Update()
+
+2026/12/30 13:21:50 [Log ]下载地址http://127.0.0.1:8787/android/0.1.252/script_lib.bundle
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:50 [Log ]The remote server returned an error: (500) Internal Server Error .
+  at System.Net.HttpWebRequest+<GetResponseFromData>d__237.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest.GetResponseFromData (System.Net.WebResponseStream stream, System.Threading.CancellationToken cancellationToken) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+  at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1+ConfiguredTaskAwaiter[TResult].GetResult () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.HttpWebRequest+<MyGetResponseAsync>d__236.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebOperation+<Run>d__54.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Net.WebResponseStream+<InitReadAsync>d__61.MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ContextCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Action.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction (System.Action action, System.Boolean allowInlining, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskFactory`1+FromAsyncTrimPromise`1[TResult,TInstance].Complete (TInstance thisRef, System.Func`3[T1,T2,TResult] endMethod, System.IAsyncResult asyncResult, System.Boolean requiresSynchronization) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.AsyncCallback.Invoke (System.IAsyncResult ar) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.WaitCallback.Invoke (System.Object state) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ThreadPoolWorkQueue.Dispatch () [0x00000] in <00000000000000000000000000000000>:0 
+D:Update()
+Main:Update()
+
+2026/12/30 13:21:50 [Log ]<MTWebClient> 下载结束
+D:Update()
+Main:Update()
+
