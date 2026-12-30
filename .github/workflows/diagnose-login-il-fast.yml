@@ -1,0 +1,128 @@
+name: Fast Client Login IL Diagnosis
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/diagnose-login-il-fast.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download exact original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src,open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK",apk.filename,apk.file_size)
+          PY
+      - name: Extract ILProject from script_lib only
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,UnityPy,hashlib
+          with zipfile.ZipFile("work/client.apk") as apk:
+              names=[n for n in apk.namelist() if n.lower().endswith("script_lib.bundle")]
+              if not names: raise SystemExit("script_lib.bundle missing")
+              raw=apk.read(names[0])
+          print("BUNDLE",names[0],"bytes",len(raw),"md5",hashlib.md5(raw).hexdigest())
+          open("work/script_lib.bundle","wb").write(raw)
+          env=UnityPy.load("work/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name!="TextAsset": continue
+              a=obj.read()
+              name=str(getattr(a,"m_Name","") or "")
+              if name=="ILProject":
+                  blob=getattr(a,"m_Script",b"")
+                  if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
+                  out=f"work/ILProject-{obj.path_id}.dll"
+                  open(out,"wb").write(blob)
+                  found.append((out,len(blob),hashlib.sha256(blob).hexdigest()))
+          if not found: raise SystemExit("ILProject TextAsset not found")
+          print("ILPROJECT",found)
+          PY
+      - name: Resolve login selection and account persistence IL
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob,struct,re,hashlib
+          import dnfile
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          out=[]
+          needles=("UI_LoginServer","UI_LoginServerList","UIItem_ServerList","UIItem_MyServer","UI_LoginPanel","Account","Login")
+          for src in glob.glob("work/ILProject-*.dll"):
+              raw=bytearray(open(src,"rb").read())
+              peoff=int.from_bytes(raw[60:64],"little")
+              if raw[peoff:peoff+4]!=b"PE\0\0":
+                  peoff=raw.find(b"PE\0\0")
+                  if peoff<0: raise SystemExit("PE header missing")
+                  raw[60:64]=struct.pack("<I",peoff)
+              tmp=src+".pe";open(tmp,"wb").write(raw)
+              pe=dnfile.dnPE(tmp)
+              md=pe.net.mdtables
+              methods={0x06000000+i:m for i,m in enumerate(md.MethodDef.rows,1)}
+              fields={0x04000000+i:f for i,f in enumerate(md.Field.rows,1)}
+              members={0x0a000000+i:m for i,m in enumerate(md.MemberRef.rows,1)}
+              out.append(f"ASSEMBLY {src} sha256={hashlib.sha256(raw).hexdigest()}")
+              for tok in (0x0A002FBC,0x0A002FBD):
+                  m=members.get(tok)
+                  out.append(f"MEMBERREF {tok:#010x} {getattr(m,'Name',None)} sig={bytes(m.Signature.value).hex() if m else None}")
+              for tok in (0x0400CEE9,0x0400CEEB,0x0400CE4E,0x0400CE4D):
+                  f=fields.get(tok);out.append(f"FIELD {tok:#010x} {getattr(f,'Name',None)} sig={bytes(f.Signature.value).hex() if f else None}")
+              for td in md.TypeDef:
+                  full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                  if not any(n.lower() in full.lower() for n in needles): continue
+                  out.append("TYPE "+full)
+                  for ix in td.MethodList:
+                      m=ix.row
+                      if not m.Rva: continue
+                      name=str(m.Name)
+                      if not any(k in name.lower() for k in ("select","refresh","enter","server","callback","init","show","load","login","save","account","user","pref")): continue
+                      try:
+                          body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(m.Rva)))
+                          out.append(f"METHOD {full}::{name} RVA={int(m.Rva):#x}")
+                          for ins in body.instructions:
+                              line=str(ins);out.append("  "+line)
+                              hit=re.search(r"token\(0x([0-9A-Fa-f]{8})\)",line)
+                              if hit:
+                                  tok=int(hit.group(1),16)
+                                  if tok in methods: out.append(f"    METHODREF {tok:#010x} {methods[tok].Name}")
+                                  elif tok in fields: out.append(f"    FIELDREF {tok:#010x} {fields[tok].Name}")
+                                  elif tok in members:
+                                      x=members[tok]; parent=getattr(getattr(x,"Class",None),"row",None)
+                                      owner=(str(getattr(parent,"TypeNamespace",""))+"."+str(getattr(parent,"TypeName",""))).strip(".")
+                                      out.append(f"    MEMBERREF {tok:#010x} {owner}::{x.Name} sig={bytes(x.Signature.value).hex()}")
+                      except Exception as e: out.append(f"IL_ERROR {full}::{name} {type(e).__name__}:{e}")
+          open("output/login-selection-il.txt","w").write("\n".join(out)+"\n")
+          print("\n".join(out[:2200]))
+          PY
+      - name: Upload IL diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-login-il-diagnosis
+          path: output/
+          retention-days: 14
