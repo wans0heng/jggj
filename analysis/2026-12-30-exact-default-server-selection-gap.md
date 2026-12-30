@@ -55,3 +55,35 @@ Earlier IL evidence remains unchanged: `login.user` is loaded into the account i
 
 ## Delivery status
 This is a source-analysis confirmation only. No client binary, APK, patch archive, or server source was changed by this report. A buildable client patch still requires a verified PatchHost hook/invocation surface and a safe way to obtain the actual default `ServerData` object from the original manager/list data.
+
+## Additional status semantics recovered from original enter-button CIL
+
+The complete `UI_LoginServer.OnClickEnterBtn` body (RVA `0x52EEF8`) shows:
+- It rejects a null UI `serverData`.
+- It checks the agreement flag.
+- It requests maintenance information using the selected `ServerData.id`.
+- It then compares `ServerData.status == 0`; that branch logs the server-unavailable message and exits. Therefore **status 0 is explicitly unavailable** in this path. A nonzero status passes this one local status check, but may still be rejected by the maintenance response or other server-side gates.
+- `OnRefreshSelectServer` indexes `ServerStateSprite[serverData.status]`; a patch must not feed arbitrary status values outside the original sprite array bounds.
+
+This is enough to exclude status 0 from automatic candidates. It is not enough to claim every nonzero status is connectable; maintenance and whitelist checks remain authoritative.
+
+## Exact current patch-framework limitation
+
+The recovered `PatchExtension` public abstract/virtual method table has no dedicated server-list-loaded, server-selected, or login-enter callback. The currently installed `DiagnosticPatch` overrides only gateway/directory/character and generic message parsing hooks. `PatchHost.Install` method-body extraction previously failed RVA/body validation, so its dispatch mechanism is not proven.
+
+The existing `.github/workflows/build-local-client-patch.yml` only changes `SERVER_LIST_HOST` in `assets/config.txt`, re-signs the APK, and does not rebuild `script_lib.bundle` or `patch_lib.bundle`. It cannot produce an automatic-selection fix as written.
+
+Consequently, the currently available patch interface is insufficiently evidenced for a safe selection hook. Do not add a speculative override or ship the config-only APK as the requested fix. A real patch needs either:
+1. a verified extension hook that can run after recommendation parsing and call the original manager/UI methods; or
+2. a validated IL rewrite of the original login UI methods in `script_lib.bundle`, followed by bundle hash/manifest regeneration and APK validation.
+
+## Updated candidate policy
+
+- First inspect `MyServerDatas` in original order and choose the first entry with `status != 0` (recently used servers).
+- Otherwise inspect `Recommends` and choose the first entry with `status != 0`.
+- Never choose `status == 0`; additionally validate ID/IP/port and respect maintenance response.
+- Set manager selection with the original `SetSelectServerData(ServerData)`, then call `OnRefreshSelectServer()` only to synchronize the UI.
+- Do not auto-call `OnSelectMyServer` or `OnClickEnterBtn`; wait for the user's Enter click.
+- Manual selection remains authoritative and must not be overwritten by later list refreshes.
+
+No runtime files were changed in this follow-up. This is a source-evidence update only.
