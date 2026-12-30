@@ -181,3 +181,5 @@ jobs:
           name: service-data-auto-selection-diagnostics
           path: output/
           retention-days: 14
+
+# Trigger diagnostic workflow from the maintained branch.
