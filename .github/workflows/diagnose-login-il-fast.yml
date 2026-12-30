@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work output
-          python -m pip install --disable-pip-version-check "UnityPy==1.24.0" dnfile dncil
+          python -m pip install --disable-pip-version-check "UnityPy==1.24.2" dnfile dncil
           curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
