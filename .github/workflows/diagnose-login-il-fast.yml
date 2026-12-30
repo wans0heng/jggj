@@ -90,6 +90,18 @@ jobs:
               fields={0x04000000+i:f for i,f in enumerate(md.Field.rows,1)}
               members={0x0a000000+i:m for i,m in enumerate(md.MemberRef.rows,1)}
               out.append(f"ASSEMBLY {src} sha256={hashlib.sha256(raw).hexdigest()}")
+              # Resolve string literals and all fields on the account/login manager types.
+              us=pe.net.user_strings
+              for off in (0x2F09E,0x74D08,0x2F04C,0x2F2AC,0x2F26E,0x2F276,0x2F292):
+                  try: out.append(f"USERSTRING 0x{off:06x} {us.get(off)}")
+                  except Exception as e: out.append(f"USERSTRING 0x{off:06x} ERROR {e}")
+              for td in md.TypeDef:
+                  full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                  if full in ("GOEGame.LoginMod","GOEGame.EAccountDB","GOEGame.ServerDataMgr"):
+                      out.append("FIELDS "+full)
+                      for ix in td.FieldList:
+                          ff=ix.row
+                          out.append(f"  FIELD 0x{ff.row_index+0x04000000:08x} {ff.Name} sig={bytes(ff.Signature.value).hex()}")
               for tok in (0x0A002FBC,0x0A002FBD):
                   m=members.get(tok)
                   out.append(f"MEMBERREF {tok:#010x} {getattr(m,'Name',None)} sig={bytes(m.Signature.value).hex() if m else None}")
