@@ -125,12 +125,35 @@ jobs:
             dest.Body.InitLocals=sourceMethod.Body.InitLocals;dest.Body.MaxStack=sourceMethod.Body.MaxStack;
           }
           var injectedMethod=methodMap[hm];
-          var start=Instruction.Create(OpCodes.Ldarg_0);var call=Instruction.Create(OpCodes.Call,refresh);
+          var list=target.Find("GOEGame.Login.UI_LoginServerList",false)!;
+          var myLoaded=list.Methods.Single(m=>m.Name=="LoadMyServerCallback");
+          var recommendLoaded=list.Methods.Single(m=>m.Name=="LoadRecommendCallback");
+          var afterMy=methodMap[ht.Methods.Single(m=>m.Name=="AfterMyServerLoaded"&&m.IsStatic)];
+          var afterRecommend=methodMap[ht.Methods.Single(m=>m.Name=="AfterRecommendLoaded"&&m.IsStatic)];
+          void InjectBeforeReturns(MethodDef method, IMethod callback) {
+            if(method.Body==null)throw new Exception("missing callback body: "+method.Name);
+            foreach(var ret in method.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).ToArray()) {
+              var call=Instruction.Create(OpCodes.Call,callback);
+              foreach(var ins in method.Body.Instructions) {
+                if(ins.Operand is Instruction targetIns && targetIns==ret)ins.Operand=call;
+                else if(ins.Operand is Instruction[] targets) {
+                  var copy=(Instruction[])targets.Clone();bool changed=false;
+                  for(int n=0;n<copy.Length;n++)if(copy[n]==ret){copy[n]=call;changed=true;}
+                  if(changed)ins.Operand=copy;
+                }
+              }
+              method.Body.Instructions.InsertBefore(ret,call);
+            }
+            method.Body.KeepOldMaxStack=true;
+          }
+          InjectBeforeReturns(myLoaded,afterMy);
+          InjectBeforeReturns(recommendLoaded,afterRecommend);
+          var start=Instruction.Create(OpCodes.Ldarg_0);var refreshCall=Instruction.Create(OpCodes.Call,refresh);
           enter.Body.Instructions.Insert(0,Instruction.Create(OpCodes.Call,injectedMethod));
-          enter.Body.Instructions.Insert(1,start);enter.Body.Instructions.Insert(2,call);
+          enter.Body.Instructions.Insert(1,start);enter.Body.Instructions.Insert(2,refreshCall);
           enter.Body.MaxStack=Math.Max(enter.Body.MaxStack,(ushort)1);enter.Body.KeepOldMaxStack=true;
           foreach(var m in target.GetTypes().SelectMany(t=>t.Methods))if(m.Body!=null)m.Body.KeepOldMaxStack=true;
-          target.Write(output);Console.WriteLine("AUTO_SELECTION_REFLECTION_INJECTED; PASSWORD_PATCH_TYPE_PRESENT="+(target.Find("GOEGame.Login.Rod269PasswordLoginPatch",false)!=null));
+          target.Write(output);Console.WriteLine("AUTO_SELECTION_CALLBACKS_INJECTED; LoadMyServerCallback and LoadRecommendCallback; PASSWORD_PATCH_TYPE_PRESENT="+(target.Find("GOEGame.Login.Rod269PasswordLoginPatch",false)!=null));
           EOF
           dotnet build work/selector-patcher/Patcher.csproj -c Release -o work/selector-patcher/out
           dotnet work/selector-patcher/out/Patcher.dll work/password-patched.dll work/selector/out/AutoServerSelectHelper.dll work/combined-ilproject.dll
