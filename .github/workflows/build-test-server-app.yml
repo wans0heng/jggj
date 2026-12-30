@@ -80,14 +80,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/zx-patch-artifact /tmp/zx-patch-inner android-test-server/app/src/main/assets/bundled-resources
-          gh run download 52698036934 --repo "${GITHUB_REPOSITORY}" --name combined-password-login-auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
-          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.combined.bundle' -print -quit)
+          gh run download 52715598660 --repo "${GITHUB_REPOSITORY}" --name auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.auto-server-select.bundle' -print -quit)
           test -n "$BUNDLE"
-          test "$(stat -c %s "$BUNDLE")" = "12784531"
+          test "$(stat -c %s "$BUNDLE")" = "12776851"
           mkdir -p android-test-server/app/src/main/assets/bundled-resources
-          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/0868447e8fcfb5850c828bfe708ae2e4.bundle
-          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/0868447e8fcfb5850c828bfe708ae2e4.bundle | cut -d' ' -f1)" = "0868447e8fcfb5850c828bfe708ae2e4"
-          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/0868447e8fcfb5850c828bfe708ae2e4.bundle | cut -d' ' -f1)" = "2a5e813d580a2361d7ec6f536bade774a5bd4795d760e41222aabdfc6c221bf9"
+          cp "$BUNDLE" android-test-server/app/src/main/assets/bundled-resources/b6957608e9abc6dbd779b47fd682124f.bundle
+          test "$(md5sum android-test-server/app/src/main/assets/bundled-resources/b6957608e9abc6dbd779b47fd682124f.bundle | cut -d' ' -f1)" = "b6957608e9abc6dbd779b47fd682124f"
+          test "$(sha256sum android-test-server/app/src/main/assets/bundled-resources/b6957608e9abc6dbd779b47fd682124f.bundle | cut -d' ' -f1)" = "1cb7a3ce371b6eff22876844f2f2c0a6f0291a3cdb78fc80bc519f60615b0918"
           echo "Embedded auto-server-selection script bundle verified"
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
