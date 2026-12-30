@@ -255,6 +255,42 @@ jobs:
           open("output/platformsdk-metadata.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:1200]))
           PY
+      - name: Trace SDK mode initialization and packaged game assemblies
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,glob,dnfile,struct,os
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          out=[]
+          with zipfile.ZipFile("work/client.apk") as z:
+              dlls=[n for n in z.namelist() if n.lower().endswith(".dll")]
+              out.append("APK_DLLS "+repr(dlls[:500]))
+              for n in dlls:
+                  if any(k in n.lower() for k in ("srj","game","sdk","activity","one")):
+                      dst="work/apk-"+os.path.basename(n)
+                      open(dst,"wb").write(z.read(n))
+          targets=("GOEGame.LoginMod","GOEGame.PlatformSDK","GameConfig")
+          for src in glob.glob("work/ILProject-*.dll")+glob.glob("work/apk-*.dll"):
+              try: pe=dnfile.dnPE(src)
+              except Exception as e: out.append("PE_ERROR "+src+" "+str(e)); continue
+              if not pe.net or not pe.net.mdtables: continue
+              for td in pe.net.mdtables.TypeDef:
+                  full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+                  if not any(x.lower() in full.lower() for x in targets): continue
+                  out.append("TYPE "+src+" "+full)
+                  for ix in td.MethodList:
+                      md=ix.row; name=str(md.Name); rva=int(md.Rva)
+                      if not rva: continue
+                      if full.endswith("LoginMod") and name not in ("Start","Init","get_UseSDK","set_UseSDK","OnSDKLoginResult","OnSDKSwitchAccountResult","GetChannelUid","GetMasterServer",".cctor","LoginGateWay"): continue
+                      try:
+                          body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
+                          out.append(f"METHOD {full}::{name} RVA={rva:#x}")
+                          out.extend("  "+str(x) for x in body.instructions)
+                      except Exception as e: out.append(f"IL_ERROR {name} {e}")
+          open("output/sdk-mode-init-il.txt","w").write("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1600]))
+          PY
       - name: Upload ServiceData and auto-selection diagnostics
         if: always()
         uses: actions/upload-artifact@v4
