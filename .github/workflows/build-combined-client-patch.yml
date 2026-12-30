@@ -1,0 +1,196 @@
+name: Build combined password-login and auto-server-selection client patch
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-combined-client-patch.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Download original runtime bundle and IL2CPP references
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/reference output
+          gh run download 51870611047 --repo wans0heng/jggj --name original-client-gateway-protocol-flow --dir work/reference
+          test -s work/reference/runtime-payloads/script_lib.bundle
+          test -s work/reference/il2cpp/DummyDll/SRJ.GOEngine.dll
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.24.2"
+      - name: Apply known-good password login patch
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mono-devel
+          python3 - <<'PY'
+          import UnityPy,struct
+          from pathlib import Path
+          env=UnityPy.load("work/reference/runtime-payloads/script_lib.bundle")
+          found=[]
+          for obj in env.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      raw=a.m_Script.encode("utf-8","surrogateescape") if isinstance(a.m_Script,str) else bytes(a.m_Script)
+                      found.append(raw)
+          if len(found)!=1: raise SystemExit(f"expected one ILProject, got {len(found)}")
+          raw=bytearray(found[0])
+          if raw[:2]!=b"MZ" or raw.find(b"BSJB")<0: raise SystemExit("invalid ILProject PE")
+          raw[0x3c:0x40]=struct.pack("<I",0x80)
+          raw[0x94:0x96]=struct.pack("<H",0xE0)
+          raw[0xF4:0xF8]=struct.pack("<I",16)
+          raw[0x180:0x184]=struct.pack("<I",len(raw)-0x200)
+          raw[0x188:0x18C]=struct.pack("<I",len(raw)-0x200)
+          raw[0x9C:0xA0]=struct.pack("<I",len(raw)-0x200)
+          Path("work/password-base.dll").write_bytes(raw)
+          PY
+          mcs -sdk:4.7.2 -target:library -out:work/Rod269PasswordLoginPatch.dll tools/client-login-patch/Rod269PasswordLoginPatch.cs
+          dotnet build tools/client-login-patch/PatchIlProject.csproj -c Release -o work/password-patcher
+          dotnet work/password-patcher/PatchIlProject.dll work/password-base.dll work/Rod269PasswordLoginPatch.dll work/password-patched.dll work/reference/il2cpp/DummyDll
+          python3 - <<'PY'
+          import UnityPy,hashlib
+          from pathlib import Path
+          env=UnityPy.load("work/reference/runtime-payloads/script_lib.bundle")
+          patched=Path("work/password-patched.dll").read_bytes()
+          n=0
+          for obj in env.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      a.m_Script=patched.decode("utf-8","surrogateescape");a.save();n+=1
+          if n!=1: raise SystemExit(f"password repack replaced {n} ILProject assets")
+          Path("work/password-patched.bundle").write_bytes(env.file.save())
+          print("PASSWORD_PATCH_BUNDLE",Path("work/password-patched.bundle").stat().st_size,hashlib.md5(Path("work/password-patched.bundle").read_bytes()).hexdigest())
+          PY
+      - name: Apply automatic server selection on top of password patch
+        run: |
+          set -euo pipefail
+          mkdir -p work/stubs work/selector work/selector-patcher
+          cat > work/stubs/SRJ.Game.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>SRJ.Game</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" /></ItemGroup></Project>
+          EOF
+          cat > work/stubs/Types.cs <<'EOF'
+          using System.Collections.Generic;
+          namespace GOEGame {
+            public class Singleton<T> { public static T get_Instance() { return default(T); } }
+            public class ServerData { public int status; public string ip; public int port; }
+            public class MyServerData { public ServerData ServerData; public long LastLoginTime; }
+            public class ServerDataMgr : Singleton<ServerDataMgr> {
+              public List<int> Recommends; public List<MyServerData> MyServerDatas;
+              public ServerData GetSelectServerData() { return null; }
+              public void SetSelectServerData(ServerData data) { }
+              public ServerData GetServerData(int id) { return null; }
+            }
+          }
+          EOF
+          dotnet build work/stubs/SRJ.Game.csproj -c Release -o work/stubs/out
+          cat > work/selector/Helper.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>AutoServerSelectHelper</AssemblyName><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" /><Reference Include="SRJ.Game"><HintPath>../stubs/out/SRJ.Game.dll</HintPath></Reference></ItemGroup></Project>
+          EOF
+          cat > work/selector/AutoServerSelectPatch.cs <<'EOF'
+          using System;
+          using GOEGame;
+          namespace GOEGame.Login {
+            public static class AutoServerSelectPatch {
+              public static void EnsureDefaultServer() {
+                ServerDataMgr mgr=ServerDataMgr.get_Instance(); if(mgr==null)return;
+                ServerData cur=mgr.GetSelectServerData();
+                if(cur!=null&&cur.status!=0&&!String.IsNullOrEmpty(cur.ip)&&cur.port>0)return;
+                if(cur!=null)mgr.SetSelectServerData(null);
+                ServerData best=null; long latest=long.MinValue;
+                if(mgr.MyServerDatas!=null) for(int i=0;i<mgr.MyServerDatas.Count;i++){
+                  MyServerData mine=mgr.MyServerDatas[i]; if(mine==null)continue;
+                  ServerData s=mine.ServerData;
+                  if(s!=null&&s.status!=0&&!String.IsNullOrEmpty(s.ip)&&s.port>0&&mine.LastLoginTime>latest){best=s;latest=mine.LastLoginTime;}
+                }
+                if(best!=null){mgr.SetSelectServerData(best);return;}
+                if(mgr.Recommends!=null)for(int i=0;i<mgr.Recommends.Count;i++){
+                  ServerData s=mgr.GetServerData(mgr.Recommends[i]);
+                  if(s!=null&&s.status!=0&&!String.IsNullOrEmpty(s.ip)&&s.port>0){mgr.SetSelectServerData(s);return;}
+                }
+              }
+            }
+          }
+          EOF
+          dotnet build work/selector/Helper.csproj -c Release -o work/selector/out
+          cat > work/selector-patcher/Patcher.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><PackageReference Include="dnlib" Version="4.5.0" /></ItemGroup></Project>
+          EOF
+          cat > work/selector-patcher/Program.cs <<'EOF'
+          using dnlib.DotNet; using dnlib.DotNet.Emit;
+          var input=args[0];var helperPath=args[1];var output=args[2];
+          using var target=ModuleDefMD.Load(input);using var helperModule=ModuleDefMD.Load(helperPath);
+          var srj=target.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");var hsrj=helperModule.GetAssemblyRefs().First(a=>a.Name=="SRJ.Game");hsrj.Version=srj.Version;
+          var ht=helperModule.Find("GOEGame.Login.AutoServerSelectPatch",false)!;var hm=ht.Methods.Single(m=>m.Name=="EnsureDefaultServer"&&m.IsStatic);
+          var ui=target.Find("GOEGame.Login.UI_LoginServer",false)!;var refresh=ui.Methods.Single(m=>m.Name=="OnRefreshSelectServer");var enter=ui.Methods.Single(m=>m.Name=="OnClickEnterBtn");
+          if(refresh.Body==null||enter.Body==null||hm.Body==null)throw new Exception("missing IL body");
+          var importer=new Importer(target);var locals=new Dictionary<Local,Local>();
+          foreach(var l in hm.Body.Variables){var c=new Local(importer.Import(l.Type));enter.Body.Variables.Add(c);locals[l]=c;}
+          var map=hm.Body.Instructions.ToDictionary(i=>i,i=>new Instruction(i.OpCode,null));
+          object? Op(object? o)=>o switch{null=>null,IMethod m=>importer.Import(m),IField f=>importer.Import(f),ITypeDefOrRef t=>importer.Import(t),TypeSig t=>importer.Import(t),Local l=>locals[l],Instruction i=>map[i],Instruction[] a=>a.Select(i=>map[i]).ToArray(),_=>o};
+          var start=Instruction.Create(OpCodes.Ldarg_0);var call=Instruction.Create(OpCodes.Call,refresh);
+          foreach(var i in hm.Body.Instructions){var c=map[i];if(i.OpCode==OpCodes.Ret){c.OpCode=OpCodes.Br;c.Operand=start;}else c.Operand=Op(i.Operand);}
+          int n=0;foreach(var i in hm.Body.Instructions)enter.Body.Instructions.Insert(n++,map[i]);enter.Body.Instructions.Insert(n++,start);enter.Body.Instructions.Insert(n++,call);
+          enter.Body.InitLocals=true;enter.Body.MaxStack=Math.Max(enter.Body.MaxStack,hm.Body.MaxStack);enter.Body.MaxStack=Math.Max(enter.Body.MaxStack,(ushort)2);enter.Body.KeepOldMaxStack=true;
+          foreach(var m in target.GetTypes().SelectMany(t=>t.Methods))if(m.Body!=null)m.Body.KeepOldMaxStack=true;
+          target.Write(output);Console.WriteLine("AUTO_SELECTION_INJECTED; PASSWORD_PATCH_TYPE_PRESENT="+(target.Find("GOEGame.Login.Rod269PasswordLoginPatch",false)!=null));
+          EOF
+          dotnet build work/selector-patcher/Patcher.csproj -c Release -o work/selector-patcher/out
+          dotnet work/selector-patcher/out/Patcher.dll work/password-patched.dll work/selector/out/AutoServerSelectHelper.dll work/combined-ilproject.dll
+          python3 - <<'PY'
+          import UnityPy,hashlib
+          from pathlib import Path
+          env=UnityPy.load("work/password-patched.bundle")
+          b=Path("work/combined-ilproject.dll").read_bytes();n=0
+          for obj in env.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":a.m_Script=b.decode("utf-8","surrogateescape");a.save();n+=1
+          if n!=1:raise SystemExit(f"combined repack modified {n}")
+          out=env.file.save();Path("output/script_lib.combined.bundle").write_bytes(out)
+          check=UnityPy.load("output/script_lib.combined.bundle");found=[]
+          for obj in check.objects:
+              if obj.type.name=="TextAsset":
+                  a=obj.read()
+                  if getattr(a,"m_Name","")=="ILProject":
+                      x=a.m_Script.encode("utf-8","surrogateescape") if isinstance(a.m_Script,str) else bytes(a.m_Script);found.append(x)
+          if len(found)!=1 or hashlib.sha256(found[0]).digest()!=hashlib.sha256(b).digest():raise SystemExit("roundtrip ILProject mismatch")
+          print("COMBINED_BUNDLE_OK",len(out),"MD5",hashlib.md5(out).hexdigest(),"SHA256",hashlib.sha256(out).hexdigest())
+          PY
+      - name: Verify both patch entrypoints in final ILProject
+        run: |
+          set -euo pipefail
+          dotnet tool install ilspycmd --tool-path ./tools/ilspy
+          ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginAccount work/combined-ilproject.dll > output/verify-login.cs
+          ./tools/ilspy/ilspycmd -t GOEGame.Login.Rod269PasswordLoginPatch work/combined-ilproject.dll > output/verify-password-patch.cs
+          ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServer work/combined-ilproject.dll > output/verify-server-select.cs
+          grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
+          grep -q 'PATCH_PROBE' output/verify-password-patch.cs
+          grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
+          sha256sum output/script_lib.combined.bundle > output/combined-bundle.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combined-password-login-auto-server-selection-client-patch
+          path: |
+            output/script_lib.combined.bundle
+            output/combined-bundle.sha256
+            output/verify-login.cs
+            output/verify-password-patch.cs
+            output/verify-server-select.cs
+          if-no-files-found: error
+          retention-days: 30
