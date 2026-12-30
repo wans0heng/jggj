@@ -13,9 +13,6 @@ import org.json.JSONObject
  */
 object ClientGatewayProtocol {
     private const val TEST_SERVER_ID = 1
-    private const val TEST_SERVER_NAME = "本机协议测试服"
-    private const val TEST_SERVER_HOST = "127.0.0.1"
-    private const val TEST_SERVER_PORT = 19012
 
     private val endpointPaths = setOf(
         "/getVersion", "/login", "/roleList", "/getARecommendServer",
@@ -130,11 +127,11 @@ object ClientGatewayProtocol {
         val body = try {
             when (path) {
                 "/getVersion" -> versionInfo(params["version"]?.firstOrNull().orEmpty(), context)
-                "/getARecommendServer" -> recommendServer()
-                "/recommendServerList" -> recommendServer()
+                "/getARecommendServer" -> recommendServer(context)
+                "/recommendServerList" -> recommendServer(context)
                 "/selectServerList" -> {
                     val (offset, pageSize) = parseServerPageParameters(params)
-                    serverPage(offset, pageSize)
+                    serverPage(context, offset, pageSize)
                 }
                 "/serverMaintenanceInfo" -> maintenanceInfo()
                 else -> JSONObject().put("ret", 404).put("errMsg", "not found")
@@ -249,27 +246,10 @@ object ClientGatewayProtocol {
     private fun authenticationFailed(): JSONObject =
         JSONObject().put("ret", 1).put("errMsg", "账号或密码错误")
 
-    private fun loginResponse(uid: String): JSONObject {
-        val response = JSONObject()
-            .put("ret", 0)
-            .put("cdk", "")
-            .put("token", "")
-            .put("uid", uid)
-            .put("ts", false)
-            .put("lastLoginServerSId", TEST_SERVER_ID.toString())
-            .put("serverStatus", 1)
-            .put("serverName", TEST_SERVER_NAME)
-            .put("debug", false)
-            .put("serverNum", 1)
-            .put("result", JSONObject().put("status", 1))
-        val selectedServer = serverEntry()
-        val keys = selectedServer.keys()
-        while (keys.hasNext()) {
-            val key = keys.next()
-            response.put(key, selectedServer.get(key))
-        }
-        return response
-    }
+    private fun loginResponse(uid: String): JSONObject = JSONObject()
+        .put("ret", 0).put("cdk", "").put("token", "").put("uid", uid)
+        .put("ts", false).put("debug", false).put("serverNum", 0)
+        .put("result", JSONObject().put("status", 1))}
 
 
     private fun versionInfo(requestedVersion: String, context: Context): JSONObject {
@@ -287,12 +267,37 @@ object ClientGatewayProtocol {
         .put("ret", 401)
         .put("errMsg", "登录凭证无效或已过期，请重新登录")
 
-    private fun recommendServer(): JSONObject {
-        val server = serverEntry()
-        return JSONObject()
-            .put("ret", 0)
-            .put("serverLists", JSONArray().put(server))
-            .put("server", server)
+    /** Uses only the deployed recommend.json; no synthetic localhost server is generated. */
+    private fun loadServerCatalog(context: Context): Pair<JSONObject, JSONArray> {
+        val file = ResourceCatalog.findFile(context, "recommend.json")
+            ?: throw IllegalStateException("服务器区服配置 recommend.json 尚未部署")
+        val text = file.readText(Charsets.UTF_8)
+        require(text.toByteArray(Charsets.UTF_8).size in 1..2_097_152) { "recommend.json 文件为空或超过 2 MiB" }
+        val parsed = text.trim()
+        val catalog: JSONObject
+        val servers: JSONArray
+        if (parsed.startsWith("[")) {
+            servers = JSONArray(parsed)
+            catalog = JSONObject().put("ret", 0).put("serverLists", servers)
+        } else {
+            catalog = JSONObject(parsed)
+            servers = sequenceOf("serverLists", "serverList", "servers", "list", "data")
+                .mapNotNull { key -> catalog.optJSONArray(key) }
+                .firstOrNull()
+                ?: catalog.optJSONObject("data")?.optJSONArray("serverLists")
+                ?: throw IllegalArgumentException("recommend.json 缺少区服数组字段")
+        }
+        require(servers.length() <= 10000) { "recommend.json 区服数量异常" }
+        return catalog to servers
+    }
+
+    private fun recommendServer(context: Context): JSONObject {
+        val (catalog, servers) = loadServerCatalog(context)
+        val response = JSONObject(catalog.toString())
+        response.put("ret", catalog.optInt("ret", 0))
+        response.put("serverLists", servers)
+        if (!response.has("server") && servers.length() > 0) response.put("server", servers.optJSONObject(0))
+        return response
     }
 
     internal fun parseServerPageParameters(parameters: Map<String, List<String>>): Pair<Int, Int> {
@@ -309,40 +314,14 @@ object ClientGatewayProtocol {
         return offset to pageSize
     }
 
-    private fun serverPage(offset: Int, pageSize: Int): JSONObject {
-        val servers = listOf(serverEntry()).drop(offset).take(pageSize)
-        val serverList = JSONArray()
-        servers.forEach(serverList::put)
-        return JSONObject()
-            .put("ret", 0)
-            .put("offset", offset)
-            .put("serverLists", serverList)
+    private fun serverPage(context: Context, offset: Int, pageSize: Int): JSONObject {
+        val (catalog, allServers) = loadServerCatalog(context)
+        val page = JSONArray()
+        for (index in offset until minOf(offset + pageSize, allServers.length())) page.put(allServers.get(index))
+        return JSONObject().put("ret", catalog.optInt("ret", 0))
+            .put("offset", offset).put("pageSize", pageSize)
+            .put("total", allServers.length()).put("serverLists", page)
     }
-
-    private fun serverEntry(): JSONObject = JSONObject()
-        // Include common identifier aliases while the exact JSON-to-id parameter
-        // mapping in ParseServerConfig is still being verified from native code.
-        .put("id", TEST_SERVER_ID)
-        .put("serverId", TEST_SERVER_ID)
-        .put("sid", TEST_SERVER_ID)
-        .put("name", TEST_SERVER_NAME)
-        .put("ip", TEST_SERVER_HOST)
-        .put("port", TEST_SERVER_PORT)
-        // Exact endpoint key spellings recovered from current APK IL2CPP string literals.
-        .put("serverIp", TEST_SERVER_HOST)
-        .put("serverPort", TEST_SERVER_PORT)
-        .put("recommend", 1)
-        .put("status", 1)
-        .put("serverStatus", 1)
-        .put("serverLoadStatus", 1)
-        .put("platform", "android")
-        .put("areaCode", "intl")
-        .put("whiteliststatus", 0)
-        .put("whitelistStatus", 0)
-        .put("maintenanceNotice", "")
-        .put("type", 0)
-        .put("debug", false)
-        .put("isDebug", false)
 
     private fun maintenanceInfo(): JSONObject = JSONObject()
         .put("ret", 0)
