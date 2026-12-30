@@ -80,6 +80,9 @@ jobs:
               public void SetSelectServerData(ServerData data) { }
               public ServerData GetServerData(int id) { return null; }
             }
+            public class PlatformSDK : Singleton<PlatformSDK> { public string ServiceId { get; set; } }
+          }
+          public static class GameConfig { public static string SERVICE_ID; }
           }
           EOF
           dotnet build work/stubs/SRJ.Game.csproj -c Release -o work/stubs/out
@@ -98,6 +101,12 @@ jobs:
           using GOEGame;
           namespace GOEGame.Login {
             public static class AutoServerSelectPatch {
+              public static void EnsureServiceId() {
+                var sdk = Singleton<PlatformSDK>.get_Instance();
+                if (sdk == null || !String.IsNullOrEmpty(sdk.ServiceId)) return;
+                string configured = global::GameConfig.SERVICE_ID;
+                if (!String.IsNullOrEmpty(configured)) sdk.ServiceId = configured;
+              }
               public static void EnsureDefaultServer() {
                 ServerDataMgr mgr = ServerDataMgr.get_Instance();
                 if (mgr == null) return;
@@ -161,11 +170,48 @@ jobs:
           helperSrjRef.Version = targetSrjRef.Version;
           var helperType = helperModule.Find("GOEGame.Login.AutoServerSelectPatch", false) ?? throw new Exception("helper type missing");
           var helper = helperType.Methods.Single(m => m.Name == "EnsureDefaultServer" && m.IsStatic);
+          var ensureServiceId = helperType.Methods.Single(m => m.Name == "EnsureServiceId" && m.IsStatic);
           var uiType = targetModule.Find("GOEGame.Login.UI_LoginServer", false) ?? throw new Exception("UI_LoginServer missing");
+          var listType = targetModule.Find("GOEGame.Login.UIItem_ServerList", false) ?? throw new Exception("UIItem_ServerList missing");
           var refresh = uiType.Methods.Single(m => m.Name == "OnRefreshSelectServer");
           var enter = uiType.Methods.Single(m => m.Name == "OnClickEnterBtn");
-          if (refresh.Body == null || enter.Body == null || helper.Body == null) throw new Exception("method body missing");
+          var loadList = listType.Methods.Single(m => m.Name == "loadWebCallback");
+          if (refresh.Body == null || enter.Body == null || loadList.Body == null || helper.Body == null || ensureServiceId.Body == null) throw new Exception("method body missing");
           var importer = new Importer(targetModule);
+          void Inject(MethodDef source, MethodDef destination) {
+            var locals = new Dictionary<Local, Local>();
+            foreach (var local in source.Body.Variables) {
+              var copy = new Local(importer.Import(local.Type)); destination.Body.Variables.Add(copy); locals[local] = copy;
+            }
+            var map = new Dictionary<Instruction, Instruction>();
+            foreach (var ins in source.Body.Instructions) map[ins] = new Instruction(ins.OpCode, null);
+            object? Operand(object? operand) => operand switch {
+              null => null,
+              IMethod m => importer.Import(m),
+              IField f => importer.Import(f),
+              ITypeDefOrRef t => importer.Import(t),
+              TypeSig t => importer.Import(t),
+              Local l => locals[l],
+              Instruction i => map[i],
+              Instruction[] arr => arr.Select(i => map[i]).ToArray(),
+              _ => operand
+            };
+            var end = Instruction.Create(OpCodes.Nop);
+            foreach (var ins in source.Body.Instructions) {
+              var copy = map[ins];
+              if (ins.OpCode == OpCodes.Ret) { copy.OpCode = OpCodes.Br; copy.Operand = end; }
+              else copy.Operand = Operand(ins.Operand);
+            }
+            int at=0;
+            foreach (var ins in source.Body.Instructions) destination.Body.Instructions.Insert(at++,map[ins]);
+            destination.Body.Instructions.Insert(at,end);
+            destination.Body.InitLocals = true;
+            destination.Body.MaxStack = Math.Max(destination.Body.MaxStack,source.Body.MaxStack);
+            destination.Body.KeepOldMaxStack = true;
+          }
+          // ServiceId must be populated after config.txt has been parsed and before list/maintenance URLs are built.
+          Inject(ensureServiceId, loadList);
+          Inject(ensureServiceId, enter);
           // Run selection only on an explicit Enter click. Gateway auto-select callbacks may call OnRefreshSelectServer
           // before the user taps Enter; keeping selection out of OnRefresh avoids turning that callback into auto-entry.
           var refreshCallStart = Instruction.Create(OpCodes.Ldarg_0);
