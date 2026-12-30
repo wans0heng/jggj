@@ -100,9 +100,19 @@ jobs:
               public static void EnsureDefaultServer() {
                 ServerDataMgr mgr = ServerDataMgr.get_Instance();
                 if (mgr == null) return;
-                ServerData current = mgr.GetSelectServerData();
-                if (current != null && current.status != 0 && !String.IsNullOrEmpty(current.ip) && current.port > 0) return;
-                if (current != null) mgr.SetSelectServerData(null);
+                ServerData current = null;
+                try {
+                  current = mgr.GetSelectServerData();
+                  if (current != null && current.status != 0 && !String.IsNullOrEmpty(current.ip) && current.port > 0) return;
+                } catch (Exception ex) {
+                  // The getter can dereference missing channel/service state before the first
+                  // server is selected. Continue to recent/recommended candidates instead.
+                  Console.WriteLine("SELECTOR_CURRENT_GETTER_UNINITIALIZED " + ex.GetType().Name + ": " + ex.Message);
+                }
+                if (current != null) {
+                  try { mgr.SetSelectServerData(null); }
+                  catch (Exception ex) { Console.WriteLine("SELECTOR_CLEAR_CURRENT_FAILED " + ex.GetType().Name + ": " + ex.Message); }
+                }
                 ServerData newestRecent = null;
                 long newestRecentTime = long.MinValue;
                 if (mgr.MyServerDatas != null) {
