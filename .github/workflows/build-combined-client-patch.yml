@@ -185,6 +185,8 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.Rod269PasswordLoginPatch work/combined-ilproject.dll > output/verify-password-patch.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServer work/combined-ilproject.dll > output/verify-server-select.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServerList work/combined-ilproject.dll > output/verify-server-list.cs
+          ./tools/ilspy/ilspycmd -l c work/combined-ilproject.dll > output/all-client-class-names.txt
+          for type in GOEGame.Login.LoginMod GOEGame.Login.GameConfig GOEGame.Login.PlatformSDK GOEGame.PlatformSDK; do safe=$(echo "$type" | tr '.' '_'); if grep -Fq "$type" output/all-client-class-names.txt; then ./tools/ilspy/ilspycmd -t "$type" work/combined-ilproject.dll > "output/verify-$safe.cs"; fi; done
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UIItem_ServerList work/combined-ilproject.dll > output/verify-server-list-item.cs || true
           grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
           grep -q 'PATCH_PROBE' output/verify-password-patch.cs
@@ -207,6 +209,11 @@ jobs:
             output/verify-password-patch.cs
             output/verify-server-select.cs
             output/verify-server-list.cs
+            output/all-client-class-names.txt
+            output/verify-GOEGame_Login_LoginMod.cs
+            output/verify-GOEGame_Login_GameConfig.cs
+            output/verify-GOEGame_Login_PlatformSDK.cs
+            output/verify-GOEGame_PlatformSDK.cs
             output/verify-server-list-item.cs
             output/verify-auto-select.cs
           if-no-files-found: error
