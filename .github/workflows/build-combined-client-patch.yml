@@ -186,3 +186,5 @@ jobs:
           retention-days: 30
 
 # reflection-only selector build revision
+
+# Rebuild trigger: keep the combined password-login and automatic server-selection artifact current.
