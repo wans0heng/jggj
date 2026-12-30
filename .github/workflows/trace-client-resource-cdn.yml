@@ -135,3 +135,5 @@ jobs:
           name: original-client-resource-cdn-trace
           path: output/*
           retention-days: 7
+
+# Trigger fresh CDN/resource URL trace; no runtime or release files changed.
