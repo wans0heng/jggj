@@ -239,13 +239,13 @@ class TestServerService : Service() {
                     path, ResourceCatalog.version(appContext)
                 )
                 if (updateRelative != null) {
-                    val bundledLoginPath = "android/0.1.252/b6957608e9abc6dbd779b47fd682124f.bundle"
+                    val bundledLoginPath = "android/0.1.252/@@PATCH_BUNDLE_MD5@@.bundle"
                     if (updateRelative == bundledLoginPath ||
                         updateRelative == "android/0.1.252/script_lib.bundle") {
                         // Serve the immutable APK asset from app-private cache. Do not depend on
                         // the operator-selected resource directory for this critical patch file.
-                        val name = "b6957608e9abc6dbd779b47fd682124f.bundle"
-                        val expectedBytes = 12776851L
+                        val name = "@@PATCH_BUNDLE_MD5@@.bundle"
+                        val expectedBytes = @@PATCH_BUNDLE_SIZE@@L
                         val cacheRoot = java.io.File(appContext.cacheDir, "zx-bundled-resources")
                         if (!cacheRoot.exists() && !cacheRoot.mkdirs()) {
                             throw IllegalStateException("无法创建内置登录补丁缓存目录")
