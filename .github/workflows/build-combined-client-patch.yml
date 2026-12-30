@@ -191,7 +191,7 @@ jobs:
           grep -q 'Rod269PasswordLoginPatch.OnLoginSubmit' output/verify-login.cs
           grep -q 'PATCH_PROBE' output/verify-password-patch.cs
           grep -q 'UseSDK' output/verify-password-patch.cs
-          grep -q 'SetValue(login, false' output/verify-password-patch.cs
+          grep -q 'SetValue(value2, false, null)' output/verify-password-patch.cs
           echo 'PASSWORD_SESSION_NON_SDK_MODE_VERIFIED'
           grep -q 'OnRefreshSelectServer' output/verify-server-select.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.AutoServerSelectPatch work/combined-ilproject.dll > output/verify-auto-select.cs
