@@ -80,13 +80,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          sleep 45
           RUN_ID=""
-          for attempt in $(seq 1 90); do
-            RUN_ID=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow build-combined-client-patch.yml --branch "${GITHUB_REF_NAME}" --limit 5 --json databaseId,status,conclusion -q '[.[] | select(.status=="completed" and .conclusion=="success")][0].databaseId // empty')
-            if [ -n "$RUN_ID" ]; then break; fi
+          for attempt in $(seq 1 120); do
+            RUN_JSON=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow build-combined-client-patch.yml --branch "${GITHUB_REF_NAME}" --limit 1 --json databaseId,status,conclusion)
+            RUN_ID=$(echo "$RUN_JSON" | python3 -c 'import json,sys; x=json.load(sys.stdin); print(x[0]["databaseId"] if x else "")')
+            STATUS=$(echo "$RUN_JSON" | python3 -c 'import json,sys; x=json.load(sys.stdin); print(x[0]["status"] if x else "")')
+            CONCLUSION=$(echo "$RUN_JSON" | python3 -c 'import json,sys; x=json.load(sys.stdin); print(x[0].get("conclusion") or "" if x else "")')
+            if [ -n "$RUN_ID" ] && [ "$STATUS" = "completed" ] && [ "$CONCLUSION" = "success" ]; then break; fi
+            if [ "$STATUS" = "completed" ] && [ "$CONCLUSION" != "success" ]; then echo "Combined patch build failed: run=$RUN_ID conclusion=$CONCLUSION"; exit 1; fi
             sleep 10
           done
           test -n "$RUN_ID"
+          test "$STATUS" = "completed"
+          test "$CONCLUSION" = "success"
           mkdir -p /tmp/zx-patch-artifact android-test-server/app/src/main/assets/bundled-resources
           gh run download "$RUN_ID" --repo "${GITHUB_REPOSITORY}" --name combined-password-login-auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
           BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.combined.bundle' -print -quit)
