@@ -155,6 +155,32 @@ jobs:
           open("output/serverdata-manager-layout.txt","w").write("\n".join(out)+"\n")
           print("\n".join(out[:2400]))
           PY
+      - name: Extract IL2CPP metadata and dump SRJ.Game definitions
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          z=zipfile.ZipFile('work/client.apk')
+          meta='assets/bin/Data/Managed/Metadata/global-metadata.dat'
+          libs=[n for n in z.namelist() if n.startswith('lib/') and n.endswith('/libil2cpp.so')]
+          if meta not in z.namelist(): raise SystemExit('global-metadata.dat missing')
+          if not libs: raise SystemExit('libil2cpp.so missing')
+          lib=next((n for n in libs if 'arm64' in n),libs[0])
+          z.extract(meta,'work/il2cpp')
+          z.extract(lib,'work/il2cpp')
+          open('output/il2cpp-inputs.txt','w').write('metadata='+meta+'\\nlib='+lib+'\\n')
+          print('IL2CPP_INPUTS',meta,lib)
+          PY
+          curl -fL --retry 3 -o /tmp/Il2CppDumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          mkdir -p /tmp/il2cppdumper output/il2cpp-dump
+          unzip -oq /tmp/Il2CppDumper.zip -d /tmp/il2cppdumper
+          dotnet --version
+          META=$(find work/il2cpp -name global-metadata.dat -print -quit)
+          LIB=$(find work/il2cpp -name libil2cpp.so -print -quit)
+          dotnet /tmp/il2cppdumper/Il2CppDumper.dll "$LIB" "$META" output/il2cpp-dump
+          grep -R -n -E 'ServerDataMgr|MyServerData|class ServerData' output/il2cpp-dump --include='*.cs' > output/srj-game-types.txt || true
+          test -s output/srj-game-types.txt
+          head -200 output/srj-game-types.txt
       - uses: actions/upload-artifact@v4
         with:
           name: serverdata-manager-layout
