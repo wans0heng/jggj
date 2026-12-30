@@ -77,17 +77,26 @@ jobs:
                       with apk.open(i) as f: sig=f.read(8)
                       if sig.startswith((b"UnityFS",b"UnityWeb",b"UnityRaw")): candidates.append(i)
                   except Exception: pass
-              report=[f"APK_ENTRIES={len(infos)} UNITY_BUNDLES={len(candidates)}"]
-              for n,info in enumerate(candidates):
+              from concurrent.futures import ThreadPoolExecutor, as_completed
+              # Skip oversized opaque bundles; ServiceData/config TextAssets are expected in normal asset bundles.
+              candidates=[i for i in candidates if i.file_size <= 256*1024*1024]
+              report=[f"APK_ENTRIES={len(infos)} UNITY_BUNDLES={len(candidates)} SCAN_WORKERS=6 MAX_BUNDLE_BYTES=268435456"]
+              def scan_one(n_info):
+                  n,info=n_info
                   tmp=f"work/b{n}.bin"
                   with apk.open(info) as src,open(tmp,"wb") as dst:
                       while True:
                           b=src.read(8*1024*1024)
                           if not b: break
                           dst.write(b)
-                  p=subprocess.run(["python3","work/scan_one.py",tmp,info.filename,str(n)],text=True,capture_output=True)
-                  report.append(f"WORKER bundle={info.filename} exit={p.returncode} stdout={p.stdout.strip()} stderr={p.stderr[-1200:].strip()}")
+                  p=subprocess.run(["python3","work/scan_one.py",tmp,info.filename,str(n)],text=True,capture_output=True,timeout=300)
                   os.remove(tmp)
+                  return f"WORKER bundle={info.filename} exit={p.returncode} stdout={p.stdout.strip()} stderr={p.stderr[-1200:].strip()}"
+              with ThreadPoolExecutor(max_workers=6) as pool:
+                  futures=[pool.submit(scan_one,item) for item in enumerate(candidates)]
+                  for future in as_completed(futures):
+                      try: report.append(future.result())
+                      except Exception as e: report.append(f"WORKER_ERROR {type(e).__name__}: {e}")
               for n in range(len(candidates)):
                   p=f"output/scan-{n}.txt"
                   if os.path.exists(p):
