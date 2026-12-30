@@ -116,7 +116,32 @@ jobs:
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+      - name: Publish APK to versioned download branch
+        run: |
+          set -euo pipefail
+          APK_DIR="android-test-server/app/build/outputs/apk/debug"
+          APK_NAME="${{ steps.apk.outputs.apk_name }}"
+          VERSION="${{ steps.apk.outputs.version }}"
+          TMP_DIR=$(mktemp -d)
+          cp "$APK_DIR/$APK_NAME" "$TMP_DIR/$APK_NAME"
+          cp "$APK_DIR/SHA256SUMS.txt" "$TMP_DIR/zx.server$VERSION.SHA256SUMS.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin release-assets || true
+          if git show-ref --verify --quiet refs/remotes/origin/release-assets; then
+            git checkout -B release-assets origin/release-assets
+          else
+            git checkout --orphan release-assets
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p downloads
+          cp "$TMP_DIR/$APK_NAME" "downloads/$APK_NAME"
+          cp "$TMP_DIR/zx.server$VERSION.SHA256SUMS.txt" "downloads/zx.server$VERSION.SHA256SUMS.txt"
+          git add "downloads/$APK_NAME" "downloads/zx.server$VERSION.SHA256SUMS.txt"
+          git commit -m "Publish ZX test server APK v$VERSION"
+          git push origin HEAD:refs/heads/release-assets
       - name: Publish APKs and checksums as private test release assets
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: testserver-v${{ steps.apk.outputs.version }}
