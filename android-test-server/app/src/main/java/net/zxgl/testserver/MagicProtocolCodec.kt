@@ -62,3 +62,18 @@ internal fun encodeScGetMagicInfo(
         bytes(2, entry)
     }
 }.toByteArray()
+
+
+/**
+ * SCMagicQuery(61018), verified from the original SkillMgr.OnSCMagicQuery IL:
+ * field 1 is repeated DMagicSlot, field 2 repeated cooldown entries,
+ * and field 3 repeated overlay entries.
+ */
+internal fun encodeScMagicQuery(
+    magicSlotListPayload: ByteArray,
+    cooldownEntries: List<ByteArray> = emptyList(),
+    overlayEntries: List<ByteArray> = emptyList()
+): ByteArray = magicSlotListPayload + ProtoWireRuntime.Writer().apply {
+    cooldownEntries.forEach { bytes(2, it) }
+    overlayEntries.forEach { bytes(3, it) }
+}.toByteArray()
