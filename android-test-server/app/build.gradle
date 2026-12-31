@@ -64,7 +64,7 @@ android {
 
     signingConfigs {
         stable {
-            storeFile rootProject.file("signing/release-keystore.keystore")
+            storeFile rootProject.file("signing/release-keystore-v2.p12")
             storePassword System.getenv("ZX_NEW_KEY_PASSWORD")
             keyAlias "zx-testserver"
             keyPassword System.getenv("ZX_NEW_KEY_PASSWORD")
