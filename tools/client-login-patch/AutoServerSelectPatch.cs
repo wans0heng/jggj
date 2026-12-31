@@ -18,10 +18,34 @@ namespace GOEGame.Login
                 ConstructorInfo ctor = null;
                 foreach (ConstructorInfo candidate in confType.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
                 {
-                    if (candidate.GetParameters().Length == 11) { ctor = candidate; break; }
+                    ParameterInfo[] parameters = candidate.GetParameters();
+                    if (parameters.Length == 11 && parameters[0].ParameterType == typeof(string))
+                    {
+                        ctor = candidate;
+                        break;
+                    }
                 }
-                if (ctor == null) throw new MissingMethodException("ConfServiceData 11-argument constructor");
-                object value = ctor.Invoke(new object[] { "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+                if (ctor == null) throw new MissingMethodException("ConfServiceData(string, 10 flags) constructor");
+
+                // ConfServiceData's channel flags are not all Int32: the real metadata
+                // contains Boolean fields as well. Build values from the reflected types
+                // instead of assuming every flag is an integer.
+                ParameterInfo[] signature = ctor.GetParameters();
+                object[] arguments = new object[signature.Length];
+                for (int i = 0; i < signature.Length; i++)
+                {
+                    Type parameterType = signature[i].ParameterType;
+                    if (parameterType == typeof(string)) arguments[i] = "";
+                    else if (parameterType == typeof(bool)) arguments[i] = false;
+                    else if (parameterType == typeof(int)) arguments[i] = 0;
+                    else if (parameterType.IsEnum) arguments[i] = Activator.CreateInstance(parameterType);
+                    else if (Nullable.GetUnderlyingType(parameterType) != null) arguments[i] = null;
+                    else if (parameterType.IsValueType) arguments[i] = Activator.CreateInstance(parameterType);
+                    else arguments[i] = null;
+                }
+                Log("ConfServiceData构造参数类型：" +
+                    string.Join(",", Array.ConvertAll(signature, p => p.ParameterType.FullName)));
+                object value = ctor.Invoke(arguments);
                 if (value == null) throw new InvalidOperationException("ConfServiceData constructor returned null");
                 Log("非SDK密码登录：已创建关闭渠道专属功能的本地ServiceConf");
                 return value;
