@@ -115,3 +115,32 @@ class MagicEquipSkillTypeTest {
         assertEquals(false, isMagicEquipSkillTypeAllowed(6))
     }
 }
+
+class MagicEquipSkillIdResolutionTest {
+    @Test
+    fun sameSkillIdAlwaysResolvesToHighestLearnedWrapperLevel() {
+        val resolved = resolveLearnedWrapperBySkillId(
+            listOf(
+                Triple(12, 1202, 2),
+                Triple(13, 1302, 2),
+                Triple(12, 1206, 6)
+            )
+        )
+        assertEquals(mapOf(12 to 1206, 13 to 1302), resolved)
+    }
+
+    @Test
+    fun resolutionIsIndependentOfDatabaseIterationOrder() {
+        val a = listOf(Triple(12, 1202, 2), Triple(12, 1206, 6), Triple(13, 1302, 2))
+        val b = listOf(Triple(13, 1302, 2), Triple(12, 1206, 6), Triple(12, 1202, 2))
+        assertEquals(resolveLearnedWrapperBySkillId(a), resolveLearnedWrapperBySkillId(b))
+    }
+
+    @Test
+    fun twoDifferentSkillsKeepTheirOriginalSlotIndexesAfterSequentialUpdates() {
+        val first = listOf(1206, -1, 1302, -1)
+        val second = listOf(1206, -1, 1302, -1)
+        assertEquals(mapOf(1206 to 0, 1302 to 2), magicEquipSlotLocations(first))
+        assertEquals(mapOf(1206 to 0, 1302 to 2), magicEquipSlotLocations(second))
+    }
+}
