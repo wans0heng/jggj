@@ -86,8 +86,8 @@ android {
         applicationId 'net.zxgl.testserver'
         minSdk 26
         targetSdk 30
-        versionCode 167
-        versionName '0.5.115'
+        versionCode 168
+        versionName '0.5.116'
         // Restores role 1 to level 145 and keeps test equipment removed.
     }
 }
