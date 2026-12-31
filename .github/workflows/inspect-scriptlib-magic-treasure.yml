@@ -43,6 +43,10 @@ jobs:
                   found.append((len(b),hashlib.sha256(b).hexdigest(),b[:2]))
           if not found: raise SystemExit("ILProject TextAsset missing")
           print("ILPROJECT",found)
+          # UnityPy may segfault during native-extension interpreter shutdown after a successful extraction.
+          import os,sys
+          sys.stdout.flush()
+          os._exit(0)
           PY
       - name: Inspect ILProject metadata and relevant method bodies
         run: |
