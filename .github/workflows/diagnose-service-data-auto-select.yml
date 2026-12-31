@@ -197,7 +197,7 @@ jobs:
                       try:
                           body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
                           ins=list(body.instructions)
-                          if any(k.lower() in name.lower() for k in ("select","refresh","enter","recommend","server","callback","init","show","load","serviceconf")):
+                          if full.endswith(("SettingNewMod","ConfServiceData")) or any(k.lower() in name.lower() for k in ("select","refresh","enter","recommend","server","callback","init","show","load","serviceconf")):
                               report.append(f"METHOD {full}::{name} RVA={rva:#x}")
                               for x in ins:
                                   line=str(x)
