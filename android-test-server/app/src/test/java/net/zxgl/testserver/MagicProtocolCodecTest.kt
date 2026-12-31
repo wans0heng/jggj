@@ -117,4 +117,42 @@ class MagicProtocolCodecTest {
         assertEquals(3L, ProtoWireRuntime.varint(second, 2))
         assertEquals(listOf(2, 5), ProtoWireRuntime.repeatedInt32(fields, 2))
     }
+
+    @Test
+    fun magicQueryUsesBattleSlotsAndKeepsCooldownAndOverlayFieldsSeparate() {
+        val equipped = encodeDMagicSlot(
+            ProtoWireRuntime.Writer().apply {
+                int32(1, 12)
+                int32(2, 3)
+                bool(3, true)
+                int32(4, 1203)
+                bool(5, false)
+            }.toByteArray(),
+            2
+        )
+        val slotList = ProtoWireRuntime.Writer().apply { bytes(1, equipped) }.toByteArray()
+        val cooldown = byteArrayOf(0x08, 0x0c)
+        val overlay = byteArrayOf(0x08, 0x0d)
+
+        val response = encodeScMagicQuery(slotList, listOf(cooldown), listOf(overlay))
+        val fields = ProtoWireRuntime.decode(response)
+        assertEquals(3, fields.size)
+        val slot = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 1)!!)
+        assertEquals(2L, ProtoWireRuntime.varint(slot, 1))
+        val magic = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(slot, 2)!!)
+        assertEquals(12L, ProtoWireRuntime.varint(magic, 1))
+        assertEquals(3L, ProtoWireRuntime.varint(magic, 2))
+        assertEquals(1, fields.count { it.number == 2 })
+        assertEquals(1, fields.count { it.number == 3 })
+    }
+
+    @Test
+    fun magicQueryCanCarryAnUnequippedSentinelToClearStaleCombatSkills() {
+        val emptySlot = encodeDMagicSlot(byteArrayOf(), -1)
+        val slotList = ProtoWireRuntime.Writer().apply { bytes(1, emptySlot) }.toByteArray()
+        val fields = ProtoWireRuntime.decode(encodeScMagicQuery(slotList))
+        val slot = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 1)!!)
+        assertEquals(-1L, ProtoWireRuntime.varint(slot, 1))
+        assertEquals(1, fields.size)
+    }
 }
