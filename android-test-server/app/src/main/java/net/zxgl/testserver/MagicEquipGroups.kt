@@ -31,8 +31,11 @@ internal fun selectMagicEquipSnapshot(
  * The client sends one int32 per visible slot and uses -1 for an empty slot.
  * Empty sentinels must not be validated or persisted as learned skill SNs.
  */
-internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> =
-    requested.filter { it != -1 }
+internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> = requested.toList()
+
+/** Preserve the client's visible slot indexes while omitting empty sentinels from wire entries. */
+internal fun magicEquipSlotLocations(slots: List<Int>): Map<Int, Int> =
+    slots.withIndex().filter { it.value != -1 }.associate { it.value to it.index }
 
 /**
  * Client combat-bar entries are skill IDs, while role_magic and persisted slot
