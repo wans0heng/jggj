@@ -24,6 +24,7 @@ internal object MagicWeaponSkillPoolCatalog {
     )
     private val sourceWeaponPoolIds = listOf(10001, 10101, 10201, 10301, 10401)
 
+    fun allSkills(): Map<Int, List<Skill>> = pools.mapValues { (_, skills) -> skills.toList() }
     fun poolIds(): Set<Int> = pools.keys
     fun weaponSns(): Set<Int> = sourceWeaponSns
     fun poolIdsForWeapon(itemSn: Int): List<Int> =
