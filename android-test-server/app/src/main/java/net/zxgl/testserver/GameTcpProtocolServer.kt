@@ -6091,10 +6091,10 @@ class GameTcpProtocolServer(
                             int32(4, skill.wrapperSn)
                             bool(5, false)
                         }
-                        bytes(2, encodeDMagicSlot(magic, skill.slotIndex))
+                        bytes(2, encodeDMagicSlot(magic, skill.loc))
                     }
                 }
-                val audit = resolved.mapIndexed { index, skill -> "$index:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
+                val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
                 ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
             }
         }
