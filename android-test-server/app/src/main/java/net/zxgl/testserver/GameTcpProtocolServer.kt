@@ -3864,7 +3864,9 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("移动前尚未登录角色")
                             // C# HandleMove echoes 60102 fields 1-4 in a 60103 frame, adding roleId/time.
                             val moveSync = MoveSyncProtocol.fromClient(roleId, payload)
-                            send(output, SC_MOVE_SYNC, moveSync)
+                            // The source client's movement handler broadcasts 60103 to other
+                            // scene peers; the moving client already predicts its own motion.
+                            // Do not echo a server-built 60103 to its sender.
                             broadcastMoveSync(roleId, currentSceneSn, moveSync)
                             val position = Proto.readBytesField(payload, 1)
                             if (position != null) {
@@ -3873,9 +3875,10 @@ class GameTcpProtocolServer(
                                 currentZ = Proto.readFloatField(position, 3) ?: currentZ
                                 database.savePosition(roleId, currentX, currentY, currentZ)
                             }
-                            refreshSceneMonsters()
+                            // Dynamic monster enter/leave packets are temporarily withheld
+                            // until DSceneUnit has been verified against the client schema.
                             publishPeerState(roleId)
-                            ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ) -> 60103 已回显并广播")
+                            ServerLog.add(context, "CSCharacterControllerMoveInput：roleId=$roleId pos=($currentX,$currentY,$currentZ) -> 已保存并同步给其他在线玩家")
                         }
                         CS_MOVE_STOP -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("停止移动前尚未登录角色")
