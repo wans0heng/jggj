@@ -185,7 +185,7 @@ jobs:
                   owner=(str(getattr(parent,"TypeNamespace",""))+"."+str(getattr(parent,"TypeName",""))).strip(".")
                   members[tok]=(owner,str(m.Name),bytes(m.Signature.value).hex() if hasattr(m.Signature,"value") else str(m.Signature))
               report.append(f"ASSEMBLY {src} bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()}")
-              wanted_names=("UI_LoginServer","UI_LoginServerList","UIItem_ServerList","UIItem_MyServer","UI_LoginPanel","PlatformSDK","GameConfig","ServerDataMgr","ServiceData","LoginMod","Main","ConfServiceData")
+              wanted_names=("UI_LoginServer","UI_LoginServerList","UIItem_ServerList","UIItem_MyServer","UI_LoginPanel","PlatformSDK","GameConfig","ServerDataMgr","ServiceData","SettingNewMod","LoginMod","Main","ConfServiceData")
               picked=[]
               for td in pe.net.mdtables.TypeDef:
                   full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
@@ -197,7 +197,7 @@ jobs:
                       try:
                           body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(rva)))
                           ins=list(body.instructions)
-                          if any(k.lower() in name.lower() for k in ("select","refresh","enter","recommend","server","callback","init","show","load")):
+                          if any(k.lower() in name.lower() for k in ("select","refresh","enter","recommend","server","callback","init","show","load","serviceconf")):
                               report.append(f"METHOD {full}::{name} RVA={rva:#x}")
                               for x in ins:
                                   line=str(x)
