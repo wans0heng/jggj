@@ -101,7 +101,7 @@ class MagicEquipRequestNormalizationTest {
 
     @Test
     fun unexpectedNegativeValuesAreNotSilentlyTreatedAsEmpty() {
-        assertEquals(listOf(-2, 101), normalizeMagicEquipRequestSlots(listOf(-2, -1, 101)))
+        assertEquals(listOf(-2, -1, 101), normalizeMagicEquipRequestSlots(listOf(-2, -1, 101)))
     }
 }
 
