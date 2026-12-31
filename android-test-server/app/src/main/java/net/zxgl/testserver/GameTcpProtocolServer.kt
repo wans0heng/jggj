@@ -4372,33 +4372,45 @@ class GameTcpProtocolServer(
                             val roleId = activeRoleId ?: throw IllegalStateException("技能装配前尚未登录角色")
                             val rawRequested = Proto.readRepeatedInt32Field(payload, 1)
                             val requested = normalizeMagicEquipRequestSlots(rawRequested)
-                            val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
-                            val learnedWrapperSns = learnedLevels.keys
-                            val learnedWrapperBySkillId = learnedWrapperSns.mapNotNull { sn ->
-                                MagicCatalog.get(context, sn)?.let { it.skillId to sn }
-                            }.toMap()
-                            val resolvedWrapperSns = resolveMagicEquipRequestSns(
-                                requested, learnedWrapperSns, learnedWrapperBySkillId
-                            )
                             val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
-                            // The client sends skillId values (e.g. 12, 15), but role_magic
-                            // and saved slot groups are keyed by wrapper SN (e.g. 1206, 1502).
-                            val result = if (resolvedWrapperSns == null) 1 else {
-                                handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
-                            }
-                            send(output, 32908, scMagicEquipAck(roleId, group, result))
-                            if (result == 0) {
-                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                            // Original conf_Param.Skill_slots_number is 10; the original
+                            // magic-treasure cultivate page always sends exactly 9 cells.
+                            // Keep this separate from the ordinary learned-wrapper protocol.
+                            if (MagicTreasureCultivateEquip.isRequest(rawRequested.size, magicSlotLimit)) {
+                                val result = handleMagicTreasureCultivateEquip(roleId, group, requested)
+                                send(output, 32908, scMagicTreasureEquipAck(roleId, group, result))
                                 ServerLog.add(
                                     context,
-                                    "技能装配保存：roleId=$roleId group=$group clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                    "法宝培养技能装配${if (result == 0) "保存" else "拒绝"}：" +
+                                        "roleId=$roleId itemSlot=311 group=$group result=$result skills=$requested"
                                 )
                             } else {
-                                ServerLog.add(
-                                    context,
-                                    "技能装配拒绝：roleId=$roleId group=$group result=$result " +
-                                        "clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
+                                val learnedWrapperSns = learnedLevels.keys
+                                val learnedWrapperBySkillId = learnedWrapperSns.mapNotNull { sn ->
+                                    MagicCatalog.get(context, sn)?.let { it.skillId to sn }
+                                }.toMap()
+                                val resolvedWrapperSns = resolveMagicEquipRequestSns(
+                                    requested, learnedWrapperSns, learnedWrapperBySkillId
                                 )
+                                // Ordinary martial skills keep their existing 10-slot path.
+                                val result = if (resolvedWrapperSns == null) 1 else {
+                                    handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
+                                }
+                                send(output, 32908, scMagicEquipAck(roleId, group, result))
+                                if (result == 0) {
+                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                    ServerLog.add(
+                                        context,
+                                        "技能装配保存：roleId=$roleId group=$group clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                    )
+                                } else {
+                                    ServerLog.add(
+                                        context,
+                                        "技能装配拒绝：roleId=$roleId group=$group result=$result " +
+                                            "clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
+                                    )
+                                }
                             }
                         }
                         CS_CLIENT_PATCH_TEST -> {
@@ -6027,6 +6039,61 @@ class GameTcpProtocolServer(
             }
         }
         return selectMagicEquipGroup(groups, group, fallbackToOtherGroups)
+    }
+
+    private fun loadMagicTreasureCultivateGroups(roleId: Long): JSONObject {
+        val raw = database.loadRoleData(roleId, "magic_treasure_cultivate_equip") ?: return JSONObject()
+        return try { JSONObject(raw).optJSONObject("Slots") ?: JSONObject() } catch (_: Exception) { JSONObject() }
+    }
+
+    private fun handleMagicTreasureCultivateEquip(roleId: Long, group: Int, skillIds: List<Int>): Int {
+        val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
+        val resolved = MagicTreasureCultivateEquip.resolve(
+            wornTreasureSn, group, skillIds
+        ) { skillId, masteryLevel ->
+            MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
+        } ?: return 1
+        val slots = loadMagicTreasureCultivateGroups(roleId).apply {
+            put(group.toString(), JSONArray().also { array -> skillIds.forEach { array.put(it) } })
+        }
+        return if (database.saveRoleData(
+                roleId, "magic_treasure_cultivate_equip", JSONObject().put("Slots", slots).toString()
+            )) 0 else 3
+    }
+
+    private fun scMagicTreasureEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
+        var effectiveResult = result
+        var slots = ByteArray(0)
+        if (result == 0) {
+            val saved = loadMagicTreasureCultivateGroups(roleId).optJSONArray(group.toString())
+            val skillIds = saved?.let { array -> (0 until array.length()).map { array.optInt(it, -1) } }
+                ?: List(9) { -1 }
+            val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
+            val resolved = MagicTreasureCultivateEquip.resolve(
+                wornTreasureSn, group, skillIds
+            ) { skillId, masteryLevel ->
+                MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
+            }
+            if (resolved == null) {
+                effectiveResult = 1
+            } else {
+                slots = Proto.message {
+                    resolved.forEachIndexed { index, skill ->
+                        val magic = Proto.message {
+                            int32(1, skill.skillId)
+                            int32(2, skill.masteryLevel)
+                            bool(3, true)
+                            int32(4, skill.wrapperSn)
+                            bool(5, false)
+                        }
+                        bytes(2, encodeDMagicSlot(magic, index))
+                    }
+                }
+                val audit = resolved.mapIndexed { index, skill -> "$index:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
+                ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
+            }
+        }
+        return Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
     }
 
     private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
