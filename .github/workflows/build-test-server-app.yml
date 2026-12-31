@@ -126,6 +126,7 @@ jobs:
       - name: Build APK with permanent signature
         working-directory: android-test-server
         env:
+          ZX_USE_PERMANENT_SIGNING: "true"
           ZX_KEYSTORE_PASSWORD: ${{ secrets.ZX_KEYSTORE_PASSWORD }}
           ZX_KEY_ALIAS: ${{ secrets.ZX_KEY_ALIAS }}
           ZX_KEY_PASSWORD: ${{ secrets.ZX_KEY_PASSWORD }}
