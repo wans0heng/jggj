@@ -15,16 +15,21 @@ namespace GOEGame.Login
             {
                 Type confType = FindType("GOEGame.ConfServiceData");
                 if (confType == null) throw new TypeLoadException("GOEGame.ConfServiceData");
-                object value = Activator.CreateInstance(confType, new object[] {
-                    "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-                });
+                ConstructorInfo ctor = null;
+                foreach (ConstructorInfo candidate in confType.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                {
+                    if (candidate.GetParameters().Length == 11) { ctor = candidate; break; }
+                }
+                if (ctor == null) throw new MissingMethodException("ConfServiceData 11-argument constructor");
+                object value = ctor.Invoke(new object[] { "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+                if (value == null) throw new InvalidOperationException("ConfServiceData constructor returned null");
                 Log("非SDK密码登录：已创建关闭渠道专属功能的本地ServiceConf");
                 return value;
             }
             catch (Exception ex)
             {
                 Log("创建本地ServiceConf失败：" + ex.GetBaseException().Message);
-                return null;
+                throw;
             }
         }
 
