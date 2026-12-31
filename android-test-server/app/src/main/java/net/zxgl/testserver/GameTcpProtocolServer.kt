@@ -1653,15 +1653,22 @@ class GameTcpProtocolServer(
                                             "levelAllowed=$levelAllowed professionAllowed=$professionAllowed sexAllowed=$sexAllowed " +
                                             "result=${levelAllowed && professionAllowed && sexAllowed}"
                                     )
-                                    send(output, SC_ITEM_CHANGE, scEquipmentItemChange(
-                                        role.id, equipped,
-                                        sourceItemQualities[equipped.itemSn] ?: equipped.quality
-                                    ))
                                 }
-                                // Always initialize the complete equipment-slot list, even when
-                                // the role has no equipped items. The client resolves wear targets
-                                // from this list; omitting the empty list prevents first-time equips
-                                // (notably magic-weapon slot 311) from emitting CS_PUT_ON_EQUIPMENT.
+                                // Match the live put-on path: equipment DItems and the complete
+                                // EquipComm must share one SCItemChange. Sending AddList-only DItems
+                                // first makes the client's CheckShowEquipBagType receive a null bag.
+                                if (equippedItems.isNotEmpty()) {
+                                    val touchedSlots = equippedItems.map { it.slotId }.distinct()
+                                    send(output, SC_ITEM_CHANGE,
+                                        scEquipmentBagRefresh(role.id, touchedSlots, sourceItemQualities))
+                                    ServerLog.add(
+                                        context,
+                                        "登录装备背包初始化：roleId=${role.id} items=${equippedItems.size} " +
+                                            "slots=${touchedSlots.sorted()} embeddedEquipComm=true"
+                                    )
+                                }
+                                // Keep the dedicated full snapshot after the combined item-change
+                                // packet; this also initializes all empty slots for first-time equips.
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(role.id))
                                 val magicBagItems = database.listInventory(role.id).filter {
                                     isClientMagicTreasure(it.itemSn)
@@ -5896,9 +5903,15 @@ class GameTcpProtocolServer(
     }
 
     /** SC_ITEM_CHANGE equipment-bag refresh with embedded EquipComm (field 6). */
-    private fun scEquipmentBagRefresh(roleId: Long, touchedSlots: Collection<Int>): ByteArray = Proto.message {
+    private fun scEquipmentBagRefresh(
+        roleId: Long,
+        touchedSlots: Collection<Int>,
+        qualityByItemSn: Map<Int, Int> = emptyMap()
+    ): ByteArray = Proto.message {
         database.listEquipment(roleId).sortedBy { it.slotId }.forEach { equipped ->
-            bytes(2, dEquipmentItemBytes(roleId, equipped))
+            bytes(2, dEquipmentItemBytes(
+                roleId, equipped, qualityByItemSn[equipped.itemSn] ?: equipped.quality
+            ))
         }
         int32(4, 0)
         bytes(6, scEquipmentCommon(roleId, touchedSlots))
