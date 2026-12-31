@@ -6198,10 +6198,11 @@ class GameTcpProtocolServer(
             "$sn/level=$level/skill=${definition?.skillId}/type=${definition?.skillType}/included=${definition?.skillType in setOf(1, 2, 3)}"
         }
         ServerLog.add(context, "武学同步过滤审计：roleId=$roleId rawCount=${learnedLevels.size} raw=[$allLearnedAudit]")
-        val learnedSns = learnedLevels.entries
+        val learnedWrappers = learnedLevels.entries
             .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
-            .map { it.key }
-            .sorted()
+            .mapNotNull { (sn, level) ->
+                MagicCatalog.get(context, sn)?.let { Triple(it.skillId, sn, level) }
+            }
         // The selected list is used only to assign Loc values. A persisted empty
         // combat bar remains empty, while learned wrappers are still sent with Loc=-1
         // so ClearZhuXianSkill + AddZhuXianMagic does not erase their learned state.
@@ -6233,10 +6234,15 @@ class GameTcpProtocolServer(
             initialSkillLevel = initialSkillLevel
         )
         val equippedSns = persistedSelectedSlots.filter { sn ->
-            sn != -1 && sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+            sn != -1 && learnedLevels[sn]?.let { it >= 1 } == true &&
+                MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3)
         }
         val selected = equippedSns.distinct()
-        val levels = selected.joinToString(",") { sn ->
+        // The original client stores AddZhuXianMagic entries by SkillId. Sending
+        // multiple wrapper SNs for one SkillId makes later entries overwrite the
+        // equipped wrapper (and its Loc) in the UI dictionary.
+        val learnedSns = selectMagicInfoWrapperSns(learnedWrappers, selected.toSet())
+        val levels = learnedSns.joinToString(",") { sn ->
             "${magicDef(sn)?.skillId ?: 0}:${learnedLevels[sn] ?: 0}@$sn"
         }
         ServerLog.add(
