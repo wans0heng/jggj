@@ -74,38 +74,32 @@ namespace GOEGame.Login
 
                 // Seed the only permitted local server before asynchronous list caches populate.
                 stage = "seed-local-server";
-                string seedStage = "find-json-mapper";
+                string seedStage = "create-serverdata";
                 try
                 {
-                    Type mapper = FindType("LitJson.JsonMapper");
-                    MethodInfo parse = null;
-                    if (mapper != null)
-                    {
-                        MethodInfo[] candidates = mapper.GetMethods(BindingFlags.Public | BindingFlags.Static);
-                        for (int i = 0; i < candidates.Length; i++)
-                        {
-                            MethodInfo candidate = candidates[i];
-                            ParameterInfo[] parameters = candidate.GetParameters();
-                            if (candidate.Name == "ToObject" && !candidate.IsGenericMethodDefinition &&
-                                parameters.Length == 1 && parameters[0].ParameterType == typeof(string))
-                            {
-                                if (parse != null)
-                                    throw new AmbiguousMatchException("LitJson.JsonMapper.ToObject(string) has multiple exact candidates");
-                                parse = candidate;
-                            }
-                        }
-                    }
-                    if (parse == null) throw new MissingMethodException("LitJson.JsonMapper", "ToObject(string)");
-                    string json = "{\"id\":1,\"sid\":1,\"serverId\":1,\"name\":\"本地测试服\",\"ip\":\"127.0.0.1\",\"port\":19012,\"recommend\":true,\"status\":1,\"platform\":\"android\",\"whiteliststatus\":0,\"maintenanceNotice\":\"\",\"type\":0,\"isDebug\":true}";
-                    seedStage = "parse-json";
-                    object localData = parse.Invoke(null, new object[] { json });
-                    if (localData == null) throw new InvalidOperationException("LitJson returned null server data");
-                    seedStage = "set-select-server-data";
-                    Invoke(mgr, "SetSelectServerData", new object[] { localData });
+                    Type serverType = FindType("GOEGame.ServerData");
+                    if (serverType == null) throw new TypeLoadException("GOEGame.ServerData");
+                    object localData = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(serverType);
+                    SetServerField(localData, "id", 1);
+                    SetServerField(localData, "name", "本地测试服");
+                    SetServerField(localData, "ip", "127.0.0.1");
+                    SetServerField(localData, "port", 19012);
+                    SetServerField(localData, "recommend", 1);
+                    SetServerField(localData, "status", 1);
+                    SetServerField(localData, "platform", "android");
+                    SetServerField(localData, "whiteliststatus", 0);
+                    SetServerField(localData, "maintenanceNotice", "");
+                    SetServerField(localData, "type", 0);
+                    SetServerField(localData, "isDebug", true);
+                    seedStage = "find-serverdata-overload";
+                    MethodInfo setter = FindServerDataSetter(mgrType, serverType);
+                    if (setter == null) throw new MissingMethodException(mgrType.FullName, "SetSelectServerData(ServerData)");
+                    seedStage = "invoke-serverdata-overload";
+                    setter.Invoke(mgr, new object[] { localData });
                     seedStage = "verify-get-select-server-data";
                     object seeded = Invoke(mgr, "GetSelectServerData");
-                    if (!IsUsable(seeded)) throw new InvalidOperationException("SetSelectServerData 后未得到本地 127.0.0.1:19012 区服");
-                    Log("已直接注入本地区服并验证选择结果：127.0.0.1:19012");
+                    if (!IsUsable(seeded)) throw new InvalidOperationException("原生 ServerData 重载设置后未得到本地 127.0.0.1:19012 区服");
+                    Log("已通过 SetSelectServerData(ServerData) 原生重载注入并验证本地区服：127.0.0.1:19012");
                     return;
                 }
                 catch (Exception ex)
@@ -276,6 +270,48 @@ namespace GOEGame.Login
                 IPAddress.TryParse(ip, out address) &&
                 IPAddress.IsLoopback(address) &&
                 port == 19012;
+        }
+
+        private static MethodInfo FindServerDataSetter(Type managerType, Type serverDataType)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            for (Type t = managerType; t != null; t = t.BaseType)
+            {
+                MethodInfo[] methods = t.GetMethods(flags | BindingFlags.DeclaredOnly);
+                for (int i = 0; i < methods.Length; i++)
+                {
+                    MethodInfo method = methods[i];
+                    ParameterInfo[] parameters = method.GetParameters();
+                    if (method.Name == "SetSelectServerData" && parameters.Length == 1 &&
+                        parameters[0].ParameterType == serverDataType)
+                        return method;
+                }
+            }
+            return null;
+        }
+
+        private static void SetServerField(object target, string name, object value)
+        {
+            if (target == null) throw new NullReferenceException("ServerData target is null");
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            for (Type t = target.GetType(); t != null; t = t.BaseType)
+            {
+                FieldInfo field = t.GetField(name, flags | BindingFlags.DeclaredOnly);
+                if (field == null) continue;
+                object converted = value;
+                Type fieldType = field.FieldType;
+                if (value == null)
+                {
+                    if (fieldType.IsValueType) throw new InvalidCastException("Cannot assign null to " + name);
+                }
+                else if (fieldType.IsEnum)
+                    converted = Enum.ToObject(fieldType, value);
+                else if (fieldType != value.GetType())
+                    converted = Convert.ChangeType(value, fieldType);
+                field.SetValue(target, converted);
+                return;
+            }
+            throw new MissingFieldException(target.GetType().FullName, name);
         }
 
         private static object GetMember(object obj, params string[] names)
