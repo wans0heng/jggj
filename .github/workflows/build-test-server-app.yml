@@ -31,16 +31,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Create or restore permanent signing key
+      - name: Create or restore persistent replacement signing key
         env:
-          ZX_KEYSTORE_PASSWORD: ${{ secrets.ZX_KEYSTORE_PASSWORD }}
+          ZX_NEW_KEY_PASSWORD: ${{ secrets.ZX_NEW_KEY_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          test -n "$ZX_NEW_KEY_PASSWORD" || { echo "::error::Add repository Actions secret ZX_NEW_KEY_PASSWORD first."; exit 1; }
           mkdir -p android-test-server/signing
-          if [ ! -f android-test-server/signing/release-keystore.b64 ]; then
-            echo "::error::Signing key is missing; refusing to create a replacement key automatically."
-            exit 1
+          KEY_FILE="android-test-server/signing/release-keystore-v2.p12"
+          if [ ! -f "$KEY_FILE" ]; then
+            keytool -genkeypair -v \
+              -keystore "$KEY_FILE" -storetype PKCS12 \
+              -storepass "$ZX_NEW_KEY_PASSWORD" -keypass "$ZX_NEW_KEY_PASSWORD" \
+              -alias zx-testserver -keyalg RSA -keysize 3072 -validity 10000 \
+              -dname "CN=ZX Test Server, OU=Testing, O=ZX, L=Unknown, ST=Unknown, C=US"
+            # Persist the encrypted PKCS#12 keystore so all future builds reuse
+            # exactly the same signing identity. The repository secret protects it.
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$KEY_FILE"
+            git commit -m "Store encrypted persistent test-server signing key"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-          base64 -d android-test-server/signing/release-keystore.b64 > android-test-server/signing/release-keystore.keystore
+          keytool -list -keystore "$KEY_FILE" -storetype PKCS12 \
+            -storepass "$ZX_NEW_KEY_PASSWORD" -alias zx-testserver >/dev/null
+          echo "Persistent replacement signing key is available and validated."
       - name: Download and verify original client SQLite resource
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -127,10 +143,8 @@ jobs:
         working-directory: android-test-server
         env:
           ZX_USE_PERMANENT_SIGNING: "true"
-          ZX_KEYSTORE_PASSWORD: ${{ secrets.ZX_KEYSTORE_PASSWORD }}
-          ZX_KEY_ALIAS: ${{ secrets.ZX_KEY_ALIAS }}
-          ZX_KEY_PASSWORD: ${{ secrets.ZX_KEY_PASSWORD }}
-        run: gradle assembleDebug
+          ZX_NEW_KEY_PASSWORD: ${{ secrets.ZX_NEW_KEY_PASSWORD }}
+                            run: gradle assembleDebug
       - name: Verify packaged equipment attribute projection
         run: python3 .github/scripts/verify_equipment_apk.py android-test-server/app/build/outputs/apk/debug/app-debug.apk
       - name: Verify exact original client SQLite is embedded in APK
