@@ -74,6 +74,7 @@ namespace GOEGame.Login
 
                 // Seed the only permitted local server before asynchronous list caches populate.
                 stage = "seed-local-server";
+                string seedStage = "find-json-mapper";
                 try
                 {
                     Type mapper = FindType("LitJson.JsonMapper");
@@ -95,9 +96,13 @@ namespace GOEGame.Login
                         }
                     }
                     if (parse == null) throw new MissingMethodException("LitJson.JsonMapper", "ToObject(string)");
-                    string json = "{\"id\":1,\"sid\":1,\"serverId\":1,\"name\":\"本地测试服\",\"ip\":\"127.0.0.1\",\"port\":19012,\"recommend\":true,\"status\":1,\"platform\":\"android\",\"whiteliststatus\":0,\"maintenanceNotice\":\"\",\"type\":0,\"isDebug\":true}";
+                    string json = "{\\"id\\":1,\\"sid\\":1,\\"serverId\\":1,\\"name\\":\\"本地测试服\\",\\"ip\\":\\"127.0.0.1\\",\\"port\\":19012,\\"recommend\\":true,\\"status\\":1,\\"platform\\":\\"android\\",\\"whiteliststatus\\":0,\\"maintenanceNotice\\":\\"\\",\\"type\\":0,\\"isDebug\\":true}";
+                    seedStage = "parse-json";
                     object localData = parse.Invoke(null, new object[] { json });
+                    if (localData == null) throw new InvalidOperationException("LitJson returned null server data");
+                    seedStage = "set-select-server-data";
                     Invoke(mgr, "SetSelectServerData", new object[] { localData });
+                    seedStage = "verify-get-select-server-data";
                     object seeded = Invoke(mgr, "GetSelectServerData");
                     if (!IsUsable(seeded)) throw new InvalidOperationException("SetSelectServerData 后未得到本地 127.0.0.1:19012 区服");
                     Log("已直接注入本地区服并验证选择结果：127.0.0.1:19012");
@@ -105,7 +110,9 @@ namespace GOEGame.Login
                 }
                 catch (Exception ex)
                 {
-                    Log("直接注入本地区服失败，回退缓存扫描：" + ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message);
+                    Exception root = ex.GetBaseException();
+                    Log("直接注入本地区服失败 seedStage=" + seedStage + "：" + root.GetType().Name + ": " + root.Message +
+                        "；Stack=" + (root.StackTrace ?? ""));
                 }
 
                 stage = "get-current-selection";
