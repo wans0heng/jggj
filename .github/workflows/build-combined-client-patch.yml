@@ -221,7 +221,8 @@ jobs:
           grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
           grep -q 'GetSelectServerData' output/verify-auto-select.cs
           grep -q 'CreateOfflineServiceConf' output/verify-service-conf.cs
-          grep -q 'get_UseSDK' output/verify-service-conf.cs
+          grep -q 'AutoServerSelectPatch.CreateOfflineServiceConf' output/verify-service-conf.cs
+          echo 'OFFLINE_SERVICE_CONF_FALLBACK_VERIFIED'
           grep -q 'GetSingletonInstance' output/verify-auto-select.cs
           grep -q 'FindRecentServer' output/verify-auto-select.cs
           grep -q 'FindRecommendedServer' output/verify-auto-select.cs
