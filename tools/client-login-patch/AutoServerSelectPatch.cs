@@ -72,6 +72,27 @@ namespace GOEGame.Login
                 object mgr = GetSingletonInstance(mgrType);
                 if (mgr == null) { Log("ServerDataMgr 实例为空；检查 Singleton 静态实例入口"); return; }
 
+                // Seed the only permitted local server before asynchronous list caches populate.
+                stage = "seed-local-server";
+                try
+                {
+                    Type mapper = FindType("LitJson.JsonMapper");
+                    MethodInfo parse = mapper == null ? null : mapper.GetMethod("ToObject",
+                        BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(string) }, null);
+                    if (parse == null) throw new MissingMethodException("LitJson.JsonMapper", "ToObject(string)");
+                    string json = "{\"id\":1,\"sid\":1,\"serverId\":1,\"name\":\"本地测试服\",\"ip\":\"127.0.0.1\",\"port\":19012,\"recommend\":true,\"status\":1,\"platform\":\"android\",\"whiteliststatus\":0,\"maintenanceNotice\":\"\",\"type\":0,\"isDebug\":true}";
+                    object localData = parse.Invoke(null, new object[] { json });
+                    Invoke(mgr, "SetSelectServerData", new object[] { localData });
+                    object seeded = Invoke(mgr, "GetSelectServerData");
+                    if (!IsUsable(seeded)) throw new InvalidOperationException("SetSelectServerData 后未得到本地 127.0.0.1:19012 区服");
+                    Log("已直接注入本地区服并验证选择结果：127.0.0.1:19012");
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Log("直接注入本地区服失败，回退缓存扫描：" + ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message);
+                }
+
                 stage = "get-current-selection";
                 object current = null;
                 try
