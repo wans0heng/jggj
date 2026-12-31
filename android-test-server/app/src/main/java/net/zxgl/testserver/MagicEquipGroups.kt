@@ -29,7 +29,7 @@ internal fun selectMagicEquipSnapshot(
 
 /**
  * The client sends one int32 per visible slot and uses -1 for an empty slot.
- * Empty sentinels must not be validated or persisted as learned skill SNs.
+ * Empty sentinels must retain their indexes but are excluded from skill validation.
  */
 internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> = requested.toList()
 
