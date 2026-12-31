@@ -43,8 +43,15 @@ namespace GOEGame.Login
                     else if (parameterType.IsValueType) arguments[i] = Activator.CreateInstance(parameterType);
                     else arguments[i] = null;
                 }
-                Log("ConfServiceData构造参数类型：" +
-                    string.Join(",", Array.ConvertAll(signature, p => p.ParameterType.FullName)));
+                // Avoid compiler-generated lambda closure types: the helper merger copies
+                // this type methods into ILProject, not compiler-generated nested types.
+                System.Text.StringBuilder signatureText = new System.Text.StringBuilder();
+                for (int i = 0; i < signature.Length; i++)
+                {
+                    if (i > 0) signatureText.Append(",");
+                    signatureText.Append(signature[i].ParameterType.FullName);
+                }
+                Log("ConfServiceData构造参数类型：" + signatureText.ToString());
                 object value = ctor.Invoke(arguments);
                 if (value == null) throw new InvalidOperationException("ConfServiceData constructor returned null");
                 Log("非SDK密码登录：已创建关闭渠道专属功能的本地ServiceConf");
