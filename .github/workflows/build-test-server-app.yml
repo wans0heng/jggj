@@ -155,14 +155,12 @@ jobs:
           KEY="signing/release-keystore-v2.p12"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
-          KEY_OUTPUT="$(keytool -list -v -keystore "$KEY" -storetype PKCS12 -storepass "$ZX_NEW_KEY_PASSWORD" -alias zx-testserver)"
+          KEY_FP="$(keytool -exportcert -keystore "$KEY" -storetype PKCS12 -storepass "$ZX_NEW_KEY_PASSWORD" -alias zx-testserver | sha256sum | awk '{print tolower($1)}')"
           APK_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
-          echo "$KEY_OUTPUT" | grep -E 'SHA256|SHA-256' | tail -n 1
           echo "$APK_OUTPUT" | grep -E 'Signer #1|SHA-256 digest'
-          KEY_FP="$(printf '%s\\n' "$KEY_OUTPUT" | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           APK_FP="$(printf '%s\\n' "$APK_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-256 digest:[[:space:]]*//p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          echo "keystore_fingerprint=$KEY_FP"
-          echo "apk_fingerprint=$APK_FP"
+          echo "keystore_certificate_sha256=$KEY_FP"
+          echo "apk_certificate_sha256=$APK_FP"
           test -n "$KEY_FP" && test -n "$APK_FP"
           test "$KEY_FP" = "$APK_FP" || { echo "::error::APK signer does not match the persistent keystore"; exit 1; }
           echo "APK signature verified against the persistent keystore."
