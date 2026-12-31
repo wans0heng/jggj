@@ -2,7 +2,7 @@ package net.zxgl.testserver
 
 /** Resolves the nine-cell magic-treasure cultivate request independently of ordinary martial skills. */
 internal object MagicTreasureCultivateEquip {
-    data class ResolvedSkill(val skillId: Int, val masteryLevel: Int, val wrapperSn: Int)
+    data class ResolvedSkill(val slotIndex: Int, val skillId: Int, val masteryLevel: Int, val wrapperSn: Int)
 
     // Original conf_Param.Skill_slots_number=10; the cultivate page has three groups of nine cells.
     fun isRequest(requestedSlotCount: Int, ordinarySlotLimit: Int): Boolean =
@@ -22,12 +22,13 @@ internal object MagicTreasureCultivateEquip {
             .flatMap { MagicWeaponSkillPoolCatalog.skills(it) }
             .associateBy { it.skillId }
         val resolved = mutableListOf<ResolvedSkill>()
-        for (skillId in occupied) {
+        skillIds.forEachIndexed { slotIndex, skillId ->
+            if (skillId == -1) return@forEachIndexed
             val poolSkill = sourceSkills[skillId] ?: return null
             val wrapper = wrapperLookup(skillId, poolSkill.masteryLevel) ?: return null
             if (wrapper.skillId != skillId || wrapper.level != poolSkill.masteryLevel ||
                 wrapper.sn <= 0) return null
-            resolved += ResolvedSkill(skillId, poolSkill.masteryLevel, wrapper.sn)
+            resolved += ResolvedSkill(slotIndex, skillId, poolSkill.masteryLevel, wrapper.sn)
         }
         return resolved
     }
