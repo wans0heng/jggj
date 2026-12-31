@@ -39,6 +39,17 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Create or restore permanent signing key
+        run: |
+          set -euo pipefail
+          mkdir -p android-test-server/signing
+          if [ ! -f android-test-server/signing/release-keystore.b64 ]; then
+            echo "::error::Permanent signing key is missing; refusing to build with a temporary key."
+            exit 1
+          fi
+          base64 -d android-test-server/signing/release-keystore.b64 > android-test-server/signing/release-keystore.keystore
+          test -s android-test-server/signing/release-keystore.keystore
+
       - name: Download and verify original client SQLite resource
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -163,7 +174,7 @@ jobs:
           {
             echo "Build: ${GITHUB_RUN_NUMBER}"
             echo "Commit: ${GITHUB_SHA}"
-            echo "Signing: Android debug key (CI test only)"
+            echo "Signing: permanent ZX keystore (same key as distributable APK)"
             echo "Version: ${VERSION_NAME} (versionCode ${VERSION_CODE})"
           } > BUILD_INFO.txt
 
