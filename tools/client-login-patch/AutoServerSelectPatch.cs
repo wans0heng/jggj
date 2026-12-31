@@ -77,8 +77,23 @@ namespace GOEGame.Login
                 try
                 {
                     Type mapper = FindType("LitJson.JsonMapper");
-                    MethodInfo parse = mapper == null ? null : mapper.GetMethod("ToObject",
-                        BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(string) }, null);
+                    MethodInfo parse = null;
+                    if (mapper != null)
+                    {
+                        MethodInfo[] candidates = mapper.GetMethods(BindingFlags.Public | BindingFlags.Static);
+                        for (int i = 0; i < candidates.Length; i++)
+                        {
+                            MethodInfo candidate = candidates[i];
+                            ParameterInfo[] parameters = candidate.GetParameters();
+                            if (candidate.Name == "ToObject" && !candidate.IsGenericMethodDefinition &&
+                                parameters.Length == 1 && parameters[0].ParameterType == typeof(string))
+                            {
+                                if (parse != null)
+                                    throw new AmbiguousMatchException("LitJson.JsonMapper.ToObject(string) has multiple exact candidates");
+                                parse = candidate;
+                            }
+                        }
+                    }
                     if (parse == null) throw new MissingMethodException("LitJson.JsonMapper", "ToObject(string)");
                     string json = "{\"id\":1,\"sid\":1,\"serverId\":1,\"name\":\"本地测试服\",\"ip\":\"127.0.0.1\",\"port\":19012,\"recommend\":true,\"status\":1,\"platform\":\"android\",\"whiteliststatus\":0,\"maintenanceNotice\":\"\",\"type\":0,\"isDebug\":true}";
                     object localData = parse.Invoke(null, new object[] { json });
