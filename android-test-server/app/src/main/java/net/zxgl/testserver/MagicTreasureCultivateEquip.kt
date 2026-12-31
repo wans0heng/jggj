@@ -15,7 +15,7 @@ internal object MagicTreasureCultivateEquip {
         wrapperLookup: (skillId: Int, masteryLevel: Int) -> MagicDefinition?
     ): List<ResolvedSkill>? {
         if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) return null
-        if (group !in 1..3 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
+        if (group !in 0..3 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
         val occupied = skillIds.filter { it != -1 }
         if (occupied.distinct().size != occupied.size) return null
         val sourceSkills = MagicWeaponSkillPoolCatalog.poolIdsForWeapon(wornTreasureSn)
@@ -26,7 +26,7 @@ internal object MagicTreasureCultivateEquip {
             val poolSkill = sourceSkills[skillId] ?: return null
             val wrapper = wrapperLookup(skillId, poolSkill.masteryLevel) ?: return null
             if (wrapper.skillId != skillId || wrapper.level != poolSkill.masteryLevel ||
-                wrapper.skillType != 4 || wrapper.sn <= 0) return null
+                wrapper.sn <= 0) return null
             resolved += ResolvedSkill(skillId, poolSkill.masteryLevel, wrapper.sn)
         }
         return resolved
