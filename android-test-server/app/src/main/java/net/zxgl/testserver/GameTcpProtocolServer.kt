@@ -6171,7 +6171,7 @@ class GameTcpProtocolServer(
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
         val equippedSlots = if (result == 0) magicEquipList(roleId, group, fallbackToOtherGroups = false) else emptyList()
-        val ackLocations = magicEquipSlotLocations(equippedSlots)
+        val ackLocations = magicEquipSlotLocations(equippedSlots, group)
         val slots = if (result == 0) magicSlotsBytes(
             roleId, equippedSlots, 2, locBySn = ackLocations
         ) else ByteArray(0)
@@ -6250,7 +6250,7 @@ class GameTcpProtocolServer(
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
-        val slotLocations = magicEquipSlotLocations(persistedSelectedSlots).filterKeys { it in selected }
+        val slotLocations = magicEquipSlotLocations(persistedSelectedSlots, group = 1).filterKeys { it in selected }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
         ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=1 slots=[$slotLocationAudit]")
         val slotList = magicSlotsBytes(
