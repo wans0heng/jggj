@@ -443,7 +443,7 @@ jobs:
                               dst.write(b)
                       out.append(f"APK_DLL {x.filename} bytes={x.file_size} sha256={hashlib.sha256(open(path,'rb').read()).hexdigest()}")
                   except Exception as e: out.append(f"EXTRACT_ERROR {x.filename} {e}")
-          keywords=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo")
+          keywords=("magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","skillcultivate","magicequip","magicskill","skillmagic")
           for fn in sorted(os.listdir("work/game-managed")):
               path=os.path.join("work/game-managed",fn)
               try:
