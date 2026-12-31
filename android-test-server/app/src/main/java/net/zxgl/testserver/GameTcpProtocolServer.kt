@@ -6032,12 +6032,13 @@ class GameTcpProtocolServer(
     private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
         if (group < 0) return 3
         if (sns.size > magicSlotLimit) return 3
-        if (sns.distinct().size != sns.size) return 2
-        // Wrapper existence and role level do not prove the character has learned the skill.
-        if (sns.any { sn ->
+        val occupiedSns = sns.filter { it != -1 }
+        if (occupiedSns.distinct().size != occupiedSns.size) return 2
+        // Empty slots retain their positions; validate only occupied learned wrappers.
+        if (occupiedSns.any { sn ->
                 !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
             }) return 1
-        if (sns.any { sn -> MagicCatalog.get(context, sn)?.let { isMagicEquipSkillTypeAllowed(it.skillType) && it.requireLevel <= roleLevel } != true }) return 1
+        if (occupiedSns.any { sn -> MagicCatalog.get(context, sn)?.let { isMagicEquipSkillTypeAllowed(it.skillType) && it.requireLevel <= roleLevel } != true }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
@@ -6097,7 +6098,10 @@ class GameTcpProtocolServer(
     }
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
-        val slots = if (result == 0) magicSlotsBytes(roleId, magicEquipList(roleId, group, fallbackToOtherGroups = false), 2) else ByteArray(0)
+        val equippedSlots = if (result == 0) magicEquipList(roleId, group, fallbackToOtherGroups = false) else emptyList()
+        val slots = if (result == 0) magicSlotsBytes(
+            roleId, equippedSlots, 2, locBySn = magicEquipSlotLocations(equippedSlots)
+        ) else ByteArray(0)
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
         return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
@@ -6148,12 +6152,13 @@ class GameTcpProtocolServer(
                 "rawState=${persistedEquipState ?: "<none>"} initialSN101Level=$initialSkillLevel " +
                 "groups=[$equipGroupAudit]"
         )
-        val equippedSns = selectMagicEquipSnapshot(
+        val persistedSelectedSlots = selectMagicEquipSnapshot(
             hasPersistedState = hasPersistedEquipState,
             groups = equipGroups,
             initialSkillLevel = initialSkillLevel
-        ).filter { sn ->
-            sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+        )
+        val equippedSns = persistedSelectedSlots.filter { sn ->
+            sn != -1 && sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
         }
         val selected = equippedSns.distinct()
         val levels = selected.joinToString(",") { sn ->
@@ -6164,7 +6169,7 @@ class GameTcpProtocolServer(
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
-        val slotLocations = selected.withIndex().associate { (index, sn) -> sn to index }
+        val slotLocations = magicEquipSlotLocations(persistedSelectedSlots).filterKeys { it in selected }
         val slotList = magicSlotsBytes(
             roleId, learnedSns, 1,
             allowedSkillTypes = setOf(1, 2, 3),
