@@ -84,8 +84,16 @@ class MagicEquipRequestNormalizationTest {
     }
 
     @Test
-    fun emptySentinelsAreRemovedWithoutChangingOccupiedSkillOrder() {
-        assertEquals(listOf(101, 1201), normalizeMagicEquipRequestSlots(listOf(-1, 101, -1, 1201, -1)))
+    fun emptySentinelsPreserveTheirOriginalSlotPositions() {
+        val request = normalizeMagicEquipRequestSlots(listOf(12, -1, 13, -1))
+        assertEquals(listOf(12, -1, 13, -1), request)
+        assertEquals(listOf(1206, -1, 1302, -1),
+            resolveMagicEquipRequestSns(request, setOf(1206, 1302), mapOf(12 to 1206, 13 to 1302)))
+    }
+
+    @Test
+    fun slotLocationsKeepGapsInsteadOfCompactingSkills() {
+        assertEquals(mapOf(1206 to 0, 1302 to 2), magicEquipSlotLocations(listOf(1206, -1, 1302, -1)))
     }
 
     @Test
