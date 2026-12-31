@@ -15,46 +15,29 @@ namespace GOEGame.Login
             {
                 Type confType = FindType("GOEGame.ConfServiceData");
                 if (confType == null) throw new TypeLoadException("GOEGame.ConfServiceData");
-                ConstructorInfo ctor = null;
-                foreach (ConstructorInfo candidate in confType.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                // Some Unity/Mono runtimes expose IL2CPP-backed constructors as MonoMethod
+                // objects; enumerating ConstructorInfo[] then throws InvalidCastException.
+                // Allocate without invoking a constructor and explicitly zero every instance field.
+                object value = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(confType);
+                int fieldCount = 0;
+                for (Type current = confType; current != null; current = current.BaseType)
                 {
-                    ParameterInfo[] parameters = candidate.GetParameters();
-                    if (parameters.Length == 11 && parameters[0].ParameterType == typeof(string))
+                    FieldInfo[] fields = current.GetFields(BindingFlags.Instance | BindingFlags.Public |
+                        BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                    for (int i = 0; i < fields.Length; i++)
                     {
-                        ctor = candidate;
-                        break;
+                        FieldInfo field = fields[i];
+                        Type fieldType = field.FieldType;
+                        object fieldValue;
+                        if (fieldType == typeof(string)) fieldValue = "";
+                        else if (fieldType.IsValueType) fieldValue = Activator.CreateInstance(fieldType);
+                        else fieldValue = null;
+                        field.SetValue(value, fieldValue);
+                        fieldCount++;
                     }
                 }
-                if (ctor == null) throw new MissingMethodException("ConfServiceData(string, 10 flags) constructor");
-
-                // ConfServiceData's channel flags are not all Int32: the real metadata
-                // contains Boolean fields as well. Build values from the reflected types
-                // instead of assuming every flag is an integer.
-                ParameterInfo[] signature = ctor.GetParameters();
-                object[] arguments = new object[signature.Length];
-                for (int i = 0; i < signature.Length; i++)
-                {
-                    Type parameterType = signature[i].ParameterType;
-                    if (parameterType == typeof(string)) arguments[i] = "";
-                    else if (parameterType == typeof(bool)) arguments[i] = false;
-                    else if (parameterType == typeof(int)) arguments[i] = 0;
-                    else if (parameterType.IsEnum) arguments[i] = Activator.CreateInstance(parameterType);
-                    else if (Nullable.GetUnderlyingType(parameterType) != null) arguments[i] = null;
-                    else if (parameterType.IsValueType) arguments[i] = Activator.CreateInstance(parameterType);
-                    else arguments[i] = null;
-                }
-                // Avoid compiler-generated lambda closure types: the helper merger copies
-                // this type methods into ILProject, not compiler-generated nested types.
-                System.Text.StringBuilder signatureText = new System.Text.StringBuilder();
-                for (int i = 0; i < signature.Length; i++)
-                {
-                    if (i > 0) signatureText.Append(",");
-                    signatureText.Append(signature[i].ParameterType.FullName);
-                }
-                Log("ConfServiceData构造参数类型：" + signatureText.ToString());
-                object value = ctor.Invoke(arguments);
-                if (value == null) throw new InvalidOperationException("ConfServiceData constructor returned null");
-                Log("非SDK密码登录：已创建关闭渠道专属功能的本地ServiceConf");
+                if (value == null) throw new InvalidOperationException("ConfServiceData allocation returned null");
+                Log("非SDK密码登录：已绕过Mono构造器反射，初始化ServiceConf字段数=" + fieldCount);
                 return value;
             }
             catch (Exception ex)
