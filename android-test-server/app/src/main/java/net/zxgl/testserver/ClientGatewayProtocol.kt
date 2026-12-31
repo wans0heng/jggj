@@ -4,6 +4,8 @@ import android.content.Context
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Local HTTP gateway shim. The client patch redirects selected API calls to
@@ -19,8 +21,16 @@ object ClientGatewayProtocol {
         "/recommendServerList", "/selectServerList", "/serverMaintenanceInfo"
     )
 
-    private fun endpoint(path: String): String =
-        if (path.startsWith("/game/")) path.removePrefix("/game") else path
+    private fun endpoint(path: String): String {
+        // The stock client combines SERVER_LIST_HOST (/game/) and SERVER_FOLDER (test).
+        // Accept both /game/test/<api> and the patched short /game/<api> aliases.
+        val normalized = path.removePrefix("/game")
+        return when {
+            normalized.startsWith("/test/") -> normalized.removePrefix("/test")
+            normalized == "/test" -> "/"
+            else -> normalized
+        }
+    }
 
     fun handles(path: String): Boolean = endpoint(path) in endpointPaths
 
@@ -299,11 +309,10 @@ object ClientGatewayProtocol {
         .put("errMsg", "登录凭证无效或已过期，请重新登录")
 
     /** Uses only the deployed recommend.json; no synthetic localhost server is generated. */
-    private fun loadServerCatalog(context: Context): Pair<JSONObject, JSONArray> {
-        val file = ResourceCatalog.findFile(context, "recommend.json")
-            ?: throw IllegalStateException("服务器区服配置 recommend.json 尚未部署")
-        val text = file.readText(Charsets.UTF_8)
-        require(text.toByteArray(Charsets.UTF_8).size in 1..2_097_152) { "recommend.json 文件为空或超过 2 MiB" }
+    private fun parseServerCatalog(text: String): Pair<JSONObject, JSONArray> {
+        require(text.toByteArray(Charsets.UTF_8).size in 1..2_097_152) {
+            "recommend.json 文件为空或超过 2 MiB"
+        }
         val parsed = text.trim()
         val catalog: JSONObject
         val servers: JSONArray
@@ -318,8 +327,98 @@ object ClientGatewayProtocol {
                 ?: catalog.optJSONObject("data")?.optJSONArray("serverLists")
                 ?: throw IllegalArgumentException("recommend.json 缺少区服数组字段")
         }
-        require(servers.length() <= 10000) { "recommend.json 区服数量异常" }
+        require(servers.length() in 1..10000) { "recommend.json 区服数量异常或为空" }
         return catalog to servers
+    }
+
+    /**
+     * Load the real original-client server catalog. Prefer an operator-published copy,
+     * then retrieve the exact CDN resource embedded in the stock APK. A VIP host is
+     * only a fallback; no synthetic server records are ever created.
+     */
+    private fun loadServerCatalog(context: Context): Pair<JSONObject, JSONArray> {
+        val local = ResourceCatalog.findFile(context, "recommend.json")
+        if (local != null) {
+            val localText = runCatching { local.readText(Charsets.UTF_8) }.getOrNull()
+            if (localText != null) {
+                val parsed = runCatching { parseServerCatalog(localText) }.getOrNull()
+                if (parsed != null) return parsed
+                ServerLog.add(context, "本地区服配置无效，将尝试同步原版 CDN")
+            }
+        }
+
+        val sources = listOf(
+            "https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json",
+            "https://vip.123yx.com/4007151206/ZZ/recommend.json"
+        )
+        var lastError: Exception? = null
+        for (source in sources) {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(source).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    instanceFollowRedirects = true
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "ZXGL-TestServer/0.5")
+                }
+                val status = connection.responseCode
+                require(status == HttpURLConnection.HTTP_OK) {
+                    "原版区服 CDN HTTP $status"
+                }
+                val bytes = connection.inputStream.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 2_097_152) { "原版 recommend.json 超过 2 MiB" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                val text = bytes.toString(Charsets.UTF_8)
+                val parsed = parseServerCatalog(text)
+
+                // Cache atomically in the configured resource root so subsequent
+                // login/list requests do not depend on CDN availability.
+                val root = ResourceCatalog.root(context)
+                    ?: throw IllegalStateException("无法访问服务端资源目录")
+                val target = java.io.File(root, "recommend.json")
+                val temp = java.io.File(root, ".recommend.json.download.tmp")
+                temp.writeBytes(bytes)
+                if (target.exists() && !target.delete()) {
+                    temp.delete()
+                    throw IllegalStateException("无法替换旧 recommend.json")
+                }
+                if (!temp.renameTo(target)) {
+                    temp.delete()
+                    throw IllegalStateException("无法缓存原版 recommend.json")
+                }
+                ServerLog.add(context,
+                    "原版区服配置同步成功 source=" + URL(source).host +
+                        " servers=" + parsed.second.length() + " bytes=" + bytes.size)
+                return parsed
+            } catch (e: Exception) {
+                lastError = e
+                ServerLog.add(context,
+                    "原版区服配置同步失败 host=" + runCatching { URL(source).host }.getOrDefault("unknown") +
+                        " type=" + e.javaClass.simpleName + " reason=" + (e.message ?: "unknown"))
+            } finally {
+                connection?.disconnect()
+            }
+        }
+
+        if (local != null) {
+            val text = runCatching { local.readText(Charsets.UTF_8) }.getOrNull()
+            if (text != null) return parseServerCatalog(text)
+        }
+        throw IllegalStateException(
+            "原版 recommend.json 尚未同步；CDN 获取失败：" + (lastError?.message ?: "unknown")
+        )
     }
 
     private fun recommendServer(context: Context): JSONObject {
