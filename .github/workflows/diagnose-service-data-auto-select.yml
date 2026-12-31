@@ -338,6 +338,39 @@ jobs:
           open("output/sdk-mode-callers.txt","w").write("\\n".join(out)+"\\n")
           print("\\n".join(out[:1800]))
           PY
+      - name: Scan native SDK libraries and Android dex for ServiceData lookup code
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,re,os,hashlib
+          from pathlib import Path
+          out=[]
+          needles=[b"ServiceData",b"serviceData",b"GetServiceID",b"get_ServiceId",b"ConfServiceData", "未找到渠道ServiceData配置".encode("utf-8"), "渠道ServiceData".encode("utf-8")]
+          with zipfile.ZipFile("work/client.apk") as z:
+              selected=[i for i in z.infolist() if not i.is_dir() and (i.filename.lower().endswith((".so",".dex",".jar",".aar",".dll")) or "srj" in i.filename.lower() or "sdk" in i.filename.lower())]
+              out.append("SELECTED_ENTRIES="+str(len(selected)))
+              for info in selected:
+                  raw=z.read(info)
+                  hits=[]
+                  for n in needles:
+                      if n in raw: hits.append(n.decode("utf-8","replace"))
+                  # Also search UTF-16LE variants used by managed/native metadata.
+                  for n in needles:
+                      try:
+                          if n.decode("utf-8").encode("utf-16le") in raw: hits.append("UTF16:"+n.decode("utf-8","replace"))
+                      except Exception: pass
+                  if hits:
+                      safe=re.sub(r"[^A-Za-z0-9_.-]+","_",info.filename)
+                      dst=Path("output/sdk-binaries")/safe
+                      dst.parent.mkdir(parents=True,exist_ok=True); dst.write_bytes(raw)
+                      out.append(f"HIT {info.filename} size={len(raw)} sha256={hashlib.sha256(raw).hexdigest()} needles={hits} saved={dst}")
+                  elif info.filename.lower().endswith((".so",".dex",".jar",".aar",".dll")):
+                      out.append(f"SCANNED {info.filename} size={len(raw)}")
+          Path("output/native-sdk-scan.txt").write_text("\\n".join(out)+"\\n")
+          print("\\n".join(out[:1200]))
+          PY
+          # Keep the exact source assembly references and native library names in the artifact.
+          unzip -Z1 work/client.apk | grep -Ei '(^|/)(lib[^/]*\\.so|classes[0-9]*\\.dex)$|srj|sdk' > output/sdk-apk-entry-names.txt || true
       - name: Upload ServiceData and auto-selection diagnostics
         if: always()
         uses: actions/upload-artifact@v4
