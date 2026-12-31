@@ -148,6 +148,31 @@ jobs:
           }
           InjectBeforeReturns(myLoaded,afterMy);
           InjectBeforeReturns(recommendLoaded,afterRecommend);
+          // In password-login mode, the original getter still calls PlatformSDK.GetServiceID()
+          // and looks up an SDK-only 19-digit ConfServiceData.sn. Use a zero-flag local row instead.
+          var settingType=target.Find("GOEGame.SettingNewMod",false) ?? throw new Exception("SettingNewMod missing");
+          var serviceGetter=settingType.Methods.Single(m=>m.Name=="get_ServiceConf"&&m.Parameters.Count==0);
+          var serviceField=settingType.Fields.Single(f=>f.Name=="_serviceConf");
+          var loginMod=target.Find("GOEGame.LoginMod",false) ?? throw new Exception("LoginMod missing");
+          var useSdkGetter=loginMod.Methods.Single(m=>m.Name=="get_UseSDK"&&m.IsStatic&&m.Parameters.Count==0);
+          var offlineConfFactory=methodMap[ht.Methods.Single(m=>m.Name=="CreateOfflineServiceConf"&&m.IsStatic)];
+          if(serviceGetter.Body==null)throw new Exception("get_ServiceConf has no IL body");
+          var serviceIl=serviceGetter.Body.Instructions;
+          int nullPathPop=-1;
+          for(int i=0;i<serviceIl.Count;i++)if(serviceIl[i].OpCode==OpCodes.Pop){nullPathPop=i;break;}
+          if(nullPathPop<0||nullPathPop+1>=serviceIl.Count)throw new Exception("cannot locate null ServiceConf path");
+          var sdkPath=serviceIl[nullPathPop+1];
+          var offlineBranch=Instruction.Create(OpCodes.Brtrue,sdkPath);
+          var offlineCode=new Instruction[]{
+            Instruction.Create(OpCodes.Call,useSdkGetter), offlineBranch,
+            Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Call,offlineConfFactory),
+            Instruction.Create(OpCodes.Castclass,serviceField.FieldType), Instruction.Create(OpCodes.Dup),
+            Instruction.Create(OpCodes.Stfld,serviceField), Instruction.Create(OpCodes.Ret)
+          };
+          for(int i=0;i<offlineCode.Length;i++)serviceIl.Insert(nullPathPop+1+i,offlineCode[i]);
+          serviceGetter.Body.MaxStack=Math.Max(serviceGetter.Body.MaxStack,(ushort)2);
+          serviceGetter.Body.KeepOldMaxStack=true;
+          Console.WriteLine("SERVICE_CONF_OFFLINE_FALLBACK_INJECTED; SDK sessions retain original ServiceConf lookup");
           var start=Instruction.Create(OpCodes.Ldarg_0);var refreshCall=Instruction.Create(OpCodes.Call,refresh);
           enter.Body.Instructions.Insert(0,Instruction.Create(OpCodes.Call,injectedMethod));
           enter.Body.Instructions.Insert(1,start);enter.Body.Instructions.Insert(2,refreshCall);
@@ -185,6 +210,7 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.Rod269PasswordLoginPatch work/combined-ilproject.dll > output/verify-password-patch.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServer work/combined-ilproject.dll > output/verify-server-select.cs
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UI_LoginServerList work/combined-ilproject.dll > output/verify-server-list.cs
+          ./tools/ilspy/ilspycmd -t GOEGame.SettingNewMod work/combined-ilproject.dll > output/verify-service-conf.cs
           ./tools/ilspy/ilspycmd -l c work/combined-ilproject.dll > output/all-client-class-names.txt
           for type in GOEGame.Login.LoginMod GOEGame.Login.GameConfig GOEGame.Login.PlatformSDK GOEGame.PlatformSDK; do safe=$(echo "$type" | tr '.' '_'); if grep -Fq "$type" output/all-client-class-names.txt; then ./tools/ilspy/ilspycmd -t "$type" work/combined-ilproject.dll > "output/verify-$safe.cs"; fi; done
           ./tools/ilspy/ilspycmd -t GOEGame.Login.UIItem_ServerList work/combined-ilproject.dll > output/verify-server-list-item.cs || true
@@ -197,6 +223,8 @@ jobs:
           ./tools/ilspy/ilspycmd -t GOEGame.Login.AutoServerSelectPatch work/combined-ilproject.dll > output/verify-auto-select.cs
           grep -q 'AutoServerSelectPatch.EnsureDefaultServer' output/verify-server-select.cs
           grep -q 'GetSelectServerData' output/verify-auto-select.cs
+          grep -q 'CreateOfflineServiceConf' output/verify-service-conf.cs
+          grep -q 'get_UseSDK' output/verify-service-conf.cs
           grep -q 'GetSingletonInstance' output/verify-auto-select.cs
           grep -q 'FindRecentServer' output/verify-auto-select.cs
           grep -q 'FindRecommendedServer' output/verify-auto-select.cs
@@ -219,6 +247,7 @@ jobs:
             output/verify-GOEGame_PlatformSDK.cs
             output/verify-server-list-item.cs
             output/verify-auto-select.cs
+            output/verify-service-conf.cs
           if-no-files-found: error
           retention-days: 30
 
