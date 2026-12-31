@@ -4388,9 +4388,13 @@ class GameTcpProtocolServer(
                             } else {
                                 val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
                                 val learnedWrapperSns = learnedLevels.keys
-                                val learnedWrapperBySkillId = learnedWrapperSns.mapNotNull { sn ->
-                                    MagicCatalog.get(context, sn)?.let { it.skillId to sn }
-                                }.toMap()
+                                val learnedWrapperBySkillId = resolveLearnedWrapperBySkillId(
+                                    learnedWrapperSns.mapNotNull { sn ->
+                                        MagicCatalog.get(context, sn)?.let { definition ->
+                                            Triple(definition.skillId, sn, definition.level)
+                                        }
+                                    }
+                                )
                                 val resolvedWrapperSns = resolveMagicEquipRequestSns(
                                     requested, learnedWrapperSns, learnedWrapperBySkillId
                                 )
