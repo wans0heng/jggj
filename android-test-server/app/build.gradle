@@ -71,12 +71,14 @@ android {
         }
     }
 
-    // CI currently assembles the debug variant for test distribution.
-    // Explicitly use the permanent keystore so updates remain installable
-    // over every previously distributed server APK.
+    // Use the permanent keystore only in the distributable build workflow.
+    // Ordinary CI regression builds retain Android's debug signing and do not
+    // depend on repository signing secrets.
     buildTypes {
         debug {
-            signingConfig signingConfigs.stable
+            if (System.getenv("ZX_USE_PERMANENT_SIGNING") == "true") {
+                signingConfig signingConfigs.stable
+            }
         }
     }
 
