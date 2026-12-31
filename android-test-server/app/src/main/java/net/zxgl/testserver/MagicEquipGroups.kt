@@ -55,5 +55,19 @@ internal fun resolveMagicEquipRequestSns(
     }
 }
 
+/**
+ * Resolve a client skillId to the strongest learned wrapper. A role can retain
+ * several wrapper SNs for one skillId; never let Map.toMap() choose one by
+ * iteration order. Higher configured wrapper level wins, with SN as a stable
+ * tie-breaker.
+ */
+internal fun resolveLearnedWrapperBySkillId(
+    learnedWrappers: List<Triple<Int, Int, Int>>
+): Map<Int, Int> = learnedWrappers
+    .groupBy { it.first }
+    .mapValues { (_, wrappers) ->
+        wrappers.maxWith(compareBy<Triple<Int, Int, Int>> { it.third }.thenBy { it.second }).second
+    }
+
 /** Skill types included by the client-facing ordinary martial-skill slot protocol. */
 internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
