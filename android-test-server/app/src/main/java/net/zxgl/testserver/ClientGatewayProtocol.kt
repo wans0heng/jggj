@@ -11,7 +11,8 @@ import java.net.URL
  * Local HTTP gateway shim. The client patch redirects selected API calls to
  * 127.0.0.1:19011 using short paths (for example /login), while the bundled
  * SERVER_LIST_HOST path can still reach game-prefixed API aliases on port 8787.
- * Passwordless local test login uses an installation-bound guest identity; optional bearer tickets remain supported for other flows.
+ * Account login is username/password POST. The gateway grants one in-memory TCP login authorization;
+ * the game client does not receive or resend a bearer ticket.
  */
 object ClientGatewayProtocol {
     private const val TEST_SERVER_ID = 1
@@ -259,8 +260,8 @@ object ClientGatewayProtocol {
     private fun loginResponse(uid: String, context: Context): JSONObject {
         // The stock client passes this root object directly to
         // ServerDataMgr.SetSelectServerData before requesting the server list.
-        // Reuse the first real entry from the deployed recommend.json; never
-        // fabricate a localhost server record or return an empty serverNum.
+        // Use the locally generated test-server catalog only. Never import the
+        // original game's CDN list, which could redirect the client to another server.
         val catalog = recommendServer(context)
         val servers = catalog.optJSONArray("serverLists")
             ?: throw IllegalStateException("recommend.json 缺少 serverLists")
@@ -303,7 +304,7 @@ object ClientGatewayProtocol {
             .put("version", version)
     }
 
-    /** Requests without a valid account-bound bearer ticket are rejected. */
+    /** Role requests without a resolvable active account UID are rejected. */
     private fun authenticationRequired(): JSONObject = JSONObject()
         .put("ret", 401)
         .put("errMsg", "登录凭证无效或已过期，请重新登录")
