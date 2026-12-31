@@ -151,7 +151,7 @@ jobs:
           // In password-login mode, the original getter still calls PlatformSDK.GetServiceID()
           // and looks up an SDK-only 19-digit ConfServiceData.sn. Use a zero-flag local row instead.
           var settingType=target.Find("GOEGame.SettingNewMod",false) ?? throw new Exception("SettingNewMod missing");
-          var serviceGetter=settingType.Methods.Single(m=>m.Name=="get_ServiceConf"&&m.Parameters.Count==0);
+          var serviceCandidates=settingType.Methods.Where(m=>m.Name.IndexOf("ServiceConf",StringComparison.OrdinalIgnoreCase)>=0).ToArray(); Console.WriteLine("SERVICE_CONF_METHODS="+string.Join(";",serviceCandidates.Select(m=>m.Name+"("+m.Parameters.Count+")"))); var serviceGetter=serviceCandidates.Single(m=>m.Name=="get_ServiceConf"&&m.Parameters.Count==0);
           var serviceField=settingType.Fields.Single(f=>f.Name=="_serviceConf");
           var loginMod=target.Find("GOEGame.LoginMod",false) ?? throw new Exception("LoginMod missing");
           var useSdkGetter=loginMod.Methods.Single(m=>m.Name=="get_UseSDK"&&m.IsStatic&&m.Parameters.Count==0);
