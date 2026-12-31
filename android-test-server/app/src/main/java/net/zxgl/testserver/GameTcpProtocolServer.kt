@@ -6192,6 +6192,23 @@ class GameTcpProtocolServer(
         // Therefore field 1 must contain ALL learned ordinary wrappers, not only equipped
         // wrappers. DMagicSlot.Loc is optional (constructor default -1): set it only for
         // wrappers currently assigned to the combat bar. Treasure skillType=5 stays separate.
+        val poolCandidates = MagicWeaponSkillPoolCatalog.allSkills().flatMap { (poolSn, skills) ->
+            skills.mapNotNull { candidate ->
+                MagicCatalog.getBySkillIdAndLevel(context, candidate.skillId, candidate.masteryLevel)?.let { wrapper ->
+                    Triple(poolSn, candidate, wrapper)
+                }
+            }
+        }
+        val poolTypeAudit = poolCandidates.groupingBy { it.third.skillType }.eachCount().toSortedMap()
+        val poolSampleAudit = poolCandidates.distinctBy { it.third.sn }.take(32).joinToString(";") {
+            "pool=${it.first}/skill=${it.second.skillId}/level=${it.second.masteryLevel}/wrapper=${it.third.sn}/type=${it.third.skillType}"
+        }
+        ServerLog.add(
+            context,
+            "法宝技能池字典预检：candidateCount=${poolCandidates.size} typeCounts=$poolTypeAudit " +
+                "ordinary32902Eligible=${poolCandidates.count { it.third.skillType in setOf(1, 2, 3) }} " +
+                "sample=[$poolSampleAudit]"
+        )
         val learnedLevels = database.listMagicLevels(roleId)
         val allLearnedAudit = learnedLevels.entries.sortedBy { it.key }.joinToString(";") { (sn, level) ->
             val definition = MagicCatalog.get(context, sn)
