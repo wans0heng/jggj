@@ -2019,15 +2019,14 @@ class GameTcpProtocolServer(
                                 val before = database.listEquipment(roleId).filter { it.slotId in slots }
                                 val equipment = database.unequipSlots(roleId, slots)
                                 if (equipment != null) {
-                                    // Equipped instances live in bagType=3 on the client. Remove
-                                    // them there before returning the same persistent IDs to bagType=1.
-                                    before.forEach { oldItem ->
-                                        val equippedBagItem = GameDatabase.InventoryItem(
+                                    // Keep the bagType=3 deletion and EquipComm in the SAME
+                                    // SC_ITEM_CHANGE. If this is the last equipped item, an empty
+                                    // UpdateList omits field 2 entirely; the client then skips its
+                                    // equipment-slot rebuild and keeps the old clickable treasure.
+                                    val removedEquipmentBagItems = before.map { oldItem ->
+                                        GameDatabase.InventoryItem(
                                             oldItem.itemId, oldItem.itemSn, 1, 3, 0, oldItem.quality
                                         )
-                                        send(output, SC_ITEM_CHANGE, scItemChange(
-                                            GameDatabase.InventoryChange(equippedBagItem, isNew = false, isDeleted = true), from = 1
-                                        , roleId = roleId))
                                     }
                                     val inventory = database.listInventory(roleId).associateBy { it.itemId }
                                     before.forEach { oldItem ->
@@ -2042,7 +2041,9 @@ class GameTcpProtocolServer(
                                     // EquipComm snapshot arrive together. Separate delete/add packets
                                     // followed by 37401/37421 update server state but can leave the
                                     // currently open equipment UI showing the stale icon.
-                                    send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, slots))
+                                    send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(
+                                        roleId, slots, removedItems = removedEquipmentBagItems
+                                    ))
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
                                     synchronized(stateLock) {
@@ -5929,13 +5930,18 @@ class GameTcpProtocolServer(
     private fun scEquipmentBagRefresh(
         roleId: Long,
         touchedSlots: Collection<Int>,
-        qualityByItemSn: Map<Int, Int> = emptyMap()
+        qualityByItemSn: Map<Int, Int> = emptyMap(),
+        removedItems: Collection<GameDatabase.InventoryItem> = emptyList()
     ): ByteArray = Proto.message {
         database.listEquipment(roleId).sortedBy { it.slotId }.forEach { equipped ->
             bytes(2, dEquipmentItemBytes(
                 roleId, equipped, qualityByItemSn[equipped.itemSn] ?: equipped.quality
             ))
         }
+        // DelList must be embedded even when the resulting equipment bag is empty.
+        // This keeps the equipment-bag list present for the client's OnSCItemChange
+        // refresh gate while the same packet carries the now-empty EquipComm.
+        removedItems.forEach { removed -> bytes(3, dItemBytes(removed)) }
         int32(4, 0)
         bytes(6, scEquipmentCommon(roleId, touchedSlots))
     }
