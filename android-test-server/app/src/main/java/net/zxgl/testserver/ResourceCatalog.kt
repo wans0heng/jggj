@@ -22,7 +22,7 @@ data class ResourceManifestSummary(
 
 /** Resource index backed only by shared file paths; no SAF tree URI remains. */
 object ResourceCatalog {
-    const val CLIENT_RESOURCE_VERSION = "0.1.255"
+    const val CLIENT_RESOURCE_VERSION = "0.1.256"
     private const val PREFS = "resource_catalog"
     private const val KEY_ROOT_PATH = "root_path"
     private const val KEY_VERSION = "resource_version"
