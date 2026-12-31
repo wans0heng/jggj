@@ -121,6 +121,26 @@ object ResourceCatalog {
         }?.forEach {
             if (!it.delete()) throw IllegalStateException("无法清理旧脚本资源：${it.name}")
         }
+        // Keep only the active numeric client-resource version under android/.
+        // Other top-level resource folders (data, all_conf, etc.) are never touched.
+        val androidRoot = File(base, "android")
+        androidRoot.listFiles()?.filter { child ->
+            child.isDirectory &&
+                child.name.matches(Regex("[0-9]+(\\.[0-9]+){1,3}")) &&
+                child.name != CLIENT_RESOURCE_VERSION
+        }?.forEach { staleVersionDirectory ->
+            fun deleteTree(target: File) {
+                if (target.isDirectory) {
+                    val children = target.listFiles()
+                        ?: throw IllegalStateException("无法读取旧版本资源目录：${target.absolutePath}")
+                    children.forEach { deleteTree(it) }
+                }
+                if (!target.delete()) {
+                    throw IllegalStateException("无法删除旧版本客户端资源：${target.absolutePath}")
+                }
+            }
+            deleteTree(staleVersionDirectory)
+        }
         setVersion(context, CLIENT_RESOURCE_VERSION)
         return generateManifest(context)
     }
