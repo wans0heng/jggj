@@ -6086,7 +6086,7 @@ class GameTcpProtocolServer(
                             int32(4, skill.wrapperSn)
                             bool(5, false)
                         }
-                        bytes(2, encodeDMagicSlot(magic, index))
+                        bytes(2, encodeDMagicSlot(magic, skill.slotIndex))
                     }
                 }
                 val audit = resolved.mapIndexed { index, skill -> "$index:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
