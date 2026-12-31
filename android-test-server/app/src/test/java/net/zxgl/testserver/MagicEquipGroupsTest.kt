@@ -137,10 +137,42 @@ class MagicEquipSkillIdResolutionTest {
     }
 
     @Test
-    fun twoDifferentSkillsKeepTheirOriginalSlotIndexesAfterSequentialUpdates() {
-        val first = listOf(1206, -1, 1302, -1)
-        val second = listOf(1206, -1, 1302, -1)
-        assertEquals(mapOf(1206 to 0, 1302 to 2), magicEquipSlotLocations(first))
-        assertEquals(mapOf(1206 to 0, 1302 to 2), magicEquipSlotLocations(second))
+    fun allTenSlotsPreserveTheirExactIndexes() {
+        val tenSlots = listOf(1101, 1202, 1303, 1404, 1505, 1606, 1707, 1808, 1909, 2010)
+        assertEquals(10, tenSlots.size)
+        assertEquals(
+            tenSlots.mapIndexed { index, sn -> sn to index }.toMap(),
+            magicEquipSlotLocations(tenSlots)
+        )
+    }
+
+    @Test
+    fun replacingOneOfTenSlotsDoesNotMoveOrEraseTheOtherNine() {
+        val before = listOf(1101, 1202, 1303, 1404, 1505, 1606, 1707, 1808, 1909, 2010)
+        val after = before.toMutableList().apply { this[7] = 2808 }
+        val beforeLocations = magicEquipSlotLocations(before)
+        val afterLocations = magicEquipSlotLocations(after)
+
+        assertEquals(10, after.size)
+        assertEquals(7, afterLocations[2808])
+        before.forEachIndexed { index, sn ->
+            if (index != 7) assertEquals(index, afterLocations[sn])
+        }
+        assertEquals(false, afterLocations.containsKey(1808))
+        assertEquals(10, afterLocations.size)
+    }
+
+    @Test
+    fun tenSlotsWithEmptyGapsDoNotCompactWhenAnotherSkillIsEquipped() {
+        val before = listOf(1101, -1, 1303, -1, 1505, -1, 1707, -1, 1909, -1)
+        val after = before.toMutableList().apply { this[9] = 2010 }
+        assertEquals(
+            mapOf(1101 to 0, 1303 to 2, 1505 to 4, 1707 to 6, 1909 to 8),
+            magicEquipSlotLocations(before)
+        )
+        assertEquals(
+            mapOf(1101 to 0, 1303 to 2, 1505 to 4, 1707 to 6, 1909 to 8, 2010 to 9),
+            magicEquipSlotLocations(after)
+        )
     }
 }
