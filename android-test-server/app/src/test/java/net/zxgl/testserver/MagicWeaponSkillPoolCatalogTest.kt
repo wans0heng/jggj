@@ -51,8 +51,8 @@ class MagicWeaponSkillPoolCatalogTest {
             )
         }
         assertEquals(listOf(
-            MagicTreasureCultivateEquip.ResolvedSkill(12, 2, 1202),
-            MagicTreasureCultivateEquip.ResolvedSkill(13, 2, 1302)
+            MagicTreasureCultivateEquip.ResolvedSkill(0, 12, 2, 1202),
+            MagicTreasureCultivateEquip.ResolvedSkill(2, 13, 2, 1302)
         ), result)
     }
 
