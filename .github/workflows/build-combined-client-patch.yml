@@ -162,9 +162,8 @@ jobs:
           for(int i=0;i<serviceIl.Count;i++)if(serviceIl[i].OpCode==OpCodes.Pop){nullPathPop=i;break;}
           if(nullPathPop<0||nullPathPop+1>=serviceIl.Count)throw new Exception("cannot locate null ServiceConf path");
           var sdkPath=serviceIl[nullPathPop+1];
-          var offlineBranch=Instruction.Create(OpCodes.Brtrue,sdkPath);
+          
           var offlineCode=new Instruction[]{
-            Instruction.Create(OpCodes.Call,useSdkGetter), offlineBranch,
             Instruction.Create(OpCodes.Call,offlineConfFactory),
             Instruction.Create(OpCodes.Castclass,serviceField.FieldType.ToTypeDefOrRef()), Instruction.Create(OpCodes.Dup),
             Instruction.Create(OpCodes.Stfld,serviceField), Instruction.Create(OpCodes.Ret)
@@ -172,7 +171,7 @@ jobs:
           for(int i=0;i<offlineCode.Length;i++)serviceIl.Insert(nullPathPop+1+i,offlineCode[i]);
           serviceGetter.Body.MaxStack=Math.Max(serviceGetter.Body.MaxStack,(ushort)2);
           serviceGetter.Body.KeepOldMaxStack=true;
-          Console.WriteLine("SERVICE_CONF_OFFLINE_FALLBACK_INJECTED; SDK sessions retain original ServiceConf lookup");
+          Console.WriteLine("SERVICE_CONF_OFFLINE_FALLBACK_INJECTED; password-login mode uses local zero-flag ServiceConf");
           var start=Instruction.Create(OpCodes.Ldarg_0);var refreshCall=Instruction.Create(OpCodes.Call,refresh);
           enter.Body.Instructions.Insert(0,Instruction.Create(OpCodes.Call,injectedMethod));
           enter.Body.Instructions.Insert(1,start);enter.Body.Instructions.Insert(2,refreshCall);
