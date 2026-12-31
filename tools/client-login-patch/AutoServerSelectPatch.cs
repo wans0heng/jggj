@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Reflection;
+using System.Net;
 
 namespace GOEGame.Login
 {
@@ -173,7 +174,13 @@ namespace GOEGame.Login
             int status = ToInt(GetMember(server, "status", "Status"));
             string ip = Convert.ToString(GetMember(server, "ip", "IP"));
             int port = ToInt(GetMember(server, "port", "Port"));
-            return status != 0 && !String.IsNullOrEmpty(ip) && port > 0;
+            IPAddress address;
+            // Only the bundled local test server is eligible. A stale account
+            // history entry must never redirect the client to an original/external server.
+            return status != 0 &&
+                IPAddress.TryParse(ip, out address) &&
+                IPAddress.IsLoopback(address) &&
+                port == 19012;
         }
 
         private static object GetMember(object obj, params string[] names)
