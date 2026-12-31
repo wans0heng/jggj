@@ -6276,37 +6276,7 @@ class GameTcpProtocolServer(
             locBySn = slotLocations
         )
 
-        // UIInfo_SkillMagicTreasure resolves each pool candidate through the same
-        // client dictionary populated by AddZhuXianMagic in SCGetMagicInfo. These
-        // wrappers are NOT learned ordinary skills and must never be assigned a
-        // combat Loc or included in SCMagicQuery(61018). Seed only the exact
-        // original treasure-pool candidates accepted by isCanSetMagic (6/7/8/10).
-        val ordinarySkillIds = learnedSns.mapNotNull { MagicCatalog.get(context, it)?.skillId }.toSet()
-        val treasurePoolWrappers = poolCandidates
-            .map { it.third }
-            .filter { it.skillType in setOf(6, 7, 8, 10) && it.skillId !in ordinarySkillIds }
-            .distinctBy { it.skillId }
-            .sortedBy { it.skillId }
-        val treasurePoolSlots = treasurePoolWrappers.map { definition ->
-            val magic = Proto.message {
-                int32(1, definition.skillId)
-                int32(2, definition.level)
-                bool(3, true)
-                int32(4, definition.sn)
-                bool(5, false)
-            }
-            encodeDMagicSlot(magic, -1)
-        }
-        val treasurePoolSlotList = Proto.message {
-            treasurePoolSlots.forEach { bytes(1, it) }
-        }
-        val slotList = ordinarySlotList + treasurePoolSlotList
-        ServerLog.add(
-            context,
-            "法宝技能字典同步：roleId=$roleId ordinary=${learnedSns.size} " +
-                "treasureCandidates=${treasurePoolSlots.size} " +
-                "skillIds=${treasurePoolWrappers.joinToString(",") { "${it.skillId}@${it.sn}/L${it.level}/T${it.skillType}" }}"
-        )
+        val slotList = ordinarySlotList
         val additionLevels = database.listMagicAdditionLevels(roleId)
         ServerLog.add(context, "武学附加等级同步：roleId=$roleId count=${additionLevels.size} values=${additionLevels.toSortedMap()}")
         return encodeScGetMagicInfo(slotList, additionLevels)
