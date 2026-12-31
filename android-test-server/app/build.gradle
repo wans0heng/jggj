@@ -71,6 +71,15 @@ android {
         }
     }
 
+    // CI currently assembles the debug variant for test distribution.
+    // Explicitly use the permanent keystore so updates remain installable
+    // over every previously distributed server APK.
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
+    }
+
     defaultConfig {
         applicationId 'net.zxgl.testserver'
         minSdk 26
