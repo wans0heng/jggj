@@ -4,7 +4,8 @@ package net.zxgl.testserver
 internal object MagicTreasureCultivateEquip {
     data class ResolvedSkill(val slotIndex: Int, val skillId: Int, val masteryLevel: Int, val wrapperSn: Int)
 
-    // Original conf_Param.Skill_slots_number=10; the cultivate page has three groups of nine cells.
+    // The client sends its SlotGroup value unchanged. Do not confuse it with a zero-based
+    // UI tab index: observed magic-treasure requests use group=5.
     fun isRequest(requestedSlotCount: Int, ordinarySlotLimit: Int): Boolean =
         requestedSlotCount == 9 && ordinarySlotLimit == 10
 
@@ -15,7 +16,7 @@ internal object MagicTreasureCultivateEquip {
         wrapperLookup: (skillId: Int, masteryLevel: Int) -> MagicDefinition?
     ): List<ResolvedSkill>? {
         if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) return null
-        if (group !in 0..3 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
+        if (group < 0 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
         val occupied = skillIds.filter { it != -1 }
         if (occupied.distinct().size != occupied.size) return null
         val sourceSkills = MagicWeaponSkillPoolCatalog.poolIdsForWeapon(wornTreasureSn)
