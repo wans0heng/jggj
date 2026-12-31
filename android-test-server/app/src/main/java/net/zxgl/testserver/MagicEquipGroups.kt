@@ -71,3 +71,25 @@ internal fun resolveLearnedWrapperBySkillId(
 
 /** Skill types included by the client-facing ordinary martial-skill slot protocol. */
 internal fun isMagicEquipSkillTypeAllowed(skillType: Int): Boolean = skillType in setOf(1, 2, 3)
+
+
+/**
+ * The client learned-skill collection is keyed by SkillId, not wrapper SN.
+ * Emit only one wrapper per SkillId. If that skill is equipped, retain that
+ * exact wrapper so its Loc survives client-side dictionary replacement;
+ * otherwise select the highest learned wrapper level deterministically.
+ */
+internal fun selectMagicInfoWrapperSns(
+    learnedWrappers: List<Triple<Int, Int, Int>>,
+    equippedWrapperSns: Set<Int>
+): List<Int> = learnedWrappers
+    .groupBy { it.first }
+    .toSortedMap()
+    .values
+    .map { wrappers ->
+        wrappers.maxWith(
+            compareBy<Triple<Int, Int, Int>> { it.second in equippedWrapperSns }
+                .thenBy { it.third }
+                .thenBy { it.second }
+        ).second
+    }
