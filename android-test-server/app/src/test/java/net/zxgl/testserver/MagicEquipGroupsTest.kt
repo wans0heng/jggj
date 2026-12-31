@@ -80,7 +80,10 @@ class MagicEquipRequestNormalizationTest {
 
     @Test
     fun allEmptyClientSlotsNormalizeToAnExplicitClear() {
-        assertEquals(emptyList<Int>(), normalizeMagicEquipRequestSlots(List(10) { -1 }))
+        assertEquals(List(10) { -1 }, normalizeMagicEquipRequestSlots(List(10) { -1 }))
+        assertEquals(emptyList<Int>(), resolveMagicEquipRequestSns(
+            normalizeMagicEquipRequestSlots(List(10) { -1 }), setOf(101), mapOf(1 to 101)
+        ))
     }
 
     @Test
