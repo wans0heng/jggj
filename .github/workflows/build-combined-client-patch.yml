@@ -166,7 +166,7 @@ jobs:
           var offlineCode=new Instruction[]{
             Instruction.Create(OpCodes.Call,useSdkGetter), offlineBranch,
             Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Call,offlineConfFactory),
-            Instruction.Create(OpCodes.Castclass,serviceField.FieldType), Instruction.Create(OpCodes.Dup),
+            Instruction.Create(OpCodes.Castclass,serviceField.FieldType.ToTypeDefOrRef()), Instruction.Create(OpCodes.Dup),
             Instruction.Create(OpCodes.Stfld,serviceField), Instruction.Create(OpCodes.Ret)
           };
           for(int i=0;i<offlineCode.Length;i++)serviceIl.Insert(nullPathPop+1+i,offlineCode[i]);
