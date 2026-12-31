@@ -148,11 +148,19 @@ class MagicProtocolCodecTest {
 
     @Test
     fun magicQueryCanCarryAnUnequippedSentinelToClearStaleCombatSkills() {
-        val emptySlot = encodeDMagicSlot(byteArrayOf(), -1)
+        val emptyMagic = ProtoWireRuntime.Writer().apply {
+            int32(1, 0)
+            int32(2, 0)
+            bool(3, true)
+            int32(4, 0)
+            bool(5, false)
+        }.toByteArray()
+        val emptySlot = encodeDMagicSlot(emptyMagic, -1)
         val slotList = ProtoWireRuntime.Writer().apply { bytes(1, emptySlot) }.toByteArray()
         val fields = ProtoWireRuntime.decode(encodeScMagicQuery(slotList))
         val slot = ProtoWireRuntime.decode(ProtoWireRuntime.bytes(fields, 1)!!)
         assertEquals(-1L, ProtoWireRuntime.varint(slot, 1))
+        assertNotNull(ProtoWireRuntime.bytes(slot, 2))
         assertEquals(1, fields.size)
     }
 }
