@@ -95,8 +95,18 @@ class MagicEquipRequestNormalizationTest {
     }
 
     @Test
-    fun slotLocationsKeepGapsInsteadOfCompactingSkills() {
-        assertEquals(mapOf(1206 to 0, 1302 to 2), magicEquipSlotLocations(listOf(1206, -1, 1302, -1)))
+    fun firstProgrammeUsesClientLocOneThroughTenAndPreservesGaps() {
+        assertEquals(mapOf(1206 to 1, 1302 to 3), magicEquipSlotLocations(listOf(1206, -1, 1302, -1), 1))
+    }
+
+    @Test
+    fun secondProgrammeUsesClientLocTwentyOneThroughThirty() {
+        assertEquals(mapOf(1206 to 21, 1302 to 23), magicEquipSlotLocations(listOf(1206, -1, 1302, -1), 2))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun unknownProgrammeCannotSilentlyUseWrongLocRange() {
+        magicEquipSlotLocations(listOf(1206), 0)
     }
 
     @Test
@@ -141,8 +151,8 @@ class MagicEquipSkillIdResolutionTest {
         val tenSlots = listOf(1101, 1202, 1303, 1404, 1505, 1606, 1707, 1808, 1909, 2010)
         assertEquals(10, tenSlots.size)
         assertEquals(
-            tenSlots.mapIndexed { index, sn -> sn to index }.toMap(),
-            magicEquipSlotLocations(tenSlots)
+            tenSlots.mapIndexed { index, sn -> sn to (index + 1) }.toMap(),
+            magicEquipSlotLocations(tenSlots, 1)
         )
     }
 
@@ -154,9 +164,9 @@ class MagicEquipSkillIdResolutionTest {
         val afterLocations = magicEquipSlotLocations(after)
 
         assertEquals(10, after.size)
-        assertEquals(7, afterLocations[2808])
+        assertEquals(8, afterLocations[2808])
         before.forEachIndexed { index, sn ->
-            if (index != 7) assertEquals(index, afterLocations[sn])
+            if (index != 7) assertEquals(index + 1, afterLocations[sn])
         }
         assertEquals(false, afterLocations.containsKey(1808))
         assertEquals(10, afterLocations.size)
@@ -167,12 +177,12 @@ class MagicEquipSkillIdResolutionTest {
         val before = listOf(1101, -1, 1303, -1, 1505, -1, 1707, -1, 1909, -1)
         val after = before.toMutableList().apply { this[9] = 2010 }
         assertEquals(
-            mapOf(1101 to 0, 1303 to 2, 1505 to 4, 1707 to 6, 1909 to 8),
-            magicEquipSlotLocations(before)
+            mapOf(1101 to 1, 1303 to 3, 1505 to 5, 1707 to 7, 1909 to 9),
+            magicEquipSlotLocations(before, 1)
         )
         assertEquals(
-            mapOf(1101 to 0, 1303 to 2, 1505 to 4, 1707 to 6, 1909 to 8, 2010 to 9),
-            magicEquipSlotLocations(after)
+            mapOf(1101 to 1, 1303 to 3, 1505 to 5, 1707 to 7, 1909 to 9, 2010 to 10),
+            magicEquipSlotLocations(after, 1)
         )
     }
 }
