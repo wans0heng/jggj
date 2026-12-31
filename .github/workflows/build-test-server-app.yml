@@ -207,6 +207,10 @@ jobs:
           cp "$TMP_DIR/$APK_NAME" "downloads/$APK_NAME"
           cp "$TMP_DIR/zx.server$VERSION.SHA256SUMS.txt" "downloads/zx.server$VERSION.SHA256SUMS.txt"
           git add "downloads/$APK_NAME" "downloads/zx.server$VERSION.SHA256SUMS.txt"
+          if git diff --cached --quiet; then
+            echo "APK and checksum are already identical on release-assets; skipping duplicate publication."
+            exit 0
+          fi
           git commit -m "Publish ZX test server APK v$VERSION"
           git push origin HEAD:refs/heads/release-assets
       - name: Publish APKs and checksums as private test release assets
