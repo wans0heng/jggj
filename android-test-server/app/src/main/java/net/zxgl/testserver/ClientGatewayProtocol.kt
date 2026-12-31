@@ -308,126 +308,41 @@ object ClientGatewayProtocol {
         .put("ret", 401)
         .put("errMsg", "登录凭证无效或已过期，请重新登录")
 
-    /** Uses only the deployed recommend.json; no synthetic localhost server is generated. */
-    private fun parseServerCatalog(text: String): Pair<JSONObject, JSONArray> {
-        require(text.toByteArray(Charsets.UTF_8).size in 1..2_097_152) {
-            "recommend.json 文件为空或超过 2 MiB"
-        }
-        val parsed = text.trim()
-        val catalog: JSONObject
-        val servers: JSONArray
-        if (parsed.startsWith("[")) {
-            servers = JSONArray(parsed)
-            catalog = JSONObject().put("ret", 0).put("serverLists", servers)
-        } else {
-            catalog = JSONObject(parsed)
-            servers = sequenceOf("serverLists", "serverList", "servers", "list", "data")
-                .mapNotNull { key -> catalog.optJSONArray(key) }
-                .firstOrNull()
-                ?: catalog.optJSONObject("data")?.optJSONArray("serverLists")
-                ?: throw IllegalArgumentException("recommend.json 缺少区服数组字段")
-        }
-        require(servers.length() in 1..10000) { "recommend.json 区服数量异常或为空" }
-        return catalog to servers
-    }
-
     /**
-     * Load the real original-client server catalog. Prefer an operator-published copy,
-     * then retrieve the exact CDN resource embedded in the stock APK. A VIP host is
-     * only a fallback; no synthetic server records are ever created.
+     * The Android client and this test server run on the same device.
+     * Never import the stock game's CDN server list: that would send the client
+     * to an unrelated/original game server. Publish only this app's own TCP
+     * protocol listener as the selectable server.
      */
     private fun loadServerCatalog(context: Context): Pair<JSONObject, JSONArray> {
-        val local = ResourceCatalog.findFile(context, "recommend.json")
-        if (local != null) {
-            val localText = runCatching { local.readText(Charsets.UTF_8) }.getOrNull()
-            if (localText != null) {
-                val parsed = runCatching { parseServerCatalog(localText) }.getOrNull()
-                if (parsed != null) return parsed
-                ServerLog.add(context, "本地区服配置无效，将尝试同步原版 CDN")
-            }
-        }
-
-        val sources = listOf(
-            "https://4007151206.cdn.123clouddisk.cn/4007151206/ZZ/recommend.json",
-            "https://vip.123yx.com/4007151206/ZZ/recommend.json"
-        )
-        var lastError: Exception? = null
-        for (source in sources) {
-            var connection: HttpURLConnection? = null
-            try {
-                connection = (URL(source).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 8000
-                    readTimeout = 10000
-                    instanceFollowRedirects = true
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "ZXGL-TestServer/0.5")
-                }
-                val status = connection.responseCode
-                require(status == HttpURLConnection.HTTP_OK) {
-                    "原版区服 CDN HTTP $status"
-                }
-                val bytes = connection.inputStream.use { input ->
-                    val output = java.io.ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        require(total <= 2_097_152) { "原版 recommend.json 超过 2 MiB" }
-                        output.write(buffer, 0, count)
-                    }
-                    output.toByteArray()
-                }
-                val text = bytes.toString(Charsets.UTF_8)
-                val parsed = parseServerCatalog(text)
-
-                // Cache atomically in the configured resource root so subsequent
-                // login/list requests do not depend on CDN availability.
-                val root = ResourceCatalog.root(context)
-                    ?: throw IllegalStateException("无法访问服务端资源目录")
-                val target = java.io.File(root, "recommend.json")
-                val temp = java.io.File(root, ".recommend.json.download.tmp")
-                temp.writeBytes(bytes)
-                if (target.exists() && !target.delete()) {
-                    temp.delete()
-                    throw IllegalStateException("无法替换旧 recommend.json")
-                }
-                if (!temp.renameTo(target)) {
-                    temp.delete()
-                    throw IllegalStateException("无法缓存原版 recommend.json")
-                }
-                ServerLog.add(context,
-                    "原版区服配置同步成功 source=" + URL(source).host +
-                        " servers=" + parsed.second.length() + " bytes=" + bytes.size)
-                return parsed
-            } catch (e: Exception) {
-                lastError = e
-                ServerLog.add(context,
-                    "原版区服配置同步失败 host=" + runCatching { URL(source).host }.getOrDefault("unknown") +
-                        " type=" + e.javaClass.simpleName + " reason=" + (e.message ?: "unknown"))
-            } finally {
-                connection?.disconnect()
-            }
-        }
-
-        if (local != null) {
-            val text = runCatching { local.readText(Charsets.UTF_8) }.getOrNull()
-            if (text != null) return parseServerCatalog(text)
-        }
-        throw IllegalStateException(
-            "原版 recommend.json 尚未同步；CDN 获取失败：" + (lastError?.message ?: "unknown")
-        )
+        val localServer = JSONObject()
+            .put("id", TEST_SERVER_ID)
+            .put("sid", TEST_SERVER_ID)
+            .put("serverId", TEST_SERVER_ID)
+            .put("name", "本地测试服")
+            .put("ip", "127.0.0.1")
+            .put("port", GameTcpProtocolServer.DEFAULT_PORT)
+            .put("recommend", true)
+            .put("status", 1)
+            .put("platform", "android")
+            .put("whiteliststatus", 0)
+            .put("maintenanceNotice", "")
+            .put("type", 0)
+            .put("isDebug", true)
+        val servers = JSONArray().put(localServer)
+        val catalog = JSONObject()
+            .put("ret", 0)
+            .put("serverLists", servers)
+            .put("server", localServer)
+        return catalog to servers
     }
 
     private fun recommendServer(context: Context): JSONObject {
         val (catalog, servers) = loadServerCatalog(context)
-        val response = JSONObject(catalog.toString())
-        response.put("ret", catalog.optInt("ret", 0))
-        response.put("serverLists", servers)
-        if (!response.has("server") && servers.length() > 0) response.put("server", servers.optJSONObject(0))
-        return response
+        return JSONObject(catalog.toString())
+            .put("ret", 0)
+            .put("serverLists", servers)
+            .put("server", servers.getJSONObject(0))
     }
 
     internal fun parseServerPageParameters(parameters: Map<String, List<String>>): Pair<Int, Int> {
