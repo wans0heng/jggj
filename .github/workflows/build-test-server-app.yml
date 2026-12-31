@@ -145,6 +145,21 @@ jobs:
           ZX_USE_PERMANENT_SIGNING: "true"
           ZX_NEW_KEY_PASSWORD: ${{ secrets.ZX_NEW_KEY_PASSWORD }}
         run: gradle assembleDebug
+      - name: Verify APK signature matches persistent keystore
+        working-directory: android-test-server
+        env:
+          ZX_NEW_KEY_PASSWORD: ${{ secrets.ZX_NEW_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          KEY="signing/release-keystore-v2.p12"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          KEY_FP="$(keytool -list -v -keystore "$KEY" -storetype PKCS12 -storepass "$ZX_NEW_KEY_PASSWORD" -alias zx-testserver | awk -F': ' '/SHA256:/{gsub(":","",$2); print tolower($2); exit}')"
+          APK_FP="$("$APKSIGNER" verify --verbose --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{gsub(" ","",$2); print tolower($2); exit}')"
+          test -n "$KEY_FP" && test -n "$APK_FP"
+          test "$KEY_FP" = "$APK_FP" || { echo "::error::APK signer does not match the persistent keystore"; exit 1; }
+          echo "APK signature verified; signer SHA-256: $APK_FP"
       - name: Verify packaged equipment attribute projection
         run: python3 .github/scripts/verify_equipment_apk.py android-test-server/app/build/outputs/apk/debug/app-debug.apk
       - name: Verify exact original client SQLite is embedded in APK
