@@ -313,6 +313,7 @@ class GameTcpProtocolServer(
         private const val SC_SOLO_BOSS_SWEEP_UP = 32304
         private const val SC_CLIENT_PATCH_TEST = 65002
         private const val SC_GET_MAGIC_INFO = 32902
+        private const val SC_MAGIC_QUERY = 61018
         private const val SC_QUERY_QUEST_LIST = 32802
         private const val SC_AURA_BEGAN = 61101
         private const val SC_AURA_ENDED = 61102
@@ -1726,7 +1727,7 @@ class GameTcpProtocolServer(
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencyExpSnapshot(role.id))
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 // SyncFullState sends the unlocked skill snapshot after bag/currency state.
-                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                sendMagicSnapshots(output, roleId)
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
@@ -4179,7 +4180,7 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "拒绝 CSGetMagicInfo：角色记录不存在 roleId=$roleId")
                                 } else {
                                     ServerLog.add(context, "处理 CSGetMagicInfo：roleId=$roleId，返回已配置的初始技能槽")
-                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                    sendMagicSnapshots(output, roleId)
                                 }
                             }
                         }
@@ -4289,7 +4290,7 @@ class GameTcpProtocolServer(
                                                     32943,
                                                     encodeScMagicWrapperLearn(slotPayload, emptyList(), currentAddition)
                                                 )
-                                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                                sendMagicSnapshots(output, roleId)
                                                 ServerLog.add(
                                                     context,
                                                     "武学学习成功：roleId=$roleId skillId=${request.skillId} " +
@@ -4362,7 +4363,7 @@ class GameTcpProtocolServer(
                             }
                             send(output, 32904, Proto.message { int32(1, result) })
                             if (result == 0) {
-                                send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                sendMagicSnapshots(output, roleId)
                                 ServerLog.add(context, "技能升级成功：roleId=$roleId magicSn=$magicSn group=$group -> level=${database.getMagicLevel(roleId, magicSn)}")
                             } else {
                                 ServerLog.add(context, "技能升级拒绝：roleId=$roleId magicSn=$magicSn group=$group result=$result")
@@ -4399,7 +4400,7 @@ class GameTcpProtocolServer(
                                 }
                                 send(output, 32908, scMagicEquipAck(roleId, group, result))
                                 if (result == 0) {
-                                    send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+                                    sendMagicSnapshots(output, roleId)
                                     ServerLog.add(
                                         context,
                                         "技能装配保存：roleId=$roleId group=$group clientSkills=$requested wrapperSNs=$resolvedWrapperSns"
@@ -6250,6 +6251,56 @@ class GameTcpProtocolServer(
         val additionLevels = database.listMagicAdditionLevels(roleId)
         ServerLog.add(context, "武学附加等级同步：roleId=$roleId count=${additionLevels.size} values=${additionLevels.toSortedMap()}")
         return encodeScGetMagicInfo(slotList, additionLevels)
+    }
+
+    /**
+     * SCMagicQuery(61018) rebuilds SkillMgr combat-skill objects.
+     * Unlike 32902, it contains only equipped slots with Loc >= 0.
+     * A Loc=-1 sentinel clears stale combat skills when the bar is empty.
+     */
+    private fun scMagicQuery(roleId: Long): ByteArray {
+        val learnedLevels = database.listMagicLevels(roleId)
+        val learnedSns = learnedLevels.entries
+            .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
+            .map { it.key }
+            .toSet()
+        val persistedEquipState = database.loadRoleData(roleId, "magic_equip")
+        val groupsJson = loadMagicEquipGroups(roleId)
+        val groups = buildMap {
+            val keys = groupsJson.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val group = key.toIntOrNull() ?: continue
+                val slots = groupsJson.optJSONArray(key) ?: continue
+                put(group, (0 until slots.length()).map { slots.optInt(it) })
+            }
+        }
+        val selectedSlots = selectMagicEquipSnapshot(
+            hasPersistedState = persistedEquipState != null,
+            groups = groups,
+            initialSkillLevel = learnedLevels[101] ?: 0
+        )
+        val equipped = selectedSlots.filter { sn ->
+            sn != -1 && sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+        }.distinct()
+        val locations = magicEquipSlotLocations(selectedSlots).filterKeys { it in equipped }
+        val slotList = if (equipped.isEmpty()) {
+            Proto.message { bytes(1, encodeDMagicSlot(byteArrayOf(), -1)) }
+        } else {
+            magicSlotsBytes(roleId, equipped, 1, locBySn = locations)
+        }
+        ServerLog.add(
+            context,
+            "战斗技能同步61018：roleId=$roleId equipped=${equipped.size} " +
+                "slots=${locations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }} " +
+                "emptySentinel=${equipped.isEmpty()}"
+        )
+        return encodeScMagicQuery(slotList)
+    }
+
+    private fun sendMagicSnapshots(output: OutputStream, roleId: Long) {
+        send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
+        send(output, SC_MAGIC_QUERY, scMagicQuery(roleId))
     }
 
     /**
