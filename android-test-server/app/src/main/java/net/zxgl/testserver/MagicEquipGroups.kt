@@ -48,6 +48,7 @@ internal fun resolveMagicEquipRequestSns(
     learnedWrapperBySkillId: Map<Int, Int>
 ): List<Int>? = requested.map { value ->
     when {
+        value == -1 -> -1
         value in learnedWrapperSns -> value
         learnedWrapperBySkillId.containsKey(value) -> learnedWrapperBySkillId.getValue(value)
         else -> return null
