@@ -153,8 +153,6 @@ jobs:
           var settingType=target.Find("GOEGame.SettingNewMod",false) ?? throw new Exception("SettingNewMod missing");
           var serviceCandidates=settingType.Methods.Where(m=>m.Name.IndexOf("ServiceConf",StringComparison.OrdinalIgnoreCase)>=0).ToArray(); Console.WriteLine("SERVICE_CONF_METHODS="+string.Join(";",serviceCandidates.Select(m=>m.Name+"("+m.Parameters.Count+")"))); var serviceGetter=serviceCandidates.Single(m=>m.Name=="get_ServiceConf"&&!m.IsStatic&&m.Parameters.Count==1);
           Console.WriteLine("SERVICE_CONF_FIELDS="+string.Join(";",settingType.Fields.Where(f=>f.Name.IndexOf("service",StringComparison.OrdinalIgnoreCase)>=0).Select(f=>f.Name+":"+f.FieldType.FullName))); var serviceField=settingType.Fields.Single(f=>f.Name=="_serviceConf");
-          var loginMod=target.Find("GOEGame.LoginMod",false) ?? throw new Exception("LoginMod missing");
-          Console.WriteLine("USESDK_METHODS="+string.Join(";",loginMod.Methods.Where(m=>m.Name.IndexOf("UseSDK",StringComparison.OrdinalIgnoreCase)>=0).Select(m=>m.Name+" static="+m.IsStatic+" params="+m.Parameters.Count+" sig="+m.MethodSig)) ); var useSdkGetter=loginMod.Methods.Single(m=>m.Name=="get_UseSDK"&&m.Parameters.Count==0);
           var offlineConfFactory=methodMap[ht.Methods.Single(m=>m.Name=="CreateOfflineServiceConf"&&m.IsStatic)];
           if(serviceGetter.Body==null)throw new Exception("get_ServiceConf has no IL body");
           var serviceIl=serviceGetter.Body.Instructions;
