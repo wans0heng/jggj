@@ -144,7 +144,7 @@ jobs:
         env:
           ZX_USE_PERMANENT_SIGNING: "true"
           ZX_NEW_KEY_PASSWORD: ${{ secrets.ZX_NEW_KEY_PASSWORD }}
-                            run: gradle assembleDebug
+        run: gradle assembleDebug
       - name: Verify packaged equipment attribute projection
         run: python3 .github/scripts/verify_equipment_apk.py android-test-server/app/build/outputs/apk/debug/app-debug.apk
       - name: Verify exact original client SQLite is embedded in APK
