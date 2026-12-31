@@ -6285,7 +6285,16 @@ class GameTcpProtocolServer(
         }.distinct()
         val locations = magicEquipSlotLocations(selectedSlots).filterKeys { it in equipped }
         val slotList = if (equipped.isEmpty()) {
-            Proto.message { bytes(1, encodeDMagicSlot(byteArrayOf(), -1)) }
+            Proto.message {
+                val emptyMagic = Proto.message {
+                    int32(1, 0)
+                    int32(2, 0)
+                    bool(3, true)
+                    int32(4, 0)
+                    bool(5, false)
+                }
+                bytes(1, encodeDMagicSlot(emptyMagic, -1))
+            }
         } else {
             magicSlotsBytes(roleId, equipped, 1, locBySn = locations)
         }
