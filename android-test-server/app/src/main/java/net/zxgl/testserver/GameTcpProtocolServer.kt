@@ -2037,6 +2037,12 @@ class GameTcpProtocolServer(
                                             send(output, SC_ITEM_CHANGE, scItemChange(change, from = 0, roleId = roleId))
                                         }
                                     }
+                                    // Match the live put-on path: the client refreshes its equipment
+                                    // slots in OnSCItemChange only when the equipment-bag list and
+                                    // EquipComm snapshot arrive together. Separate delete/add packets
+                                    // followed by 37401/37421 update server state but can leave the
+                                    // currently open equipment UI showing the stale icon.
+                                    send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, slots))
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
                                     synchronized(stateLock) {
