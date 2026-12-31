@@ -40,9 +40,9 @@ class MagicWeaponSkillPoolCatalogTest {
         assertTrue(!MagicTreasureCultivateEquip.isRequest(9, 9))
     }
 
-    @Test fun cultivateResolutionUsesSourcePoolAndSkillTypeFourWrapper() {
-        val slots = listOf(12, -1, 13, -1, -1, -1, -1, -1, -1)
-        val result = MagicTreasureCultivateEquip.resolve(70013111, 1, slots) { skillId, level ->
+    @Test fun cultivateResolutionPreservesObservedClientGroupFiveAndSparseSlots() {
+        val slots = listOf(-1, -1, 13, -1, -1, -1, -1, -1, -1)
+        val result = MagicTreasureCultivateEquip.resolve(70013111, 5, slots) { skillId, level ->
             MagicDefinition(
                 sn = skillId * 100 + level, skillId = skillId, level = level,
                 maxLevel = level, requireLevel = 0, requireSkill = 0,
@@ -51,17 +51,16 @@ class MagicWeaponSkillPoolCatalogTest {
             )
         }
         assertEquals(listOf(
-            MagicTreasureCultivateEquip.ResolvedSkill(0, 12, 2, 1202),
             MagicTreasureCultivateEquip.ResolvedSkill(2, 13, 2, 1302)
         ), result)
     }
 
     @Test fun emptyCultivateSlotsAreValidButInvalidWeaponOrWrapperIsRejected() {
         assertEquals(emptyList<MagicTreasureCultivateEquip.ResolvedSkill>(),
-            MagicTreasureCultivateEquip.resolve(70013111, 0, List(9) { -1 }) { _, _ -> null })
-        assertNull(MagicTreasureCultivateEquip.resolve(123456, 1, List(9) { -1 }) { _, _ -> null })
-        assertNull(MagicTreasureCultivateEquip.resolve(70013111, 4, List(9) { -1 }) { _, _ -> null })
-        assertNull(MagicTreasureCultivateEquip.resolve(70013111, 1,
-            listOf(12, 12, -1, -1, -1, -1, -1, -1, -1)) { _, _ -> null })
+            MagicTreasureCultivateEquip.resolve(70013111, 5, List(9) { -1 }) { _, _ -> null })
+        assertNull(MagicTreasureCultivateEquip.resolve(123456, 5, List(9) { -1 }) { _, _ -> null })
+        assertNull(MagicTreasureCultivateEquip.resolve(70013111, -1, List(9) { -1 }) { _, _ -> null })
+        assertNull(MagicTreasureCultivateEquip.resolve(70013111, 5,
+            listOf(13, 13, -1, -1, -1, -1, -1, -1, -1)) { _, _ -> null })
     }
 }
