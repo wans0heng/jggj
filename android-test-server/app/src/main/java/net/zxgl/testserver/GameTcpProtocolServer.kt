@@ -6099,9 +6099,12 @@ class GameTcpProtocolServer(
 
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
         val equippedSlots = if (result == 0) magicEquipList(roleId, group, fallbackToOtherGroups = false) else emptyList()
+        val ackLocations = magicEquipSlotLocations(equippedSlots)
         val slots = if (result == 0) magicSlotsBytes(
-            roleId, equippedSlots, 2, locBySn = magicEquipSlotLocations(equippedSlots)
+            roleId, equippedSlots, 2, locBySn = ackLocations
         ) else ByteArray(0)
+        val ackSlotAudit = ackLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
+        ServerLog.add(context, "技能装配回包槽位映射：roleId=$roleId group=$group result=$result slots=[$ackSlotAudit]")
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
         return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
@@ -6170,6 +6173,8 @@ class GameTcpProtocolServer(
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
         val slotLocations = magicEquipSlotLocations(persistedSelectedSlots).filterKeys { it in selected }
+        val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
+        ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=1 slots=[$slotLocationAudit]")
         val slotList = magicSlotsBytes(
             roleId, learnedSns, 1,
             allowedSkillTypes = setOf(1, 2, 3),
