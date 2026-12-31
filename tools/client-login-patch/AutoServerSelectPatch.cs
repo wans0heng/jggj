@@ -7,6 +7,27 @@ namespace GOEGame.Login
 {
     public static class AutoServerSelectPatch
     {
+        // Offline password-login sessions must not query SDK-only ServiceData IDs.
+        // A zero-flag row safely disables channel-gated features while preserving login/server selection.
+        public static object CreateOfflineServiceConf()
+        {
+            try
+            {
+                Type confType = FindType("GOEGame.ConfServiceData");
+                if (confType == null) throw new TypeLoadException("GOEGame.ConfServiceData");
+                object value = Activator.CreateInstance(confType, new object[] {
+                    "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+                });
+                Log("非SDK密码登录：已创建关闭渠道专属功能的本地ServiceConf");
+                return value;
+            }
+            catch (Exception ex)
+            {
+                Log("创建本地ServiceConf失败：" + ex.GetBaseException().Message);
+                return null;
+            }
+        }
+
         public static void EnsureDefaultServer()
         {
             string stage = "start";
