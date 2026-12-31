@@ -176,3 +176,36 @@ class MagicEquipSkillIdResolutionTest {
         )
     }
 }
+
+
+class MagicInfoWrapperSelectionTest {
+    @Test
+    fun onlyOneWrapperPerSkillIdIsSentAndEquippedWrapperKeepsItsLoc() {
+        val learned = listOf(
+            Triple(12, 1202, 2),
+            Triple(12, 1206, 6),
+            Triple(13, 1302, 2),
+            Triple(13, 1305, 5)
+        )
+        assertEquals(
+            listOf(1202, 1305),
+            selectMagicInfoWrapperSns(learned, setOf(1202))
+        )
+    }
+
+    @Test
+    fun unEquippedSkillUsesHighestLearnedWrapperLevel() {
+        val learned = listOf(Triple(12, 1202, 2), Triple(12, 1206, 6))
+        assertEquals(listOf(1206), selectMagicInfoWrapperSns(learned, emptySet()))
+    }
+
+    @Test
+    fun wrapperSelectionIsIndependentOfDatabaseIterationOrder() {
+        val a = listOf(Triple(12, 1202, 2), Triple(12, 1206, 6), Triple(13, 1302, 2))
+        val b = a.reversed()
+        assertEquals(
+            selectMagicInfoWrapperSns(a, setOf(1202)),
+            selectMagicInfoWrapperSns(b, setOf(1202))
+        )
+    }
+}
