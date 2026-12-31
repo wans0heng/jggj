@@ -44,7 +44,9 @@ internal fun encodeScMagicWrapperLearn(
 /** Encode DMagicSlot; a null location preserves the protobuf default Loc=-1. */
 internal fun encodeDMagicSlot(magicPayload: ByteArray, loc: Int?): ByteArray =
     ProtoWireRuntime.Writer().apply {
-        if (loc != null && loc >= 0) int32(1, loc)
+        // DMagicSlot.Loc is required by the generated client protobuf schema.
+        // -1 is the source client's sentinel for a learned but unequipped wrapper.
+        int32(1, loc ?: -1)
         bytes(2, magicPayload)
     }.toByteArray()
 
