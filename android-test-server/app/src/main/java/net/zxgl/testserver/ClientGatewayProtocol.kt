@@ -12,7 +12,7 @@ import java.net.URL
  * 127.0.0.1:19011 using short paths (for example /login), while the bundled
  * SERVER_LIST_HOST path can still reach game-prefixed API aliases on port 8787.
  * Account login is username/password POST only. A successful login grants one in-memory
- * TCP authorization; no bearer token is issued to or resent by the game client.
+ * TCP authorization; the client sends no bearer token in subsequent gateway requests.
  */
 object ClientGatewayProtocol {
     private const val TEST_SERVER_ID = 1
