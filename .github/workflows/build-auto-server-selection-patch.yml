@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/build-auto-server-selection-patch.yml"
+      - "tools/client-login-patch/AutoServerSelectPatch.cs"
 
 permissions:
   contents: read
