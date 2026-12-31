@@ -34,8 +34,21 @@ internal fun selectMagicEquipSnapshot(
 internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> = requested.toList()
 
 /** Preserve the client's visible slot indexes while omitting empty sentinels from wire entries. */
-internal fun magicEquipSlotLocations(slots: List<Int>): Map<Int, Int> =
-    slots.withIndex().filter { it.value != -1 }.associate { it.value to it.index }
+/**
+ * UIInfo_SkillAssemble reads the first programme at Loc 1..10 and the
+ * second programme at Loc 21..30. Request array indexes are zero-based;
+ * DMagicSlot.Loc is not. Keep the two coordinate systems separate.
+ */
+internal fun magicEquipSlotLocations(slots: List<Int>, group: Int = 1): Map<Int, Int> {
+    val firstLoc = when (group) {
+        1 -> 1
+        2 -> 21
+        else -> throw IllegalArgumentException("Unsupported ordinary skill equip group: $group")
+    }
+    return slots.withIndex()
+        .filter { it.value != -1 }
+        .associate { it.value to (firstLoc + it.index) }
+}
 
 /**
  * Client combat-bar entries are skill IDs, while role_magic and persisted slot
