@@ -51,15 +51,26 @@ class MagicWeaponSkillPoolCatalogTest {
             )
         }
         assertEquals(listOf(
-            MagicTreasureCultivateEquip.ResolvedSkill(2, 13, 2, 1302)
+            MagicTreasureCultivateEquip.ResolvedSkill(202, 13, 2, 1302)
         ), result)
+    }
+
+    @Test fun eachClientSlotGroupMapsToItsOriginalNineLocRange() {
+        assertEquals(200, MagicTreasureCultivateEquip.locForGroupSlot(5, 0))
+        assertEquals(208, MagicTreasureCultivateEquip.locForGroupSlot(5, 8))
+        assertEquals(209, MagicTreasureCultivateEquip.locForGroupSlot(6, 0))
+        assertEquals(217, MagicTreasureCultivateEquip.locForGroupSlot(6, 8))
+        assertEquals(218, MagicTreasureCultivateEquip.locForGroupSlot(7, 0))
+        assertEquals(226, MagicTreasureCultivateEquip.locForGroupSlot(7, 8))
+        assertNull(MagicTreasureCultivateEquip.locForGroupSlot(4, 0))
+        assertNull(MagicTreasureCultivateEquip.locForGroupSlot(5, 9))
     }
 
     @Test fun emptyCultivateSlotsAreValidButInvalidWeaponOrWrapperIsRejected() {
         assertEquals(emptyList<MagicTreasureCultivateEquip.ResolvedSkill>(),
             MagicTreasureCultivateEquip.resolve(70013111, 5, List(9) { -1 }) { _, _ -> null })
         assertNull(MagicTreasureCultivateEquip.resolve(123456, 5, List(9) { -1 }) { _, _ -> null })
-        assertNull(MagicTreasureCultivateEquip.resolve(70013111, -1, List(9) { -1 }) { _, _ -> null })
+        assertNull(MagicTreasureCultivateEquip.resolve(70013111, 4, List(9) { -1 }) { _, _ -> null })
         assertNull(MagicTreasureCultivateEquip.resolve(70013111, 5,
             listOf(13, 13, -1, -1, -1, -1, -1, -1, -1)) { _, _ -> null })
     }
