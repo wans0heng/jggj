@@ -62,7 +62,11 @@ internal object MagicTreasureEffectCatalog {
         val triggerStage: Int,
         val params: List<Int>,
         val nonNumericParams: List<ByteArray>,
-        val sourceRow: Map<String, Any?>
+        val sourceRow: Map<String, Any?>,
+        /** param1 is retained as a candidate reference and resolved only when the exact EffectCommon row exists. */
+        val param1EffectCommon: Map<String, Any?>? = null,
+        val param1DamageFormulaId: Int = 0,
+        val param1Formula: String? = null
     )
     data class AuraDefinition(
         val auraSn: Int,
@@ -97,6 +101,30 @@ internal object MagicTreasureEffectCatalog {
         val effects: List<AuraEffectDefinition>,
         val sourceRow: Map<String, Any?>
     )
+
+    internal fun parseAuraEffectDefinition(
+        effectSn: Int,
+        row: Map<String, Any?>,
+        param1EffectCommon: Map<String, Any?>?,
+        param1Formula: String?
+    ): AuraEffectDefinition {
+        val param1 = (row["param1"] as? Number)?.toInt() ?: 0
+        val formulaId = (param1EffectCommon?.get("damageFormula") as? Number)?.toInt() ?: 0
+        return AuraEffectDefinition(
+            effectSn = effectSn,
+            description = row["desc"] as? String ?: "",
+            type = (row["type"] as? Number)?.toInt() ?: 0,
+            tickTimeMs = (row["tickTime"] as? Number)?.toInt() ?: 0,
+            levelModifier = (row["lvMod"] as? Number)?.toFloat() ?: 0f,
+            triggerStage = (row["triggerStage"] as? Number)?.toInt() ?: 0,
+            params = (1..12).map { n -> (row["param$n"] as? Number)?.toInt() ?: 0 },
+            nonNumericParams = extractNonNumericParams(row),
+            sourceRow = row,
+            param1EffectCommon = param1EffectCommon.takeIf { param1 > 0 },
+            param1DamageFormulaId = formulaId,
+            param1Formula = param1Formula.takeIf { formulaId > 0 }
+        )
+    }
 
     /** Preserve every opaque binary field from the source row without guessing column names. */
     internal fun extractNonNumericParams(row: Map<String, Any?>): List<ByteArray> =
@@ -187,17 +215,17 @@ internal object MagicTreasureEffectCatalog {
                 val effect = OriginalClientConfigCatalog.row(
                     context, "conf_AuraEffect", "sn=?", arrayOf(effectSn.toString())
                 ) ?: return@mapNotNull null
-                AuraEffectDefinition(
-                    effectSn = effectSn,
-                    description = effect["desc"] as? String ?: "",
-                    type = (effect["type"] as? Number)?.toInt() ?: 0,
-                    tickTimeMs = (effect["tickTime"] as? Number)?.toInt() ?: 0,
-                    levelModifier = (effect["lvMod"] as? Number)?.toFloat() ?: 0f,
-                    triggerStage = (effect["triggerStage"] as? Number)?.toInt() ?: 0,
-                    params = (1..12).map { n -> (effect["param$n"] as? Number)?.toInt() ?: 0 },
-                    nonNumericParams = extractNonNumericParams(effect),
-                    sourceRow = effect
-                )
+                val param1 = (effect["param1"] as? Number)?.toInt() ?: 0
+                val nestedCommon = if (param1 > 0) OriginalClientConfigCatalog.row(
+                    context, "conf_EffectCommon", "sn=?", arrayOf(param1.toString())
+                ) else null
+                val nestedFormulaId = (nestedCommon?.get("damageFormula") as? Number)?.toInt() ?: 0
+                val nestedFormula = if (nestedFormulaId > 0) {
+                    OriginalClientConfigCatalog.row(
+                        context, "conf_Formula", "sn=?", arrayOf(nestedFormulaId.toString())
+                    )?.get("formula") as? String
+                } else null
+                parseAuraEffectDefinition(effectSn, effect, nestedCommon, nestedFormula)
             }
             return parseAuraDefinition(auraSn, row, auraEffects)
         }
