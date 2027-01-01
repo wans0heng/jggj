@@ -4475,6 +4475,65 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         val levelAfter: Int, val expAfter: Long
     )
 
+    data class MagicWeaponCastExpResult(
+        val weapon: InventoryItem, val levelBefore: Int, val levelAfter: Int,
+        val expBefore: Long, val expAfter: Long
+    )
+
+    /** Grant source-configured experience for one accepted intrinsic magic-weapon skill cast. */
+    internal fun grantMagicWeaponCastExp(
+        roleId: Long, weaponItemId: Long, weaponItemSn: Int, exp: Long,
+        roleLevel: Int, levelRules: Map<Int, MagicWeaponLevelCatalog.Rule>
+    ): MagicWeaponCastExpResult? {
+        if (roleId <= 0L || weaponItemId <= 0L || exp <= 0L || roleLevel < 1 ||
+            !isClientMagicTreasure(weaponItemSn) ||
+            !MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(appContext, weaponItemSn) ||
+            levelRules.keys != (1..31).toSet()) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val equippedSn = db.rawQuery(
+                "SELECT item_sn FROM role_equipment WHERE role_id=? AND item_id=? AND slot_id=311 LIMIT 1",
+                arrayOf(roleId.toString(), weaponItemId.toString())
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (equippedSn != weaponItemSn) return null
+
+            val raw = db.rawQuery(
+                "SELECT value FROM role_data WHERE role_id=? AND data_key='magic_weapon_energy' LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            val root = if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
+            val items = root.optJSONObject("Items") ?: JSONObject()
+            val key = weaponItemId.toString()
+            val state = items.optJSONObject(key) ?: JSONObject()
+            val levelBefore = state.optInt("Level", 1).coerceIn(1, 31)
+            val expBefore = state.optLong("Exp", 0L).coerceAtLeast(0L)
+            var levelAfter = levelBefore
+            var expAfter = Math.addExact(expBefore, exp)
+            while (levelAfter < 31) {
+                val next = levelRules[levelAfter + 1] ?: break
+                if (roleLevel < next.playerLevel || expAfter < next.exp) break
+                expAfter -= next.exp
+                levelAfter++
+            }
+            state.put("Level", levelAfter)
+            state.put("Exp", expAfter)
+            items.put(key, state)
+            root.put("Items", items)
+            val now = System.currentTimeMillis()
+            if (db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                put("role_id", roleId); put("data_key", "magic_weapon_energy")
+                put("value", root.toString()); put("updated_at", now)
+            }, SQLiteDatabase.CONFLICT_REPLACE) == -1L) return null
+            db.setTransactionSuccessful()
+            return MagicWeaponCastExpResult(
+                InventoryItem(weaponItemId, weaponItemSn, 1, 3, 0, 0),
+                levelBefore, levelAfter, expBefore, expAfter
+            )
+        } catch (_: Exception) { return null }
+        finally { db.endTransaction() }
+    }
+
     internal fun consumeMagicWeaponExpItems(
         roleId: Long, weaponItemId: Long, bagType: Int, expByItemSn: Map<Int, Long>,
         levelRules: Map<Int, MagicWeaponLevelCatalog.Rule>
