@@ -6053,13 +6053,27 @@ class GameTcpProtocolServer(
         MagicCatalog.get(context, sn)?.let { MagicDef(it.sn, it.skillId, it.requireLevel) }
 
     /** Intrinsic skill wrappers supplied by the currently worn magic treasure (slot 311). */
-    private fun intrinsicMagicSkillLevels(roleId: Long): Map<Int, Pair<Int, Int>> {
-        val worn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 } ?: return emptyMap()
-        return MagicWeaponEnergyCatalog.weaponDefaults(context, worn.itemSn).exSkillList.mapNotNull { (skillId, level) ->
+    private fun intrinsicMagicSkillLevels(roleId: Long, auditTag: String? = null): Map<Int, Pair<Int, Int>> {
+        val worn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }
+        if (worn == null) {
+            if (auditTag != null) ServerLog.add(context, "法宝固有技能空槽追踪：roleId=$roleId tag=$auditTag slot311=EMPTY reason=no_equipped_item")
+            return emptyMap()
+        }
+        val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, worn.itemSn)
+        val resolved = linkedMapOf<Int, Pair<Int, Int>>()
+        val details = defaults.exSkillList.mapIndexed { index, pair ->
+            val (skillId, level) = pair
             val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
-                ?.takeIf { it.skillType == 5 && it.sn > 0 } ?: return@mapNotNull null
-            wrapper.sn to (skillId to level)
-        }.toMap()
+            val reason = when {
+                wrapper == null -> "wrapper_not_found"
+                wrapper.skillType != 5 -> "wrapper_type_${wrapper.skillType}_not_5"
+                wrapper.sn <= 0 -> "invalid_wrapper_sn"
+                else -> { resolved[wrapper.sn] = skillId to level; "resolved_wrapper_${wrapper.sn}" }
+            }
+            "exSkill[$index]=$skillId/$level:$reason"
+        }
+        if (auditTag != null) ServerLog.add(context, "法宝固有技能空槽追踪：roleId=$roleId tag=$auditTag slot311=${worn.slotId} itemSn=${worn.itemSn} sourceCount=${defaults.exSkillList.size} resolvedCount=${resolved.size} details=[${details.joinToString(";")}] ")
+        return resolved
     }
 
     private val magicSlotLimit: Int
@@ -6127,7 +6141,7 @@ class GameTcpProtocolServer(
                 // The first two cells of every cultivate group are automatic slots
                 // backed by the currently worn treasure's authoritative ExSkillList.
                 // They are not persisted as manual cultivate choices.
-                val intrinsic = intrinsicMagicSkillLevels(roleId).entries.take(2)
+                val intrinsic = intrinsicMagicSkillLevels(roleId, "32908 group=$group").entries.take(2)
                 val intrinsicSlots = intrinsic.mapIndexed { index, entry ->
                     val (wrapperSn, skill) = entry
                     val (skillId, level) = skill
