@@ -6,23 +6,20 @@ import org.junit.Test
 
 class MagicTreasureCultivateEquipTest {
     @Test
-    fun persistentLocMapsToNineClientCellsWithinEachGroup() {
-        for (group in 5..7) {
-            val firstDatabaseLoc = 200 + (group - 5) * 9
+    fun clientCultivateSlotLocsRemainThePersistentGroupLocs() {
+        val expected = mapOf(5 to 200, 6 to 209, 7 to 218)
+        for ((group, firstLoc) in expected) {
             for (index in 0..8) {
-                assertEquals(
-                    index,
-                    MagicTreasureCultivateEquip.wireLocForDatabaseLoc(group, firstDatabaseLoc + index)
-                )
+                assertEquals(firstLoc + index, MagicTreasureCultivateEquip.locForGroupSlot(group, index))
             }
         }
     }
 
     @Test
-    fun rejectsDatabaseLocOutsideSelectedGroup() {
-        assertNull(MagicTreasureCultivateEquip.wireLocForDatabaseLoc(5, 209))
-        assertNull(MagicTreasureCultivateEquip.wireLocForDatabaseLoc(6, 208))
-        assertNull(MagicTreasureCultivateEquip.wireLocForDatabaseLoc(4, 200))
-        assertNull(MagicTreasureCultivateEquip.wireLocForDatabaseLoc(8, 227))
+    fun rejectsInvalidCultivateGroupAndCell() {
+        assertNull(MagicTreasureCultivateEquip.locForGroupSlot(4, 0))
+        assertNull(MagicTreasureCultivateEquip.locForGroupSlot(8, 0))
+        assertNull(MagicTreasureCultivateEquip.locForGroupSlot(5, -1))
+        assertNull(MagicTreasureCultivateEquip.locForGroupSlot(7, 9))
     }
 }
