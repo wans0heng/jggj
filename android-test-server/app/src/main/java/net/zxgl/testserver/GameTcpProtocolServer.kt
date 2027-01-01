@@ -6333,7 +6333,11 @@ class GameTcpProtocolServer(
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
-        val slotLocations = magicEquipSlotLocations(persistedSelectedSlots, group = if (equipGroups.containsKey(5)) 5 else 1).filterKeys { it in selected }
+        val intrinsicWrapperSns = intrinsicMagicSkillLevels(roleId).keys
+        val slotLocations = magicEquipSlotLocations(
+            persistedSelectedSlots,
+            group = if (equipGroups.containsKey(5)) 5 else 1
+        ).filterKeys { it in selected || it in intrinsicWrapperSns }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
         val ordinaryGroup = if (equipGroups.containsKey(5)) 5 else 1
         ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=$ordinaryGroup slots=[$slotLocationAudit]")
