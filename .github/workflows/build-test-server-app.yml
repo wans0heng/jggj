@@ -240,3 +240,5 @@ jobs:
           name: zx.server${{ steps.apk.outputs.version }}
           path: android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.apk_name }}
           retention-days: 14
+
+# Build trigger: include the latest 32908 intrinsic treasure-slot server logic and audit traces.
