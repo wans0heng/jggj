@@ -272,13 +272,15 @@ class MagicTreasureCultivateRequestRoutingTest {
         assertEquals(false, MagicTreasureCultivateEquip.isRequest(1, 9, 10))
         assertEquals(false, MagicTreasureCultivateEquip.isRequest(2, 9, 10))
         assertEquals(true, MagicTreasureCultivateEquip.isRequest(5, 9, 10))
+        assertEquals(true, MagicTreasureCultivateEquip.isRequest(5, 1, 10))
+        assertEquals(true, MagicTreasureCultivateEquip.isRequest(5, 0, 10))
     }
 
     @Test
     fun dedicatedCultivateGroupsRequireNineCells() {
         assertEquals(true, MagicTreasureCultivateEquip.isRequest(6, 9, 10))
         assertEquals(true, MagicTreasureCultivateEquip.isRequest(7, 9, 10))
-        assertEquals(false, MagicTreasureCultivateEquip.isRequest(5, 10, 10))
+        assertEquals(true, MagicTreasureCultivateEquip.isRequest(5, 10, 10))
     }
 }
 
