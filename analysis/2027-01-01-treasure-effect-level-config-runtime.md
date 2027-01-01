@@ -31,3 +31,15 @@ The main-hit formulas are also level-specific: their base coefficient rises from
 ## Limits
 
 This proves and implements the 八卦神掌 six-level chain. It does not yet prove every other treasure skill has the same effect shape. The resolver is generic for skillType=5 skills with a delayed effect whose linked formula is a positive numeric constant; non-constant formulas and Aura-based/periodic effects are intentionally not guessed or executed by this path.
+
+
+## Verified Aura schema follow-up
+
+A standalone audit of the authoritative original SQLite completed successfully (workflow run 53143577104). It confirms the exact schemas:
+- `conf_Aura`: `visableType`, `name`, `desc`, `icon`, `duration`, `durationLvMod`, `conflictGroup`, `groupPriority`, `finishWhenDead`, `finishWhenOffline`, `finishWhenSwitch`, `timeWhenOffline`, `manageByMagic`, `auraTarget`, `isNegative`, `negativeRate`, `sameLiveStyle`, `overlapNum`, `overlapMax`, `reduceOverlap`, `flags`, `radius`, `refreshTime`, `targetNumber`, `signGroup`, `shieldImmune`, `isDebuffImmunity`, and six effect slots.
+- `conf_AuraEffect`: `desc`, `type`, `tickTime`, `lvMod`, `triggerStage`, `param1..param12`, and three non-numeric parameter blobs.
+- `conf_EffectCommon.hitAura` and `casterAura` are encoded integer arrays. The audit found both target-side and caster-side Aura references among treasure skills.
+- Example: treasure skill 100002 (否极泰来) has five target Aura choices: stun, charm, weaken, sleep, and root; each is a 4-second Aura with source-configured effect types/parameters. Treasure skill 100005 uses casterAura; skill 100006 combines caster-side and hit-side Aura.
+- Example Aura 10000201 has `duration=4000`, `auraTarget=1`, `conflictGroup=9`; its AuraEffect row 10000201 has `type=2`, `triggerStage=1`, `param1=3`.
+
+The catalog model now preserves the exact original Aura metadata instead of only a subset. This remains configuration decoding only: no claim that control effects, player/monster Aura state, stacking, or periodic execution is complete.
