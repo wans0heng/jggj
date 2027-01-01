@@ -4,6 +4,7 @@ import collections
 import json
 import pathlib
 import sqlite3
+import struct
 import sys
 
 db_path = pathlib.Path(sys.argv[1])
@@ -16,6 +17,16 @@ required = {"conf_MagicWrapper", "conf_Magic", "conf_EffectCommon", "conf_Formul
 missing = required - tables
 if missing:
     raise SystemExit(f"missing config tables: {sorted(missing)}")
+
+def decode_int_array(blob):
+    if not blob:
+        return []
+    if len(blob) < 4:
+        raise ValueError(f"invalid int array header: {len(blob)} bytes")
+    count = struct.unpack_from("<I", blob)[0]
+    if len(blob) != 4 + count * 4:
+        raise ValueError(f"invalid int array size: count={count} bytes={len(blob)}")
+    return list(struct.unpack_from("<" + "i" * count, blob, 4))
 
 wrappers = db.execute(
     "SELECT * FROM conf_MagicWrapper WHERE skillType=5 ORDER BY skillId, level, sn"
@@ -46,11 +57,21 @@ for wrapper in wrappers:
             if formula_id:
                 formula = db.execute("SELECT * FROM conf_Formula WHERE sn=?", (formula_id,)).fetchone()
             for field in ("hitAura", "casterAura"):
-                aura_id = int(common[field] or 0)
-                if aura_id and "conf_Aura" in tables:
-                    a = db.execute("SELECT * FROM conf_Aura WHERE sn=?", (aura_id,)).fetchone()
-                    ae = db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?", (aura_id,)).fetchone() if "conf_AuraEffect" in tables else None
-                    aura[field] = {"aura": dict(a) if a else None, "auraEffect": dict(ae) if ae else None}
+                aura_ids = decode_int_array(common[field])
+                if aura_ids and "conf_Aura" in tables:
+                    resolved = []
+                    for aura_id in aura_ids:
+                        a = db.execute("SELECT * FROM conf_Aura WHERE sn=?", (aura_id,)).fetchone()
+                        aura_effects = []
+                        if a and "conf_AuraEffect" in tables:
+                            for effect_slot in range(1, 7):
+                                aura_effect_id = int(a[f"effectId{effect_slot}"] or 0)
+                                if aura_effect_id:
+                                    ae = db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?", (aura_effect_id,)).fetchone()
+                                    aura_effects.append(dict(ae) if ae else {"missingAuraEffectSn": aura_effect_id})
+                        resolved.append({"auraSn": aura_id, "aura": dict(a) if a else None,
+                                         "auraEffects": aura_effects})
+                    aura[field] = resolved
         effects.append({
             "slot": slot, "effectType": effect_type, "effectId": effect_id, "delayMs": delay,
             "effectCommon": dict(common) if common else None,
