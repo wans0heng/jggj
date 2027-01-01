@@ -6,6 +6,14 @@ import org.junit.Test
 
 class MagicTreasureEffectCatalogTest {
     @Test
+    fun onlySkillTypeFiveWrappersAreTreasureSkills() {
+        assertEquals(true, MagicTreasureEffectCatalog.isTreasureSkillType(5))
+        assertEquals(false, MagicTreasureEffectCatalog.isTreasureSkillType(1))
+        assertEquals(false, MagicTreasureEffectCatalog.isTreasureSkillType(2))
+        assertEquals(false, MagicTreasureEffectCatalog.isTreasureSkillType(0))
+    }
+
+    @Test
     fun onlyVerifiedBaguaSkillUsesBaguaSpecificExecution() {
         assertEquals(true, MagicTreasureEffectCatalog.isBaguaWrapper(5, 100001))
         assertEquals(false, MagicTreasureEffectCatalog.isBaguaWrapper(5, 100002))
