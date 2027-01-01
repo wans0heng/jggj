@@ -117,9 +117,14 @@ class MagicEquipRequestNormalizationTest {
         magicEquipSlotLocations(listOf(1206), 0)
     }
 
-    @Test
-    fun unexpectedNegativeValuesAreNotSilentlyTreatedAsEmpty() {
-        assertEquals(listOf(-1, 101, -1, -1, -1, -1, -1, -1, -1, -1), normalizeMagicEquipRequestSlots(listOf(-1, 101)))
+    @Test(expected = IllegalArgumentException::class)
+    fun unexpectedNegativeValuesAreRejected() {
+        normalizeMagicEquipRequestSlots(listOf(-2, 101))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun moreThanTenOrdinarySlotsAreRejected() {
+        normalizeMagicEquipRequestSlots(List(11) { 101 })
     }
 }
 
