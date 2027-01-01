@@ -6,6 +6,7 @@ on:
     branches:
       - server-0.5.17-protocol-repair
       - server-0.5.17-account-password-no-ticket
+      - repair-32908-cultivate-wire-loc-v130b
     paths:
       - "android-test-server/**"
       - "original-equipment-resources.zip"
