@@ -345,6 +345,9 @@ class GameTcpProtocolServer(
     private val onlineMonsterViews = ConcurrentHashMap<Long, MutableSet<Long>>()
     private val onlineDropViews = ConcurrentHashMap<Long, MutableSet<Long>>()
     private val workers = Executors.newFixedThreadPool(MAX_CLIENTS)
+    private val delayedCombatEffects = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "zx-delayed-combat-effects").apply { isDaemon = true }
+    }
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
     private val dungeonCatalog by lazy { DungeonCatalog.load(context) }
@@ -420,6 +423,7 @@ class GameTcpProtocolServer(
         sockets.toList().forEach { try { it.close() } catch (_: Exception) { } }
         ProtocolReplyMap.dumpStats(context)
         workers.shutdown()
+        delayedCombatEffects.shutdownNow()
         try {
             if (!workers.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
                 workers.shutdownNow()
@@ -437,6 +441,125 @@ class GameTcpProtocolServer(
         // Do not close SQLite until handler finally blocks have had a chance to persist state.
         database.close()
         ServerLog.add(context, "TCP 游戏协议测试服已停止")
+    }
+
+    private fun scheduleTreasureDelayedDamage(
+        output: OutputStream,
+        roleId: Long,
+        sceneSn: Int,
+        lineId: Int,
+        targetId: Long,
+        magicSn: Int
+    ) {
+        val spawn = monsterById[targetId]
+        val effects = MagicTreasureEffectCatalog.delayedNumericDamage(context, magicSn)
+        if (effects.isEmpty()) return
+        effects.forEach { effect ->
+            ServerLog.add(
+                context,
+                "法宝延迟特效已排程：roleId=$roleId magic=$magicSn target=$targetId " +
+                    "slot=${effect.slot} effectId=${effect.effectId} delayMs=${effect.delayMs} " +
+                    "formulaId=${effect.formulaId} damage=${effect.damage}"
+            )
+            delayedCombatEffects.schedule({
+                try {
+                    if (!running.get() || !sceneMonsterRuntime.isAlive(sceneSn, targetId, lineId)) {
+                        ServerLog.add(
+                            context,
+                            "法宝延迟特效取消：roleId=$roleId magic=$magicSn target=$targetId " +
+                                "effectId=${effect.effectId} reason=target_not_alive"
+                        )
+                        return@schedule
+                    }
+                    val now = System.currentTimeMillis()
+                    val transition = sceneMonsterRuntime.damage(
+                        sceneSn, targetId, effect.damage.toFloat(), now, lineNum = lineId
+                    ) ?: return@schedule
+                    val newHp = transition.hp
+                    monsterHp[targetId] = newHp
+                    if (transition.killedNow) {
+                        deadMonsterIds.add(targetId)
+                        monsterRespawnAt[targetId] = now + SceneMonsterRuntime.RESPAWN_DELAY_MS
+                    }
+                    val hpUpdate = Proto.message {
+                        int64(1, targetId)
+                        int32(2, 2)
+                        float32(4, newHp)
+                        int64(5, roleId)
+                    }
+                    if (spawn != null) {
+                        broadcastMonsterMessage(
+                            sceneSn, spawn, null, SC_UPDATE_HP, hpUpdate, lineId = lineId
+                        )
+                    } else {
+                        send(output, SC_UPDATE_HP, hpUpdate)
+                    }
+                    val damageEffect = Proto.message {
+                        int32(1, 1)
+                        int32(2, 0)
+                        int64(3, targetId)
+                        int32(4, effect.damage)
+                        if (newHp <= 0f) int32(5, 8)
+                        float32(6, newHp)
+                        int64(9, roleId)
+                    }
+                    val effectUpdate = Proto.message {
+                        int64(1, roleId)
+                        int32(2, magicSn)
+                        int64(3, roleId)
+                        bytes(4, damageEffect)
+                    }
+                    if (spawn != null) {
+                        broadcastMonsterMessage(
+                            sceneSn, spawn, null, SC_MAGIC_EFFECT, effectUpdate, lineId = lineId
+                        )
+                    } else {
+                        send(output, SC_MAGIC_EFFECT, effectUpdate)
+                    }
+                    ServerLog.add(
+                        context,
+                        "法宝延迟特效命中：roleId=$roleId magic=$magicSn target=$targetId " +
+                            "effectId=${effect.effectId} delayMs=${effect.delayMs} " +
+                            "damage=${effect.damage} hpBefore=${transition.beforeHp} hpAfter=$newHp"
+                    )
+                    if (transition.killedNow) {
+                        if (spawn != null) grantKillRewards(roleId, spawn)
+                        publishPeerState(roleId)
+                        val questState = database.getQuestState(roleId)
+                        val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
+                        if (spawn != null && questState != null &&
+                            questState.state == 1 && quest?.goalType == 2) {
+                            val monsterKey = sceneSn * 100000 + spawn.creatureSn
+                            if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
+                                advanceQuest(output, roleId, questState, 1, ::scheduleQuestCompletion)
+                            }
+                        }
+                        delayedCombatEffects.schedule({
+                            try {
+                                val leavePayload = scSceneObjectLeaveView(listOf(targetId))
+                                if (spawn != null) {
+                                    broadcastMonsterMessage(
+                                        sceneSn, spawn, null, SC_SCENE_OBJECT_LEAVE_VIEW,
+                                        leavePayload, radius = 130f,
+                                        visibilityMonsterId = targetId,
+                                        visibilityAdded = false,
+                                        lineId = lineId
+                                    )
+                                } else {
+                                    send(output, SC_SCENE_OBJECT_LEAVE_VIEW, leavePayload)
+                                }
+                            } catch (_: Exception) { }
+                        }, 1500L, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    }
+                } catch (error: Exception) {
+                    ServerLog.add(
+                        context,
+                        "法宝延迟特效执行失败：roleId=$roleId magic=$magicSn target=$targetId " +
+                            "effectId=${effect.effectId} error=${error.message}"
+                    )
+                }
+            }, effect.delayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }
     }
 
     private fun acceptLoop(server: ServerSocket) {
@@ -1012,6 +1135,11 @@ class GameTcpProtocolServer(
                 if (hitSpawn != null) broadcastMonsterMessage(currentSceneSn, hitSpawn, null, SC_MAGIC_EFFECT, effectUpdate, lineId = currentLineId)
                 else send(output, SC_MAGIC_EFFECT, effectUpdate)
                 ServerLog.add(context, "技能命中：magic=$magicSn target=$targetId damage=$damage hp=$newHp")
+                if (newHp > 0f) {
+                    scheduleTreasureDelayedDamage(
+                        output, roleId, currentSceneSn, currentLineId, targetId, magicSn
+                    )
+                }
                 if (newHp <= 0f) {
                     val spawn = monsterById[targetId]
                     if (spawn != null) grantKillRewards(roleId, spawn)
