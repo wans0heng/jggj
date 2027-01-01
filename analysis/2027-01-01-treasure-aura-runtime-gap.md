@@ -60,3 +60,16 @@ Verified formula expressions:
 - This confirms the original formula values but does not yet prove exact tick scheduling/count or the runtime interpretation of triggerStage 2.
 
 Current implementation change on branch `fix-treasure-aura-reference-chain-0147` resolves and logs `AuraEffect.param1 -> conf_EffectCommon -> damageFormula -> conf_Formula`. It is still a source-chain resolver/diagnostic enhancement, not a live effect executor.
+
+
+## Atomic role-resource drain primitive added (commit 141338b)
+
+Added `GameDatabase.applyAuraResourceDrainTick(roleId, hpDrain, mpDrain)`:
+- one SQLite transaction reads both role resources, subtracts non-negative configured drain amounts, clamps each resource at zero, and persists HP/MP together;
+- rejects invalid role IDs, negative drain values, zero/zero ticks, missing roles, and invalid stored resource values without mutation;
+- returns before/after values plus `killedNow` so the combat caller can perform the existing death protocol exactly once;
+- intentionally does not implement death rewards, aura scheduling, target selection, or client packets by itself.
+
+Added Robolectric database tests for ordinary dual-resource drain, lethal clamping and persistence, and invalid-input no-op behavior in `GameDatabaseSceneDummyTest`.
+
+This is a reusable database primitive, not yet connected to the Aura runtime. No claim is made that Treasure Tower effects are now active in combat. Build/test workflow for latest commit `141338b97dff91865ca8c8e22894f288aa421508` is running.
