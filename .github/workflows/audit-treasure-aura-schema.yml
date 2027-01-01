@@ -1,4 +1,4 @@
-name: Audit Original Treasure Aura Schema and Nested Effect Links
+name: Audit Treasure Aura Cross Table References
 on:
   workflow_dispatch:
   push:
