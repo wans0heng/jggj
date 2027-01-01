@@ -20,9 +20,14 @@ internal object MagicTreasureEffectCatalog {
         """\* \((0\.\d+) \+ attacker\.attr\(3160\) \* 0\.03 \+ Math\.floor\(attacker\.attr\(1000\) /\s*(\d+)\) \* 0\.01\)"""
     )
 
+    internal fun isBaguaWrapper(skillType: Int, skillId: Int): Boolean =
+        skillType == 5 && skillId == 100001
+
     private fun isBaguaWrapper(wrapper: Map<String, Any?>): Boolean =
-        (wrapper["skillType"] as? Number)?.toInt() == 5 &&
-            (wrapper["skillId"] as? Number)?.toInt() == 100001
+        isBaguaWrapper(
+            (wrapper["skillType"] as? Number)?.toInt() ?: 0,
+            (wrapper["skillId"] as? Number)?.toInt() ?: 0
+        )
 
     internal fun parseBaguaMainFormula(formula: String): BaguaMainFormula? {
         val match = baguaFormulaPattern.find(formula) ?: return null
