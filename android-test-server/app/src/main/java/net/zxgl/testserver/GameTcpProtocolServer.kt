@@ -2065,8 +2065,13 @@ class GameTcpProtocolServer(
                                     // Removing a treasure must clear its intrinsic skill from the dictionary and all
                                     // three dedicated cultivate groups while preserving manual slots.
                                     sendMagicSnapshots(output, roleId)
-                                    sendMagicTreasureCultivateSnapshots(output, roleId)
-                                    ServerLog.add(context, "脱下后技能字典及法宝培养槽刷新：roleId=$roleId")
+                                    val removedTreasureSkills = before.firstOrNull { it.slotId == 311 }?.itemSn?.let { itemSn ->
+                                        MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn).exSkillList
+                                            .map { (skillId, level) -> skillId to level }
+                                            .distinctBy { it.first }.take(2)
+                                    }.orEmpty()
+                                    sendMagicTreasureCultivateSnapshots(output, roleId, removedTreasureSkills)
+                                    ServerLog.add(context, "脱下后技能字典及法宝培养槽刷新：roleId=$roleId intrinsicSkills=${removedTreasureSkills.size}")
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
                                         maxMp = roleMaxMp(currentLevel, roleId)
@@ -6126,7 +6131,7 @@ class GameTcpProtocolServer(
             )) 0 else 3
     }
 
-    private fun scMagicTreasureEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
+    private fun scMagicTreasureEquipAck(roleId: Long, group: Int, result: Int, intrinsicSkillsOverride: List<Pair<Int, Int>>? = null): ByteArray {
         val slots = mutableListOf<MagicTreasureSnapshotCodec.Slot>()
         if (result == 0) {
             val saved = loadMagicTreasureCultivateGroups(roleId).optJSONArray(group.toString())
@@ -6138,8 +6143,8 @@ class GameTcpProtocolServer(
                 if (index < 2) -1 else savedSkillIds.getOrElse(index) { -1 }
             }
             val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
-            val intrinsicSkills = intrinsicMagicSkillLevels(roleId).values
-                .map { it.first to it.second }.distinctBy { it.first }.take(2)
+            val intrinsicSkills = (intrinsicSkillsOverride ?: intrinsicMagicSkillLevels(roleId).values
+                .map { it.first to it.second }).distinctBy { it.first }.take(2)
             val wrapperLookup: (Int, Int) -> MagicDefinition? = { skillId, masteryLevel ->
                 MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
             }
@@ -6513,11 +6518,15 @@ class GameTcpProtocolServer(
      * Re-send all three groups after slot-311 changes so intrinsic treasure skills
      * appear/disappear immediately without touching the ten ordinary combat slots.
      */
-    private fun sendMagicTreasureCultivateSnapshots(output: OutputStream, roleId: Long) {
+    private fun sendMagicTreasureCultivateSnapshots(
+        output: OutputStream,
+        roleId: Long,
+        intrinsicSkillsOverride: List<Pair<Int, Int>>? = null
+    ) {
         (5..7).forEach { group ->
-            send(output, 32908, scMagicTreasureEquipAck(roleId, group, 0))
+            send(output, 32908, scMagicTreasureEquipAck(roleId, group, 0, intrinsicSkillsOverride))
         }
-        ServerLog.add(context, "法宝培养槽全量刷新：roleId=$roleId groups=5,6,7")
+        ServerLog.add(context, "法宝培养槽刷新：roleId=$roleId groups=5,6,7 intrinsicOverride=" + (intrinsicSkillsOverride?.size ?: 0))
     }
 
     /**
