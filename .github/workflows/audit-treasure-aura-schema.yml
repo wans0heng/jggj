@@ -1,4 +1,4 @@
-name: Audit Treasure Aura Cross Table References
+name: Audit Treasure Tower Formula Rows
 on:
   workflow_dispatch:
   push:
