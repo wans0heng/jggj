@@ -23,10 +23,7 @@ internal object MagicTreasureCultivateEquip {
     ): List<ResolvedSkill>? {
         if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) return null
         if (group !in 5..7 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
-        // Cells 1-2 are reserved for the treasure's automatic intrinsic skills.
-        // User-selected cultivate skills may only occupy cells 3-9.
-        if (skillIds.take(2).any { it != -1 }) return null
-        val occupied = skillIds.drop(2).filter { it != -1 }
+        val occupied = skillIds.filter { it != -1 }
         if (occupied.distinct().size != occupied.size) return null
         // Intrinsic ExSkillList entries are automatic treasure skills. They must
         // never be accepted as manually equipped cultivate-slot skills.
