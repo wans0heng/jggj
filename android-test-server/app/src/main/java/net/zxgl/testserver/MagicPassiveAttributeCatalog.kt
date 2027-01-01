@@ -8,8 +8,8 @@ import java.nio.ByteOrder
 internal object MagicPassiveAttributeCatalog {
     internal data class PassiveEffect(val sn: Int, val type: Int, val attributeIds: IntArray, val values: FloatArray)
 
-    fun bonuses(context: Context, learned: Map<Int, Int>): Map<Int, Float> {
-        if (learned.isEmpty()) return emptyMap()
+    fun bonuses(context: Context, learned: Map<Int, Int>, allowedJob: Int): Map<Int, Float> {
+        if (learned.isEmpty() || allowedJob !in 1..4) return emptyMap()
         val result = linkedMapOf<Int, Float>()
         learned.forEach { (storedSn, learnedLevel) ->
             if (learnedLevel <= 0) return@forEach
@@ -19,6 +19,11 @@ internal object MagicPassiveAttributeCatalog {
             val wrapper = OriginalClientConfigCatalog.row(
                 context, "conf_MagicWrapper", "sn=?", arrayOf(exact.sn.toString())
             ) ?: return@forEach
+            // Treasure formulas reference job-specific passive attributes (3120..3160).
+            // Only project a passive when its source wrapper belongs to this role's
+            // current basic job; never leak another profession's passive into combat.
+            val wrapperJob = (wrapper["job"] as? Number)?.toInt() ?: return@forEach
+            if (wrapperJob != allowedJob) return@forEach
             val passiveSns = decodeIntArray(wrapper["passiveSkills"] as? ByteArray) ?: return@forEach
             passiveSns.forEach { passiveSn ->
                 val row = OriginalClientConfigCatalog.row(
