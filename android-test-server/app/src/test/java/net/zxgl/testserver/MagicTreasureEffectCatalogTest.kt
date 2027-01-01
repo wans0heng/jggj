@@ -6,6 +6,14 @@ import org.junit.Test
 
 class MagicTreasureEffectCatalogTest {
     @Test
+    fun onlyVerifiedBaguaSkillUsesBaguaSpecificExecution() {
+        assertEquals(true, MagicTreasureEffectCatalog.isBaguaWrapper(5, 100001))
+        assertEquals(false, MagicTreasureEffectCatalog.isBaguaWrapper(5, 100002))
+        assertEquals(false, MagicTreasureEffectCatalog.isBaguaWrapper(5, 100006))
+        assertEquals(false, MagicTreasureEffectCatalog.isBaguaWrapper(1, 100001))
+    }
+
+    @Test
     fun parsesLevelSpecificBaguaMainFormulaFromOriginalExpression() {
         assertEquals(
             MagicTreasureEffectCatalog.BaguaMainFormula(0.01f, 12),
