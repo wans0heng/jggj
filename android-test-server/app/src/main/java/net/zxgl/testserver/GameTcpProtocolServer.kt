@@ -6314,7 +6314,7 @@ class GameTcpProtocolServer(
             hasPersistedState = hasPersistedEquipState,
             groups = equipGroups,
             initialSkillLevel = initialSkillLevel,
-            defaultGroup = if (equipGroups.containsKey(2)) 2 else 1
+            defaultGroup = 1
         )
         val equippedSns = persistedSelectedSlots.filter { sn ->
             sn != -1 && learnedLevels[sn]?.let { it >= 1 } == true &&
@@ -6336,10 +6336,10 @@ class GameTcpProtocolServer(
         val intrinsicWrapperSns = intrinsicMagicSkillLevels(roleId).keys
         val slotLocations = magicEquipSlotLocations(
             persistedSelectedSlots,
-            group = if (equipGroups.containsKey(2)) 2 else 1
+            group = 1
         ).filterKeys { it in selected || it in intrinsicWrapperSns }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
-        val ordinaryGroup = if (equipGroups.containsKey(5)) 5 else 1
+        val ordinaryGroup = 1
         ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=$ordinaryGroup slots=[$slotLocationAudit]")
         val ordinarySlotList = magicSlotsBytes(
             roleId, learnedSns, 1,
@@ -6418,7 +6418,7 @@ class GameTcpProtocolServer(
             hasPersistedState = persistedEquipState != null,
             groups = groups,
             initialSkillLevel = learnedLevels[101] ?: 0,
-            defaultGroup = if (groups.containsKey(2)) 2 else 1
+            defaultGroup = 1
         )
         val equipped = selectedSlots.filter { sn ->
             sn != -1 && (
@@ -6426,7 +6426,7 @@ class GameTcpProtocolServer(
                     sn in intrinsic
                 )
         }.distinct()
-        val locations = magicEquipSlotLocations(selectedSlots, group = if (groups.containsKey(2)) 2 else 1).filterKeys { it in equipped }
+        val locations = magicEquipSlotLocations(selectedSlots, group = 1).filterKeys { it in equipped }
         val slotList = if (equipped.isEmpty()) {
             Proto.message {
                 val emptyMagic = Proto.message {
