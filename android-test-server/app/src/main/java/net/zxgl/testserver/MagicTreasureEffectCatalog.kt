@@ -47,7 +47,9 @@ internal object MagicTreasureEffectCatalog {
         val tickTimeMs: Int,
         val levelModifier: Float,
         val triggerStage: Int,
-        val params: List<Int>
+        val params: List<Int>,
+        val nonNumericParams: List<ByteArray>,
+        val sourceRow: Map<String, Any?>
     )
     data class AuraDefinition(
         val auraSn: Int,
@@ -79,7 +81,8 @@ internal object MagicTreasureEffectCatalog {
         val signGroup: Int,
         val shieldImmune: Boolean,
         val debuffImmunity: Boolean,
-        val effects: List<AuraEffectDefinition>
+        val effects: List<AuraEffectDefinition>,
+        val sourceRow: Map<String, Any?>
     )
 
     /** Maps exact original conf_Aura/conf_AuraEffect column names; no guessed aliases. */
@@ -122,7 +125,8 @@ internal object MagicTreasureEffectCatalog {
             signGroup = int("signGroup"),
             shieldImmune = bool("shieldImmune"),
             debuffImmunity = bool("isDebuffImmunity"),
-            effects = auraEffects
+            effects = auraEffects,
+            sourceRow = row
         )
     }
     data class TreasureEffectDefinition(
@@ -133,7 +137,10 @@ internal object MagicTreasureEffectCatalog {
         val damageFormulaId: Int,
         val formula: String?,
         val hitAuras: List<AuraDefinition>,
-        val casterAuras: List<AuraDefinition>
+        val casterAuras: List<AuraDefinition>,
+        val sourceMagicConfig: Map<String, Any?>,
+        val sourceWrapperConfig: Map<String, Any?>,
+        val sourceEffectCommonConfig: Map<String, Any?>?
     )
 
     /** Resolve every source-configured effect and its hit/caster Aura chains for one treasure level. */
@@ -165,7 +172,9 @@ internal object MagicTreasureEffectCatalog {
                     tickTimeMs = (effect["tickTime"] as? Number)?.toInt() ?: 0,
                     levelModifier = (effect["lvMod"] as? Number)?.toFloat() ?: 0f,
                     triggerStage = (effect["triggerStage"] as? Number)?.toInt() ?: 0,
-                    params = (1..12).map { n -> (effect["param$n"] as? Number)?.toInt() ?: 0 }
+                    params = (1..12).map { n -> (effect["param$n"] as? Number)?.toInt() ?: 0 },
+                    nonNumericParams = (1..3).mapNotNull { n -> effect["nnparam$n"] as? ByteArray },
+                    sourceRow = effect
                 )
             }
             return parseAuraDefinition(auraSn, row, auraEffects)
@@ -188,7 +197,8 @@ internal object MagicTreasureEffectCatalog {
             TreasureEffectDefinition(
                 slot, effectType, effectId,
                 (magic["effectDelay$slot"] as? Number)?.toLong() ?: 0L,
-                formulaId, formula, hitAuras, casterAuras
+                formulaId, formula, hitAuras, casterAuras,
+                magic, wrapper, common
             )
         }
     }
