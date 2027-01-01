@@ -46,6 +46,45 @@ class MagicTreasureEffectCatalogTest {
         assertNull(MagicTreasureEffectCatalog.parseNumericFormula("-10"))
     }
     @Test
+    fun resolvesAuraEffectParam1ThroughEffectCommonToOriginalFormula() {
+        val effect = MagicTreasureEffectCatalog.parseAuraEffectDefinition(
+            effectSn = 10000621,
+            row = mapOf(
+                "sn" to 10000621,
+                "desc" to "宝塔镇河妖目标持续效果",
+                "type" to 8,
+                "tickTime" to 1000,
+                "lvMod" to 0f,
+                "triggerStage" to 2,
+                "param1" to 10000641
+            ),
+            param1EffectCommon = mapOf("sn" to 10000641, "damageFormula" to 10000621),
+            param1Formula = "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)"
+        )
+        assertEquals(10000641, effect.params.first())
+        assertEquals(10000641, effect.param1EffectCommon?.get("sn"))
+        assertEquals(10000621, effect.param1DamageFormulaId)
+        assertEquals(
+            "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)",
+            effect.param1Formula
+        )
+    }
+
+    @Test
+    fun doesNotInventFormulaWhenParam1ReferenceCannotBeResolved() {
+        val effect = MagicTreasureEffectCatalog.parseAuraEffectDefinition(
+            effectSn = 10000621,
+            row = mapOf("param1" to 10000641, "type" to 8),
+            param1EffectCommon = null,
+            param1Formula = null
+        )
+        assertEquals(10000641, effect.params.first())
+        assertEquals(null, effect.param1EffectCommon)
+        assertEquals(0, effect.param1DamageFormulaId)
+        assertEquals(null, effect.param1Formula)
+    }
+
+    @Test
     fun preservesOpaqueBinaryColumnsWithoutAssumingTheirNames() {
         val first = byteArrayOf(1, 2)
         val second = byteArrayOf(3, 4, 5)
