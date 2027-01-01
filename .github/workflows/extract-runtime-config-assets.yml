@@ -140,6 +140,41 @@ jobs:
           (out/"unitypy-config-report.txt").write_text("\n".join(report)+"\n",encoding="utf-8")
           print("\n".join(report[:500]))
           PY
+      - name: Query authoritative original SQLite treasure effect progression
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p output/source-sqlite
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir output/source-sqlite --clobber
+          DB="output/source-sqlite/textasset-318294304277049147-1.bin.sqlite"
+          test "$(stat -c %s "$DB")" = "37871616"
+          echo "sha256=$(sha256sum "$DB" | cut -d' ' -f1)"
+          python3 - <<'PY'
+          import sqlite3,json,pathlib
+          db=sqlite3.connect("output/source-sqlite/textasset-318294304277049147-1.bin.sqlite")
+          assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+          tables=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+          report={"tables":tables,"schemas":{},"rows":{}}
+          wanted=("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureLevel","conf_Magic","conf_MagicWrapper","conf_EffectCommon","conf_Formula","conf_Attribute","conf_Param")
+          for table in wanted:
+              if table not in tables: continue
+              report["schemas"][table]=db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone()[0]
+              rows=db.execute('SELECT * FROM "'+table+'"').fetchall()
+              cols=[x[1] for x in db.execute('PRAGMA table_info("'+table+'")')]
+              selected=[]
+              for row in rows:
+                  d=dict(zip(cols,row))
+                  text=json.dumps(d,ensure_ascii=False,default=lambda x:{"blob_hex":x.hex()})
+                  if table in ("conf_MagicTreasure","conf_MagicTreasureSkillPool","conf_MagicTreasureLevel"):
+                      selected.append(d)
+                  elif any(k in text for k in ("100001","乾坤之伤","乾坤之傷")) or (table=="conf_Attribute" and d.get("sn")==3160):
+                      selected.append(d)
+              report["rows"][table]=selected
+          pathlib.Path("output/authoritative-treasure-config.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=lambda x:{"blob_hex":x.hex()}),encoding="utf-8")
+          print("TABLES",len(tables))
+          for t,rows in report["rows"].items(): print("SELECTED",t,len(rows))
+          PY
       - name: Upload private runtime config assets
         uses: actions/upload-artifact@v4
         with:
