@@ -219,3 +219,35 @@ class MagicInfoWrapperSelectionTest {
         )
     }
 }
+
+
+class MagicEquipIntrinsicSkillTest {
+    @Test
+    fun currentlyWornIntrinsicSkillCanResolveIntoOrdinarySkillSlots() {
+        val learned = setOf(1206)
+        val intrinsic = mapOf(100001 to 700001)
+        val resolved = resolveMagicEquipRequestSns(
+            listOf(12, -1, 100001),
+            learned + intrinsic.values,
+            mapOf(12 to 1206, 100001 to 700001)
+        )
+        assertEquals(listOf(1206, -1, 700001), resolved)
+    }
+
+    @Test
+    fun intrinsicSkillIsRejectedWhenItIsNotProvidedByWornTreasure() {
+        assertEquals(
+            null,
+            resolveMagicEquipRequestSns(listOf(100001), setOf(1206), mapOf(12 to 1206))
+        )
+    }
+
+    @Test
+    fun intrinsicSkillKeepsTheRequestedOrdinarySlotIndex() {
+        assertEquals(
+            mapOf(1206 to 1, 700001 to 3),
+            magicEquipSlotLocations(listOf(1206, -1, 700001), 1)
+        )
+    }
+}
+
