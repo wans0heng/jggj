@@ -4412,7 +4412,7 @@ class GameTcpProtocolServer(
                                         MagicCatalog.get(context, sn)?.let { definition ->
                                             Triple(definition.skillId, sn, definition.level)
                                         }
-                                    } } + intrinsic.map { (sn, pair) ->
+                                    } + intrinsic.map { (sn, pair) ->
                                         Triple(pair.first, sn, pair.second)
                                     })
                                 )
