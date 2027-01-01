@@ -1,0 +1,215 @@
+name: Inspect Original Magic Treasure UI Assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-magic-treasure-ui-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download exact original APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o work/source.zip \
+            "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/source.zip") as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith(".apk")),key=lambda x:x.file_size)
+              with z.open(apk) as src, open("work/client.apk","wb") as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+              print("APK",apk.filename,apk.file_size)
+          PY
+      - name: Extract exact ClientPatch and inspect relevant UI bundles
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import zipfile, pathlib, tempfile, hashlib, re, os
+          import UnityPy
+          apk_path="work/client.apk"
+          report=[]
+          wanted=re.compile(r"(magic|treasure|fabao|amulet|equipment|equip|itemtip|itemdetail|wupin|法宝)",re.I)
+          with zipfile.ZipFile(apk_path) as apk:
+              names=apk.namelist()
+              # Exact runtime patch bundle plus UI containers known to hold the main UI hierarchy.
+              selected=[]
+              for n in names:
+                  if not n.startswith("assets/") or not n.lower().endswith(".bundle"): continue
+                  base=n.rsplit("/",1)[-1].lower()
+                  if base in {"patch_lib.bundle","script_lib.bundle","ui_m.bundle","ui_n.bundle","ui_o.bundle","ui_p.bundle","ui_mainmagictreasure.bundle","ui_largetexture_mainmagictreasure.bundle"} or wanted.search(base):
+                      selected.append(n)
+              report.append(f"SELECTED_BUNDLES={len(selected)}")
+              report.extend(f"BUNDLE {n} bytes={apk.getinfo(n).file_size}" for n in selected)
+              for name in selected:
+                  fd,tmp=tempfile.mkstemp(suffix=".bundle",dir="work")
+                  os.close(fd)
+                  try:
+                      with apk.open(name) as src,open(tmp,"wb") as dst:
+                          while True:
+                              b=src.read(8*1024*1024)
+                              if not b: break
+                              dst.write(b)
+                      env=UnityPy.load(tmp)
+                      report.append(f"\n===== {name} objects={len(env.objects)} =====")
+                      for obj in env.objects:
+                          try:
+                              asset=obj.read()
+                              typ=obj.type.name
+                              objname=getattr(asset,"m_Name","") or getattr(asset,"name","") or ""
+                              if isinstance(objname,bytes): objname=objname.decode("utf8","replace")
+                              scriptname=""
+                              script=getattr(asset,"m_Script",None)
+                              if script is not None and hasattr(script,"read"):
+                                  try:
+                                      so=script.read()
+                                      scriptname=".".join(x for x in [getattr(so,"m_Namespace",""),getattr(so,"m_ClassName","")] if x)
+                                  except Exception: pass
+                              fields=[]
+                              if typ=="GameObject":
+                                  for comp in getattr(asset,"m_Component",[]) or []:
+                                      try:
+                                          co=comp.component.read()
+                                          ct=comp.component.type.name
+                                          cn=getattr(co,"m_Name","") or ""
+                                          if ct=="MonoBehaviour":
+                                              sp=getattr(co,"m_Script",None)
+                                              if sp is not None and hasattr(sp,"read"):
+                                                  sm=sp.read()
+                                                  cn=".".join(x for x in [getattr(sm,"m_Namespace",""),getattr(sm,"m_ClassName","")] if x)
+                                          if cn: fields.append(f"{ct}:{cn}")
+                                      except Exception: pass
+                              hay=" ".join([str(objname),str(scriptname)," ".join(fields)])
+                              if wanted.search(hay):
+                                  report.append(f"HIT type={typ} name={objname!r} script={scriptname!r} path_id={obj.path_id} components={fields[:60]}")
+                              if name.endswith("ui_m.bundle") and typ=="GameObject" and re.search(r"(magic|treasure|fabao|法宝)", str(objname), re.I):
+                                  report.append(f"\n===== PREFAB_ROOT {objname} path_id={obj.path_id} =====")
+                                  try:
+                                      # Traverse every magic/treasure-named GameObject root in ui_m.bundle (not only a short hard-coded list) -> child GameObjects.
+                                      todo=[(obj,0)]
+                                      seen=set()
+                                      while todo and len(seen)<4000:
+                                          cur,depth=todo.pop()
+                                          if cur.path_id in seen: continue
+                                          seen.add(cur.path_id)
+                                          ca=cur.read()
+                                          cn=getattr(ca,"m_Name","") or ""
+                                          report.append("  "*min(depth,24)+f"NODE {cn!r} type={cur.type.name} path={cur.path_id}")
+                                          if cur.type.name=="GameObject":
+                                              for cp in getattr(ca,"m_Component",[]) or []:
+                                                  try:
+                                                      co=cp.component
+                                                      cobj=co.read()
+                                                      ct=co.type.name
+                                                      if ct=="MonoBehaviour":
+                                                          try:
+                                                              tree=co.read_typetree()
+                                                              sp=tree.get("m_Script",{})
+                                                              summary={k:(str(v) if k in ("ClassName","WidgetEditors","UIGOList","ExportToMain") else str(v)[:240]) for k,v in tree.items() if k not in ("m_GameObject","m_Script")}
+                                                              report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour script_ptr={sp} fields={summary}")
+                                                              if "ClassName" in tree and any(x in str(tree.get("ClassName","")) for x in ("MagicTreasure","Skill","MagicTreasureTip")):
+                                                                  report.append("  "*(min(depth,24)+2)+f"FULL_UI_BINDING ClassName={tree.get('ClassName')} UIGOList={tree.get('UIGOList')} WidgetEditors={tree.get('WidgetEditors')}")
+                                                          except Exception as e: report.append("  "*(min(depth,24)+1)+f"COMP MonoBehaviour parse_error={e}")
+                                                      else:
+                                                          report.append("  "*(min(depth,24)+1)+f"COMP {ct}")
+                                                      if ct in ("Transform","RectTransform"):
+                                                          for child in getattr(cobj,"m_Children",[]) or []:
+                                                              try:
+                                                                  child_obj=child.read()
+                                                                  game_ptr=getattr(child_obj,"m_GameObject",None)
+                                                                  if game_ptr is not None:
+                                                                      todo.append((game_ptr,depth+1))
+                                                              except Exception as e: report.append(f"CHILD_ERROR {e}")
+                                                  except Exception as e: report.append(f"COMP_ERROR {e}")
+                                      report.append(f"PREFAB_NODES={len(seen)}")
+                                  except Exception as e: report.append(f"PREFAB_ERROR {type(e).__name__}:{e}")
+                              if name.endswith("script_lib.bundle"):
+                                  if typ in ("MonoScript","TextAsset","MonoBehaviour"):
+                                      report.append(f"SCRIPT_LIB_OBJECT type={typ} name={objname!r} path_id={obj.path_id}")
+                                  if typ=="MonoScript":
+                                      report.append(f"SCRIPT_LIB_CLASS namespace={getattr(asset,'m_Namespace','')} class={getattr(asset,'m_ClassName','')} assembly={getattr(asset,'m_AssemblyName','')}")
+                                  if typ=="TextAsset":
+                                      raw=getattr(asset,"m_Script",b"")
+                                      if isinstance(raw,str): raw=raw.encode("utf8","surrogateescape")
+                                      if raw:
+                                          out=pathlib.Path("output/script_lib")/(str(objname or obj.path_id)+".bin")
+                                          out.parent.mkdir(parents=True,exist_ok=True)
+                                          out.write_bytes(raw)
+                                          for key in (b"UI_MagicTreasureFunctionItem",b"UI_MagicTreasureSkillItem",b"MagicTreasureTipUILogic",b"ExSkillList",b"MagicWeaponInfo"):
+                                              if key in raw: report.append(f"SCRIPT_LIB_STRING_HIT name={objname!r} key={key.decode()}")
+                                  if typ=="MonoBehaviour":
+                                      try:
+                                          tree=obj.read_typetree()
+                                          report.append(f"SCRIPT_LIB_MONOBEHAVIOUR name={objname!r} fields={tree}")
+                                      except Exception as e: report.append(f"SCRIPT_LIB_PARSE_ERROR {e}")
+                              if name.endswith("patch_lib.bundle") and typ=="TextAsset" and objname=="ClientPatch":
+                                  blob=getattr(asset,"m_Script",b"")
+                                  if isinstance(blob,str): blob=blob.encode("utf8","surrogateescape")
+                                  out=pathlib.Path("output/ClientPatch.extracted.dll")
+                                  out.write_bytes(blob)
+                                  report.append(f"CLIENTPATCH name={objname} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()}")
+                          except Exception as e:
+                              report.append(f"OBJECT_ERROR type={obj.type.name} path_id={obj.path_id} {type(e).__name__}:{e}")
+                  except Exception as e:
+                      report.append(f"BUNDLE_ERROR {name} {type(e).__name__}:{e}")
+                  finally:
+                      try: os.remove(tmp)
+                      except OSError: pass
+          pathlib.Path("output/ui-prefab-hits.txt").write_text("\n".join(report)+"\n")
+          print("\n".join(report[:1200]))
+          PY
+      - name: Inventory original hot-update and script payloads
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,pathlib,re,hashlib
+          apk=zipfile.ZipFile("work/client.apk")
+          report=[]
+          keys=[b"UI_MagicTreasureFunctionItem",b"UI_MagicTreasureSkillItem",b"MagicTreasureTipUILogic",b"MagicWeaponInfo",b"ExSkillList"]
+          candidates=[]
+          for i in apk.infolist():
+              n=i.filename
+              low=n.lower()
+              if not n.startswith("assets/"): continue
+              if low.endswith((".dll",".bytes",".lua",".luac",".js",".json",".txt",".xml",".dat")) or any(k in low for k in ("hotfix","hotupdate","script","logic","managed")):
+                  candidates.append(i)
+          report.append(f"CANDIDATE_FILES={len(candidates)}")
+          for i in candidates:
+              report.append(f"FILE {i.filename} bytes={i.file_size}")
+              if i.file_size>80*1024*1024: continue
+              try:
+                  data=apk.read(i)
+                  for key in keys:
+                      if key in data: report.append(f"STRING_HIT {i.filename} key={key.decode()}")
+                  if i.filename.lower().endswith((".dll",".bytes",".lua",".luac")):
+                      out=pathlib.Path("output/payloads")/pathlib.Path(i.filename).name
+                      out.parent.mkdir(parents=True,exist_ok=True)
+                      out.write_bytes(data)
+                      report.append(f"EXTRACTED {out} sha256={hashlib.sha256(data).hexdigest()}")
+              except Exception as e: report.append(f"READ_ERROR {i.filename} {e}")
+          pathlib.Path("output/hotupdate-inventory.txt").write_text("\n".join(report)+"\n")
+          print("\n".join(report[:5000]))
+          PY
+      - name: Upload UI hierarchy and exact patch evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-magic-treasure-ui-assets
+          path: output/
+          retention-days: 7
