@@ -781,6 +781,22 @@ class GameTcpProtocolServer(
                 lastCastIsFire = isFire
                 if (duplicate) return
                 val magicConf = magicCombatConfigs[magicSn]
+                if (!isFire) {
+                    // Keep both wire identifiers intact until their source-client semantics
+                    // are proven. Audit wrapper metadata and conf_Magic combat rows side by side.
+                    val requestedWrapper = MagicCatalog.get(context, magicSn)
+                    val actualWrapper = actualMagicSn?.let { MagicCatalog.get(context, it) }
+                    val actualCombat = actualMagicSn?.let { magicCombatConfigs[it] }
+                    ServerLog.add(
+                        context,
+                        "法宝战斗编号映射诊断：roleId=$roleId wireMagicSn=$magicSn " +
+                            "wireWrapper=${requestedWrapper?.let { "sn=${it.sn},skillId=${it.skillId},level=${it.level},type=${it.skillType}" } ?: "missing"} " +
+                            "wireCombat=${magicConf?.let { "sn=${it.sn},cd=${it.cdTimeMs},mp=${it.costMp},attack=${it.skillAttack},minDamage=${it.minDamage}" } ?: "missing"} " +
+                            "actualMagicSn=${actualMagicSn ?: "missing"} " +
+                            "actualWrapper=${actualWrapper?.let { "sn=${it.sn},skillId=${it.skillId},level=${it.level},type=${it.skillType}" } ?: "missing"} " +
+                            "actualCombat=${actualCombat?.let { "sn=${it.sn},cd=${it.cdTimeMs},mp=${it.costMp},attack=${it.skillAttack},minDamage=${it.minDamage}" } ?: "missing"}"
+                    )
+                }
                 if (magicSn != 0 && magicConf == null) {
                     ServerLog.add(context, "技能释放拒绝：原始客户端 conf_Magic 无对应配置 magic=$magicSn")
                     return
