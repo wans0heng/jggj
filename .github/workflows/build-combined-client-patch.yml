@@ -249,3 +249,4 @@ jobs:
 # reflection-only selector build revision
 
 # Re-trigger combined patch after the required test-server workflow was started.
+# 2027-01-01: refresh the combined client patch for the current test build.
