@@ -15,6 +15,9 @@ object ServerLog {
     private const val FILE_SUFFIX = ".log"
     private val lock = Any()
     private val lines = ArrayDeque<String>()
+    // Raw packet boundary logs are useful for first-seen diagnosis, but repeated
+    // frames with the same connection/message ID drown out business-level events.
+    private val packetLogLastAt = mutableMapOf<String, Long>()
     private var initialized = false
     private var currentDay = ""
     private var lastCleanupDay = ""
@@ -63,6 +66,24 @@ object ServerLog {
         }
     }
 
+    private fun isRepeatedPacketBoundary(message: String, nowMs: Long): Boolean {
+        val isOutbound = message.startsWith("线路发包：")
+        val isInbound = message.startsWith("线路收包：")
+        if (!isOutbound && !isInbound) return false
+        val connection = Regex("""conn=([^ ]+)""").find(message)?.groupValues?.get(1) ?: "?"
+        val messageId = Regex("""msgId=(\\d+)""").find(message)?.groupValues?.get(1) ?: "?"
+        val key = "${if (isOutbound) "out" else "in"}:$connection:$messageId"
+        val intervalMs = if (isOutbound) 1_000L else 1_500L
+        val previous = packetLogLastAt[key]
+        packetLogLastAt[key] = nowMs
+        // Bound memory even on servers that see many short-lived connections.
+        if (packetLogLastAt.size > 512) {
+            val cutoff = nowMs - 60_000L
+            packetLogLastAt.entries.removeAll { it.value < cutoff }
+        }
+        return previous != null && nowMs - previous < intervalMs
+    }
+
     fun add(context: Context, message: String) {
         if (!shouldRecord(message)) return
         init(context)
@@ -71,6 +92,7 @@ object ServerLog {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", Locale.getDefault()).format(now)
         val line = "[$stamp] $message".replace("\n", " ")
         synchronized(lock) {
+            if (isRepeatedPacketBoundary(message, now.time)) return
             if (day != currentDay) {
                 currentDay = day
                 logFile = fileForDay(day)
@@ -142,6 +164,7 @@ object ServerLog {
         init(context)
         synchronized(lock) {
             lines.clear()
+            packetLogLastAt.clear()
             logFiles().forEach { try { it.delete() } catch (_: Exception) { } }
             currentDay = dayStamp()
             logFile = fileForDay(currentDay)
