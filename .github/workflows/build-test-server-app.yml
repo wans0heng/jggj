@@ -92,6 +92,11 @@ jobs:
               assert actual==count,(table,actual,count)
           print("Original client SQLite integrity and item/equipment row counts verified")
           PY
+      - name: Audit every treasure skill effect and level from original SQLite
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/audit_treasure_skill_effects.py android-test-server/app/src/main/assets/data/original-client-config.sqlite | tee treasure-skill-effect-audit.log
+          test -s treasure-skill-effect-audit.json
       - name: Download combined password-login and auto-selection patch; pin verified digest
         id: patch
         env:
@@ -233,6 +238,8 @@ jobs:
           files: |
             android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.apk_name }}
             android-test-server/app/build/outputs/apk/debug/SHA256SUMS.txt
+            treasure-skill-effect-audit.json
+            treasure-skill-effect-audit.log
       - name: Actions artifact upload disabled (repository quota exhausted)
         if: false
         uses: actions/upload-artifact@v4
