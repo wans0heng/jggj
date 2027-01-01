@@ -256,3 +256,19 @@ class MagicEquipIntrinsicSkillTest {
     }
 }
 
+
+
+class MagicTreasureCultivateRequestRoutingTest {
+    @Test
+    fun ordinaryGroupFiveIsNotMisclassifiedAsCultivate() {
+        assertEquals(false, MagicTreasureCultivateEquip.isRequest(5, 9, 10))
+    }
+
+    @Test
+    fun dedicatedCultivateGroupsRequireNineCells() {
+        assertEquals(true, MagicTreasureCultivateEquip.isRequest(6, 9, 10))
+        assertEquals(true, MagicTreasureCultivateEquip.isRequest(7, 9, 10))
+        assertEquals(false, MagicTreasureCultivateEquip.isRequest(6, 10, 10))
+    }
+}
+
