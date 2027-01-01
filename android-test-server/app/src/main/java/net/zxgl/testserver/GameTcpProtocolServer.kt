@@ -886,8 +886,29 @@ class GameTcpProtocolServer(
                     targetSufferMoreDamage = targetStats?.attribute(3110) ?: 0f,
                     isBasicAttack = isBasicAttack
                 )
-                val damage = CombatDamageFormula.calculate(
-                    attack = attackerAttributes[70] ?: 15f,
+                val attackValue = attackerAttributes[70] ?: 15f
+                val attackMinValue = attackerAttributes[130] ?: 0f
+                val attackMaxValue = attackerAttributes[140] ?: 0f
+                val damage = if (magicSn == 10000101) {
+                    CombatDamageFormula.calculateEightTrigramPalm(
+                        attack = attackValue,
+                        attackMin = attackMinValue,
+                        attackMax = attackMaxValue,
+                        defense = targetDefense,
+                        damageAddition = attackerAttributes[770] ?: 0f,
+                        injuryRelief = targetInjuryRelief,
+                        skillAttack = skillAttack,
+                        insightLevel = attackerAttributes[3160] ?: 0f,
+                        roleLevel = attackerAttributes[1000] ?: currentLevel.toFloat(),
+                        damageMultiplier = damageMultiplier,
+                        minDamage = minDamage,
+                        randomUnit = kotlin.random.Random.nextFloat()
+                    ).also { result ->
+                        ServerLog.add(context, "八卦神掌原始公式：roleId=$roleId insight=${attackerAttributes[3160] ?: 0f} " +
+                            "roleLevel=${attackerAttributes[1000] ?: currentLevel} damage=$result")
+                    }
+                } else CombatDamageFormula.calculate(
+                    attack = attackValue,
                     attackMin = attackerAttributes[130] ?: 0f,
                     attackMax = attackerAttributes[140] ?: 0f,
                     defense = targetDefense,
