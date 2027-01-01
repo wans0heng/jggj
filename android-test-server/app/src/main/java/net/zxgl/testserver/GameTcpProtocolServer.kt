@@ -5806,6 +5806,20 @@ class GameTcpProtocolServer(
         val enchantState = enchantRoot.optJSONObject("Items")?.optJSONObject(itemId.toString()) ?: JSONObject()
         val qiGuangSn = enchantState.optInt("QiGuangSn", 0)
         val jobSkills = enchantState.optJSONArray("JobSkillList") ?: JSONArray()
+        val jobSkillSummary = (0 until jobSkills.length()).mapNotNull { index ->
+            jobSkills.optJSONObject(index)?.let { skill ->
+                "${skill.optInt("Key")}:${skill.optInt("Value")}"
+            }
+        }
+        ServerLog.add(
+            context,
+            "法宝详情技能列表隔离：roleId=$roleId itemId=$itemId itemSn=$itemSn " +
+                "field9=ExSkillList count=${defaults.exSkillList.size} " +
+                "skills=${defaults.exSkillList.joinToString(",") { "${it.first}:${it.second}" }} " +
+                "field10=JobSkillList count=${jobSkillSummary.size} " +
+                "skills=${jobSkillSummary.joinToString(",")} " +
+                "qiGuangSn=$qiGuangSn"
+        )
         return Proto.message {
             int32(1, state.level)
             int64(2, state.exp)
