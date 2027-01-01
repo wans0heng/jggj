@@ -1955,6 +1955,14 @@ class GameTcpProtocolServer(
                                 // while processing that delta; the live path can reach it before the
                                 // equipment-bag state is initialized. The complete bagType=3 list and
                                 // EquipComm are sent together below by scEquipmentBagRefresh().
+                                // A replaced item returns to the ordinary bag in the database;
+                                // keep that bagType=1 AddList notification independent and visible.
+                                if (before != null) {
+                                    val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
+                                    if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
+                                        GameDatabase.InventoryChange(returned, isNew = true), from = 0, roleId = roleId
+                                    ))
+                                }
                                 changed++
                                 ServerLog.add(
                                     context,
