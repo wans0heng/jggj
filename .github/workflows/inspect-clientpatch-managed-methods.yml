@@ -564,3 +564,5 @@ jobs:
 # Re-run exact original APK resource and ClientPatch inspection for the current scene-entry investigation.
 
 # 2026-12-30: rerun exact ClientPatch extension hook audit for auto server selection feasibility.
+
+# Re-run extraction of the original ClientPatch.bytes assembly for treasure-skill callback verification.
