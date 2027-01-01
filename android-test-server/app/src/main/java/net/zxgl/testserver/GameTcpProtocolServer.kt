@@ -6645,9 +6645,12 @@ class GameTcpProtocolServer(
             3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
+        val learnedMagic = roleId?.let { database.listMagicLevels(it) }.orEmpty()
+        val passiveBonuses = MagicPassiveAttributeCatalog.bonuses(context, learnedMagic)
         val titleBonuses = wornTitleBonuses(roleId)
         val equipped = EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
-        val titleScaled = TitleAttributeMath.applyPercent(equipped, titleBonuses.percent)
+        val withPassives = EquipmentAttributeCatalog.merge(equipped, passiveBonuses)
+        val titleScaled = TitleAttributeMath.applyPercent(withPassives, titleBonuses.percent)
         val titled = EquipmentAttributeCatalog.merge(titleScaled, titleBonuses.fixed)
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
         return AuraAttributeMath.apply(titled, activeAuras, AuraAttributeMath.sourceMappings(context))
