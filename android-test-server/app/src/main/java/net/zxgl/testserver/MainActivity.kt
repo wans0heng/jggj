@@ -157,6 +157,13 @@ class MainActivity : Activity() {
             setOnClickListener { copyLogs() }
         })
         logHeader.addView(TextView(this).apply {
+            text = "导出完整日志"
+            textSize = 13f
+            setTextColor(accent)
+            setPadding(dp(10), dp(8), dp(4), dp(8))
+            setOnClickListener { exportLogs() }
+        })
+        logHeader.addView(TextView(this).apply {
             text = "清空"
             textSize = 13f
             setTextColor(accent)
@@ -282,6 +289,41 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun exportLogs() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, "server-runtime-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".log")
+        }
+        try {
+            startActivityForResult(intent, 7401)
+        } catch (e: Exception) {
+            Toast.makeText(this, "无法创建日志文件：" + e.message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Deprecated("Handled for Android document export compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 7401 || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        Thread {
+            val result = runCatching {
+                val bytes = ServerLog.getExportText(applicationContext).toByteArray(Charsets.UTF_8)
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    ?: error("无法写入所选文件")
+                bytes.size
+            }
+            runOnUiThread {
+                result.onSuccess { size ->
+                    Toast.makeText(this, "完整日志已导出：" + size + " 字节", Toast.LENGTH_LONG).show()
+                }.onFailure { error ->
+                    Toast.makeText(this, "日志导出失败：" + error.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     private fun copyLogs() {
