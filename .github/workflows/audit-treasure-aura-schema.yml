@@ -1,6 +1,10 @@
 name: Audit Original Treasure Aura Schema
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/audit-treasure-aura-schema.yml'
+      - 'tools/audit_treasure_aura_schema.py'
 permissions:
   contents: read
 jobs:
