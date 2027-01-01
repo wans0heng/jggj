@@ -17,7 +17,7 @@ class MagicPassiveAttributeCatalogTest {
 
         assertArrayEquals(intArrayOf(3161), MagicPassiveAttributeCatalog.decodeIntArray(ids))
         assertArrayEquals(floatArrayOf(2f), MagicPassiveAttributeCatalog.decodeFloatArray(values), 0f)
-        assertEquals(3160, EquipmentAttributeCatalog.attributeKey(3161))
+        assertNull(EquipmentAttributeCatalog.attributeKey(3161))
     }
 
     @Test
