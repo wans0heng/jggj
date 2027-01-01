@@ -146,6 +146,10 @@ jobs:
           echo "Embedded combined patch: run=$RUN_ID size=$SIZE md5=$MD5 sha256=$SHA256"
       - name: Audit every original item useEffect
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
+      - name: Run treasure effect catalog unit tests
+        working-directory: android-test-server
+        run: gradle --no-daemon :app:testDebugUnitTest --tests "net.zxgl.testserver.MagicTreasureEffectCatalogTest"
+
       - name: Build APK with permanent signature
         working-directory: android-test-server
         env:
