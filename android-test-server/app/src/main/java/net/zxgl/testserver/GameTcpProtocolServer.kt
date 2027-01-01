@@ -6120,35 +6120,54 @@ class GameTcpProtocolServer(
         var slots = ByteArray(0)
         if (result == 0) {
             val saved = loadMagicTreasureCultivateGroups(roleId).optJSONArray(group.toString())
-            val skillIds = saved?.let { array -> (0 until array.length()).map { array.optInt(it, -1) } }
+            // Slots 1/2 are client-side system cells, never persisted client selections.
+            // Older saves may contain stale values there; normalize them for snapshots.
+            val savedSkillIds = saved?.let { array -> (0 until array.length()).map { array.optInt(it, -1) } }
                 ?: List(9) { -1 }
+            val skillIds = List(9) { index ->
+                if (index < 2) -1 else savedSkillIds.getOrElse(index) { -1 }
+            }
             val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
-            val resolved = MagicTreasureCultivateEquip.resolve(
-                wornTreasureSn,
-                group,
-                skillIds,
-                intrinsicSkills = intrinsicMagicSkillLevels(roleId).values.map { it.first to it.second }
-            ) { skillId, masteryLevel ->
+            val intrinsicSkills = intrinsicMagicSkillLevels(roleId).values
+                .map { it.first to it.second }.distinctBy { it.first }.take(2)
+            val wrapperLookup: (Int, Int) -> MagicDefinition? = { skillId, masteryLevel ->
                 MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
             }
-            if (resolved == null) {
-                effectiveResult = 1
+            // An unequip is still a successful replacement snapshot: send an empty group
+            // rather than result=1 (which the client displays as a failed user operation).
+            // With a treasure worn, validate manual cells independently so one stale skill
+            // from an older treasure cannot suppress the two intrinsic cells or other valid cells.
+            val resolved = if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) {
+                emptyList()
             } else {
-                slots = Proto.message {
-                    resolved.forEachIndexed { index, skill ->
-                        val magic = Proto.message {
-                            int32(1, skill.skillId)
-                            int32(2, skill.masteryLevel)
-                            bool(3, true)
-                            int32(4, skill.wrapperSn)
-                            bool(5, false)
-                        }
-                        bytes(2, encodeDMagicSlot(magic, skill.loc))
-                    }
+                var accepted = List(9) { -1 }
+                for (slotIndex in 2..8) {
+                    val skillId = skillIds[slotIndex]
+                    if (skillId == -1) continue
+                    val candidate = accepted.toMutableList().also { it[slotIndex] = skillId }
+                    if (MagicTreasureCultivateEquip.resolve(
+                            wornTreasureSn, group, candidate, intrinsicSkills, wrapperLookup
+                        ) != null
+                    ) accepted = candidate
                 }
-                val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
-                ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
+                MagicTreasureCultivateEquip.resolve(
+                    wornTreasureSn, group, accepted, intrinsicSkills, wrapperLookup
+                ) ?: emptyList()
             }
+            slots = Proto.message {
+                resolved.forEach { skill ->
+                    val magic = Proto.message {
+                        int32(1, skill.skillId)
+                        int32(2, skill.masteryLevel)
+                        bool(3, true)
+                        int32(4, skill.wrapperSn)
+                        bool(5, false)
+                    }
+                    bytes(2, encodeDMagicSlot(magic, skill.loc))
+                }
+            }
+            val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
+            ServerLog.add(context, "法宝培养技能成功快照：roleId=$roleId group=$group worn=$wornTreasureSn slots=$audit")
         }
         return Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
     }
