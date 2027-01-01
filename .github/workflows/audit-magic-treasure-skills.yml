@@ -35,7 +35,7 @@ jobs:
           db=sqlite3.connect("file:output/client.sqlite?mode=ro",uri=True)
           db.row_factory=sqlite3.Row
           tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
-          selected=[t for t in tables if re.search(r"magic|skill|martial|weapon|treasure|enchant|blood|lang|local|text|string|name|param",t["name"],re.I)]
+          selected=[t for t in tables if re.search(r"magic|skill|martial|weapon|treasure|enchant|blood|lang|local|text|string|name|param|aura|effect",t["name"],re.I)]
           report=[]; hits=[]; full={}
           needles=["八卦掌","10012","10001","10101","10201","10301","10401","70013111"]
           for t in selected:
@@ -94,6 +94,27 @@ jobs:
           special_magic=[dict(row) for row in db.execute("SELECT * FROM conf_Magic WHERE nameId IN (6545,6559) OR effectNameId IN (6545,6559) OR descId IN (6545,6559) OR descNextLvId IN (6545,6559)").fetchall()]
           full["special_skill_localizations"]=special_localizations
           full["special_skill_magic_rows"]=special_magic
+          # Trace effect references from known combat rows through every original table.
+          # Do not infer Aura identity from a nearby SN.
+          effect_ids={10000101,10000121}
+          effect_refs=[]
+          aura_tables={}
+          for table in tables:
+              tn=table["name"]
+              if re.search(r"aura|effect",tn,re.I):
+                  aura_tables[tn]=[dict(row) for row in db.execute('SELECT * FROM "'+tn.replace('"','""')+'"').fetchall()]
+              cols=db.execute('PRAGMA table_info("'+tn.replace('"','""')+'")').fetchall()
+              for col in cols:
+                  cn=col["name"]
+                  q='SELECT * FROM "'+tn.replace('"','""')+'" WHERE CAST("'+cn.replace('"','""')+'" AS TEXT) IN (?,?) LIMIT 100'
+                  for row in db.execute(q,("10000101","10000121")).fetchall():
+                      effect_refs.append({"table":tn,"column":cn,"row":dict(row)})
+          full["effect_reference_ids"]=sorted(effect_ids)
+          full["effect_reference_hits"]=effect_refs
+          full["aura_and_effect_tables"]=aura_tables
+          print("EFFECT REFERENCE HITS:",json.dumps(effect_refs,ensure_ascii=False,default=str)[:50000])
+          for tn,rows in aura_tables.items():
+              print("AURA_EFFECT_TABLE",tn,"rows=",len(rows),json.dumps(rows,ensure_ascii=False,default=str)[:30000])
           # Equipment/item routing metadata decides whether the client can build a put-on request.
           for table_name in ("conf_Equipment","conf_Item","conf_EquipmentPos","conf_MagicTreasureLevel"):
               exists=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table_name,)).fetchone()
