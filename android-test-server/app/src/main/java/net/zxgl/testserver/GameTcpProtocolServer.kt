@@ -1864,7 +1864,6 @@ class GameTcpProtocolServer(
                             }
                             val itemIds = requestEntries?.map { it.itemId } ?: emptyList()
                             var changed = 0
-                            val equipmentBagAdds = mutableListOf<GameDatabase.InventoryItem>()
                             val equipmentBagRemovals = mutableListOf<GameDatabase.InventoryItem>()
                             val ordinaryBagAdds = mutableListOf<GameDatabase.InventoryItem>()
                             val ordinaryBagRemovals = mutableListOf<GameDatabase.InventoryItem>()
