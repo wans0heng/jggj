@@ -934,7 +934,8 @@ class GameTcpProtocolServer(
                 val attackValue = attackerAttributes[70] ?: 15f
                 val attackMinValue = attackerAttributes[130] ?: 0f
                 val attackMaxValue = attackerAttributes[140] ?: 0f
-                val damage = if (magicSn == 10000101) {
+                val baguaFormula = MagicTreasureEffectCatalog.baguaMainFormula(context, magicSn)
+                val damage = if (baguaFormula != null) {
                     CombatDamageFormula.calculateEightTrigramPalm(
                         attack = attackValue,
                         attackMin = attackMinValue,
@@ -947,10 +948,13 @@ class GameTcpProtocolServer(
                         roleLevel = currentLevel.toFloat(),
                         damageMultiplier = damageMultiplier,
                         minDamage = minDamage,
-                        randomUnit = kotlin.random.Random.nextFloat()
+                        randomUnit = kotlin.random.Random.nextFloat(),
+                        baseRate = baguaFormula.baseRate,
+                        roleLevelDivisor = baguaFormula.roleLevelDivisor
                     ).also { result ->
-                        ServerLog.add(context, "八卦神掌原始公式：roleId=$roleId insight=${attackerAttributes[3160] ?: 0f} " +
-                            "insight3160Present=${attackerAttributes.containsKey(3160)} " +
+                        ServerLog.add(context, "法宝技能原始公式：roleId=$roleId magic=$magicSn " +
+                            "baseRate=${baguaFormula.baseRate} roleLevelDivisor=${baguaFormula.roleLevelDivisor} " +
+                            "attr3160=${attackerAttributes[3160] ?: 0f} " +
                             "roleLevel=$currentLevel damage=$result")
                     }
                 } else CombatDamageFormula.calculate(
