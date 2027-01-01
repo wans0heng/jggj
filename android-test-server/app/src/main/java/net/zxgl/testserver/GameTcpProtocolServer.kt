@@ -6690,12 +6690,13 @@ class GameTcpProtocolServer(
             3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
-        val learnedMagic = roleId?.let { database.listMagicLevels(it) }.orEmpty()
-        val passiveBonuses = MagicPassiveAttributeCatalog.bonuses(context, learnedMagic)
+        // Passive-skill attribute projection is deliberately disabled until the
+        // character's original job/skill ownership is verified. Source wrappers
+        // include job-specific passives (e.g. skill 4602 is job 4); blindly
+        // merging every learned wrapper leaks other-job attributes into combat.
         val titleBonuses = wornTitleBonuses(roleId)
         val equipped = EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
-        val withPassives = EquipmentAttributeCatalog.merge(equipped, passiveBonuses)
-        val titleScaled = TitleAttributeMath.applyPercent(withPassives, titleBonuses.percent)
+        val titleScaled = TitleAttributeMath.applyPercent(equipped, titleBonuses.percent)
         val titled = EquipmentAttributeCatalog.merge(titleScaled, titleBonuses.fixed)
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
         return AuraAttributeMath.apply(titled, activeAuras, AuraAttributeMath.sourceMappings(context))
