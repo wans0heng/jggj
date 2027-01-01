@@ -47,6 +47,7 @@ print(
 # Read the exact verified client DB from the APK. This exposes the source-of-truth
 # initial wrapper level/type so server-side seed/sync behavior is not guessed.
 db = sqlite3.connect(":memory:")
+db.row_factory = sqlite3.Row
 db.deserialize(bytes(database_bytes))
 columns = (
     "sn, skillId, level, maxLevel, requireLevel, requireSkill, "
