@@ -4,6 +4,9 @@ package net.zxgl.testserver
 internal object MagicWeaponLevelCatalog {
     data class Rule(val level: Int, val exp: Long, val playerLevel: Int)
 
+    // Original conf_Param: MagicTreasure_AddEXP=1.
+    const val INTRINSIC_SKILL_CAST_EXP: Long = 1L
+
     private val sourceRows = listOf(
         Rule(1, 0, 1), Rule(2, 350, 1), Rule(3, 600, 5), Rule(4, 860, 10),
         Rule(5, 1_130, 15), Rule(6, 1_420, 20), Rule(7, 1_720, 25), Rule(8, 2_030, 30),
