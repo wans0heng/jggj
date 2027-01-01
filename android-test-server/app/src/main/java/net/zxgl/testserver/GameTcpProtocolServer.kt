@@ -6167,8 +6167,6 @@ class GameTcpProtocolServer(
                     wornTreasureSn, group, accepted, intrinsicSkills, wrapperLookup
                 ) ?: emptyList()
             }
-            val locBase = MagicTreasureCultivateEquip.locForGroupSlot(group, 0)
-                ?: return MagicTreasureSnapshotCodec.encode(result, group, emptyList())
             val worn = wornTreasureSn in MagicWeaponSkillPoolCatalog.weaponSns()
             val slotIndexes = if (worn) (0..8) else (0 until intrinsicSkills.size)
             slotIndexes.forEach { slotIndex ->
