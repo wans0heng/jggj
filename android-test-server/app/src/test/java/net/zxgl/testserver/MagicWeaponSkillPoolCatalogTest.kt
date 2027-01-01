@@ -35,9 +35,9 @@ class MagicWeaponSkillPoolCatalogTest {
     }
 
     @Test fun nineCellCultivateRequestIsDistinctFromTenCellMartialRequest() {
-        assertTrue(MagicTreasureCultivateEquip.isRequest(9, 10))
-        assertTrue(!MagicTreasureCultivateEquip.isRequest(10, 10))
-        assertTrue(!MagicTreasureCultivateEquip.isRequest(9, 9))
+        assertTrue(MagicTreasureCultivateEquip.isRequest(5, 9, 10))
+        assertTrue(MagicTreasureCultivateEquip.isRequest(6, 10, 10))
+        assertTrue(!MagicTreasureCultivateEquip.isRequest(1, 9, 10))
     }
 
     @Test fun cultivateResolutionPreservesObservedClientGroupFiveAndSparseSlots() {
