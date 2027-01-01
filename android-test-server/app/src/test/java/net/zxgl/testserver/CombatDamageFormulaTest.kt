@@ -4,6 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CombatDamageFormulaTest {
+    @Test fun eightTrigramPalmIncludesSourceInsightAndRoleLevelScaling() {
+        val damage = CombatDamageFormula.calculateEightTrigramPalm(
+            attack = 100f, attackMin = 20f, attackMax = 40f,
+            defense = 10f, damageAddition = 5f, injuryRelief = 3f,
+            skillAttack = 3f, insightLevel = 2f, roleLevel = 24f,
+            damageMultiplier = 1f, minDamage = 1, randomUnit = 0f
+        )
+        // Base 115 plus 130 * (1% + 2*3% + floor(24/12)*1%) = 126.7.
+        assertEquals(127, damage)
+    }
+
     @Test fun rollsBetweenEquipmentAttackMinimumAndMaximum() {
         assertEquals(798f, CombatDamageFormula.rollAttackRange(798f, 865f, 0f))
         assertEquals(831.5f, CombatDamageFormula.rollAttackRange(798f, 865f, 0.5f))
