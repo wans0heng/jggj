@@ -64,6 +64,33 @@ jobs:
               open("output/apk-entry-inventory.txt","w").write("\\n".join(x.filename for x in apk.infolist())+"\\n")
               open("output/asset-report.txt","w").write("\\n".join(report)+"\\n")
           PY
+      - name: Search extracted client configs for Bagua Palm effect chain
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          out=pathlib.Path("output")
+          keys=[b"10000121",b"10000101",b"3160",b"乾坤之伤",b"乾坤之傷",b"ConfEffect",b"EffectCommon",b"conf_EffectCommon",b"conf_Aura",b"conf_AuraEffect",b"damageFormula",b"hitAura",b"casterAura",b"effectDelay",b"effectType"]
+          report=[]
+          for p in sorted(out.iterdir()):
+              if not p.is_file() or p.name in ("config-hits.txt",): continue
+              data=p.read_bytes()
+              for key in keys:
+                  start=0
+                  while True:
+                      i=data.find(key,start)
+                      if i<0: break
+                      lo=max(0,i-240); hi=min(len(data),i+len(key)+360)
+                      sample=data[lo:hi]
+                      printable=re.sub(rb"[^\\x20-\\x7e\\x09\\x0a\\x0d]",b".",sample).decode("ascii","replace")
+                      report.append(f"FILE={p.name} KEY={key.decode('utf8','replace')} OFFSET={i} CONTEXT={printable}")
+                      start=i+1
+                      if len(report)>12000: break
+                  if len(report)>12000: break
+              if len(report)>12000: break
+          (out/"config-hits.txt").write_text("\\n".join(report)+"\\n")
+          print("CONFIG_HITS",len(report))
+          print("\\n".join(report[:300]))
+          PY
       - name: Upload private runtime config assets
         uses: actions/upload-artifact@v4
         with:
