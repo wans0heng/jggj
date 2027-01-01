@@ -6191,7 +6191,7 @@ class GameTcpProtocolServer(
             val definition = MagicCatalog.get(context, sn)
             val suppliedLevel = additionalSkillLevels[sn]
             val level = suppliedLevel ?: if (database.hasMagicLevel(roleId, sn)) database.getMagicLevel(roleId, sn) else 0
-            level >= 1 && definition?.skillType in allowedSkillTypes &&
+            level >= 1 && definition != null && definition.skillType in allowedSkillTypes &&
                 (definition.skillType == 5 && suppliedLevel != null ||
                     definition.skillType != 5 && database.hasMagicLevel(roleId, sn))
         }.distinct()
