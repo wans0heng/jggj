@@ -49,7 +49,7 @@ for eid in sorted(effect_ids):
     print("AURA_EFFECT_ROW",eid,json.dumps(dict(e) if e else None,ensure_ascii=False,default=lambda x:{"blob_hex":x.hex()}))
 print("TABLE_COUNTS",json.dumps({t:db.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in ("conf_Aura","conf_AuraEffect")}))
 
-# Exhaustive effect semantics inventory: do not infer meanings from numeric IDs.
+# Exhaustive effect semantics inventory: do not infer meanings from numeric IDs.\n# This report is retained as a text file on the audit branch for direct review.
 all_effects = db.execute("SELECT * FROM conf_AuraEffect ORDER BY type,triggerStage,sn").fetchall()
 groups = collections.defaultdict(list)
 for row in all_effects:
