@@ -2,7 +2,6 @@ package net.zxgl.testserver
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,7 +16,11 @@ class MagicPassiveAttributeCatalogTest {
 
         assertArrayEquals(intArrayOf(3161), MagicPassiveAttributeCatalog.decodeIntArray(ids))
         assertArrayEquals(floatArrayOf(2f), MagicPassiveAttributeCatalog.decodeFloatArray(values), 0f)
-        assertNull(EquipmentAttributeCatalog.attributeKey(3161))
+        assertEquals(3160, EquipmentAttributeCatalog.attributeKey(3161))
+        assertEquals(3120, EquipmentAttributeCatalog.attributeKey(3121))
+        assertEquals(3130, EquipmentAttributeCatalog.attributeKey(3131))
+        assertEquals(3140, EquipmentAttributeCatalog.attributeKey(3141))
+        assertEquals(3150, EquipmentAttributeCatalog.attributeKey(3151))
     }
 
     @Test
