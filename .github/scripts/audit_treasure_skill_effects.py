@@ -95,8 +95,8 @@ for chain in all_chains:
                                    "id": e["effectId"], "delayMs": e["delayMs"],
                                    "formulaId": (e["effectCommon"] or {}).get("damageFormula"),
                                    "formula": (e["formula"] or {}).get("formula"),
-                                   "hitAura": (e["effectCommon"] or {}).get("hitAura"),
-                                   "casterAura": (e["effectCommon"] or {}).get("casterAura")}
+                                   "hitAura": decode_int_array((e["effectCommon"] or {}).get("hitAura")),
+                                   "casterAura": decode_int_array((e["effectCommon"] or {}).get("casterAura"))}
                                   for e in chain["effects"]]}, ensure_ascii=False))
 out = pathlib.Path("treasure-skill-effect-audit.json")
 out.write_text(json.dumps(all_chains, ensure_ascii=False, indent=2, default=lambda x: {"blob_hex": x.hex()}), encoding="utf-8")
