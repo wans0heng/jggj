@@ -6492,13 +6492,52 @@ class GameTcpProtocolServer(
                 additionalSkillLevels = intrinsic.mapValues { it.value.second }
             )
         }
+        // SkillMgr.InitSkills is the original-client entry point that populates
+        // SkillInfoAll by DMagicSlot.Loc. 32908 is a separate cultivate ACK and
+        // does not populate this collection; include the three cultivate groups
+        // in 61018 so GetSkill(200..226) can resolve their entries.
+        val cultivatePackets = ArrayList<ByteArray>()
+        val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
+        val intrinsicEntries = intrinsic.entries.take(2)
+        val cultivateGroups = loadMagicTreasureCultivateGroups(roleId)
+        for (cultivateGroup in 5..7) {
+            intrinsicEntries.forEachIndexed { index, entry ->
+                val (wrapperSn, skill) = entry
+                val loc = requireNotNull(MagicTreasureCultivateEquip.locForGroupSlot(cultivateGroup, index))
+                cultivatePackets += magicSlotsBytes(
+                    roleId, listOf(wrapperSn), 1,
+                    allowedSkillTypes = setOf(5),
+                    locBySn = mapOf(wrapperSn to loc),
+                    additionalSkillLevels = mapOf(wrapperSn to skill.second)
+                )
+            }
+            val saved = cultivateGroups.optJSONArray(cultivateGroup.toString())
+            val skillIds = saved?.let { array -> (0 until array.length()).map { array.optInt(it, -1) } }
+                ?: List(9) { -1 }
+            val resolved = MagicTreasureCultivateEquip.resolve(wornTreasureSn, cultivateGroup, skillIds) { skillId, masteryLevel ->
+                MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
+            }
+            if (resolved == null) {
+                ServerLog.add(context, "61018法宝培养槽跳过：roleId=$roleId group=$cultivateGroup reason=resolve_failed")
+            } else {
+                resolved.forEach { skill ->
+                    cultivatePackets += magicSlotsBytes(
+                        roleId, listOf(skill.wrapperSn), 1,
+                        allowedSkillTypes = setOf(1, 2, 3),
+                        locBySn = mapOf(skill.wrapperSn to skill.loc)
+                    )
+                }
+            }
+        }
+        val completeSlotList = cultivatePackets.fold(slotList) { acc, packet -> acc + packet }
         ServerLog.add(
             context,
             "战斗技能同步61018：roleId=$roleId equipped=${equipped.size} " +
                 "slots=${locations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }} " +
+                "cultivatePackets=${cultivatePackets.size} cultivateGroups=5,6,7 " +
                 "emptySentinel=${equipped.isEmpty()}"
         )
-        return encodeScMagicQuery(slotList)
+        return encodeScMagicQuery(completeSlotList)
     }
 
     private fun sendMagicSnapshots(output: OutputStream, roleId: Long) {
