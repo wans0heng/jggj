@@ -6143,7 +6143,10 @@ class GameTcpProtocolServer(
                 ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
             }
         }
-        return Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
+        val ack = Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
+        val slotCount = validateScMagicEquipAckPayload(ack)
+        ServerLog.add(context, "32908回包最终wire校验：roleId=$roleId group=$group result=$effectiveResult slots=$slotCount requiredLocAndMagic=present")
+        return ack
     }
 
     private fun handleMagicEquip(
@@ -6250,7 +6253,10 @@ class GameTcpProtocolServer(
         ServerLog.add(context, "技能装配回包槽位映射：roleId=$roleId group=$group result=$result slots=[$ackSlotAudit]")
         // Protobuf field order is not significant; concatenate the repeated field-2 payload
         // between the scalar result and slotGroup messages.
-        return Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
+        val ack = Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
+        val slotCount = validateScMagicEquipAckPayload(ack)
+        ServerLog.add(context, "32908回包最终wire校验：roleId=$roleId group=$group result=$result slots=$slotCount requiredLocAndMagic=present")
+        return ack
     }
 
     /**
