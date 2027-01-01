@@ -6817,7 +6817,8 @@ class GameTcpProtocolServer(
     private fun roleAttributes(level: Int, roleId: Long? = null): List<Pair<Int, Float?>> {
         // conf_LevelAttribute is the source of level/archetype growth stats; the previous
         // hardcoded attack=15 ignored the role's actual level-145 attack (671 for character 1).
-        val characterSn = roleId?.let { database.findRoleById(it)?.characterSn } ?: 1
+        val role = roleId?.let { database.findRoleById(it) }
+        val characterSn = role?.characterSn ?: 1
         val levelBase = LevelAttributeCatalog.attributes(context, level, characterSn)
         val hp = levelBase[10]?.takeIf { it > 0f } ?: (150f + maxOf(0, level - 1) * 30f)
         val mp = levelBase[710]?.takeIf { it > 0f } ?: 120f
@@ -6837,12 +6838,23 @@ class GameTcpProtocolServer(
             3110 to 0f,
             1290 to 0f, 1300 to 0f
         )
-        // Passive-skill attribute projection is deliberately disabled until the
-        // character's original job/skill ownership is verified. Source wrappers
-        // include job-specific passives (e.g. skill 4602 is job 4); blindly
-        // merging every learned wrapper leaks other-job attributes into combat.
+        // Resolve the role's current profession through the original conf_TransJob
+        // table, then project only learned passive wrappers for that basicJob.
+        // Treasure formulas use these source-defined keys: 3120/3130/3140/3150/3160.
+        val roleJob = role?.profession?.let { professionSn ->
+            OriginalClientConfigCatalog.row(
+                context, "conf_TransJob", "sn=?", arrayOf(professionSn.toString())
+            )?.get("basicJob") as? Number
+        }?.toInt()?.takeIf { it in 1..4 }
+        val passiveBonuses = if (roleId != null && roleJob != null) {
+            MagicPassiveAttributeCatalog.bonuses(context, database.listMagicLevels(roleId), roleJob)
+        } else emptyMap()
+        val combinedBonuses = linkedMapOf<Int, Float>().apply {
+            equipmentBonuses(roleId).forEach { (key, value) -> put(key, (this[key] ?: 0f) + value) }
+            passiveBonuses.forEach { (key, value) -> put(key, (this[key] ?: 0f) + value) }
+        }
         val titleBonuses = wornTitleBonuses(roleId)
-        val equipped = EquipmentAttributeCatalog.merge(base, equipmentBonuses(roleId))
+        val equipped = EquipmentAttributeCatalog.merge(base, combinedBonuses)
         val titleScaled = TitleAttributeMath.applyPercent(equipped, titleBonuses.percent)
         val titled = EquipmentAttributeCatalog.merge(titleScaled, titleBonuses.fixed)
         val activeAuras = roleId?.let { database.getActiveAuras(it, System.currentTimeMillis()) }.orEmpty()
