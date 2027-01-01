@@ -4385,12 +4385,11 @@ class GameTcpProtocolServer(
                         CS_MAGIC_EQUIP -> {
                             val roleId = activeRoleId ?: throw IllegalStateException("技能装配前尚未登录角色")
                             val rawRequested = Proto.readRepeatedInt32Field(payload, 1)
-                            val requested = normalizeMagicEquipRequestSlots(rawRequested)
                             val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
-                            // group=5 is an ordinary skill-assembly request (the client may
-                            // send nine populated-array cells here). Do not classify by array
-                            // length alone; only the dedicated cultivate groups use that path.
+                            // Cultivate groups 5/6/7 use nine cells. Ordinary programmes
+                            // 1/2 always use the fixed ten-slot layout, padding omitted tail empties.
                             if (MagicTreasureCultivateEquip.isRequest(group, rawRequested.size, magicSlotLimit)) {
+                                val requested = rawRequested
                                 val result = handleMagicTreasureCultivateEquip(roleId, group, requested)
                                 send(output, 32908, scMagicTreasureEquipAck(roleId, group, result))
                                 ServerLog.add(
@@ -4399,6 +4398,7 @@ class GameTcpProtocolServer(
                                         "roleId=$roleId itemSlot=311 group=$group result=$result skills=$requested"
                                 )
                             } else {
+                                val requested = normalizeMagicEquipRequestSlots(rawRequested)
                                 val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
                                 val learnedWrapperSns = learnedLevels.keys
                                 val intrinsic = intrinsicMagicSkillLevels(roleId)
@@ -6146,7 +6146,7 @@ class GameTcpProtocolServer(
         sns: List<Int>,
         intrinsicSkills: Map<Int, Pair<Int, Int>> = intrinsicMagicSkillLevels(roleId)
     ): Int {
-        if (group !in setOf(1, 2, 5)) return 3
+        if (group !in setOf(1, 2)) return 3
         if (sns.size > magicSlotLimit) return 3
         val occupiedSns = sns.filter { it != -1 }
         if (occupiedSns.distinct().size != occupiedSns.size) return 2
@@ -6314,7 +6314,7 @@ class GameTcpProtocolServer(
             hasPersistedState = hasPersistedEquipState,
             groups = equipGroups,
             initialSkillLevel = initialSkillLevel,
-            defaultGroup = if (equipGroups.containsKey(5)) 5 else 1
+            defaultGroup = if (equipGroups.containsKey(2)) 2 else 1
         )
         val equippedSns = persistedSelectedSlots.filter { sn ->
             sn != -1 && learnedLevels[sn]?.let { it >= 1 } == true &&
@@ -6336,7 +6336,7 @@ class GameTcpProtocolServer(
         val intrinsicWrapperSns = intrinsicMagicSkillLevels(roleId).keys
         val slotLocations = magicEquipSlotLocations(
             persistedSelectedSlots,
-            group = if (equipGroups.containsKey(5)) 5 else 1
+            group = if (equipGroups.containsKey(2)) 2 else 1
         ).filterKeys { it in selected || it in intrinsicWrapperSns }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
         val ordinaryGroup = if (equipGroups.containsKey(5)) 5 else 1
@@ -6418,7 +6418,7 @@ class GameTcpProtocolServer(
             hasPersistedState = persistedEquipState != null,
             groups = groups,
             initialSkillLevel = learnedLevels[101] ?: 0,
-            defaultGroup = if (groups.containsKey(5)) 5 else 1
+            defaultGroup = if (groups.containsKey(2)) 2 else 1
         )
         val equipped = selectedSlots.filter { sn ->
             sn != -1 && (
@@ -6426,7 +6426,7 @@ class GameTcpProtocolServer(
                     sn in intrinsic
                 )
         }.distinct()
-        val locations = magicEquipSlotLocations(selectedSlots, group = if (groups.containsKey(5)) 5 else 1).filterKeys { it in equipped }
+        val locations = magicEquipSlotLocations(selectedSlots, group = if (groups.containsKey(2)) 2 else 1).filterKeys { it in equipped }
         val slotList = if (equipped.isEmpty()) {
             Proto.message {
                 val emptyMagic = Proto.message {
