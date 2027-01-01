@@ -1047,7 +1047,9 @@ class GameTcpProtocolServer(
                                     val effectRows = aura.effects.joinToString(prefix = "[", postfix = "]") { effect ->
                                         "sn=${effect.effectSn},type=${effect.type},trigger=${effect.triggerStage}," +
                                             "tickMs=${effect.tickTimeMs},lvMod=${effect.levelModifier}," +
-                                            "params=${effect.params},opaqueBytes=${effect.nonNumericParams.map { it.size }}"
+                                            "params=${effect.params},param1Common=${effect.param1EffectCommon?.get("sn")}," +
+                                            "param1FormulaId=${effect.param1DamageFormulaId},param1Formula=${effect.param1Formula ?: "unresolved"}," +
+                                            "opaqueBytes=${effect.nonNumericParams.map { it.size }}"
                                     }
                                     "sn=${aura.auraSn},name=${aura.name},target=${aura.auraTarget}," +
                                         "durationMs=${aura.durationMs},durationLvMod=${aura.durationLevelModifier}," +
