@@ -796,6 +796,10 @@ class GameTcpProtocolServer(
                             "actualWrapper=${actualWrapper?.let { "sn=${it.sn},skillId=${it.skillId},level=${it.level},type=${it.skillType}" } ?: "missing"} " +
                             "actualCombat=${actualCombat?.let { "sn=${it.sn},cd=${it.cdTimeMs},mp=${it.costMp},attack=${it.skillAttack},minDamage=${it.minDamage}" } ?: "missing"}"
                     )
+                    MagicRuntimeConfigAudit.logOnce(context, magicSn) { ServerLog.add(context, it) }
+                    if (actualMagicSn != null && actualMagicSn != magicSn) {
+                        MagicRuntimeConfigAudit.logOnce(context, actualMagicSn) { ServerLog.add(context, it) }
+                    }
                 }
                 if (magicSn != 0 && magicConf == null) {
                     ServerLog.add(context, "技能释放拒绝：原始客户端 conf_Magic 无对应配置 magic=$magicSn")
