@@ -32,8 +32,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add treasure-aura-effect-semantics.txt
-          git commit -m "Add exhaustive AuraEffect semantics inventory"
-          git push
+          if git diff --cached --quiet; then
+            echo "Audit report is unchanged; nothing to commit."
+          else
+            git commit -m "Add exhaustive AuraEffect semantics inventory"
+            git push
+          fi
       - name: Upload schema audit
         uses: actions/upload-artifact@v4
         with:
