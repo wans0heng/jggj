@@ -104,7 +104,8 @@ for source_id in sorted(effect_ids):
 # Resolve terminal numeric/config references across every table that has an SN key.
 # This reports matching source rows without assigning undocumented semantics.
 print("AURA_EFFECT_CROSS_TABLE_SN_REFERENCES")
-candidate_ids = {10000641, 10000642, 10000643, 10000644, 10000645, 10000646,\n                 10000661, 10000662, 10000663, 10000664, 10000665, 10000666,
+candidate_ids = {10000641, 10000642, 10000643, 10000644, 10000645, 10000646,
+                 10000661, 10000662, 10000663, 10000664, 10000665, 10000666,
                  10001221, 10001222, 10001223, 10001224, 10001225, 10001226}
 for table_row in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
     table = table_row["name"]
