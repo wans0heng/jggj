@@ -4389,7 +4389,11 @@ class GameTcpProtocolServer(
                             // Cultivate groups 5/6/7 use nine cells. Ordinary programmes
                             // 1/2 always use the fixed ten-slot layout, padding omitted tail empties.
                             if (MagicTreasureCultivateEquip.isRequest(group, rawRequested.size, magicSlotLimit)) {
-                                val requested = rawRequested
+                                // Cultivate groups are identified by their protocol group,
+                                // not by repeated-field length. Restore omitted trailing empties.
+                                val requested = if (rawRequested.size <= 9) {
+                                    rawRequested + List(9 - rawRequested.size) { -1 }
+                                } else rawRequested
                                 val result = handleMagicTreasureCultivateEquip(roleId, group, requested)
                                 send(output, 32908, scMagicTreasureEquipAck(roleId, group, result))
                                 ServerLog.add(
