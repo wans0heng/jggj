@@ -6333,7 +6333,7 @@ class GameTcpProtocolServer(
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
-        val slotLocations = magicEquipSlotLocations(persistedSelectedSlots, group = 1).filterKeys { it in selected }
+        val slotLocations = magicEquipSlotLocations(persistedSelectedSlots, group = if (equipGroups.containsKey(5)) 5 else 1).filterKeys { it in selected }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
         ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=1 slots=[$slotLocationAudit]")
         val ordinarySlotList = magicSlotsBytes(
@@ -6419,7 +6419,7 @@ class GameTcpProtocolServer(
                     sn in intrinsic
                 )
         }.distinct()
-        val locations = magicEquipSlotLocations(selectedSlots).filterKeys { it in equipped }
+        val locations = magicEquipSlotLocations(selectedSlots, group = if (groups.containsKey(5)) 5 else 1).filterKeys { it in equipped }
         val slotList = if (equipped.isEmpty()) {
             Proto.message {
                 val emptyMagic = Proto.message {
