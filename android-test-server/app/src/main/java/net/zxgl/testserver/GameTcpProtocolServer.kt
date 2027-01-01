@@ -6150,16 +6150,27 @@ class GameTcpProtocolServer(
                     wornTreasureSn, group, accepted, intrinsicSkills, wrapperLookup
                 ) ?: emptyList()
             }
+            // SCMagicEquip is consumed as a replacement snapshot by the client.
+            // Always include all nine Locs: an entry with Loc but no Magic explicitly
+            // clears that cell. An omitted repeated list (MagicSlotList=null) is treated
+            // by the client as "no slot data", leaving stale icons after unequip.
             slots = Proto.message {
-                resolved.forEach { skill ->
-                    val magic = Proto.message {
-                        int32(1, skill.skillId)
-                        int32(2, skill.masteryLevel)
-                        bool(3, true)
-                        int32(4, skill.wrapperSn)
-                        bool(5, false)
+                (0..8).forEach { slotIndex ->
+                    val loc = MagicTreasureCultivateEquip.locForGroupSlot(group, slotIndex)
+                        ?: return@forEach
+                    val skill = resolved.firstOrNull { it.loc == loc }
+                    if (skill == null) {
+                        bytes(2, Proto.message { int32(1, loc) })
+                    } else {
+                        val magic = Proto.message {
+                            int32(1, skill.skillId)
+                            int32(2, skill.masteryLevel)
+                            bool(3, true)
+                            int32(4, skill.wrapperSn)
+                            bool(5, false)
+                        }
+                        bytes(2, encodeDMagicSlot(magic, loc))
                     }
-                    bytes(2, encodeDMagicSlot(magic, skill.loc))
                 }
             }
             val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
