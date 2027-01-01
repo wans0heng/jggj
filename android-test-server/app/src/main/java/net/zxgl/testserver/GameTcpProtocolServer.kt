@@ -4401,19 +4401,24 @@ class GameTcpProtocolServer(
                             } else {
                                 val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
                                 val learnedWrapperSns = learnedLevels.keys
-                                val learnedWrapperBySkillId = resolveLearnedWrapperBySkillId(
-                                    learnedWrapperSns.mapNotNull { sn ->
+                                val intrinsic = intrinsicMagicSkillLevels(roleId)
+                                val availableWrapperSns = learnedWrapperSns + intrinsic.keys
+                                val learnedAndIntrinsicBySkillId = resolveLearnedWrapperBySkillId(
+                                    (learnedWrapperSns.mapNotNull { sn ->
                                         MagicCatalog.get(context, sn)?.let { definition ->
                                             Triple(definition.skillId, sn, definition.level)
                                         }
-                                    }
+                                    } } + intrinsic.map { (sn, pair) ->
+                                        Triple(pair.first, sn, pair.second)
+                                    })
                                 )
                                 val resolvedWrapperSns = resolveMagicEquipRequestSns(
-                                    requested, learnedWrapperSns, learnedWrapperBySkillId
+                                    requested, availableWrapperSns, learnedAndIntrinsicBySkillId
                                 )
-                                // Ordinary martial skills keep their existing 10-slot path.
+                                // Ordinary martial slots accept learned skills and intrinsic skills
+                                // supplied by the currently worn slot-311 magic treasure.
                                 val result = if (resolvedWrapperSns == null) 1 else {
-                                    handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
+                                    handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns, intrinsic)
                                 }
                                 send(output, 32908, scMagicEquipAck(roleId, group, result))
                                 if (result == 0) {
@@ -6043,6 +6048,16 @@ class GameTcpProtocolServer(
     private fun magicDef(sn: Int): MagicDef? =
         MagicCatalog.get(context, sn)?.let { MagicDef(it.sn, it.skillId, it.requireLevel) }
 
+    /** Intrinsic skill wrappers supplied by the currently worn magic treasure (slot 311). */
+    private fun intrinsicMagicSkillLevels(roleId: Long): Map<Int, Pair<Int, Int>> {
+        val worn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 } ?: return emptyMap()
+        return MagicWeaponEnergyCatalog.weaponDefaults(context, worn.itemSn).exSkillList.mapNotNull { (skillId, level) ->
+            val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
+                ?.takeIf { it.skillType == 5 && it.sn > 0 } ?: return@mapNotNull null
+            wrapper.sn to (skillId to level)
+        }.toMap()
+    }
+
     private val magicSlotLimit: Int
         get() = MagicParameterCatalog.intValue(context, "Skill_slots_number")
 
@@ -6124,16 +6139,34 @@ class GameTcpProtocolServer(
         return Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
     }
 
-    private fun handleMagicEquip(roleId: Long, roleLevel: Int, group: Int, sns: List<Int>): Int {
-        if (group < 0) return 3
+    private fun handleMagicEquip(
+        roleId: Long,
+        roleLevel: Int,
+        group: Int,
+        sns: List<Int>,
+        intrinsicSkills: Map<Int, Pair<Int, Int>> = intrinsicMagicSkillLevels(roleId)
+    ): Int {
+        if (group !in 1..2) return 3
         if (sns.size > magicSlotLimit) return 3
         val occupiedSns = sns.filter { it != -1 }
         if (occupiedSns.distinct().size != occupiedSns.size) return 2
-        // Empty slots retain their positions; validate only occupied learned wrappers.
+        // Empty slots retain their positions. Intrinsic type-5 wrappers are valid only
+        // while supplied by the currently worn magic treasure; ordinary wrappers must
+        // still be learned and satisfy their character-level requirement.
         if (occupiedSns.any { sn ->
-                !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
+                val intrinsic = intrinsicSkills[sn]
+                val definition = MagicCatalog.get(context, sn)
+                when {
+                    definition == null -> true
+                    definition.skillType == 5 -> intrinsic == null
+                    !isMagicEquipSkillTypeAllowed(definition.skillType) -> true
+                    else -> !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
+                }
             }) return 1
-        if (occupiedSns.any { sn -> MagicCatalog.get(context, sn)?.let { isMagicEquipSkillTypeAllowed(it.skillType) && it.requireLevel <= roleLevel } != true }) return 1
+        if (occupiedSns.any { sn ->
+                val definition = MagicCatalog.get(context, sn) ?: return@any true
+                definition.skillType != 5 && definition.requireLevel > roleLevel
+            }) return 1
         val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
             put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
         })
@@ -6145,14 +6178,18 @@ class GameTcpProtocolServer(
         sns: List<Int>,
         outerField: Int,
         allowedSkillTypes: Set<Int> = setOf(1, 2, 3),
-        locBySn: Map<Int, Int>? = null
+        locBySn: Map<Int, Int>? = null,
+        additionalSkillLevels: Map<Int, Int> = emptyMap()
     ): ByteArray {
-        // Never serialize locked/zero-level wrappers into a combat skill slot.
-        // Also keep treasure skillType=5 on its separate magic-weapon protocol.
+        // Ordinary learned wrappers use role_magic. Intrinsic wrappers may be serialized
+        // from the currently worn treasure's authoritative ExSkillList instead.
         val unlockedSns = sns.filter { sn ->
-            database.hasMagicLevel(roleId, sn) &&
-                database.getMagicLevel(roleId, sn) >= 1 &&
-                MagicCatalog.get(context, sn)?.skillType in allowedSkillTypes
+            val definition = MagicCatalog.get(context, sn)
+            val suppliedLevel = additionalSkillLevels[sn]
+            val level = suppliedLevel ?: if (database.hasMagicLevel(roleId, sn)) database.getMagicLevel(roleId, sn) else 0
+            level >= 1 && definition?.skillType in allowedSkillTypes &&
+                (definition.skillType == 5 && suppliedLevel != null ||
+                    definition.skillType != 5 && database.hasMagicLevel(roleId, sn))
         }.distinct()
         val chunks = unlockedSns.mapIndexed { index, sn ->
             // In SCGetMagicInfo, every learned wrapper must be present so the client can
@@ -6161,7 +6198,7 @@ class GameTcpProtocolServer(
             val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
             // Read the persisted level once so the database value used for the
             // packet and the value audited below cannot diverge within this snapshot.
-            val databaseLevel = database.getMagicLevel(roleId, sn)
+            val databaseLevel = additionalSkillLevels[sn] ?: database.getMagicLevel(roleId, sn)
             val magic = Proto.message {
                 int32(1, def.skillId)
                 int32(2, databaseLevel)
@@ -6195,8 +6232,12 @@ class GameTcpProtocolServer(
     private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
         val equippedSlots = if (result == 0) magicEquipList(roleId, group, fallbackToOtherGroups = false) else emptyList()
         val ackLocations = magicEquipSlotLocations(equippedSlots, group)
+        val intrinsic = intrinsicMagicSkillLevels(roleId)
         val slots = if (result == 0) magicSlotsBytes(
-            roleId, equippedSlots, 2, locBySn = ackLocations
+            roleId, equippedSlots, 2,
+            allowedSkillTypes = setOf(1, 2, 3, 5),
+            locBySn = ackLocations,
+            additionalSkillLevels = intrinsic.mapValues { it.value.second }
         ) else ByteArray(0)
         val ackSlotAudit = ackLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
         ServerLog.add(context, "技能装配回包槽位映射：roleId=$roleId group=$group result=$result slots=[$ackSlotAudit]")
@@ -6353,6 +6394,7 @@ class GameTcpProtocolServer(
             .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
             .map { it.key }
             .toSet()
+        val intrinsic = intrinsicMagicSkillLevels(roleId)
         val persistedEquipState = database.loadRoleData(roleId, "magic_equip")
         val groupsJson = loadMagicEquipGroups(roleId)
         val groups = buildMap {
@@ -6370,7 +6412,10 @@ class GameTcpProtocolServer(
             initialSkillLevel = learnedLevels[101] ?: 0
         )
         val equipped = selectedSlots.filter { sn ->
-            sn != -1 && sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+            sn != -1 && (
+                sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1 ||
+                    sn in intrinsic
+                )
         }.distinct()
         val locations = magicEquipSlotLocations(selectedSlots).filterKeys { it in equipped }
         val slotList = if (equipped.isEmpty()) {
@@ -6385,7 +6430,12 @@ class GameTcpProtocolServer(
                 bytes(1, encodeDMagicSlot(emptyMagic, -1))
             }
         } else {
-            magicSlotsBytes(roleId, equipped, 1, locBySn = locations)
+            magicSlotsBytes(
+                roleId, equipped, 1,
+                allowedSkillTypes = setOf(1, 2, 3, 5),
+                locBySn = locations,
+                additionalSkillLevels = intrinsic.mapValues { it.value.second }
+            )
         }
         ServerLog.add(
             context,
