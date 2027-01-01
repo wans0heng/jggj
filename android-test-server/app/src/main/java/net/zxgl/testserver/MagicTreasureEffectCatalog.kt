@@ -20,6 +20,10 @@ internal object MagicTreasureEffectCatalog {
         """\* \((0\.\d+) \+ attacker\.attr\(3160\) \* 0\.03 \+ Math\.floor\(attacker\.attr\(1000\) /\s*(\d+)\) \* 0\.01\)"""
     )
 
+    private fun isBaguaWrapper(wrapper: Map<String, Any?>): Boolean =
+        (wrapper["skillType"] as? Number)?.toInt() == 5 &&
+            (wrapper["skillId"] as? Number)?.toInt() == 100001
+
     internal fun parseBaguaMainFormula(formula: String): BaguaMainFormula? {
         val match = baguaFormulaPattern.find(formula) ?: return null
         val rate = match.groupValues[1].toFloatOrNull() ?: return null
@@ -34,7 +38,7 @@ internal object MagicTreasureEffectCatalog {
     fun baguaMainFormula(context: Context, magicSn: Int): BaguaMainFormula? {
         val wrapper = OriginalClientConfigCatalog.row(context, "conf_MagicWrapper", "sn=?", arrayOf(magicSn.toString()))
             ?: return null
-        if ((wrapper["skillType"] as? Number)?.toInt() != 5) return null
+        if (!isBaguaWrapper(wrapper)) return null
         val formula = OriginalClientConfigCatalog.row(context, "conf_Formula", "sn=?", arrayOf(magicSn.toString()))
             ?.get("formula") as? String ?: return null
         return parseBaguaMainFormula(formula)
@@ -43,7 +47,9 @@ internal object MagicTreasureEffectCatalog {
     fun delayedNumericDamage(context: Context, magicSn: Int): List<DelayedNumericDamage> {
         val wrapper = OriginalClientConfigCatalog.row(context, "conf_MagicWrapper", "sn=?", arrayOf(magicSn.toString()))
             ?: return emptyList()
-        if ((wrapper["skillType"] as? Number)?.toInt() != 5) return emptyList()
+        // Until each effect family has its own executor, do not replay arbitrary delayed
+        // treasure effects as flat damage. The confirmed 100001 chain is numeric one-shot damage.
+        if (!isBaguaWrapper(wrapper)) return emptyList()
         val magic = OriginalClientConfigCatalog.row(context, "conf_Magic", "sn=?", arrayOf(magicSn.toString()))
             ?: return emptyList()
         return (1..14).mapNotNull { slot ->
