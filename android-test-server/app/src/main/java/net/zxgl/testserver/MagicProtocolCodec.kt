@@ -77,3 +77,28 @@ internal fun encodeScMagicQuery(
     cooldownEntries.forEach { bytes(2, it) }
     overlayEntries.forEach { bytes(3, it) }
 }.toByteArray()
+
+/**
+ * Validate the exact SCMagicEquip(32908) payload before it reaches the socket.
+ * The original client declares DMagicSlot.Loc (field 1) and Magic (field 2)
+ * required. Checking the assembled outer payload catches a missing/wrong-wire
+ * nested field at the boundary where the client reports MergeFrom failures.
+ */
+internal fun validateScMagicEquipAckPayload(payload: ByteArray): Int {
+    val fields = ProtoWireRuntime.decode(payload)
+    require(ProtoWireRuntime.varint(fields, 1) != null) { "SCMagicEquip.result field 1 missing" }
+    require(ProtoWireRuntime.varint(fields, 3) != null) { "SCMagicEquip.slotGroup field 3 missing" }
+    val slots = fields.filter { it.number == 2 }
+    slots.forEachIndexed { index, field ->
+        val slotPayload = (field.value as? ProtoWireRuntime.Value.Bytes)?.value
+            ?: error("SCMagicEquip.magicSlot[$index] field 2 is not length-delimited")
+        val slotFields = ProtoWireRuntime.decode(slotPayload)
+        require(ProtoWireRuntime.varint(slotFields, 1) != null) {
+            "SCMagicEquip.magicSlot[$index].Loc field 1 missing or wrong wire type"
+        }
+        require(ProtoWireRuntime.bytes(slotFields, 2) != null) {
+            "SCMagicEquip.magicSlot[$index].Magic field 2 missing or wrong wire type"
+        }
+    }
+    return slots.size
+}
