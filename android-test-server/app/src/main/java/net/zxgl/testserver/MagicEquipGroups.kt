@@ -31,7 +31,14 @@ internal fun selectMagicEquipSnapshot(
  * The client sends one int32 per visible slot and uses -1 for an empty slot.
  * Empty sentinels must retain their indexes but are excluded from skill validation.
  */
-internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> = requested.toList()
+internal fun normalizeMagicEquipRequestSlots(requested: List<Int>, slotLimit: Int = 10): List<Int> {
+    require(slotLimit == 10) { "The ordinary skill assembly protocol has exactly ten slots" }
+    require(requested.size <= slotLimit) { "Too many ordinary skill slots: ${requested.size}" }
+    require(requested.all { it >= -1 }) { "Invalid ordinary skill slot sentinel" }
+    // Protobuf repeated fields may omit trailing empty cells. Restore the fixed
+    // ten-cell client layout so a short payload never changes the meaning of Loc.
+    return requested + List(slotLimit - requested.size) { -1 }
+}
 
 /** Preserve the client's visible slot indexes while omitting empty sentinels from wire entries. */
 /**
@@ -41,7 +48,7 @@ internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> = 
  */
 internal fun magicEquipSlotLocations(slots: List<Int>, group: Int = 1): Map<Int, Int> {
     val firstLoc = when (group) {
-        1, 5 -> 1
+        1 -> 1
         2 -> 21
         else -> throw IllegalArgumentException("Unsupported ordinary skill equip group: $group")
     }
