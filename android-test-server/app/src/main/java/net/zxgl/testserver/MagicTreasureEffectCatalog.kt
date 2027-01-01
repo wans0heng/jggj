@@ -23,6 +23,14 @@ internal object MagicTreasureEffectCatalog {
     internal fun isBaguaWrapper(skillType: Int, skillId: Int): Boolean =
         skillType == 5 && skillId == 100001
 
+    internal fun isTreasureSkill(context: Context, magicSn: Int): Boolean {
+        if (magicSn <= 0) return false
+        val wrapper = OriginalClientConfigCatalog.row(
+            context, "conf_MagicWrapper", "sn=?", arrayOf(magicSn.toString())
+        ) ?: return false
+        return (wrapper["skillType"] as? Number)?.toInt() == 5
+    }
+
     private fun isBaguaWrapper(wrapper: Map<String, Any?>): Boolean =
         isBaguaWrapper(
             (wrapper["skillType"] as? Number)?.toInt() ?: 0,
