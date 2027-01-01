@@ -1950,33 +1950,18 @@ class GameTcpProtocolServer(
                                 send(output, SC_ITEM_CHANGE, scItemChange(
                                     GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1, roleId = roleId
                                 ))
-                                // The original client keeps equipped instances in its dedicated
-                                // equipment bag (bagType=3); SCEquipComm resolves slot item IDs there.
-                                val equippedBagItem = GameDatabase.InventoryItem(
-                                    bagItem.itemId, bagItem.itemSn, 1, 3, 0, bagItem.quality
-                                )
-                                send(output, SC_ITEM_CHANGE, scItemChange(
-                                    GameDatabase.InventoryChange(equippedBagItem, isNew = true), from = 0, roleId = roleId
-                                ))
-                                if (before != null) {
-                                    val oldEquippedBagItem = GameDatabase.InventoryItem(
-                                        before.itemId, before.itemSn, 1, 3, 0, before.quality
-                                    )
-                                    send(output, SC_ITEM_CHANGE, scItemChange(
-                                        GameDatabase.InventoryChange(oldEquippedBagItem, isNew = false, isDeleted = true), from = 1
-                                    , roleId = roleId))
-                                    val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
-                                    if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
-                                        GameDatabase.InventoryChange(returned, isNew = true), from = 0
-                                    , roleId = roleId))
-                                }
+                                // Do not send a standalone AddList/DelList item with bagType=3.
+                                // The client CheckShowEquipBagType dereferences the equipment BagInfo
+                                // while processing that delta; the live path can reach it before the
+                                // equipment-bag state is initialized. The complete bagType=3 list and
+                                // EquipComm are sent together below by scEquipmentBagRefresh().
                                 changed++
                                 ServerLog.add(
                                     context,
                                     "${if (isMagicWeapon) "法宝" else "通用装备"}穿戴链路核验：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId " +
                                         "configuredType=${def?.pos ?: 31} useLevel=${def?.useLevel ?: 0} profession=${def?.profession ?: 0} sex=${def?.sex ?: 0} " +
                                         "roleLevel=${role.level} characterSn=${role.characterSn} basicJob=${ProfessionCatalog.basicJob(context, role.characterSn) ?: -1} " +
-                                        "itemChangeOut=1 itemChangeEquipBagIn=1 scItemChangeEquipComm=1 sc37401=1 sc37421=1 stateBits=2 slotSettingType=0"
+                                        "itemChangeOut=1 itemChangeEquipBagDelta=0 combinedEquipBagRefresh=1 sc37401=1 sc37421=1 stateBits=2 slotSettingType=0"
                                 )
                                 ServerLog.add(context, "穿戴装备：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId equipped=${after.size}")
                             }
