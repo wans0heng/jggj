@@ -833,6 +833,51 @@ class GameTcpProtocolServer(
                         bytes(3, castTarget)
                         bytes(4, casterPos)
                     })
+
+                    // Source MagicTreasure_AddEXP=1: award one point only for an
+                    // accepted cast of a skill intrinsic to the currently equipped slot-311 treasure.
+                    val intrinsicSkills = intrinsicMagicSkillLevels(roleId, "cast:$magicSn")
+                    if (magicSn in intrinsicSkills) {
+                        val equippedWeapon = database.listEquipment(roleId).firstOrNull {
+                            it.slotId == 311 && isClientMagicTreasure(it.itemSn)
+                        }
+                        val expResult = equippedWeapon?.let { weapon ->
+                            database.grantMagicWeaponCastExp(
+                                roleId, weapon.itemId, weapon.itemSn,
+                                MagicWeaponLevelCatalog.INTRINSIC_SKILL_CAST_EXP,
+                                currentLevel, MagicWeaponLevelCatalog.rules()
+                            )
+                        }
+                        if (expResult != null) {
+                            send(output, SC_ITEM_CHANGE, scItemChange(
+                                GameDatabase.InventoryChange(expResult.weapon, isNew = false),
+                                from = 1, roleId = roleId
+                            ))
+                            ServerLog.add(
+                                context,
+                                "法宝技能释放经验：roleId=$roleId magic=$magicSn weaponItemId=${expResult.weapon.itemId} " +
+                                    "weaponSn=${expResult.weapon.itemSn} addExp=${MagicWeaponLevelCatalog.INTRINSIC_SKILL_CAST_EXP} " +
+                                    "exp=${expResult.expBefore}->${expResult.expAfter} level=${expResult.levelBefore}->${expResult.levelAfter} " +
+                                    "synced=SC_ITEM_CHANGE"
+                            )
+                            if (expResult.levelAfter > expResult.levelBefore) {
+                                synchronized(stateLock) {
+                                    maxHp = roleMaxHp(currentLevel, roleId)
+                                    maxMp = roleMaxMp(currentLevel, roleId)
+                                    currentHp = minOf(currentHp, maxHp)
+                                    currentMp = minOf(currentMp, maxMp)
+                                }
+                                send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(currentLevel, roleId))
+                                send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, currentLevel))
+                                publishPeerState(roleId)
+                            }
+                        } else {
+                            ServerLog.add(
+                                context,
+                                "法宝技能经验未发放：roleId=$roleId magic=$magicSn reason=weapon_not_equipped_or_persist_failed"
+                            )
+                        }
+                    }
                 }
 
                 val requestedMonster = if (targetId > 0L) sceneMonsterRuntime.snapshot(currentSceneSn, targetId, currentLineId) else null
