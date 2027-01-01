@@ -1,7 +1,6 @@
 package net.zxgl.testserver
 
 import android.content.Context
-import android.database.Cursor
 import java.util.concurrent.ConcurrentHashMap
 
 /**
