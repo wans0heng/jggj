@@ -60,7 +60,7 @@ jobs:
               for ix in td.MethodList: owners[mt[id(ix.row)]]=(owner,str(ix.row.Name),ix.row)
               for ix in td.FieldList:
                   f=ix.row; fields[id(f)]=(owner,str(f.Name),bytes(f.Signature.value).hex())
-          targets={0x0600A728,0x0600A729,0x0600A863,0x0600A864,0x0600A865,0x0600A866,0x0600A867,0x0600A868,0x0600A869,0x0600A86A,0x0600A86B,0x0600A86C,0x0600A86D,0x0600A86E,0x06008706,0x06008707,0x0600870B,0x0600870C}
+          targets={0x0600A728,0x0600A729,0x0600A863,0x0600A864,0x0600A865,0x0600A866,0x0600A867,0x0600A868,0x0600A869,0x0600A86A,0x0600A86B,0x0600A86C,0x0600A86D,0x0600A86E,0x06008706,0x06008707,0x0600870B,0x0600870C,0x06007F04,0x06007ECD,0x06008E7C,0x06009158,0x06009159,0x06008584,0x0600858A,0x0600915A,0x0600915D}
           for tok in sorted(targets):
               if tok not in owners: out.append('MISSING_TOKEN '+hex(tok)); continue
               owner,name,row=owners[tok]; out.append('METHOD '+hex(tok)+' '+owner+'::'+name+' RVA='+hex(int(row.Rva)))
