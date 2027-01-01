@@ -48,3 +48,35 @@ for eid in sorted(effect_ids):
     e=db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?",(eid,)).fetchone()
     print("AURA_EFFECT_ROW",eid,json.dumps(dict(e) if e else None,ensure_ascii=False,default=lambda x:{"blob_hex":x.hex()}))
 print("TABLE_COUNTS",json.dumps({t:db.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in ("conf_Aura","conf_AuraEffect")}))
+
+# Exhaustive effect semantics inventory: do not infer meanings from numeric IDs.
+all_effects = db.execute("SELECT * FROM conf_AuraEffect ORDER BY type,triggerStage,sn").fetchall()
+groups = collections.defaultdict(list)
+for row in all_effects:
+    key = (int(row["type"] or 0), int(row["triggerStage"] or 0), int(row["tickTime"] or 0))
+    groups[key].append(row)
+print("AURA_EFFECT_DISTRIBUTION")
+for (typ, stage, tick), rows in sorted(groups.items()):
+    print("AURA_EFFECT_GROUP", json.dumps({
+        "type": typ, "triggerStage": stage, "tickTime": tick, "count": len(rows),
+        "samples": [{
+            "sn": int(x["sn"]), "desc": x["desc"],
+            "lvMod": x["lvMod"], "params": [x[f"param{i}"] for i in range(1,13)],
+            "opaque": [x[k].hex() for k in x.keys() if isinstance(x[k], bytes)]
+        } for x in rows[:8]]
+    }, ensure_ascii=False))
+print("AURA_EFFECT_TYPE_TOTALS", json.dumps(dict(sorted(collections.Counter(int(x["type"] or 0) for x in all_effects).items()))))
+print("AURA_EFFECT_STAGE_TOTALS", json.dumps(dict(sorted(collections.Counter(int(x["triggerStage"] or 0) for x in all_effects).items()))))
+# Explicit Aura -> effect links, using only the six configured effectId columns.
+print("AURA_EFFECT_LINKS")
+for aid in sorted(aura_ids):
+    a = db.execute("SELECT * FROM conf_Aura WHERE sn=?", (aid,)).fetchone()
+    if not a: continue
+    for i in range(1,7):
+        eid = int(a[f"effectId{i}"] or 0)
+        if not eid: continue
+        e = db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?", (eid,)).fetchone()
+        print("AURA_EFFECT_LINK", json.dumps({
+            "auraSn": aid, "auraName": a["name"], "slot": i, "effectSn": eid,
+            "effect": dict(e) if e else None
+        }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
