@@ -4387,10 +4387,10 @@ class GameTcpProtocolServer(
                             val rawRequested = Proto.readRepeatedInt32Field(payload, 1)
                             val requested = normalizeMagicEquipRequestSlots(rawRequested)
                             val group = Proto.readVarintField(payload, 2)?.toInt() ?: 0
-                            // Original conf_Param.Skill_slots_number is 10; the original
-                            // magic-treasure cultivate page always sends exactly 9 cells.
-                            // Keep this separate from the ordinary learned-wrapper protocol.
-                            if (MagicTreasureCultivateEquip.isRequest(rawRequested.size, magicSlotLimit)) {
+                            // group=5 is an ordinary skill-assembly request (the client may
+                            // send nine populated-array cells here). Do not classify by array
+                            // length alone; only the dedicated cultivate groups use that path.
+                            if (MagicTreasureCultivateEquip.isRequest(group, rawRequested.size, magicSlotLimit)) {
                                 val result = handleMagicTreasureCultivateEquip(roleId, group, requested)
                                 send(output, 32908, scMagicTreasureEquipAck(roleId, group, result))
                                 ServerLog.add(
@@ -6146,7 +6146,7 @@ class GameTcpProtocolServer(
         sns: List<Int>,
         intrinsicSkills: Map<Int, Pair<Int, Int>> = intrinsicMagicSkillLevels(roleId)
     ): Int {
-        if (group !in 1..2) return 3
+        if (group !in setOf(1, 2, 5)) return 3
         if (sns.size > magicSlotLimit) return 3
         val occupiedSns = sns.filter { it != -1 }
         if (occupiedSns.distinct().size != occupiedSns.size) return 2
