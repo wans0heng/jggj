@@ -221,6 +221,57 @@ class GameDatabaseMagicWeaponEnergyTest {
         ))
     }
 
+    @Test fun intrinsicSkillCastAddsOneExpToEquippedWeaponAndPersists() {
+        val roleId = createRole()
+        database.updateRoleLevel(roleId, 145)
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+
+        val first = database.grantMagicWeaponCastExp(
+            roleId, weapon.itemId, weapon.itemSn, 1L, 145, MagicWeaponLevelCatalog.rules()
+        )
+        assertNotNull(first)
+        assertEquals(0L, first!!.expBefore)
+        assertEquals(1L, first.expAfter)
+        assertEquals(1, first.levelAfter)
+
+        val second = database.grantMagicWeaponCastExp(
+            roleId, weapon.itemId, weapon.itemSn, 1L, 145, MagicWeaponLevelCatalog.rules()
+        )
+        assertNotNull(second)
+        assertEquals(2L, second!!.expAfter)
+        assertEquals(2L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+
+        database.close()
+        database = GameDatabase(context)
+        assertEquals(2L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+    }
+
+    @Test fun intrinsicSkillCastExpRejectsWeaponThatIsNotEquipped() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNull(database.grantMagicWeaponCastExp(
+            roleId, weapon.itemId, weapon.itemSn, 1L, 145, MagicWeaponLevelCatalog.rules()
+        ))
+        assertEquals(0L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+    }
+
+    @Test fun intrinsicSkillCastExpRollsBackWhenLedgerWriteFails() {
+        val roleId = createRole()
+        val weapon = database.addInventoryItem(roleId, 70013111, 1, 0, 1)!!.item
+        assertNotNull(database.equipInventoryItem(roleId, weapon.itemId, weapon.itemSn, 311))
+        database.writableDatabase.execSQL(
+            """CREATE TRIGGER fail_magic_weapon_cast_exp
+               BEFORE INSERT ON role_data
+               WHEN NEW.data_key = 'magic_weapon_energy'
+               BEGIN SELECT RAISE(ABORT, 'injected cast exp write failure'); END"""
+        )
+        assertNull(database.grantMagicWeaponCastExp(
+            roleId, weapon.itemId, weapon.itemSn, 1L, 145, MagicWeaponLevelCatalog.rules()
+        ))
+        assertEquals(0L, database.magicWeaponEnergyState(roleId, weapon.itemId).exp)
+    }
+
     @Test fun magicWeaponGatherExpRollsBackMaterialDeletionWhenLedgerWriteFails() {
         val roleId = createRole()
         database.updateRoleLevel(roleId, 145)
