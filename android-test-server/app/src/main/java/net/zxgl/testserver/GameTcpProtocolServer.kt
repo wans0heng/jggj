@@ -6999,7 +6999,8 @@ class GameTcpProtocolServer(
         }
         val sceneObject = Proto.message {
             int64(1, roleData.id)
-            int32(2, 1) // source template scene-object SN
+            // Base.Sn must remain 0 here: ActorHero fills it from HeroMod.CharacterSn.
+        int32(2, 0)
             string(3, roleData.name)
             bytes(4, direction)
             bytes(5, spawn)
@@ -7053,7 +7054,8 @@ class GameTcpProtocolServer(
             bytes(1, stage)
             bytes(2, sceneRole)
             int32(4, changeType) // LOGIN=1; WORLD_MAP_TRANSFER=9
-            int32(6, 1) // hostingServerMsg
+            int32(5, 0) // ESceneType.NORMAL
+            bool(6, false) // hostingServerMsg: this test server does not host the scene
         }
     }
 
