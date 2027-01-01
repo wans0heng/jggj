@@ -3643,6 +3643,7 @@ class GameTcpProtocolServer(
                                                 })
                                             } else {
                                                 send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
+                                                ServerLog.add(context, "MP周期回复同步：roleId=$roleId packet=$SC_UPDATE_MANA currentMp=$currentMp")
                                             }
                                         }
                                     }
@@ -3660,6 +3661,7 @@ class GameTcpProtocolServer(
                                     if (recoveryResult.mpAfter != null) {
                                         currentMp = recoveryResult.mpAfter
                                         send(output, SC_UPDATE_MANA, Proto.message { float32(1, currentMp) })
+                                        ServerLog.add(context, "MP即时回复同步：roleId=$roleId itemSn=$itemSn packet=$SC_UPDATE_MANA currentMp=$currentMp")
                                     }
                                 }
                                 ServerLog.add(
