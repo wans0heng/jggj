@@ -79,7 +79,9 @@ class MagicTreasureEffectCatalogTest {
                     tickTimeMs = 0,
                     levelModifier = 0f,
                     triggerStage = 1,
-                    params = listOf(3) + List(11) { 0 }
+                    params = listOf(3) + List(11) { 0 },
+                    nonNumericParams = listOf(byteArrayOf(1, 2), byteArrayOf(3), byteArrayOf(4, 5)),
+                    sourceRow = mapOf("sn" to 10000201, "nnparam1" to byteArrayOf(1, 2))
                 )
             )
         )
@@ -91,6 +93,8 @@ class MagicTreasureEffectCatalogTest {
         assertEquals(true, aura.finishWhenDead)
         assertEquals(2, aura.effects.single().type)
         assertEquals(3, aura.effects.single().params.first())
+        assertEquals(3, aura.effects.single().nonNumericParams.size)
+        assertEquals(10000201, aura.effects.single().sourceRow["sn"])
     }
 
 }
