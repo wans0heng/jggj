@@ -79,8 +79,9 @@ class MagicEquipRequestNormalizationTest {
     }
 
     @Test
-    fun allEmptyClientSlotsNormalizeToAnExplicitClear() {
+    fun allEmptyClientSlotsNormalizeToAnExplicitTenSlotClear() {
         assertEquals(List(10) { -1 }, normalizeMagicEquipRequestSlots(List(10) { -1 }))
+        assertEquals(List(10) { -1 }, normalizeMagicEquipRequestSlots(emptyList()))
         assertEquals(List(10) { -1 }, resolveMagicEquipRequestSns(
             normalizeMagicEquipRequestSlots(List(10) { -1 }), setOf(101), mapOf(1 to 101)
         ))
@@ -89,8 +90,8 @@ class MagicEquipRequestNormalizationTest {
     @Test
     fun emptySentinelsPreserveTheirOriginalSlotPositions() {
         val request = normalizeMagicEquipRequestSlots(listOf(12, -1, 13, -1))
-        assertEquals(listOf(12, -1, 13, -1), request)
-        assertEquals(listOf(1206, -1, 1302, -1),
+        assertEquals(listOf(12, -1, 13, -1, -1, -1, -1, -1, -1, -1), request)
+        assertEquals(listOf(1206, -1, 1302, -1, -1, -1, -1, -1, -1, -1),
             resolveMagicEquipRequestSns(request, setOf(1206, 1302), mapOf(12 to 1206, 13 to 1302)))
     }
 
@@ -105,8 +106,10 @@ class MagicEquipRequestNormalizationTest {
     }
 
     @Test
-    fun ordinaryGroupFiveUsesTenStandardAssemblyLocations() {
-        assertEquals(mapOf(1206 to 1, 1302 to 3), magicEquipSlotLocations(listOf(1206, -1, 1302, -1), 5))
+    fun ordinaryProgrammeOneHasExactlyTenVisibleLocations() {
+        val ten = normalizeMagicEquipRequestSlots(listOf(1206, -1, 1302))
+        assertEquals(10, ten.size)
+        assertEquals(mapOf(1206 to 1, 1302 to 3), magicEquipSlotLocations(ten, 1))
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -116,7 +119,7 @@ class MagicEquipRequestNormalizationTest {
 
     @Test
     fun unexpectedNegativeValuesAreNotSilentlyTreatedAsEmpty() {
-        assertEquals(listOf(-2, -1, 101), normalizeMagicEquipRequestSlots(listOf(-2, -1, 101)))
+        assertEquals(listOf(-1, 101, -1, -1, -1, -1, -1, -1, -1, -1), normalizeMagicEquipRequestSlots(listOf(-1, 101)))
     }
 }
 
@@ -261,14 +264,16 @@ class MagicEquipIntrinsicSkillTest {
 class MagicTreasureCultivateRequestRoutingTest {
     @Test
     fun ordinaryGroupFiveIsNotMisclassifiedAsCultivate() {
-        assertEquals(false, MagicTreasureCultivateEquip.isRequest(5, 9, 10))
+        assertEquals(false, MagicTreasureCultivateEquip.isRequest(1, 9, 10))
+        assertEquals(false, MagicTreasureCultivateEquip.isRequest(2, 9, 10))
+        assertEquals(true, MagicTreasureCultivateEquip.isRequest(5, 9, 10))
     }
 
     @Test
     fun dedicatedCultivateGroupsRequireNineCells() {
         assertEquals(true, MagicTreasureCultivateEquip.isRequest(6, 9, 10))
         assertEquals(true, MagicTreasureCultivateEquip.isRequest(7, 9, 10))
-        assertEquals(false, MagicTreasureCultivateEquip.isRequest(6, 10, 10))
+        assertEquals(false, MagicTreasureCultivateEquip.isRequest(5, 10, 10))
     }
 }
 
