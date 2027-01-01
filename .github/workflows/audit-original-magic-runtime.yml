@@ -1,0 +1,89 @@
+name: Audit original magic and Aura configuration
+
+on:
+  push:
+    branches:
+      - audit-original-magic-runtime
+    paths:
+      - .github/workflows/audit-original-magic-runtime.yml
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit-original-magic-runtime
+      - name: Download and verify original client SQLite
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir /tmp/original --clobber
+          mv /tmp/original/textasset-318294304277049147-1.bin.sqlite /tmp/original-client-config.sqlite
+          echo "beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092  /tmp/original-client-config.sqlite" | sha256sum -c -
+      - name: Extract source schemas and matching magic/Aura rows
+        run: |
+          python3 - <<'PY'
+          import sqlite3, json, pathlib
+          db=sqlite3.connect("file:/tmp/original-client-config.sqlite?mode=ro", uri=True)
+          db.row_factory=sqlite3.Row
+          names=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+          relevant=[n for n in names if any(k in n.lower() for k in ("magic","aura","skill","buff","effect"))]
+          needles={1013,100001,10000101}
+          out=[]
+          out.append("Original client SQLite magic/Aura audit")
+          out.append("Tables: "+", ".join(relevant))
+          for table in relevant:
+              cols=db.execute('PRAGMA table_info("' + table.replace('"','""') + '")').fetchall()
+              colnames=[c["name"] for c in cols]
+              out.append("\n## "+table)
+              out.append("columns: "+json.dumps([{"name":c["name"],"type":c["type"]} for c in cols],ensure_ascii=False))
+              rows=[]
+              if "sn" in colnames:
+                  for sn in sorted(needles):
+                      try:
+                          rows.extend(db.execute('SELECT * FROM "'+table+'" WHERE sn=?',(sn,)).fetchall())
+                      except sqlite3.Error:
+                          pass
+              for row in rows:
+                  data={}
+                  for key in row.keys():
+                      value=row[key]
+                      if isinstance(value,bytes):
+                          data[key]={"blob_len":len(value),"hex":value[:96].hex()+("..." if len(value)>96 else "")}
+                      else:
+                          data[key]=value
+                  out.append("row: "+json.dumps(data,ensure_ascii=False,default=str))
+              # MagicWrapper rows for skillId 100001, if the schema exposes it.
+              if "skillId" in colnames:
+                  for row in db.execute('SELECT * FROM "'+table+'" WHERE skillId=? LIMIT 50',(100001,)):
+                      data={k:({"blob_len":len(row[k]),"hex":row[k][:96].hex()} if isinstance(row[k],bytes) else row[k]) for k in row.keys()}
+                      out.append("skillId=100001: "+json.dumps(data,ensure_ascii=False,default=str))
+          # Also locate any row in these config tables containing the literal Aura SN 1013
+          # in an integer column, without assuming the column's semantic name.
+          for table in relevant:
+              cols=db.execute('PRAGMA table_info("' + table.replace('"','""') + '")').fetchall()
+              intcols=[c["name"] for c in cols if "INT" in (c["type"] or "").upper()]
+              for col in intcols:
+                  q='SELECT * FROM "'+table+'" WHERE "'+col+'"=1013 LIMIT 30'
+                  try:
+                      for row in db.execute(q):
+                          data={k:({"blob_len":len(row[k]),"hex":row[k][:96].hex()} if isinstance(row[k],bytes) else row[k]) for k in row.keys()}
+                          out.append("value 1013 in "+table+"."+col+": "+json.dumps(data,ensure_ascii=False,default=str))
+                  except sqlite3.Error:
+                      pass
+          pathlib.Path("analysis/original-magic-runtime-audit.txt").parent.mkdir(parents=True,exist_ok=True)
+          pathlib.Path("analysis/original-magic-runtime-audit.txt").write_text("\n".join(out)+"\n",encoding="utf-8")
+          print("\n".join(out[:80]))
+          PY
+      - name: Commit audit report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/original-magic-runtime-audit.txt
+          git commit -m "Audit original magic and Aura config rows"
+          git push origin HEAD:audit-original-magic-runtime
