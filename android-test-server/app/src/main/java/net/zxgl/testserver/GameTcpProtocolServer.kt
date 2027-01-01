@@ -1864,6 +1864,10 @@ class GameTcpProtocolServer(
                             }
                             val itemIds = requestEntries?.map { it.itemId } ?: emptyList()
                             var changed = 0
+                            val equipmentBagAdds = mutableListOf<GameDatabase.InventoryItem>()
+                            val equipmentBagRemovals = mutableListOf<GameDatabase.InventoryItem>()
+                            val ordinaryBagAdds = mutableListOf<GameDatabase.InventoryItem>()
+                            val ordinaryBagRemovals = mutableListOf<GameDatabase.InventoryItem>()
                             requestEntries?.forEach { entry ->
                                 val itemId = entry.itemId
                                 val bagItem = database.listInventory(roleId).firstOrNull { it.itemId == itemId }
@@ -1946,29 +1950,17 @@ class GameTcpProtocolServer(
                                     ServerLog.add(context, "装备穿戴失败：roleId=$roleId itemId=$itemId itemSn=${bagItem.itemSn} slot=$slotId reason=database_equip_failed")
                                     return@forEach
                                 }
-                                val consumed = bagItem.copy(count = 0)
-                                send(output, SC_ITEM_CHANGE, scItemChange(
-                                    GameDatabase.InventoryChange(consumed, isNew = false, isDeleted = true), from = 1, roleId = roleId
-                                ))
-                                // The original client keeps equipped instances in its dedicated
-                                // equipment bag (bagType=3); SCEquipComm resolves slot item IDs there.
-                                val equippedBagItem = GameDatabase.InventoryItem(
-                                    bagItem.itemId, bagItem.itemSn, 1, 3, 0, bagItem.quality
-                                )
-                                send(output, SC_ITEM_CHANGE, scItemChange(
-                                    GameDatabase.InventoryChange(equippedBagItem, isNew = true), from = 0, roleId = roleId
-                                ))
+                                // Queue all bag transitions for one SC_ITEM_CHANGE. The client
+                                // resolves BagType=3 through EquipComm while handling this message;
+                                // a standalone AddList(BagType=3) reaches CheckShowEquipBagType
+                                // before the equipment bag has been initialized and throws NRE.
+                                ordinaryBagRemovals += bagItem.copy(count = 0)
                                 if (before != null) {
-                                    val oldEquippedBagItem = GameDatabase.InventoryItem(
+                                    equipmentBagRemovals += GameDatabase.InventoryItem(
                                         before.itemId, before.itemSn, 1, 3, 0, before.quality
                                     )
-                                    send(output, SC_ITEM_CHANGE, scItemChange(
-                                        GameDatabase.InventoryChange(oldEquippedBagItem, isNew = false, isDeleted = true), from = 1
-                                    , roleId = roleId))
-                                    val returned = database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
-                                    if (returned != null) send(output, SC_ITEM_CHANGE, scItemChange(
-                                        GameDatabase.InventoryChange(returned, isNew = true), from = 0
-                                    , roleId = roleId))
+                                    database.listInventory(roleId).firstOrNull { it.itemId == before.itemId }
+                                        ?.let { ordinaryBagAdds += it }
                                 }
                                 changed++
                                 ServerLog.add(
@@ -1985,10 +1977,14 @@ class GameTcpProtocolServer(
                                 val touched = itemIds.mapNotNull { id ->
                                     equippedNow.firstOrNull { it.itemId == id }?.slotId
                                 }
-                                // The original client refreshes equipped slots inside OnSCItemChange
-                                // when an equipment-bag list and EquipComm arrive together.
-                                // Refresh bagType=3 first, then let the same handler run InitEquipData.
-                                send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, touched))
+                                // Keep ordinary-bag removals, equipment-bag removals/additions,
+                                // and EquipComm in one message so the client never processes an
+                                // isolated BagType=3 AddList before its equipment bag exists.
+                                send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(
+                                    roleId, touched,
+                                    addedItems = ordinaryBagAdds,
+                                    removedItems = ordinaryBagRemovals + equipmentBagRemovals
+                                ))
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, touched))
                                 // Equipment changes alter the intrinsic treasure skill dictionary; refresh it immediately.
@@ -5951,8 +5947,11 @@ class GameTcpProtocolServer(
         roleId: Long,
         touchedSlots: Collection<Int>,
         qualityByItemSn: Map<Int, Int> = emptyMap(),
+        addedItems: Collection<GameDatabase.InventoryItem> = emptyList(),
         removedItems: Collection<GameDatabase.InventoryItem> = emptyList()
     ): ByteArray = Proto.message {
+        // Ordinary bag returns (e.g. replaced equipment) are safe AddList entries.
+        addedItems.forEach { added -> bytes(1, dItemBytes(added)) }
         database.listEquipment(roleId).sortedBy { it.slotId }.forEach { equipped ->
             bytes(2, dEquipmentItemBytes(
                 roleId, equipped, qualityByItemSn[equipped.itemSn] ?: equipped.quality
