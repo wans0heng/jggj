@@ -47,6 +47,8 @@ internal object OriginalClientConfigCatalog {
             check(count(db, "conf_Param") == 2567L) { "Original conf_Param row count mismatch" }
             check(count(db, "conf_MagicWrapper") == 2554L) { "Original conf_MagicWrapper row count mismatch" }
             check(count(db, "conf_Magic") == 2305L) { "Original conf_Magic row count mismatch" }
+            check(count(db, "conf_EffectCommon") == 2645L) { "Original conf_EffectCommon row count mismatch" }
+            check(count(db, "conf_Formula") == 539L) { "Original conf_Formula row count mismatch" }
             check(count(db, "conf_MagicGroup") == 5L) { "Original conf_MagicGroup row count mismatch" }
             check(count(db, "conf_MagicUnlock") == 264L) { "Original conf_MagicUnlock row count mismatch" }
             check(count(db, "conf_MagicUpgradeGroup") == 440L) { "Original conf_MagicUpgradeGroup row count mismatch" }
