@@ -950,6 +950,7 @@ class GameTcpProtocolServer(
                         randomUnit = kotlin.random.Random.nextFloat()
                     ).also { result ->
                         ServerLog.add(context, "八卦神掌原始公式：roleId=$roleId insight=${attackerAttributes[3160] ?: 0f} " +
+                            "insight3160Present=${attackerAttributes.containsKey(3160)} " +
                             "roleLevel=$currentLevel damage=$result")
                     }
                 } else CombatDamageFormula.calculate(
