@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Resolves treasure-skill effects directly from the original client SQLite.
@@ -15,6 +16,8 @@ internal object MagicTreasureEffectCatalog {
         val formulaId: Int,
         val damage: Int
     )
+
+    private val allEffectsCache = ConcurrentHashMap<Int, List<TreasureEffectDefinition>>()
 
     private val baguaFormulaPattern = Regex(
         """\* \((0\.\d+) \+ attacker\.attr\(3160\) \* 0\.03 \+ Math\.floor\(attacker\.attr\(1000\) /\s*(\d+)\) \* 0\.01\)"""
@@ -159,6 +162,11 @@ internal object MagicTreasureEffectCatalog {
 
     /** Resolve every source-configured effect and its hit/caster Aura chains for one treasure level. */
     fun allEffects(context: Context, magicSn: Int): List<TreasureEffectDefinition> {
+        if (magicSn <= 0) return emptyList()
+        return allEffectsCache.getOrPut(magicSn) { loadAllEffects(context.applicationContext, magicSn) }
+    }
+
+    private fun loadAllEffects(context: Context, magicSn: Int): List<TreasureEffectDefinition> {
         val wrapper = OriginalClientConfigCatalog.row(context, "conf_MagicWrapper", "sn=?", arrayOf(magicSn.toString()))
             ?: return emptyList()
         if ((wrapper["skillType"] as? Number)?.toInt() != 5) return emptyList()
