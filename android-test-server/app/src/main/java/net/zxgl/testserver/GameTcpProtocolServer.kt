@@ -1728,6 +1728,9 @@ class GameTcpProtocolServer(
                                 send(output, SC_REFRESH_CURRENCY, scRefreshCurrencySnapshot(role.id))
                                 // SyncFullState sends the unlocked skill snapshot after bag/currency state.
                                 sendMagicSnapshots(output, roleId)
+                                // Login must initialize the dedicated treasure cultivate groups too;
+                                // otherwise groups 5/6/7 stay empty until the player changes equipment.
+                                sendMagicTreasureCultivateSnapshots(output, roleId)
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
