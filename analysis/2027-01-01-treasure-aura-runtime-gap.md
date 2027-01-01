@@ -40,3 +40,23 @@ The current server source on this branch does **not** execute treasure Aura effe
 5. Add source-fixture tests for all six levels, exactly 30 ticks, final bonus once, HP+MP dual drain, caps at zero, duplicate refresh, cancellation/expiry, and offline/disconnect safety.
 
 This report records verified configuration and the current gap. It does not claim the treasure Aura runtime is fixed or that a new APK is ready.
+
+
+## Correction after full reference-chain audit (2027-01-01)
+
+The earlier summary table labeled the AuraEffect chains as if each AuraEffect directly represented its resource. That was too simplistic and should not be used as an execution mapping.
+
+Exact source rows show:
+- Aura `10000621..10000626` display “气血流失”; their direct AuraEffects `10000621..10000626` are type 8 and have `param1=10000641..10000646`.
+- Aura `10000641..10000646` display “真气涣散”; their direct AuraEffects `10000641..10000646` are type 42 and have `param1=10000661..10000666`.
+- EffectCommon `10000641..10000646` point to Formula `10000621..10000626` (positive HP-drain formulas).
+- EffectCommon `10000661..10000666` point to Formula `10000641..10000646` (negative MP-drain formulas).
+- The direct AuraEffect description, Aura display label, and nested formula target are not interchangeable. The executor must preserve the complete edge sequence and confirm type-8/type-42 semantics before deciding when and how each formula is applied.
+
+Verified formula expressions:
+- HP formula level 1..6: `540/30 + finalBonus`, `900/30 + finalBonus`, `1260/30 + finalBonus`, `1620/30 + finalBonus`, `1980/30 + finalBonus`, `2340/30 + finalBonus`; final bonuses 80, 240, 480, 800, 1200, 1600.
+- MP formula level 1..6: corresponding negative values, including negative final bonuses.
+- All direct AuraEffect rows have 1000 ms tickTime and triggerStage 2; both Auras have 30500 ms duration.
+- This confirms the original formula values but does not yet prove exact tick scheduling/count or the runtime interpretation of triggerStage 2.
+
+Current implementation change on branch `fix-treasure-aura-reference-chain-0147` resolves and logs `AuraEffect.param1 -> conf_EffectCommon -> damageFormula -> conf_Formula`. It is still a source-chain resolver/diagnostic enhancement, not a live effect executor.
