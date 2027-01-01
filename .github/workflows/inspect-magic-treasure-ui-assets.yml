@@ -206,6 +206,31 @@ jobs:
           pathlib.Path("output/hotupdate-inventory.txt").write_text("\n".join(report)+"\n")
           print("\n".join(report[:5000]))
           PY
+      - name: Decompile original magic treasure and system AFK handlers
+        run: |
+          set -euo pipefail
+          dotnet tool install ilspycmd --tool-path tools
+          cp output/script_lib/ILProject.bin work/ILProject.dll
+          mkdir -p output/decompiled
+          for spec in \
+            "MainMiniChat.UI_MagicTreasureFunctionItem" \
+            "MainMiniChat.UI_MagicTreasureSkillItem" \
+            "MagicTreasureSetting.UI_MagicTreasureSetting" \
+            "MagicTreasureSetting.UI_SkillSetting" \
+            "MagicTreasureSetting.UI_SkillSettingItem" \
+            "MagicTreasureSetting.UI_GoodsSetting" \
+            "MagicTreasureSetting.UI_GoodsSettingItem" \
+            "GOEGame.MagicTreasureMod" \
+            "GOEGame.AutoAFKMod" \
+            "GOEGame.AutoBattleMgr"; do
+            name="${spec//./_}"
+            if tools/ilspycmd -t "$spec" work/ILProject.dll > "output/decompiled/$name.cs" 2> "output/decompiled/$name.stderr"; then
+              echo "DECOMPILED $spec"
+            else
+              echo "NOT_FOUND_OR_FAILED $spec"
+            fi
+          done
+          grep -R -n -E 'MagicTreasure_AutoBattle|StartMagicTreasureAutoBattle|StopAutoMagicTreasureBattle|OnMagicTreasureAutoBattle|CS[A-Za-z]*MagicTreasure|SC[A-Za-z]*MagicTreasure|3921[3-8]' output/decompiled > output/magic-treasure-handler-index.txt || true
       - name: Upload UI hierarchy and exact patch evidence
         if: always()
         uses: actions/upload-artifact@v4
