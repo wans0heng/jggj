@@ -4,14 +4,14 @@ package net.zxgl.testserver
 internal object MagicTreasureCultivateEquip {
     data class ResolvedSkill(val loc: Int, val skillId: Int, val masteryLevel: Int, val wrapperSn: Int)
 
-    // Group 5 belongs to ordinary skill assembly. The dedicated cultivate UI uses
-    // groups 6/7; never infer the request type from its nine-cell array length alone.
+    // The treasure cultivate page uses three independent nine-cell groups (5/6/7).
+    // Ordinary skill programmes are groups 1/2 and always normalize to ten cells.
     fun isRequest(group: Int, requestedSlotCount: Int, ordinarySlotLimit: Int): Boolean =
-        group in 6..7 && requestedSlotCount == 9 && ordinarySlotLimit == 10
+        group in 5..7 && requestedSlotCount == 9 && ordinarySlotLimit == 10
 
     /** Original client SlotGroup 5/6/7 maps to Loc ranges 200/209/218. */
     fun locForGroupSlot(group: Int, slotIndex: Int): Int? {
-        if (group !in 6..7 || slotIndex !in 0..8) return null
+        if (group !in 5..7 || slotIndex !in 0..8) return null
         return 200 + (group - 5) * 9 + slotIndex
     }
 
@@ -22,7 +22,7 @@ internal object MagicTreasureCultivateEquip {
         wrapperLookup: (skillId: Int, masteryLevel: Int) -> MagicDefinition?
     ): List<ResolvedSkill>? {
         if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) return null
-        if (group !in 6..7 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
+        if (group !in 5..7 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
         val occupied = skillIds.filter { it != -1 }
         if (occupied.distinct().size != occupied.size) return null
         // Intrinsic ExSkillList entries are automatic treasure skills. They must
