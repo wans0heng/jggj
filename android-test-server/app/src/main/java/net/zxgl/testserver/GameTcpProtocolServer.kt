@@ -6313,7 +6313,8 @@ class GameTcpProtocolServer(
         val persistedSelectedSlots = selectMagicEquipSnapshot(
             hasPersistedState = hasPersistedEquipState,
             groups = equipGroups,
-            initialSkillLevel = initialSkillLevel
+            initialSkillLevel = initialSkillLevel,
+            defaultGroup = if (equipGroups.containsKey(5)) 5 else 1
         )
         val equippedSns = persistedSelectedSlots.filter { sn ->
             sn != -1 && learnedLevels[sn]?.let { it >= 1 } == true &&
@@ -6409,7 +6410,8 @@ class GameTcpProtocolServer(
         val selectedSlots = selectMagicEquipSnapshot(
             hasPersistedState = persistedEquipState != null,
             groups = groups,
-            initialSkillLevel = learnedLevels[101] ?: 0
+            initialSkillLevel = learnedLevels[101] ?: 0,
+            defaultGroup = if (groups.containsKey(5)) 5 else 1
         )
         val equipped = selectedSlots.filter { sn ->
             sn != -1 && (
