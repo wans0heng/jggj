@@ -7,7 +7,7 @@ on:
       - 'tools/audit_treasure_aura_schema.py'
       - '.github/workflows/audit-treasure-aura-schema.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -24,10 +24,17 @@ jobs:
           mv textasset-318294304277049147-1.bin.sqlite original-client-config.sqlite
           echo "beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092  original-client-config.sqlite" | sha256sum -c -
       - name: Print exact Aura schema and every treasure-referenced Aura row
-        run: python3 tools/audit_treasure_aura_schema.py | tee treasure-aura-schema.log
+        run: python3 tools/audit_treasure_aura_schema.py | tee treasure-aura-effect-semantics.txt
+      - name: Preserve reproducible audit report on branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add treasure-aura-effect-semantics.txt
+          git commit -m "Add exhaustive AuraEffect semantics inventory"
+          git push
       - name: Upload schema audit
         uses: actions/upload-artifact@v4
         with:
           name: treasure-aura-schema-audit
-          path: treasure-aura-schema.log
+          path: treasure-aura-effect-semantics.txt
           retention-days: 7
