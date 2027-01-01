@@ -6133,10 +6133,15 @@ class GameTcpProtocolServer(
                             int32(4, skill.wrapperSn)
                             bool(5, false)
                         }
-                        bytes(2, encodeDMagicSlot(magic, skill.loc))
+                        val wireLoc = MagicTreasureCultivateEquip.wireLocForDatabaseLoc(group, skill.loc)
+                            ?: error("法宝培养槽 Loc 无法映射到客户端槽位：group=$group dbLoc=${skill.loc}")
+                        bytes(2, encodeDMagicSlot(magic, wireLoc))
                     }
                 }
-                val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
+                val audit = resolved.joinToString(";") { skill ->
+                    val wireLoc = MagicTreasureCultivateEquip.wireLocForDatabaseLoc(group, skill.loc)
+                    "dbLoc=${skill.loc}/wireLoc=$wireLoc:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}"
+                }
                 ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
             }
         }
