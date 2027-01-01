@@ -53,6 +53,19 @@ internal object MagicTreasureEffectCatalog {
     internal fun parseNumericFormula(formula: String): Int? =
         formula.trim().toIntOrNull()?.takeIf { it > 0 }
 
+    /** Parse one level-specific delayed effect from its own original conf_Formula row. */
+    internal fun parseDelayedNumericDamage(
+        slot: Int,
+        effectId: Int,
+        delayMs: Long,
+        formulaId: Int,
+        formula: String
+    ): DelayedNumericDamage? {
+        if (slot !in 1..14 || effectId <= 0 || delayMs <= 0L || formulaId <= 0) return null
+        val damage = parseNumericFormula(formula) ?: return null
+        return DelayedNumericDamage(slot, effectId, delayMs, formulaId, damage)
+    }
+
     data class AuraEffectDefinition(
         val effectSn: Int,
         val description: String,
@@ -255,8 +268,7 @@ internal object MagicTreasureEffectCatalog {
             val formula = OriginalClientConfigCatalog.row(
                 context, "conf_Formula", "sn=?", arrayOf(formulaId.toString())
             )?.get("formula") as? String ?: return@mapNotNull null
-            val damage = parseNumericFormula(formula) ?: return@mapNotNull null
-            DelayedNumericDamage(slot, effectId, delayMs, formulaId, damage)
+            parseDelayedNumericDamage(slot, effectId, delayMs, formulaId, formula)
         }
     }
 }
