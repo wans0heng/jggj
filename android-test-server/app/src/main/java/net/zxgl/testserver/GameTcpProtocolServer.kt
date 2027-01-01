@@ -6076,15 +6076,8 @@ class GameTcpProtocolServer(
 
     private fun handleMagicTreasureCultivateEquip(roleId: Long, group: Int, skillIds: List<Int>): Int {
         val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
-        val intrinsicSkills = if (wornTreasureSn in MagicWeaponSkillPoolCatalog.weaponSns() &&
-            MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, wornTreasureSn)
-        ) {
-            MagicWeaponEnergyCatalog.weaponDefaults(context, wornTreasureSn).exSkillList
-        } else {
-            emptyList()
-        }
         val resolved = MagicTreasureCultivateEquip.resolve(
-            wornTreasureSn, group, skillIds, intrinsicSkills
+            wornTreasureSn, group, skillIds
         ) { skillId, masteryLevel ->
             MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
         } ?: return 1
