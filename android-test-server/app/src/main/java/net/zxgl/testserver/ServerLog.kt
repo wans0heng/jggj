@@ -75,13 +75,14 @@ object ServerLog {
         val key = "${if (isOutbound) "out" else "in"}:$connection:$messageId"
         val intervalMs = if (isOutbound) 1_000L else 1_500L
         val previous = packetLogLastAt[key]
+        if (previous != null && nowMs - previous < intervalMs) return true
         packetLogLastAt[key] = nowMs
         // Bound memory even on servers that see many short-lived connections.
         if (packetLogLastAt.size > 512) {
             val cutoff = nowMs - 60_000L
             packetLogLastAt.entries.removeAll { it.value < cutoff }
         }
-        return previous != null && nowMs - previous < intervalMs
+        return false
     }
 
     fun add(context: Context, message: String) {
