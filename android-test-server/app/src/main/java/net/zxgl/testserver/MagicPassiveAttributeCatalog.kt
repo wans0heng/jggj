@@ -4,7 +4,7 @@ import android.content.Context
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Projects only source-defined additive passive effects into the role attribute snapshot. */
+/** Projects source-defined additive passives only from the role's current job into the combat attribute snapshot. */
 internal object MagicPassiveAttributeCatalog {
     internal data class PassiveEffect(val sn: Int, val type: Int, val attributeIds: IntArray, val values: FloatArray)
 
