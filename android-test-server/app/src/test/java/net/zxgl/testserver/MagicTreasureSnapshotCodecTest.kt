@@ -7,22 +7,45 @@ import org.junit.Test
 
 class MagicTreasureSnapshotCodecTest {
     @Test
-    fun unequipSnapshotCarriesAllNineLocsWithoutMagicPayloads() {
-        val slots = (0..8).map { index ->
-            MagicTreasureSnapshotCodec.Slot(200 + index)
+    fun oneIntrinsicSkillClearsExactlyOneCellInEachOfThreeGroups() {
+        val allGroups = (5..7).flatMap { group ->
+            listOf(MagicTreasureSnapshotCodec.Slot(200 + (group - 5) * 9))
         }
-        val fields = ProtoWireRuntime.decode(MagicTreasureSnapshotCodec.encode(0, 5, slots))
-        assertEquals(0L, ProtoWireRuntime.varint(fields, 1))
-        assertEquals(5L, ProtoWireRuntime.varint(fields, 3))
+        assertEquals(3, allGroups.size)
+        allGroups.forEachIndexed { index, slot ->
+            val group = index + 5
+            val fields = ProtoWireRuntime.decode(
+                MagicTreasureSnapshotCodec.encode(0, group, listOf(slot))
+            )
+            assertEquals(group.toLong(), ProtoWireRuntime.varint(fields, 3))
+            val repeated = fields.filter { it.number == 2 }
+            assertEquals(1, repeated.size)
+            val decoded = ProtoWireRuntime.decode(
+                (repeated.single().value as ProtoWireRuntime.Value.Bytes).value
+            )
+            assertEquals((200 + index * 9).toLong(), ProtoWireRuntime.varint(decoded, 1))
+            assertNull(ProtoWireRuntime.bytes(decoded, 2))
+        }
+    }
 
-        val repeated = fields.filter { it.number == 2 }
-        assertEquals("All nine cells must be explicit so the client clears stale icons", 9, repeated.size)
-        repeated.forEachIndexed { index, field ->
-            val bytes = (field.value as ProtoWireRuntime.Value.Bytes).value
-            val slot = ProtoWireRuntime.decode(bytes)
-            assertEquals((200 + index).toLong(), ProtoWireRuntime.varint(slot, 1))
-            assertNull("Empty cell must omit DMagic payload", ProtoWireRuntime.bytes(slot, 2))
+    @Test
+    fun twoIntrinsicSkillsClearExactlySixCellsAcrossThreeGroups() {
+        var total = 0
+        (5..7).forEach { group ->
+            val slots = (0..1).map { index ->
+                MagicTreasureSnapshotCodec.Slot(200 + (group - 5) * 9 + index)
+            }
+            total += slots.size
+            val fields = ProtoWireRuntime.decode(MagicTreasureSnapshotCodec.encode(0, group, slots))
+            val repeated = fields.filter { it.number == 2 }
+            assertEquals(2, repeated.size)
+            repeated.forEachIndexed { index, field ->
+                val decoded = ProtoWireRuntime.decode((field.value as ProtoWireRuntime.Value.Bytes).value)
+                assertEquals((200 + (group - 5) * 9 + index).toLong(), ProtoWireRuntime.varint(decoded, 1))
+                assertNull(ProtoWireRuntime.bytes(decoded, 2))
+            }
         }
+        assertEquals(6, total)
     }
 
     @Test
