@@ -97,6 +97,12 @@ jobs:
           for t in ("conf_EffectCommon","conf_Formula"):
               if t in tables:
                   report["bagua_"+t]=[render(r) for r in db.execute('SELECT * FROM "'+t+'" WHERE sn IN (10000101,10000121)')]
+          # Dump only progression-related parameters; avoid huge unrelated config output.
+          param_rows=[]
+          if "conf_Param" in tables:
+              param_rows=[render(r) for r in db.execute("SELECT * FROM conf_Param WHERE upper(sn) LIKE '%MAGIC%' OR upper(sn) LIKE '%TREASURE%' OR upper(sn) LIKE '%WEAPON%' OR upper(sn) LIKE '%EXP%'")]
+          report["progression_params"]=param_rows
+          print("TREASURE_PROGRESSION_PARAMS",json.dumps(param_rows,ensure_ascii=False)[:40000])
           print("PASSIVE_SN_REFERENCES",json.dumps(report["passive_sn_references"],ensure_ascii=False)[:50000])
           print("BAGUA_EFFECT_FORMULAS",json.dumps({k:v for k,v in report.items() if k.startswith("bagua_")},ensure_ascii=False)[:30000])
           report["magic_upgrade_groups"]=[render(r) for r in db.execute("SELECT * FROM conf_MagicUpgradeGroup WHERE magicId=100001 OR magicPassiveSn!=0")]
