@@ -71,7 +71,7 @@ object ServerLog {
         val isInbound = message.startsWith("线路收包：")
         if (!isOutbound && !isInbound) return false
         val connection = Regex("""conn=([^ ]+)""").find(message)?.groupValues?.get(1) ?: "?"
-        val messageId = Regex("""msgId=(\\d+)""").find(message)?.groupValues?.get(1) ?: "?"
+        val messageId = Regex("""msgId=(\d+)""").find(message)?.groupValues?.get(1) ?: "?"
         val key = "${if (isOutbound) "out" else "in"}:$connection:$messageId"
         val intervalMs = if (isOutbound) 1_000L else 1_500L
         val previous = packetLogLastAt[key]
