@@ -1991,6 +1991,9 @@ class GameTcpProtocolServer(
                                 send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, touched))
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, touched))
+                                // Equipment changes alter the intrinsic treasure skill dictionary; refresh it immediately.
+                                sendMagicSnapshots(output, roleId)
+                                ServerLog.add(context, "穿戴后技能字典刷新：roleId=$roleId")
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(currentLevel, roleId)
@@ -2046,6 +2049,9 @@ class GameTcpProtocolServer(
                                     ))
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
+                                    // Removing a treasure must also remove its intrinsic skill from the client dictionary.
+                                    sendMagicSnapshots(output, roleId)
+                                    ServerLog.add(context, "脱下后技能字典刷新：roleId=$roleId")
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
                                         maxMp = roleMaxMp(currentLevel, roleId)
