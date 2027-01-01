@@ -28,6 +28,62 @@ class GameDatabaseSceneDummyTest {
     }
 
 
+    @Test fun appliesAuraHpAndMpDrainAtomicallyAndClampsAtZero() {
+        val account = database.findOrCreateGuestAccount("aura-drain-transaction-test")
+        val role = database.createRole(account.id, "Aura扣除事务测试", 1001, 1001, 0, 0, "")
+            ?: error("无法创建Aura扣除测试角色")
+        database.writableDatabase.execSQL(
+            "UPDATE roles SET hp=25, mp=12 WHERE role_id=?",
+            arrayOf(role.id)
+        )
+
+        val first = database.applyAuraResourceDrainTick(role.id, hpDrain = 10, mpDrain = 5)
+            ?: error("Aura扣除事务没有返回结果")
+        assertEquals(25f, first.hpBefore, 0.001f)
+        assertEquals(15f, first.hpAfter, 0.001f)
+        assertEquals(12f, first.mpBefore, 0.001f)
+        assertEquals(7f, first.mpAfter, 0.001f)
+        assertFalse(first.killedNow)
+
+        val lethal = database.applyAuraResourceDrainTick(role.id, hpDrain = 99, mpDrain = 99)
+            ?: error("致死Aura扣除事务没有返回结果")
+        assertEquals(0f, lethal.hpAfter, 0.001f)
+        assertEquals(0f, lethal.mpAfter, 0.001f)
+        assertTrue(lethal.killedNow)
+
+        val persisted = database.writableDatabase.rawQuery(
+            "SELECT hp,mp FROM roles WHERE role_id=?",
+            arrayOf(role.id.toString())
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            cursor.getFloat(0) to cursor.getFloat(1)
+        }
+        assertEquals(0f, persisted.first, 0.001f)
+        assertEquals(0f, persisted.second, 0.001f)
+    }
+
+    @Test fun rejectsInvalidAuraDrainWithoutChangingResources() {
+        val account = database.findOrCreateGuestAccount("aura-drain-invalid-test")
+        val role = database.createRole(account.id, "Aura扣除参数测试", 1001, 1001, 0, 0, "")
+            ?: error("无法创建Aura扣除测试角色")
+        database.writableDatabase.execSQL(
+            "UPDATE roles SET hp=20, mp=8 WHERE role_id=?",
+            arrayOf(role.id)
+        )
+        assertNull(database.applyAuraResourceDrainTick(role.id, hpDrain = -1, mpDrain = 1))
+        assertNull(database.applyAuraResourceDrainTick(role.id, hpDrain = 0, mpDrain = 0))
+        assertNull(database.applyAuraResourceDrainTick(-1, hpDrain = 1, mpDrain = 1))
+        val unchanged = database.writableDatabase.rawQuery(
+            "SELECT hp,mp FROM roles WHERE role_id=?",
+            arrayOf(role.id.toString())
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            cursor.getFloat(0) to cursor.getFloat(1)
+        }
+        assertEquals(20f, unchanged.first, 0.001f)
+        assertEquals(8f, unchanged.second, 0.001f)
+    }
+
     @Test fun migratesLegacyFixtureRoleIdAndAllRoleReferencesToStableId() {
         val seeded = database.ensureSceneDummyFixtures(context)
         val legacyId = 7654321L
