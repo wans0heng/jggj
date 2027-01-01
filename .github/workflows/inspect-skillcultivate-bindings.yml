@@ -1,0 +1,106 @@
+name: Inspect Skill Cultivate Binding Calls
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-skillcultivate-bindings.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Extract original ILProject
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work output
+          python3 -m pip install --disable-pip-version-check UnityPy dnfile dncil
+          curl -fL --retry 4 --connect-timeout 30 --max-time 2400 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" -o work/source.zip "https://api.github.com/repos/wans0heng/jggj/releases/assets/885431640"
+          python3 - <<'PY'
+          import zipfile, UnityPy, os, sys, hashlib
+          with zipfile.ZipFile('work/source.zip') as z:
+              apk=max((x for x in z.infolist() if x.filename.lower().endswith('.apk')),key=lambda x:x.file_size)
+              with z.open(apk) as src,open('work/client.apk','wb') as dst:
+                  while True:
+                      b=src.read(8*1024*1024)
+                      if not b: break
+                      dst.write(b)
+          with zipfile.ZipFile('work/client.apk') as z: raw=z.read('assets/script_lib.bundle')
+          env=UnityPy.load(raw)
+          for obj in env.objects:
+              if obj.type.name=='TextAsset':
+                  a=obj.read()
+                  if getattr(a,'m_Name','')=='ILProject':
+                      b=getattr(a,'m_Script',b'')
+                      if isinstance(b,str): b=b.encode('utf8','surrogateescape')
+                      open('work/ILProject.dll','wb').write(b)
+                      print('ILPROJECT',len(b),hashlib.sha256(b).hexdigest())
+                      break
+          else: raise SystemExit('ILProject missing')
+          sys.stdout.flush(); os._exit(0)
+          PY
+      - name: Resolve SkillCultivate methods, generic bindings and field signatures
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import dnfile,hashlib
+          from dncil.cil.body import CilMethodBody
+          from dncil.cil.body.reader import CilMethodBodyReaderBytes
+          pe=dnfile.dnPE('work/ILProject.dll'); md=pe.net.mdtables.MethodDef.rows
+          mt={id(x):0x06000000+i for i,x in enumerate(md,1)}
+          owners={}; fields={}; out=[]
+          for td in pe.net.mdtables.TypeDef:
+              owner=(str(td.TypeNamespace)+'.'+str(td.TypeName)).strip('.')
+              for ix in td.MethodList: owners[mt[id(ix.row)]]=(owner,str(ix.row.Name),ix.row)
+              for ix in td.FieldList:
+                  f=ix.row; fields[id(f)]=(owner,str(f.Name),bytes(f.Signature.value).hex())
+          targets={0x0600A728,0x0600A729,0x0600A863,0x0600A864,0x0600A865,0x0600A866,0x0600A867,0x0600A868,0x0600A869,0x0600A86A,0x0600A86B,0x0600A86C,0x0600A86D,0x0600A86E,0x06008706,0x06008707,0x0600870B,0x0600870C}
+          for tok in sorted(targets):
+              if tok not in owners: out.append('MISSING_TOKEN '+hex(tok)); continue
+              owner,name,row=owners[tok]; out.append('METHOD '+hex(tok)+' '+owner+'::'+name+' RVA='+hex(int(row.Rva)))
+              if row.Rva:
+                  try:
+                      body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(row.Rva))))
+                      for ins in body.instructions:
+                          out.append('  '+str(ins))
+                          import re
+                          mm=re.search(r'token\\(0x([0-9A-Fa-f]{8})\\)',str(ins))
+                          if mm:
+                              t=int(mm.group(1),16)
+                              if t in fields: out.append('    FIELD '+str(t)+' '+str(fields[t]))
+                              if t in owners: out.append('    TARGET '+str(t)+' '+owners[t][0]+'::'+owners[t][1])
+                  except Exception as e: out.append('IL_ERROR '+repr(e))
+          out.append('=== SKILLCULTIVATE TYPES AND FIELD SIGNATURES ===')
+          for td in pe.net.mdtables.TypeDef:
+              owner=(str(td.TypeNamespace)+'.'+str(td.TypeName)).strip('.')
+              if 'skillcultivate' in owner.lower():
+                  out.append('TYPE '+owner)
+                  for ix in td.FieldList:
+                      f=ix.row; out.append('FIELD '+owner+'::'+str(f.Name)+' sig='+bytes(f.Signature.value).hex())
+          out.append('=== METHOD SPECIFICATIONS ===')
+          for i,row in enumerate(pe.net.mdtables.MethodSpec.rows,1):
+              tok=0x2B000000+i; base=getattr(row.Method,'row',None)
+              name='?'
+              if base is not None: name=str(getattr(base,'Name','?'))+' '+str(getattr(base,'Class',''))
+              if tok in range(0x2B000000,0x2B000500):
+                  out.append('METHODSPEC '+hex(tok)+' base='+name+' inst='+bytes(row.Instantiation.value).hex())
+          out.append('=== MEMBERREFS FOR UI BINDING HELPERS ===')
+          for i,row in enumerate(pe.net.mdtables.MemberRef.rows,1):
+              tok=0x0A000000+i; name=str(row.Name);
+              if tok in [0x0A002708,0x0A0000B6,0x0A0000BF,0x0A0000C0,0x0A000399,0x0A00039A,0x0A00022B,0x0A00022C]:
+                  out.append('MEMBERREF '+hex(tok)+' '+name+' sig='+bytes(row.Signature.value).hex())
+          open('output/skillcultivate-binding-il.txt','w').write('\\n'.join(out)+'\\n')
+          print('\\n'.join(out[:5000]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-skillcultivate-binding-il
+          path: output/
+          retention-days: 7
