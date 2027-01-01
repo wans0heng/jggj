@@ -81,6 +81,24 @@ jobs:
               passive_decoded.append(d)
           report["passive_decoded"]=passive_decoded
           report["passive_attr3160"]=[r for r in passive_decoded if 3160 in r["attr_ids"] or 3161 in r["attr_ids"] or 3162 in r["attr_ids"]]
+          # Find every table/column that references the three passive-effect SNs as packed int arrays.
+          report["passive_sn_references"]=[]
+          for t in tables:
+              cols=list(db.execute('PRAGMA table_info("'+t.replace('"','""')+'")'))
+              for col in cols:
+                  cn=col["name"]
+                  try:
+                      for sn in (460201,460202,460203):
+                          needle=sn.to_bytes(4,"little",signed=True)
+                          for row in db.execute('SELECT * FROM "'+t.replace('"','""')+'" WHERE instr(CAST("'+cn.replace('"','""')+'" AS BLOB), ?) > 0 LIMIT 50',(needle,)):
+                              report["passive_sn_references"].append({"table":t,"column":cn,"passive_sn":sn,"row":render(row)})
+                  except sqlite3.Error: pass
+          # Include the complete formula/effect rows for the delayed Bagua Palm hit.
+          for t in ("conf_EffectCommon","conf_Formula"):
+              if t in tables:
+                  report["bagua_"+t]=[render(r) for r in db.execute('SELECT * FROM "'+t+'" WHERE sn IN (10000101,10000121)')]
+          print("PASSIVE_SN_REFERENCES",json.dumps(report["passive_sn_references"],ensure_ascii=False)[:50000])
+          print("BAGUA_EFFECT_FORMULAS",json.dumps({k:v for k,v in report.items() if k.startswith("bagua_")},ensure_ascii=False)[:30000])
           report["magic_upgrade_groups"]=[render(r) for r in db.execute("SELECT * FROM conf_MagicUpgradeGroup WHERE magicId=100001 OR magicPassiveSn!=0")]
           report["magic_upgrade_groups"].sort(key=lambda r:r["sn"])
           report["wrappers_with_passives"]=[]
