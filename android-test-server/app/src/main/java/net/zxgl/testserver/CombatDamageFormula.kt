@@ -31,6 +31,23 @@ internal object CombatDamageFormula {
         ) / 10000f
     }
 
+    /** Original conf_Formula 10000101: 八卦神掌. */
+    fun calculateEightTrigramPalm(
+        attack: Float, attackMin: Float, attackMax: Float, defense: Float,
+        damageAddition: Float, injuryRelief: Float, skillAttack: Float,
+        insightLevel: Float, roleLevel: Float, damageMultiplier: Float,
+        minDamage: Int, randomUnit: Float
+    ): Int {
+        val rolledAttack = rollAttackRange(attackMin, attackMax, randomUnit)
+        val roleScale = kotlin.math.floor(roleLevel.coerceAtLeast(0f) / 12f) * 0.01f
+        val insightScale = insightLevel.coerceAtLeast(0f) * 0.03f
+        val specialBonus = (attack + (attackMin + attackMax) * 0.5f) *
+            (0.01f + insightScale + roleScale)
+        val base = maxOf(0f, attack + rolledAttack - defense + damageAddition -
+            injuryRelief + skillAttack + specialBonus)
+        return maxOf(minDamage.coerceAtLeast(1), round(base * damageMultiplier).toInt())
+    }
+
     fun calculate(
         attack: Float,
         attackMin: Float,
