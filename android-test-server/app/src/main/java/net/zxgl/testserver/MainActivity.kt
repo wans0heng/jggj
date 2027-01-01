@@ -285,14 +285,14 @@ class MainActivity : Activity() {
     }
 
     private fun copyLogs() {
-        val logs = ServerLog.getText(applicationContext)
+        val logs = ServerLog.getExportText(applicationContext)
         if (logs.isBlank()) {
             Toast.makeText(this, "暂无可复制的日志", Toast.LENGTH_SHORT).show()
             return
         }
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("ZX Test Server Logs", logs))
-        Toast.makeText(this, "已复制完整运行日志", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "已复制全部保留的服务端日志（含历史分段）", Toast.LENGTH_SHORT).show()
     }
 
     private fun refreshLog() {
