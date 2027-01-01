@@ -2179,7 +2179,7 @@ class GameTcpProtocolServer(
         }
         val sceneObject = Proto.message {
             int64(1, roleData.id)
-            int32(2, 1) // source template scene-object SN
+            int32(2, 0) // Base.Sn=0: client fills CharacterSn from ActorHero
             string(3, roleData.name)
             bytes(4, direction)
             bytes(5, spawn)
@@ -2232,7 +2232,8 @@ class GameTcpProtocolServer(
             bytes(1, stage)
             bytes(2, sceneRole)
             int32(4, 1) // EChangeSceneType.LOGIN
-            int32(6, 1) // hostingServerMsg
+            int32(5, 0) // ESceneType.NORMAL
+            bool(6, false) // hostingServerMsg
         }
     }
 
