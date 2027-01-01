@@ -6206,9 +6206,10 @@ class GameTcpProtocolServer(
     private fun scGetMagicInfo(roleId: Long): ByteArray {
         // Exact client IL for OnSCGetMagicInfo (0x06007ECB) clears the learned-wrapper
         // dictionary, then rebuilds it by calling AddZhuXianMagic for every field-1 entry.
-        // Therefore field 1 must contain ALL learned ordinary wrappers, not only equipped
-        // wrappers. DMagicSlot.Loc is optional (constructor default -1): set it only for
-        // wrappers currently assigned to the combat bar. Treasure skillType=5 stays separate.
+        // Field 1 must therefore also carry intrinsic skillType=5 wrappers from the
+        // currently equipped slot-311 treasure. The treasure UI resolves ExSkillList via
+        // SkillCultivateMod.GetSkillBySn; DItem.ExSkillList alone does not populate this
+        // dictionary. Keep these entries at Loc=-1 so they never occupy ordinary combat slots.
         val poolCandidates = MagicWeaponSkillPoolCatalog.allSkills().flatMap { (poolSn, skills) ->
             skills.mapNotNull { candidate ->
                 MagicCatalog.getBySkillIdAndLevel(context, candidate.skillId, candidate.masteryLevel)?.let { wrapper ->
@@ -6293,7 +6294,46 @@ class GameTcpProtocolServer(
             locBySn = slotLocations
         )
 
-        val slotList = ordinarySlotList
+        val equippedTreasure = database.listEquipment(roleId).firstOrNull { it.slotId == 311 &&
+            isClientMagicTreasure(it.itemSn) && MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, it.itemSn)
+        }
+        val ordinarySkillIds = learnedSns.mapNotNull { MagicCatalog.get(context, it)?.skillId }.toSet()
+        val treasureSkillEntries = equippedTreasure?.let { equipped ->
+            MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn).exSkillList.mapNotNull { (skillId, level) ->
+                val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
+                    ?.takeIf { it.skillType == 5 && it.sn > 0 }
+                    ?: return@mapNotNull null
+                if (skillId in ordinarySkillIds) return@mapNotNull null
+                val magic = Proto.message {
+                    int32(1, wrapper.skillId)
+                    int32(2, level)
+                    bool(3, true)
+                    int32(4, wrapper.sn)
+                    bool(5, false)
+                }
+                encodeDMagicSlot(magic, -1)
+            }
+        }.orEmpty().distinctBy { slot ->
+            val fields = ProtoWireRuntime.decode(slot)
+            val magic = ProtoWireRuntime.bytes(fields, 2)?.let(ProtoWireRuntime::decode).orEmpty()
+            ProtoWireRuntime.varint(magic, 1)?.toInt()
+        }
+        val treasureSkillAudit = equippedTreasure?.let { equipped ->
+            MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn).exSkillList.joinToString(";") { (skillId, level) ->
+                val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
+                "\$skillId:\$level->\${wrapper?.sn ?: 0}/type=\${wrapper?.skillType ?: -1}"
+            }
+        }.orEmpty()
+        ServerLog.add(
+            context,
+            "法宝技能字典同步：roleId=\$roleId equippedItem=\${equippedTreasure?.itemId ?: 0} " +
+                "itemSn=\${equippedTreasure?.itemSn ?: 0} entries=\${treasureSkillEntries.size} " +
+                "skills=[\$treasureSkillAudit] loc=-1"
+        )
+        // Concatenating protobuf messages preserves repeated field 1 semantics.
+        val slotList = ordinarySlotList + Proto.message {
+            treasureSkillEntries.forEach { bytes(1, it) }
+        }
         val additionLevels = database.listMagicAdditionLevels(roleId)
         ServerLog.add(context, "武学附加等级同步：roleId=$roleId count=${additionLevels.size} values=${additionLevels.toSortedMap()}")
         return encodeScGetMagicInfo(slotList, additionLevels)
