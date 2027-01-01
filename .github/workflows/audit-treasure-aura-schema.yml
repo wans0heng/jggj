@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/audit-treasure-aura-schema.yml'
       - 'tools/audit_treasure_aura_schema.py'
+      - '.github/workflows/audit-treasure-aura-schema.yml'
 permissions:
   contents: read
 jobs:
