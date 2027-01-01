@@ -40,6 +40,102 @@ internal object MagicTreasureEffectCatalog {
     internal fun parseNumericFormula(formula: String): Int? =
         formula.trim().toIntOrNull()?.takeIf { it > 0 }
 
+    data class AuraEffectDefinition(
+        val effectSn: Int,
+        val type: Int,
+        val tickTimeMs: Int,
+        val levelModifier: Float,
+        val triggerStage: Int,
+        val params: List<Int>
+    )
+    data class AuraDefinition(
+        val auraSn: Int,
+        val durationMs: Long,
+        val conflictGroup: Int,
+        val groupPriority: Int,
+        val finishWhenDead: Boolean,
+        val finishWhenOffline: Boolean,
+        val auraTarget: Int,
+        val isNegative: Boolean,
+        val effects: List<AuraEffectDefinition>
+    )
+    data class TreasureEffectDefinition(
+        val slot: Int,
+        val effectType: Int,
+        val effectId: Int,
+        val delayMs: Long,
+        val damageFormulaId: Int,
+        val formula: String?,
+        val hitAuras: List<AuraDefinition>,
+        val casterAuras: List<AuraDefinition>
+    )
+
+    /** Resolve every source-configured effect and its hit/caster Aura chains for one treasure level. */
+    fun allEffects(context: Context, magicSn: Int): List<TreasureEffectDefinition> {
+        val wrapper = OriginalClientConfigCatalog.row(context, "conf_MagicWrapper", "sn=?", arrayOf(magicSn.toString()))
+            ?: return emptyList()
+        if ((wrapper["skillType"] as? Number)?.toInt() != 5) return emptyList()
+        val magic = OriginalClientConfigCatalog.row(context, "conf_Magic", "sn=?", arrayOf(magicSn.toString()))
+            ?: return emptyList()
+
+        fun intArray(value: Any?): List<Int> = when (value) {
+            is ByteArray -> ItemRecoveryCatalog.decodeIntArray(value)
+            else -> emptyList()
+        }
+        fun aura(auraSn: Int): AuraDefinition? {
+            if (auraSn <= 0) return null
+            val row = OriginalClientConfigCatalog.row(context, "conf_Aura", "sn=?", arrayOf(auraSn.toString()))
+                ?: return null
+            val auraEffects = (1..6).mapNotNull { index ->
+                val effectSn = (row["effectId$index"] as? Number)?.toInt() ?: 0
+                if (effectSn <= 0) return@mapNotNull null
+                val effect = OriginalClientConfigCatalog.row(
+                    context, "conf_AuraEffect", "sn=?", arrayOf(effectSn.toString())
+                ) ?: return@mapNotNull null
+                AuraEffectDefinition(
+                    effectSn = effectSn,
+                    type = (effect["type"] as? Number)?.toInt() ?: 0,
+                    tickTimeMs = (effect["tickTime"] as? Number)?.toInt() ?: 0,
+                    levelModifier = (effect["lvMod"] as? Number)?.toFloat() ?: 0f,
+                    triggerStage = (effect["triggerStage"] as? Number)?.toInt() ?: 0,
+                    params = (1..12).map { n -> (effect["param$n"] as? Number)?.toInt() ?: 0 }
+                )
+            }
+            return AuraDefinition(
+                auraSn = auraSn,
+                durationMs = (row["duration"] as? Number)?.toLong() ?: 0L,
+                conflictGroup = (row["conflictGroup"] as? Number)?.toInt() ?: 0,
+                groupPriority = (row["groupPriority"] as? Number)?.toInt() ?: 0,
+                finishWhenDead = (row["finishWhenDead"] as? Number)?.toInt() == 1,
+                finishWhenOffline = (row["finishWhenOffline"] as? Number)?.toInt() == 1,
+                auraTarget = (row["auraTarget"] as? Number)?.toInt() ?: 0,
+                isNegative = (row["isNegative"] as? Number)?.toInt() == 1,
+                effects = auraEffects
+            )
+        }
+
+        return (1..14).mapNotNull { slot ->
+            val effectType = (magic["effectType$slot"] as? Number)?.toInt() ?: 0
+            val effectId = (magic["effectId$slot"] as? Number)?.toInt() ?: 0
+            if (effectType <= 0 || effectId <= 0) return@mapNotNull null
+            val common = OriginalClientConfigCatalog.row(
+                context, "conf_EffectCommon", "sn=?", arrayOf(effectId.toString())
+            )
+            val formulaId = (common?.get("damageFormula") as? Number)?.toInt() ?: 0
+            val formula = if (formulaId > 0) {
+                OriginalClientConfigCatalog.row(context, "conf_Formula", "sn=?", arrayOf(formulaId.toString()))
+                    ?.get("formula") as? String
+            } else null
+            val hitAuras = intArray(common?.get("hitAura")).mapNotNull(::aura)
+            val casterAuras = intArray(common?.get("casterAura")).mapNotNull(::aura)
+            TreasureEffectDefinition(
+                slot, effectType, effectId,
+                (magic["effectDelay$slot"] as? Number)?.toLong() ?: 0L,
+                formulaId, formula, hitAuras, casterAuras
+            )
+        }
+    }
+
     fun baguaMainFormula(context: Context, magicSn: Int): BaguaMainFormula? {
         val wrapper = OriginalClientConfigCatalog.row(context, "conf_MagicWrapper", "sn=?", arrayOf(magicSn.toString()))
             ?: return null
