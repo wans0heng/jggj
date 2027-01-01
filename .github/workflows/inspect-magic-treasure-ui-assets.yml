@@ -1,6 +1,4 @@
-name: Inspect Original Magic Treasure UI # 2027-01-01 client empty-slot trace rerun
-# Focus: client-side 32902/32908 intrinsic-skill dictionary and treasure skill-slot UI binding.
-ssets
+name: Inspect Original Magic Treasure UI Assets
 
 on:
   workflow_dispatch:
