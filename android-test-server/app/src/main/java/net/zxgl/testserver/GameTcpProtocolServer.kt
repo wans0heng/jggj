@@ -6096,7 +6096,10 @@ class GameTcpProtocolServer(
     private fun handleMagicTreasureCultivateEquip(roleId: Long, group: Int, skillIds: List<Int>): Int {
         val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
         val resolved = MagicTreasureCultivateEquip.resolve(
-            wornTreasureSn, group, skillIds
+            wornTreasureSn,
+            group,
+            skillIds,
+            intrinsicSkills = intrinsicMagicSkillLevels(roleId).values.map { it.first to it.second }
         ) { skillId, masteryLevel ->
             MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
         } ?: return 1
@@ -6117,7 +6120,10 @@ class GameTcpProtocolServer(
                 ?: List(9) { -1 }
             val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
             val resolved = MagicTreasureCultivateEquip.resolve(
-                wornTreasureSn, group, skillIds
+                wornTreasureSn,
+                group,
+                skillIds,
+                intrinsicSkills = intrinsicMagicSkillLevels(roleId).values.map { it.first to it.second }
             ) { skillId, masteryLevel ->
                 MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
             }
