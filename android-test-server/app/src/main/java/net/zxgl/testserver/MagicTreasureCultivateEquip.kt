@@ -15,16 +15,6 @@ internal object MagicTreasureCultivateEquip {
         return 200 + (group - 5) * 9 + slotIndex
     }
 
-    /**
-     * DMagicSlot.Loc is the client-visible cell index (0..8), not the persistent
-     * database key (200..226). Convert the group-specific DB key before 32908 encoding.
-     */
-    fun wireLocForDatabaseLoc(group: Int, databaseLoc: Int): Int? {
-        val firstDatabaseLoc = locForGroupSlot(group, 0) ?: return null
-        val slotIndex = databaseLoc - firstDatabaseLoc
-        return slotIndex.takeIf { it in 0..8 }
-    }
-
     fun resolve(
         wornTreasureSn: Int,
         group: Int,
