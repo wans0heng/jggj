@@ -6335,7 +6335,8 @@ class GameTcpProtocolServer(
         )
         val slotLocations = magicEquipSlotLocations(persistedSelectedSlots, group = if (equipGroups.containsKey(5)) 5 else 1).filterKeys { it in selected }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
-        ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=1 slots=[$slotLocationAudit]")
+        val ordinaryGroup = if (equipGroups.containsKey(5)) 5 else 1
+        ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=$ordinaryGroup slots=[$slotLocationAudit]")
         val ordinarySlotList = magicSlotsBytes(
             roleId, learnedSns, 1,
             allowedSkillTypes = setOf(1, 2, 3),
@@ -6360,7 +6361,9 @@ class GameTcpProtocolServer(
                     int32(4, wrapper.sn)
                     bool(5, false)
                 }
-                Triple(wrapper.sn, skillId, encodeDMagicSlot(magic, -1))
+                // Keep the intrinsic dictionary entry at the ordinary assembly Loc
+                // when this intrinsic skill is equipped there; otherwise keep Loc=-1.
+                Triple(wrapper.sn, skillId, encodeDMagicSlot(magic, slotLocations[wrapper.sn] ?: -1))
             }
         }.orEmpty().distinctBy { it.first }.map { it.third }
         val treasureSkillAudit = equippedTreasure?.let { equipped ->
