@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Download original APK and extract script_lib ILProject
+      - name: Download original # 2027-01-01 client empty-slot trace rerun
+# Focus: client-side 32902/32908 intrinsic-skill dictionary and treasure skill-slot UI binding.
+PK and extract script_lib ILProject
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
