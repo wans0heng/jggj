@@ -104,6 +104,11 @@ class MagicEquipRequestNormalizationTest {
         assertEquals(mapOf(1206 to 21, 1302 to 23), magicEquipSlotLocations(listOf(1206, -1, 1302, -1), 2))
     }
 
+    @Test
+    fun ordinaryGroupFiveUsesTenStandardAssemblyLocations() {
+        assertEquals(mapOf(1206 to 1, 1302 to 3), magicEquipSlotLocations(listOf(1206, -1, 1302, -1), 5))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun unknownProgrammeCannotSilentlyUseWrongLocRange() {
         magicEquipSlotLocations(listOf(1206), 0)
