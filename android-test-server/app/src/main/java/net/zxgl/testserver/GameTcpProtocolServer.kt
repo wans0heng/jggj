@@ -1039,7 +1039,7 @@ class GameTcpProtocolServer(
                 if (MagicTreasureEffectCatalog.isTreasureSkill(context, magicSn)) {
                     val configuredEffects = MagicTreasureEffectCatalog.allEffects(context, magicSn)
                     if (configuredEffects.isEmpty()) {
-                        ServerLog.add(context, "法宝特效链为空：roleId=$roleId magic=$magicSn target=$targetId")
+                        ServerLog.add(context, "法宝施法特效配置为空：roleId=$roleId magic=$magicSn target=$targetId")
                     } else {
                         configuredEffects.forEach { configured ->
                             fun describeAuras(auras: List<MagicTreasureEffectCatalog.AuraDefinition>): String =
@@ -1056,7 +1056,7 @@ class GameTcpProtocolServer(
                                 }
                             ServerLog.add(
                                 context,
-                                "法宝特效链命中审计：roleId=$roleId magic=$magicSn target=$targetId " +
+                                "法宝施法特效配置审计：roleId=$roleId magic=$magicSn target=$targetId " +
                                     "slot=${configured.slot} effectType=${configured.effectType} " +
                                     "effectId=${configured.effectId} delayMs=${configured.delayMs} " +
                                     "formulaId=${configured.damageFormulaId} formula=${configured.formula ?: "none"} " +
