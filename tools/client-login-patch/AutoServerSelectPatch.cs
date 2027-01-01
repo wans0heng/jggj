@@ -379,3 +379,4 @@ namespace GOEGame.Login
         }
     }
 }
+// Rebuild trigger: keep the combined client patch artifact available to the matching server build.
