@@ -221,8 +221,11 @@ jobs:
             "MagicTreasureSetting.UI_GoodsSetting" \
             "MagicTreasureSetting.UI_GoodsSettingItem" \
             "GOEGame.MagicTreasureMod" \
+            "GOEGame.TeamMod" \
             "GOEGame.AutoAFKMod" \
-            "GOEGame.AutoBattleMgr"; do
+            "GOEGame.AutoBattleMgr" \
+            "GOEGame.Message.CSMagicWeaponHostingSwitch" \
+            "GOEGame.Message.SCMagicWeaponHostingSwitch"; do
             name="${spec//./_}"
             if tools/ilspycmd -t "$spec" work/ILProject.dll > "output/decompiled/$name.cs" 2> "output/decompiled/$name.stderr"; then
               echo "DECOMPILED $spec"
