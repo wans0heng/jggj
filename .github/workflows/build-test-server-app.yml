@@ -248,4 +248,4 @@ jobs:
           path: android-test-server/app/build/outputs/apk/debug/${{ steps.apk.outputs.apk_name }}
           retention-days: 14
 
-# Build trigger: include the latest 32908 intrinsic treasure-slot server logic, original-config treasure effect audit, and 0.5.140 release.
+# Build trigger: include 32908 treasure-slot logic, full original-config treasure audit, and job-matched passive attribute projection in 0.5.140.
