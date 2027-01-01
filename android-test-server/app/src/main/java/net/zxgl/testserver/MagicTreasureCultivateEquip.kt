@@ -7,7 +7,7 @@ internal object MagicTreasureCultivateEquip {
     // The treasure cultivate page uses three independent nine-cell groups (5/6/7).
     // Ordinary skill programmes are groups 1/2 and always normalize to ten cells.
     fun isRequest(group: Int, requestedSlotCount: Int, ordinarySlotLimit: Int): Boolean =
-        group in 5..7 && requestedSlotCount == 9 && ordinarySlotLimit == 10
+        group in 5..7
 
     /** Original client SlotGroup 5/6/7 maps to Loc ranges 200/209/218. */
     fun locForGroupSlot(group: Int, slotIndex: Int): Int? {
