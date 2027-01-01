@@ -177,6 +177,8 @@ class GameTcpProtocolServer(
         private const val SC_QUERY_AUTO_BATTLE_SET = 39216
         private const val CS_AUTO_BATTLE_USE_INDEX = 39217
         private const val SC_AUTO_BATTLE_USE_INDEX = 39218
+        private const val CS_MAGIC_WEAPON_HOSTING_SWITCH = 61370
+        private const val SC_MAGIC_WEAPON_HOSTING_SWITCH = 61371
         private const val CS_ITEM_USE = 30002
         private const val CS_PRODUCE_ITEM = 30040
         private const val CS_ITEM_BAG_CLEAR_UP = 30007
@@ -1148,6 +1150,19 @@ class GameTcpProtocolServer(
                         continue
                     }
                     when (messageId) {
+                        CS_MAGIC_WEAPON_HOSTING_SWITCH -> {
+                            val roleId = activeRoleId
+                                ?: throw IllegalStateException("切换法宝托管状态前尚未登录角色")
+                            val isBegin = Proto.readVarintField(payload, 1)
+                                ?.takeIf { it == 0L || it == 1L }?.let { it == 1L }
+                            val accepted = isBegin != null
+                            send(output, SC_MAGIC_WEAPON_HOSTING_SWITCH, Proto.message {
+                                bool(1, isBegin ?: false)
+                                int32(2, if (accepted) 0 else 1)
+                            })
+                            ServerLog.add(context,
+                                "法宝托管开关${if (accepted) "确认" else "拒绝"}：roleId=$roleId isBegin=${isBegin ?: "missing_or_invalid"} errorCode=${if (accepted) 0 else 1}")
+                        }
                         CS_QUERY_AUTO_BATTLE_SET -> {
                             val roleId = activeRoleId
                                 ?: throw IllegalStateException("查询自动战斗设置前尚未登录角色")
