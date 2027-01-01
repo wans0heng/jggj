@@ -5679,11 +5679,16 @@ class GameTcpProtocolServer(
     private fun dMagicWeaponInfoBytes(roleId: Long, itemId: Long, itemSn: Int): ByteArray {
         val state = database.magicWeaponEnergyState(roleId, itemId)
         val defaults = MagicWeaponEnergyCatalog.weaponDefaults(context, itemSn)
+        val intrinsicSkillWrapperAudit = defaults.exSkillList.joinToString(";") { (skillId, level) ->
+            val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
+            "$skillId:$level->wrapper=${wrapper?.sn ?: 0}/type=${wrapper?.skillType ?: -1}"
+        }
         ServerLog.add(
             context,
             "法宝固有技能数据准备：roleId=$roleId itemId=$itemId itemSn=$itemSn " +
                 "skillCount=${defaults.exSkillList.size} " +
-                "skills=${defaults.exSkillList.joinToString(",") { (skillId, level) -> "$skillId:$level" }}"
+                "skills=${defaults.exSkillList.joinToString(",") { (skillId, level) -> "$skillId:$level" }} " +
+                "wrapperMap=[$intrinsicSkillWrapperAudit]"
         )
         MagicWeaponAttributeCatalog.validateBaseAttributes(context, itemSn, defaults)
         val levelGrowth = MagicWeaponAttributeCatalog.levelGrowth(context, itemSn)
