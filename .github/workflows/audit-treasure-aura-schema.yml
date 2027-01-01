@@ -1,4 +1,4 @@
-name: Audit Treasure Tower Formula Rows
+name: Verify Treasure Aura Cross References
 on:
   workflow_dispatch:
   push:
