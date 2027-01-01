@@ -69,7 +69,7 @@ jobs:
           python3 - <<'PY'
           import pathlib,re
           out=pathlib.Path("output")
-          keys=[b"10000121",b"10000101",b"3160",b"乾坤之伤",b"乾坤之傷",b"ConfEffect",b"EffectCommon",b"conf_EffectCommon",b"conf_Aura",b"conf_AuraEffect",b"damageFormula",b"hitAura",b"casterAura",b"effectDelay",b"effectType"]
+          keys=[x.encode("utf-8") for x in ("10000121","10000101","3160","乾坤之伤","乾坤之傷","ConfEffect","EffectCommon","conf_EffectCommon","conf_Aura","conf_AuraEffect","damageFormula","hitAura","casterAura","effectDelay","effectType")]
           report=[]
           for p in sorted(out.iterdir()):
               if not p.is_file() or p.name in ("config-hits.txt",): continue
