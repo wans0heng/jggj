@@ -66,7 +66,7 @@ jobs:
           if not pe.net or not pe.net.mdtables: raise SystemExit("CLR metadata unavailable")
           mdrows=pe.net.mdtables.MethodDef.rows
           tokens={id(x):0x06000000+i for i,x in enumerate(mdrows,1)}
-          keys=("notifymod","skillmgr","magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","scmagicquery","magicquery","skillquery","csgetmagic","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel","magiccast","magicequip","magiclevelup","magicunlock","magicactive","magicmotion","magicwrapper","skillcultivate","conflevelup","conftransjob","heromod")
+          keys=("notifymod","skillmgr","magictreasure","magicweapon","treasureskill","treasuretip","exskill","magicinfo","iteminfo","ditem","itemmod","baginfo","patchhost","patchextension","patchloader","consuitattritem","skillcultivate","cultivatemod","confmagicwrapper","confmagicgroup","confmagicunlock","confmagicpanel","confmartial","scmagicquery","magicquery","skillquery","csgetmagic","magicslot","confmagic","magicwrapperlearn","magicwrapperbatchlearn","magicwrapperreset","magicpanel","magiccast","magicequip","magiclevelup","magicunlock","magicactive","magicmotion","magicwrapper","skillcultivate","conflevelup","conftransjob","heromod")
           relevant=[]
           for td in pe.net.mdtables.TypeDef:
               full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
@@ -116,6 +116,17 @@ jobs:
                           body=CilMethodBody(CilMethodBodyReaderBytes(pe.get_data(int(md.Rva))))
                           out.extend("  "+str(x) for x in body.instructions)
                       except Exception as e: out.append(f"  TARGET_IL_ERROR {e}")
+          out.append("=== PATCH HOST / EXTENSION / LOADER TYPE DETAILS ===")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if any(k in full.lower() for k in ("patchhost","patchextension","patchloader")):
+                  out.append(f"PATCH_TYPE {full} flags={td.Flags} extends={td.Extends}")
+                  for ix in td.FieldList:
+                      fr=ix.row
+                      out.append(f"PATCH_FIELD {full}::{fr.Name} sig={bytes(fr.Signature.value).hex() if hasattr(fr.Signature, chr(118)+chr(97)+chr(108)+chr(117)+chr(101)) else fr.Signature}")
+                  for ix in td.MethodList:
+                      md=ix.row
+                      out.append(f"PATCH_METHOD {tokens[id(md)]:#010x} {full}::{md.Name} RVA={int(md.Rva):#x}")
           out.append("=== SELECTED TYPE FIELDS ===")
           for td,full in relevant:
               for ix in td.FieldList:
