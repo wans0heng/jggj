@@ -45,8 +45,8 @@ class MagicTreasureEffectCatalogTest {
             mapOf("sn" to 7, "opaque_blob" to first, "client_payload" to second, "label" to "x")
         )
         assertEquals(2, extracted.size)
-        assertEquals(listOf(1, 2), extracted[0].toList())
-        assertEquals(listOf(3, 4, 5), extracted[1].toList())
+        assertEquals(listOf(3, 4, 5), extracted[0].toList())
+        assertEquals(listOf(1, 2), extracted[1].toList())
     }
 
     @Test
