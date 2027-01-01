@@ -1,4 +1,5 @@
 name: Inspect Original ScriptLib Martial Skill and Treasure Logic
+# 2027-01-01: rerun focused IL extraction for intrinsic treasure skill initialization.
 on:
   workflow_dispatch:
   push:
