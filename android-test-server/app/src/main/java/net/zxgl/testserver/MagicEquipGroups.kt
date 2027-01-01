@@ -41,7 +41,7 @@ internal fun normalizeMagicEquipRequestSlots(requested: List<Int>): List<Int> = 
  */
 internal fun magicEquipSlotLocations(slots: List<Int>, group: Int = 1): Map<Int, Int> {
     val firstLoc = when (group) {
-        1 -> 1
+        1, 5 -> 1
         2 -> 21
         else -> throw IllegalArgumentException("Unsupported ordinary skill equip group: $group")
     }
