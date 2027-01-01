@@ -55,6 +55,24 @@ class MagicWeaponSkillPoolCatalogTest {
         ), result)
     }
 
+    @Test fun cultivateResolutionAcceptsWeaponIntrinsicExSkillOutsideRandomPools() {
+        val slots = listOf(-1, -1, 100001, -1, -1, -1, -1, -1, -1)
+        val result = MagicTreasureCultivateEquip.resolve(
+            70013111, 5, slots, listOf(100001 to 1)
+        ) { skillId, level ->
+            MagicDefinition(
+                sn = 10000101, skillId = skillId, level = level,
+                maxLevel = level, requireLevel = 0, requireSkill = 0,
+                needLastJobLevelTotalPoint = 0, job = 0, jobLevel = 0,
+                initUnlock = false, skillType = 5
+            )
+        }
+        assertEquals(
+            listOf(MagicTreasureCultivateEquip.ResolvedSkill(202, 100001, 1, 10000101)),
+            result
+        )
+    }
+
     @Test fun eachClientSlotGroupMapsToItsOriginalNineLocRange() {
         assertEquals(200, MagicTreasureCultivateEquip.locForGroupSlot(5, 0))
         assertEquals(208, MagicTreasureCultivateEquip.locForGroupSlot(5, 8))
