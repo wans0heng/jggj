@@ -68,6 +68,45 @@ class MagicWeaponSkillPoolCatalogTest {
         assertNull(result)
     }
 
+    @Test fun intrinsicTreasureSkillsAreInjectedIntoFirstTwoDedicatedCellsForEachGroup() {
+        for (group in 5..7) {
+            val result = MagicTreasureCultivateEquip.resolve(
+                70013111, group, List(9) { -1 }, intrinsicSkills = listOf(100001 to 1)
+            ) { skillId, level ->
+                MagicDefinition(
+                    sn = 10000101, skillId = skillId, level = level,
+                    maxLevel = level, requireLevel = 0, requireSkill = 0,
+                    needLastJobLevelTotalPoint = 0, job = 0, jobLevel = 0,
+                    initUnlock = false, skillType = 5
+                )
+            }
+            assertEquals(
+                listOf(MagicTreasureCultivateEquip.ResolvedSkill(
+                    MagicTreasureCultivateEquip.locForGroupSlot(group, 0)!!,
+                    100001, 1, 10000101
+                )),
+                result
+            )
+        }
+    }
+
+    @Test fun clientCannotOverwriteEitherSystemOwnedDedicatedCell() {
+        val invalidFirst = listOf(100001, -1, -1, -1, -1, -1, -1, -1, -1)
+        val invalidSecond = listOf(-1, 100001, -1, -1, -1, -1, -1, -1, -1)
+        for (slots in listOf(invalidFirst, invalidSecond)) {
+            assertNull(MagicTreasureCultivateEquip.resolve(
+                70013111, 5, slots, intrinsicSkills = listOf(100001 to 1)
+            ) { skillId, level ->
+                MagicDefinition(
+                    sn = 10000101, skillId = skillId, level = level,
+                    maxLevel = level, requireLevel = 0, requireSkill = 0,
+                    needLastJobLevelTotalPoint = 0, job = 0, jobLevel = 0,
+                    initUnlock = false, skillType = 5
+                )
+            })
+        }
+    }
+
     @Test fun eachClientSlotGroupMapsToItsOriginalNineLocRange() {
         assertEquals(200, MagicTreasureCultivateEquip.locForGroupSlot(5, 0))
         assertEquals(208, MagicTreasureCultivateEquip.locForGroupSlot(5, 8))
