@@ -19,22 +19,17 @@ internal object MagicTreasureCultivateEquip {
         wornTreasureSn: Int,
         group: Int,
         skillIds: List<Int>,
-        intrinsicSkills: List<Pair<Int, Int>> = emptyList(),
         wrapperLookup: (skillId: Int, masteryLevel: Int) -> MagicDefinition?
     ): List<ResolvedSkill>? {
         if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) return null
         if (group !in 5..7 || skillIds.size != 9 || skillIds.any { it < -1 }) return null
         val occupied = skillIds.filter { it != -1 }
         if (occupied.distinct().size != occupied.size) return null
-        // Cultivate slots can contain both pool candidates and the weapon's own
-        // source-verified ExSkillList (for example 100001:1 on item 70013111).
-        // The latter is not a member of the random skill pools but is still a
-        // legitimate intrinsic treasure skill.
-        val sourceSkills = (
-            MagicWeaponSkillPoolCatalog.poolIdsForWeapon(wornTreasureSn)
-                .flatMap { MagicWeaponSkillPoolCatalog.skills(it) } +
-                intrinsicSkills.map { (skillId, level) -> MagicWeaponSkillPoolCatalog.Skill(skillId, level) }
-            ).associateBy { it.skillId }
+        // Intrinsic ExSkillList entries are automatic treasure skills. They must
+        // never be accepted as manually equipped cultivate-slot skills.
+        val sourceSkills = MagicWeaponSkillPoolCatalog.poolIdsForWeapon(wornTreasureSn)
+            .flatMap { MagicWeaponSkillPoolCatalog.skills(it) }
+            .associateBy { it.skillId }
         val resolved = mutableListOf<ResolvedSkill>()
         skillIds.forEachIndexed { slotIndex, skillId ->
             if (skillId == -1) return@forEachIndexed
