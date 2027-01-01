@@ -6127,8 +6127,7 @@ class GameTcpProtocolServer(
     }
 
     private fun scMagicTreasureEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
-        var effectiveResult = result
-        var slots = ByteArray(0)
+        val slots = mutableListOf<MagicTreasureSnapshotCodec.Slot>()
         if (result == 0) {
             val saved = loadMagicTreasureCultivateGroups(roleId).optJSONArray(group.toString())
             // Slots 1/2 are client-side system cells, never persisted client selections.
@@ -6166,32 +6165,27 @@ class GameTcpProtocolServer(
                 ) ?: emptyList()
             }
             // SCMagicEquip is consumed as a replacement snapshot by the client.
-            // Always include all nine Locs: an entry with Loc but no Magic explicitly
-            // clears that cell. An omitted repeated list (MagicSlotList=null) is treated
-            // by the client as "no slot data", leaving stale icons after unequip.
-            slots = Proto.message {
-                (0..8).forEach { slotIndex ->
-                    val loc = MagicTreasureCultivateEquip.locForGroupSlot(group, slotIndex)
-                        ?: return@forEach
-                    val skill = resolved.firstOrNull { it.loc == loc }
-                    if (skill == null) {
-                        bytes(2, Proto.message { int32(1, loc) })
-                    } else {
-                        val magic = Proto.message {
-                            int32(1, skill.skillId)
-                            int32(2, skill.masteryLevel)
-                            bool(3, true)
-                            int32(4, skill.wrapperSn)
-                            bool(5, false)
-                        }
-                        bytes(2, encodeDMagicSlot(magic, loc))
+            // Always include all nine Locs, even when no treasure is worn. Each empty
+            // DMagicSlot contains Loc but omits Magic; an omitted MagicSlotList leaves stale icons.
+            (0..8).forEach { slotIndex ->
+                val loc = MagicTreasureCultivateEquip.locForGroupSlot(group, slotIndex)
+                    ?: return@forEach
+                val skill = resolved.firstOrNull { it.loc == loc }
+                val magic = skill?.let {
+                    Proto.message {
+                        int32(1, it.skillId)
+                        int32(2, it.masteryLevel)
+                        bool(3, true)
+                        int32(4, it.wrapperSn)
+                        bool(5, false)
                     }
                 }
+                slots += MagicTreasureSnapshotCodec.Slot(loc, magic)
             }
             val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
             ServerLog.add(context, "法宝培养技能成功快照：roleId=$roleId group=$group worn=$wornTreasureSn slots=$audit")
         }
-        return Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
+        return MagicTreasureSnapshotCodec.encode(result, group, slots)
     }
 
     private fun handleMagicEquip(
