@@ -6130,8 +6130,8 @@ class GameTcpProtocolServer(
         val slots = mutableListOf<MagicTreasureSnapshotCodec.Slot>()
         if (result == 0) {
             val saved = loadMagicTreasureCultivateGroups(roleId).optJSONArray(group.toString())
-            // Slots 1/2 are client-side system cells, never persisted client selections.
-            // Older saves may contain stale values there; normalize them for snapshots.
+            // Slots 1/2 are system-owned intrinsic cells; manual cultivate slots 3..9
+            // must not be cleared as a side effect of changing the worn treasure.
             val savedSkillIds = saved?.let { array -> (0 until array.length()).map { array.optInt(it, -1) } }
                 ?: List(9) { -1 }
             val skillIds = List(9) { index ->
@@ -6143,10 +6143,8 @@ class GameTcpProtocolServer(
             val wrapperLookup: (Int, Int) -> MagicDefinition? = { skillId, masteryLevel ->
                 MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
             }
-            // An unequip is still a successful replacement snapshot: send an empty group
-            // rather than result=1 (which the client displays as a failed user operation).
-            // With a treasure worn, validate manual cells independently so one stale skill
-            // from an older treasure cannot suppress the two intrinsic cells or other valid cells.
+            // Without a worn treasure, only the intrinsic cells are cleared. Manual
+            // cultivate cells are deliberately omitted so their saved client state survives.
             val resolved = if (wornTreasureSn !in MagicWeaponSkillPoolCatalog.weaponSns()) {
                 emptyList()
             } else {
@@ -6164,10 +6162,11 @@ class GameTcpProtocolServer(
                     wornTreasureSn, group, accepted, intrinsicSkills, wrapperLookup
                 ) ?: emptyList()
             }
-            // SCMagicEquip is consumed as a replacement snapshot by the client.
-            // Always include all nine Locs, even when no treasure is worn. Each empty
-            // DMagicSlot contains Loc but omits Magic; an omitted MagicSlotList leaves stale icons.
-            (0..8).forEach { slotIndex ->
+            val locBase = MagicTreasureCultivateEquip.locForGroupSlot(group, 0)
+                ?: return MagicTreasureSnapshotCodec.encode(result, group, emptyList())
+            val worn = wornTreasureSn in MagicWeaponSkillPoolCatalog.weaponSns()
+            val slotIndexes = if (worn) (0..8) else (0 until intrinsicSkills.size)
+            slotIndexes.forEach { slotIndex ->
                 val loc = MagicTreasureCultivateEquip.locForGroupSlot(group, slotIndex)
                     ?: return@forEach
                 val skill = resolved.firstOrNull { it.loc == loc }
@@ -6183,7 +6182,7 @@ class GameTcpProtocolServer(
                 slots += MagicTreasureSnapshotCodec.Slot(loc, magic)
             }
             val audit = resolved.joinToString(";") { skill -> "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}" }
-            ServerLog.add(context, "法宝培养技能成功快照：roleId=$roleId group=$group worn=$wornTreasureSn slots=$audit")
+            ServerLog.add(context, "法宝培养技能成功快照：roleId=$roleId group=$group worn=$wornTreasureSn slots=$audit intrinsicClearCount=${if (worn) 0 else intrinsicSkills.size}")
         }
         return MagicTreasureSnapshotCodec.encode(result, group, slots)
     }
