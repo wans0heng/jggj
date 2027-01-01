@@ -1991,9 +1991,11 @@ class GameTcpProtocolServer(
                                 send(output, SC_ITEM_CHANGE, scEquipmentBagRefresh(roleId, touched))
                                 send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, touched))
                                 send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, touched))
-                                // Equipment changes alter the intrinsic treasure skill dictionary; refresh it immediately.
+                                // Equipment changes alter both the intrinsic skill dictionary and the three
+                                // dedicated cultivate groups. 32908 carries a complete group snapshot.
                                 sendMagicSnapshots(output, roleId)
-                                ServerLog.add(context, "穿戴后技能字典刷新：roleId=$roleId")
+                                sendMagicTreasureCultivateSnapshots(output, roleId)
+                                ServerLog.add(context, "穿戴后技能字典及法宝培养槽刷新：roleId=$roleId")
                                 synchronized(stateLock) {
                                     maxHp = roleMaxHp(currentLevel, roleId)
                                     maxMp = roleMaxMp(currentLevel, roleId)
@@ -2049,9 +2051,11 @@ class GameTcpProtocolServer(
                                     ))
                                     send(output, SC_PUT_ON_OR_TAKE_OFF_EQUIPMENT, scEquipmentSnapshot(roleId, slots))
                                     send(output, SC_EQUIP_COMM, scEquipmentLoginSnapshot(roleId, slots))
-                                    // Removing a treasure must also remove its intrinsic skill from the client dictionary.
+                                    // Removing a treasure must clear its intrinsic skill from the dictionary and all
+                                    // three dedicated cultivate groups while preserving manual slots.
                                     sendMagicSnapshots(output, roleId)
-                                    ServerLog.add(context, "脱下后技能字典刷新：roleId=$roleId")
+                                    sendMagicTreasureCultivateSnapshots(output, roleId)
+                                    ServerLog.add(context, "脱下后技能字典及法宝培养槽刷新：roleId=$roleId")
                                     synchronized(stateLock) {
                                         maxHp = roleMaxHp(currentLevel, roleId)
                                         maxMp = roleMaxMp(currentLevel, roleId)
@@ -6468,6 +6472,18 @@ class GameTcpProtocolServer(
     private fun sendMagicSnapshots(output: OutputStream, roleId: Long) {
         send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
         send(output, SC_MAGIC_QUERY, scMagicQuery(roleId))
+    }
+
+    /**
+     * SCMagicEquip (32908) is a full replacement snapshot for one cultivate group.
+     * Re-send all three groups after slot-311 changes so intrinsic treasure skills
+     * appear/disappear immediately without touching the ten ordinary combat slots.
+     */
+    private fun sendMagicTreasureCultivateSnapshots(output: OutputStream, roleId: Long) {
+        (5..7).forEach { group ->
+            send(output, 32908, scMagicTreasureEquipAck(roleId, group, 0))
+        }
+        ServerLog.add(context, "法宝培养槽全量刷新：roleId=$roleId groups=5,6,7")
     }
 
     /**
