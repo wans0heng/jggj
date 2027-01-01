@@ -100,3 +100,25 @@ for source_id in sorted(effect_ids):
                 "targetEffectSn": value,
                 "target": dict(target)
             }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
+
+# Resolve terminal numeric/config references across every table that has an SN key.
+# This reports matching source rows without assigning undocumented semantics.
+print("AURA_EFFECT_CROSS_TABLE_SN_REFERENCES")
+candidate_ids = {10000661, 10000662, 10000663, 10000664, 10000665, 10000666,
+                 10001221, 10001222, 10001223, 10001224, 10001225, 10001226}
+for table_row in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
+    table = table_row["name"]
+    table_columns = cols(table)
+    if "sn" not in table_columns: continue
+    placeholders = ",".join("?" for _ in candidate_ids)
+    try:
+        matches = db.execute(
+            f'SELECT * FROM "{table}" WHERE sn IN ({placeholders}) ORDER BY sn',
+            tuple(sorted(candidate_ids))
+        ).fetchall()
+    except sqlite3.Error:
+        continue
+    for match in matches:
+        print("AURA_EFFECT_CROSS_TABLE_ROW", json.dumps({
+            "table": table, "row": dict(match)
+        }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
