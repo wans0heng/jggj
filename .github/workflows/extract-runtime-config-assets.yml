@@ -91,6 +91,55 @@ jobs:
           print("CONFIG_HITS",len(report))
           print("\\n".join(report[:300]))
           PY
+      - name: Parse Unity config bundles with UnityPy
+        run: |
+          set -e
+          python3 -m pip install --disable-pip-version-check UnityPy
+          python3 - <<'PY'
+          import UnityPy, pathlib, json, hashlib, re
+          out=pathlib.Path("output")
+          report=[]
+          needles=("10000121","10000101","3160","乾坤之伤","乾坤之傷","ConfMagicTreasure","skillDisplayLv","skillPool","ConfEffectCommon","damageFormula")
+          for bundle_name in ("config.bundle","config.bundle.bak"):
+              p=out/bundle_name
+              if not p.exists(): continue
+              env=UnityPy.load(str(p))
+              report.append(f"\nBUNDLE {bundle_name}")
+              for index,obj in enumerate(env.objects):
+                  try:
+                      typ=obj.type.name
+                      data=obj.read()
+                      name=getattr(data,"m_Name","") or ""
+                      report.append(f"OBJECT index={index} type={typ} path_id={obj.path_id} name={name}")
+                      if typ=="TextAsset":
+                          raw=getattr(data,"m_Script",b"")
+                          if isinstance(raw,str): raw=raw.encode("utf-8","replace")
+                          if raw:
+                              safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name or f"textasset_{index}")[:100]
+                              target=out/f"{bundle_name.replace('.','_')}_{safe}.txt"
+                              target.write_bytes(raw)
+                              for needle in needles:
+                                  key=needle.encode("utf-8")
+                                  pos=raw.find(key)
+                                  if pos>=0:
+                                      lo=max(0,pos-180); hi=min(len(raw),pos+len(key)+260)
+                                      report.append(f"HIT {needle} file={target.name} offset={pos} context={raw[lo:hi]!r}")
+                      elif typ=="MonoBehaviour":
+                          tree=data.read_typetree()
+                          blob=json.dumps(tree,ensure_ascii=False,default=str)
+                          if any(n in blob for n in needles):
+                              safe=re.sub(r"[^A-Za-z0-9_.-]+","_",name or f"monobehaviour_{index}")[:100]
+                              target=out/f"{bundle_name.replace('.','_')}_{safe}.json"
+                              target.write_text(blob,encoding="utf-8")
+                              for needle in needles:
+                                  pos=blob.find(needle)
+                                  if pos>=0:
+                                      report.append(f"HIT {needle} file={target.name} offset={pos} context={blob[max(0,pos-180):pos+len(needle)+260]}")
+                  except Exception as exc:
+                      report.append(f"OBJECT_ERROR index={index} type={obj.type.name} error={type(exc).__name__}:{exc}")
+          (out/"unitypy-config-report.txt").write_text("\n".join(report)+"\n",encoding="utf-8")
+          print("\n".join(report[:500]))
+          PY
       - name: Upload private runtime config assets
         uses: actions/upload-artifact@v4
         with:
