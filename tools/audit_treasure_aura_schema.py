@@ -80,3 +80,23 @@ for aid in sorted(aura_ids):
             "auraSn": aid, "auraName": a["name"], "slot": i, "effectSn": eid,
             "effect": dict(e) if e else None
         }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
+
+# Follow numeric AuraEffect parameters that exactly match another AuraEffect SN.
+# This is a referential audit only: a matching value is reported, not assumed to
+# have a particular runtime meaning. It exposes chained damage/tick definitions.
+print("AURA_EFFECT_PARAM_REFERENCES")
+for source_id in sorted(effect_ids):
+    source = db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?", (source_id,)).fetchone()
+    if not source: continue
+    for index in range(1, 13):
+        value = source[f"param{index}"]
+        if not isinstance(value, int) or value <= 0: continue
+        target = db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?", (value,)).fetchone()
+        if target:
+            print("AURA_EFFECT_PARAM_LINK", json.dumps({
+                "sourceEffectSn": source_id,
+                "sourceDescription": source["desc"],
+                "param": index,
+                "targetEffectSn": value,
+                "target": dict(target)
+            }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
