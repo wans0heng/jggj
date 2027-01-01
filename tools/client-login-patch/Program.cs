@@ -191,3 +191,5 @@ static Instruction CreateInstruction(Instruction instruction, ModuleDefinition t
     if (operand is Instruction[]) return Instruction.Create(op, Array.Empty<Instruction>());
     throw new NotSupportedException("Unsupported IL operand " + operand.GetType().FullName + " in " + instruction);
 }
+
+// Keep the combined client patch workflow in sync with server release branches.
