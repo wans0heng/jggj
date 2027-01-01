@@ -37,4 +37,60 @@ class MagicTreasureEffectCatalogTest {
         assertNull(MagicTreasureEffectCatalog.parseNumericFormula("0"))
         assertNull(MagicTreasureEffectCatalog.parseNumericFormula("-10"))
     }
+    @Test
+    fun mapsExactOriginalAuraColumnsWithoutLosingControlMetadata() {
+        val aura = MagicTreasureEffectCatalog.parseAuraDefinition(
+            auraSn = 10000201,
+            row = mapOf(
+                "visableType" to 2,
+                "name" to "眩晕",
+                "desc" to "眩晕期间无法战斗和移动",
+                "icon" to "ui_icon_buff_xuanyun",
+                "friendlyLevel" to 1,
+                "duration" to 4000,
+                "durationLvMod" to 0,
+                "conflictGroup" to 9,
+                "groupPriority" to 1,
+                "finishWhenDead" to 1,
+                "finishWhenOffline" to 1,
+                "finishWhenSwitch" to 0,
+                "timeWhenOffline" to 0,
+                "manageByMagic" to 0,
+                "auraTarget" to 1,
+                "isNegative" to 0,
+                "negativeRate" to 0.0,
+                "sameLiveStyle" to 1,
+                "overlapNum" to 1,
+                "overlapMax" to 1,
+                "reduceOverlap" to 0,
+                "flags" to 0,
+                "radius" to 0.0,
+                "refreshTime" to 0,
+                "targetNumber" to 0,
+                "signGroup" to 0,
+                "shieldImmune" to 0,
+                "isDebuffImmunity" to 0
+            ),
+            auraEffects = listOf(
+                MagicTreasureEffectCatalog.AuraEffectDefinition(
+                    effectSn = 10000201,
+                    description = "法宝-否极泰来-不利-眩晕",
+                    type = 2,
+                    tickTimeMs = 0,
+                    levelModifier = 0f,
+                    triggerStage = 1,
+                    params = listOf(3) + List(11) { 0 }
+                )
+            )
+        )
+        assertEquals(10000201, aura.auraSn)
+        assertEquals("眩晕", aura.name)
+        assertEquals(4000L, aura.durationMs)
+        assertEquals(1, aura.auraTarget)
+        assertEquals(9, aura.conflictGroup)
+        assertEquals(true, aura.finishWhenDead)
+        assertEquals(2, aura.effects.single().type)
+        assertEquals(3, aura.effects.single().params.first())
+    }
+
 }
