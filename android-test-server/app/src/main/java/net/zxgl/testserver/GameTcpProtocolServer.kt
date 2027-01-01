@@ -4534,9 +4534,9 @@ class GameTcpProtocolServer(
         val body = ScenePeerProtocol.enterView(listOf(peerRole(joined)))
         peers.forEach { peer ->
             try { send(peer.output, SC_SCENE_OBJECT_ENTER_VIEW, body) }
-            catch (e: Exception) { ServerLog.add(context, "同伴入场广播失败：roleId=\${peer.roleId} \${e.message}") }
+            catch (e: Exception) { ServerLog.add(context, "同伴入场广播失败：roleId=${peer.roleId} ${e.message}") }
         }
-        ServerLog.add(context, "同伴入场广播：roleId=\${joined.roleId} scene=\${joined.sceneSn} recipients=\${peers.size}")
+        ServerLog.add(context, "同伴入场广播：roleId=${joined.roleId} scene=${joined.sceneSn} recipients=${peers.size}")
     }
 
     private fun sceneDummyRole(role: GameDatabase.Role): ScenePeerProtocol.Role {
@@ -4586,9 +4586,9 @@ class GameTcpProtocolServer(
         val body = ScenePeerProtocol.leaveView(listOf(left.roleId))
         peers.forEach { peer ->
             try { send(peer.output, SC_SCENE_OBJECT_LEAVE_VIEW, body) }
-            catch (e: Exception) { ServerLog.add(context, "同伴离场广播失败：roleId=\${peer.roleId} \${e.message}") }
+            catch (e: Exception) { ServerLog.add(context, "同伴离场广播失败：roleId=${peer.roleId} ${e.message}") }
         }
-        ServerLog.add(context, "同伴离场广播：roleId=\${left.roleId} scene=\${left.sceneSn} recipients=\${peers.size}")
+        ServerLog.add(context, "同伴离场广播：roleId=${left.roleId} scene=${left.sceneSn} recipients=${peers.size}")
     }
 
     private fun sendMailList(roleId: Long, output: OutputStream) {
@@ -6321,14 +6321,14 @@ class GameTcpProtocolServer(
         val treasureSkillAudit = equippedTreasure?.let { equipped ->
             MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn).exSkillList.joinToString(";") { (skillId, level) ->
                 val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
-                "\$skillId:\$level->\${wrapper?.sn ?: 0}/type=\${wrapper?.skillType ?: -1}"
+                "$skillId:$level->${wrapper?.sn ?: 0}/type=${wrapper?.skillType ?: -1}"
             }
         }.orEmpty()
         ServerLog.add(
             context,
-            "法宝技能字典同步：roleId=\$roleId equippedItem=\${equippedTreasure?.itemId ?: 0} " +
-                "itemSn=\${equippedTreasure?.itemSn ?: 0} entries=\${treasureSkillEntries.size} " +
-                "skills=[\$treasureSkillAudit] loc=-1"
+            "法宝技能字典同步：roleId=$roleId equippedItem=${equippedTreasure?.itemId ?: 0} " +
+                "itemSn=${equippedTreasure?.itemSn ?: 0} entries=${treasureSkillEntries.size} " +
+                "skills=[$treasureSkillAudit] loc=-1"
         )
         // Concatenating protobuf messages preserves repeated field 1 semantics.
         val slotList = ordinarySlotList + Proto.message {
