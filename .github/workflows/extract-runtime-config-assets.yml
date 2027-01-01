@@ -172,6 +172,45 @@ jobs:
                       selected.append(d)
               report["rows"][table]=selected
           pathlib.Path("output/authoritative-treasure-config.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=lambda x:{"blob_hex":x.hex()}),encoding="utf-8")
+          # Resolve every treasure wrapper, not just the previously investigated Bagua SN.
+          def rows(table):
+              cols=[x[1] for x in db.execute('PRAGMA table_info("'+table+'")')]
+              return [dict(zip(cols,r)) for r in db.execute('SELECT * FROM "'+table+'"')]
+          wrapper_rows=rows("conf_MagicWrapper")
+          treasure_wrappers=[w for w in wrapper_rows if int(w.get("skillType") or 0)==5]
+          magic_by_sn={int(x["sn"]):x for x in rows("conf_Magic")}
+          common_by_sn={int(x["sn"]):x for x in rows("conf_EffectCommon")}
+          formula_by_sn={int(x["sn"]):x for x in rows("conf_Formula")}
+          aura_by_sn={int(x["sn"]):x for x in rows("conf_Aura")} if "conf_Aura" in tables else {}
+          aura_effect_by_sn={int(x["sn"]):x for x in rows("conf_AuraEffect")} if "conf_AuraEffect" in tables else {}
+          treasure_chains=[]
+          for w in treasure_wrappers:
+              magic_sn=int(w["sn"])
+              m=magic_by_sn.get(magic_sn)
+              if not m: continue
+              effects=[]
+              for slot in range(1,15):
+                  eid=int(m.get("effectId"+str(slot)) or 0)
+                  et=int(m.get("effectType"+str(slot)) or 0)
+                  if not eid and not et: continue
+                  c=common_by_sn.get(eid,{})
+                  fid=int(c.get("damageFormula") or 0)
+                  f=formula_by_sn.get(fid,{})
+                  effects.append({
+                    "slot":slot,"effectType":et,"effectId":eid,
+                    "effectDelay":m.get("effectDelay"+str(slot)),
+                    "effectCommon":c,"formula":f,
+                    "hitAura":c.get("hitAura"),"casterAura":c.get("casterAura"),
+                    "hitAuraConfig":aura_by_sn.get(int(c.get("hitAura") or 0),{}),
+                    "casterAuraConfig":aura_by_sn.get(int(c.get("casterAura") or 0),{})
+                  })
+              treasure_chains.append({"wrapper":w,"magic":m,"effects":effects})
+          pathlib.Path("output/all-treasure-skill-effect-chains.json").write_text(
+            json.dumps(treasure_chains,ensure_ascii=False,indent=2,default=lambda x:{"blob_hex":x.hex()}),encoding="utf-8")
+          print("TREASURE_WRAPPERS",len(treasure_wrappers),"CHAINS",len(treasure_chains))
+          for chain in treasure_chains:
+              print("TREASURE_CHAIN",chain["wrapper"].get("sn"),"skillId",chain["wrapper"].get("skillId"),
+                    "level",chain["wrapper"].get("level"),"effects",len(chain["effects"]))
           print("TABLES",len(tables))
           for t,rows in report["rows"].items(): print("SELECTED",t,len(rows))
           PY
