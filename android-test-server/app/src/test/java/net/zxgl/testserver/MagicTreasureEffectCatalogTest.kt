@@ -38,6 +38,32 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
+    fun delayedBaguaDamageUsesEachLevelSpecificOriginalFormulaValue() {
+        val expected = listOf(10, 20, 30, 40, 50, 60)
+        expected.forEachIndexed { index, damage ->
+            val level = index + 1
+            assertEquals(
+                MagicTreasureEffectCatalog.DelayedNumericDamage(
+                    slot = 2,
+                    effectId = 10000120 + level,
+                    delayMs = 2000L,
+                    formulaId = 10000120 + level,
+                    damage = damage
+                ),
+                MagicTreasureEffectCatalog.parseDelayedNumericDamage(
+                    slot = 2,
+                    effectId = 10000120 + level,
+                    delayMs = 2000L,
+                    formulaId = 10000120 + level,
+                    formula = damage.toString()
+                )
+            )
+        }
+        assertNull(MagicTreasureEffectCatalog.parseDelayedNumericDamage(2, 10000121, 0, 10000121, "10"))
+        assertNull(MagicTreasureEffectCatalog.parseDelayedNumericDamage(2, 10000121, 2000, 10000121, "attacker.attr(3160)"))
+    }
+
+    @Test
     fun parsesOnlyPositiveConstantDamageFormulas() {
         assertEquals(10, MagicTreasureEffectCatalog.parseNumericFormula("10"))
         assertEquals(60, MagicTreasureEffectCatalog.parseNumericFormula(" 60 "))
