@@ -85,6 +85,10 @@ internal object MagicTreasureEffectCatalog {
         val sourceRow: Map<String, Any?>
     )
 
+    /** Preserve every opaque binary field from the source row without guessing column names. */
+    internal fun extractNonNumericParams(row: Map<String, Any?>): List<ByteArray> =
+        row.entries.sortedBy { it.key }.mapNotNull { it.value as? ByteArray }
+
     /** Maps exact original conf_Aura/conf_AuraEffect column names; no guessed aliases. */
     internal fun parseAuraDefinition(
         auraSn: Int,
@@ -173,7 +177,7 @@ internal object MagicTreasureEffectCatalog {
                     levelModifier = (effect["lvMod"] as? Number)?.toFloat() ?: 0f,
                     triggerStage = (effect["triggerStage"] as? Number)?.toInt() ?: 0,
                     params = (1..12).map { n -> (effect["param$n"] as? Number)?.toInt() ?: 0 },
-                    nonNumericParams = (1..3).mapNotNull { n -> effect["nnparam$n"] as? ByteArray },
+                    nonNumericParams = extractNonNumericParams(effect),
                     sourceRow = effect
                 )
             }
