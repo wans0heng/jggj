@@ -801,6 +801,54 @@ class GameDatabase(context: Context) : SQLiteOpenHelper(
     }
 
 
+    internal data class AuraResourceTickResult(
+        val hpBefore: Float,
+        val hpAfter: Float,
+        val mpBefore: Float,
+        val mpAfter: Float,
+        val killedNow: Boolean
+    )
+
+    /**
+     * Atomically applies one negative skill-Aura resource tick.
+     * Positive drain amounts are clamped at zero; this method deliberately does not
+     * revive, heal, or decide combat death/reward policy. Callers must process killedNow.
+     */
+    internal fun applyAuraResourceDrainTick(
+        roleId: Long,
+        hpDrain: Int,
+        mpDrain: Int
+    ): AuraResourceTickResult? {
+        if (roleId <= 0L || hpDrain < 0 || mpDrain < 0 || (hpDrain == 0 && mpDrain == 0)) return null
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = db.rawQuery(
+                "SELECT hp, mp FROM roles WHERE role_id = ? LIMIT 1",
+                arrayOf(roleId.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getFloat(0) to cursor.getFloat(1) else null
+            } ?: return null
+            if (!current.first.isFinite() || !current.second.isFinite() ||
+                current.first < 0f || current.second < 0f) return null
+            val hpAfter = maxOf(0f, current.first - hpDrain)
+            val mpAfter = maxOf(0f, current.second - mpDrain)
+            if (!hpAfter.isFinite() || !mpAfter.isFinite()) return null
+            if (db.update("roles", ContentValues().apply {
+                put("hp", hpAfter)
+                put("mp", mpAfter)
+                put("updated_at", System.currentTimeMillis())
+            }, "role_id = ?", arrayOf(roleId.toString())) != 1) return null
+            db.setTransactionSuccessful()
+            return AuraResourceTickResult(
+                current.first, hpAfter, current.second, mpAfter,
+                killedNow = current.first > 0f && hpAfter <= 0f
+            )
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Apply one capped HP/MP regeneration tick without consuming another item. */
     internal fun applyRecoveryTick(roleId: Long, hpDelta: Int, mpDelta: Int, maxHp: Float, maxMp: Float): Pair<Float, Float>? {
         if (roleId <= 0L || hpDelta < 0 || mpDelta < 0 || (hpDelta == 0 && mpDelta == 0) ||
