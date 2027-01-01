@@ -6310,13 +6310,14 @@ class GameTcpProtocolServer(
         val equippedTreasure = database.listEquipment(roleId).firstOrNull { it.slotId == 311 &&
             isClientMagicTreasure(it.itemSn) && MagicWeaponEnergyCatalog.hasVerifiedWeaponDefaults(context, it.itemSn)
         }
-        val ordinarySkillIds = learnedSns.mapNotNull { MagicCatalog.get(context, it)?.skillId }.toSet()
         val treasureSkillEntries = equippedTreasure?.let { equipped ->
             MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn).exSkillList.mapNotNull { (skillId, level) ->
                 val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
                     ?.takeIf { it.skillType == 5 && it.sn > 0 }
                     ?: return@mapNotNull null
-                if (skillId in ordinarySkillIds) return@mapNotNull null
+                // The client indexes ZhuXian skills by conf_MagicWrapper.sn, not skillId.
+                // Keep different wrappers even when they share a skillId with ordinary skills
+                // or another intrinsic entry; only duplicate wrapper SNs collide client-side.
                 val magic = Proto.message {
                     int32(1, wrapper.skillId)
                     int32(2, level)
@@ -6324,13 +6325,9 @@ class GameTcpProtocolServer(
                     int32(4, wrapper.sn)
                     bool(5, false)
                 }
-                encodeDMagicSlot(magic, -1)
+                Triple(wrapper.sn, skillId, encodeDMagicSlot(magic, -1))
             }
-        }.orEmpty().distinctBy { slot ->
-            val fields = ProtoWireRuntime.decode(slot)
-            val magic = ProtoWireRuntime.bytes(fields, 2)?.let(ProtoWireRuntime::decode).orEmpty()
-            ProtoWireRuntime.varint(magic, 1)?.toInt()
-        }
+        }.orEmpty().distinctBy { it.first }.map { it.third }
         val treasureSkillAudit = equippedTreasure?.let { equipped ->
             MagicWeaponEnergyCatalog.weaponDefaults(context, equipped.itemSn).exSkillList.joinToString(";") { (skillId, level) ->
                 val wrapper = MagicCatalog.getBySkillIdAndLevel(context, skillId, level)
