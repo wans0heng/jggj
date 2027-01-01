@@ -6124,22 +6124,41 @@ class GameTcpProtocolServer(
             if (resolved == null) {
                 effectiveResult = 1
             } else {
-                slots = Proto.message {
-                    resolved.forEachIndexed { index, skill ->
-                        val magic = Proto.message {
-                            int32(1, skill.skillId)
-                            int32(2, skill.masteryLevel)
-                            bool(3, true)
-                            int32(4, skill.wrapperSn)
-                            bool(5, false)
-                        }
-                        // The original client uses Loc 200..226 directly for the three cultivate tabs.
-                        bytes(2, encodeDMagicSlot(magic, skill.loc))
+                // The first two cells of every cultivate group are automatic slots
+                // backed by the currently worn treasure's authoritative ExSkillList.
+                // They are not persisted as manual cultivate choices.
+                val intrinsic = intrinsicMagicSkillLevels(roleId).entries.take(2)
+                val intrinsicSlots = intrinsic.mapIndexed { index, entry ->
+                    val (wrapperSn, skill) = entry
+                    val (skillId, level) = skill
+                    val magic = Proto.message {
+                        int32(1, skillId)
+                        int32(2, level)
+                        bool(3, true)
+                        int32(4, wrapperSn)
+                        bool(5, false)
                     }
+                    val loc = requireNotNull(MagicTreasureCultivateEquip.locForGroupSlot(group, index))
+                    loc to encodeDMagicSlot(magic, loc)
                 }
-                val audit = resolved.joinToString(";") { skill ->
-                    "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}"
+                val manualSlots = resolved.map { skill ->
+                    val magic = Proto.message {
+                        int32(1, skill.skillId)
+                        int32(2, skill.masteryLevel)
+                        bool(3, true)
+                        int32(4, skill.wrapperSn)
+                        bool(5, false)
+                    }
+                    skill.loc to encodeDMagicSlot(magic, skill.loc)
                 }
+                slots = Proto.message {
+                    (intrinsicSlots + manualSlots).forEach { (_, encoded) -> bytes(2, encoded) }
+                }
+                val audit = (intrinsicSlots.mapIndexed { index, pair ->
+                    "intrinsic${index + 1}=loc${pair.first}"
+                } + resolved.map { skill ->
+                    "manual=loc${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}"
+                }).joinToString(";")
                 ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
             }
         }
