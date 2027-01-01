@@ -1,0 +1,28 @@
+name: Audit Original Treasure Aura Schema
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Download and verify authoritative SQLite
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir . --clobber
+          mv textasset-318294304277049147-1.bin.sqlite original-client-config.sqlite
+          echo "beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092  original-client-config.sqlite" | sha256sum -c -
+      - name: Print exact Aura schema and every treasure-referenced Aura row
+        run: python3 tools/audit_treasure_aura_schema.py | tee treasure-aura-schema.log
+      - name: Upload schema audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: treasure-aura-schema-audit
+          path: treasure-aura-schema.log
+          retention-days: 7
