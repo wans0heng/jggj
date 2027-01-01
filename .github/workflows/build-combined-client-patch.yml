@@ -1,3 +1,4 @@
+# Refresh the pinned combined client patch for the isolated 32908 protocol test build.
 name: Build combined password-login and auto-server-selection client patch
 
 on:
