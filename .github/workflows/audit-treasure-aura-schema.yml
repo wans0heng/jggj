@@ -24,7 +24,9 @@ jobs:
           mv textasset-318294304277049147-1.bin.sqlite original-client-config.sqlite
           echo "beb71af2fc40ce7a349567740abc30b589da4842d622831d1ad5a0784c342092  original-client-config.sqlite" | sha256sum -c -
       - name: Print exact Aura schema and every treasure-referenced Aura row
-        run: python3 tools/audit_treasure_aura_schema.py | tee treasure-aura-effect-semantics.txt
+        run: |
+          set -euo pipefail
+          python3 tools/audit_treasure_aura_schema.py | tee treasure-aura-effect-semantics.txt
       - name: Preserve reproducible audit report on branch
         run: |
           git config user.name "github-actions[bot]"
