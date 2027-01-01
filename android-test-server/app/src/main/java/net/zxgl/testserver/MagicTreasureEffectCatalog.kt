@@ -42,6 +42,7 @@ internal object MagicTreasureEffectCatalog {
 
     data class AuraEffectDefinition(
         val effectSn: Int,
+        val description: String,
         val type: Int,
         val tickTimeMs: Int,
         val levelModifier: Float,
@@ -50,15 +51,80 @@ internal object MagicTreasureEffectCatalog {
     )
     data class AuraDefinition(
         val auraSn: Int,
+        val visibleType: Int,
+        val name: String,
+        val description: String,
+        val icon: String,
+        val friendlyLevel: Int,
         val durationMs: Long,
+        val durationLevelModifier: Float,
         val conflictGroup: Int,
         val groupPriority: Int,
         val finishWhenDead: Boolean,
         val finishWhenOffline: Boolean,
+        val finishWhenSwitch: Boolean,
+        val timeWhenOffline: Int,
+        val manageByMagic: Boolean,
         val auraTarget: Int,
         val isNegative: Boolean,
+        val negativeRate: Float,
+        val sameLiveStyle: Boolean,
+        val overlapNum: Int,
+        val overlapMax: Int,
+        val reduceOverlap: Int,
+        val flags: Int,
+        val radius: Float,
+        val refreshTimeMs: Int,
+        val targetNumber: Int,
+        val signGroup: Int,
+        val shieldImmune: Boolean,
+        val debuffImmunity: Boolean,
         val effects: List<AuraEffectDefinition>
     )
+
+    /** Maps exact original conf_Aura/conf_AuraEffect column names; no guessed aliases. */
+    internal fun parseAuraDefinition(
+        auraSn: Int,
+        row: Map<String, Any?>,
+        auraEffects: List<AuraEffectDefinition>
+    ): AuraDefinition {
+        fun int(name: String) = (row[name] as? Number)?.toInt() ?: 0
+        fun long(name: String) = (row[name] as? Number)?.toLong() ?: 0L
+        fun float(name: String) = (row[name] as? Number)?.toFloat() ?: 0f
+        fun bool(name: String) = int(name) == 1
+        return AuraDefinition(
+            auraSn = auraSn,
+            visibleType = int("visableType"),
+            name = row["name"] as? String ?: "",
+            description = row["desc"] as? String ?: "",
+            icon = row["icon"] as? String ?: "",
+            friendlyLevel = int("friendlyLevel"),
+            durationMs = long("duration"),
+            durationLevelModifier = float("durationLvMod"),
+            conflictGroup = int("conflictGroup"),
+            groupPriority = int("groupPriority"),
+            finishWhenDead = bool("finishWhenDead"),
+            finishWhenOffline = bool("finishWhenOffline"),
+            finishWhenSwitch = bool("finishWhenSwitch"),
+            timeWhenOffline = int("timeWhenOffline"),
+            manageByMagic = bool("manageByMagic"),
+            auraTarget = int("auraTarget"),
+            isNegative = bool("isNegative"),
+            negativeRate = float("negativeRate"),
+            sameLiveStyle = bool("sameLiveStyle"),
+            overlapNum = int("overlapNum"),
+            overlapMax = int("overlapMax"),
+            reduceOverlap = int("reduceOverlap"),
+            flags = int("flags"),
+            radius = float("radius"),
+            refreshTimeMs = int("refreshTime"),
+            targetNumber = int("targetNumber"),
+            signGroup = int("signGroup"),
+            shieldImmune = bool("shieldImmune"),
+            debuffImmunity = bool("isDebuffImmunity"),
+            effects = auraEffects
+        )
+    }
     data class TreasureEffectDefinition(
         val slot: Int,
         val effectType: Int,
@@ -94,6 +160,7 @@ internal object MagicTreasureEffectCatalog {
                 ) ?: return@mapNotNull null
                 AuraEffectDefinition(
                     effectSn = effectSn,
+                    description = effect["desc"] as? String ?: "",
                     type = (effect["type"] as? Number)?.toInt() ?: 0,
                     tickTimeMs = (effect["tickTime"] as? Number)?.toInt() ?: 0,
                     levelModifier = (effect["lvMod"] as? Number)?.toFloat() ?: 0f,
@@ -101,17 +168,7 @@ internal object MagicTreasureEffectCatalog {
                     params = (1..12).map { n -> (effect["param$n"] as? Number)?.toInt() ?: 0 }
                 )
             }
-            return AuraDefinition(
-                auraSn = auraSn,
-                durationMs = (row["duration"] as? Number)?.toLong() ?: 0L,
-                conflictGroup = (row["conflictGroup"] as? Number)?.toInt() ?: 0,
-                groupPriority = (row["groupPriority"] as? Number)?.toInt() ?: 0,
-                finishWhenDead = (row["finishWhenDead"] as? Number)?.toInt() == 1,
-                finishWhenOffline = (row["finishWhenOffline"] as? Number)?.toInt() == 1,
-                auraTarget = (row["auraTarget"] as? Number)?.toInt() ?: 0,
-                isNegative = (row["isNegative"] as? Number)?.toInt() == 1,
-                effects = auraEffects
-            )
+            return parseAuraDefinition(auraSn, row, auraEffects)
         }
 
         return (1..14).mapNotNull { slot ->
