@@ -7,10 +7,11 @@ import java.util.Date
 import java.util.Locale
 
 object ServerLog {
-    private const val MAX_LINES = 500
-    private const val MAX_FILE_BYTES = 256 * 1024L
-    private const val MAX_TOTAL_BYTES = 2 * 1024 * 1024L
-    private const val RETENTION_DAYS = 7
+    private const val MAX_LINES = 1500
+    // Rotate instead of truncating: diagnostic history must remain exportable.
+    private const val MAX_FILE_BYTES = 1024 * 1024L
+    private const val MAX_TOTAL_BYTES = 64 * 1024 * 1024L
+    private const val RETENTION_DAYS = 14
     private const val FILE_PREFIX = "server-runtime-"
     private const val FILE_SUFFIX = ".log"
     private val lock = Any()
@@ -30,7 +31,7 @@ object ServerLog {
     private fun logFiles(): List<File> =
         logDirectory.listFiles()
             ?.filter { it.isFile && it.name.startsWith(FILE_PREFIX) && it.name.endsWith(FILE_SUFFIX) }
-            ?.sortedBy { it.name }
+            ?.sortedWith(compareBy<File> { if (::logFile.isInitialized && it.absolutePath == logFile.absolutePath) 1 else 0 }.thenBy { it.name })
             ?: emptyList()
 
     /**
@@ -69,7 +70,7 @@ object ServerLog {
         val now = Date()
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", Locale.getDefault()).format(now)
-        val line = "[$stamp] $message".replace("\n", " ")
+        val line = "[$stamp] $message"
         synchronized(lock) {
             if (day != currentDay) {
                 currentDay = day
@@ -78,10 +79,17 @@ object ServerLog {
             lines.addLast(line)
             while (lines.size > MAX_LINES) lines.removeFirst()
             try {
-                logFile.appendText(line + "\n")
-                if (logFile.length() > MAX_FILE_BYTES) {
-                    logFile.writeText(logFile.readLines().takeLast(MAX_LINES).joinToString("\n", postfix = "\n"))
+                if (logFile.exists() && logFile.length() >= MAX_FILE_BYTES) {
+                    val archiveStamp = SimpleDateFormat("yyyy-MM-dd-HHmmss-SSS", Locale.US).format(now)
+                    var archive = File(logDirectory, "$FILE_PREFIX$archiveStamp$FILE_SUFFIX")
+                    var suffix = 1
+                    while (archive.exists()) {
+                        archive = File(logDirectory, "$FILE_PREFIX$archiveStamp-$suffix$FILE_SUFFIX")
+                        suffix++
+                    }
+                    if (logFile.renameTo(archive)) logFile = fileForDay(day)
                 }
+                logFile.appendText(line + "\n")
                 if (lastCleanupDay != day) cleanupOldFilesLocked()
             } catch (_: Exception) { }
         }
@@ -93,9 +101,6 @@ object ServerLog {
         try {
             if (legacyFile.length() > 0L) {
                 logFile.appendText(legacyFile.readText().trimEnd() + "\n")
-                if (logFile.length() > MAX_FILE_BYTES) {
-                    logFile.writeText(logFile.readLines().takeLast(MAX_LINES).joinToString("\n", postfix = "\n"))
-                }
             }
             legacyFile.delete()
         } catch (_: Exception) { }
@@ -131,10 +136,22 @@ object ServerLog {
         synchronized(lock) { return logFile.absolutePath }
     }
 
+    /** Compact on-screen tail; the complete history is available through getExportText(). */
     fun getText(context: Context): String {
         init(context)
         synchronized(lock) {
             return if (lines.isEmpty()) "暂无运行日志" else lines.joinToString("\n")
+        }
+    }
+
+    /** Reads every retained segment in chronological order, not the 1,500-line UI buffer. */
+    fun getExportText(context: Context): String {
+        init(context)
+        synchronized(lock) {
+            val content = logFiles().mapNotNull { file ->
+                try { file.takeIf { it.isFile && it.length() > 0L }?.readText() } catch (_: Exception) { null }
+            }
+            return content.joinToString("\n").ifBlank { "暂无运行日志" }
         }
     }
 
