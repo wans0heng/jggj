@@ -164,3 +164,32 @@ class MagicProtocolCodecTest {
         assertEquals(1, fields.size)
     }
 }
+
+
+class MagicEquipAckRequiredFieldValidationTest {
+    @Test
+    fun validatesEveryNestedMagicSlotRequiredFieldAtPacketBoundary() {
+        val magic = ProtoWireRuntime.Writer().apply {
+            int32(1, 12); int32(2, 3); bool(3, true); int32(4, 1203); bool(5, false)
+        }.toByteArray()
+        val slot = encodeDMagicSlot(magic, 200)
+        val ack = ProtoWireRuntime.Writer().apply {
+            int32(1, 0); bytes(2, slot); int32(3, 5)
+        }.toByteArray()
+        assertEquals(1, validateScMagicEquipAckPayload(ack))
+    }
+
+    @Test
+    fun rejectsMagicSlotWithoutRequiredMagicFieldBeforeSending() {
+        val malformedSlot = ProtoWireRuntime.Writer().apply { int32(1, 200) }.toByteArray()
+        val ack = ProtoWireRuntime.Writer().apply {
+            int32(1, 0); bytes(2, malformedSlot); int32(3, 5)
+        }.toByteArray()
+        try {
+            validateScMagicEquipAckPayload(ack)
+            throw AssertionError("missing DMagicSlot.Magic must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("Magic field 2 missing"))
+        }
+    }
+}
