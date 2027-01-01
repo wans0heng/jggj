@@ -16,6 +16,17 @@ class MagicTreasureCultivateEquipTest {
     }
 
     @Test
+    fun rejectsManualSkillInEitherIntrinsicCellBeforeLookup() {
+        val noLookup: (Int, Int) -> MagicDefinition? = { _, _ -> null }
+        assertNull(MagicTreasureCultivateEquip.resolve(
+            70013111, 5, listOf(13, -1, -1, -1, -1, -1, -1, -1, -1), noLookup
+        ))
+        assertNull(MagicTreasureCultivateEquip.resolve(
+            70013111, 5, listOf(-1, 13, -1, -1, -1, -1, -1, -1, -1), noLookup
+        ))
+    }
+
+    @Test
     fun rejectsInvalidCultivateGroupAndCell() {
         assertNull(MagicTreasureCultivateEquip.locForGroupSlot(4, 0))
         assertNull(MagicTreasureCultivateEquip.locForGroupSlot(8, 0))
