@@ -4405,19 +4405,24 @@ class GameTcpProtocolServer(
                                 val requested = normalizeMagicEquipRequestSlots(rawRequested)
                                 val learnedLevels = database.listMagicLevels(roleId).filterValues { it >= 1 }
                                 val learnedWrapperSns = learnedLevels.keys
+                                val intrinsic = intrinsicMagicSkillLevels(roleId)
+                                val availableWrapperSns = learnedWrapperSns + intrinsic.keys
                                 val learnedAndIntrinsicBySkillId = resolveLearnedWrapperBySkillId(
-                                    learnedWrapperSns.mapNotNull { sn ->
+                                    (learnedWrapperSns.mapNotNull { sn ->
                                         MagicCatalog.get(context, sn)?.let { definition ->
                                             Triple(definition.skillId, sn, definition.level)
                                         }
-                                    }
+                                    } + intrinsic.map { (sn, pair) ->
+                                        Triple(pair.first, sn, pair.second)
+                                    })
                                 )
                                 val resolvedWrapperSns = resolveMagicEquipRequestSns(
-                                    requested, learnedWrapperSns, learnedAndIntrinsicBySkillId
+                                    requested, availableWrapperSns, learnedAndIntrinsicBySkillId
                                 )
-                                // Intrinsic treasure skills belong exclusively to cultivate groups 5/6/7.
+                                // Ordinary martial slots accept learned skills and intrinsic skills
+                                // supplied by the currently worn slot-311 magic treasure.
                                 val result = if (resolvedWrapperSns == null) 1 else {
-                                    handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns)
+                                    handleMagicEquip(roleId, currentLevel, group, resolvedWrapperSns, intrinsic)
                                 }
                                 send(output, 32908, scMagicEquipAck(roleId, group, result))
                                 if (result == 0) {
@@ -6105,44 +6110,155 @@ class GameTcpProtocolServer(
 
     private fun scMagicTreasureEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
         var effectiveResult = result
-        val encodedSlots = mutableListOf<Pair<Int, ByteArray>>()
+        var slots = ByteArray(0)
         if (result == 0) {
             val saved = loadMagicTreasureCultivateGroups(roleId).optJSONArray(group.toString())
             val skillIds = saved?.let { array -> (0 until array.length()).map { array.optInt(it, -1) } }
                 ?: List(9) { -1 }
             val wornTreasureSn = database.listEquipment(roleId).firstOrNull { it.slotId == 311 }?.itemSn ?: 0
-            if (wornTreasureSn in MagicWeaponSkillPoolCatalog.weaponSns()) {
-                // Cells 1-2 are auto-populated from the currently worn treasure's ExSkillList.
-                intrinsicMagicSkillLevels(roleId).entries.take(2).forEachIndexed { index, (wrapperSn, skill) ->
-                    val loc = MagicTreasureCultivateEquip.locForGroupSlot(group, index) ?: return@forEachIndexed
-                    val magic = Proto.message {
-                        int32(1, skill.first); int32(2, skill.second); bool(3, true)
-                        int32(4, wrapperSn); bool(5, false)
-                    }
-                    encodedSlots += loc to encodeDMagicSlot(magic, loc)
-                }
-                // User-selected skills are restricted to cells 3-9 by resolve().
-                val resolved = MagicTreasureCultivateEquip.resolve(wornTreasureSn, group, skillIds) { skillId, masteryLevel ->
-                    MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
-                }
-                if (resolved == null) effectiveResult = 1
-                else resolved.forEach { skill ->
-                    val magic = Proto.message {
-                        int32(1, skill.skillId); int32(2, skill.masteryLevel); bool(3, true)
-                        int32(4, skill.wrapperSn); bool(5, false)
-                    }
-                    encodedSlots += skill.loc to encodeDMagicSlot(magic, skill.loc)
-                }
+            val resolved = MagicTreasureCultivateEquip.resolve(
+                wornTreasureSn, group, skillIds
+            ) { skillId, masteryLevel ->
+                MagicCatalog.getBySkillIdAndLevel(context, skillId, masteryLevel)
             }
-            val audit = encodedSlots.sortedBy { it.first }.joinToString(",") { it.first.toString() }
-            ServerLog.add(context, "法宝培养槽同步：roleId=$roleId group=$group worn=$wornTreasureSn locs=[$audit]")
+            if (resolved == null) {
+                effectiveResult = 1
+            } else {
+                slots = Proto.message {
+                    resolved.forEachIndexed { index, skill ->
+                        val magic = Proto.message {
+                            int32(1, skill.skillId)
+                            int32(2, skill.masteryLevel)
+                            bool(3, true)
+                            int32(4, skill.wrapperSn)
+                            bool(5, false)
+                        }
+                        // The original client uses Loc 200..226 directly for the three cultivate tabs.
+                        bytes(2, encodeDMagicSlot(magic, skill.loc))
+                    }
+                }
+                val audit = resolved.joinToString(";") { skill ->
+                    "loc=${skill.loc}:${skill.skillId}/${skill.masteryLevel}/${skill.wrapperSn}"
+                }
+                ServerLog.add(context, "法宝培养技能回包槽位核验：roleId=$roleId group=$group slots=$audit")
+            }
         }
-        val slots = Proto.message { encodedSlots.sortedBy { it.first }.forEach { (_, payload) -> bytes(2, payload) } }
         val ack = Proto.message { int32(1, effectiveResult) } + slots + Proto.message { int32(3, group) }
         val slotCount = validateScMagicEquipAckPayload(ack)
-        ServerLog.add(context, "32908法宝培养槽回包：roleId=$roleId group=$group result=$effectiveResult slots=$slotCount")
+        ServerLog.add(context, "32908回包最终wire校验：roleId=$roleId group=$group result=$effectiveResult slots=$slotCount requiredLocAndMagic=present")
         return ack
     }
+
+    private fun handleMagicEquip(
+        roleId: Long,
+        roleLevel: Int,
+        group: Int,
+        sns: List<Int>,
+        intrinsicSkills: Map<Int, Pair<Int, Int>> = intrinsicMagicSkillLevels(roleId)
+    ): Int {
+        if (group !in setOf(1, 2)) return 3
+        if (sns.size > magicSlotLimit) return 3
+        val occupiedSns = sns.filter { it != -1 }
+        if (occupiedSns.distinct().size != occupiedSns.size) return 2
+        // Empty slots retain their positions. Intrinsic type-5 wrappers are valid only
+        // while supplied by the currently worn magic treasure; ordinary wrappers must
+        // still be learned and satisfy their character-level requirement.
+        if (occupiedSns.any { sn ->
+                val intrinsic = intrinsicSkills[sn]
+                val definition = MagicCatalog.get(context, sn)
+                when {
+                    definition == null -> true
+                    definition.skillType == 5 -> intrinsic == null
+                    !isMagicEquipSkillTypeAllowed(definition.skillType) -> true
+                    else -> !database.hasMagicLevel(roleId, sn) || database.getMagicLevel(roleId, sn) < 1
+                }
+            }) return 1
+        if (occupiedSns.any { sn ->
+                val definition = MagicCatalog.get(context, sn) ?: return@any true
+                definition.skillType != 5 && definition.requireLevel > roleLevel
+            }) return 1
+        val root = JSONObject().put("Slots", loadMagicEquipGroups(roleId).apply {
+            put(group.toString(), JSONArray().also { array -> sns.forEach { sn -> array.put(sn) } })
+        })
+        return if (database.saveRoleData(roleId, "magic_equip", root.toString())) 0 else 3
+    }
+
+    private fun magicSlotsBytes(
+        roleId: Long,
+        sns: List<Int>,
+        outerField: Int,
+        allowedSkillTypes: Set<Int> = setOf(1, 2, 3),
+        locBySn: Map<Int, Int>? = null,
+        additionalSkillLevels: Map<Int, Int> = emptyMap()
+    ): ByteArray {
+        // Ordinary learned wrappers use role_magic. Intrinsic wrappers may be serialized
+        // from the currently worn treasure's authoritative ExSkillList instead.
+        val unlockedSns = sns.filter { sn ->
+            val definition = MagicCatalog.get(context, sn)
+            val suppliedLevel = additionalSkillLevels[sn]
+            val level = suppliedLevel ?: if (database.hasMagicLevel(roleId, sn)) database.getMagicLevel(roleId, sn) else 0
+            level >= 1 && definition != null && definition.skillType in allowedSkillTypes &&
+                (definition.skillType == 5 && suppliedLevel != null ||
+                    definition.skillType != 5 && database.hasMagicLevel(roleId, sn))
+        }.distinct()
+        val chunks = unlockedSns.mapIndexed { index, sn ->
+            // In SCGetMagicInfo, every learned wrapper must be present so the client can
+            // rebuild its learned-skill dictionary. Only equipped wrappers carry Loc.
+            val loc = if (locBySn == null) index else locBySn[sn]
+            val def = requireNotNull(magicDef(sn)) { "Original conf_MagicWrapper missing for equipped skill SN=$sn" }
+            // Read the persisted level once so the database value used for the
+            // packet and the value audited below cannot diverge within this snapshot.
+            val databaseLevel = additionalSkillLevels[sn] ?: database.getMagicLevel(roleId, sn)
+            val magic = Proto.message {
+                int32(1, def.skillId)
+                int32(2, databaseLevel)
+                bool(3, true)
+                int32(4, sn)
+                bool(5, false)
+            }
+            // Audit the actual serialized DMagic, not just the values before encoding.
+            // This catches field-number/type regressions that can make the client see level 0.
+            val wireFields = ProtoWireRuntime.decode(magic)
+            val wireSkillId = ProtoWireRuntime.varint(wireFields, 1)?.toInt()
+            val wireLevel = ProtoWireRuntime.varint(wireFields, 2)?.toInt()
+            val wireRealSn = ProtoWireRuntime.varint(wireFields, 4)?.toInt()
+            val wireMatchesDatabase = wireSkillId == def.skillId &&
+                wireLevel == databaseLevel && wireRealSn == sn
+            ServerLog.add(
+                context,
+                "DMagic最终编码核验：roleId=$roleId sn=$sn dbLevel=$databaseLevel " +
+                    "wireSkillId=$wireSkillId wireLevel=$wireLevel wireRealSn=$wireRealSn " +
+                    "match=$wireMatchesDatabase"
+            )
+            check(wireMatchesDatabase) {
+                "DMagic wire mismatch: roleId=$roleId sn=$sn dbLevel=$databaseLevel " +
+                    "skillId=$wireSkillId level=$wireLevel realSn=$wireRealSn"
+            }
+            encodeDMagicSlot(magic, loc)
+        }
+        return Proto.message { chunks.forEach { bytes(outerField, it) } }
+    }
+
+    private fun scMagicEquipAck(roleId: Long, group: Int, result: Int): ByteArray {
+        val equippedSlots = if (result == 0) magicEquipList(roleId, group, fallbackToOtherGroups = false) else emptyList()
+        val ackLocations = magicEquipSlotLocations(equippedSlots, group)
+        val intrinsic = intrinsicMagicSkillLevels(roleId)
+        val slots = if (result == 0) magicSlotsBytes(
+            roleId, equippedSlots, 2,
+            allowedSkillTypes = setOf(1, 2, 3, 5),
+            locBySn = ackLocations,
+            additionalSkillLevels = intrinsic.mapValues { it.value.second }
+        ) else ByteArray(0)
+        val ackSlotAudit = ackLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
+        ServerLog.add(context, "技能装配回包槽位映射：roleId=$roleId group=$group result=$result slots=[$ackSlotAudit]")
+        // Protobuf field order is not significant; concatenate the repeated field-2 payload
+        // between the scalar result and slotGroup messages.
+        val ack = Proto.message { int32(1, result) } + slots + Proto.message { int32(3, group) }
+        val slotCount = validateScMagicEquipAckPayload(ack)
+        ServerLog.add(context, "32908回包最终wire校验：roleId=$roleId group=$group result=$result slots=$slotCount requiredLocAndMagic=present")
+        return ack
+    }
+
     /**
      * SCGetMagicInfo(32902): field 1 is repeated DMagicSlot and field 2
      * is repeated DIntKeyIntValue (skillId -> addition level), per original client.
@@ -6230,10 +6346,11 @@ class GameTcpProtocolServer(
             "武学槽位状态同步：roleId=$roleId learnedCount=${learnedSns.size} " +
                 "equippedCount=${equippedSns.size} wrappers=[$levels]"
         )
+        val intrinsicWrapperSns = intrinsicMagicSkillLevels(roleId).keys
         val slotLocations = magicEquipSlotLocations(
             persistedSelectedSlots,
             group = 1
-        ).filterKeys { it in selected }
+        ).filterKeys { it in selected || it in intrinsicWrapperSns }
         val slotLocationAudit = slotLocations.toSortedMap().entries.joinToString(",") { (sn, loc) -> "$loc:$sn" }
         val ordinaryGroup = 1
         ServerLog.add(context, "武学同步Loc位置核验：roleId=$roleId group=$ordinaryGroup slots=[$slotLocationAudit]")
@@ -6298,6 +6415,7 @@ class GameTcpProtocolServer(
             .filter { (sn, level) -> level >= 1 && MagicCatalog.get(context, sn)?.skillType in setOf(1, 2, 3) }
             .map { it.key }
             .toSet()
+        val intrinsic = intrinsicMagicSkillLevels(roleId)
         val persistedEquipState = database.loadRoleData(roleId, "magic_equip")
         val groupsJson = loadMagicEquipGroups(roleId)
         val groups = buildMap {
@@ -6316,7 +6434,10 @@ class GameTcpProtocolServer(
             defaultGroup = 1
         )
         val equipped = selectedSlots.filter { sn ->
-            sn != -1 && sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1
+            sn != -1 && (
+                sn in learnedSns && (learnedLevels[sn] ?: 0) >= 1 ||
+                    sn in intrinsic
+                )
         }.distinct()
         val locations = magicEquipSlotLocations(selectedSlots, group = 1).filterKeys { it in equipped }
         val slotList = if (equipped.isEmpty()) {
@@ -6333,8 +6454,9 @@ class GameTcpProtocolServer(
         } else {
             magicSlotsBytes(
                 roleId, equipped, 1,
-                allowedSkillTypes = setOf(1, 2, 3),
-                locBySn = locations
+                allowedSkillTypes = setOf(1, 2, 3, 5),
+                locBySn = locations,
+                additionalSkillLevels = intrinsic.mapValues { it.value.second }
             )
         }
         ServerLog.add(
@@ -6349,9 +6471,6 @@ class GameTcpProtocolServer(
     private fun sendMagicSnapshots(output: OutputStream, roleId: Long) {
         send(output, SC_GET_MAGIC_INFO, scGetMagicInfo(roleId))
         send(output, SC_MAGIC_QUERY, scMagicQuery(roleId))
-        // Refresh the three independent treasure programmes on every equipment change.
-        // This immediately adds/removes automatic intrinsic entries in their reserved cells.
-        for (group in 5..7) send(output, 32908, scMagicTreasureEquipAck(roleId, group, 0))
     }
 
     /**
