@@ -1,4 +1,4 @@
-name: Verify Treasure Aura Cross References
+name: Audit Tower HP Formula Chain
 on:
   workflow_dispatch:
   push:
