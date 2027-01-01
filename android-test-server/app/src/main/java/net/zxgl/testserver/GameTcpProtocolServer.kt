@@ -899,13 +899,13 @@ class GameTcpProtocolServer(
                         injuryRelief = targetInjuryRelief,
                         skillAttack = skillAttack,
                         insightLevel = attackerAttributes[3160] ?: 0f,
-                        roleLevel = attackerAttributes[1000] ?: currentLevel.toFloat(),
+                        roleLevel = currentLevel.toFloat(),
                         damageMultiplier = damageMultiplier,
                         minDamage = minDamage,
                         randomUnit = kotlin.random.Random.nextFloat()
                     ).also { result ->
                         ServerLog.add(context, "八卦神掌原始公式：roleId=$roleId insight=${attackerAttributes[3160] ?: 0f} " +
-                            "roleLevel=${attackerAttributes[1000] ?: currentLevel} damage=$result")
+                            "roleLevel=$currentLevel damage=$result")
                     }
                 } else CombatDamageFormula.calculate(
                     attack = attackValue,
