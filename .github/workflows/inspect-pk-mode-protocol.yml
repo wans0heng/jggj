@@ -72,6 +72,13 @@ jobs:
           for row in db.execute('SELECT * FROM conf_Scene WHERE sn IN (300,301,302,303,304,305,306,307,308,309,310,311,1003,2001) ORDER BY sn'):
               print("CONF_SCENE_FULL_ROW",repr(row))
           print("PK_MODE_TABLES",matches)
+          print("FACTION_RELATION_TABLES",[t for t in tables if "faction" in t.lower() or "relation" in t.lower()])
+          for table in tables:
+              if "faction" in table.lower() or "relation" in table.lower():
+                  cols=db.execute('PRAGMA table_info("'+table+'")').fetchall()
+                  print("FACTION_RELATION_COLUMNS",table,[c[1] for c in cols])
+                  for row in db.execute('SELECT * FROM "'+table+'" LIMIT 80'):
+                      print("FACTION_RELATION_ROW",table,repr(row))
           for table in tables:
               cols=[r[1] for r in db.execute('PRAGMA table_info("'+table+'")')]
               selected=[c for c in cols if "pk" in c.lower() or "mode" in c.lower()]
