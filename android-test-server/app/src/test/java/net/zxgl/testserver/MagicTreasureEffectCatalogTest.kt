@@ -68,6 +68,21 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
+    fun mapsSignedTowerAuraTicksToPositiveHpAndMpDrainAmounts() {
+        val hp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+            "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)"
+        )!!
+        val mp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+            "-540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? -80 : 0)"
+        )!!
+        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(18, 0), hp.drainAt(1, 30))
+        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(98, 0), hp.drainAt(30, 30))
+        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(0, 18), mp.drainAt(1, 30))
+        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(0, 98), mp.drainAt(30, 30))
+        assertNull(hp.drainAt(31, 30))
+    }
+
+    @Test
     fun schedulesExactlyThirtyTicksWithinTreasureTowerAuraDuration() {
         val formula = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
             "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)"
