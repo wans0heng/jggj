@@ -92,6 +92,19 @@ internal object PkModeCatalog {
         .filter { it.pkSn == initialMode }
         .minByOrNull { it.selectedSn }
 
+    fun protectLevel(context: Context): Int? {
+        val row = OriginalClientConfigCatalog.row(
+            context, "conf_Param", "sn=?", arrayOf("PKMODE_LEVEL_LIMIT")
+        ) ?: return null
+        val raw = row["value"]
+        val level = when (raw) {
+            is Number -> raw.toInt()
+            is String -> raw.toIntOrNull()
+            else -> null
+        } ?: return null
+        return level.takeIf { it >= 0 }
+    }
+
     fun switchCooldownMs(context: Context): Long? {
         val row = OriginalClientConfigCatalog.row(
             context, "conf_Param", "sn=?", arrayOf("PKMODE_SWITCHE_CD")
