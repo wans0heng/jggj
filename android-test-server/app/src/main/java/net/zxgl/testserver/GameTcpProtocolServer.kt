@@ -766,15 +766,34 @@ class GameTcpProtocolServer(
                 // Tower type-8 rows have Param3=0/Param4=0, so Overlap contributes zero.
                 // Same-SN generic AddAuraBuff is a no-op when a buff already exists; do not invent stacking or refresh.
                 val activeKey = "$sceneSn:$lineId:$targetId:${aura.auraSn}"
+                fun broadcastAuraEnded() {
+                    val auraSpawn = monsterById[targetId] ?: return
+                    broadcastMonsterMessage(
+                        sceneSn, auraSpawn, null, SC_AURA_ENDED,
+                        AuraProtocolCodec.ended(targetId, aura.auraSn.toLong()),
+                        lineId = lineId
+                    )
+                }
                 if (!activeTreasureAuraDots.add(activeKey)) {
                     ServerLog.add(context, "法宝Aura重复应用忽略：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} policy=same_sn_existing_buff")
                     return
+                }
+                val auraSpawn = monsterById[targetId]
+                if (auraSpawn != null) {
+                    broadcastMonsterMessage(
+                        sceneSn, auraSpawn, null, SC_AURA_BEGAN,
+                        AuraProtocolCodec.began(
+                            casterId = roleId, ownerId = targetId, auraSn = aura.auraSn,
+                            remainingMs = effectPlan.schedule.auraDurationMs
+                        ),
+                        lineId = lineId
+                    )
                 }
                 ServerLog.add(
                     context,
                     "法宝Aura DOT已排程：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
                         "ticks=${effectPlan.schedule.tickCount} intervalMs=${effectPlan.schedule.tickIntervalMs} " +
-                        "durationMs=${effectPlan.schedule.auraDurationMs} type=${effectPlan.effectType}"
+                        "durationMs=${effectPlan.schedule.auraDurationMs} type=${effectPlan.effectType} lifecycle=began_sent"
                 )
                 fun scheduleTick(tick: Int) {
                     if (tick > effectPlan.schedule.tickCount) {
@@ -786,12 +805,14 @@ class GameTcpProtocolServer(
                             try {
                                 if (!running.get() || !sceneMonsterRuntime.isAlive(sceneSn, targetId, lineId)) {
                                     activeTreasureAuraDots.remove(activeKey)
+                                    broadcastAuraEnded()
                                     ServerLog.add(context, "法宝Aura DOT取消：roleId=$roleId target=$targetId aura=${aura.auraSn} tick=$tick reason=target_not_alive")
                                     return@schedule
                                 }
                                 val drain = effectPlan.drainAt(tick)
                                 if (drain == null || drain.mpDrain != 0 || drain.hpDrain <= 0) {
                                     activeTreasureAuraDots.remove(activeKey)
+                                    broadcastAuraEnded()
                                     ServerLog.add(context, "法宝Aura DOT拒绝执行：roleId=$roleId target=$targetId aura=${aura.auraSn} tick=$tick reason=unsupported_tick")
                                     return@schedule
                                 }
@@ -801,6 +822,7 @@ class GameTcpProtocolServer(
                                 )
                                 if (transition == null) {
                                     activeTreasureAuraDots.remove(activeKey)
+                                    broadcastAuraEnded()
                                     return@schedule
                                 }
                                 val newHp = transition.hp
@@ -843,6 +865,7 @@ class GameTcpProtocolServer(
                                 )
                                 if (transition.killedNow) {
                                     activeTreasureAuraDots.remove(activeKey)
+                                    broadcastAuraEnded()
                                     deadMonsterIds.add(targetId)
                                     monsterRespawnAt[targetId] = now + SceneMonsterRuntime.RESPAWN_DELAY_MS
                                     if (spawn != null) grantKillRewards(roleId, spawn)
@@ -874,10 +897,13 @@ class GameTcpProtocolServer(
                                         effectPlan.schedule.finalTickAtMs).coerceAtLeast(0L)
                                     delayedCombatEffects.schedule({
                                         activeTreasureAuraDots.remove(activeKey)
+                                        broadcastAuraEnded()
+                                        ServerLog.add(context, "法宝Aura结束同步：target=$targetId aura=${aura.auraSn} reason=duration_expired")
                                     }, remainingAuraMs, java.util.concurrent.TimeUnit.MILLISECONDS)
                                 }
                             } catch (error: Exception) {
                                 activeTreasureAuraDots.remove(activeKey)
+                                broadcastAuraEnded()
                                 ServerLog.add(
                                     context,
                                     "法宝Aura DOT执行失败：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
