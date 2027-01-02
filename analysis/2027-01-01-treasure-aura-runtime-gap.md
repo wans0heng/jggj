@@ -94,3 +94,16 @@ Important limits:
 - No PvP target semantics or player-target permission was established by this IL slice.
 
 This is the first positive client execution-code evidence in this investigation, but it is not a completed server-side Treasure Tower fix and does not justify a new APK yet.
+
+
+## Follow-up IL call-chain inspection (2027-01-02)
+
+The extracted method bodies were inspected beyond the initial Dot class:
+
+- `AuraEffect.HandleEffect` (token `0x060009f5`) constructs an `AuraEffectContext` from the effect's operator/target/configuration and calls `AuraBuffEffectExecute.DoEffect` (token `0x06000a28`). This is the actual configured effect dispatch boundary.
+- `AuraBuffEffectExecute.DoEffect` switches on the configured AuraBuffEffectType and selects a registered implementation. The Dot enum field is `HostingServer.AuraBuffEffectType.Dot` (field token `0x04001186`). It then invokes the selected implementation through the common effect interface.
+- `AuraEffectDot.Trigger` (token `0x06000a51`) is the Dot implementation's trigger method. It reads context parameters and target attributes, computes a numeric delta, and submits a combat damage action. It contains separate branches for percentage-based and flat values; this is not a generic Aura timer or consumable-recovery handler.
+- `AuraEffect.Update` (token `0x060009f4`) updates the effect's remaining lifetime. In the branch where its remaining-time counter reaches zero, it calls the owning Aura/Buff `DoEffect(effect, 2)`. Thus stage value 2 is demonstrably passed on this effect-expiration path. This is a strong warning against assuming stage 2 means hit-confirmed application. It does not, by itself, prove that every `triggerStage=2` config row is only an expiry callback; the complete stage comparison/producer paths still need tracing.
+- `AuraBuffEffectExecute.DoEffect` receives the configured effect-type value, while the Dot class is selected by the separate AuraBuffEffectType enum. The source SQLite's top-level AuraEffect type values 8/42 must not be equated to the Dot enum without proving the configuration conversion/registration mapping.
+
+Implementation consequence: keep the server executor fail-closed for now. Next inspect the AuraEffect configuration loader/factory and all callers of `AuraEffect.Update`/AuraBuff `DoEffect` to establish the full lifecycle stages and prove whether the 宝塔 type-8 and type-42 chains are actually dispatched through Dot, another implementation, or separate resource handlers. Do not activate either resource drain from the Dot finding alone.
