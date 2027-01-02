@@ -71,6 +71,8 @@ jobs:
           pe=dnfile.dnPE("work/script_lib.analysis.dll")
           tables=pe.net.mdtables
           report=[]
+          try: print("PKMODE_SWITCH_CD_STRING",repr(pe.net.user_strings.get(0xD1A5)))
+          except Exception as error: print("PKMODE_SWITCH_CD_STRING_ERROR",repr(error))
           def full(td): return (str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
           # Print metadata field tokens for the mode/config types so IL field loads
           # can be resolved to exact schema members.
