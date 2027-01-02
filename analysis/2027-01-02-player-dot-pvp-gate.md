@@ -40,3 +40,18 @@ The extracted original-client protocol map resolves the exact message IDs:
 The server's `SourceProtocolContract` now records IDs 61304/61305 and their field numbers/names, with a dedicated `PkModeProtocolContractTest`.
 
 The actual PK enum values, server-side change eligibility rules, cooldown/scene restrictions, and whether the mode change updates nearby observers are not yet verified. Do not accept arbitrary int32 values or enable player damage until those semantics are extracted from the original client and server behavior.
+
+## Original SQLite PK configuration tables (2027-01-02)
+
+A read-only audit of the original client SQLite found:
+
+- `conf_PkMode`: `sn` values are bit flags, not a dense zero-based enum: **1, 2, 4, 8, 16, 32, 64**. Each row also has name/secondary-name text IDs, icon and color.
+- `conf_PKModeSelected`: rows 1–8 map a selection SN to a `pkSn` bit flag and three eligibility flags: `isSect`, `isWhite`, `isRed`.
+  - (1,1,1,1,1), (2,1,0,1,1), (3,16,1,0,1), (4,4,1,1,0),
+    (5,32,0,0,1), (6,4,0,1,0), (7,2,1,0,0), (8,64,0,0,0).
+- `conf_PkModeSet`: 14 rows with `available`, `initial`, `leaveSet`, `recorEvil`, `showEvil`, `evilPunish`, `protect`, `foeList`, `reduceEvilKilled`, `enemySearch`. `available` is also a bitmask (e.g. 15, 127, 111), not a boolean.
+- `conf_PkEvilStrafe` defines evil/penalty bands and their related penalties.
+
+Do not confuse the `CSChangePkmode.pkModeSelected` selection index (1–8) with the resulting `pkMode` bitmask (1/2/4/16/32/64). The original client configuration establishes a selection-to-mode mapping and eligibility flags; the server needs to validate both, not copy the selected integer directly into `DSceneRoleStruct.pkMode`.
+
+Still unresolved: the meaning of the `conf_PkModeSet` row key in the runtime context, the source of its current row selection, the exact result-code semantics, and the server-side authorization checks for switching and attacking. Keep player damage disabled until those are proven.
