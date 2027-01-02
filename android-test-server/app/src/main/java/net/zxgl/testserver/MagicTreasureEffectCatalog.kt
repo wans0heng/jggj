@@ -248,6 +248,40 @@ internal object MagicTreasureEffectCatalog {
         }
     }
 
+    /** Unified runtime contract for the two source-verified type-8 treasure DOT families. */
+    data class AuraDotExecutionSchedule private constructor(
+        val tickCount: Int,
+        val tickIntervalMs: Int,
+        val auraDurationMs: Long,
+        val finalTickAtMs: Long,
+        val auraLevel: Int,
+        private val towerPlan: AuraResourceEffectSchedule?,
+        private val wanDuPlan: AuraLevelScaledDotSchedule?
+    ) {
+        /** Returns null for unsupported inputs; zero is a valid no-damage client tick. */
+        fun hpDamageAt(tick: Int, targetLevel: Int): Int? =
+            towerPlan?.drainAt(tick)?.hpDrain ?: wanDuPlan?.damageAt(targetLevel, tick)
+
+        companion object {
+            fun create(effect: AuraEffectDefinition, aura: AuraDefinition): AuraDotExecutionSchedule? {
+                val tower = AuraResourceEffectSchedule.create(effect, aura)
+                if (tower != null) {
+                    val schedule = tower.schedule
+                    val level = aura.auraSn - 10000620
+                    return AuraDotExecutionSchedule(
+                        schedule.tickCount, schedule.tickIntervalMs, schedule.auraDurationMs,
+                        schedule.finalTickAtMs, level, tower, null
+                    )
+                }
+                val wanDu = AuraLevelScaledDotSchedule.create(effect, aura) ?: return null
+                return AuraDotExecutionSchedule(
+                    wanDu.tickCount, wanDu.tickIntervalMs, wanDu.auraDurationMs,
+                    wanDu.finalTickAtMs, wanDu.auraSn - 10000440, null, wanDu
+                )
+            }
+        }
+    }
+
     data class AuraEffectDefinition(
         val effectSn: Int,
         val description: String,
