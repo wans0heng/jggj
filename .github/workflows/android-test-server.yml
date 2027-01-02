@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-and-test:
@@ -90,6 +91,33 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as summary, open("/tmp/audit-summary.md",encoding="utf-8") as src:
               summary.write(src.read())
           PY
+      - name: Download and pin combined client patch resources for compilation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          RUN_ID="53153387464"
+          mkdir -p /tmp/zx-patch-artifact android-test-server/app/src/main/assets/bundled-resources
+          gh run download "$RUN_ID" --repo "${GITHUB_REPOSITORY}" --name combined-password-login-auto-server-selection-client-patch --dir /tmp/zx-patch-artifact
+          BUNDLE=$(find /tmp/zx-patch-artifact -type f -name 'script_lib.combined.bundle' -print -quit)
+          test -n "$BUNDLE"
+          SIZE=$(stat -c %s "$BUNDLE")
+          MD5=$(md5sum "$BUNDLE" | cut -d' ' -f1)
+          cp "$BUNDLE" "android-test-server/app/src/main/assets/bundled-resources/$MD5.bundle"
+          python3 - "$MD5" "$SIZE" <<'PY'
+          import pathlib,sys
+          md5,size=sys.argv[1],sys.argv[2]
+          paths=[
+            pathlib.Path("android-test-server/app/src/main/java/net/zxgl/testserver/ResourceCatalog.kt"),
+            pathlib.Path("android-test-server/app/src/main/java/net/zxgl/testserver/TestServerService.kt"),
+          ]
+          for p in paths:
+            s=p.read_text()
+            if "@@PATCH_BUNDLE_MD5@@" not in s or "@@PATCH_BUNDLE_SIZE@@" not in s:
+              raise SystemExit(f"missing bundle placeholders in {p}")
+            p.write_text(s.replace("@@PATCH_BUNDLE_MD5@@",md5).replace("@@PATCH_BUNDLE_SIZE@@",size))
+          PY
+          echo "Embedded combined client patch metadata pinned for validation: size=$SIZE md5=$MD5"
       - name: Run unit tests and assemble debug APK
         run: gradle -p android-test-server testDebugUnitTest assembleDebug --no-daemon
       - name: Upload debug APK
