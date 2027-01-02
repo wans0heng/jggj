@@ -798,15 +798,24 @@ class GameTcpProtocolServer(
                             onlineMonsterViews[peer.roleId]?.contains(targetId) == true
                     }
                 }
-                fun broadcastAuraEnded() {
+                fun broadcastAuraEnded(): Int {
                     val payload = AuraProtocolCodec.ended(targetId, aura.auraSn.toLong())
+                    var sentCount = 0
                     auraObservers.forEach { observer ->
                         val current = onlinePeers[observer.roleId]
                         if (current?.socket !== observer.socket || observer.socket.isClosed) return@forEach
                         try {
                             send(observer.output, SC_AURA_ENDED, payload)
-                        } catch (_: Exception) { }
+                            sentCount++
+                        } catch (error: Exception) {
+                            ServerLog.add(
+                                context,
+                                "法宝Aura结束包发送失败：target=$targetId aura=${aura.auraSn} " +
+                                    "observer=${observer.roleId} error=${error.message}"
+                            )
+                        }
                     }
+                    return sentCount
                 }
                 if (!activeTreasureAuraDots.add(activeKey)) {
                     ServerLog.add(context, "法宝Aura重复应用忽略：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} policy=same_sn_existing_buff")
@@ -817,23 +826,36 @@ class GameTcpProtocolServer(
                     remainingMs = effectPlan.auraDurationMs,
                     level = effectPlan.auraLevel
                 )
+                var beganSentCount = 0
                 auraObservers.forEach { observer ->
                     try {
                         send(observer.output, SC_AURA_BEGAN, beganPayload)
-                    } catch (_: Exception) { }
+                        beganSentCount++
+                    } catch (error: Exception) {
+                        ServerLog.add(
+                            context,
+                            "法宝Aura开始包发送失败：target=$targetId aura=${aura.auraSn} " +
+                                "observer=${observer.roleId} error=${error.message}"
+                        )
+                    }
                 }
                 ServerLog.add(
                     context,
                     "法宝Aura DOT已排程：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
                         "ticks=${effectPlan.tickCount} intervalMs=${effectPlan.tickIntervalMs} " +
-                        "durationMs=${effectPlan.auraDurationMs} type=${effectPlan.effectType} lifecycle=began_sent"
+                        "durationMs=${effectPlan.auraDurationMs} type=${effectPlan.effectType} " +
+                        "observers=${auraObservers.size} beganSent=$beganSentCount lifecycle=began_send_attempted"
                 )
                 fun scheduleAuraExpiry() {
                     val remainingAuraMs = (effectPlan.auraDurationMs - effectPlan.finalTickAtMs).coerceAtLeast(0L)
                     delayedCombatEffects.schedule({
                         activeTreasureAuraDots.remove(activeKey)
-                        broadcastAuraEnded()
-                        ServerLog.add(context, "法宝Aura结束同步：target=$targetId aura=${aura.auraSn} reason=duration_expired")
+                        val endedSentCount = broadcastAuraEnded()
+                        ServerLog.add(
+                            context,
+                            "法宝Aura结束同步：target=$targetId aura=${aura.auraSn} " +
+                                "reason=duration_expired observers=${auraObservers.size} endedSent=$endedSentCount"
+                        )
                     }, remainingAuraMs, java.util.concurrent.TimeUnit.MILLISECONDS)
                 }
                 fun scheduleTick(tick: Int) {
