@@ -304,4 +304,58 @@ class MagicTreasureEffectCatalogTest {
         assertEquals(10000201, aura.effects.single().sourceRow["sn"])
     }
 
+    @Test
+    fun parsesOnlyTheSixExactWanDuLevelScaledDotChainsAndTruncatesLikeClient() {
+        val formulas = listOf(
+            "2.5 * defender.attr(1000) / 4.0",
+            "5.0 * defender.attr(1000) / 4.0",
+            "7.5 * defender.attr(1000) / 4.0",
+            "10.0 * defender.attr(1000) / 4.0",
+            "12.5 * defender.attr(1000) / 4.0",
+            "15.0 * defender.attr(1000) / 4.0"
+        )
+        formulas.forEachIndexed { index, formula ->
+            val auraSn = 10000441 + index
+            val commonSn = 10000461 + index
+            val formulaSn = 10000421 + index
+            val effect = MagicTreasureEffectCatalog.AuraEffectDefinition(
+                effectSn = auraSn, description = "WanDu HP DOT", type = 8,
+                tickTimeMs = 1000, levelModifier = 0f, triggerStage = 2,
+                params = listOf(commonSn), nonNumericParams = emptyList(), sourceRow = emptyMap(),
+                param1EffectCommon = mapOf("sn" to commonSn, "damageFormula" to formulaSn),
+                param1DamageFormulaId = formulaSn, param1Formula = formula
+            )
+            val aura = MagicTreasureEffectCatalog.AuraDefinition(
+                auraSn = auraSn, visibleType = 2, name = "WanDu", description = "",
+                icon = "", friendlyLevel = 0, durationMs = 4500L,
+                durationLevelModifier = 0f, conflictGroup = 0, groupPriority = 0,
+                finishWhenDead = false, finishWhenOffline = false, finishWhenSwitch = false,
+                timeWhenOffline = 0, manageByMagic = false, auraTarget = 0,
+                isNegative = true, negativeRate = 0f, sameLiveStyle = false,
+                overlapNum = 1, overlapMax = 1, reduceOverlap = 0, flags = 0,
+                radius = 0f, refreshTimeMs = 0, targetNumber = 0, signGroup = 0,
+                shieldImmune = false, debuffImmunity = false, effects = listOf(effect),
+                sourceRow = emptyMap()
+            )
+            val plan = MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(effect, aura)!!
+            assertEquals(4, plan.tickCount)
+            assertEquals(4000L, plan.finalTickAtMs)
+            assertEquals(4500L, plan.auraDurationMs)
+            assertEquals(0, plan.damageAt(1, 1)) // 0.625 is truncated exactly like client conv.i4
+            assertEquals(((index + 1) * 2.5 * 37.0 / 4.0).toInt(), plan.damageAt(37, 1))
+            assertEquals(plan.damageAt(37, 1), plan.damageAt(37, 4))
+            assertNull(plan.damageAt(0, 1))
+            assertNull(plan.damageAt(37, 5))
+            assertNull(MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(
+                effect.copy(param1Formula = formula.replace("defender.attr(1000)", "attacker.attr(1000)")), aura
+            ))
+            assertNull(MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(
+                effect.copy(type = 42), aura
+            ))
+            assertNull(MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(
+                effect.copy(param1DamageFormulaId = formulaSn + 1), aura
+            ))
+        }
+    }
+
 }
