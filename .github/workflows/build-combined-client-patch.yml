@@ -1,4 +1,5 @@
 # Refresh the pinned combined client patch for the isolated 32908 protocol test build; trigger on the Aura runtime integration branch.
+# Keep the combined bundle current for the versioned test-server build pipeline.
 name: Build combined password-login and auto-server-selection client patch
 
 on:
