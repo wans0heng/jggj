@@ -110,3 +110,23 @@ Implementation consequence: keep the server executor fail-closed for now. Next i
 
 
 Follow-up clarification from the IL call sites: `HostingServer.Aura.Update` iterates its six configured AuraEffect slots and calls `AuraEffect.Update` for each active effect. When an AuraEffect's own remaining-time counter reaches zero, `AuraEffect.Update` calls the owning Aura's `DoEffect(effect, 2)` path. This confirms stage 2 is used on an effect-expiration path in the original client. It is not evidence that stage 2 means hit-confirmed application. The separate `AuraBuffEffectExecute` type switch and `AuraEffectDot.Trigger` implementation remain distinct layers; config type 8/42 to Dot dispatch is still unproven. The next metadata extraction now includes literal constant values for Aura-related enums so that the configuration-to-runtime mapping can be resolved instead of guessed.
+
+
+## Definitive Aura tick-stage and Dot enum mapping (2027-01-02, workflow 53239745392)
+
+The expanded metadata extraction read the original client enum literal constants and the exact AuraEffect.Update IL:
+
+- `HostingServer.AuraConst::AURA_EFFECT_START = 1`
+- `HostingServer.AuraConst::AURA_EFFECT_TICK = 2`
+- `HostingServer.AuraConst::AURA_EFFECT_CLEANUP = 4`
+- `HostingServer.AuraBuffEffectType::Dot = 8`
+- `HostingServer.AuraBuffEffectType::EffectCommon = 3`
+- `HostingServer.AuraBuffEffectType` has values 1..32 (with some gaps) and 101..103; it has no declared value 42.
+
+The `AuraEffect.Update` IL (method token `0x060009f4`) decrements its internal tick countdown by the elapsed delta. When the countdown reaches zero, it resets the countdown using the configured interval and calls `Aura.DoEffect(effect, 2)`. The constant 2 is therefore the periodic tick stage, not a hit-confirmation stage and not the Aura's overall expiry callback. The earlier interpretation that this branch proved expiry handling is corrected and superseded.
+
+The `AuraEffect` constructor reads the configured `ConfAuraEffect.type` into its runtime Type property. `AuraBuffEffectExecute.DoEffect` dispatches that Type through a switch on `AuraBuffEffectType`. Its case for value 8 selects the Dot implementation. Thus the Treasure Tower target HP Aura direct type 8 is source-backed as the client's Dot handler, and triggerStage 2 is the periodic tick callback.
+
+Important unresolved discrepancy: the Treasure Tower target MP Aura direct type 42 is not a declared `AuraBuffEffectType` value and is not among the generic dispatcher's switch cases (which include 1..32 and 101..103). Therefore it does not follow the same generic Dot dispatch path in the extracted client IL. Its nested negative MP formula is present in SQLite, but this IL slice does not establish an execution handler for type 42. Do not map type 42 to Dot or activate MP drain until its separate handling path (if any) is found.
+
+The next implementation step can now be narrowly scoped: implement and test only the confirmed type-8 HP periodic path against the original Dot formula semantics and 1-second tick stage, while leaving type-42 MP execution fail-closed. Keep the existing source-derived six-level formulas and 30-tick/final-bonus logic under review against Dot.Trigger's exact parameter interpretation before enabling it in combat.
