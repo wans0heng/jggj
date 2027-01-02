@@ -7952,12 +7952,23 @@ class GameTcpProtocolServer(
             float32(23, maxMp)
             int32(24, 100)
         }
+        val pkPolicy = PkModeCatalog.scenePolicy(context, sceneSn)
+        val savedPkSelection = database.loadRoleData(roleData.id, "pk_mode_selected")
+            ?.toIntOrNull()
+            ?.let { PkModeCatalog.selection(context, it) }
+            ?.let { selection -> pkPolicy?.let { PkModeCatalog.resolve(it, selection) } }
+            ?.selection
+        val initialPkSelection = pkPolicy?.let { PkModeCatalog.initialSelection(context, it) }
+        val scenePkMode = savedPkSelection?.pkSn
+            ?: initialPkSelection?.pkSn
+            ?: pkPolicy?.initialMode
+            ?: 1
         val sceneRoleStruct = Proto.message {
             bytes(1, sceneObject)
             int64(2, teamId)
             bytes(6, scHumanModel(roleData.id))
             int32(9, 0) // power
-            int32(13, 1) // EPKMode.PEACE
+            int32(13, scenePkMode) // conf_PkModeSet.initial or validated persisted conf_PKModeSelected.pkSn
             int32(14, 0) // evil
             int32(16, roleData.profession)
             int32(25, 0) // isServerHosting
