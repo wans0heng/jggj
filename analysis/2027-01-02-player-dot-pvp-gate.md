@@ -146,3 +146,7 @@ Original client IL confirms `GOEGame.Message.SCRoleDeath` is message **61320** a
 The original server method `HostingServer.CommonRevive.BuildRoleDeathMsg` constructs this same message from the killer object and death context. The current test server's `scRoleDeath(spawn,count)` sends fields 1,2,3,7,12 and uses killerType=2 for monsters. A player killer should use the actual killer role ID/name and the HUMAN object type (1), but only after the PK authorization path is implemented. This gives us a verified death-notification route; it does not by itself authorize PvP.
 
 Player HP/MP are mutable inside the target's own TCP session and are persisted by `database.saveRoleProgress` when that session is finally removed. Existing monster-AI player damage mutates them under that session's `stateLock`, sends `SC_UPDATE_HP` and `SC_MAGIC_EFFECT`, and on lethal damage sends `SCRoleDeath` (61320). A DOT worker must dispatch a command to the target session and reuse that same path; it must not mutate `OnlinePeerState` snapshots.
+
+## PK mode switch cooldown source
+
+The client IL resolves `HeroPKMod.PKMODE_SWITCH_CD` through the original config key `PKMODE_SWITCHE_CD` (the source spelling includes the extra “E”). The original SQLite `conf_Param` row is `('PKMODE_SWITCHE_CD','10')`. The client uses this value in its local mode-switch cooldown, so the server-side enforcement should use **10 seconds / 10,000 ms**, not an invented default.
