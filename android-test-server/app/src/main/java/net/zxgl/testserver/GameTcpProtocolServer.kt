@@ -652,6 +652,7 @@ class GameTcpProtocolServer(
                     synchronized(stateLock) {
                         maxHp = newMaxHp
                         currentHp = newMaxHp
+                        currentHp to currentMp
                     }
                 }
                 currentLevel = updated.first
@@ -4676,6 +4677,7 @@ class GameTcpProtocolServer(
                                     synchronized(stateLock) {
                                         maxHp = newMaxHp
                                         currentHp = newMaxHp
+                                        currentHp to currentMp
                                     }
                                 }
                                 currentLevel = updated.first
@@ -7471,7 +7473,7 @@ class GameTcpProtocolServer(
         startingLevel: Int,
         startingXp: Float,
         expDelta: Int,
-        onLevelUp: (Int, Float) -> Unit
+        onLevelUp: (Int, Float) -> Pair<Float, Float>
     ): Pair<Int, Float> {
         val progression = calculateCharacterLevelProgression(
             startingLevel = startingLevel,
@@ -7481,11 +7483,11 @@ class GameTcpProtocolServer(
             thresholdForLevel = { level -> expForLevel(context, level) }
         )
         var level = startingLevel
+        var updatedResources: Pair<Float, Float>? = null
         progression.levelsGained.forEach { reachedLevel ->
             level = reachedLevel
             val newMaxHp = roleMaxHp(level, roleId)
-            onLevelUp(level, newMaxHp)
-            database.updateRoleLevel(roleId, level)
+            updatedResources = onLevelUp(level, newMaxHp)
             send(output, SC_LEVELUP, Proto.message { int32(1, level) })
             send(output, SC_UPDATE_HP, Proto.message { int64(1, roleId); int32(2, 2); float32(4, newMaxHp); int64(5, roleId) })
             send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
@@ -7493,8 +7495,11 @@ class GameTcpProtocolServer(
         }
         level = progression.level
         val xp = progression.remainingXp
-        check(database.saveRoleExperience(roleId, level, xp)) {
-            "角色经验存档失败 roleId=$roleId"
+        val progressSaved = updatedResources?.let { (hp, mp) ->
+            database.saveRoleProgress(roleId, level, xp, hp, mp)
+        } ?: database.saveRoleExperience(roleId, level, xp)
+        check(progressSaved) {
+            "角色等级/经验/生命/法力存档失败 roleId=$roleId level=$level"
         }
         database.setCurrency(roleId, 1104, xp.toLong())
         send(output, SC_UPDATE_XP, Proto.message { float32(1, xp) })
@@ -7508,7 +7513,7 @@ class GameTcpProtocolServer(
         quest: QuestDefinition,
         currentLevel: Int,
         currentXp: Float,
-        onLevelUp: (Int, Float) -> Unit
+        onLevelUp: (Int, Float) -> Pair<Float, Float>
     ): Pair<Int, Float> {
         // Persist item rewards before advancing quest state or granting the other rewards.
         // A failed inventory write must not be silently treated as a completed reward.
@@ -7564,7 +7569,7 @@ class GameTcpProtocolServer(
         questSn: Int,
         currentLevel: Int,
         currentXp: Float,
-        onLevelUp: (Int, Float) -> Unit
+        onLevelUp: (Int, Float) -> Pair<Float, Float>
     ): Pair<Int, Float> = QuestSubmissionGate.run {
         // Auto-submit and client CSSubmitQuest can race. Serialize the complete
         // reward + state-transition sequence so only the first request can
