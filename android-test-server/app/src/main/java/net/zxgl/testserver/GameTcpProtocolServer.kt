@@ -7963,14 +7963,18 @@ class GameTcpProtocolServer(
             ?: initialPkSelection?.pkSn
             ?: pkPolicy?.initialMode
             ?: 1
+        val scenePkModeSelected = savedPkSelection?.selectedSn
+            ?: initialPkSelection?.selectedSn
+            ?: 1
         val sceneRoleStruct = Proto.message {
             bytes(1, sceneObject)
             int64(2, teamId)
             bytes(6, scHumanModel(roleData.id))
             int32(9, 0) // power
-            int32(13, scenePkMode) // conf_PkModeSet.initial or validated persisted conf_PKModeSelected.pkSn
+            int32(13, scenePkMode) // actual conf_PKModeSelected.pkSn bit flag
             int32(14, 0) // evil
             int32(16, roleData.profession)
+            int32(24, scenePkModeSelected) // selected conf_PKModeSelected.sn row ID
             int32(25, 0) // isServerHosting
         }
         val sceneRole = Proto.message {
