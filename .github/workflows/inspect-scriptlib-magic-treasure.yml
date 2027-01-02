@@ -1,5 +1,5 @@
 name: Inspect Original ScriptLib Martial Skill and Treasure Logic
-# 2027-01-02: rerun focused IL extraction for AuraEffect type 1/8/42 handlers and trigger-stage semantics.
+# 2027-01-02: include Aura enum literal values to map config types to runtime handlers and lifecycle stages.
 # 2027-01-01: rerun focused IL extraction for intrinsic treasure skill initialization.
 on:
   workflow_dispatch:
@@ -133,6 +133,24 @@ jobs:
               for ix in td.FieldList:
                   fr=ix.row
                   out.append(f"FIELD {full}::{fr.Name} sig={fr.Signature}")
+          out.append("=== AURA ENUM / LIFECYCLE CONSTANTS ===")
+          for td in pe.net.mdtables.TypeDef:
+              full=(str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+              if "aura" not in full.lower():
+                  continue
+              for ix in td.FieldList:
+                  fr=ix.row
+                  if not bool(getattr(fr.Flags,"fdLiteral",False)):
+                      continue
+                  value="NO_CONSTANT_ROW"
+                  for cr in pe.net.mdtables.Constant.rows:
+                      parent=getattr(getattr(cr,"Parent",None),"row",None)
+                      if parent is fr:
+                          raw=bytes(cr.Value.value) if hasattr(cr.Value,"value") else bytes(cr.Value)
+                          decoded=int.from_bytes(raw,"little",signed=True) if len(raw)==4 else "n/a"
+                          value=f"type={cr.Type} raw={raw.hex()} signed_i32={decoded}"
+                          break
+                  out.append(f"AURA_LITERAL {full}::{fr.Name} {value}")
           refs={}
           out.append("=== RELEVANT MEMBERREFS ===")
           for i,mr in enumerate(pe.net.mdtables.MemberRef.rows,1):
