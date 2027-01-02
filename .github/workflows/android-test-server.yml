@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - server-0.5.17-protocol-repair
-      - fix-treasure-aura-reference-chain-0147
     paths:
       - "android-test-server/**"
       - ".github/workflows/android-test-server.yml"
