@@ -426,6 +426,8 @@ class GameTcpProtocolServer(
         ProtocolReplyMap.dumpStats(context)
         workers.shutdown()
         delayedCombatEffects.shutdownNow()
+        // Cancelled Aura DOT keys must not survive a stop/start cycle or pin stale targets.
+        activeTreasureAuraDots.clear()
         try {
             if (!workers.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
                 workers.shutdownNow()
@@ -1240,9 +1242,8 @@ class GameTcpProtocolServer(
                 val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now, lineNum = currentLineId) ?: return
                 val newHp = transition.hp
 
-                // This audit is emitted only after the monster runtime accepted the main hit.
-                // Aura type/trigger semantics are not guessed here; this remains diagnostics,
-                // not Aura application.
+                // Aura DOT scheduling occurs only after the authoritative monster runtime accepts the main hit.
+                // The scheduler itself remains fail-closed to the six source-verified type-8 HP chains.
                 if (MagicTreasureEffectCatalog.isTreasureSkill(context, magicSn)) {
                     val configuredEffects = MagicTreasureEffectCatalog.allEffects(context, magicSn)
                     if (!transition.killedNow) {
