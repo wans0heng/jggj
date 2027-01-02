@@ -68,7 +68,7 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
-    fun acceptsOnlyVerifiedTowerAuraTypeAndFormulaSignPairs() {
+    fun acceptsOnlyClientConfirmedDotAndRejectsUnmappedType42() {
         val hpEffect = MagicTreasureEffectCatalog.AuraEffectDefinition(
             effectSn = 10000621, description = "HP drain", type = 8,
             tickTimeMs = 1000, levelModifier = 0f, triggerStage = 2,
