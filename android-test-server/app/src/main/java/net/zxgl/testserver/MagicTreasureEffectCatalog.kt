@@ -53,6 +53,32 @@ internal object MagicTreasureEffectCatalog {
     internal fun parseNumericFormula(formula: String): Int? =
         formula.trim().toIntOrNull()?.takeIf { it > 0 }
 
+    data class AuraResourceDeltaFormula(val perTickDelta: Int, val finalTickBonus: Int) {
+        fun valueAt(tickCount: Int, maxTickCount: Int): Int? {
+            if (tickCount <= 0 || maxTickCount <= 0 || tickCount > maxTickCount) return null
+            return perTickDelta + if (tickCount == maxTickCount) finalTickBonus else 0
+        }
+    }
+
+    private val auraResourceDeltaPattern = Regex(
+        """^\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*\\+\\s*\\(\\s*calc\\.tickCnt\\s*==\\s*calc\\.maxTickCnt\\s*\\?\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*:\\s*0(?:\\.0+)?\\s*\\)\\s*$"""
+    )
+
+    /** Parses only the verified constant-per-tick plus final-tick-bonus Aura formula shape. */
+    internal fun parseAuraResourceDeltaFormula(formula: String): AuraResourceDeltaFormula? {
+        val match = auraResourceDeltaPattern.matchEntire(formula) ?: return null
+        val numerator = match.groupValues[1].toDoubleOrNull() ?: return null
+        val denominator = match.groupValues[2].toDoubleOrNull()?.takeIf { it != 0.0 } ?: return null
+        val bonus = match.groupValues[3].toDoubleOrNull() ?: return null
+        val perTick = numerator / denominator
+        if (!perTick.isFinite() || !bonus.isFinite()) return null
+        if (perTick % 1.0 != 0.0 || bonus % 1.0 != 0.0) return null
+        if (perTick !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() ||
+            bonus !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()) return null
+        return AuraResourceDeltaFormula(perTick.toInt(), bonus.toInt())
+    }
+
+
     data class AuraEffectDefinition(
         val effectSn: Int,
         val description: String,
