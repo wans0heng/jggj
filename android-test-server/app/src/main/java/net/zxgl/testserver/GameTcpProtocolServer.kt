@@ -1241,8 +1241,10 @@ class GameTcpProtocolServer(
                 // not Aura application.
                 if (MagicTreasureEffectCatalog.isTreasureSkill(context, magicSn)) {
                     val configuredEffects = MagicTreasureEffectCatalog.allEffects(context, magicSn)
-                    configuredEffects.flatMap { it.hitAuras }.distinctBy { it.auraSn }.forEach { aura ->
-                        scheduleTreasureAuraDot(roleId, currentSceneSn, currentLineId, targetId, magicSn, aura)
+                    if (!transition.killedNow) {
+                        configuredEffects.flatMap { it.hitAuras }.distinctBy { it.auraSn }.forEach { aura ->
+                            scheduleTreasureAuraDot(roleId, currentSceneSn, currentLineId, targetId, magicSn, aura)
+                        }
                     }
                     if (configuredEffects.isEmpty()) {
                         ServerLog.add(context, "法宝施法特效配置为空：roleId=$roleId magic=$magicSn target=$targetId")
