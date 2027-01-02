@@ -52,7 +52,7 @@ A read-only audit of the original client SQLite found:
 - `conf_PkModeSet`: 14 rows with `available`, `initial`, `leaveSet`, `recorEvil`, `showEvil`, `evilPunish`, `protect`, `foeList`, `reduceEvilKilled`, `enemySearch`. `available` is also a bitmask (e.g. 15, 127, 111), not a boolean.
 - `conf_PkEvilStrafe` defines evil/penalty bands and their related penalties.
 
-Correction after tracing the original PK UI caller: `CSChangePkmode.pkModeSelected` is the `conf_PkMode.sn` value (bit flag 1/2/4/8/16/32/64), not a dense 1–8 row index. `UIItem_PKMode.SetInfo` copies `ConfPkMode.sn` into its `SN`, and `OnClickPKModeBtn` passes that `SN` into `HeroPKMod.OnCSChangePkmode`, which serializes it into request field 1. `conf_PKModeSelected` is a separate configuration table and must not be conflated with this request field. The server must validate the requested bit against the scene's `conf_PkModeSet.available` mask, then map the accepted mode to the role's `pkMode` and `pkModeSelected` fields.
+Final correction after tracing the complete protection-settings UI path: `CSChangePkmode.pkModeSelected` is the `conf_PKModeSelected.sn` row ID (1–8), not the `conf_PkMode.sn` bit flag. `UI_MainProtectSetting.OnClickBtn_QueDingBtn` looks up `conf_PKModeSelected` from the three `isSect/isWhite/isRed` toggles and passes that row's `sn` to `HeroPKMod.OnCSChangePkmode`, which serializes it into request field 1. The row's `pkSn` is the actual PK-mode bit flag to apply to `DSceneRoleStruct.pkMode`. `UIItem_PKMode` separately displays the `conf_PkMode.sn` bit flags; do not confuse those display rows with the request's selected-row ID.
 
 Still unresolved: the meaning of the `conf_PkModeSet` row key in the runtime context, the source of its current row selection, the exact result-code semantics, and the server-side authorization checks for switching and attacking. Keep player damage disabled until those are proven.
 
@@ -60,7 +60,7 @@ Still unresolved: the meaning of the `conf_PkModeSet` row key in the runtime con
 
 The extracted client IL adds the following behavior:
 
-- `HeroPKMod.OnCSChangePkmode` sends `CSChangePkmode` with the selected-item SN, not the final mode bitmask. It refuses a no-op selection and enforces a local switch cooldown before sending (unless its internal force argument is set).
+- `HeroPKMod.OnCSChangePkmode` sends `CSChangePkmode` with the selected `conf_PKModeSelected.sn` row ID (1–8); the row's `pkSn` supplies the actual mode bitmask. It refuses a no-op selection and enforces a local switch cooldown before sending (unless its internal force argument is set).
 - `HeroPKMod.OnSCChangePkmode` treats a positive `result` as a localization/message ID to display; on zero it updates the local `pkModeSelected` and refreshes the local actor's `pkMode` from the role model. Thus response result is not a boolean success flag.
 - `HeroPKMod.IsCanChangePKMode` consults the current scene's `ConfPkModeSet`, filters `conf_PkMode` rows by bitwise intersection with `ConfPkModeSet.available`, and blocks switching when the scene offers only one available mode. The server must enforce this too; client cooldown/UI checks are not authorization.
 - `HeroPKMod.OnEnterScene` recalculates and sets `HeroMod.IsCanChangePkMode` from the scene configuration.
