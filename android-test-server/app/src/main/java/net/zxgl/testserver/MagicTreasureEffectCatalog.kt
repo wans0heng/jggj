@@ -153,11 +153,44 @@ internal object MagicTreasureEffectCatalog {
                 effect: AuraEffectDefinition,
                 aura: AuraDefinition
             ): AuraResourceEffectSchedule? {
-                if (effect.tickTimeMs <= 0 || effect.param1EffectCommon == null ||
-                    effect.param1DamageFormulaId <= 0
+                if (effect.tickTimeMs != 1000 || aura.durationMs != 30500L ||
+                    effect.param1EffectCommon == null
                 ) return null
+
+                // Lock this executor to the exact six-level Treasure Tower source chain.
+                // The Aura SN, direct effect SN, EffectCommon SN and Formula SN must agree
+                // with the original SQLite mapping; a coincidental type/sign match is not enough.
+                val levelIndex: Int
+                val expectedCommonSn: Int
+                val expectedFormulaSn: Int
+                when (effect.type) {
+                    8 -> {
+                        levelIndex = aura.auraSn - 10000621
+                        if (levelIndex !in 0..5) return null
+                        expectedCommonSn = 10000641 + levelIndex
+                        expectedFormulaSn = 10000621 + levelIndex
+                    }
+                    42 -> {
+                        levelIndex = aura.auraSn - 10000641
+                        if (levelIndex !in 0..5) return null
+                        expectedCommonSn = 10000661 + levelIndex
+                        expectedFormulaSn = 10000641 + levelIndex
+                    }
+                    else -> return null
+                }
+                val commonSn = (effect.param1EffectCommon["sn"] as? Number)?.toInt()
+                    ?: return null
+                if (effect.effectSn != aura.auraSn ||
+                    effect.params.firstOrNull() != expectedCommonSn ||
+                    commonSn != expectedCommonSn ||
+                    effect.param1DamageFormulaId != expectedFormulaSn ||
+                    effect.triggerStage != 2 ||
+                    effect.tickTimeMs != 1000
+                ) return null
+
                 val formula = parseAuraResourceDeltaFormula(effect.param1Formula ?: return null)
                     ?: return null
+                if (formula.expectedTickCount != 30) return null
                 val signMatches = when (effect.type) {
                     8 -> formula.perTickDelta > 0 && formula.finalTickBonus >= 0
                     42 -> formula.perTickDelta < 0 && formula.finalTickBonus <= 0
