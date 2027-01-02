@@ -74,7 +74,8 @@ jobs:
           try:
               u=pe.net.user_strings.get(0xD1A5)
               print("PKMODE_SWITCH_CD_STRING",str(u),repr(getattr(u,"value",None)),dir(u))
-              p=pe.net.user_strings.get(0x247DD)\n              print("PKMODE_PROTECT_LEVEL_STRING",str(p),repr(getattr(p,"value",None)))
+              p=pe.net.user_strings.get(0x247DD)
+              print("PKMODE_PROTECT_LEVEL_STRING",str(p),repr(getattr(p,"value",None)))
           except Exception as error: print("PKMODE_SWITCH_CD_STRING_ERROR",repr(error))
           def full(td): return (str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
           # Print metadata field tokens for the mode/config types so IL field loads
