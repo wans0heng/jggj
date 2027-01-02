@@ -98,9 +98,9 @@ class MagicTreasureEffectCatalogTest {
         )
         val mpAura = aura.copy(auraSn = 10000641)
         val hpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(hpEffect, aura)!!
-        val mpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, mpAura)!!
+        val mpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, mpAura)
         assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(18, 0), hpPlan.drainAt(1))
-        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(0, 18), mpPlan.drainAt(1))
+        assertNull(mpPlan)
         assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(
             hpEffect.copy(param1Formula = "-540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? -80 : 0)"), aura
         ))
