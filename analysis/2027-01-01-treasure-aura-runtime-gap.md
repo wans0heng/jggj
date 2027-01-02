@@ -130,3 +130,10 @@ The `AuraEffect` constructor reads the configured `ConfAuraEffect.type` into its
 Important unresolved discrepancy: the Treasure Tower target MP Aura direct type 42 is not a declared `AuraBuffEffectType` value and is not among the generic dispatcher's switch cases (which include 1..32 and 101..103). Therefore it does not follow the same generic Dot dispatch path in the extracted client IL. Its nested negative MP formula is present in SQLite, but this IL slice does not establish an execution handler for type 42. Do not map type 42 to Dot or activate MP drain until its separate handling path (if any) is found.
 
 The next implementation step can now be narrowly scoped: implement and test only the confirmed type-8 HP periodic path against the original Dot formula semantics and 1-second tick stage, while leaving type-42 MP execution fail-closed. Keep the existing source-derived six-level formulas and 30-tick/final-bonus logic under review against Dot.Trigger's exact parameter interpretation before enabling it in combat.
+
+
+## Server-side fail-closed correction (2027-01-02)
+
+After the client IL enum proof above, `AuraResourceEffectSchedule` now accepts only type 8. Type 42 is rejected because the original client's `AuraBuffEffectType` enum and `AuraBuffEffectExecute.DoEffect` switch do not contain value 42. The previous implementation accepted type 42 solely from its negative formula sign; that was unsafe and is superseded. The independent signed-formula parser remains able to decode the MP source formula for audit purposes, but no type-42 runtime plan is produced. Unit coverage now asserts type-8 HP plan creation and type-42 rejection.
+
+`android-test-server/app/build.gradle` was advanced to versionCode 199 / versionName 0.5.147 so the validation build cannot silently republish the old 0.5.146 package. Build workflow 53241001202 is running; no APK is claimed until its tests, signature checks and release steps complete.
