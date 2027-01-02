@@ -4,13 +4,18 @@ import java.io.ByteArrayOutputStream
 
 /** Wire-compatible packet bodies for the source DAura/SCAuraBegan message definitions. */
 internal object AuraProtocolCodec {
-    fun began(roleId: Long, auraSn: Int, remainingMs: Long): ByteArray {
-        require(roleId > 0L && auraSn > 0 && remainingMs > 0L)
+    /** Self-owned Aura convenience overload retained for consumable/recovery callers. */
+    fun began(roleId: Long, auraSn: Int, remainingMs: Long): ByteArray =
+        began(casterId = roleId, ownerId = roleId, auraSn = auraSn, remainingMs = remainingMs)
+
+    /** Targeted Aura packet: caster and owner are distinct DAura fields in the source protocol. */
+    fun began(casterId: Long, ownerId: Long, auraSn: Int, remainingMs: Long): ByteArray {
+        require(casterId > 0L && ownerId > 0L && auraSn > 0 && remainingMs > 0L)
         val aura = ByteArrayOutputStream().apply {
             int64(1, auraSn.toLong())
             int32(2, auraSn)
-            int64(3, roleId)
-            int64(4, roleId)
+            int64(3, casterId)
+            int64(4, ownerId)
             int32(5, 1)
             int64(6, remainingMs)
             int32(8, 1)
