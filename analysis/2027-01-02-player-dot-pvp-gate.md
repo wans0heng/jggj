@@ -176,3 +176,9 @@ The original bundle includes `HostingServer.ModCombat.TryChangePkMode` and `Chan
 - `ChangePkMode` can additionally send `SCTeamLeaderChangePkMode` when its team-notification argument is true; the normal `TryChangePkMode` path passes false.
 
 These are server result codes, distinct from the client's local toast IDs 109910/109911/109917. The remaining critical trace is the inbound `CSChangePkmode` handler: confirm exactly how its selected-row ID is resolved through `conf_PKModeSelected` to the `pkSn` bit before calling `TryChangePkMode`.
+
+## Client replication path for PK mode changes
+
+The original client `ActorMgr.OnSCSceneRoleUpdate` handler explicitly checks `DSceneRoleStruct.HasPkMode` and `HasPkModeSelected`; when present, it updates the remote actor's PK mode and selected-row state. Thus a server-side mode change can be replicated to nearby observers using `SCSceneRoleUpdate` with field 1 = role ID and field 2 containing a partial `DSceneRoleStruct` with field 13 = actual mode bit and field 24 = selected-row ID. The local player separately receives `SCChangePkmode` (61305), whose field 2 is the selected-row ID; the client looks up `conf_PKModeSelected.pkSn` and updates its own actor.
+
+The original `HostingServer.WorldObject.SerializeRoleInfo` body in this client bundle is a stub, so it does not reveal the original server's exact broadcast implementation. The client-side update contract is nevertheless confirmed. The test server can use its existing `SC_SCENE_ROLE_UPDATE` broadcast path once the PK state is persisted and validated.
