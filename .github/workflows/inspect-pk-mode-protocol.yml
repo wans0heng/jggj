@@ -27,6 +27,9 @@ jobs:
           matches = [(i + 1, line) for i, line in enumerate(lines) if any(n.lower() in line.lower() for n in needles)]
           for number, line in matches:
               print(f"{number}: {line}")
+          for number, line in enumerate(lines, 1):
+              if "61320" in line or "SCDie" in line or "SCDeath" in line:
+                  print(f"DEATH_PROTOCOL {number}: {line}")
           if not any("CSChangePkmode" in line for _, line in matches):
               print("NO_CS_CHANGE_PKMODE_ENTRY")
           if not any("SCChangePkmode" in line for _, line in matches):
