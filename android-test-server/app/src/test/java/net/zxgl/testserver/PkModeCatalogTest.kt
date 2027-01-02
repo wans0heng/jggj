@@ -106,6 +106,15 @@ class PkModeCatalogTest {
     }
 
     @Test
+    fun persistedSwitchCooldownSurvivesReconnectAndClockRollback() {
+        assertTrue(PkModeCatalog.isSwitchCooldownActive(15_000L, 10_000L, 10_000L))
+        assertFalse(PkModeCatalog.isSwitchCooldownActive(20_000L, 10_000L, 10_000L))
+        assertTrue(PkModeCatalog.isSwitchCooldownActive(9_000L, 10_000L, 10_000L))
+        assertFalse(PkModeCatalog.isSwitchCooldownActive(20_000L, 0L, 10_000L))
+        assertFalse(PkModeCatalog.isSwitchCooldownActive(20_000L, 10_000L, 0L))
+    }
+
+    @Test
     fun rejectsNonModeBitAndUnknownSelectionRow() {
         val policy = PkModeCatalog.ScenePolicy(
             sceneSn = 301, modeSetSn = 11, availableMask = 127, initialMode = 1, hasPkLine = true, protect = true
