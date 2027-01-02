@@ -72,6 +72,15 @@ jobs:
           tables=pe.net.mdtables
           report=[]
           def full(td): return (str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+          # Print metadata field tokens for the mode/config types so IL field loads
+          # can be resolved to exact schema members.
+          for td in tables.TypeDef:
+              owner=full(td)
+              if owner in ("GOEGame.ConfPKModeSelected","GOEGame.ConfPkMode","GOEGame.ConfPkModeSet","GOEGame.Message.EPKMode"):
+                  for fi in td.FieldList:
+                      f=fi.row
+                      token_index=getattr(f,"row_index",None)
+                      print("PK_TYPE_FIELD",owner,str(f.Name),repr(token_index),repr(getattr(f,"_rid",None)),repr(getattr(f,"struct",None)))
           # Constant table stores enum literal values separately from Field rows.
           for constant in tables.Constant:
               try:
