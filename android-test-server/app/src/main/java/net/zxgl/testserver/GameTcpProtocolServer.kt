@@ -37,27 +37,13 @@ private val SCENE_ENTRY_POINTS = mapOf(
     305 to SceneEntryPoint(1127.01f, 51.476f, 825.92f),
     306 to SceneEntryPoint(1155.7f, 59.03f, 1134.1f)
 )
-private val LEVEL_EXP_THRESHOLDS = longArrayOf(
-    0L, 100L, 200L, 400L, 600L, 950L, 1250L, 1600L, 1950L, 2450L, 3000L,
-        3500L, 4100L, 6100L, 8467L, 10833L, 13200L, 16200L, 19900L, 24400L, 29550L,
-        35650L, 42750L, 50550L, 60450L, 71800L, 84600L, 98950L, 129050L, 163950L, 198850L,
-        233750L, 267100L, 302700L, 340600L, 391000L, 445100L, 503000L, 564750L, 632750L, 704950L,
-        781400L, 862150L, 993800L, 1124700L, 1255600L, 1386500L, 1493350L, 1604700L, 1720500L,
-        1856450L, 1998050L, 2145400L, 2298600L, 2514650L, 2740350L, 2975650L, 3220800L, 3609300L,
-        4015600L, 4750600L, 5585000L, 6353800L, 7478100L, 8721300L, 10203900L, 11840400L, 13638750L,
-        14739750L, 16180000L, 17680500L, 19241600L, 20864250L, 24972150L, 29268200L, 33754150L,
-        36111550L, 38566500L, 41098350L, 43707150L, 46440250L, 49252550L, 52144100L, 55114650L,
-        59485700L, 63992900L, 68636300L, 73415850L, 78645400L, 84023650L, 100086100L, 122594300L,
-        141852000L, 162749600L, 198598200L, 210738600L, 223269600L, 236196600L, 249525000L, 264499800L,
-        279940200L, 295852200L, 312243000L, 334668000L, 357813000L, 381684000L, 404736000L, 429033000L,
-        454113000L, 479990950L, 509078950L, 539090950L, 570038950L, 601941000L, 637806000L, 674772000L,
-        712857000L, 752076000L, 805797000L, 861221950L, 857144400L, 916017150L, 978877200L, 1045284800L,
-        1115382800L, 1194981200L, 1278939200L, 1367433150L, 1460628350L, 1566056750L, 1677026350L,
-        1793730350L, 1916364800L, 2136215200L, 2368475250L, 2613620850L, 2825984000L, 3127236000L,
-        3448872050L, 1489554000L, 1600790000L, 1869330000L, 2000000000L, 2000000000L, 2000000000L,
-        2000000000L, 2000000000L, 2000000000L, 2000000000L, 2000000000L
-)
-private fun expForLevel(level: Int): Long = if (level in LEVEL_EXP_THRESHOLDS.indices && LEVEL_EXP_THRESHOLDS[level] > 0L) LEVEL_EXP_THRESHOLDS[level] else 1_000_000L
+private fun expForLevel(context: Context, level: Int): Long {
+    val cap = OriginalClientConfigCatalog.maxCharacterLevel(context)
+    if (level >= cap) return 0L
+    return checkNotNull(OriginalClientConfigCatalog.levelExperienceThreshold(context, level)) {
+        "客户端 conf_Levelup 缺少有效升级经验门槛：level=$level cap=$cap"
+    }
+}
 
 private typealias MagicCombatConfig = MagicCombatDefinition
 private data class DropOwnership(val teamId: Long, val pickFlag: Int, val assignedRoleId: Long, val eligibleRoleIds: List<Long>)
@@ -1903,7 +1889,7 @@ class GameTcpProtocolServer(
                                         send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(
                                             role, currentSceneSn, currentX, currentY, currentZ,
                                             currentHp, maxHp, currentMp, maxMp, currentXp,
-                                            expForLevel(currentLevel).toFloat(), changeType = 9, lineId = currentLineId, teamId = partyLedger.teamFor(roleId)?.id ?: 0L
+                                            expForLevel(context, currentLevel).toFloat(), changeType = 9, lineId = currentLineId, teamId = partyLedger.teamFor(roleId)?.id ?: 0L
                                         ))
                                         refreshSceneMonsters()
                                         publishPeerState(roleId)?.let { broadcastPeerEnter(it) }
@@ -2277,7 +2263,7 @@ class GameTcpProtocolServer(
                                 // The client HUD level is initialized by SCLevelup (30301); the level embedded in 60001 only initializes the scene actor.
                                 send(output, SC_LEVELUP, Proto.message { int32(1, currentLevel) })
                                 send(output, SC_TRIGGER_GUIDE, scTriggerGuide())
-                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(currentLevel).toFloat(), lineId = currentLineId, teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
+                                send(output, SC_ROLE_ENTER_SCENE, scRoleEnterScene(role, currentSceneSn, currentX, currentY, currentZ, currentHp, maxHp, currentMp, maxMp, currentXp, expForLevel(context, currentLevel).toFloat(), lineId = currentLineId, teamId = partyLedger.teamFor(role.id)?.id ?: 0L))
                                 // 30210 already carries persisted WearTitleSn/MagicTitleSn.
                                 // Do not replay 31425 during login: the client treats it as a
                                 // live wear action and shows the "穿戴成功" toast again.
@@ -7489,9 +7475,11 @@ class GameTcpProtocolServer(
     ): Pair<Int, Float> {
         var level = startingLevel
         var xp = startingXp + expDelta.toFloat()
-        var guard = 0
-        while (xp.toDouble() >= expForLevel(level).toDouble() && guard++ < 30) {
-            xp -= expForLevel(level).toFloat()
+        val maxLevel = OriginalClientConfigCatalog.maxCharacterLevel(context)
+        while (level < maxLevel) {
+            val requiredExp = expForLevel(context, level)
+            if (requiredExp <= 0L || xp.toDouble() < requiredExp.toDouble()) break
+            xp -= requiredExp.toFloat()
             level++
             val newMaxHp = roleMaxHp(level, roleId)
             onLevelUp(level, newMaxHp)
