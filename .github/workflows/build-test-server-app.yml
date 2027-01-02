@@ -236,6 +236,7 @@ jobs:
             treasure-skill-effect-audit.json
             treasure-skill-effect-audit.log
             role-level-config-audit.log
+            role-level-config-audit.json
       - name: Actions artifact upload disabled (repository quota exhausted)
         if: false
         uses: actions/upload-artifact@v4
