@@ -55,3 +55,22 @@ A read-only audit of the original client SQLite found:
 Do not confuse the `CSChangePkmode.pkModeSelected` selection index (1–8) with the resulting `pkMode` bitmask (1/2/4/16/32/64). The original client configuration establishes a selection-to-mode mapping and eligibility flags; the server needs to validate both, not copy the selected integer directly into `DSceneRoleStruct.pkMode`.
 
 Still unresolved: the meaning of the `conf_PkModeSet` row key in the runtime context, the source of its current row selection, the exact result-code semantics, and the server-side authorization checks for switching and attacking. Keep player damage disabled until those are proven.
+
+## Client runtime behavior and scene PK configuration (2027-01-02)
+
+The extracted client IL adds the following behavior:
+
+- `HeroPKMod.OnCSChangePkmode` sends `CSChangePkmode` with the selected-item SN, not the final mode bitmask. It refuses a no-op selection and enforces a local switch cooldown before sending (unless its internal force argument is set).
+- `HeroPKMod.OnSCChangePkmode` treats a positive `result` as a localization/message ID to display; on zero it updates the local `pkModeSelected` and refreshes the local actor's `pkMode` from the role model. Thus response result is not a boolean success flag.
+- `HeroPKMod.IsCanChangePKMode` consults the current scene's `ConfPkModeSet`, filters `conf_PkMode` rows by bitwise intersection with `ConfPkModeSet.available`, and blocks switching when the scene offers only one available mode. The server must enforce this too; client cooldown/UI checks are not authorization.
+- `HeroPKMod.OnEnterScene` recalculates and sets `HeroMod.IsCanChangePkMode` from the scene configuration.
+- `DSceneRoleStruct` field 13 is `pkMode`; field 24 is `pkModeSelected`. They are distinct values.
+
+Original SQLite scene/config cross-reference:
+
+- `conf_Scene.pkmode` is the key into `conf_PkModeSet`; `conf_Scene.hasPkLine` is a separate field.
+- Public scenes 301–311 have `pkmode=11, hasPkLine=1`. Their `conf_PkModeSet.sn=11` row has `available=127`, `initial=1`.
+- PK test scene 300 has `pkmode=4, hasPkLine=1`; config row 4 has `available=64`, `initial=64`.
+- Instanced scenes such as 1003+ and 2001+ have `pkmode=2, hasPkLine=0`.
+
+The current server scene-role serializer hardcodes `pkMode=1` (PEACE), and currently omits field 24 `pkModeSelected`. It also serializes faction as 1 and evil as 0 for every role. Before enabling non-peace modes, it must load the scene's PK set, persist both selected SN and resulting bitmask, populate fields 13 and 24, and represent the role's sect/white/red eligibility correctly. A generic "accept any selection" handler would be unsafe.
