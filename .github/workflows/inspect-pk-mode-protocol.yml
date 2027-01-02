@@ -48,6 +48,8 @@ jobs:
           tables=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
           matches=[t for t in tables if "pk" in t.lower() or "mode" in t.lower()]
           print("TEXT_TABLES",[t for t in tables if any(k in t.lower() for k in ("text","language","string","word","i18n"))])
+          for row in db.execute("SELECT sn,value FROM conf_Param WHERE upper(sn) LIKE '%PK%' OR upper(sn) LIKE '%PROTECT%' ORDER BY sn"):
+              print("PK_GLOBAL_PARAM",row)
           # Resolve the original client config key used for the PK switch cooldown.
           for table in tables:
               cols=db.execute('PRAGMA table_info("'+table+'")').fetchall()
