@@ -150,6 +150,12 @@ internal object PkModeCatalog {
         return (seconds * 1000.0).roundToLong().takeIf { it > 0L }
     }
 
+    fun isSwitchCooldownActive(nowMs: Long, lastSwitchAtMs: Long, cooldownMs: Long): Boolean {
+        if (lastSwitchAtMs <= 0L || cooldownMs <= 0L) return false
+        // Treat a wall-clock rollback as still inside cooldown; subtraction avoids addition overflow.
+        return nowMs < lastSwitchAtMs || nowMs - lastSwitchAtMs < cooldownMs
+    }
+
     fun resolve(context: Context, sceneSn: Int, selectedSn: Int): ResolvedSelection? {
         val policy = scenePolicy(context, sceneSn) ?: return null
         val selection = selection(context, selectedSn) ?: return null
