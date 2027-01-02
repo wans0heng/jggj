@@ -5,10 +5,10 @@
 The authoritative original SQLite was downloaded and SHA-256 verified by GitHub Actions. The following links were resolved across `conf_Aura`, `conf_AuraEffect`, `conf_EffectCommon`, and `conf_Formula`.
 
 For each level 1–6:
-- Aura SN `1000062N` is the HP-drain Aura. Its AuraEffect is `1000062N`, type 42, tickTime 1000 ms, triggerStage 2.
-- Aura SN `1000064N` is the MP-drain Aura. Its AuraEffect is `1000064N`, type 42, tickTime 1000 ms, triggerStage 2.
-- `conf_EffectCommon` rows `1000061N` and `1000066N` both resolve into the level-specific HP/MP formula IDs. The two Aura chains are distinct and must both be applied to the target.
-- Both Auras have duration 30500 ms. The level-specific formula checks `calc.tickCnt == calc.maxTickCnt` for a final bonus.
+- Target HP Aura `1000062N` displays “气血流失”. Its direct AuraEffect is type 8, tickTime 1000 ms, triggerStage 2; `param1` resolves through EffectCommon `1000064N` to the positive HP formula `1000062N`.
+- Target MP Aura `1000064N` displays “真气涣散”. Its direct AuraEffect is type 42, tickTime 1000 ms, triggerStage 2; `param1` resolves through EffectCommon `1000066N` to the negative MP formula `1000064N`.
+- These are separate nested chains. AuraEffect type identifies the direct handler; the referenced Formula determines the resource delta. Preserve both layers and the formula sign.
+- Both Auras have duration 30500 ms. The formula checks `calc.tickCnt == calc.maxTickCnt` for a final bonus; this does not by itself establish the scheduler's exact tick count.
 
 | Level | HP formula | MP formula | Per tick base magnitude | Final bonus |
 |---|---:|---:|---:|---:|
