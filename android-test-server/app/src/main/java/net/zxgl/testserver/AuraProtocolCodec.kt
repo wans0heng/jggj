@@ -9,8 +9,8 @@ internal object AuraProtocolCodec {
         began(casterId = roleId, ownerId = roleId, auraSn = auraSn, remainingMs = remainingMs)
 
     /** Targeted Aura packet: caster and owner are distinct DAura fields in the source protocol. */
-    fun began(casterId: Long, ownerId: Long, auraSn: Int, remainingMs: Long): ByteArray {
-        require(casterId > 0L && ownerId > 0L && auraSn > 0 && remainingMs > 0L)
+    fun began(casterId: Long, ownerId: Long, auraSn: Int, remainingMs: Long, level: Int = 1): ByteArray {
+        require(casterId > 0L && ownerId > 0L && auraSn > 0 && remainingMs > 0L && level > 0)
         val aura = ByteArrayOutputStream().apply {
             int64(1, auraSn.toLong())
             int32(2, auraSn)
@@ -18,7 +18,7 @@ internal object AuraProtocolCodec {
             int64(4, ownerId)
             int32(5, 1)
             int64(6, remainingMs)
-            int32(8, 1)
+            int32(8, level)
         }.toByteArray()
         return ByteArrayOutputStream().apply { bytes(1, aura) }.toByteArray()
     }
