@@ -1044,43 +1044,6 @@ class GameTcpProtocolServer(
                     targetId = bestId
                 }
 
-                // Read the complete original treasure effect chain at the resolved hit target.
-                // Aura type/trigger semantics are not guessed here: preserve every configured
-                // target/caster Aura and its raw effect parameters in the server log for the
-                // next source-verified executor step.
-                if (MagicTreasureEffectCatalog.isTreasureSkill(context, magicSn)) {
-                    val configuredEffects = MagicTreasureEffectCatalog.allEffects(context, magicSn)
-                    if (configuredEffects.isEmpty()) {
-                        ServerLog.add(context, "法宝施法特效配置为空：roleId=$roleId magic=$magicSn target=$targetId")
-                    } else {
-                        configuredEffects.forEach { configured ->
-                            fun describeAuras(auras: List<MagicTreasureEffectCatalog.AuraDefinition>): String =
-                                auras.joinToString(prefix = "[", postfix = "]") { aura ->
-                                    val effectRows = aura.effects.joinToString(prefix = "[", postfix = "]") { effect ->
-                                        "sn=${effect.effectSn},type=${effect.type},trigger=${effect.triggerStage}," +
-                                            "tickMs=${effect.tickTimeMs},lvMod=${effect.levelModifier}," +
-                                            "params=${effect.params},param1Common=${effect.param1EffectCommon?.get("sn")}," +
-                                            "param1FormulaId=${effect.param1DamageFormulaId},param1Formula=${effect.param1Formula ?: "unresolved"}," +
-                                            "opaqueBytes=${effect.nonNumericParams.map { it.size }}"
-                                    }
-                                    "sn=${aura.auraSn},name=${aura.name},target=${aura.auraTarget}," +
-                                        "durationMs=${aura.durationMs},durationLvMod=${aura.durationLevelModifier}," +
-                                        "conflict=${aura.conflictGroup}/${aura.groupPriority}," +
-                                        "negative=${aura.isNegative},effects=$effectRows"
-                                }
-                            ServerLog.add(
-                                context,
-                                "法宝施法特效配置审计：roleId=$roleId magic=$magicSn target=$targetId " +
-                                    "slot=${configured.slot} effectType=${configured.effectType} " +
-                                    "effectId=${configured.effectId} delayMs=${configured.delayMs} " +
-                                    "formulaId=${configured.damageFormulaId} formula=${configured.formula ?: "none"} " +
-                                    "hitAuras=${describeAuras(configured.hitAuras)} " +
-                                    "casterAuras=${describeAuras(configured.casterAuras)} " +
-                                    "execution=diagnostic_only"
-                            )
-                        }
-                    }
-                }
 
                 val skillAttack = magicConf?.skillAttack ?: 0f
                 val minDamage = (magicConf?.minDamage ?: 1f).toInt().coerceAtLeast(1)
@@ -1153,6 +1116,44 @@ class GameTcpProtocolServer(
                 // All clients damage the same scene-owned monster entity.
                 val transition = sceneMonsterRuntime.damage(currentSceneSn, targetId, damage.toFloat(), now, lineNum = currentLineId) ?: return
                 val newHp = transition.hp
+
+                // This audit is emitted only after the monster runtime accepted the main hit.
+                // Aura type/trigger semantics are not guessed here; this remains diagnostics,
+                // not Aura application.
+                if (MagicTreasureEffectCatalog.isTreasureSkill(context, magicSn)) {
+                    val configuredEffects = MagicTreasureEffectCatalog.allEffects(context, magicSn)
+                    if (configuredEffects.isEmpty()) {
+                        ServerLog.add(context, "法宝施法特效配置为空：roleId=$roleId magic=$magicSn target=$targetId")
+                    } else {
+                        configuredEffects.forEach { configured ->
+                            fun describeAuras(auras: List<MagicTreasureEffectCatalog.AuraDefinition>): String =
+                                auras.joinToString(prefix = "[", postfix = "]") { aura ->
+                                    val effectRows = aura.effects.joinToString(prefix = "[", postfix = "]") { effect ->
+                                        "sn=${effect.effectSn},type=${effect.type},trigger=${effect.triggerStage}," +
+                                            "tickMs=${effect.tickTimeMs},lvMod=${effect.levelModifier}," +
+                                            "params=${effect.params},param1Common=${effect.param1EffectCommon?.get("sn")}," +
+                                            "param1FormulaId=${effect.param1DamageFormulaId},param1Formula=${effect.param1Formula ?: "unresolved"}," +
+                                            "opaqueBytes=${effect.nonNumericParams.map { it.size }}"
+                                    }
+                                    "sn=${aura.auraSn},name=${aura.name},target=${aura.auraTarget}," +
+                                        "durationMs=${aura.durationMs},durationLvMod=${aura.durationLevelModifier}," +
+                                        "conflict=${aura.conflictGroup}/${aura.groupPriority}," +
+                                        "negative=${aura.isNegative},effects=$effectRows"
+                                }
+                            ServerLog.add(
+                                context,
+                                "法宝施法特效配置审计：roleId=$roleId magic=$magicSn target=$targetId " +
+                                    "slot=${configured.slot} effectType=${configured.effectType} " +
+                                    "effectId=${configured.effectId} delayMs=${configured.delayMs} " +
+                                    "formulaId=${configured.damageFormulaId} formula=${configured.formula ?: "none"} " +
+                                    "hitAuras=${describeAuras(configured.hitAuras)} " +
+                                    "casterAuras=${describeAuras(configured.casterAuras)} " +
+                                    "hit_confirmed=true aura_execution=not_applied"
+                            )
+                        }
+                    }
+                }
+
                 monsterHp[targetId] = newHp
                 if (transition.killedNow) {
                     deadMonsterIds.add(targetId)
