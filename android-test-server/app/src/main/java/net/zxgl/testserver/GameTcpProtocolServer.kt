@@ -762,7 +762,20 @@ class GameTcpProtocolServer(
             ) {
                 val effectPlan = aura.effects.firstNotNullOfOrNull { effect ->
                     MagicTreasureEffectCatalog.AuraDotExecutionSchedule.create(effect, aura)
-                } ?: return
+                } ?: run {
+                    val rejectedEffects = aura.effects.joinToString(prefix = "[", postfix = "]") { effect ->
+                        "effectSn=${effect.effectSn},type=${effect.type},trigger=${effect.triggerStage}," +
+                            "tickMs=${effect.tickTimeMs},params=${effect.params}," +
+                            "commonSn=${effect.param1EffectCommon?.get("sn")}," +
+                            "formulaId=${effect.param1DamageFormulaId},formula=${effect.param1Formula ?: "none"}"
+                    }
+                    ServerLog.add(
+                        context,
+                        "法宝Aura DOT未执行：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
+                            "durationMs=${aura.durationMs} effects=$rejectedEffects reason=no_exact_verified_schedule"
+                    )
+                    return
+                }
                 // Only the exact source-verified Tower and WanDu DOT chains are executable here.
                 // Same-SN generic AddAuraBuff is a no-op when a buff already exists; do not invent stacking or refresh.
                 val activeKey = "$sceneSn:$lineId:$targetId:${aura.auraSn}"
