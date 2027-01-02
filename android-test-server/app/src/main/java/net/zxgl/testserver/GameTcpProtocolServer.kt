@@ -766,30 +766,47 @@ class GameTcpProtocolServer(
                 // Tower type-8 rows have Param3=0/Param4=0, so Overlap contributes zero.
                 // Same-SN generic AddAuraBuff is a no-op when a buff already exists; do not invent stacking or refresh.
                 val activeKey = "$sceneSn:$lineId:$targetId:${aura.auraSn}"
-                // Keep the original spawn handle for the entire Aura lifetime. A lethal
-                // DOT can remove the monster from monsterById before AuraEnded is sent.
+                // Capture the exact observer sessions that receive AuraBegan. Monster visibility
+                // can be removed before the scheduled AuraEnded (for example, an external kill),
+                // so the end packet must not depend on the monster still being in onlineMonsterViews.
                 val auraSpawn = monsterById[targetId]
+                val auraPosition = auraSpawn?.let {
+                    sceneMonsterRuntime.snapshot(sceneSn, it.spawnSn.toLong(), lineId)
+                }
+                val auraX = auraPosition?.x ?: auraSpawn?.x ?: 0f
+                val auraZ = auraPosition?.z ?: auraSpawn?.z ?: 0f
+                val auraObservers = if (auraSpawn == null) emptyList() else onlinePeers.values.toList().filter { peer ->
+                    if (peer.sceneSn != sceneSn || peer.lineId != lineId || peer.socket.isClosed) {
+                        false
+                    } else {
+                        val dx = peer.x - auraX
+                        val dz = peer.z - auraZ
+                        dx * dx + dz * dz <= 130f * 130f &&
+                            onlineMonsterViews[peer.roleId]?.contains(targetId) == true
+                    }
+                }
                 fun broadcastAuraEnded() {
-                    val spawn = auraSpawn ?: return
-                    broadcastMonsterMessage(
-                        sceneSn, spawn, null, SC_AURA_ENDED,
-                        AuraProtocolCodec.ended(targetId, aura.auraSn.toLong()),
-                        lineId = lineId
-                    )
+                    val payload = AuraProtocolCodec.ended(targetId, aura.auraSn.toLong())
+                    auraObservers.forEach { observer ->
+                        val current = onlinePeers[observer.roleId]
+                        if (current?.socket !== observer.socket || observer.socket.isClosed) return@forEach
+                        try {
+                            send(observer.output, SC_AURA_ENDED, payload)
+                        } catch (_: Exception) { }
+                    }
                 }
                 if (!activeTreasureAuraDots.add(activeKey)) {
                     ServerLog.add(context, "法宝Aura重复应用忽略：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} policy=same_sn_existing_buff")
                     return
                 }
-                if (auraSpawn != null) {
-                    broadcastMonsterMessage(
-                        sceneSn, auraSpawn, null, SC_AURA_BEGAN,
-                        AuraProtocolCodec.began(
-                            casterId = roleId, ownerId = targetId, auraSn = aura.auraSn,
-                            remainingMs = effectPlan.schedule.auraDurationMs
-                        ),
-                        lineId = lineId
-                    )
+                val beganPayload = AuraProtocolCodec.began(
+                    casterId = roleId, ownerId = targetId, auraSn = aura.auraSn,
+                    remainingMs = effectPlan.schedule.auraDurationMs
+                )
+                auraObservers.forEach { observer ->
+                    try {
+                        send(observer.output, SC_AURA_BEGAN, beganPayload)
+                    } catch (_: Exception) { }
                 }
                 ServerLog.add(
                     context,
