@@ -364,4 +364,60 @@ class MagicTreasureEffectCatalogTest {
         }
     }
 
+    @Test
+    fun unifiedRuntimeScheduleKeepsTowerAndWanDuChainsSeparatedAndRejectsType42() {
+        fun aura(sn: Int, duration: Long, effect: MagicTreasureEffectCatalog.AuraEffectDefinition) =
+            MagicTreasureEffectCatalog.AuraDefinition(
+                auraSn = sn, visibleType = 2, name = "fixture", description = "",
+                icon = "", friendlyLevel = 0, durationMs = duration,
+                durationLevelModifier = 0f, conflictGroup = 0, groupPriority = 0,
+                finishWhenDead = false, finishWhenOffline = false, finishWhenSwitch = false,
+                timeWhenOffline = 0, manageByMagic = false, auraTarget = 0,
+                isNegative = true, negativeRate = 0f, sameLiveStyle = false,
+                overlapNum = 1, overlapMax = 1, reduceOverlap = 0, flags = 0,
+                radius = 0f, refreshTimeMs = 0, targetNumber = 0, signGroup = 0,
+                shieldImmune = false, debuffImmunity = false, effects = listOf(effect),
+                sourceRow = emptyMap()
+            )
+
+        val towerEffect = MagicTreasureEffectCatalog.AuraEffectDefinition(
+            effectSn = 10000623, description = "Tower HP DOT", type = 8,
+            tickTimeMs = 1000, levelModifier = 0f, triggerStage = 2,
+            params = listOf(10000643, 0, 0, 0), nonNumericParams = emptyList(), sourceRow = emptyMap(),
+            param1EffectCommon = mapOf("sn" to 10000643, "damageFormula" to 10000623),
+            param1DamageFormulaId = 10000623,
+            param1Formula = "1260.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 480 : 0)"
+        )
+        val tower = MagicTreasureEffectCatalog.AuraDotExecutionSchedule.create(
+            towerEffect, aura(10000623, 30500L, towerEffect)
+        )!!
+        assertEquals(3, tower.auraLevel)
+        assertEquals(30, tower.tickCount)
+        assertEquals(42, tower.hpDamageAt(1, 99))
+        assertEquals(522, tower.hpDamageAt(30, 99))
+        assertNull(tower.hpDamageAt(31, 99))
+
+        val wanDuEffect = MagicTreasureEffectCatalog.AuraEffectDefinition(
+            effectSn = 10000443, description = "WanDu HP DOT", type = 8,
+            tickTimeMs = 1000, levelModifier = 0f, triggerStage = 2,
+            params = listOf(10000463, 1, 0, 0), nonNumericParams = emptyList(), sourceRow = emptyMap(),
+            param1EffectCommon = mapOf("sn" to 10000463, "damageFormula" to 10000423),
+            param1DamageFormulaId = 10000423,
+            param1Formula = "7.5 * defender.attr(1000) / 4.0"
+        )
+        val wanDu = MagicTreasureEffectCatalog.AuraDotExecutionSchedule.create(
+            wanDuEffect, aura(10000443, 4500L, wanDuEffect)
+        )!!
+        assertEquals(3, wanDu.auraLevel)
+        assertEquals(4, wanDu.tickCount)
+        assertEquals(69, wanDu.hpDamageAt(1, 37))
+        assertEquals(69, wanDu.hpDamageAt(4, 37))
+        assertNull(wanDu.hpDamageAt(5, 37))
+
+        val unsupported = towerEffect.copy(type = 42)
+        assertNull(MagicTreasureEffectCatalog.AuraDotExecutionSchedule.create(
+            unsupported, aura(10000623, 30500L, unsupported)
+        ))
+    }
+
 }
