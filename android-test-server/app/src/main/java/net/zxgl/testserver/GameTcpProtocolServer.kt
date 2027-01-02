@@ -7473,14 +7473,16 @@ class GameTcpProtocolServer(
         expDelta: Int,
         onLevelUp: (Int, Float) -> Unit
     ): Pair<Int, Float> {
+        val progression = calculateCharacterLevelProgression(
+            startingLevel = startingLevel,
+            startingXp = startingXp,
+            expDelta = expDelta,
+            maxLevel = OriginalClientConfigCatalog.maxCharacterLevel(context),
+            thresholdForLevel = { level -> expForLevel(context, level) }
+        )
         var level = startingLevel
-        var xp = startingXp + expDelta.toFloat()
-        val maxLevel = OriginalClientConfigCatalog.maxCharacterLevel(context)
-        while (level < maxLevel) {
-            val requiredExp = expForLevel(context, level)
-            if (requiredExp <= 0L || xp.toDouble() < requiredExp.toDouble()) break
-            xp -= requiredExp.toFloat()
-            level++
+        progression.levelsGained.forEach { reachedLevel ->
+            level = reachedLevel
             val newMaxHp = roleMaxHp(level, roleId)
             onLevelUp(level, newMaxHp)
             database.updateRoleLevel(roleId, level)
@@ -7489,6 +7491,8 @@ class GameTcpProtocolServer(
             send(output, SC_QUERY_ATTRIBUTES, scQueryAttributes(level, roleId))
             send(output, SC_UPDATE_SCENE_OBJECT_ATTR, scUpdateSceneObjectAttr(roleId, level))
         }
+        level = progression.level
+        val xp = progression.remainingXp
         check(database.saveRoleExperience(roleId, level, xp)) {
             "角色经验存档失败 roleId=$roleId"
         }
