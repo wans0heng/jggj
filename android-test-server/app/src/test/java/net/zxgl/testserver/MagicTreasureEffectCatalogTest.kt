@@ -52,6 +52,7 @@ class MagicTreasureEffectCatalogTest {
         )
         assertEquals(18, hp?.perTickDelta)
         assertEquals(80, hp?.finalTickBonus)
+        assertEquals(30, hp?.expectedTickCount)
         assertEquals(18, hp?.valueAt(1, 30))
         assertEquals(98, hp?.valueAt(30, 30))
         assertNull(hp?.valueAt(31, 30))
@@ -61,6 +62,7 @@ class MagicTreasureEffectCatalogTest {
         )
         assertEquals(-18, mp?.perTickDelta)
         assertEquals(-80, mp?.finalTickBonus)
+        assertEquals(30, mp?.expectedTickCount)
         assertEquals(-18, mp?.valueAt(1, 30))
         assertEquals(-98, mp?.valueAt(30, 30))
     }
@@ -77,6 +79,7 @@ class MagicTreasureEffectCatalogTest {
             )
             assertEquals(perTick[index], hp?.perTickDelta)
             assertEquals(bonuses[index], hp?.finalTickBonus)
+            assertEquals(30, hp?.expectedTickCount)
             assertEquals(perTick[index], hp?.valueAt(29, 30))
             assertEquals(perTick[index] + bonuses[index], hp?.valueAt(30, 30))
 
@@ -85,6 +88,7 @@ class MagicTreasureEffectCatalogTest {
             )
             assertEquals(-perTick[index], mp?.perTickDelta)
             assertEquals(-bonuses[index], mp?.finalTickBonus)
+            assertEquals(30, mp?.expectedTickCount)
             assertEquals(-perTick[index], mp?.valueAt(29, 30))
             assertEquals(-(perTick[index] + bonuses[index]), mp?.valueAt(30, 30))
         }
