@@ -38,5 +38,5 @@ for table in tables:
         report["questLevelTables"].append(entry)
         print(json.dumps(entry, ensure_ascii=False))
 output = pathlib.Path("role-level-config-audit.json")
-output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"Wrote {output} ({output.stat().st_size} bytes)")
