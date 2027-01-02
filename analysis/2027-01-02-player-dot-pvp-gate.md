@@ -52,7 +52,7 @@ A read-only audit of the original client SQLite found:
 - `conf_PkModeSet`: 14 rows with `available`, `initial`, `leaveSet`, `recorEvil`, `showEvil`, `evilPunish`, `protect`, `foeList`, `reduceEvilKilled`, `enemySearch`. `available` is also a bitmask (e.g. 15, 127, 111), not a boolean.
 - `conf_PkEvilStrafe` defines evil/penalty bands and their related penalties.
 
-Do not confuse the `CSChangePkmode.pkModeSelected` selection index (1–8) with the resulting `pkMode` bitmask (1/2/4/16/32/64). The original client configuration establishes a selection-to-mode mapping and eligibility flags; the server needs to validate both, not copy the selected integer directly into `DSceneRoleStruct.pkMode`.
+Correction after tracing the original PK UI caller: `CSChangePkmode.pkModeSelected` is the `conf_PkMode.sn` value (bit flag 1/2/4/8/16/32/64), not a dense 1–8 row index. `UIItem_PKMode.SetInfo` copies `ConfPkMode.sn` into its `SN`, and `OnClickPKModeBtn` passes that `SN` into `HeroPKMod.OnCSChangePkmode`, which serializes it into request field 1. `conf_PKModeSelected` is a separate configuration table and must not be conflated with this request field. The server must validate the requested bit against the scene's `conf_PkModeSet.available` mask, then map the accepted mode to the role's `pkMode` and `pkModeSelected` fields.
 
 Still unresolved: the meaning of the `conf_PkModeSet` row key in the runtime context, the source of its current row selection, the exact result-code semantics, and the server-side authorization checks for switching and attacking. Keep player damage disabled until those are proven.
 
@@ -74,3 +74,16 @@ Original SQLite scene/config cross-reference:
 - Instanced scenes such as 1003+ and 2001+ have `pkmode=2, hasPkLine=0`.
 
 The current server scene-role serializer hardcodes `pkMode=1` (PEACE), and currently omits field 24 `pkModeSelected`. It also serializes faction as 1 and evil as 0 for every role. Before enabling non-peace modes, it must load the scene's PK set, persist both selected SN and resulting bitmask, populate fields 13 and 24, and represent the role's sect/white/red eligibility correctly. A generic "accept any selection" handler would be unsafe.
+
+
+## Corrected request-value mapping from the PK UI call chain
+
+The original client call chain proves the wire value is a mode bit flag:
+
+- `UIItem_PKMode.SetInfo` copies `ConfPkMode.sn` into the UI item's `SN`.
+- `UIItem_PKMode.OnClickPKModeBtn` passes that `SN` to the list callback.
+- `UI_PkMode.OnClickPKModeItem` forwards the item `SN` to `HeroPKMod.OnCSChangePkmode`.
+- `HeroPKMod.OnCSChangePkmode` stores that value in `CSChangePkmode.pkModeSelected` field 1.
+- `UI_PkMode.GetScenePkModeList` uses `(conf_PkMode.sn & conf_PkModeSet.available) != 0` to construct the allowed list.
+
+Therefore the accepted request values are one of the configured mode bits (not indexes 1–8). `conf_PKModeSelected` is a distinct config type with `pkSn/isSect/isWhite/isRed`; its exact consumer still needs to be identified before using those flags for player-target authorization.
