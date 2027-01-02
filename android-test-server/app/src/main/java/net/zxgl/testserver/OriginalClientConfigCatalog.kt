@@ -66,6 +66,26 @@ internal object OriginalClientConfigCatalog {
         return db
     }
 
+    /** Cumulative EXP threshold for advancing from this level to the next one. */
+    fun levelExperienceThreshold(context: Context, level: Int): Long? {
+        if (level < 1) return null
+        val db = database(context)
+        db.rawQuery("SELECT exp FROM conf_Levelup WHERE sn = ? LIMIT 1", arrayOf(level.toString())).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            val value = cursor.getLong(0)
+            return value.takeIf { it > 0L }
+        }
+    }
+
+    /** The first level without a positive next-level threshold is the client-defined cap. */
+    fun maxCharacterLevel(context: Context): Int {
+        val db = database(context)
+        db.rawQuery("SELECT MAX(sn) FROM conf_Levelup WHERE exp > 0", null).use { cursor ->
+            check(cursor.moveToFirst() && !cursor.isNull(0)) { "Original conf_Levelup has no positive EXP thresholds" }
+            return cursor.getInt(0) + 1
+        }
+    }
+
     fun count(context: Context, table: String): Long = count(database(context), table)
 
     private fun count(db: SQLiteDatabase, table: String): Long {
