@@ -848,7 +848,11 @@ class GameTcpProtocolServer(
                                 } else if (tick < effectPlan.schedule.tickCount) {
                                     scheduleTick(tick + 1)
                                 } else {
-                                    activeTreasureAuraDots.remove(activeKey)
+                                    val remainingAuraMs = (effectPlan.schedule.auraDurationMs -
+                                        effectPlan.schedule.finalTickAtMs).coerceAtLeast(0L)
+                                    delayedCombatEffects.schedule({
+                                        activeTreasureAuraDots.remove(activeKey)
+                                    }, remainingAuraMs, java.util.concurrent.TimeUnit.MILLISECONDS)
                                 }
                             } catch (error: Exception) {
                                 activeTreasureAuraDots.remove(activeKey)
