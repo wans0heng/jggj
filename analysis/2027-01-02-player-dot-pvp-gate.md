@@ -78,12 +78,12 @@ The current server scene-role serializer hardcodes `pkMode=1` (PEACE), and curre
 
 ## Corrected request-value mapping from the PK UI call chain
 
-The original client call chain proves the wire value is a mode bit flag:
+The complete client call chain distinguishes two related but different values:
 
-- `UIItem_PKMode.SetInfo` copies `ConfPkMode.sn` into the UI item's `SN`.
-- `UIItem_PKMode.OnClickPKModeBtn` passes that `SN` to the list callback.
-- `UI_PkMode.OnClickPKModeItem` forwards the item `SN` to `HeroPKMod.OnCSChangePkmode`.
-- `HeroPKMod.OnCSChangePkmode` stores that value in `CSChangePkmode.pkModeSelected` field 1.
-- `UI_PkMode.GetScenePkModeList` uses `(conf_PkMode.sn & conf_PkModeSet.available) != 0` to construct the allowed list.
+- `UIItem_PKMode.SetInfo` copies `ConfPkMode.sn` (mode bit flag) into the visible mode-list item; `UI_PkMode.GetScenePkModeList` filters these rows with `(conf_PkMode.sn & conf_PkModeSet.available) != 0`.
+- `UI_MainProtectSetting.SetPKModeSelected` reads the three protection toggles and resolves a `ConfPKModeSelected` row.
+- `UI_MainProtectSetting.OnClickBtn_QueDingBtn` passes that row's `sn` (field token `0x04002FD0`) to `HeroPKMod.OnCSChangePkmode`.
+- `HeroPKMod.OnCSChangePkmode` serializes its argument into `CSChangePkmode.pkModeSelected` field 1.
+- `ConfPKModeSelected.pkSn` (field token `0x04002FD1`) is the actual mode bit flag; `isSect/isWhite/isRed` are the three target-protection toggles.
 
-Therefore the accepted request values are one of the configured mode bits (not indexes 1–8). `conf_PKModeSelected` is a distinct config type with `pkSn/isSect/isWhite/isRed`; its exact consumer still needs to be identified before using those flags for player-target authorization.
+Therefore the request value is the selected-row ID (1–8), and the server must resolve it to `pkSn` before updating role `pkMode`. Persist both the selected row ID and the resulting bit flag. The UI mode list's `ConfPkMode.sn` must not be sent in place of that row ID.
