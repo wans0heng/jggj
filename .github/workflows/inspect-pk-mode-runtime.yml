@@ -129,6 +129,15 @@ jobs:
                           try: value=const.row.Value.value
                           except Exception: value=repr(const.row.Value)
                       report.append(f" FIELD {f.Name} flags={f.Flags} constant={value!r}")
+          pk_member_tokens=set()
+          for index, member in enumerate(tables.MemberRef, 1):
+              name=str(member.Name)
+              if any(k in name.lower() for k in ("trychangepkmode","changepkmode","cschangepkmode","confpkmodeselected")):
+                  token=0x0A000000|index
+                  pk_member_tokens.add(token)
+                  try: owner_name=str(member.Class.row.Name)
+                  except Exception: owner_name=str(member.Class)
+                  print("PK_MEMBER_REF",hex(token),owner_name,name)
           # Inspect method bodies whose names or owning types relate to PK, and
           # methods that reference PK protocol message types or HeroMod PK fields.
           method_index=0
@@ -144,7 +153,7 @@ jobs:
                   except Exception: continue
                   joined="\\n".join(lines)
                   interesting=(any(k in owner.lower() or k in mn.lower() for k in ("pk","death","die","revive","attackable","canattack","isenemy","relation","animosity")) or owner=="HostingServer.ModCombat" or mn=="GetSceneLevel" or method_index in (0x45B2,0x0AE0,0x0AE1,0x0AE2,0x0677) or
-                      "CSChangePkmode" in joined or "SCChangePkmode" in joined or
+                      any(f"0x{token:08X}" in joined for token in pk_member_tokens) or "CSChangePkmode" in joined or "SCChangePkmode" in joined or
                       any(token in joined.lower() for token in ("06000b0d","06000b0c","06000b05","06000ae0","06000ae1","06000ae2","06000677","0600d6d1","04002fd0","04002fd1","04002fd2","04002fd3","04002fd4")) or
                       "040046e7" in joined.lower() or "040046e8" in joined.lower() or
                       "040046e9" in joined.lower())
