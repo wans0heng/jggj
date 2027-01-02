@@ -61,7 +61,7 @@ jobs:
           raw=bytearray(open("work/script_lib.dll","rb").read())
           pe_offsets=[]; pos=0
           while True:
-              i=raw.find(b"PE\\0\\0",pos)
+              i=raw.find(b"PE\0\0",pos)
               if i<0: break
               pe_offsets.append(i); pos=i+1
           if not pe_offsets: raise SystemExit("PE signature not found")
