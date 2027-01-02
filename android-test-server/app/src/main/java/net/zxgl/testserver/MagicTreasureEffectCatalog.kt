@@ -151,10 +151,13 @@ internal object MagicTreasureEffectCatalog {
         companion object {
             fun create(
                 effect: AuraEffectDefinition,
-                aura: AuraDefinition,
-                formula: AuraResourceDeltaFormula
+                aura: AuraDefinition
             ): AuraResourceEffectSchedule? {
-                if (effect.tickTimeMs <= 0) return null
+                if (effect.tickTimeMs <= 0 || effect.param1EffectCommon == null ||
+                    effect.param1DamageFormulaId <= 0
+                ) return null
+                val formula = parseAuraResourceDeltaFormula(effect.param1Formula ?: return null)
+                    ?: return null
                 val signMatches = when (effect.type) {
                     8 -> formula.perTickDelta > 0 && formula.finalTickBonus >= 0
                     42 -> formula.perTickDelta < 0 && formula.finalTickBonus <= 0
