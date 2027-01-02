@@ -87,3 +87,41 @@ The complete client call chain distinguishes two related but different values:
 - `ConfPKModeSelected.pkSn` (field token `0x04002FD1`) is the actual mode bit flag; `isSect/isWhite/isRed` are the three target-protection toggles.
 
 Therefore the request value is the selected-row ID (1–8), and the server must resolve it to `pkSn` before updating role `pkMode`. Persist both the selected row ID and the resulting bit flag. The UI mode list's `ConfPkMode.sn` must not be sent in place of that row ID.
+
+## PK enum and selected-row mapping (verified from original client IL)
+
+The client `GOEGame.Message.EPKMode` enum contains these bit flags:
+
+| EPKMode | Value |
+|---|---:|
+| PEACE | 1 |
+| UNION | 2 |
+| EVIL | 4 |
+| FREE | 8 |
+| WHITE_ONLY | 16 |
+| NO_RED | 32 |
+| ALL | 64 |
+
+The original `conf_PKModeSelected` rows map the request's selected-row ID to the actual `pkSn` mode bit and target-protection toggles:
+
+| selected row SN | pkSn / EPKMode | isSect | isWhite | isRed |
+|---:|---|---:|---:|---:|
+| 1 | 1 / PEACE | 1 | 1 | 1 |
+| 2 | 1 / PEACE | 0 | 1 | 1 |
+| 3 | 16 / WHITE_ONLY | 1 | 0 | 1 |
+| 4 | 4 / EVIL | 1 | 1 | 0 |
+| 5 | 32 / NO_RED | 0 | 0 | 1 |
+| 6 | 4 / EVIL | 0 | 1 | 0 |
+| 7 | 2 / UNION | 1 | 0 | 0 |
+| 8 | 64 / ALL | 0 | 0 | 0 |
+
+This confirms the correct server-side resolution contract:
+
+1. Parse request field 1 as selected-row SN (1–8).
+2. Load `conf_PKModeSelected` by `sn`.
+3. Take `pkSn` as the actual `EPKMode` bit flag.
+4. Load the current scene's `conf_PkModeSet.available`; reject unless `(available & pkSn) != 0`.
+5. Persist both selected-row SN and actual mode bit; populate `DSceneRoleStruct.pkModeSelected` (field 24) and `pkMode` (field 13).
+6. Apply `isSect/isWhite/isRed` as target-protection policy only after their target category semantics and role faction/white/red state have been verified.
+
+The public-scene policy `pkmode=11` allows all seven modes (`available=127`); scene 300's set allows only `ALL=64`. The instance scene set with `available=1` allows only `PEACE=1`.
