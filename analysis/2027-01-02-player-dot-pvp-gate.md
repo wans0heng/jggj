@@ -155,7 +155,7 @@ The client IL resolves `HeroPKMod.PKMODE_SWITCH_CD` through the original config 
 
 `HeroPKMod.IsCanChangePKMode` applies two source-verified gates before presenting the mode choices:
 
-1. If `conf_PkModeSet.protect` is enabled, require `roleLevel > SceneMod.GetSceneLevel()`; otherwise return message ID **109910**.
+1. If `conf_PkModeSet.protect` is enabled, require `roleLevel > ActorParams.ProtectLv`; otherwise return message ID **109910**. `ActorParams.ProtectLv` is loaded from a global client config key (being resolved separately); it is not proven to be `conf_Scene.levelLimit`.
 2. Build the scene's allowed mode list from the `conf_PkModeSet.available` bitmask. If the resulting list has exactly one entry, switching is unavailable and the client uses message ID **109911**.
 
-The 10-second cooldown is a separate gate in `HeroPKMod.OnCSChangePkmode`; if active, the client uses message ID **109917**. The server must enforce all three independently. For currently supported public scenes 301–306, `conf_Scene.levelLimit=0`, `conf_PkModeSet.protect=1`, and the scene mode set exposes seven choices; a level-1 role passes the strict greater-than check. Scene 300 only exposes `ALL=64`; instanced scenes such as 1003/2001 expose only `PEACE=1`.
+The 10-second cooldown is a separate gate in `HeroPKMod.OnCSChangePkmode`; if active, the client uses message ID **109917**. The server must enforce all three independently. For currently supported public scenes 301–306, `conf_PkModeSet.protect=1` and the scene mode set exposes seven choices. Scene 300 only exposes `ALL=64`; instanced scenes such as 1003/2001 expose only `PEACE=1`. The exact global protection-level value must be read before deciding whether a level-1 test role can switch modes.
