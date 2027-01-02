@@ -1,6 +1,7 @@
 package net.zxgl.testserver
 
 import android.content.Context
+import kotlin.math.roundToLong
 
 /**
  * Resolves the original client's two-layer PK configuration:
@@ -15,10 +16,13 @@ internal object PkModeCatalog {
         val modeSetSn: Int,
         val availableMask: Int,
         val initialMode: Int,
-        val hasPkLine: Boolean
+        val hasPkLine: Boolean,
+        val protect: Boolean
     ) {
         val availableModeCount: Int get() = Integer.bitCount(availableMask)
         val canSwitchMode: Boolean get() = availableModeCount >= 2
+        fun canSwitchMode(roleLevel: Int, protectLevel: Int): Boolean =
+            canSwitchMode && (!protect || roleLevel > protectLevel)
     }
 
     data class Selection(
@@ -53,7 +57,8 @@ internal object PkModeCatalog {
             modeSetSn = modeSetSn,
             availableMask = available,
             initialMode = initial,
-            hasPkLine = ((scene["hasPkLine"] as? Number)?.toInt() ?: 0) != 0
+            hasPkLine = ((scene["hasPkLine"] as? Number)?.toInt() ?: 0) != 0,
+            protect = ((modeSet["protect"] as? Number)?.toInt() ?: 0) != 0
         )
     }
 
@@ -86,6 +91,25 @@ internal object PkModeCatalog {
         .asSequence()
         .filter { it.pkSn == initialMode }
         .minByOrNull { it.selectedSn }
+
+    fun switchCooldownMs(context: Context): Long? {
+        val row = OriginalClientConfigCatalog.row(
+            context, "conf_Param", "sn=?", arrayOf("PKMODE_SWITCHE_CD")
+        ) ?: return null
+        val raw = row["value"]
+        val seconds = when (raw) {
+            is Number -> raw.toDouble()
+            is String -> raw.toDoubleOrNull()
+            else -> null
+        } ?: return null
+        return parseSwitchCooldownMs(seconds.toString())
+    }
+
+    fun parseSwitchCooldownMs(rawSeconds: String?): Long? {
+        val seconds = rawSeconds?.toDoubleOrNull() ?: return null
+        if (!seconds.isFinite() || seconds <= 0.0 || seconds > 600.0) return null
+        return (seconds * 1000.0).roundToLong().takeIf { it > 0L }
+    }
 
     fun resolve(context: Context, sceneSn: Int, selectedSn: Int): ResolvedSelection? {
         val policy = scenePolicy(context, sceneSn) ?: return null
