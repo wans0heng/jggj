@@ -92,6 +92,8 @@ jobs:
               assert actual==count,(table,actual,count)
           print("Original client SQLite integrity and item/equipment row counts verified")
           PY
+      - name: Audit authoritative role level and quest requirements from original SQLite
+        run: python3 .github/scripts/audit_role_level_config.py android-test-server/app/src/main/assets/data/original-client-config.sqlite | tee role-level-config-audit.log
       - name: Audit every treasure skill effect and level from original SQLite
         run: |
           set -euo pipefail
