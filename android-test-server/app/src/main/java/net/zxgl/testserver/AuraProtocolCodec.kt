@@ -11,9 +11,13 @@ internal object AuraProtocolCodec {
     /** Targeted Aura packet: caster and owner are distinct DAura fields in the source protocol. */
     fun began(casterId: Long, ownerId: Long, auraSn: Int, remainingMs: Long, level: Int = 1): ByteArray {
         require(casterId > 0L && ownerId > 0L && auraSn > 0 && remainingMs > 0L && level > 0)
+        // The six tower tiers are one client Aura identity with a separate level.
+        // Sending the tier wrapper SN makes the client resolve a different Aura row
+        // instead of displaying the canonical tower Aura at its configured level.
+        val protocolAuraSn = if (auraSn in 10000621..10000626) 10000621 else auraSn
         val aura = ByteArrayOutputStream().apply {
-            int64(1, auraSn.toLong())
-            int32(2, auraSn)
+            int64(1, protocolAuraSn.toLong())
+            int32(2, protocolAuraSn)
             int64(3, casterId)
             int64(4, ownerId)
             int32(5, 1)
