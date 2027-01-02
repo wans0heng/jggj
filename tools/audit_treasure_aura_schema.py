@@ -104,23 +104,35 @@ for source_id in sorted(effect_ids):
 # Resolve terminal numeric/config references across every table that has an SN key.
 # This reports matching source rows without assigning undocumented semantics.
 print("AURA_EFFECT_CROSS_TABLE_SN_REFERENCES")
-candidate_ids = {10000621, 10000622, 10000623, 10000624, 10000625, 10000626,
-                 10000641, 10000642, 10000643, 10000644, 10000645, 10000646,
-                 10000661, 10000662, 10000663, 10000664, 10000665, 10000666,
-                 10001221, 10001222, 10001223, 10001224, 10001225, 10001226}
+# Resolve every positive numeric AuraEffect parameter, not a hand-picked subset.
+# This is essential for effects such as 万毒噬天 where Param1 points to 10000461+
+# and those terminal IDs were previously omitted from the candidate set.
+candidate_ids = set(effect_ids)
+for source_id in effect_ids:
+    source = db.execute("SELECT * FROM conf_AuraEffect WHERE sn=?", (source_id,)).fetchone()
+    if not source: continue
+    for index in range(1, 13):
+        value = source[f"param{index}"]
+        if isinstance(value, int) and value > 0:
+            candidate_ids.add(value)
+print("AURA_EFFECT_CANDIDATE_IDS", json.dumps(sorted(candidate_ids)))
 for table_row in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
     table = table_row["name"]
     table_columns = cols(table)
     if "sn" not in table_columns: continue
-    placeholders = ",".join("?" for _ in candidate_ids)
-    try:
-        matches = db.execute(
-            f'SELECT * FROM "{table}" WHERE sn IN ({placeholders}) ORDER BY sn',
-            tuple(sorted(candidate_ids))
-        ).fetchall()
-    except sqlite3.Error:
-        continue
-    for match in matches:
-        print("AURA_EFFECT_CROSS_TABLE_ROW", json.dumps({
-            "table": table, "row": dict(match)
-        }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
+    # SQLite builds may cap bound variables at 999; query in small deterministic chunks.
+    ordered_ids = sorted(candidate_ids)
+    for offset in range(0, len(ordered_ids), 500):
+        chunk = ordered_ids[offset:offset + 500]
+        placeholders = ",".join("?" for _ in chunk)
+        try:
+            matches = db.execute(
+                f'SELECT * FROM "{table}" WHERE sn IN ({placeholders}) ORDER BY sn',
+                tuple(chunk)
+            ).fetchall()
+        except sqlite3.Error:
+            continue
+        for match in matches:
+            print("AURA_EFFECT_CROSS_TABLE_ROW", json.dumps({
+                "table": table, "row": dict(match)
+            }, ensure_ascii=False, default=lambda x: {"blob_hex": x.hex()}))
