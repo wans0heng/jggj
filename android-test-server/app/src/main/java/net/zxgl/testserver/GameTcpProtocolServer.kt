@@ -1674,7 +1674,7 @@ class GameTcpProtocolServer(
                             val protectLevel = PkModeCatalog.protectLevel(context)
                             val cooldownMs = PkModeCatalog.switchCooldownMs(context)
                             val result = when {
-                                cooldownMs != null && lastSwitchAtMs > 0L && now < lastSwitchAtMs + cooldownMs -> 38004
+                                cooldownMs != null && PkModeCatalog.isSwitchCooldownActive(now, lastSwitchAtMs, cooldownMs) -> 38004
                                 policy == null || requestedSelection == null || resolved == null || currentSelection == null ||
                                     requestedSelection.selectedSn == currentSelection.selectedSn ||
                                     !policy.canSwitchMode(currentLevel, protectLevel ?: Int.MAX_VALUE) || cooldownMs == null -> 38002
