@@ -46,6 +46,15 @@ jobs:
           matches=[t for t in tables if "pk" in t.lower() or "mode" in t.lower()]
           print("TEXT_TABLES",[t for t in tables if any(k in t.lower() for k in ("text","language","string","word","i18n"))])
           print("PK_MODE_TABLES",matches)
+          for table in tables:
+              cols=[r[1] for r in db.execute('PRAGMA table_info("'+table+'")')]
+              selected=[c for c in cols if "pk" in c.lower() or "mode" in c.lower()]
+              if selected:
+                  print("PK_MODE_SCHEMA",table,selected)
+                  try:
+                      rows=db.execute('SELECT * FROM "'+table+'" LIMIT 100').fetchall()
+                      for row in rows: print("SCHEMA_ROW",table,repr(row))
+                  except Exception as e: print("SCHEMA_ERROR",table,repr(e))
           for table in matches:
               cols=[r[1] for r in db.execute('PRAGMA table_info("'+table+'")')]
               print("TABLE",table,"COLUMNS",cols)
