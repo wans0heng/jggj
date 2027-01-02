@@ -1693,7 +1693,7 @@ class GameTcpProtocolServer(
                                 }
                                 send(output, 61305, Proto.message { int32(1, 0); int32(2, requestedSelection!!.selectedSn) })
                                 broadcastPeerMessage(roleId, SC_SCENE_ROLE_UPDATE, update)
-                                ServerLog.add(context, "PK模式切换成功：roleId=$roleId scene=$currentSceneSn selectedSn=${requestedSelection.selectedSn} modeBit=${resolved.modeBit} cooldownMs=$cooldownMs")
+                                ServerLog.add(context, "PK模式切换成功：roleId=$roleId scene=$currentSceneSn selectedSn=${requestedSelection.selectedSn} modeBit=${resolved!!.modeBit} cooldownMs=$cooldownMs")
                             } else {
                                 send(output, 61305, Proto.message { int32(1, result); int32(2, currentSelection?.selectedSn ?: 1) })
                                 ServerLog.add(context, "PK模式切换拒绝：roleId=$roleId scene=$currentSceneSn requested=${requestedSelectionSn ?: -1} result=$result")
