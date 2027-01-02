@@ -154,3 +154,18 @@ Therefore the effective damage is not just `Param3 * Overlap`: it is the Param1 
 The six source rows also have misleading direct descriptions: AuraEffect 10000621..10000626 are type 8 and their descriptions say “目标持续减真气”, while their nested formulas 10000621..10000626 explicitly say “减少气血（返回正数）”. AuraEffect 10000641..10000646 are type 42 and their descriptions say “目标持续减气血”, while nested formulas 10000641..10000646 explicitly say “减少真气（返回负数）”. Keep the complete chain and do not choose the resource from the direct description alone.
 
 This IL data-flow correction is static client analysis only. It does not connect the server's schedule to combat, establish type-42 execution, or prove PvP handling. Type 42 remains fail-closed.
+
+
+## Full DOT Trigger data flow correction (2027-01-02, follow-up)
+
+The complete `AuraEffectDot.Trigger` IL shows two separate numeric inputs, not a single base-value pipeline:
+
+- `Param1` is resolved to a formula context and passed into `CombatDamageCalculator`; `CalcResult()` produces the formula-backed damage result.
+- Independently, `Param3 * AuraBuff.Overlap` is computed. `Param4` selects whether this additional contribution is flat, max-resource-relative, or current-resource-relative (percentage denominator 10000; percentage branches use the client rounding call).
+- The resulting Param3 contribution is added to the calculator result before the damage action is submitted.
+
+For 宝塔镇河妖 rows 10000621–10000626, Param3=0 and Param4=0. Thus the independent contribution is zero and the Param1 formula result supplies the tick damage. This confirms why the nonzero formula damage coexists with zero Param3/Param4. The earlier note's shorthand “baseValue=Param3*Overlap” refers only to the additional contribution, not the complete DOT damage.
+
+The Trigger constructs a `CombatDamageCalculator` with the effect's source and formula context, resolves target resource attributes for Param4 modes, then calls `DamageProcess.ExecuteResult`/system-result path depending on the effect context. This is client-side execution evidence; it is not proof that the server currently has equivalent Aura lifecycle, damage attribution, death handling, or player-target support.
+
+Type 8's switch case in `AuraBuffEffectExecute.DoEffect` selects the DOT handler. The generic dispatcher has no type-42 case. A repository-wide scan of the extracted IL shows many unrelated literal 42 values, so raw literal search is not sufficient to prove or disprove a dedicated type-42 handler. The defensible conclusion remains: no type-42 branch in the generic AuraBuffEffectExecute dispatcher; any separate handler still needs call-graph evidence.
