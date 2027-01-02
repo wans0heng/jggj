@@ -903,6 +903,18 @@ class GameTcpProtocolServer(
                 lastCastTarget = targetId
                 lastCastIsFire = isFire
                 if (duplicate) return
+                // Reject known online player targets before charging MP or awarding cast EXP.
+                // This combat path has no validated PvP target/permission resolver yet.
+                if (targetId > 0L && onlinePeers.containsKey(targetId)) {
+                    val peerTarget = onlinePeers[targetId]
+                    ServerLog.add(
+                        context,
+                        "攻击目标拒绝：magic=$magicSn caster=$roleId targetRole=$targetId " +
+                            "targetScene=${peerTarget?.sceneSn} targetLine=${peerTarget?.lineId} " +
+                            "reason=player_target_requires_explicit_pvp_validation"
+                    )
+                    return
+                }
                 val magicConf = magicCombatConfigs[magicSn]
                 if (!isFire) {
                     // Keep both wire identifiers intact until their source-client semantics
@@ -1005,21 +1017,6 @@ class GameTcpProtocolServer(
 
                 val requestedMonster = if (targetId > 0L) sceneMonsterRuntime.snapshot(currentSceneSn, targetId, currentLineId) else null
                 if (targetId > 0L && requestedMonster?.dead == true) return
-                // Never reinterpret a known online role ID as a nearby monster when the
-                // current combat path cannot yet validate player-vs-player target semantics.
-                // This prevents a client-selected player target from silently hitting an
-                // unrelated monster through the coordinate fallback below.
-                if (targetId > 0L && onlinePeers.containsKey(targetId) &&
-                    (requestedMonster == null || !sentMonsterIds.contains(targetId))) {
-                    val peerTarget = onlinePeers[targetId]
-                    ServerLog.add(
-                        context,
-                        "攻击目标拒绝：magic=$magicSn caster=$roleId targetRole=$targetId " +
-                            "targetScene=${peerTarget?.sceneSn} targetLine=${peerTarget?.lineId} " +
-                            "reason=player_target_requires_explicit_pvp_validation"
-                    )
-                    return
-                }
                 if (targetId <= 0L || requestedMonster == null || !sentMonsterIds.contains(targetId)) {
                     val px = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tx else currentX
                     val pz = if (kotlin.math.abs(tx) > 0.01f || kotlin.math.abs(tz) > 0.01f) tz else currentZ
