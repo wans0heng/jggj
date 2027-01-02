@@ -32,6 +32,27 @@ jobs:
           if not any("SCChangePkmode" in line for _, line in matches):
               print("NO_SC_CHANGE_PKMODE_ENTRY")
           PY
+      - name: Inspect original PK mode configuration tables
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v1 --repo "${GITHUB_REPOSITORY}" --pattern "textasset-318294304277049147-1.bin.sqlite" --dir work --clobber
+          python3 - <<'PY'
+          import sqlite3
+          p="work/textasset-318294304277049147-1.bin.sqlite"
+          db=sqlite3.connect("file:"+p+"?mode=ro",uri=True)
+          tables=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+          matches=[t for t in tables if "pk" in t.lower() or "mode" in t.lower()]
+          print("PK_MODE_TABLES",matches)
+          for table in matches:
+              cols=[r[1] for r in db.execute('PRAGMA table_info("'+table+'")')]
+              print("TABLE",table,"COLUMNS",cols)
+              try:
+                  rows=db.execute('SELECT * FROM "'+table+'" LIMIT 100').fetchall()
+                  for row in rows: print("ROW",table,repr(row))
+              except Exception as e: print("TABLE_ERROR",table,repr(e))
+          PY
       - name: Upload protocol map excerpt
         uses: actions/upload-artifact@v4
         with:
