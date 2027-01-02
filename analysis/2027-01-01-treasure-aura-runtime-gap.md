@@ -25,7 +25,7 @@ The sign and source descriptions are explicit: HP formula says “减少气血�
 
 The current server source on this branch does **not** execute treasure Aura effects:
 - `MagicTreasureEffectCatalog.allEffects()` reads direct hitAura/casterAura references and each Aura's direct effectId1..6 rows. It preserves type, triggerStage, tickTime, params and source rows.
-- It does not recursively resolve AuraEffect param1 references into `conf_EffectCommon` and `conf_Formula` rows.
+- The current catalog resolver also follows the verified `AuraEffect.param1 -> conf_EffectCommon -> damageFormula -> conf_Formula` chain for the source-backed parameter reference. This is decoding only; it does not execute the resulting effect.
 - `GameTcpProtocolServer.kt` logs treasure effects with `execution=diagnostic_only`; this is not effect application.
 - Existing `AuraAttributeMath` only applies consumable Aura attribute modifiers.
 - Existing `scheduleRecoveryAura` is a recovery-item-specific loop and cannot be reused as-is for hostile treasure effects.
@@ -34,9 +34,9 @@ The current server source on this branch does **not** execute treasure Aura effe
 ## Required implementation work (not yet claimed complete)
 
 1. Extend the catalog to resolve nested references with a typed, source-preserving representation. Do not reinterpret every integer parameter as a reference; only follow references proven by matching source rows and effect type semantics.
-2. Implement type-42 resource drain using the original formula/tick count/final tick behavior, applying both HP and MP Auras to the hit target.
+2. Implement both source-backed resource chains: type-8 HP Aura with its positive referenced formula, and type-42 MP Aura with its negative referenced formula. Preserve the original tick count and final-tick behavior, applying both Auras to the hit target.
 3. Persist HP/MP changes transactionally with max/min clamping, death/reward handling, and correct client sync. Handle target disconnect/death/scene changes and Aura conflict/refresh/expiry.
-4. Support PvP/player targets separately from monster runtime, only after target lookup and database update semantics are verified.
+4. Support PvP/player targets separately from monster runtime. Online sessions already expose roleId, scene, line, HP/MP and Socket, but the current player-cast target resolver still accepts scene monsters only; do not infer PvP permission or target semantics from the monster attack packet.
 5. Add source-fixture tests for all six levels, exactly 30 ticks, final bonus once, HP+MP dual drain, caps at zero, duplicate refresh, cancellation/expiry, and offline/disconnect safety.
 
 This report records verified configuration and the current gap. It does not claim the treasure Aura runtime is fixed or that a new APK is ready.
