@@ -130,6 +130,12 @@ internal object SourceProtocolContract {
         Message(35521, "SCFashionInlayGem", "ZxProtocol/Messages/SCFashionInlayGem.cs", listOf(v(1,"success"),m(2,"fashionData","DSingleFashion"))),
         Message(35522, "CSFashionDumpGem", "ZxProtocol/Messages/CSFashionDumpGem.cs", listOf(v(1,"fashionSn"),v(2,"slotIndex"),v(3,"useItemSn"))),
         Message(35523, "SCFashionDumpGem", "ZxProtocol/Messages/SCFashionDumpGem.cs", listOf(m(1,"fashionData","DSingleFashion"))),
+        Message(61304, "CSChangePkmode", "ZxProtocol/Messages/CSChangePkmode.cs", listOf(
+            v(1, "pkModeSelected")
+        )),
+        Message(61305, "SCChangePkmode", "ZxProtocol/Messages/SCChangePkmode.cs", listOf(
+            v(1, "result"), v(2, "pkModeSelected")
+        )),
         Message(61367, "CSChangeDirection", "ZxProtocol/Messages/CSChangeDirection.cs", listOf(
             m(1, "direction", "DVector3")
         ))
