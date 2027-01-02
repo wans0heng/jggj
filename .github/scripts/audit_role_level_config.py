@@ -13,12 +13,15 @@ assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 tables = [r[0] for r in db.execute(
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
 )]
+report = {"levelTable": None, "questLevelTables": []}
 print("=== conf_Levelup schema and all rows ===")
 if "conf_Levelup" not in tables:
     raise SystemExit("authoritative conf_Levelup table is missing")
 columns = [dict(r) for r in db.execute('PRAGMA table_info("conf_Levelup")')]
+report["levelTable"] = {"columns": columns}
 print(json.dumps(columns, ensure_ascii=False))
 rows = [dict(r) for r in db.execute('SELECT * FROM "conf_Levelup" ORDER BY 1')]
+report["levelTable"]["rows"] = rows
 print(json.dumps(rows, ensure_ascii=False))
 print("=== possible quest-level requirement schemas ===")
 for table in tables:
@@ -31,5 +34,9 @@ for table in tables:
                   if "quest" in n or n in {"sn", "id"}]
     if level_cols and (quest_cols or "quest" in table.lower()):
         count = db.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
-        print(json.dumps({"table": table, "count": count,
-                          "columns": names, "levelColumns": level_cols}, ensure_ascii=False))
+        entry = {"table": table, "count": count, "columns": names, "levelColumns": level_cols}
+        report["questLevelTables"].append(entry)
+        print(json.dumps(entry, ensure_ascii=False))
+output = pathlib.Path("role-level-config-audit.json")
+output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+print(f"Wrote {output} ({output.stat().st_size} bytes)")
