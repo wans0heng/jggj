@@ -68,6 +68,41 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
+    fun acceptsOnlyVerifiedTowerAuraTypeAndFormulaSignPairs() {
+        val hpEffect = MagicTreasureEffectCatalog.AuraEffectDefinition(
+            effectSn = 10000621, description = "HP drain", type = 8,
+            tickTimeMs = 1000, levelModifier = 0f, triggerStage = 2,
+            params = emptyList(), nonNumericParams = emptyList(), sourceRow = emptyMap()
+        )
+        val mpEffect = hpEffect.copy(effectSn = 10000641, description = "MP drain", type = 42)
+        val aura = MagicTreasureEffectCatalog.AuraDefinition(
+            auraSn = 10000621, visibleType = 0, name = "Tower", description = "",
+            icon = "", friendlyLevel = 0, durationMs = 30500L,
+            durationLevelModifier = 0f, conflictGroup = 0, groupPriority = 0,
+            finishWhenDead = false, finishWhenOffline = false, finishWhenSwitch = false,
+            timeWhenOffline = 0, manageByMagic = false, auraTarget = 0,
+            isNegative = true, negativeRate = 0f, sameLiveStyle = false,
+            overlapNum = 0, overlapMax = 0, reduceOverlap = 0, flags = 0,
+            radius = 0f, refreshTimeMs = 0, targetNumber = 0, signGroup = 0,
+            shieldImmune = false, debuffImmunity = false, effects = emptyList(),
+            sourceRow = emptyMap()
+        )
+        val hp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+            "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)"
+        )!!
+        val mp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+            "-540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? -80 : 0)"
+        )!!
+        val hpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(hpEffect, aura, hp)!!
+        val mpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, aura, mp)!!
+        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(18, 0), hpPlan.drainAt(1))
+        assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(0, 18), mpPlan.drainAt(1))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(hpEffect, aura, mp))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, aura, hp))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(hpEffect.copy(type = 3), aura, hp))
+    }
+
+    @Test
     fun rejectsAuraDrainIntegerOverflow() {
         val minimum = MagicTreasureEffectCatalog.AuraResourceDeltaFormula(
             perTickDelta = Int.MIN_VALUE, finalTickBonus = 0, expectedTickCount = 1
