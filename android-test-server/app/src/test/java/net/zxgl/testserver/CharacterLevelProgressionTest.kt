@@ -35,7 +35,7 @@ class CharacterLevelProgressionTest {
         val result = calculateCharacterLevelProgression(
             startingLevel = 148,
             startingXp = 0f,
-            expDelta = 2_000_000_000,
+            expDelta = 2_000_000_100,
             maxLevel = 150,
             thresholdForLevel = { level -> if (level == 148) 100L else 2_000_000_000L }
         )
