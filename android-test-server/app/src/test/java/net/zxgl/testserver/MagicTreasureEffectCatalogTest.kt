@@ -77,6 +77,7 @@ class MagicTreasureEffectCatalogTest {
             )
             assertEquals(perTick[index], hp?.perTickDelta)
             assertEquals(bonuses[index], hp?.finalTickBonus)
+            assertEquals(perTick[index], hp?.valueAt(29, 30))
             assertEquals(perTick[index] + bonuses[index], hp?.valueAt(30, 30))
 
             val mp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
@@ -84,6 +85,7 @@ class MagicTreasureEffectCatalogTest {
             )
             assertEquals(-perTick[index], mp?.perTickDelta)
             assertEquals(-bonuses[index], mp?.finalTickBonus)
+            assertEquals(-perTick[index], mp?.valueAt(29, 30))
             assertEquals(-(perTick[index] + bonuses[index]), mp?.valueAt(30, 30))
         }
     }
