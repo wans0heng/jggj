@@ -72,6 +72,20 @@ jobs:
           tables=pe.net.mdtables
           report=[]
           def full(td): return (str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+          # Constant table stores enum literal values separately from Field rows.
+          for constant in tables.Constant:
+              try:
+                  parent=constant.Parent.row
+                  field_name=str(parent.Name)
+                  if field_name in ("PEACE","UNION","EVIL","PK","SAFE","GOOD","SECT","WHITE","RED"):
+                      raw_value=constant.Value.value
+                      if isinstance(raw_value,bytes):
+                          numeric=int.from_bytes(raw_value,"little",signed=True)
+                      else:
+                          numeric=raw_value
+                      print("PK_ENUM_CONSTANT",field_name,numeric,repr(raw_value))
+              except Exception:
+                  pass
           # Resolve enum literal fields and constants.
           for td in tables.TypeDef:
               name=full(td)
