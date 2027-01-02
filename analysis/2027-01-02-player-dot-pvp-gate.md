@@ -25,3 +25,18 @@ Before player DOT:
 ## Explicit non-claim
 
 This is a source audit only. No player-target DOT implementation or two-client device test is claimed. Monster-target type-8 DOT remains separate. Type 42 remains disabled until its client execution path is proven.
+
+## Original client PK-mode protocol confirmation (2027-01-02)
+
+The extracted original-client protocol map resolves the exact message IDs:
+
+- `CSChangePkmode`: client-to-server ID **61304**, response ID **61305**.
+- `SCChangePkmode`: server-to-client ID **61305**.
+- Request payload: field 1 `pkModeSelected` (int32).
+- Response payload: field 1 `result` (int32), field 2 `pkModeSelected` (int32).
+- Scene role structure separately carries `pkMode` and `pkModeSelected`; these are not interchangeable.
+- The protocol-map row is high-confidence same-name/same-module mapping: `61304 61305 CSChangePkmode SCChangePkmode`.
+
+The server's `SourceProtocolContract` now records IDs 61304/61305 and their field numbers/names, with a dedicated `PkModeProtocolContractTest`.
+
+The actual PK enum values, server-side change eligibility rules, cooldown/scene restrictions, and whether the mode change updates nearby observers are not yet verified. Do not accept arbitrary int32 values or enable player damage until those semantics are extracted from the original client and server behavior.
