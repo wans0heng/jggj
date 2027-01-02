@@ -26,7 +26,8 @@ internal class SceneMonsterRuntime {
         val respawnAtMs: Long,
         val x: Float,
         val z: Float,
-        val lineNum: Int = 1
+        val lineNum: Int = 1,
+        val level: Int = 1
     )
 
     internal data class DamageResult(
@@ -48,6 +49,7 @@ internal class SceneMonsterRuntime {
     )
 
     private class Entry(spawn: Spawn) {
+        val level = spawn.level
         val maxHp = spawn.maxHp.takeIf { it.isFinite() && it > 0f } ?: 1f
         var hp = maxHp
         var dead = false
@@ -81,10 +83,14 @@ internal class SceneMonsterRuntime {
         // Reject malformed source stats before creating shared state for every observer.
         require(spawn.maxHp.isFinite() && spawn.maxHp > 0f) { "monster max HP must be a positive finite value" }
         require(spawn.lineNum > 0) { "line number must be positive" }
+        require(spawn.level > 0) { "monster level must be positive" }
         val key = Key(spawn.sceneSn, spawn.lineNum, spawn.spawnSn)
         val entry = entries.computeIfAbsent(key) { Entry(spawn) }
         spawnIdsBySceneLine.computeIfAbsent(SceneLineKey(spawn.sceneSn, spawn.lineNum)) { ConcurrentHashMap.newKeySet<Long>() }.add(spawn.spawnSn)
         return synchronized(entry) {
+            check(entry.level == spawn.level) {
+                "conflicting level for shared monster ${spawn.sceneSn}/${spawn.lineNum}/${spawn.spawnSn}"
+            }
             check(kotlin.math.abs(entry.maxHp - spawn.maxHp) <= 0.001f) {
                 "conflicting max HP for shared monster ${spawn.sceneSn}/${spawn.lineNum}/${spawn.spawnSn}"
             }
@@ -200,8 +206,8 @@ internal class SceneMonsterRuntime {
         }
 
     private fun Entry.snapshot(spawn: Spawn) =
-        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z, spawn.lineNum)
+        Snapshot(spawn.sceneSn, spawn.spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z, spawn.lineNum, level)
 
     private fun Entry.snapshot(sceneSn: Int, lineNum: Int, spawnSn: Long) =
-        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z, lineNum)
+        Snapshot(sceneSn, spawnSn, hp, maxHp, dead, respawnAtMs, ai.x, ai.z, lineNum, level)
 }
