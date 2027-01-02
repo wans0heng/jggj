@@ -75,8 +75,8 @@ jobs:
           # Resolve enum literal fields and constants.
           for td in tables.TypeDef:
               name=full(td)
-              extends=str(td.Extends.row.Name) if td.Extends and td.Extends.row else ""
-              if extends=="Enum" or "pk" in name.lower():
+              extends=str(td.Extends) if td.Extends else ""
+              if extends=="Enum" or "pk" in name.lower() or "mode" in name.lower():
                   report.append(f"TYPE {name} extends={extends}")
                   for fi in td.FieldList:
                       f=fi.row
