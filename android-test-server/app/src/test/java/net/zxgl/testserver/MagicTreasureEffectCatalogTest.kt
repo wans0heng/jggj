@@ -68,6 +68,18 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
+    fun rejectsAuraDrainIntegerOverflow() {
+        val minimum = MagicTreasureEffectCatalog.AuraResourceDeltaFormula(
+            perTickDelta = Int.MIN_VALUE, finalTickBonus = 0, expectedTickCount = 1
+        )
+        assertNull(minimum.drainAt(1, 1))
+        val overflow = MagicTreasureEffectCatalog.AuraResourceDeltaFormula(
+            perTickDelta = Int.MAX_VALUE, finalTickBonus = 1, expectedTickCount = 1
+        )
+        assertNull(overflow.valueAt(1, 1))
+    }
+
+    @Test
     fun mapsSignedTowerAuraTicksToPositiveHpAndMpDrainAmounts() {
         val hp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
             "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)"
