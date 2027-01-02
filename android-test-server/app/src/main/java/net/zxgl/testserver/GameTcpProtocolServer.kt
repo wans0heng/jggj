@@ -801,7 +801,8 @@ class GameTcpProtocolServer(
                 }
                 val beganPayload = AuraProtocolCodec.began(
                     casterId = roleId, ownerId = targetId, auraSn = aura.auraSn,
-                    remainingMs = effectPlan.schedule.auraDurationMs
+                    remainingMs = effectPlan.schedule.auraDurationMs,
+                    level = if (aura.auraSn in 10000621..10000626) aura.auraSn - 10000620 else 1
                 )
                 auraObservers.forEach { observer ->
                     try {
