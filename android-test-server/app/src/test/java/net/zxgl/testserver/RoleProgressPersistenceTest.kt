@@ -44,6 +44,33 @@ class RoleProgressPersistenceTest {
         assertEquals(GameDatabase.RoleProgress(37, 12345.5f, 876.25f, 432.75f), reopened.getRoleProgress(role.id))
     }
 
+    @Test fun persistsLevelUpWithRefilledHpAndCurrentMpTogetherAcrossReopen() {
+        val first = requireNotNull(database)
+        val account = first.findOrCreateGuestAccount("role-level-up-resource-test")
+        val role = first.createRole(account.id, "升级资源存档测试", 1001, 1001, 0, 0, "")
+            ?: error("无法创建升级资源存档测试角色")
+
+        val progression = calculateCharacterLevelProgression(
+            startingLevel = 1,
+            startingXp = 90f,
+            expDelta = 20,
+            maxLevel = 3,
+            thresholdForLevel = { level -> if (level == 1) 100L else 200L }
+        )
+        assertEquals(2, progression.level)
+        assertEquals(10f, progression.remainingXp, 0f)
+
+        // The level-up handler refills HP to the new cap while retaining current MP.
+        assertTrue(first.saveRoleProgress(role.id, progression.level, progression.remainingXp, hp = 250f, mp = 77f))
+        first.close()
+        database = GameDatabase(context)
+
+        assertEquals(
+            GameDatabase.RoleProgress(2, 10f, 250f, 77f),
+            requireNotNull(database).getRoleProgress(role.id)
+        )
+    }
+
     @Test fun rejectsInvalidProgressWithoutOverwritingSavedValues() {
         val db = requireNotNull(database)
         val account = db.findOrCreateGuestAccount("role-progress-invalid-test")
