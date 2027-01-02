@@ -62,6 +62,9 @@ jobs:
           print("CONF_SCENE_PK_COLUMNS",[(i,c) for i,c in enumerate(cols) if "pk" in c.lower() or "line" in c.lower()])
           for row in db.execute('SELECT sn,name,pkmode,hasPkLine FROM conf_Scene ORDER BY sn'):
               print("CONF_SCENE_PK_ROW",row)
+          print("CONF_SCENE_ALL_COLUMNS",cols)
+          for row in db.execute('SELECT * FROM conf_Scene WHERE sn IN (300,301,302,303,304,305,306,307,308,309,310,311,1003,2001) ORDER BY sn'):
+              print("CONF_SCENE_FULL_ROW",repr(row))
           print("PK_MODE_TABLES",matches)
           for table in tables:
               cols=[r[1] for r in db.execute('PRAGMA table_info("'+table+'")')]
