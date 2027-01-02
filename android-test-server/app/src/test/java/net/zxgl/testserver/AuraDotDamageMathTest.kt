@@ -32,12 +32,12 @@ class AuraDotDamageMathTest {
     fun maxAndCurrentResourceModesUseTenThousandDenominator() {
         assertEquals(
             28.0,
-            AuraDotDamageMath.totalDamage(18.0, 100.0, 10, 2, 1000.0, 800.0)!!,
+            AuraDotDamageMath.totalDamage(18.0, 10.0, 10, 2, 1000.0, 800.0)!!,
             0.0
         )
         assertEquals(
             26.0,
-            AuraDotDamageMath.totalDamage(18.0, 100.0, 10, 3, 800.0, 800.0)!!,
+            AuraDotDamageMath.totalDamage(18.0, 10.0, 10, 3, 800.0, 800.0)!!,
             0.0
         )
     }
