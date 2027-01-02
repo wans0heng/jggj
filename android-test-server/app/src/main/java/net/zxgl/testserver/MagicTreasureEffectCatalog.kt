@@ -61,7 +61,7 @@ internal object MagicTreasureEffectCatalog {
     }
 
     private val auraResourceDeltaPattern = Regex(
-        """^\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*\\+\\s*\\(\\s*calc\\.tickCnt\\s*==\\s*calc\\.maxTickCnt\\s*\\?\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*:\\s*0(?:\\.0+)?\\s*\\)\\s*$"""
+        """^\s*([+-]?\d+(?:\.\d+)?)\s*/\s*([+-]?\d+(?:\.\d+)?)\s*\+\s*\(\s*calc\.tickCnt\s*==\s*calc\.maxTickCnt\s*\?\s*([+-]?\d+(?:\.\d+)?)\s*:\s*0(?:\.0+)?\s*\)\s*$"""
     )
 
     /** Parses only the verified constant-per-tick plus final-tick-bonus Aura formula shape. */
