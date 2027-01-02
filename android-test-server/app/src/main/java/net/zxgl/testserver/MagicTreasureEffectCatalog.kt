@@ -256,7 +256,8 @@ internal object MagicTreasureEffectCatalog {
         val finalTickAtMs: Long,
         val auraLevel: Int,
         private val towerPlan: AuraResourceEffectSchedule?,
-        private val wanDuPlan: AuraLevelScaledDotSchedule?
+        private val wanDuPlan: AuraLevelScaledDotSchedule?,
+        val effectType: Int = 8
     ) {
         /** Returns null for unsupported inputs; zero is a valid no-damage client tick. */
         fun hpDamageAt(tick: Int, targetLevel: Int): Int? =
