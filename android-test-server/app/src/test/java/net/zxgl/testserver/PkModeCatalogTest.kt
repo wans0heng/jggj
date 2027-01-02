@@ -22,6 +22,24 @@ class PkModeCatalogTest {
     }
 
     @Test
+    fun initialSelectionMustResolveInsideSceneAvailableMask() {
+        val policy = PkModeCatalog.ScenePolicy(
+            sceneSn = 301, modeSetSn = 11, availableMask = 64,
+            initialMode = 64, hasPkLine = true, protect = false
+        )
+        val candidates = listOf(
+            PkModeCatalog.Selection(1, 1, true, true, true),
+            PkModeCatalog.Selection(8, 64, false, false, false)
+        )
+        val selected = PkModeCatalog.initialSelection(policy.initialMode, candidates)
+        assertEquals(8, selected?.selectedSn)
+        assertEquals(64, PkModeCatalog.resolve(policy, selected!!)?.modeBit)
+        assertNull(PkModeCatalog.resolve(
+            policy, PkModeCatalog.Selection(1, 1, true, true, true)
+        ))
+    }
+
+    @Test
     fun restrictedSceneRejectsModesOutsideAvailableMask() {
         val policy = PkModeCatalog.ScenePolicy(
             sceneSn = 300, modeSetSn = 4, availableMask = 64, initialMode = 64, hasPkLine = true, protect = false
