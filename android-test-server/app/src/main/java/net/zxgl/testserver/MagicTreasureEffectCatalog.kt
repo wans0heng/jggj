@@ -237,7 +237,10 @@ internal object MagicTreasureEffectCatalog {
                 ) return null
                 val expectedCommon = 10000461 + levelIndex
                 val expectedFormula = 10000421 + levelIndex
-                if (effect.params.firstOrNull() != expectedCommon ||
+                if (effect.params.getOrNull(0) != expectedCommon ||
+                    effect.params.getOrNull(1) != 1 ||
+                    effect.params.getOrNull(2) != 0 ||
+                    effect.params.getOrNull(3) != 0 ||
                     (effect.param1EffectCommon?.get("sn") as? Number)?.toInt() != expectedCommon ||
                     effect.param1DamageFormulaId != expectedFormula ||
                     effect.param1Formula?.trim() != exactFormulas[levelIndex]
