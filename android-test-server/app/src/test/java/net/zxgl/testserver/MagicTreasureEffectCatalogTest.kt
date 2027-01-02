@@ -341,7 +341,7 @@ class MagicTreasureEffectCatalogTest {
             assertEquals(4, plan.tickCount)
             assertEquals(4000L, plan.finalTickAtMs)
             assertEquals(4500L, plan.auraDurationMs)
-            assertEquals(0, plan.damageAt(1, 1)) // 0.625 is truncated exactly like client conv.i4
+            assertEquals(((index + 1) * 2.5 / 4.0).toInt(), plan.damageAt(1, 1)) // client conv.i4 truncates each tick
             assertEquals(((index + 1) * 2.5 * 37.0 / 4.0).toInt(), plan.damageAt(37, 1))
             assertEquals(plan.damageAt(37, 1), plan.damageAt(37, 4))
             assertNull(plan.damageAt(0, 1))
