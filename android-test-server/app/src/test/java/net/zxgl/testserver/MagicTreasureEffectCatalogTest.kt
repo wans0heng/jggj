@@ -96,17 +96,22 @@ class MagicTreasureEffectCatalogTest {
             shieldImmune = false, debuffImmunity = false, effects = emptyList(),
             sourceRow = emptyMap()
         )
+        val mpAura = aura.copy(auraSn = 10000641)
         val hpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(hpEffect, aura)!!
-        val mpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, aura)!!
+        val mpPlan = MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, mpAura)!!
         assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(18, 0), hpPlan.drainAt(1))
         assertEquals(MagicTreasureEffectCatalog.AuraResourceDrain(0, 18), mpPlan.drainAt(1))
         assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(
             hpEffect.copy(param1Formula = "-540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? -80 : 0)"), aura
         ))
         assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(
-            mpEffect.copy(param1EffectCommon = null), aura
+            mpEffect.copy(param1EffectCommon = null), mpAura
         ))
         assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(hpEffect.copy(type = 3), aura))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(mpEffect, aura))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(
+            hpEffect.copy(params = listOf(99999999)), aura
+        ))
     }
 
     @Test
