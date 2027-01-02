@@ -74,3 +74,23 @@ Added `GameDatabase.applyAuraResourceDrainTick(roleId, hpDrain, mpDrain)`:
 Added Robolectric database tests for ordinary dual-resource drain, lethal clamping and persistence, and invalid-input no-op behavior in `GameDatabaseSceneDummyTest`.
 
 This is a reusable database primitive, not yet connected to the Aura runtime. No claim is made that Treasure Tower effects are now active in combat. Build/test workflow for latest commit `141338b97dff91865ca8c8e22894f288aa421508` is running.
+
+
+## Original client ScriptLib IL evidence (2027-01-02, workflow 53236919697)
+
+The original APK's `assets/script_lib.bundle` was extracted and its `ILProject.dll` method bodies were successfully decoded. Artifact: `original-scriptlib-martial-skill-il` (3.45 MB ZIP; extracted text 40.46 MB). This is client source evidence, not a server runtime test.
+
+Confirmed method bodies and boundaries:
+
+- `HostingServer.AuraEffectDot.Trigger` (method token `0x06000a51`, RVA `0x37284`) is a real periodic DOT executor. It reads the AuraEffect context parameters, computes a tick amount, branches on a positive parameter, obtains a target combat attribute, and constructs/submits a damage action. The IL contains both max-resource-relative and current-resource-relative calculation branches (calls into target attribute accessors), so this handler is not equivalent to a fixed consumable recovery loop.
+- `HostingServer.AuraBuffEffectExecute.DoEffect` (token `0x06000a28`, RVA `0x362ac`) dispatches Aura buff-effect implementations by effect-type switch. The branch loading `HostingServer.AuraBuffEffectType.Dot` (field token `0x04001186`) dispatches to the Dot implementation. This proves a Dot buff-effect implementation exists and is selected by its own AuraBuffEffectType dispatch.
+- `HostingServer.AuraEffectContext.Param1..Param6` resolve the configured effect parameters from the active AuraEffect configuration; `GetEffectSn` returns the source effect SN. The context carries operator/caster, target, Aura, AuraEffect, AuraBuff and mode separately.
+- `AuraEffect.Update` and `AuraEffect.HandleEffect` are present; the latter constructs an `AuraEffectContext` and passes it into the configured effect execution path.
+
+Important limits:
+- This evidence establishes the existence and shape of the client Dot executor. It does **not yet** establish that top-level configured AuraEffect type 8 or type 42 is directly dispatched to this Dot class; those are separate enum/type layers and must not be conflated.
+- The extracted report does not yet identify the exact client method that interprets `triggerStage=2`, nor prove whether it means hit-confirmed, cast-start, or another lifecycle stage.
+- Therefore do not wire type 42 to Dot or treat both configured resource chains as executed just because the client contains a Dot class. Next extraction must trace the AuraEffect type factory/dispatcher and the trigger-stage call sites into `HandleEffect`.
+- No PvP target semantics or player-target permission was established by this IL slice.
+
+This is the first positive client execution-code evidence in this investigation, but it is not a completed server-side Treasure Tower fix and does not justify a new APK yet.
