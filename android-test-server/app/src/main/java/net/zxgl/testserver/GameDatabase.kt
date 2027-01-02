@@ -3511,6 +3511,34 @@ FOREIGN KEY(role_id) REFERENCES roles(role_id) ON DELETE CASCADE
         ) != -1L
     }
 
+    /** Atomically persists the selected PK row and its cooldown timestamp. */
+    fun savePkModeSelection(roleId: Long, selectedSn: Int, switchedAtMs: Long): Boolean {
+        if (roleId <= 0L || selectedSn !in 1..8 || switchedAtMs <= 0L) return false
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val now = System.currentTimeMillis()
+            listOf(
+                "pk_mode_selected" to selectedSn.toString(),
+                "pk_mode_switched_at_ms" to switchedAtMs.toString()
+            ).forEach { (key, value) ->
+                val result = db.insertWithOnConflict("role_data", null, ContentValues().apply {
+                    put("role_id", roleId)
+                    put("data_key", key)
+                    put("value", value)
+                    put("updated_at", now)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                check(result != -1L) { "Unable to persist $key" }
+            }
+            db.setTransactionSuccessful()
+            return true
+        } catch (_: Exception) {
+            return false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Atomically commits a role ledger mutation and its currency rewards (boss-solo sweep). */
     fun commitRoleDataAndCurrencyDeltas(
         roleId: Long,
