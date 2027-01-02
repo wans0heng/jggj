@@ -77,7 +77,7 @@ jobs:
               try:
                   parent=constant.Parent.row
                   field_name=str(parent.Name)
-                  if field_name in ("PEACE","UNION","EVIL","PK","SAFE","GOOD","SECT","WHITE","RED"):
+                  if field_name in ("PEACE","UNION","EVIL","FREE","WHITE_ONLY","NO_RED","PK","SAFE","GOOD","SECT","WHITE","RED"):
                       raw_value=constant.Value.value
                       if isinstance(raw_value,bytes):
                           numeric=int.from_bytes(raw_value,"little",signed=True)
