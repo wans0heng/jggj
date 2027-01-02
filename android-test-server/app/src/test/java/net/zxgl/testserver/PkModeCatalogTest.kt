@@ -72,8 +72,8 @@ class PkModeCatalogTest {
             sceneSn = 301, modeSetSn = 11, availableMask = 127,
             initialMode = 1, hasPkLine = true, protect = true
         )
-        assertFalse(protectedPolicy.canSwitchMode(roleLevel = 10, protectLevel = 10))
-        assertTrue(protectedPolicy.canSwitchMode(roleLevel = 11, protectLevel = 10))
+        assertFalse(protectedPolicy.canSwitchMode(roleLevel = 25, protectLevel = 25))
+        assertTrue(protectedPolicy.canSwitchMode(roleLevel = 26, protectLevel = 25))
 
         val unprotectedPolicy = protectedPolicy.copy(protect = false)
         assertTrue(unprotectedPolicy.canSwitchMode(roleLevel = 1, protectLevel = 10))
