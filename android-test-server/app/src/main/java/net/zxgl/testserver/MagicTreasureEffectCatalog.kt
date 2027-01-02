@@ -196,6 +196,58 @@ internal object MagicTreasureEffectCatalog {
         }
     }
 
+    /**
+     * Exact, source-locked executor for 万毒噬天's six level-specific HP DOT Auras.
+     * The client evaluates the formula as floating point, then converts positive damage
+     * to Int with conv.i4 (truncate toward zero) before applying it. Four 1-second ticks
+     * are formula-defined; the 4.5-second Aura duration is only the lifecycle bound.
+     */
+    data class AuraLevelScaledDotSchedule(
+        val auraSn: Int,
+        val levelMultiplier: Double,
+        val tickIntervalMs: Int = 1000,
+        val auraDurationMs: Long = 4500L,
+        val tickCount: Int = 4
+    ) {
+        val finalTickAtMs: Long get() = tickIntervalMs.toLong() * tickCount
+
+        fun damageAt(targetLevel: Int, tick: Int): Int? {
+            if (targetLevel <= 0 || tick !in 1..tickCount) return null
+            val raw = levelMultiplier * targetLevel.toDouble() / 4.0
+            if (!raw.isFinite() || raw < 0.0 || raw > Int.MAX_VALUE.toDouble()) return null
+            // Mirrors the client's conv.r4/conv.i4 positive-damage path: truncate, don't round.
+            return raw.toInt()
+        }
+
+        companion object {
+            private val exactFormulas = listOf(
+                "2.5 * defender.attr(1000) / 4.0",
+                "5.0 * defender.attr(1000) / 4.0",
+                "7.5 * defender.attr(1000) / 4.0",
+                "10.0 * defender.attr(1000) / 4.0",
+                "12.5 * defender.attr(1000) / 4.0",
+                "15.0 * defender.attr(1000) / 4.0"
+            )
+
+            fun create(effect: AuraEffectDefinition, aura: AuraDefinition): AuraLevelScaledDotSchedule? {
+                val levelIndex = aura.auraSn - 10000441
+                if (levelIndex !in 0..5 || aura.durationMs != 4500L ||
+                    effect.type != 8 || effect.effectSn != aura.auraSn ||
+                    effect.tickTimeMs != 1000 || effect.triggerStage != 2
+                ) return null
+                val expectedCommon = 10000461 + levelIndex
+                val expectedFormula = 10000421 + levelIndex
+                if (effect.params.firstOrNull() != expectedCommon ||
+                    (effect.param1EffectCommon?.get("sn") as? Number)?.toInt() != expectedCommon ||
+                    effect.param1DamageFormulaId != expectedFormula ||
+                    effect.param1Formula?.trim() != exactFormulas[levelIndex]
+                ) return null
+                val multiplier = (levelIndex + 1) * 2.5
+                return AuraLevelScaledDotSchedule(aura.auraSn, multiplier)
+            }
+        }
+    }
+
     data class AuraEffectDefinition(
         val effectSn: Int,
         val description: String,
