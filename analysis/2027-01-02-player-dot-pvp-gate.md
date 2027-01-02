@@ -164,3 +164,15 @@ The client IL resolves `ActorParams.ProtectLv` from the global key `RROTECT_LEVE
 
 
 The source-backed catalog helper now reads `RROTECT_LEVEL` (not `PKMODE_LEVEL_LIMIT`) and `PKMODE_SWITCHE_CD`, and its unit tests cover the 10-second cooldown and strict level-11 threshold.
+
+## Original server PK mode implementation discovered in client IL bundle
+
+The original bundle includes `HostingServer.ModCombat.TryChangePkMode` and `ChangePkMode`, so server semantics are now directly inspectable:
+
+- `TryChangePkMode` returns **38004** when the stored cooldown deadline is still in the future.
+- It reads the current scene's `conf_PkModeSet.protect`; when enabled, it requires role level strictly greater than `ActorParams.ProtectLv`. Failure returns **38002**.
+- It delegates to `ChangePkMode`; same-mode requests and modes unsupported by the scene's `available` bitmask also return **38002**.
+- On success it stores the previous mode, applies the new mode to the role, and sets the next allowed switch time to `now + PKMODE_SWITCHE_CD * 1000` (10 seconds).
+- `ChangePkMode` can additionally send `SCTeamLeaderChangePkMode` when its team-notification argument is true; the normal `TryChangePkMode` path passes false.
+
+These are server result codes, distinct from the client's local toast IDs 109910/109911/109917. The remaining critical trace is the inbound `CSChangePkmode` handler: confirm exactly how its selected-row ID is resolved through `conf_PKModeSelected` to the `pkSn` bit before calling `TryChangePkMode`.
