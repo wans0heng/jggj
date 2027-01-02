@@ -68,6 +68,23 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
+    fun schedulesExactlyThirtyTicksWithinTreasureTowerAuraDuration() {
+        val formula = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+            "540.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? 80 : 0)"
+        )!!
+        val schedule = MagicTreasureEffectCatalog.AuraResourceTickSchedule.create(
+            formula, tickIntervalMs = 1000, auraDurationMs = 30500L
+        )!!
+        assertEquals(30, schedule.tickCount)
+        assertEquals(30000L, schedule.finalTickAtMs)
+        assertEquals(18, schedule.deltaAt(29))
+        assertEquals(98, schedule.deltaAt(30))
+        assertNull(schedule.deltaAt(31))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceTickSchedule.create(formula, 0, 30500L))
+        assertNull(MagicTreasureEffectCatalog.AuraResourceTickSchedule.create(formula, 1000, 29999L))
+    }
+
+    @Test
     fun parsesAllSixVerifiedTreasureTowerHpAndMpFormulaLevels() {
         val numerators = listOf(540, 900, 1260, 1620, 1980, 2340)
         val bonuses = listOf(80, 240, 480, 800, 1200, 1600)
