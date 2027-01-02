@@ -54,7 +54,7 @@ A read-only audit of the original client SQLite found:
 
 Final correction after tracing the complete protection-settings UI path: `CSChangePkmode.pkModeSelected` is the `conf_PKModeSelected.sn` row ID (1–8), not the `conf_PkMode.sn` bit flag. `UI_MainProtectSetting.OnClickBtn_QueDingBtn` looks up `conf_PKModeSelected` from the three `isSect/isWhite/isRed` toggles and passes that row's `sn` to `HeroPKMod.OnCSChangePkmode`, which serializes it into request field 1. The row's `pkSn` is the actual PK-mode bit flag to apply to `DSceneRoleStruct.pkMode`. `UIItem_PKMode` separately displays the `conf_PkMode.sn` bit flags; do not confuse those display rows with the request's selected-row ID.
 
-Still unresolved: the meaning of the `conf_PkModeSet` row key in the runtime context, the source of its current row selection, the exact result-code semantics, and the server-side authorization checks for switching and attacking. Keep player damage disabled until those are proven.
+Still unresolved: the server's authoritative source and persistence for the selected protection row, the precise mapping of result message IDs to server rejection cases, the server-side PK switch cooldown and scene restrictions, and the complete player-target authorization checks. Keep player damage disabled until those are implemented and tested.
 
 ## Client runtime behavior and scene PK configuration (2027-01-02)
 
