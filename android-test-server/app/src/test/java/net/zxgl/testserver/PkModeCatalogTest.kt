@@ -108,7 +108,7 @@ class PkModeCatalogTest {
     @Test
     fun rejectsNonModeBitAndUnknownSelectionRow() {
         val policy = PkModeCatalog.ScenePolicy(
-            sceneSn = 301, modeSetSn = 11, availableMask = 127, initialMode = 1, hasPkLine = true
+            sceneSn = 301, modeSetSn = 11, availableMask = 127, initialMode = 1, hasPkLine = true, protect = true
         )
         assertNull(PkModeCatalog.resolve(
             policy, PkModeCatalog.Selection(9, 1, false, false, false)
