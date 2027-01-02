@@ -148,7 +148,7 @@ jobs:
         run: python3 .github/scripts/audit_item_effect_coverage.py android-test-server/app/src/main/assets/data/original-client-config.sqlite
       - name: Run treasure effect catalog unit tests
         working-directory: android-test-server
-        run: gradle --no-daemon :app:testDebugUnitTest --tests "net.zxgl.testserver.MagicTreasureEffectCatalogTest" --tests "net.zxgl.testserver.AuraDotDamageMathTest"
+        run: gradle --no-daemon :app:testDebugUnitTest --tests "net.zxgl.testserver.MagicTreasureEffectCatalogTest" --tests "net.zxgl.testserver.AuraDotDamageMathTest" --tests "net.zxgl.testserver.PkModeCatalogTest" --tests "net.zxgl.testserver.PkModeProtocolContractTest"
 
       - name: Build APK with permanent signature
         working-directory: android-test-server
