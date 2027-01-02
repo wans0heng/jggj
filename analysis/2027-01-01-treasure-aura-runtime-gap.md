@@ -51,6 +51,7 @@ Exact source rows show:
 - Aura `10000641..10000646` display “真气涣散”; their direct AuraEffects `10000641..10000646` are type 42 and have `param1=10000661..10000666`.
 - EffectCommon `10000641..10000646` point to Formula `10000621..10000626` (positive HP-drain formulas).
 - EffectCommon `10000661..10000666` point to Formula `10000641..10000646` (negative MP-drain formulas).
+- Therefore the top-level AuraEffect type and referenced resource formula are different layers: HP is type 8 with a positive formula; MP is type 42 with a negative formula. Never infer resource type from AuraEffect type alone.
 - The direct AuraEffect description, Aura display label, and nested formula target are not interchangeable. The executor must preserve the complete edge sequence and confirm type-8/type-42 semantics before deciding when and how each formula is applied.
 
 Verified formula expressions:
