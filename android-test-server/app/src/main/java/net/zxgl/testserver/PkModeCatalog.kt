@@ -78,6 +78,32 @@ internal object PkModeCatalog {
         )
     }
 
+    fun selections(context: Context): List<Selection> {
+        val result = mutableListOf<Selection>()
+        OriginalClientConfigCatalog.query(
+            context, "conf_PKModeSelected",
+            arrayOf("sn", "pkSn", "isSect", "isWhite", "isRed")
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val selectedSn = cursor.getInt(cursor.getColumnIndexOrThrow("sn"))
+                val pkSn = cursor.getInt(cursor.getColumnIndexOrThrow("pkSn"))
+                if (selectedSn !in 1..8 || pkSn !in knownModeBits) continue
+                result += Selection(
+                    selectedSn = selectedSn,
+                    pkSn = pkSn,
+                    isSect = cursor.getInt(cursor.getColumnIndexOrThrow("isSect")) != 0,
+                    isWhite = cursor.getInt(cursor.getColumnIndexOrThrow("isWhite")) != 0,
+                    isRed = cursor.getInt(cursor.getColumnIndexOrThrow("isRed")) != 0
+                )
+            }
+        }
+        return result
+    }
+
+    fun initialSelection(context: Context, policy: ScenePolicy): Selection? =
+        initialSelection(policy.initialMode, selections(context))
+            ?.takeIf { resolve(policy, it) != null }
+
     fun resolve(policy: ScenePolicy, selection: Selection): ResolvedSelection? {
         if (selection.selectedSn !in 1..8 || selection.pkSn !in knownModeBits) return null
         if ((policy.availableMask and selection.pkSn) == 0) return null
