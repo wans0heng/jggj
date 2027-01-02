@@ -78,6 +78,20 @@ jobs:
               print("PKMODE_PROTECT_LEVEL_STRING",str(p),repr(getattr(p,"value",None)))
           except Exception as error: print("PKMODE_SWITCH_CD_STRING_ERROR",repr(error))
           def full(td): return (str(td.TypeNamespace)+"."+str(td.TypeName)).strip(".")
+          target_methods={0x0F16,0x0676,0x0677,0x0F2E,0x08C2,0x08C9,0x02F2,0x02F6,0x0651}
+          target_fields={0x04000A47,0x04003287,0x040030A6,0x040030A0,0x040030A1}
+          target_types={0x020000EA,0x020000DF}
+          for index, td in enumerate(tables.TypeDef, 1):
+              if (0x02000000 | index) in target_types:
+                  print("PK_TARGET_TYPE",hex(0x02000000|index),full(td))
+          for index, field in enumerate(tables.Field, 1):
+              token=0x04000000|index
+              if token in target_fields:
+                  print("PK_TARGET_FIELD",hex(token),str(field.Name))
+          for index, method in enumerate(tables.MethodDef, 1):
+              token=0x06000000|index
+              if (token & 0x00FFFFFF) in target_methods:
+                  print("PK_TARGET_METHOD",hex(token),str(method.Name),int(method.Rva))
           # Print metadata field tokens for the mode/config types so IL field loads
           # can be resolved to exact schema members.
           for td in tables.TypeDef:
