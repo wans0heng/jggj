@@ -766,10 +766,13 @@ class GameTcpProtocolServer(
                 // Tower type-8 rows have Param3=0/Param4=0, so Overlap contributes zero.
                 // Same-SN generic AddAuraBuff is a no-op when a buff already exists; do not invent stacking or refresh.
                 val activeKey = "$sceneSn:$lineId:$targetId:${aura.auraSn}"
+                // Keep the original spawn handle for the entire Aura lifetime. A lethal
+                // DOT can remove the monster from monsterById before AuraEnded is sent.
+                val auraSpawn = monsterById[targetId]
                 fun broadcastAuraEnded() {
-                    val auraSpawn = monsterById[targetId] ?: return
+                    val spawn = auraSpawn ?: return
                     broadcastMonsterMessage(
-                        sceneSn, auraSpawn, null, SC_AURA_ENDED,
+                        sceneSn, spawn, null, SC_AURA_ENDED,
                         AuraProtocolCodec.ended(targetId, aura.auraSn.toLong()),
                         lineId = lineId
                     )
@@ -778,7 +781,6 @@ class GameTcpProtocolServer(
                     ServerLog.add(context, "法宝Aura重复应用忽略：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} policy=same_sn_existing_buff")
                     return
                 }
-                val auraSpawn = monsterById[targetId]
                 if (auraSpawn != null) {
                     broadcastMonsterMessage(
                         sceneSn, auraSpawn, null, SC_AURA_BEGAN,
@@ -913,6 +915,7 @@ class GameTcpProtocolServer(
                         }, effectPlan.schedule.tickIntervalMs.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
                     } catch (error: Exception) {
                         activeTreasureAuraDots.remove(activeKey)
+                        broadcastAuraEnded()
                         ServerLog.add(context, "法宝Aura DOT排程失败：target=$targetId aura=${aura.auraSn} error=${error.message}")
                     }
                 }
