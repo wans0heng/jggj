@@ -815,6 +815,26 @@ class GameTcpProtocolServer(
                                 if (spawn != null) {
                                     broadcastMonsterMessage(sceneSn, spawn, null, SC_UPDATE_HP, hpUpdate, lineId = lineId)
                                 }
+                                // Match the existing delayed-damage protocol so clients receive a damage event,
+                                // not only a silent HP-bar mutation.
+                                val damageEffect = Proto.message {
+                                    int32(1, 1)
+                                    int32(2, 0)
+                                    int64(3, targetId)
+                                    int32(4, drain.hpDrain)
+                                    if (newHp <= 0f) int32(5, 8)
+                                    float32(6, newHp)
+                                    int64(9, roleId)
+                                }
+                                val effectUpdate = Proto.message {
+                                    int64(1, roleId)
+                                    int32(2, magicSn)
+                                    int64(3, roleId)
+                                    bytes(4, damageEffect)
+                                }
+                                if (spawn != null) {
+                                    broadcastMonsterMessage(sceneSn, spawn, null, SC_MAGIC_EFFECT, effectUpdate, lineId = lineId)
+                                }
                                 ServerLog.add(
                                     context,
                                     "法宝Aura DOT命中：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
