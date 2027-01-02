@@ -94,7 +94,7 @@ internal object PkModeCatalog {
 
     fun protectLevel(context: Context): Int? {
         val row = OriginalClientConfigCatalog.row(
-            context, "conf_Param", "sn=?", arrayOf("PKMODE_LEVEL_LIMIT")
+            context, "conf_Param", "sn=?", arrayOf("RROTECT_LEVEL")
         ) ?: return null
         val raw = row["value"]
         val level = when (raw) {
