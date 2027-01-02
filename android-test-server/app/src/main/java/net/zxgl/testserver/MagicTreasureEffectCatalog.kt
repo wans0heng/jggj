@@ -53,7 +53,24 @@ internal object MagicTreasureEffectCatalog {
     internal fun parseNumericFormula(formula: String): Int? =
         formula.trim().toIntOrNull()?.takeIf { it > 0 }
 
+    data class AuraResourceDrain(val hpDrain: Int, val mpDrain: Int) {
+        init {
+            require(hpDrain >= 0 && mpDrain >= 0)
+            require(hpDrain > 0 || mpDrain > 0)
+        }
+    }
+
     data class AuraResourceDeltaFormula(val perTickDelta: Int, val finalTickBonus: Int, val expectedTickCount: Int) {
+        /** For the verified Tower chain: positive deltas drain HP; negative deltas drain MP. */
+        fun drainAt(tickCount: Int, maxTickCount: Int): AuraResourceDrain? {
+            val delta = valueAt(tickCount, maxTickCount) ?: return null
+            return when {
+                delta > 0 -> AuraResourceDrain(hpDrain = delta, mpDrain = 0)
+                delta < 0 -> AuraResourceDrain(hpDrain = 0, mpDrain = -delta)
+                else -> null
+            }
+        }
+
         fun valueAt(tickCount: Int, maxTickCount: Int): Int? {
             if (tickCount <= 0 || maxTickCount <= 0 || tickCount > maxTickCount) return null
             return perTickDelta + if (tickCount == maxTickCount) finalTickBonus else 0
