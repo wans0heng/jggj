@@ -348,6 +348,8 @@ class GameTcpProtocolServer(
     private val delayedCombatEffects = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "zx-delayed-combat-effects").apply { isDaemon = true }
     }
+    // One active generic same-SN AuraBuff per target collection; duplicate applications do not stack.
+    private val activeTreasureAuraDots = ConcurrentHashMap.newKeySet<String>()
     private var listener: ServerSocket? = null
     private val database = GameDatabase(context)
     private val dungeonCatalog by lazy { DungeonCatalog.load(context) }
@@ -748,6 +750,123 @@ class GameTcpProtocolServer(
                 ServerLog.add(context, "击杀奖励：roleId=$roleId baseExp=$baseExp exp=$exp titleExpBonus=$titleExpBonus aura=${activeAuras.filter { it.effectAttribute1 == 652 }.map { it.auraSn }} drops=${rolledDrops.size} currentXp=$currentXp level=$currentLevel")
             }
 
+            fun scheduleTreasureAuraDot(
+                roleId: Long,
+                sceneSn: Int,
+                lineId: Int,
+                targetId: Long,
+                magicSn: Int,
+                aura: MagicTreasureEffectCatalog.AuraDefinition
+            ) {
+                val effectPlan = aura.effects.firstNotNullOfOrNull { effect ->
+                    MagicTreasureEffectCatalog.AuraResourceEffectSchedule.create(effect, aura)
+                } ?: return
+                // Tower type-8 rows have Param3=0/Param4=0, so Overlap contributes zero.
+                // Same-SN generic AddAuraBuff is a no-op when a buff already exists; do not invent stacking or refresh.
+                val activeKey = "$sceneSn:$lineId:$targetId:${aura.auraSn}"
+                if (!activeTreasureAuraDots.add(activeKey)) {
+                    ServerLog.add(context, "法宝Aura重复应用忽略：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} policy=same_sn_existing_buff")
+                    return
+                }
+                ServerLog.add(
+                    context,
+                    "法宝Aura DOT已排程：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
+                        "ticks=${effectPlan.schedule.tickCount} intervalMs=${effectPlan.schedule.tickIntervalMs} " +
+                        "durationMs=${effectPlan.schedule.auraDurationMs} type=${effectPlan.effectType}"
+                )
+                fun scheduleTick(tick: Int) {
+                    if (tick > effectPlan.schedule.tickCount) {
+                        activeTreasureAuraDots.remove(activeKey)
+                        return
+                    }
+                    try {
+                        delayedCombatEffects.schedule({
+                            try {
+                                if (!running.get() || !sceneMonsterRuntime.isAlive(sceneSn, targetId, lineId)) {
+                                    activeTreasureAuraDots.remove(activeKey)
+                                    ServerLog.add(context, "法宝Aura DOT取消：roleId=$roleId target=$targetId aura=${aura.auraSn} tick=$tick reason=target_not_alive")
+                                    return@schedule
+                                }
+                                val drain = effectPlan.drainAt(tick)
+                                if (drain == null || drain.mpDrain != 0 || drain.hpDrain <= 0) {
+                                    activeTreasureAuraDots.remove(activeKey)
+                                    ServerLog.add(context, "法宝Aura DOT拒绝执行：roleId=$roleId target=$targetId aura=${aura.auraSn} tick=$tick reason=unsupported_tick")
+                                    return@schedule
+                                }
+                                val now = System.currentTimeMillis()
+                                val transition = sceneMonsterRuntime.damage(
+                                    sceneSn, targetId, drain.hpDrain.toFloat(), now, lineNum = lineId
+                                )
+                                if (transition == null) {
+                                    activeTreasureAuraDots.remove(activeKey)
+                                    return@schedule
+                                }
+                                val newHp = transition.hp
+                                monsterHp[targetId] = newHp
+                                val hpUpdate = Proto.message {
+                                    int64(1, targetId)
+                                    int32(2, 2)
+                                    float32(4, newHp)
+                                    int64(5, roleId)
+                                }
+                                val spawn = monsterById[targetId]
+                                if (spawn != null) {
+                                    broadcastMonsterMessage(sceneSn, spawn, null, SC_UPDATE_HP, hpUpdate, lineId = lineId)
+                                }
+                                ServerLog.add(
+                                    context,
+                                    "法宝Aura DOT命中：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
+                                        "tick=$tick/${effectPlan.schedule.tickCount} damage=${drain.hpDrain} " +
+                                        "hpBefore=${transition.beforeHp} hpAfter=$newHp"
+                                )
+                                if (transition.killedNow) {
+                                    activeTreasureAuraDots.remove(activeKey)
+                                    deadMonsterIds.add(targetId)
+                                    monsterRespawnAt[targetId] = now + SceneMonsterRuntime.RESPAWN_DELAY_MS
+                                    if (spawn != null) grantKillRewards(roleId, spawn)
+                                    publishPeerState(roleId)
+                                    val questState = database.getQuestState(roleId)
+                                    val quest = questState?.let { QuestCatalog.bySn(it.questSn) }
+                                    if (spawn != null && questState != null && questState.state == 1 && quest?.goalType == 2) {
+                                        val monsterKey = sceneSn * 100000 + spawn.creatureSn
+                                        if (quest.monsterSn == 0 || quest.monsterSn == monsterKey) {
+                                            advanceQuest(output, roleId, questState, 1, ::scheduleQuestCompletion)
+                                        }
+                                    }
+                                    delayedCombatEffects.schedule({
+                                        val leavePayload = scSceneObjectLeaveView(listOf(targetId))
+                                        if (spawn != null) {
+                                            broadcastMonsterMessage(
+                                                sceneSn, spawn, null, SC_SCENE_OBJECT_LEAVE_VIEW,
+                                                leavePayload, radius = 130f,
+                                                visibilityMonsterId = targetId,
+                                                visibilityAdded = false,
+                                                lineId = lineId
+                                            )
+                                        }
+                                    }, 1500L, java.util.concurrent.TimeUnit.MILLISECONDS)
+                                } else if (tick < effectPlan.schedule.tickCount) {
+                                    scheduleTick(tick + 1)
+                                } else {
+                                    activeTreasureAuraDots.remove(activeKey)
+                                }
+                            } catch (error: Exception) {
+                                activeTreasureAuraDots.remove(activeKey)
+                                ServerLog.add(
+                                    context,
+                                    "法宝Aura DOT执行失败：roleId=$roleId magic=$magicSn target=$targetId aura=${aura.auraSn} " +
+                                        "tick=$tick error=${error.message}"
+                                )
+                            }
+                        }, effectPlan.schedule.tickIntervalMs.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+                    } catch (error: Exception) {
+                        activeTreasureAuraDots.remove(activeKey)
+                        ServerLog.add(context, "法宝Aura DOT排程失败：target=$targetId aura=${aura.auraSn} error=${error.message}")
+                    }
+                }
+                scheduleTick(1)
+            }
+
             fun scheduleTreasureDelayedDamage(
         output: OutputStream,
         roleId: Long,
@@ -1122,6 +1241,9 @@ class GameTcpProtocolServer(
                 // not Aura application.
                 if (MagicTreasureEffectCatalog.isTreasureSkill(context, magicSn)) {
                     val configuredEffects = MagicTreasureEffectCatalog.allEffects(context, magicSn)
+                    configuredEffects.flatMap { it.hitAuras }.distinctBy { it.auraSn }.forEach { aura ->
+                        scheduleTreasureAuraDot(roleId, currentSceneSn, currentLineId, targetId, magicSn, aura)
+                    }
                     if (configuredEffects.isEmpty()) {
                         ServerLog.add(context, "法宝施法特效配置为空：roleId=$roleId magic=$magicSn target=$targetId")
                     } else {
@@ -1148,7 +1270,7 @@ class GameTcpProtocolServer(
                                     "formulaId=${configured.damageFormulaId} formula=${configured.formula ?: "none"} " +
                                     "hitAuras=${describeAuras(configured.hitAuras)} " +
                                     "casterAuras=${describeAuras(configured.casterAuras)} " +
-                                    "hit_confirmed=true aura_execution=not_applied"
+                                    "hit_confirmed=true aura_execution=type8_hp_dot_only_type42_disabled"
                             )
                         }
                     }
