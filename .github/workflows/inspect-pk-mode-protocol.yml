@@ -1,0 +1,40 @@
+name: Inspect Original PK Mode Protocol IDs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-pk-mode-protocol.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and inspect original protocol map
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, gzip, pathlib, re
+          source = pathlib.Path("android-test-server/app/src/main/assets/data/protocol_map.tsv.gz.b64").read_text().strip()
+          data = gzip.decompress(base64.b64decode(source)).decode("utf-8", "replace")
+          pathlib.Path("pk-mode-protocol-map.txt").write_text(data)
+          lines = data.splitlines()
+          needles = ("CSChangePkmode", "SCChangePkmode", "SCTeamLeaderChangePkMode", "PkMode")
+          matches = [(i + 1, line) for i, line in enumerate(lines) if any(n.lower() in line.lower() for n in needles)]
+          for number, line in matches:
+              print(f"{number}: {line}")
+          if not any("CSChangePkmode" in line for _, line in matches):
+              print("NO_CS_CHANGE_PKMODE_ENTRY")
+          if not any("SCChangePkmode" in line for _, line in matches):
+              print("NO_SC_CHANGE_PKMODE_ENTRY")
+          PY
+      - name: Upload protocol map excerpt
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-pk-mode-protocol-map
+          path: pk-mode-protocol-map.txt
+          retention-days: 7
