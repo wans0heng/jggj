@@ -125,3 +125,24 @@ This confirms the correct server-side resolution contract:
 6. Apply `isSect/isWhite/isRed` as target-protection policy only after their target category semantics and role faction/white/red state have been verified.
 
 The public-scene policy `pkmode=11` allows all seven modes (`available=127`); scene 300's set allows only `ALL=64`. The instance scene set with `available=1` allows only `PEACE=1`.
+
+## Player death protocol reuse for DOT (2027-01-02)
+
+Original client IL confirms `GOEGame.Message.SCRoleDeath` is message **61320** and the client handles it in `HeroDieMod.OnSCRoleDeath`. Its wire fields are:
+
+- 1 `killerId` (int64)
+- 2 `killerName` (string)
+- 3 `killerType` (int32)
+- 4 `type2CountList` (repeated)
+- 5 `isEnemy` (bool)
+- 6 `killerUnionId` (int64)
+- 7 `freeReviveTime` (int32)
+- 8 `loseExp`
+- 9 `loseCopper`
+- 10 `loseWuxun`
+- 11 `saveExp`
+- 12 `deadCount` (int32)
+
+The original server method `HostingServer.CommonRevive.BuildRoleDeathMsg` constructs this same message from the killer object and death context. The current test server's `scRoleDeath(spawn,count)` sends fields 1,2,3,7,12 and uses killerType=2 for monsters. A player killer should use the actual killer role ID/name and the HUMAN object type (1), but only after the PK authorization path is implemented. This gives us a verified death-notification route; it does not by itself authorize PvP.
+
+Player HP/MP are mutable inside the target's own TCP session and are persisted by `database.saveRoleProgress` when that session is finally removed. Existing monster-AI player damage mutates them under that session's `stateLock`, sends `SC_UPDATE_HP` and `SC_MAGIC_EFFECT`, and on lethal damage sends `SCRoleDeath` (61320). A DOT worker must dispatch a command to the target session and reuse that same path; it must not mutate `OnlinePeerState` snapshots.
