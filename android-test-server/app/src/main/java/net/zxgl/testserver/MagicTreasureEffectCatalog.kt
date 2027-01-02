@@ -81,6 +81,35 @@ internal object MagicTreasureEffectCatalog {
     }
 
 
+    /**
+     * A source-verified periodic resource formula schedule. Tick count comes from the
+     * formula denominator; Aura duration is only a bound, never used to invent extra ticks.
+     * triggerStage is intentionally not interpreted here until its client semantics are proven.
+     */
+    data class AuraResourceTickSchedule(
+        val formula: AuraResourceDeltaFormula,
+        val tickIntervalMs: Int,
+        val auraDurationMs: Long
+    ) {
+        val tickCount: Int get() = formula.expectedTickCount
+        val finalTickAtMs: Long get() = tickIntervalMs.toLong() * tickCount
+
+        fun deltaAt(tick: Int): Int? = formula.valueAt(tick, tickCount)
+
+        companion object {
+            fun create(
+                formula: AuraResourceDeltaFormula,
+                tickIntervalMs: Int,
+                auraDurationMs: Long
+            ): AuraResourceTickSchedule? {
+                if (tickIntervalMs <= 0 || auraDurationMs <= 0L) return null
+                val finalTickAt = tickIntervalMs.toLong() * formula.expectedTickCount
+                if (finalTickAt <= 0L || finalTickAt > auraDurationMs) return null
+                return AuraResourceTickSchedule(formula, tickIntervalMs, auraDurationMs)
+            }
+        }
+    }
+
     data class AuraEffectDefinition(
         val effectSn: Int,
         val description: String,
