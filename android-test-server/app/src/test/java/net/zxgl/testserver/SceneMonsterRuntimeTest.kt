@@ -42,6 +42,24 @@ class SceneMonsterRuntimeTest {
     }
 
     @Test
+    fun authoritativeMonsterLevelIsRetainedInSnapshotsAndRespawn() {
+        val runtime = SceneMonsterRuntime()
+        val configured = SceneMonsterRuntime.Spawn(301, 30102018L, 37, 0f, 0f)
+        assertEquals(37, runtime.ensure(configured, 0L).level)
+        assertEquals(37, runtime.snapshot(301, 30102018L)!!.level)
+        runtime.damage(301, 30102018L, 100_000f, 1_000L)
+        val respawn = runtime.respawnIfDue(301, 30102018L, 26_000L, observerPresent = true)
+        assertEquals(37, respawn!!.level)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun observersCannotReconfigureOneSharedSpawnWithDifferentLevel() {
+        val runtime = SceneMonsterRuntime()
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102018L, 37, 0f, 0f), 0L)
+        runtime.ensure(SceneMonsterRuntime.Spawn(301, 30102018L, 38, 0f, 0f), 1L)
+    }
+
+    @Test
     fun twoObserversReadOneSharedHpAndDeathState() {
         val runtime = SceneMonsterRuntime()
         runtime.ensure(spawn(), 1_000L)
