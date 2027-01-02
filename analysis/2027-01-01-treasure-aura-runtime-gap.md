@@ -137,3 +137,20 @@ The next implementation step can now be narrowly scoped: implement and test only
 After the client IL enum proof above, `AuraResourceEffectSchedule` now accepts only type 8. Type 42 is rejected because the original client's `AuraBuffEffectType` enum and `AuraBuffEffectExecute.DoEffect` switch do not contain value 42. The previous implementation accepted type 42 solely from its negative formula sign; that was unsafe and is superseded. The independent signed-formula parser remains able to decode the MP source formula for audit purposes, but no type-42 runtime plan is produced. Unit coverage now asserts type-8 HP plan creation and type-42 rejection.
 
 `android-test-server/app/build.gradle` was advanced to versionCode 199 / versionName 0.5.147 so the validation build cannot silently republish the old 0.5.146 package. Build workflow 53241001202 is running; no APK is claimed until its tests, signature checks and release steps complete.
+
+
+## DOT numeric semantics correction from full Trigger IL and exact source rows (2027-01-02)
+
+A closer stack/data-flow read of `AuraEffectDot.Trigger` corrects the earlier shorthand that described `Param3 * Overlap` as the entire DOT base value.
+
+The client does the following:
+1. Resolves `Param1` through the effect context and builds a `CombatDamageCalculator`; `CalcResult()` produces the formula-backed base damage (the referenced `conf_Formula` value).
+2. Separately computes `Param3 * AuraBuff.Overlap`.
+3. Uses `Param4` to interpret that separate Param3 contribution: mode 1 is flat; mode 2 scales it by target max resource / 10000; mode 3 scales it by target current resource / 10000. The percentage branches call the client's rounding method. Mode 0 falls through without applying a percentage transform.
+4. Adds the resulting Param3 contribution to the calculator result field before submitting the damage action.
+
+Therefore the effective damage is not just `Param3 * Overlap`: it is the Param1 formula result plus the separately transformed Param3/Overlap contribution. For the six 宝塔镇河妖 type-8 rows, original SQLite records Param3=0 and Param4=0, so the additional contribution is zero; the referenced positive formula remains the effective tick amount (18/30/42/54/66/78, plus its level-specific final-tick bonus). This reconciles the zero Param3/Param4 values with the nonzero formula damage.
+
+The six source rows also have misleading direct descriptions: AuraEffect 10000621..10000626 are type 8 and their descriptions say “目标持续减真气”, while their nested formulas 10000621..10000626 explicitly say “减少气血（返回正数）”. AuraEffect 10000641..10000646 are type 42 and their descriptions say “目标持续减气血”, while nested formulas 10000641..10000646 explicitly say “减少真气（返回负数）”. Keep the complete chain and do not choose the resource from the direct description alone.
+
+This IL data-flow correction is static client analysis only. It does not connect the server's schedule to combat, establish type-42 execution, or prove PvP handling. Type 42 remains fail-closed.
