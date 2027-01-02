@@ -64,6 +64,7 @@ internal object MagicTreasureEffectCatalog {
         /** For the verified Tower chain: positive deltas drain HP; negative deltas drain MP. */
         fun drainAt(tickCount: Int, maxTickCount: Int): AuraResourceDrain? {
             val delta = valueAt(tickCount, maxTickCount) ?: return null
+            if (delta == Int.MIN_VALUE) return null
             return when {
                 delta > 0 -> AuraResourceDrain(hpDrain = delta, mpDrain = 0)
                 delta < 0 -> AuraResourceDrain(hpDrain = 0, mpDrain = -delta)
@@ -73,7 +74,9 @@ internal object MagicTreasureEffectCatalog {
 
         fun valueAt(tickCount: Int, maxTickCount: Int): Int? {
             if (tickCount <= 0 || maxTickCount <= 0 || tickCount > maxTickCount) return null
-            return perTickDelta + if (tickCount == maxTickCount) finalTickBonus else 0
+            val result = perTickDelta.toLong() + if (tickCount == maxTickCount) finalTickBonus.toLong() else 0L
+            if (result !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return null
+            return result.toInt()
         }
     }
 
