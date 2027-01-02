@@ -104,7 +104,7 @@ internal object MagicTreasureEffectCatalog {
     /**
      * A source-verified periodic resource formula schedule. Tick count comes from the
      * formula denominator; Aura duration is only a bound, never used to invent extra ticks.
-     * triggerStage is intentionally not interpreted here until its client semantics are proven.
+     * Client IL proves triggerStage=2 is AURA_EFFECT_TICK; only the confirmed Dot type is executable.
      */
     data class AuraResourceTickSchedule(
         val formula: AuraResourceDeltaFormula,
@@ -132,8 +132,8 @@ internal object MagicTreasureEffectCatalog {
 
     /**
      * Typed, fail-closed execution plan for the two verified Treasure Tower resource effects.
-     * Type 8 is accepted only with a positive HP-drain formula; type 42 only with a negative
-     * MP-drain formula. Other effect types remain unsupported rather than guessed.
+     * Type 8 is accepted only with a positive HP-drain formula and maps to the original client's
+     * AuraBuffEffectType.Dot. Type 42 has no client AuraBuffEffectType mapping and stays fail-closed.
      */
     data class AuraResourceEffectSchedule(
         val effectType: Int,
@@ -143,7 +143,6 @@ internal object MagicTreasureEffectCatalog {
             val delta = schedule.deltaAt(tick) ?: return null
             return when (effectType) {
                 8 -> if (delta > 0) AuraResourceDrain(delta, 0) else null
-                42 -> if (delta < 0 && delta != Int.MIN_VALUE) AuraResourceDrain(0, -delta) else null
                 else -> null
             }
         }
@@ -170,12 +169,7 @@ internal object MagicTreasureEffectCatalog {
                         expectedCommonSn = 10000641 + levelIndex
                         expectedFormulaSn = 10000621 + levelIndex
                     }
-                    42 -> {
-                        levelIndex = aura.auraSn - 10000641
-                        if (levelIndex !in 0..5) return null
-                        expectedCommonSn = 10000661 + levelIndex
-                        expectedFormulaSn = 10000641 + levelIndex
-                    }
+                    // Original client IL has no AuraBuffEffectType value 42; do not execute it.
                     else -> return null
                 }
                 val commonSn = (effect.param1EffectCommon["sn"] as? Number)?.toInt()
@@ -191,11 +185,8 @@ internal object MagicTreasureEffectCatalog {
                 val formula = parseAuraResourceDeltaFormula(effect.param1Formula ?: return null)
                     ?: return null
                 if (formula.expectedTickCount != 30) return null
-                val signMatches = when (effect.type) {
-                    8 -> formula.perTickDelta > 0 && formula.finalTickBonus >= 0
-                    42 -> formula.perTickDelta < 0 && formula.finalTickBonus <= 0
-                    else -> false
-                }
+                val signMatches = effect.type == 8 &&
+                    formula.perTickDelta > 0 && formula.finalTickBonus >= 0
                 if (!signMatches) return null
                 val schedule = AuraResourceTickSchedule.create(
                     formula, effect.tickTimeMs, aura.durationMs
