@@ -321,7 +321,7 @@ class MagicTreasureEffectCatalogTest {
             val effect = MagicTreasureEffectCatalog.AuraEffectDefinition(
                 effectSn = auraSn, description = "WanDu HP DOT", type = 8,
                 tickTimeMs = 1000, levelModifier = 0f, triggerStage = 2,
-                params = listOf(commonSn), nonNumericParams = emptyList(), sourceRow = emptyMap(),
+                params = listOf(commonSn, 1, 0, 0), nonNumericParams = emptyList(), sourceRow = emptyMap(),
                 param1EffectCommon = mapOf("sn" to commonSn, "damageFormula" to formulaSn),
                 param1DamageFormulaId = formulaSn, param1Formula = formula
             )
@@ -354,6 +354,12 @@ class MagicTreasureEffectCatalogTest {
             ))
             assertNull(MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(
                 effect.copy(param1DamageFormulaId = formulaSn + 1), aura
+            ))
+            assertNull(MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(
+                effect.copy(params = listOf(commonSn, 2, 0, 0)), aura
+            ))
+            assertNull(MagicTreasureEffectCatalog.AuraLevelScaledDotSchedule.create(
+                effect.copy(params = listOf(commonSn, 1, 1, 0)), aura
             ))
         }
     }
