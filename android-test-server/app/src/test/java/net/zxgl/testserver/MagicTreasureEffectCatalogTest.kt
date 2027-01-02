@@ -66,6 +66,29 @@ class MagicTreasureEffectCatalogTest {
     }
 
     @Test
+    fun parsesAllSixVerifiedTreasureTowerHpAndMpFormulaLevels() {
+        val numerators = listOf(540, 900, 1260, 1620, 1980, 2340)
+        val bonuses = listOf(80, 240, 480, 800, 1200, 1600)
+        val perTick = listOf(18, 30, 42, 54, 66, 78)
+
+        numerators.indices.forEach { index ->
+            val hp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+                "${numerators[index]}.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? ${bonuses[index]} : 0)"
+            )
+            assertEquals(perTick[index], hp?.perTickDelta)
+            assertEquals(bonuses[index], hp?.finalTickBonus)
+            assertEquals(perTick[index] + bonuses[index], hp?.valueAt(30, 30))
+
+            val mp = MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula(
+                "-${numerators[index]}.0 / 30.0 + (calc.tickCnt == calc.maxTickCnt ? -${bonuses[index]} : 0)"
+            )
+            assertEquals(-perTick[index], mp?.perTickDelta)
+            assertEquals(-bonuses[index], mp?.finalTickBonus)
+            assertEquals(-(perTick[index] + bonuses[index]), mp?.valueAt(30, 30))
+        }
+    }
+
+    @Test
     fun rejectsUnsupportedOrUnsafeAuraResourceFormulaShapes() {
         assertNull(MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula("attacker.attr(3160) * 10"))
         assertNull(MagicTreasureEffectCatalog.parseAuraResourceDeltaFormula("10 / 0 + (calc.tickCnt == calc.maxTickCnt ? 2 : 0)"))
