@@ -53,7 +53,7 @@ internal object MagicTreasureEffectCatalog {
     internal fun parseNumericFormula(formula: String): Int? =
         formula.trim().toIntOrNull()?.takeIf { it > 0 }
 
-    data class AuraResourceDeltaFormula(val perTickDelta: Int, val finalTickBonus: Int) {
+    data class AuraResourceDeltaFormula(val perTickDelta: Int, val finalTickBonus: Int, val expectedTickCount: Int) {
         fun valueAt(tickCount: Int, maxTickCount: Int): Int? {
             if (tickCount <= 0 || maxTickCount <= 0 || tickCount > maxTickCount) return null
             return perTickDelta + if (tickCount == maxTickCount) finalTickBonus else 0
@@ -75,7 +75,9 @@ internal object MagicTreasureEffectCatalog {
         if (perTick % 1.0 != 0.0 || bonus % 1.0 != 0.0) return null
         if (perTick !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() ||
             bonus !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()) return null
-        return AuraResourceDeltaFormula(perTick.toInt(), bonus.toInt())
+        val tickCount = denominator.toInt()
+        if (tickCount <= 0 || tickCount.toDouble() != denominator) return null
+        return AuraResourceDeltaFormula(perTick.toInt(), bonus.toInt(), tickCount)
     }
 
 
