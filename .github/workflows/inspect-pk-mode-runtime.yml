@@ -127,7 +127,7 @@ jobs:
                       lines=[str(ins) for ins in body.instructions]
                   except Exception: continue
                   joined="\\n".join(lines)
-                  interesting=(any(k in owner.lower() or k in mn.lower() for k in ("pk","death","die","revive")) or
+                  interesting=(any(k in owner.lower() or k in mn.lower() for k in ("pk","death","die","revive")) or mn=="GetSceneLevel" or
                       "CSChangePkmode" in joined or "SCChangePkmode" in joined or
                       "040046e7" in joined.lower() or "040046e8" in joined.lower() or
                       "040046e9" in joined.lower())
