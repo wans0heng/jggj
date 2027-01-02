@@ -130,6 +130,45 @@ internal object MagicTreasureEffectCatalog {
         }
     }
 
+    /**
+     * Typed, fail-closed execution plan for the two verified Treasure Tower resource effects.
+     * Type 8 is accepted only with a positive HP-drain formula; type 42 only with a negative
+     * MP-drain formula. Other effect types remain unsupported rather than guessed.
+     */
+    data class AuraResourceEffectSchedule(
+        val effectType: Int,
+        val schedule: AuraResourceTickSchedule
+    ) {
+        fun drainAt(tick: Int): AuraResourceDrain? {
+            val delta = schedule.deltaAt(tick) ?: return null
+            return when (effectType) {
+                8 -> if (delta > 0) AuraResourceDrain(delta, 0) else null
+                42 -> if (delta < 0 && delta != Int.MIN_VALUE) AuraResourceDrain(0, -delta) else null
+                else -> null
+            }
+        }
+
+        companion object {
+            fun create(
+                effect: AuraEffectDefinition,
+                aura: AuraDefinition,
+                formula: AuraResourceDeltaFormula
+            ): AuraResourceEffectSchedule? {
+                if (effect.tickTimeMs <= 0) return null
+                val signMatches = when (effect.type) {
+                    8 -> formula.perTickDelta > 0 && formula.finalTickBonus >= 0
+                    42 -> formula.perTickDelta < 0 && formula.finalTickBonus <= 0
+                    else -> false
+                }
+                if (!signMatches) return null
+                val schedule = AuraResourceTickSchedule.create(
+                    formula, effect.tickTimeMs, aura.durationMs
+                ) ?: return null
+                return AuraResourceEffectSchedule(effect.type, schedule)
+            }
+        }
+    }
+
     data class AuraEffectDefinition(
         val effectSn: Int,
         val description: String,
