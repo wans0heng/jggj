@@ -513,6 +513,7 @@ class GameTcpProtocolServer(
             var currentMp = 120f
             var currentLevel = 1
             var currentXp = 0f
+            var nextPkModeSwitchAtMs = 0L
             val pendingDrops = mutableMapOf<Long, Pair<Int, Boolean>>()
             // Rate-limited inbound sampling is always enabled in test builds so clicks that use
             // an unexpected client message ID are visible even when ZX_PACKET_TRACE is disabled.
@@ -1657,6 +1658,47 @@ class GameTcpProtocolServer(
                         continue
                     }
                     when (messageId) {
+                        61304 -> {
+                            val roleId = activeRoleId
+                                ?: throw IllegalStateException("切换PK模式前尚未登录角色")
+                            val requestedSelectionSn = Proto.readVarintField(payload, 1)
+                                ?.takeIf { it in 1L..8L }?.toInt()
+                            val now = System.currentTimeMillis()
+                            val policy = PkModeCatalog.scenePolicy(context, currentSceneSn)
+                            val savedSelection = database.loadRoleData(roleId, "pk_mode_selected")
+                                ?.toIntOrNull()?.let { PkModeCatalog.selection(context, it) }
+                            val currentSelection = savedSelection ?: policy?.let { PkModeCatalog.initialSelection(context, it) }
+                            val requestedSelection = requestedSelectionSn?.let { PkModeCatalog.selection(context, it) }
+                            val resolved = if (policy != null && requestedSelection != null) PkModeCatalog.resolve(policy, requestedSelection) else null
+                            val protectLevel = PkModeCatalog.protectLevel(context)
+                            val cooldownMs = PkModeCatalog.switchCooldownMs(context)
+                            val result = when {
+                                now < nextPkModeSwitchAtMs -> 38004
+                                policy == null || requestedSelection == null || resolved == null || currentSelection == null ||
+                                    requestedSelection.selectedSn == currentSelection.selectedSn ||
+                                    !policy.canSwitchMode(currentLevel, protectLevel ?: Int.MAX_VALUE) || cooldownMs == null -> 38002
+                                else -> 0
+                            }
+                            if (result == 0) {
+                                val saved = database.saveRoleData(roleId, "pk_mode_selected", requestedSelection!!.selectedSn.toString())
+                                if (!saved) {
+                                    send(output, 61305, Proto.message { int32(1, 38002); int32(2, currentSelection!!.selectedSn) })
+                                    ServerLog.add(context, "PK模式切换拒绝：roleId=$roleId reason=persist_failed")
+                                    continue
+                                }
+                                nextPkModeSwitchAtMs = now + cooldownMs!!
+                                val update = Proto.message {
+                                    int64(1, roleId)
+                                    bytes(2, Proto.message { int32(13, resolved!!.modeBit); int32(24, requestedSelection!!.selectedSn) })
+                                }
+                                send(output, 61305, Proto.message { int32(1, 0); int32(2, requestedSelection!!.selectedSn) })
+                                broadcastPeerMessage(roleId, SC_SCENE_ROLE_UPDATE, update)
+                                ServerLog.add(context, "PK模式切换成功：roleId=$roleId scene=$currentSceneSn selectedSn=${requestedSelection.selectedSn} modeBit=${resolved.modeBit} cooldownMs=$cooldownMs")
+                            } else {
+                                send(output, 61305, Proto.message { int32(1, result); int32(2, currentSelection?.selectedSn ?: 1) })
+                                ServerLog.add(context, "PK模式切换拒绝：roleId=$roleId scene=$currentSceneSn requested=${requestedSelectionSn ?: -1} result=$result")
+                            }
+                        }
                         CS_QUERY_AUTO_BATTLE_SET -> {
                             val roleId = activeRoleId
                                 ?: throw IllegalStateException("查询自动战斗设置前尚未登录角色")
